@@ -47,9 +47,8 @@ stated as axioms: #93 (birthday problem) and #98 (Bertrand's postulate).
 
 Further documentation:
 
-  README.md               detailed documentation: how each theorem is
-                          stated, the foundations, the checking results,
-                          and many observations about Naproche
+  List_of_formalized_theorems.md               
+                          the theorems and their formalizations
   lean-comparison.pdf     the formal statements compared with those of
                           the Lean formalizations of the same theorems
   library-catalogue.pdf   the library files ordered by mathematical area,
@@ -70,7 +69,8 @@ Further documentation:
                              distribution) and wiedijk.sty (macros)
   check.sh                   checks all files in dependency order
   naproche_check.py          checks all files of a folder
-  README.md, README.TXT      documentation
+  List_of_formalized_theorems.md, README.TXT      
+                             documentation
 
 The files refer to each other by [read ...] instructions with paths of
 the form
@@ -256,7 +256,7 @@ folder were renamed to 011-infinitude-of-primes.pdf.
 8. FURTHER READING
 ------------------
 
-  - README.md in this folder: the full documentation of the project.
+  - List_of_formalized_theorems.md in this folder: the full documentation of the project.
   - The Naproche system: https://naproche.github.io and
     https://github.com/naproche/naproche
   - Freek Wiedijk's list: https://www.cs.ru.nl/~freek/100/
