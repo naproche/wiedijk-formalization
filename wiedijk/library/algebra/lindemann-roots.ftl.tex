@@ -1,0 +1,370 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ A Real Root of an Integer Polynomial Charges an Integer}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The last step of the algebraic half of the proof that $\pi$ is
+transcendental (Wiedijk \#53) removes the hypothesis that the
+polynomial splits, using the fundamental theorem of algebra, and
+passes from complex sequences back to real polynomials in the
+notation of the library. The result is \emph{PiRealData}: let $a$ be
+a real sequence such that $a(0), \dots, a(n + 1)$ are integers,
+$a(n + 1) \neq 0$ and
+\[ a(0) + a(1) x + \dots + a(n + 1) x^{n + 1} = 0 \]
+for a real number $x \geq 0$ such that the parts of $\cexps{(0,x)}$
+wrap up within some $E \geq 0$ and $x$. Then the integer
+$2 \cdot a(n + 1)$ is charged.
+
+The polynomial of the library, $\poly{a}{n + 2}{x}$ with ascending
+exponents, is turned into a complex polynomial with descending
+exponents: $B$ \emph{reverses $a$ at $N$} if $B(i) = (a(j),0)$
+whenever $i + j = N$. Then the value of $B$ by Horner's scheme is the
+value of $a$ (\emph{ReverseHorner}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/lindemann-data.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/root-splitting.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym coincide/-s]
+
+  [synonym reflect/-s]
+
+  [synonym fade/-s]
+
+  [synonym trim/-s]
+
+  [synonym cut/-s]
+
+  [synonym cancel/-s]
+
+  [synonym vanish/vanishes]
+\end{forthel}
+
+
+
+\section{A root of the complex polynomial}
+
+\noindent
+\emph{PiRootData} is \emph{PiData} with the splitting provided by
+\emph{RootSplittingAtom}.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[PiRootData]
+    Let $B$ be a complex sequence. Assume that $\rs{B}$ has whole terms and $\is{B}$ fades at $0$ and $\rs{B}(0) \neq 0$.
+    Assume that $B$ vanishes from $(n + 1) + 1$ and $\cpoly{B}{(n + 1) + 1}{(x,0)} = \czero$.
+    Assume $0 \leq x$. Let $E$ be a real number such that $0 \leq E$.
+    Assume that $\rs{\cexps{(0,x)}}$ and $\is{\cexps{(0,x)}}$ wrap up within $E$ and $x$.
+    Then $2 * \rs{B}(0)$ is charged.
+  \end{theorem}
+  \begin{proof}
+    (h) $B$ is a complex sequence and $\rs{B}$ has whole terms and $\is{B}$ fades at $0$ and $\rs{B}(0) \neq 0$.
+    (h1) $B$ vanishes from $(n + 1) + 1$ and $\cpoly{B}{(n + 1) + 1}{(x,0)} = \czero$.
+    (h2) $0 \leq x$ and $E$ is a real number and $0 \leq E$.
+    (h3) $\rs{\cexps{(0,x)}}$ and $\is{\cexps{(0,x)}}$ wrap up within $E$ and $x$.
+    (0) $(x,0)$ is a complex number (by PartsOfPair).
+
+    (1) $B(0) \neq \czero$.
+    Proof.
+    Assume the contrary.
+    (11) $B(0) = (\rs{B}(0),\is{B}(0))$ and $\rs{B}(0)$ is a real number and $\is{B}(0)$ is a real number (by h, ZeroNatural, PartValues).
+    (12) $\czero = (0,0)$ (by ComplexConstants).
+    (13) $\rs{B}(0) = 0$ (by 11, 12, PairEquality).
+
+    Contradiction (by h, 13).
+    Qed.
+    (1a) $B$ is rootsplit at $n$ by $(x,0)$ (by h, h1, 0, 1, RootSplittingAtom).
+    Take a complex sequence $u$ such that $u$ splits $B$ at $n + 1$ and $u(n)$ cancels $(x,0)$ (by h, 0, 1a, RootSplit).
+    (u) $u$ is a complex sequence and $u$ splits $B$ at $n + 1$ and $u(n)$ cancels $(x,0)$.
+
+    Take a complex sequence $s$ such that $s$ negates $u$ (by u, NegateExists).
+    (s) $s$ is a complex sequence and $s$ negates $u$.
+    (2) $u$ negates $s$ (by u, s, NegateSymmetric).
+    (3) $s(n)$ is a complex number and $u(n)$ is a complex number and $u(n)$ cancels $s(n)$ (by u, s, 2, NegateTerm).
+    (4) $s(n) = (x,0)$ (by 0, 3, u, CancelUnique).
+    Hence the thesis (by h, h2, h3, u, s, 2, 4, PiData).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Reversing a real polynomial}
+
+\noindent
+A \emph{reversal} of $a$ at $N$ is a complex sequence that reverses
+$a$ at $N$ and vanishes from $N + 1$; $a$ \emph{is whole up to $N$}
+if $a(0), \dots, a(N)$ are integers.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[ComplexRealStep]
+    Let $p,q$ be real numbers.
+    Then $\cadd{\cmul{(x,0)}{(p,0)}}{(q,0)} = ((x * p) + q,0)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cmul{(x,0)}{(p,0)} = ((x * p) - (0 * 0),(x * 0) + (0 * p))$ (by ProductOfPairs).
+    (2) $0 * 0 = 0$ and $x * 0 = 0$ and $0 * p = 0$ (by MulZero).
+    (3) $(x * p) - 0 = x * p$ and $0 + 0 = 0$ (by SubZero, AddZero).
+    (4) $\cmul{(x,0)}{(p,0)} = (x * p,0)$ (by 1, 2, 3).
+    (5) $\cadd{(x * p,0)}{(q,0)} = ((x * p) + q,0 + 0)$ (by SumOfPairs).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{definition}[Reverses]
+    Let $a$ be a real sequence. Let $B$ be a complex sequence. Let $N$ be a natural number.
+    $B$ reverses $a$ at $N$ iff for all natural numbers $i,j$ such that $i + j = N$ we have $B(i) = (a(j),0)$.
+  \end{definition}
+
+  \begin{theorem}[ReverseHorner]
+    For all natural numbers $n$ and all real sequences $a$ and all complex sequences $B$ if $B$ reverses $a$ at $n$ then $\cpoly{B}{n + 1}{(x,0)} = (\poly{a}{n + 1}{x},0)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $a$ be a real sequence. Let $B$ be a complex sequence. Assume that $B$ reverses $a$ at $n$.
+    (z) $(x,0)$ is a complex number (by PartsOfPair).
+    (r) For all natural numbers $i,j$ such that $i + j = n$ we have $B(i) = (a(j),0)$ (by Reverses).
+    Case $n = 0$.
+
+    (1) $0 + 0 = 0$ and $B(0) = (a(0),0)$ (by r, ZeroNatural, AddZero).
+    (2) $\cpoly{B}{0}{(x,0)} = \czero$ and $\cpoly{B}{0 + 1}{(x,0)} = \cadd{\cmul{(x,0)}{\cpoly{B}{0}{(x,0)}}}{B(0)}$ (by z, ZeroNatural, PolynomialRules).
+    (3) $\czero = (0,0)$ (by ComplexConstants).
+    (4) $a(0)$ is a real number and $\cadd{\cmul{(x,0)}{(0,0)}}{(a(0),0)} = ((x * 0) + a(0),0)$ (by ZeroNatural, RealSequence, ComplexRealStep).
+    (5) $x * 0 = 0$ and $0 + a(0) = a(0)$ (by 4, MulZero, ZeroAdd).
+
+    (6) $\poly{a}{1}{x} = a(0)$ and $0 + 1 = 1$ (by PolynomialOne, ZeroAdd).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+
+    (i1) $n = j + 1$ (by SubAdd).
+    (i2) $j < n$ (by i1, LessSuccessor).
+    (i3) $j \prec n$ (by i2, InductionOrder).
+    Take a real sequence $e$ such that $e$ trims $a$ (by TrimExists).
+    (7) For all natural numbers $i,k$ such that $i + k = j$ we have $B(i) = (e(k),0)$.
+
+    Proof.
+    Let $i,k$ be natural numbers such that $i + k = j$.
+    (70) $i + k = j$.
+    (71a) $k + 1$ is a natural number and $i + (k + 1) = (i + k) + 1$ (by SuccessorNatural, AddAssociative).
+    (71) $k + 1$ is a natural number and $i + (k + 1) = n$ (by i1, 70, 71a).
+
+    (72) $B(i) = (a(k + 1),0)$ (by r, 71).
+    (73) $e(k) = a(k + 1)$ (by TrimValue).
+    Hence the thesis (by 72, 73).
+    Qed.
+    (7a) $B$ reverses $e$ at $j$ (by 7, Reverses).
+
+    (8) $\cpoly{B}{j + 1}{(x,0)} = (\poly{e}{j + 1}{x},0)$ (by i3, 7a).
+    (9) $j + 1$ is a natural number and $(j + 1) + 0 = n$ and $B(j + 1) = (a(0),0)$ (by r, i1, SuccessorNatural, ZeroNatural, AddZero).
+    (10) $\cpoly{B}{(j + 1) + 1}{(x,0)} = \cadd{\cmul{(x,0)}{\cpoly{B}{j + 1}{(x,0)}}}{B(j + 1)}$ (by z, 9, PolynomialRules).
+    Take a real number $P$ such that $P = \poly{e}{j + 1}{x}$ (by 9).
+    (11) $a(0)$ is a real number and $\cadd{\cmul{(x,0)}{(P,0)}}{(a(0),0)} = ((x * P) + a(0),0)$ (by ZeroNatural, RealSequence, ComplexRealStep).
+
+    (12) For all natural numbers $i$ we have $e(i) = a(i + 1)$ (by TrimValue).
+    (13) $\poly{a}{(j + 1) + 1}{x} = a(0) + (x * \poly{e}{j + 1}{x})$ (by 9, 12, PolynomialShift).
+    (14) $(x * P) + a(0) = a(0) + (x * P)$ (by 11, AddCommutative).
+    Hence the thesis (by i1, 8, 9, 10, 11, 13, 14).
+    End.
+  \end{proof}
+
+  \begin{definition}[Reversal]
+    Let $a$ be a real sequence. Let $N$ be a natural number.
+    A reversal of $a$ at $N$ is a complex sequence $B$ such that $B$ reverses $a$ at $N$ and $B$ vanishes from $N + 1$.
+  \end{definition}
+
+  \begin{lemma}[ReversalExists]
+    Let $a$ be a real sequence. Let $N$ be a natural number.
+    Then there exists a reversal of $a$ at $N$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N < N + 1$ (by SuccessorNatural, LessSuccessor).
+    Take a real sequence $u$ such that $u$ reflects $a$ at $N$ (by ReflectExists).
+    Take a real sequence $C$ such that $C$ is a cut of $u$ at $N + 1$ (by 0, CutExists).
+    Take a real sequence $Z$ such that $Z$ is a cut of $u$ at $0$ (by ZeroNatural, CutExists).
+    (1) $C$ fades at $N + 1$ and $C$ coincides with $u$ below $N + 1$ (by 0, CutFacts).
+    (2) $Z$ fades at $0$ (by ZeroNatural, CutFacts).
+    Take a complex sequence $B$ such that for all natural numbers $c$ we have $B(c) = (C(c),Z(c))$ (by PairingExists).
+    (3) For all natural numbers $i$ we have $Z(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $0 \leq i$ (by NaturalNonnegative).
+    Hence the thesis (by 2, ZeroNatural, FadeValue).
+    Qed.
+    (4) For all natural numbers $i,j$ such that $i + j = N$ we have $B(i) = (a(j),0)$.
+    Proof.
+    Let $i,j$ be natural numbers such that $i + j = N$.
+    (41) $i \leq i + j$ (by LessEqPlus).
+
+    (42) $i < N + 1$ (by 0, 41, LessEqLess).
+    (43) $C(i) = u(i)$ (by 0, 1, 42, CoincideValue).
+    (44) $u$ reflects $a$ at $i + j$.
+    (45) $u(i) = a(j)$ (by 44, ReflectAt).
+    (46) $B(i) = (C(i),Z(i))$.
+    Hence the thesis (by 3, 43, 45, 46).
+    Qed.
+    (5) $B$ reverses $a$ at $N$ (by 4, Reverses).
+    (6) For all natural numbers $i$ such that $N + 1 \leq i$ we have $B(i) = \czero$.
+
+    Proof.
+    Let $i$ be a natural number such that $N + 1 \leq i$.
+    (61) $C(i) = 0$ (by 0, 1, FadeValue).
+    (62) $B(i) = (C(i),Z(i))$.
+    (63) $\czero = (0,0)$ (by ComplexConstants).
+    Hence the thesis (by 3, 61, 62, 63).
+    Qed.
+    (7) $B$ vanishes from $N + 1$ (by 0, 6, VanishesFrom).
+    Hence $B$ is a reversal of $a$ at $N$ (by 5, 7, Reversal).
+  \end{proof}
+
+  \begin{lemma}[ReversalAt]
+    Let $a$ be a real sequence. Let $i,j$ be natural numbers. Let $B$ be a reversal of $a$ at $i + j$.
+    Then $\rs{B}(i) = a(j)$ and $\is{B}(i) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $i + j$ is a natural number (by SumNatural).
+    (1) $B$ is a complex sequence and $B$ reverses $a$ at $i + j$ (by 0, Reversal).
+    (2) $B(i) = (a(j),0)$ (by 0, 1, Reverses).
+    (3) $\rs{B}(i)$ is a real number and $\is{B}(i)$ is a real number and $B(i) = (\rs{B}(i),\is{B}(i))$ (by 1, PartValues).
+    (4) $a(j)$ is a real number (by RealSequence).
+    Hence the thesis (by 2, 3, 4, PairEquality).
+  \end{proof}
+
+  \begin{lemma}[ReversalBeyond]
+    Let $a$ be a real sequence. Let $N$ be a natural number. Let $B$ be a reversal of $a$ at $N$.
+    Assume $N < k$.
+    Then $\rs{B}(k) = 0$ and $\is{B}(k) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $B$ is a complex sequence and $B$ vanishes from $N + 1$ (by Reversal).
+    (1) $\rs{B}(k)$ is a real number and $\is{B}(k)$ is a real number and $B(k) = (\rs{B}(k),\is{B}(k))$ (by 0, PartValues).
+    (31) $N + 1 \leq k$ (by Discrete).
+    (32) $N + 1$ is a natural number (by SuccessorNatural).
+    (33) $B(k) = \czero$ (by 0, 31, 32, VanishesFrom).
+    (34) $\czero = (0,0)$ (by ComplexConstants).
+    Hence the thesis (by 1, 33, 34, PairEquality).
+  \end{proof}
+
+  \begin{lemma}[ReversalImaginary]
+    Let $a$ be a real sequence. Let $N$ be a natural number. Let $B$ be a reversal of $a$ at $N$.
+    Then $\is{B}(k) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Case $k \leq N$.
+    Take a natural number $j$ such that $j = N - k$ (by NaturalDifference).
+    (41) $j + k = N$ (by NaturalDifference).
+    (42) $k + j = N$ (by 41, AddCommutative).
+
+    (43) $B$ is a reversal of $a$ at $k + j$ (by 42).
+    Hence the thesis (by 43, ReversalAt).
+    End.
+    Case $N < k$.
+    Hence the thesis (by ReversalBeyond).
+    End.
+  \end{proof}
+
+  \begin{definition}[WholeUpTo]
+    Let $a$ be a real sequence. Let $N$ be a natural number.
+    $a$ is whole up to $N$ iff $a(i)$ is an integer for all natural numbers $i$ such that $i \leq N$.
+  \end{definition}
+
+  \begin{lemma}[ReversalWhole]
+    Let $a$ be a real sequence. Let $N$ be a natural number. Assume that $a$ is whole up to $N$.
+    Let $B$ be a reversal of $a$ at $N$.
+    Then $\rs{B}$ has whole terms and $\is{B}$ fades at $0$ and $\rs{B}(0) = a(N)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $B$ is a complex sequence (by Reversal).
+    (1) $\rs{B}$ is a real sequence and $\is{B}$ is a real sequence (by 0, PartValues).
+    (2) For all natural numbers $i$ such that $0 \leq i$ we have $\is{B}(i) = 0$ (by ReversalImaginary).
+    (3) $\is{B}$ fades at $0$ (by 1, 2, ZeroNatural, Fades).
+    (4) $0 + N = N$ (by ZeroAdd).
+    (4a) $B$ is a reversal of $a$ at $0 + N$ (by 4).
+    (5) $\rs{B}(0) = a(N)$ (by 4a, ZeroNatural, ReversalAt).
+
+    (6) For all natural numbers $i$ $\rs{B}(i)$ is an integer.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq N$.
+    Take a natural number $j$ such that $j = N - i$ (by NaturalDifference).
+    (61) $j + i = N$ (by NaturalDifference).
+    (62) $i + j = N$ (by 61, AddCommutative).
+
+    (63) $j \leq j + i$ (by LessEqPlus).
+    (64) $j \leq N$ (by 61, 63).
+    (65) $a(j)$ is an integer (by 64, WholeUpTo).
+    (62a) $B$ is a reversal of $a$ at $i + j$ (by 62).
+    (66) $\rs{B}(i) = a(j)$ (by 62a, ReversalAt).
+    Hence the thesis (by 65, 66).
+    End.
+
+    Case $N < i$.
+    (67) $\rs{B}(i) = 0$ (by ReversalBeyond).
+    $0$ is an integer (by ZeroNatural, NaturalInteger).
+    Hence the thesis (by 67).
+    End.
+    Qed.
+    (7) $\rs{B}$ has whole terms (by 1, 6, WholeTerms).
+    Hence the thesis (by 3, 5, 7).
+  \end{proof}
+
+  \begin{lemma}[ReversalRoot]
+    Let $a$ be a real sequence. Let $N$ be a natural number. Let $B$ be a reversal of $a$ at $N$.
+    Assume $\poly{a}{N + 1}{x} = 0$.
+    Then $B$ is a complex sequence and $B$ vanishes from $N + 1$ and $\cpoly{B}{N + 1}{(x,0)} = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $B$ is a complex sequence and $B$ reverses $a$ at $N$ and $B$ vanishes from $N + 1$ (by Reversal).
+    (1) $\cpoly{B}{N + 1}{(x,0)} = (\poly{a}{N + 1}{x},0)$ (by 0, ReverseHorner).
+    (2) $\czero = (0,0)$ (by ComplexConstants).
+    Hence the thesis (by 0, 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The result}
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[PiRealData]
+    Let $a$ be a real sequence such that $a$ is whole up to $n + 1$.
+    Assume $a(n + 1) \neq 0$ and $\poly{a}{(n + 1) + 1}{x} = 0$.
+    Assume $0 \leq x$. Let $E$ be a real number such that $0 \leq E$.
+    Assume that $\rs{\cexps{(0,x)}}$ and $\is{\cexps{(0,x)}}$ wrap up within $E$ and $x$.
+    Then $2 * a(n + 1)$ is charged.
+  \end{theorem}
+  \begin{proof}
+    Take a reversal $B$ of $a$ at $n + 1$ (by SuccessorNatural, ReversalExists).
+    (1) $\rs{B}$ has whole terms and $\is{B}$ fades at $0$ and $\rs{B}(0) = a(n + 1)$ (by SuccessorNatural, ReversalWhole).
+    (2) $B$ is a complex sequence and $B$ vanishes from $(n + 1) + 1$ and $\cpoly{B}{(n + 1) + 1}{(x,0)} = \czero$ (by SuccessorNatural, ReversalRoot).
+    (3) $\rs{B}(0) \neq 0$ (by 1).
+    (4) $2 * \rs{B}(0)$ is charged (by 1, 2, 3, PiRootData).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+\end{forthel}
+
+\end{document}

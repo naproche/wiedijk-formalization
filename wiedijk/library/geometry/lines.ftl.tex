@@ -1,0 +1,466 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Points on a Line}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The library file on the coordinate plane has points, squared distances
+and inner products, but no lines. This file describes the points of the
+line through two points $A$ and $B$ as \emph{weighted means}
+$s A + t B$ with $s + t = 1$, and it introduces the \emph{determinant}
+$\crs{A}{B}{C}$ of three points, which decides whether they lie on a
+line. The main results are:
+\begin{itemize}
+\item \emph{DistancesOnLine}: for $P = s A + t B$ we have
+  $|AP|^2 = t^2 |AB|^2$, $|PB|^2 = s^2 |AB|^2$ and
+  $\dotp{A}{B}{P} = - s t \, |AB|^2$;
+\item \emph{Stewart}: $|PM|^2 = s |AM|^2 + t |BM|^2 - s t \, |AB|^2$ for
+  every point $M$ (Stewart's theorem);
+\item \emph{DeterminantOfMean}: the determinant is linear,
+  $\crs{P}{Q}{C} = s \crs{A}{Q}{C} + t \crs{B}{Q}{C}$;
+\item \emph{DeterminantCollinear}: $\crs{B}{P}{A} = 0$;
+  \emph{DeterminantSwap} and \emph{DeterminantCyclic}: the determinant
+  changes its sign if two points are exchanged and does not change if
+  the three points are permuted cyclically.
+\end{itemize}
+They are used for the theorem on the segments of chords (theorem file
+55) and for Ceva's theorem (theorem file 61). All proofs are
+computations with coordinates; they use only the laws of a field.
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/004-pythagorean-theorem.ftl.tex}]
+
+  [synonym mean/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{One coordinate}
+
+\noindent
+Let $s + t = 1$ and $p = s a + t b$. The following identities between
+real numbers are the content of this file for one coordinate; the
+statements about points are obtained by adding two of them.
+
+\begin{forthel}
+  Let $a,b,p,s,t,z$ denote real numbers.
+  Let $x,y,w$ denote real numbers.
+
+  \begin{lemma}[SubPairsRule]
+    $(x + y) - (z + w) = (x - z) + (y - w)$.
+  \end{lemma}
+  \begin{proof}
+    $-(z + w) = (-z) + (-w)$ (by NegAdd).
+    $(x + y) + ((-z) + (-w)) = (x + (-z)) + (y + (-w))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[MeanSplit]
+    Assume $s + t = 1$.
+    Then $z = (s * z) + (t * z)$.
+  \end{lemma}
+  \begin{proof}
+    $(s + t) * z = (s * z) + (t * z)$ (by DistributiveRight).
+    $1 * z = z$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[MeanDifferences]
+    Assume $s + t = 1$ and $p = (s * a) + (t * b)$.
+    Then $a - p = t * (a - b)$ and $p - b = s * (a - b)$ and $b - p = -(s * (a - b))$ and $p - a = t * (b - a)$.
+  \end{lemma}
+  \begin{proof}
+    $a = (s * a) + (t * a)$ (by MeanSplit).
+    $((s * a) + (t * a)) - ((s * a) + (t * b)) = ((s * a) - (s * a)) + ((t * a) - (t * b))$ (by SubPairsRule).
+    $(s * a) - (s * a) = 0$ (by SubSelf).
+    $0 + ((t * a) - (t * b)) = (t * a) - (t * b)$ (by ZeroAdd).
+    $t * (a - b) = (t * a) - (t * b)$ (by SubDistributive).
+    (1) $a - p = t * (a - b)$.
+
+    $b = (s * b) + (t * b)$ (by MeanSplit).
+    $((s * a) + (t * b)) - ((s * b) + (t * b)) = ((s * a) - (s * b)) + ((t * b) - (t * b))$ (by SubPairsRule).
+    $(t * b) - (t * b) = 0$ (by SubSelf).
+    $((s * a) - (s * b)) + 0 = (s * a) - (s * b)$ (by AddZero).
+    $s * (a - b) = (s * a) - (s * b)$ (by SubDistributive).
+    (2) $p - b = s * (a - b)$.
+
+    $-(p - b) = b - p$ (by NegSub).
+    Hence $b - p = -(s * (a - b))$ (by 2).
+    $-(a - p) = p - a$ (by NegSub).
+    $-(t * (a - b)) = t * (-(a - b))$ (by MulNegative).
+    $-(a - b) = b - a$ (by NegSub).
+    Hence $p - a = t * (b - a)$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[MeanSquares]
+    Let $g$ be a real number.
+    Then $(t * g) * (t * g) = (t * t) * (g * g)$ and $(t * g) * (-(s * g)) = -((s * t) * (g * g))$.
+  \end{lemma}
+  \begin{proof}
+    $(t * g) * (t * g) = (t * t) * (g * g)$ (by MulShuffle).
+    $(t * g) * (-(s * g)) = -((t * g) * (s * g))$ (by MulNegative).
+    $(t * g) * (s * g) = (t * s) * (g * g)$ (by MulShuffle).
+    $t * s = s * t$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[MeanDifferenceOfSquares]
+    $(x * x) - (y * y) = (x - y) * (x + y)$.
+  \end{lemma}
+  \begin{proof}
+    $(x - y) * (x + y) = ((x - y) * x) + ((x - y) * y)$ (by Distributive).
+    $(x - y) * x = (x * x) - (y * x)$ (by SubDistributiveRight).
+    $(x - y) * y = (x * y) - (y * y)$ (by SubDistributiveRight).
+    $y * x = x * y$ (by MulCommutative).
+    $((x * x) - (x * y)) + ((x * y) - (y * y)) = (x * x) - (y * y)$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[StewartIdentity]
+    Assume $s + t = 1$ and $w = (s * x) + (t * y)$.
+    Then $w * w = ((s * (x * x)) + (t * (y * y))) - ((s * t) * ((x - y) * (x - y)))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $g$ such that $g = x - y$.
+    (1) $x - w = t * g$ and $y - w = -(s * g)$ (by MeanDifferences).
+    $w * w = (s * (w * w)) + (t * (w * w))$ (by MeanSplit).
+    $((s * (x * x)) + (t * (y * y))) - ((s * (w * w)) + (t * (w * w))) = ((s * (x * x)) - (s * (w * w))) + ((t * (y * y)) - (t * (w * w)))$ (by SubPairsRule).
+    $(s * (x * x)) - (s * (w * w)) = s * ((x * x) - (w * w))$ (by SubDistributive).
+    $(t * (y * y)) - (t * (w * w)) = t * ((y * y) - (w * w))$ (by SubDistributive).
+
+    $(x * x) - (w * w) = (x - w) * (x + w)$ (by MeanDifferenceOfSquares).
+    $(y * y) - (w * w) = (y - w) * (y + w)$ (by MeanDifferenceOfSquares).
+    $s * ((t * g) * (x + w)) = (s * t) * (g * (x + w))$ (by MulAssociative).
+    $(-(s * g)) * (y + w) = -((s * g) * (y + w))$ (by NegMul).
+    $t * (-((s * g) * (y + w))) = -(t * ((s * g) * (y + w)))$ (by MulNegative).
+    $t * ((s * g) * (y + w)) = (t * s) * (g * (y + w))$ (by MulAssociative).
+    $t * s = s * t$ (by MulCommutative).
+
+    (2) $((s * (x * x)) + (t * (y * y))) - (w * w) = ((s * t) * (g * (x + w))) - ((s * t) * (g * (y + w)))$ (by 1).
+    $((s * t) * (g * (x + w))) - ((s * t) * (g * (y + w))) = (s * t) * ((g * (x + w)) - (g * (y + w)))$ (by SubDistributive).
+    $(g * (x + w)) - (g * (y + w)) = g * ((x + w) - (y + w))$ (by SubDistributive).
+    $(x + w) - (y + w) = (x - y) + (w - w)$ (by SubPairsRule).
+    $w - w = 0$ (by SubSelf).
+    $(x - y) + 0 = x - y$ (by AddZero).
+
+    Hence $((s * (x * x)) + (t * (y * y))) - (w * w) = (s * t) * (g * g)$ (by 2).
+    Hence the thesis (by SubSubCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Weighted means of two points}
+
+\noindent
+For points $A = (x,y)$ and $B = (u,v)$ and real numbers $s$, $t$ with
+$s + t = 1$ the point $P = (s x + t u, s y + t v) = s A + t B$ is the
+\emph{weighted mean} of $A$ and $B$ by $s$ and $t$. The weighted means of
+$A \neq B$ are the points of the line through $A$ and $B$; those with
+$s, t \geq 0$ form the segment from $A$ to $B$, and $P$ divides the
+segment in the ratio $|AP| : |PB| = t : s$.
+
+\begin{forthel}
+  Let $s,t$ denote real numbers.
+  Let $A,B,M$ denote points.
+
+  \begin{definition}[WeightedMean]
+    A weighted mean of $A$ and $B$ by $s$ and $t$ is a point $P$ such that $s + t = 1$ and for all real numbers $x,y,u,v$ if $A = (x,y)$ and $B = (u,v)$ then $P = ((s * x) + (t * u), (s * y) + (t * v))$.
+  \end{definition}
+
+  \begin{lemma}[WeightedMeanExists]
+    Assume $s + t = 1$.
+    Then there exists a weighted mean of $A$ and $B$ by $s$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $B = (c,d)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $m = (s * a) + (t * c)$ and $n = (s * b) + (t * d)$.
+    Take a point $P$ such that $P = (m,n)$ (by PointIntro).
+
+    Let us show that for all real numbers $x,y,u,v$ if $A = (x,y)$ and $B = (u,v)$ then $P = ((s * x) + (t * u), (s * y) + (t * v))$.
+
+    Let $x,y,u,v$ be real numbers.
+    Assume $A = (x,y)$ and $B = (u,v)$.
+    Then $x = a$ and $y = b$ (by PointEquality).
+    $u = c$ and $v = d$ (by PointEquality).
+    End.
+
+    Hence the thesis (by WeightedMean).
+  \end{proof}
+
+  \begin{lemma}[WeightedMeanCoordinates]
+    Let $x,y,u,v$ be real numbers.
+    Assume $A = (x,y)$ and $B = (u,v)$.
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $s + t = 1$ and $P = ((s * x) + (t * u), (s * y) + (t * v))$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by WeightedMean).
+  \end{proof}
+
+  \begin{theorem}[DistancesOnLine]
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\sqdist{A}{P} = (t * t) * \sqdist{A}{B}$ and $\sqdist{P}{B} = (s * s) * \sqdist{A}{B}$ and $\dotp{A}{B}{P} = -((s * t) * \sqdist{A}{B})$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $m = (s * x) + (t * u)$ and $n = (s * y) + (t * v)$.
+    $s + t = 1$ and $P = (m,n)$ (by WeightedMeanCoordinates).
+    Take real numbers $g,h$ such that $g = x - u$ and $h = y - v$.
+    (1) $\sqdist{A}{B} = (g * g) + (h * h)$ (by SquaredDistanceFormula).
+
+    (2) $x - m = t * g$ and $m - u = s * g$ and $u - m = -(s * g)$ (by MeanDifferences).
+    (3) $y - n = t * h$ and $n - v = s * h$ and $v - n = -(s * h)$ (by MeanDifferences).
+
+    $\sqdist{A}{P} = ((x - m) * (x - m)) + ((y - n) * (y - n))$ (by SquaredDistanceFormula).
+    $(t * g) * (t * g) = (t * t) * (g * g)$ and $(t * h) * (t * h) = (t * t) * (h * h)$ (by MeanSquares).
+    $(t * t) * ((g * g) + (h * h)) = ((t * t) * (g * g)) + ((t * t) * (h * h))$ (by Distributive).
+    Hence $\sqdist{A}{P} = (t * t) * \sqdist{A}{B}$ (by 1, 2, 3).
+
+    $\sqdist{P}{B} = ((m - u) * (m - u)) + ((n - v) * (n - v))$ (by SquaredDistanceFormula).
+    $(s * g) * (s * g) = (s * s) * (g * g)$ and $(s * h) * (s * h) = (s * s) * (h * h)$ (by MeanSquares).
+    $(s * s) * ((g * g) + (h * h)) = ((s * s) * (g * g)) + ((s * s) * (h * h))$ (by Distributive).
+    Hence $\sqdist{P}{B} = (s * s) * \sqdist{A}{B}$ (by 1, 2, 3).
+
+    $\dotp{A}{B}{P} = ((x - m) * (u - m)) + ((y - n) * (v - n))$ (by InnerProductFormula).
+    $(t * g) * (-(s * g)) = -((s * t) * (g * g))$ and $(t * h) * (-(s * h)) = -((s * t) * (h * h))$ (by MeanSquares).
+    $(-((s * t) * (g * g))) + (-((s * t) * (h * h))) = -(((s * t) * (g * g)) + ((s * t) * (h * h)))$ (by NegAdd).
+    $(s * t) * ((g * g) + (h * h)) = ((s * t) * (g * g)) + ((s * t) * (h * h))$ (by Distributive).
+    Hence $\dotp{A}{B}{P} = -((s * t) * \sqdist{A}{B})$ (by 1, 2, 3).
+  \end{proof}
+
+  \begin{theorem}[Stewart]
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\sqdist{P}{M} = ((s * \sqdist{A}{M}) + (t * \sqdist{B}{M})) - ((s * t) * \sqdist{A}{B})$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $M = (c,d)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $m = (s * x) + (t * u)$ and $n = (s * y) + (t * v)$.
+    $s + t = 1$ and $P = (m,n)$ (by WeightedMeanCoordinates).
+
+    Take real numbers $e,f$ such that $e = x - c$ and $f = u - c$.
+    Take real numbers $g,h$ such that $g = y - d$ and $h = v - d$.
+    $e - f = x - u$ and $g - h = y - v$ (by DifferenceOfDifferences).
+    $c = (s * c) + (t * c)$ and $d = (s * d) + (t * d)$ (by MeanSplit).
+
+    $((s * x) + (t * u)) - ((s * c) + (t * c)) = ((s * x) - (s * c)) + ((t * u) - (t * c))$ (by SubPairsRule).
+    $s * (x - c) = (s * x) - (s * c)$ and $t * (u - c) = (t * u) - (t * c)$ (by SubDistributive).
+    (1) $m - c = (s * e) + (t * f)$.
+
+    $((s * y) + (t * v)) - ((s * d) + (t * d)) = ((s * y) - (s * d)) + ((t * v) - (t * d))$ (by SubPairsRule).
+    $s * (y - d) = (s * y) - (s * d)$ and $t * (v - d) = (t * v) - (t * d)$ (by SubDistributive).
+    (2) $n - d = (s * g) + (t * h)$.
+
+    Take real numbers $E,F$ such that $E = (s * (e * e)) + (t * (f * f))$ and $F = (s * t) * ((e - f) * (e - f))$.
+    Take real numbers $G,H$ such that $G = (s * (g * g)) + (t * (h * h))$ and $H = (s * t) * ((g - h) * (g - h))$.
+    (3) $(m - c) * (m - c) = E - F$ (by 1, StewartIdentity).
+    (4) $(n - d) * (n - d) = G - H$ (by 2, StewartIdentity).
+    $\sqdist{P}{M} = ((m - c) * (m - c)) + ((n - d) * (n - d))$ (by SquaredDistanceFormula).
+    Hence $\sqdist{P}{M} = (E - F) + (G - H)$ (by 3, 4).
+    (5) $\sqdist{P}{M} = (E + G) - (F + H)$ (by SubPairsRule).
+
+    $\sqdist{A}{M} = (e * e) + (g * g)$ and $\sqdist{B}{M} = (f * f) + (h * h)$ (by SquaredDistanceFormula).
+    $s * ((e * e) + (g * g)) = (s * (e * e)) + (s * (g * g))$ (by Distributive).
+    $t * ((f * f) + (h * h)) = (t * (f * f)) + (t * (h * h))$ (by Distributive).
+    $((s * (e * e)) + (s * (g * g))) + ((t * (f * f)) + (t * (h * h))) = ((s * (e * e)) + (t * (f * f))) + ((s * (g * g)) + (t * (h * h)))$ (by AddShuffle).
+    (6) $(s * \sqdist{A}{M}) + (t * \sqdist{B}{M}) = E + G$.
+
+    $\sqdist{A}{B} = ((e - f) * (e - f)) + ((g - h) * (g - h))$ (by SquaredDistanceFormula).
+    $(s * t) * (((e - f) * (e - f)) + ((g - h) * (g - h))) = F + H$ (by Distributive).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{The determinant}
+
+\noindent
+For points $A = (x,y)$, $B = (u,v)$ and $C = (c,d)$ the number
+\[ \crs{A}{B}{C} = (x - c)(v - d) - (y - d)(u - c) \]
+is the determinant of the vectors from $C$ to $A$ and from $C$ to $B$:
+twice the area of the triangle $A B C$, with a sign that depends on the
+orientation. It is $0$ if and only if the three points lie on a line. Four
+facts about real numbers are needed.
+
+\begin{forthel}
+  Let $a,b,c,e,s,t,z$ denote real numbers.
+
+  \begin{lemma}[DetSwap]
+    $(c * b) - (e * a) = -((a * e) - (b * c))$.
+  \end{lemma}
+  \begin{proof}
+    $-((a * e) - (b * c)) = (b * c) - (a * e)$ (by NegSub).
+    $b * c = c * b$ and $a * e = e * a$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[DetShift]
+    $((c - a) * (-b)) - ((e - b) * (-a)) = (a * e) - (b * c)$.
+  \end{lemma}
+  \begin{proof}
+    $(c - a) * (-b) = -((c - a) * b)$ (by MulNegative).
+    $(c - a) * b = (c * b) - (a * b)$ (by SubDistributiveRight).
+    $-((c * b) - (a * b)) = (a * b) - (c * b)$ (by NegSub).
+    (1) $(c - a) * (-b) = (a * b) - (c * b)$.
+
+    $(e - b) * (-a) = -((e - b) * a)$ (by MulNegative).
+    $(e - b) * a = (e * a) - (b * a)$ (by SubDistributiveRight).
+    $-(-((e - b) * a)) = (e - b) * a$ (by NegNeg).
+    $b * a = a * b$ (by MulCommutative).
+    Hence $((c - a) * (-b)) - ((e - b) * (-a)) = ((a * b) - (c * b)) + ((e * a) - (a * b))$ (by 1).
+
+    $((a * b) - (c * b)) + ((e * a) - (a * b)) = ((e * a) - (a * b)) + ((a * b) - (c * b))$ (by AddCommutative).
+    $((e * a) - (a * b)) + ((a * b) - (c * b)) = (e * a) - (c * b)$ (by Telescope).
+    $e * a = a * e$ and $c * b = b * c$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[MeanShift]
+    Assume $s + t = 1$.
+    Then $((s * a) + (t * b)) - z = (s * (a - z)) + (t * (b - z))$.
+  \end{lemma}
+  \begin{proof}
+    $z = (s * z) + (t * z)$ (by MeanSplit).
+    $((s * a) + (t * b)) - ((s * z) + (t * z)) = ((s * a) - (s * z)) + ((t * b) - (t * z))$ (by SubPairsRule).
+    $s * (a - z) = (s * a) - (s * z)$ and $t * (b - z) = (t * b) - (t * z)$ (by SubDistributive).
+  \end{proof}
+
+  \begin{lemma}[DetLinear]
+    Let $f,g$ be real numbers.
+    Then $((((s * a) + (t * b)) * e) - (((s * f) + (t * g)) * c)) = (s * ((a * e) - (f * c))) + (t * ((b * e) - (g * c)))$.
+  \end{lemma}
+  \begin{proof}
+    $((s * a) + (t * b)) * e = ((s * a) * e) + ((t * b) * e)$ (by DistributiveRight).
+    $((s * f) + (t * g)) * c = ((s * f) * c) + ((t * g) * c)$ (by DistributiveRight).
+    $(s * a) * e = s * (a * e)$ and $(t * b) * e = t * (b * e)$ (by MulAssociative).
+    $(s * f) * c = s * (f * c)$ and $(t * g) * c = t * (g * c)$ (by MulAssociative).
+
+    $((s * (a * e)) + (t * (b * e))) - ((s * (f * c)) + (t * (g * c))) = ((s * (a * e)) - (s * (f * c))) + ((t * (b * e)) - (t * (g * c)))$ (by SubPairsRule).
+    $s * ((a * e) - (f * c)) = (s * (a * e)) - (s * (f * c))$ (by SubDistributive).
+    $t * ((b * e) - (g * c)) = (t * (b * e)) - (t * (g * c))$ (by SubDistributive).
+  \end{proof}
+
+  \begin{lemma}[DetCollinear]
+    Let $g,h$ be real numbers.
+    Then $(g * (t * h)) - (h * (t * g)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $g * (t * h) = (g * t) * h$ (by MulAssociative).
+    $g * t = t * g$ (by MulCommutative).
+    $(t * g) * h = h * (t * g)$ (by MulCommutative).
+    Hence the thesis (by SubSelf).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $s,t$ denote real numbers.
+  Let $A,B,C,Q$ denote points.
+
+  \begin{lemma}[DeterminantExists]
+    There exists a real number $w$ such that for all real numbers $x,y,u,v,c,d$ if $A = (x,y)$ and $B = (u,v)$ and $C = (c,d)$ then $w = ((x - c) * (v - d)) - ((y - d) * (u - c))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $p,q$ such that $B = (p,q)$ (by PointCoordinates).
+    Take real numbers $g,h$ such that $C = (g,h)$ (by PointCoordinates).
+    Take a real number $w$ such that $w = ((a - g) * (q - h)) - ((b - h) * (p - g))$.
+
+    Let us show that for all real numbers $x,y,u,v,c,d$ if $A = (x,y)$ and $B = (u,v)$ and $C = (c,d)$ then $w = ((x - c) * (v - d)) - ((y - d) * (u - c))$.
+
+    Let $x,y,u,v,c,d$ be real numbers.
+    Assume $A = (x,y)$ and $B = (u,v)$ and $C = (c,d)$.
+    Then $x = a$ and $y = b$ (by PointEquality).
+    $u = p$ and $v = q$ (by PointEquality).
+    $c = g$ and $d = h$ (by PointEquality).
+    End.
+  \end{proof}
+
+  \begin{definition}[Determinant]
+    $\crs{A}{B}{C}$ is a real number $w$ such that for all real numbers $x,y,u,v,c,d$ if $A = (x,y)$ and $B = (u,v)$ and $C = (c,d)$ then $w = ((x - c) * (v - d)) - ((y - d) * (u - c))$.
+  \end{definition}
+
+  \begin{lemma}[DeterminantFormula]
+    Let $x,y,u,v$ be real numbers.
+    Let $c,d$ be real numbers.
+    Assume $A = (x,y)$ and $B = (u,v)$ and $C = (c,d)$.
+    Then $\crs{A}{B}{C} = ((x - c) * (v - d)) - ((y - d) * (u - c))$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Determinant).
+  \end{proof}
+
+  \begin{lemma}[DeterminantSwap]
+    $\crs{B}{A}{C} = -\crs{A}{B}{C}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $C = (c,d)$ (by PointCoordinates).
+    $\crs{A}{B}{C} = ((x - c) * (v - d)) - ((y - d) * (u - c))$ (by DeterminantFormula).
+    $\crs{B}{A}{C} = ((u - c) * (y - d)) - ((v - d) * (x - c))$ (by DeterminantFormula).
+    Hence the thesis (by DetSwap).
+  \end{proof}
+
+  \begin{lemma}[DeterminantCyclic]
+    $\crs{B}{C}{A} = \crs{A}{B}{C}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $C = (c,d)$ (by PointCoordinates).
+    Take real numbers $a,b$ such that $a = x - c$ and $b = y - d$.
+    Take real numbers $g,h$ such that $g = u - c$ and $h = v - d$.
+    $\crs{A}{B}{C} = (a * h) - (b * g)$ (by DeterminantFormula).
+
+    $\crs{B}{C}{A} = ((u - x) * (d - y)) - ((v - y) * (c - x))$ (by DeterminantFormula).
+    $u - x = g - a$ and $v - y = h - b$ (by DifferenceOfDifferences).
+    $d - y = -b$ and $c - x = -a$ (by NegSub).
+    Hence $\crs{B}{C}{A} = ((g - a) * (-b)) - ((h - b) * (-a))$.
+    Hence the thesis (by DetShift).
+  \end{proof}
+
+  \begin{theorem}[DeterminantOfMean]
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\crs{P}{Q}{C} = (s * \crs{A}{Q}{C}) + (t * \crs{B}{Q}{C})$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $C = (c,d)$ (by PointCoordinates).
+    Take real numbers $k,l$ such that $Q = (k,l)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $m = (s * x) + (t * u)$ and $n = (s * y) + (t * v)$.
+    $s + t = 1$ and $P = (m,n)$ (by WeightedMeanCoordinates).
+
+    $m - c = (s * (x - c)) + (t * (u - c))$ (by MeanShift).
+    $n - d = (s * (y - d)) + (t * (v - d))$ (by MeanShift).
+    $\crs{P}{Q}{C} = ((m - c) * (l - d)) - ((n - d) * (k - c))$ (by DeterminantFormula).
+    $\crs{A}{Q}{C} = ((x - c) * (l - d)) - ((y - d) * (k - c))$ (by DeterminantFormula).
+    $\crs{B}{Q}{C} = ((u - c) * (l - d)) - ((v - d) * (k - c))$ (by DeterminantFormula).
+
+    $(((s * (x - c)) + (t * (u - c))) * (l - d)) - (((s * (y - d)) + (t * (v - d))) * (k - c)) = (s * (((x - c) * (l - d)) - ((y - d) * (k - c)))) + (t * (((u - c) * (l - d)) - ((v - d) * (k - c))))$ (by DetLinear).
+  \end{proof}
+
+  \begin{theorem}[DeterminantCollinear]
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\crs{B}{P}{A} = 0$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $m = (s * x) + (t * u)$ and $n = (s * y) + (t * v)$.
+    $s + t = 1$ and $P = (m,n)$ (by WeightedMeanCoordinates).
+
+    $m - x = t * (u - x)$ (by MeanDifferences).
+    $n - y = t * (v - y)$ (by MeanDifferences).
+    $\crs{B}{P}{A} = ((u - x) * (n - y)) - ((v - y) * (m - x))$ (by DeterminantFormula).
+    Hence the thesis (by DetCollinear).
+  \end{proof}
+\end{forthel}
+
+\end{document}

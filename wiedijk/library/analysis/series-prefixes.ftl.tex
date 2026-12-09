@@ -1,0 +1,698 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Series with a Constant Prefix and Dyadic Meshes}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file collects tools for the integral of a map that is shifted by
+a constant. Its layer sequence starts with $m$ equal terms $p$ and
+continues with the layer sequence of the original map. We bound the
+sum of such a series from below and from above by $m \cdot p$ plus the
+sum of the continuation. Then we show that the dyadic meshes $\dy{k}$
+decrease to $0$, and we pass to the limit in estimates of the form
+$(d - \dy{k}) \cdot P + z \leq y$. The file belongs to the measure
+library.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/layer-refinement.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Partial sums with a constant prefix}
+
+\noindent
+If the first $m$ terms of a real sequence $b$ are at least $p$ then
+the $m$-th partial sum is at least $m \cdot p$, and similarly with
+\emph{at most}.
+
+\begin{forthel}
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Undercuts]
+    Let $b$ be a real sequence. Let $p$ be a real number.
+    $p$ undercuts $b$ before $m$ iff for all natural numbers $j$ if $j < m$ then $p \leq b(j)$.
+  \end{definition}
+
+  \begin{lemma}[UndercutSum]
+    Let $b$ be a real sequence. Let $p$ be a real number.
+    For all natural numbers $m$ if $p$ undercuts $b$ before $m$ then $m * p \leq \Sum{b}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    (1) $0 * p = 0$ (by MulZero).
+    (2) $\Sum{b}{0} = 0$ (by SumZero).
+    Hence the thesis (by 1, 2, LessEqReflexive).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (c1) $m = i + 1$ (by SubAdd).
+    (c2) $i < m$ (by c1, LessSuccessor).
+    (c3) $i \prec m$ (by c2, InductionOrder).
+    Assume that $p$ undercuts $b$ before $m$.
+
+    (1a) For all natural numbers $j$ if $j < i$ then $p \leq b(j)$.
+
+    Proof.
+    Let $j$ be a natural number. Assume $j < i$.
+    $j < m$ (by c2, LessTransitive).
+    Hence the thesis (by Undercuts).
+    Qed.
+
+    (1) $p$ undercuts $b$ before $i$ (by 1a, Undercuts).
+    (2) $i * p \leq \Sum{b}{i}$ (by c3, 1).
+    (3) $p \leq b(i)$ (by c2, Undercuts).
+    (4) $(i + 1) * p = (i * p) + (1 * p)$ (by DistributiveRight).
+    (5) $1 * p = p$ (by OneMul).
+
+    (6) $\Sum{b}{i + 1} = \Sum{b}{i} + b(i)$ (by SumSuccessor).
+    (6a) $b(i)$ is a real number (by RealSequence).
+    (7) $(i * p) + p \leq \Sum{b}{i} + b(i)$ (by 2, 3, 6a, LessEqAddBoth).
+    Hence the thesis (by c1, 4, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{definition}[Overtops]
+    Let $b$ be a real sequence. Let $p$ be a real number.
+    $p$ overtops $b$ before $m$ iff for all natural numbers $j$ if $j < m$ then $b(j) \leq p$.
+  \end{definition}
+
+  \begin{lemma}[OvertopSum]
+    Let $b$ be a real sequence. Let $p$ be a real number.
+    For all natural numbers $m$ if $p$ overtops $b$ before $m$ then $\Sum{b}{m} \leq m * p$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    (1) $0 * p = 0$ (by MulZero).
+    (2) $\Sum{b}{0} = 0$ (by SumZero).
+    Hence the thesis (by 1, 2, LessEqReflexive).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (c1) $m = i + 1$ (by SubAdd).
+    (c2) $i < m$ (by c1, LessSuccessor).
+    (c3) $i \prec m$ (by c2, InductionOrder).
+    Assume that $p$ overtops $b$ before $m$.
+
+    (1a) For all natural numbers $j$ if $j < i$ then $b(j) \leq p$.
+
+    Proof.
+    Let $j$ be a natural number. Assume $j < i$.
+    $j < m$ (by c2, LessTransitive).
+    Hence the thesis (by Overtops).
+    Qed.
+
+    (1) $p$ overtops $b$ before $i$ (by 1a, Overtops).
+    (2) $\Sum{b}{i} \leq i * p$ (by c3, 1).
+    (3) $b(i) \leq p$ (by c2, Overtops).
+    (4) $(i + 1) * p = (i * p) + (1 * p)$ (by DistributiveRight).
+    (5) $1 * p = p$ (by OneMul).
+
+    (6) $\Sum{b}{i + 1} = \Sum{b}{i} + b(i)$ (by SumSuccessor).
+    (6a) $b(i)$ is a real number (by RealSequence).
+    (7) $\Sum{b}{i} + b(i) \leq (i * p) + p$ (by 2, 3, 6a, LessEqAddBoth).
+    Hence the thesis (by c1, 4, 5, 6, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Splitting a partial sum}
+
+\noindent
+The sequence $c_i = b_{m+i}$ continues $b$ after $m$. A partial sum of
+$b$ beyond $m$ is the $m$-th partial sum plus a partial sum of the
+continuation.
+
+\begin{forthel}
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Continues]
+    Let $b,c$ be real sequences.
+    $c$ continues $b$ after $m$ iff for all natural numbers $i$ $c(i) = b(m + i)$.
+  \end{definition}
+
+  \begin{lemma}[TailExists]
+    Let $b$ be a real sequence.
+    Then there exists a real sequence $c$ such that $c$ continues $b$ after $m$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $m + i$ is a natural number and $b(m + i)$ is a real number (by SumNatural, RealSequence).
+    Define $c(i) = b(m + i)$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \dom(c)$ and $c(i) = b(m + i)$ and $c(i)$ is a real number (by 1, 2).
+    (4) $c$ is a real sequence (by 3, RealSequence).
+    Hence the thesis (by 3, 4, Continues).
+  \end{proof}
+
+  \begin{lemma}[SumSplit]
+    Let $b,c$ be real sequences such that $c$ continues $b$ after $m$.
+    For all natural numbers $N$ $\Sum{b}{m + N} = \Sum{b}{m} + \Sum{c}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    (1) $m + 0 = m$ (by AddZero).
+    (2) $\Sum{c}{0} = 0$ (by SumZero).
+    (3) $\Sum{b}{m} + 0 = \Sum{b}{m}$ (by AddZero).
+    Hence the thesis (by 1, 2, 3).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $i$ such that $i = N - 1$ (by Predecessor).
+    (c1) $N = i + 1$ (by SubAdd).
+    (c2) $i < N$ (by c1, LessSuccessor).
+    (c3) $i \prec N$ (by c2, InductionOrder).
+    (1) $\Sum{b}{m + i} = \Sum{b}{m} + \Sum{c}{i}$ (by c3).
+    Take a natural number $l$ such that $l = m + i$ (by SumNatural).
+
+    (2) $\Sum{b}{l + 1} = \Sum{b}{l} + b(l)$ (by SumSuccessor).
+    (3) $l + 1 = m + N$ (by c1, AddAssociative).
+    (4) $c(i) = b(l)$ (by Continues).
+    (5) $\Sum{c}{i + 1} = \Sum{c}{i} + c(i)$ (by SumSuccessor).
+    (6) $c(i)$ is a real number (by RealSequence).
+    (7) $(\Sum{b}{m} + \Sum{c}{i}) + c(i) = \Sum{b}{m} + (\Sum{c}{i} + c(i))$ (by 6, AddAssociative).
+    Hence the thesis (by c1, 1, 2, 3, 4, 5, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Series with a prefix}
+
+\noindent
+Now let $b$ and $c$ be sequences in $[0,\infty]$ and $p \in
+[0,\infty]$. If the first $m$ terms of $b$ are at least $p$ and
+$b_{m+j} \geq c_j$ for all $j$, then $\sum b \geq m \cdot p + \sum c$.
+The reverse inequalities give the reverse estimate.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Carries]
+    Let $b,c$ be extended sequences. Let $p$ be an extended number.
+    $b$ carries $c$ after $m$ over $p$ iff for all natural numbers $j$ ((if $j < m$ then $p \eleq b(j)$) and $c(j) \eleq b(m + j)$).
+  \end{definition}
+
+  \begin{theorem}[PrefixLower]
+    Let $b,c$ be extended sequences. Let $p$ be an extended number.
+    Assume that $m \neq 0$ and $b$ carries $c$ after $m$ over $p$.
+    Then $m$ is a positive real number and $\eplus{\etimes{m}{p}}{\esum{c}} \eleq \esum{b}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $0 < m$ (by NonzeroPositive).
+    (0a) $m$ is a positive real number (by 0).
+    (0b) $\esum{b}$ is an extended number and $\esum{c}$ is an extended number (by ExtendedSeries).
+    (0c) $\etimes{m}{p}$ is an extended number (by 0a, Multiple).
+    (0d) $\eplus{\etimes{m}{p}}{\esum{c}}$ is an extended number (by 0b, 0c, ExtendedSum).
+
+    Case $\esum{b} = \oo$.
+    Hence the thesis (by 0a, 0d, ExtendedTop).
+    End.
+
+    Case $\esum{b} \neq \oo$.
+    (1) $\esum{b}$ is a real number and $b$ is a real sequence (by SeriesFinite).
+    (2) For all natural numbers $i$ $0 \leq b(i)$ and $\Sum{b}{i} \leq \esum{b}$ (by SeriesFinite).
+    (2a) For all natural numbers $i$ $b(i)$ is a real number (by 1, RealSequence).
+    (3) $p \eleq b(0)$ (by 0, Carries, ZeroNatural).
+    (4) $p$ is a real number and $0 \leq p$ (by 2, 2a, 3, ZeroNatural, ExtendedBelowReal).
+
+    (5) For all natural numbers $i$ $c(i)$ is a real number and $0 \leq c(i)$ and $c(i) \leq b(m + i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a natural number $l$ such that $l = m + i$ (by SumNatural).
+    (a) $c(i) \eleq b(l)$ (by Carries).
+    (b) $b(l)$ is a real number and $0 \leq b(l)$ (by 2, 2a).
+    (c) $c(i)$ is an extended number (by ExtendedSequenceTerm).
+    Hence the thesis (by a, b, c, ExtendedBelowReal).
+    Qed.
+
+    (6) $c$ is a real sequence (by 5, ExtendedSequenceTerm, RealSequence).
+
+    (7) For all natural numbers $j$ if $j < m$ then $p \leq b(j)$.
+
+    Proof.
+    Let $j$ be a natural number. Assume $j < m$.
+    (a) $p \eleq b(j)$ (by Carries).
+    (b) $b(j)$ is a real number and $0 \leq b(j)$ (by 2, 2a).
+    Hence the thesis (by 4, a, b, ExtendedRealOrder).
+    Qed.
+
+    (8) $p$ undercuts $b$ before $m$ (by 1, 4, 7, Undercuts).
+    (9) $m * p \leq \Sum{b}{m}$ (by 1, 4, 8, UndercutSum).
+    Take a real sequence $e$ such that $e$ continues $b$ after $m$ (by 1, TailExists).
+    (10) For all natural numbers $i$ $c(i) \leq e(i)$ (by 5, Continues).
+    (11) For all natural numbers $i$ $\Sum{c}{i} \leq \Sum{e}{i}$ (by 6, 10, SumCompare).
+
+    (12) For all natural numbers $i$ $\Sum{b}{m + i} = \Sum{b}{m} + \Sum{e}{i}$ (by 1, SumSplit).
+    Take a real number $q$ such that $q = m * p$.
+    (13) $\etimes{m}{p} = q$ and $0 \leq q$ (by 0a, 4, MultipleOfReal).
+    (13a) $q$ is an extended number (by 13, ExtendedIntro).
+    Take an extended number $y$ such that $y = \esum{b}$ (by 0b).
+
+    (14) For all natural numbers $i$ $\eplus{\Sum{c}{i}}{q} \eleq y$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a real number $s$ such that $s = \Sum{c}{i}$ (by 6, Sum).
+    Take a real number $t$ such that $t = \Sum{e}{i}$ (by Sum).
+    Take a real number $r$ such that $r = \Sum{b}{m}$ (by 1, Sum).
+    (a) $0 \leq s$ (by 6, RealTerms).
+    (b) $\eplus{s}{q} = s + q$ and $0 \leq s + q$ (by 13, a, SumOfReals).
+
+    (c) $s + q \leq t + r$ (by 9, 11, LessEqAddBoth).
+    (d) $t + r = \Sum{b}{m + i}$ (by 12, AddCommutative).
+    (e) $m + i$ is a natural number (by SumNatural).
+    (f) $\Sum{b}{m + i} \leq \esum{b}$ (by 2, e).
+    (g) $s + q \leq \esum{b}$ (by 1, c, d, f, LessEqTransitive).
+    (h) $0 \leq \esum{b}$ (by 1, b, g, LessEqTransitive).
+    Hence the thesis (by 1, b, g, h, ExtendedRealOrder).
+    Qed.
+
+    (15) $\eplus{\esum{c}}{q} \eleq y$ (by 6, 13a, 14, SeriesShiftedBound).
+    Hence the thesis (by 0a, 0b, 13, 13a, 15, ExtendedSumCommutative).
+    End.
+  \end{proof}
+
+  \begin{definition}[Sinks]
+    Let $b,c$ be extended sequences. Let $p$ be an extended number.
+    $b$ sinks under $c$ after $m$ below $p$ iff for all natural numbers $j$ ((if $j < m$ then $b(j) \eleq p$) and $b(m + j) \eleq c(j)$).
+  \end{definition}
+
+  \begin{theorem}[PrefixUpper]
+    Let $b,c$ be extended sequences. Let $p$ be an extended number.
+    Assume that $m \neq 0$ and $b$ sinks under $c$ after $m$ below $p$.
+    Then $m$ is a positive real number and $\esum{b} \eleq \eplus{\etimes{m}{p}}{\esum{c}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $0 < m$ (by NonzeroPositive).
+    (0a) $m$ is a positive real number (by 0).
+    (0b) $\esum{b}$ is an extended number and $\esum{c}$ is an extended number (by ExtendedSeries).
+    (0c) $\etimes{m}{p}$ is an extended number (by 0a, Multiple).
+    Take an extended number $y$ such that $y = \eplus{\etimes{m}{p}}{\esum{c}}$ (by 0b, 0c, ExtendedSum).
+
+    Case $y = \oo$.
+    Hence the thesis (by 0a, 0b, ExtendedTop).
+    End.
+
+    Case $y \neq \oo$.
+    (1) $\etimes{m}{p}$ is a real number and $\esum{c}$ is a real number and $y = \etimes{m}{p} + \esum{c}$ (by 0b, 0c, SumFinite).
+    (2) $p \neq \oo$ (by 0a, 1, MultipleOfInfinity, InfinityNotReal).
+    (3) $p$ is a real number and $0 \leq p$ (by 2, ExtendedCases).
+    (4) $\etimes{m}{p} = m * p$ (by 0a, 3, MultipleOfReal).
+    (5) $\esum{c} \neq \oo$ (by 1, InfinityNotReal).
+    (5a) $c$ is a real sequence (by 5, SeriesFinite).
+    (5b) For all natural numbers $i$ $0 \leq c(i)$ and $\Sum{c}{i} \leq \esum{c}$ (by 5, SeriesFinite).
+    (5c) For all natural numbers $i$ $c(i)$ is a real number (by 5a, RealSequence).
+
+    (6) For all natural numbers $j$ $b(j)$ is a real number and $0 \leq b(j)$.
+
+    Proof.
+    Let $j$ be a natural number.
+    (a) $b(j)$ is an extended number (by ExtendedSequenceTerm).
+
+    (a1) If $j < m$ then $b(j)$ is a real number and $0 \leq b(j)$.
+
+    Proof.
+    Assume $j < m$.
+    (b) $b(j) \eleq p$ (by Sinks).
+    Hence the thesis (by 3, a, b, ExtendedBelowReal).
+    Qed.
+
+    (a2) If $m \leq j$ then $b(j)$ is a real number and $0 \leq b(j)$.
+
+    Proof.
+    Assume $m \leq j$.
+    Take a natural number $i$ such that $i = j - m$ (by DifferenceNatural).
+    (c) $i + m = j$ (by SubAdd).
+    (d) $m + i = j$ (by c, AddCommutative).
+    (e) $b(m + i) \eleq c(i)$ (by Sinks).
+    (f) $c(i)$ is a real number and $0 \leq c(i)$ (by 5b, 5c).
+    Hence the thesis (by a, d, e, f, ExtendedBelowReal).
+    Qed.
+
+    Hence the thesis (by a1, a2, LessEqTotal).
+    Qed.
+
+    (7) $b$ is a real sequence (by 6, ExtendedSequenceTerm, RealSequence).
+
+    (8) For all natural numbers $j$ if $j < m$ then $b(j) \leq p$.
+
+    Proof.
+    Let $j$ be a natural number. Assume $j < m$.
+    (a) $b(j) \eleq p$ (by Sinks).
+    Hence the thesis (by 3, 6, a, ExtendedRealOrder).
+    Qed.
+
+    (9) $p$ overtops $b$ before $m$ (by 3, 7, 8, Overtops).
+    (9a) $\Sum{b}{m} \leq m * p$ (by 3, 7, 9, OvertopSum).
+    Take a real sequence $e$ such that $e$ continues $b$ after $m$ (by 7, TailExists).
+
+    (10) For all natural numbers $i$ $e(i) \leq c(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a natural number $l$ such that $l = m + i$ (by SumNatural).
+    (a) $e(i) = b(l)$ (by Continues).
+    (b) $b(m + i) \eleq c(i)$ (by Sinks).
+    (c) $b(l)$ is a real number and $0 \leq b(l)$ (by 6).
+    (d) $c(i)$ is a real number and $0 \leq c(i)$ (by 5b, 5c).
+    Hence the thesis (by a, b, c, d, ExtendedRealOrder).
+    Qed.
+
+    (11) For all natural numbers $i$ $\Sum{e}{i} \leq \Sum{c}{i}$ (by 5a, 10, SumCompare).
+    (12) For all natural numbers $i$ $\Sum{b}{m + i} = \Sum{b}{m} + \Sum{e}{i}$ (by 7, SumSplit).
+    (12a) For all natural numbers $i$ $0 \leq b(i)$ (by 6).
+
+    (13) For all natural numbers $i$ $\Sum{b}{i} \leq y$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a natural number $l$ such that $l = m + i$ (by SumNatural).
+    (a) $0 \leq m$ (by NaturalNonnegative).
+    (b) $0 + i \leq m + i$ (by a, LessEqAdd).
+
+    (c) $i \leq l$ (by b, ZeroAdd).
+    (d) $\Sum{b}{i} \leq \Sum{b}{l}$ (by 7, 12a, c, SumIncreasing).
+    Take a real number $s$ such that $s = \Sum{c}{i}$ (by 5a, Sum).
+    Take a real number $t$ such that $t = \Sum{e}{i}$ (by Sum).
+    Take a real number $r$ such that $r = \Sum{b}{m}$ (by 7, Sum).
+
+    Take a real number $q$ such that $q = m * p$.
+    (e) $\Sum{b}{l} = r + t$ (by 12).
+    (f) $r + t \leq q + s$ (by 9a, 11, LessEqAddBoth).
+    (g) $s \leq \esum{c}$ (by 5b).
+    (h) $q + s \leq q + \esum{c}$ (by 1, g, LessEqAdd, AddCommutative).
+
+    (i) $\Sum{b}{i}$ is a real number and $\Sum{b}{l}$ is a real number (by 7, Sum).
+    (k) $\Sum{b}{i} \leq q + s$ (by i, d, e, f, LessEqTransitive).
+    (l) $\Sum{b}{i} \leq q + \esum{c}$ (by 1, i, k, h, LessEqTransitive).
+    Hence the thesis (by 1, 4, l).
+    Qed.
+
+    (14) $y$ is a real number (by 1, 4).
+    (15) $\esum{b} \eleq y$ (by 7, 13, 14, SeriesRealBound).
+    Hence the thesis (by 0a, 15).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MultipleAssociative]
+    Let $c,e$ be positive real numbers.
+    Then $c * e$ is a positive real number and $\etimes{c}{\etimes{e}{u}} = \etimes{c * e}{u}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $c * e$ is a positive real number (by PositiveProduct).
+
+    Case $u = \oo$.
+    (1) $\etimes{e}{u} = \oo$ (by MultipleOfInfinity).
+    (2) $\etimes{c}{\oo} = \oo$ (by MultipleOfInfinity).
+    (3) $\etimes{c * e}{u} = \oo$ (by 0, MultipleOfInfinity).
+    Hence the thesis (by 0, 1, 2, 3).
+    End.
+
+    Case $u \neq \oo$.
+    (1) $u$ is a real number and $0 \leq u$ (by ExtendedCases).
+    (2) $\etimes{e}{u} = e * u$ and $0 \leq e * u$ (by 1, MultipleOfReal).
+    (3) $\etimes{c}{e * u} = c * (e * u)$ (by 2, MultipleOfReal).
+    (4) $\etimes{c * e}{u} = (c * e) * u$ (by 0, 1, MultipleOfReal).
+    (5) $(c * e) * u = c * (e * u)$ (by 1, MulAssociative).
+    Hence the thesis (by 0, 2, 3, 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Dyadic meshes}
+
+\noindent
+The mesh $\dy{k}$ is a multiple $(m + 1) \cdot \dy{k+i}$ of every finer
+mesh, the meshes decrease, and they become smaller than every
+positive real number.
+
+\begin{forthel}
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[DyadicMultiple]
+    For all natural numbers $i$ there exists a natural number $m$ such that $\dy{k} = (m + 1) * \dy{k + i}$ and ($i = 0$ or $m \neq 0$).
+  \end{lemma}
+  \begin{proof}[by induction on $i$]
+    Let $i$ be a natural number.
+
+    Case $i = 0$.
+    (1) $k + 0 = k$ (by AddZero).
+    (2) $0 + 1 = 1$ (by ZeroAdd).
+    (3) $\dy{k}$ is a real number (by DyadicFacts).
+    (4) $1 * \dy{k} = \dy{k}$ (by 3, OneMul).
+    (5) $\dy{k} = (0 + 1) * \dy{k + 0}$ (by 1, 2, 4).
+    Hence the thesis (by 5, ZeroNatural).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $l$ such that $l = i - 1$ (by Predecessor).
+    (c1) $i = l + 1$ (by SubAdd).
+    (c2) $l < i$ (by c1, LessSuccessor).
+    (c3) $l \prec i$ (by c2, InductionOrder).
+
+    Take a natural number $r$ such that $\dy{k} = (r + 1) * \dy{k + l}$ (by c3).
+    Take a natural number $q$ such that $q = k + l$ (by SumNatural).
+    Take a positive real number $h$ such that $h = \dy{q + 1}$ (by SuccessorNatural, DyadicFacts).
+    (1) $h + h = \dy{q}$ (by DyadicFacts).
+    (2) $q + 1 = k + i$ (by c1, AddAssociative).
+    Take a natural number $m$ such that $m = (r + r) + 1$ (by SumNatural, SuccessorNatural).
+
+    Take a real number $t$ such that $t = r + 1$.
+    (3) $(r + 1) + (r + 1) = ((r + 1) + r) + 1$ (by AddAssociative).
+    (4) $(r + 1) + r = r + (r + 1)$ (by AddCommutative).
+    (5) $r + (r + 1) = (r + r) + 1$ (by AddAssociative).
+    (6) $m + 1 = t + t$ (by 3, 4, 5).
+
+    (7) $(t + t) * h = (t * h) + (t * h)$ (by DistributiveRight).
+    (8) $t * (h + h) = (t * h) + (t * h)$ (by Distributive).
+    (9) $\dy{k} = (m + 1) * \dy{k + i}$ (by 1, 2, 6, 7, 8).
+    (10) $m \neq 0$ (by SumNatural, SuccessorNonzero).
+    Hence the thesis (by 9, 10).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DyadicOrder]
+    Assume $k \leq n$.
+    Then $\dy{n} \leq \dy{k}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $i$ such that $i = n - k$ (by DifferenceNatural).
+    (1) $i + k = n$ (by SubAdd).
+    (2) $k + i = n$ (by 1, AddCommutative).
+    Take a natural number $m$ such that $\dy{k} = (m + 1) * \dy{k + i}$ (by DyadicMultiple).
+    Take a positive real number $h$ such that $h = \dy{n}$ (by DyadicFacts).
+    (3) $\dy{k} = (m + 1) * h$ (by 2).
+    (4) $(m + 1) * h = (m * h) + (1 * h)$ (by DistributiveRight).
+
+    (5) $1 * h = h$ (by OneMul).
+    (6) $0 \leq m$ and $0 \leq h$ (by NaturalNonnegative, PositiveFacts).
+    (7) $h * 0 \leq h * m$ (by 6, LessEqMul).
+    (8) $0 \leq m * h$ (by 7, MulZero, MulCommutative).
+    (9) $0 + h \leq (m * h) + h$ (by 8, LessEqAdd).
+    (10) $0 + h = h$ (by ZeroAdd).
+    Hence the thesis (by 3, 4, 5, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[PowerAboveIndex]
+    For all natural numbers $n$ $n + 1 \leq 2^{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    (1) $2^{0} = 1$ (by PowerZero).
+    (2) $0 + 1 = 1$ (by ZeroAdd).
+    Hence the thesis (by 1, 2, LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (c1) $n = i + 1$ (by SubAdd).
+    (c2) $i < n$ (by c1, LessSuccessor).
+    (c3) $i \prec n$ (by c2, InductionOrder).
+
+    (1) $i + 1 \leq 2^{i}$ (by c3).
+    Take a positive real number $p$ such that $p = 2^{i}$ (by TwoPowerPositive).
+    (2) $2^{i + 1} = p * 2$ (by TwoPowerPositive).
+    (3) $2 = 1 + 1$ (by Two).
+    (4) $p * (1 + 1) = (p * 1) + (p * 1)$ (by Distributive).
+
+    (5) $p * 1 = p$ (by MulOne).
+    (6) $2^{n} = p + p$ (by c1, 2, 3, 4, 5).
+    (7) $n + n \leq p + p$ (by c1, 1, LessEqAddBoth).
+    (8) $0 \leq i$ (by NaturalNonnegative).
+    (9) $0 + 1 \leq i + 1$ (by 8, LessEqAdd).
+
+    (10) $1 \leq n$ (by c1, 9, ZeroAdd).
+    (11) $1 + n \leq n + n$ (by 10, LessEqAdd).
+    (12) $n + 1 \leq n + n$ (by 11, AddCommutative).
+    (13) $n + 1$ is a real number and $n + n$ is a real number and $p + p$ is a real number.
+    Hence the thesis (by 6, 7, 12, 13, LessEqTransitive).
+    End.
+  \end{proof}
+
+  \begin{theorem}[DyadicSmall]
+    Let $x$ be a positive real number.
+    Then there exists a natural number $k$ such that $\dy{k} < x$.
+  \end{theorem}
+  \begin{proof}
+    Take a positive real number $r$ such that $r = 1/x$ and $x * r = 1$ (by PositiveFacts).
+    Take a natural number $n$ such that $r < n$ (by Archimedean).
+    (1) $n < n + 1$ (by LessSuccessor).
+    (2) $n + 1 \leq 2^{n}$ (by PowerAboveIndex).
+    Take a positive real number $p$ such that $p = 2^{n}$ (by TwoPowerPositive).
+
+    (3) $n + 1$ is a real number.
+    (4) $r < n + 1$ (by 1, 3, LessTransitive).
+    (5) $r < p$ (by 2, 3, 4, LessLessEq).
+    (6) $x * r < x * p$ (by 5, LessMul).
+    (7) $1 < x * p$ (by 6).
+
+    Take a positive real number $h$ such that $h = \dy{n}$ and $p * h = 1$ (by DyadicFacts).
+    (8) $h * 1 < h * (x * p)$ (by 7, LessMul).
+    (9) $h * 1 = h$ (by MulOne).
+    (10) $h * (x * p) = (h * x) * p$ (by MulAssociative).
+    (11) $h * x = x * h$ (by MulCommutative).
+
+    (12) $(x * h) * p = x * (h * p)$ (by MulAssociative).
+    (13) $h * p = p * h$ (by MulCommutative).
+    (14) $x * 1 = x$ (by MulOne).
+    (15) $h * (x * p) = x$ (by 10, 11, 12, 13, 14).
+    Hence $\dy{n} < x$ (by 8, 9, 15).
+  \end{proof}
+\end{forthel}
+
+
+\section{Passing to the limit}
+
+\noindent
+Let $d > 0$ be real and $P, z, y \in [0,\infty]$. If
+$(d - \dy{k}) \cdot P + z \leq y$ for all large $k$ then
+$d \cdot P + z \leq y$. We state the hypothesis without subtraction.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[NearBound]
+    Let $d$ be a positive real number. Let $P,z,y$ be extended numbers.
+    $y$ bounds $P$ with $z$ near $d$ from $N$ iff for all natural numbers $k$ if $N \leq k$ then there exists a positive real number $c$ such that $c + \dy{k} = d$ and $\eplus{\etimes{c}{P}}{z} \eleq y$.
+  \end{definition}
+
+  \begin{lemma}[SmallMultiple]
+    Let $e$ be a positive real number. Let $P$ be a real number such that $0 \leq P$.
+    Then there exists a natural number $k$ such that for all natural numbers $n$ if $k \leq n$ then $\dy{n} * P \leq e$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $q$ such that $q = P + 1$.
+    (1) $P < q$ (by LessSuccessor).
+    (2) $0 < q$ (by 1, LessEqLess).
+    (3) $q$ is a positive real number (by 2).
+    Take a positive real number $r$ such that $r = 1/q$ and $r * q = 1$ (by 3, PositiveFacts).
+
+    Take a real number $x$ such that $x = e * r$.
+    (4) $x$ is positive (by PositiveProduct).
+    (5) $x * q = e * (r * q)$ (by MulAssociative).
+    (6) $e * 1 = e$ (by MulOne).
+    (7) $x * q = e$ (by 5, 6).
+    Take a natural number $k$ such that $\dy{k} < x$ (by 4, DyadicSmall).
+
+    (8) For all natural numbers $n$ if $k \leq n$ then $\dy{n} * P \leq e$.
+
+    Proof.
+    Let $n$ be a natural number. Assume $k \leq n$.
+    Take a positive real number $h$ such that $h = \dy{n}$ (by DyadicFacts).
+    (a) $h \leq \dy{k}$ (by DyadicOrder).
+    (a1) $\dy{k}$ is a real number (by DyadicFacts).
+    (b) $h < x$ (by a, a1, LessEqLess).
+    (c) $h \leq x$ (by b, LessEq).
+
+    (d) $0 \leq h$ and $0 \leq q$ (by 2, PositiveFacts, LessEq).
+    (e) $P \leq q$ (by 1, LessEq).
+    (f) $h * P \leq h * q$ (by d, e, LessEqMul).
+    (g) $q * h \leq q * x$ (by c, d, LessEqMul).
+    (h) $h * q \leq x * q$ (by g, MulCommutative).
+    (i) $h * P$ is a real number and $h * q$ is a real number and $x * q$ is a real number.
+    Hence the thesis (by 7, f, h, i, LessEqTransitive).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[DyadicLimit]
+    Let $d$ be a positive real number. Let $P,z,y$ be extended numbers.
+    Assume that $y$ bounds $P$ with $z$ near $d$ from $N$.
+    Then $\eplus{\etimes{d}{P}}{z} \eleq y$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\etimes{d}{P}$ is an extended number (by Multiple).
+    (0a) $\eplus{\etimes{d}{P}}{z}$ is an extended number (by 0, ExtendedSum).
+
+    Case $y = \oo$.
+    Hence the thesis (by 0a, ExtendedTop).
+    End.
+
+    Case $y \neq \oo$.
+    (1) $y$ is a real number and $0 \leq y$ (by ExtendedCases).
+    (1a) $N \leq N$ (by LessEqReflexive).
+    Take a positive real number $b$ such that $b + \dy{N} = d$ and $\eplus{\etimes{b}{P}}{z} \eleq y$ (by 1a, NearBound).
+    (2) $\etimes{b}{P}$ is an extended number (by Multiple).
+    (2a) $\eplus{\etimes{b}{P}}{z}$ is an extended number (by 2, ExtendedSum).
+
+    (2b) $\eplus{\etimes{b}{P}}{z}$ is a real number (by 1, 2a, ExtendedBelowReal).
+    (2c) $\eplus{\etimes{b}{P}}{z} \neq \oo$ (by 2b, InfinityNotReal).
+    (3) $\etimes{b}{P}$ is a real number and $z$ is a real number and $0 \leq z$ (by 2, 2c, SumFinite).
+    (4) $P \neq \oo$ (by 3, MultipleOfInfinity, InfinityNotReal).
+    (5) $P$ is a real number and $0 \leq P$ (by 4, ExtendedCases).
+    (6) $\etimes{d}{P} = d * P$ and $0 \leq d * P$ (by 5, MultipleOfReal).
+    (7) $\eplus{d * P}{z} = (d * P) + z$ and $0 \leq (d * P) + z$ (by 3, 6, SumOfReals).
+
+    (8) For all positive real numbers $e$ $\eplus{\etimes{d}{P}}{z} \eleq \eplus{y}{e}$.
+
+    Proof.
+    Let $e$ be a positive real number.
+    Take a natural number $k$ such that for all natural numbers $n$ if $k \leq n$ then $\dy{n} * P \leq e$ (by 5, SmallMultiple).
+    Take a natural number $K$ such that $k \leq K$ and $N \leq K$ (by LessEqTotal, LessEq, LessEqReflexive).
+    Take a positive real number $h$ such that $h = \dy{K}$ (by DyadicFacts).
+    (a) $h * P \leq e$.
+    Take a positive real number $c$ such that $c + \dy{K} = d$ and $\eplus{\etimes{c}{P}}{z} \eleq y$ (by NearBound).
+    (b) $\etimes{c}{P} = c * P$ and $0 \leq c * P$ (by 5, MultipleOfReal).
+    (c) $\eplus{c * P}{z} = (c * P) + z$ and $0 \leq (c * P) + z$ (by 3, b, SumOfReals).
+
+    (d) $(c * P) + z \leq y$ (by 1, b, c, ExtendedRealOrder).
+    (e) $(c + h) * P = (c * P) + (h * P)$ (by 5, DistributiveRight).
+    (f) $((c * P) + z) + (h * P) \leq y + e$ (by 1, a, d, LessEqAddBoth).
+    (g) $((c * P) + z) + (h * P) = ((c * P) + (h * P)) + z$ (by 3, 5, AddAssociative, AddCommutative).
+    (h) $(d * P) + z \leq y + e$ (by e, f, g).
+    (i) $0 \leq e$ (by PositiveFacts).
+    (k) $\eplus{y}{e} = y + e$ and $0 \leq y + e$ (by 1, i, SumOfReals).
+    Hence the thesis (by 6, 7, h, k, ExtendedRealOrder).
+    Qed.
+
+    Hence the thesis (by 0a, 8, ExtendedApproximation).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

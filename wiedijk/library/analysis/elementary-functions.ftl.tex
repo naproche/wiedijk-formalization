@@ -1,0 +1,704 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Exponential Function, Sine and Cosine}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file defines the exponential function, the cosine and the sine as
+real maps on $\mathbb{R}$ by their power series
+\[ \exp(x) = \sum_k \frac{x^k}{k!}, \qquad
+   \cos(x) = \sum_j (-1)^j \frac{x^{2j}}{(2j)!}, \qquad
+   \sin(x) = \sum_j (-1)^j \frac{x^{2j+1}}{(2j+1)!}. \]
+In the language of the file on series of exponential type these are the
+series $\ser{s}{x}$ for the sign patterns
+$\unitpat = (1,1,1,\dots)$, $\cospat = (1,0,-1,0,\dots)$ and
+$\sinpat = (0,1,0,-1,\dots)$. The main results:
+\begin{itemize}
+\item $\exp(0) = 1$, $\cos(0) = 1$, $\sin(0) = 0$;
+\item $\exp' = \exp$, $\sin' = \cos$, $\cos' = -\sin$ (in the sense of
+  the notion ``derivative of $f$ at $c$'' of the library);
+\item the three maps are continuous.
+\end{itemize}
+The derivatives come from the estimate \emph{SerEstimate}: shifting the
+pattern $\cospat$ gives $-\sinpat$, shifting $\sinpat$ gives $\cospat$,
+and shifting $\unitpat$ gives $\unitpat$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/exponential-series.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/derivative-rules.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Series of exponential type as maps}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SerAgree]
+    Let $s,r$ be sign patterns.
+    Assume that $s(k) = r(k)$ for all natural numbers $k$.
+    Then $\ser{s}{x} = \ser{r}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a series $t$ of $s$ at $x$ (by SeriesExists).
+    $t$ is a real sequence (by Series).
+    $t(k) = s(k) * \expterm{k}{x}$ for all natural numbers $k$ (by Series).
+    Hence $t(k) = r(k) * \expterm{k}{x}$ for all natural numbers $k$.
+    Hence $t$ is a series of $r$ at $x$ (by Series).
+    $\ser{s}{x}$ is an infinite sum of $t$ (by SerSum).
+    Hence the thesis (by SerUnique).
+  \end{proof}
+
+  \begin{lemma}[SerNegative]
+    Let $s,r$ be sign patterns.
+    Assume that $r(k) = -s(k)$ for all natural numbers $k$.
+    Then $\ser{r}{x} = -\ser{s}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a series $t$ of $s$ at $x$ (by SeriesExists).
+    Take a series $q$ of $r$ at $x$ (by SeriesExists).
+    $t$ is a real sequence and $q$ is a real sequence (by Series).
+    $s$ is a real sequence (by SignPattern).
+
+    (1) For all natural numbers $k$ we have $q(k) = (-1) * t(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $s(k)$ is a real number (by RealSequence).
+    $\expterm{k}{x}$ is a real number (by ExpTermMul).
+    $q(k) = r(k) * \expterm{k}{x}$ (by Series).
+    $t(k) = s(k) * \expterm{k}{x}$ (by Series).
+    $r(k) = -s(k)$.
+    $(-s(k)) * \expterm{k}{x} = -(s(k) * \expterm{k}{x})$ (by NegMul).
+    $(-1) * (s(k) * \expterm{k}{x}) = -(1 * (s(k) * \expterm{k}{x}))$ (by NegMul).
+    $1 * (s(k) * \expterm{k}{x}) = s(k) * \expterm{k}{x}$ (by OneMul).
+    Qed.
+
+    $\ser{s}{x}$ is a real number and $\ser{s}{x}$ is an infinite sum of $t$ (by SerSum).
+    Hence $(-1) * \ser{s}{x}$ is an infinite sum of $q$ (by InfiniteSumMultiple, 1).
+    $(-1) * \ser{s}{x} = -(1 * \ser{s}{x})$ (by NegMul).
+    $1 * \ser{s}{x} = \ser{s}{x}$ (by OneMul).
+    Hence $-\ser{s}{x}$ is an infinite sum of $q$.
+    Hence the thesis (by SerUnique).
+  \end{proof}
+
+  \begin{lemma}[SerAtZero]
+    Let $s$ be a sign pattern.
+    Then $\ser{s}{0} = s(0)$.
+  \end{lemma}
+  \begin{proof}
+    Take a series $t$ of $s$ at $0$ (by SeriesExists).
+    $t$ is a real sequence (by Series).
+    $s$ is a real sequence (by SignPattern).
+    $0$ is a natural number (by ZeroNatural).
+    $s(0)$ is a real number (by RealSequence).
+    $t(0) = s(0) * \expterm{0}{0}$ (by Series).
+    $\expterm{0}{0} = 1$ (by ExpTermZero).
+    $s(0) * 1 = s(0)$ (by MulOne).
+    (1) $t(0) = s(0)$.
+
+    (2) For all natural numbers $k$ we have $t(k + 1) = 0$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $s(k + 1)$ is a real number (by RealSequence).
+    $t(k + 1) = s(k + 1) * \expterm{k + 1}{0}$ (by Series).
+    $\expterm{k + 1}{0} = 0$ (by ExpTermAtZero).
+    $s(k + 1) * 0 = 0$ (by MulZero).
+    Qed.
+
+    (3) For all natural numbers $n$ we have $\Sum{t}{n + 1} = s(0)$.
+
+    Proof by induction on $n$.
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{t}{1} = t(0)$ (by SumOne).
+    Hence the thesis (by 1).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Hence $\Sum{t}{l + 1} = s(0)$.
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $\Sum{t}{(l + 1) + 1} = \Sum{t}{l + 1} + t(l + 1)$ (by SumSuccessor).
+    $t(l + 1) = 0$ (by 2).
+    $s(0) + 0 = s(0)$ (by AddZero).
+    End.
+    Qed.
+
+    Let us show that for every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{t}{n} - s(0)} < e$.
+
+    Let $e$ be a positive real number.
+    $1$ is a natural number (by OneNatural).
+
+    Let us show that for all natural numbers $n$ if $1 \leq n$ then $\abs{\Sum{t}{n} - s(0)} < e$.
+
+    Let $n$ be a natural number such that $1 \leq n$.
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < n$ (by LessLessEq).
+    Hence $n \neq 0$ (by LessIrreflexive).
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $\Sum{t}{n} = s(0)$ (by 3).
+    $s(0) - s(0) = 0$ (by SubSelf).
+    $\abs{0} = 0$ (by AbsZero).
+    Hence $\abs{\Sum{t}{n} - s(0)} < e$.
+    End.
+    End.
+
+    Hence $s(0)$ is an infinite sum of $t$ (by InfiniteSumCriterion).
+    Hence the thesis (by SerUnique).
+  \end{proof}
+
+  \begin{lemma}[SerBoundPositive]
+    Let $u$ be a unit pattern.
+    Assume $0 \leq y$.
+    Then $\ser{u}{y}$ is a real number and $0 \leq \ser{u}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $u$ is a sign pattern (by UnitPattern).
+    Take a series $v$ of $u$ at $y$ (by SeriesExists).
+    $\ser{u}{y}$ is a real number (by SerSum).
+    $0$ is a natural number (by ZeroNatural).
+    $\Sum{v}{0} \leq \ser{u}{y}$ (by UnitSeriesBound).
+    $v$ is a real sequence (by Series).
+    $\Sum{v}{0} = 0$ (by SumZero).
+  \end{proof}
+
+  \begin{lemma}[SquareAsAbs]
+    $h * h = \abs{h} * \abs{h}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq h * h$ (by SquareNonnegative).
+    $\abs{h * h} = h * h$ (by AbsNonnegativeArgument).
+    $\abs{h * h} = \abs{h} * \abs{h}$ (by AbsMul).
+  \end{proof}
+
+  \begin{theorem}[SerDerivative]
+    Let $s$ be a sign pattern.
+    Let $r$ be a shift of $s$.
+    Let $f$ be a real map such that $\dom(f) = \mathbb{R}$ and $f(v) = \ser{s}{v}$ for all real numbers $v$.
+    Let $c$ be a real number.
+    Then $c \in \dom(f)$ and $\ser{r}{c}$ is a real number and $\ser{r}{c}$ is a derivative of $f$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    $c \in \mathbb{R}$ (by Reals).
+    Hence $c \in \dom(f)$.
+    $r$ is a sign pattern (by Shift).
+    Take a series $t$ of $r$ at $c$ (by SeriesExists).
+    $\ser{r}{c}$ is a real number (by SerSum).
+    Take a unit pattern $u$ (by UnitPatternExists).
+    Take a real number $b$ such that $b = \abs{c} + 1$.
+    $0 \leq \abs{c}$ (by AbsNonnegative).
+    $\abs{c} < b$ (by LessSuccessor).
+    $\abs{c} \leq b$ (by LessEq).
+    $0 \leq b$ (by LessEqTransitive).
+    $b < b + 1$ (by LessSuccessor).
+    $0 \leq b + 1$ (by LessEqTransitive, LessEq).
+    Take a real number $K$ such that $K = \ser{u}{b + 1}$ (by SerBoundPositive).
+    $0 \leq K$ (by SerBoundPositive).
+    Take a real number $J$ such that $J = K + 1$.
+    $K < J$ (by LessSuccessor).
+    $K \leq J$ (by LessEq).
+    $0 < J$ (by LessEqLess).
+    $J$ is nonzero and $0 < 1/J$ (by ReciprocalPositive).
+    $0 < 1$ (by ZeroLessOne).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $d$ such that for all $v \in \dom(f)$ if $\abs{v - c} < d$ then $\abs{(f(v) - f(c)) - (\ser{r}{c} * (v - c))} \leq e * \abs{v - c}$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/J)$ (by PositiveProduct).
+    Take a positive real number $d$ such that $d < 1$ and $d < e * (1/J)$ (by SmallerPositive).
+
+    Let us show that for all $v \in \dom(f)$ if $\abs{v - c} < d$ then $\abs{(f(v) - f(c)) - (\ser{r}{c} * (v - c))} \leq e * \abs{v - c}$.
+
+    Let $v \in \dom(f)$.
+    Assume $\abs{v - c} < d$.
+    $v$ is a real number.
+    Take a real number $h$ such that $h = v - c$.
+    $c + (v - c) = v$ (by AddSubCancel).
+    Hence $v = c + h$.
+    $0 \leq \abs{h}$ (by AbsNonnegative).
+    $\abs{h} < 1$ (by LessTransitive).
+    $\abs{h} \leq 1$ (by LessEq).
+    $\abs{c + h} \leq \abs{c} + \abs{h}$ (by TriangleInequality).
+    $\abs{c} + \abs{h} \leq \abs{c} + 1$ (by LessEqAddBoth, LessEqReflexive).
+    (1) $\abs{c + h} \leq b$ (by LessEqTransitive).
+    (2) $\abs{(\ser{s}{c + h} - \ser{s}{c}) - (h * \ser{r}{c})} \leq (h * h) * \ser{u}{b + 1}$ (by SerEstimate, 1).
+    $f(v) = \ser{s}{c + h}$ and $f(c) = \ser{s}{c}$.
+    $\ser{r}{c} * h = h * \ser{r}{c}$ (by MulCommutative).
+    (3) $\abs{(f(v) - f(c)) - (\ser{r}{c} * (v - c))} \leq (h * h) * K$ (by 2).
+    $h * h = \abs{h} * \abs{h}$ (by SquareAsAbs).
+    $(\abs{h} * \abs{h}) * K = \abs{h} * (\abs{h} * K)$ (by MulAssociative).
+    $\abs{h} * K \leq \abs{h} * J$ (by LessEqMul).
+    $\abs{h} < e * (1/J)$ (by LessTransitive).
+    $J * \abs{h} < J * (e * (1/J))$ (by LessMul).
+    $J * (e * (1/J)) = e$ (by MulReciprocalCancel).
+    $\abs{h} * J = J * \abs{h}$ (by MulCommutative).
+    Hence $\abs{h} * K \leq e$ (by LessEqLess, LessEq).
+    Hence $\abs{h} * (\abs{h} * K) \leq \abs{h} * e$ (by LessEqMul).
+    $\abs{h} * e = e * \abs{h}$ (by MulCommutative).
+    Hence $(h * h) * K \leq e * \abs{h}$.
+    Hence $\abs{(f(v) - f(c)) - (\ser{r}{c} * (v - c))} \leq e * \abs{v - c}$ (by LessEqTransitive, 3).
+    End.
+    End.
+
+    Hence $\ser{r}{c}$ is a derivative of $f$ at $c$ (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section{The three sign patterns}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[HalfUnique]
+    Let $i,j$ be natural numbers.
+    Then (if $2 * i = 2 * j$ then $i = j$) and $2 * i \neq (2 * j) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $0 < 2$ and $1 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    If $2 * i = 2 * j$ then $i = j$ (by MulCancel).
+
+    (1) $2 * i \neq (2 * j) + 1$.
+
+    Proof.
+    Assume $2 * i = (2 * j) + 1$.
+    $2 * j$ is a natural number (by ProductNatural).
+    $1$ is a natural number (by OneNatural).
+    $2$ divides $2 * j$ (by DividesMultiple).
+    $2$ divides $(2 * j) + 1$ (by Divides).
+    Hence $2$ divides $1$ (by DividesSummand).
+    Hence $2 = 1$ (by DividesOne).
+    Contradiction (by LessIrreflexive).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[MinusOnePower]
+    $(-1)^{k}$ is a real number and $\abs{(-1)^{k}} = 1$ and $(-1)^{k + 1} = -((-1)^{k})$.
+  \end{lemma}
+  \begin{proof}
+    $\abs{(-1)^{k}} = \abs{-1}^{k}$ (by AbsOfPower).
+    $\abs{-1} = \abs{1}$ (by AbsNeg).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $\abs{1} = 1$ (by AbsNonnegativeArgument).
+    $1^{k} = 1$ (by PowerOfOne).
+    $(-1)^{k + 1} = (-1)^{k} * (-1)$ (by PowerSuccessor).
+    $(-1)^{k} * (-1) = -((-1)^{k} * 1)$ (by MulNegative).
+    $(-1)^{k} * 1 = (-1)^{k}$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[CosinePatternExists]
+    There exists a real sequence $C$ such that for all natural numbers $j$
+    we have $C(2 * j) = (-1)^{j}$ and $C((2 * j) + 1) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+
+    (1) For all natural numbers $n$ there exists a real number $t$ such that for all natural numbers $j$
+    (if $n = 2 * j$ then $t = (-1)^{j}$) and (if $n = (2 * j) + 1$ then $t = 0$).
+
+    Proof.
+    Let $n$ be a natural number.
+    Take a natural number $i$ such that $n = 2 * i$ or $n = (2 * i) + 1$ (by EvenOrOdd).
+
+    Case $n = 2 * i$.
+    $(-1)^{i}$ is a real number (by MinusOnePower).
+
+    Let us show that for all natural numbers $j$ (if $n = 2 * j$ then $(-1)^{i} = (-1)^{j}$) and (if $n = (2 * j) + 1$ then $(-1)^{i} = 0$).
+
+    Let $j$ be a natural number.
+    If $2 * i = 2 * j$ then $i = j$ (by HalfUnique).
+    $2 * i \neq (2 * j) + 1$ (by HalfUnique).
+    End.
+    End.
+
+    Case $n = (2 * i) + 1$.
+
+    Let us show that for all natural numbers $j$ (if $n = 2 * j$ then $0 = (-1)^{j}$) and (if $n = (2 * j) + 1$ then $0 = 0$).
+
+    Let $j$ be a natural number.
+    $2 * j \neq (2 * i) + 1$ (by HalfUnique).
+    End.
+    End.
+    Qed.
+
+    Define $C(n) =$ choose a real number $t$ such that
+    (for all natural numbers $j$ (if $n = 2 * j$ then $t = (-1)^{j}$) and (if $n = (2 * j) + 1$ then $t = 0$))
+    in $t$ for $n$ in $\mathbb{N}$.
+    $C$ is a real sequence (by RealSequence).
+
+    Let us show that for all natural numbers $j$ we have $C(2 * j) = (-1)^{j}$ and $C((2 * j) + 1) = 0$.
+
+    Let $j$ be a natural number.
+    $2 * j$ is a natural number (by ProductNatural).
+    $(2 * j) + 1$ is a natural number (by SuccessorNatural).
+    End.
+  \end{proof}
+
+  \begin{definition}[CosinePattern]
+    $\cospat$ is a real sequence $C$ such that for all natural numbers $j$
+    we have $C(2 * j) = (-1)^{j}$ and $C((2 * j) + 1) = 0$.
+  \end{definition}
+
+  \begin{lemma}[CosinePatternValues]
+    $\cospat$ is a real sequence and $\cospat(2 * k) = (-1)^{k}$ and $\cospat((2 * k) + 1) = 0$.
+  \end{lemma}
+
+  \begin{lemma}[DoubleSuccessor]
+    $2 * (k + 1) = ((2 * k) + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $2 * (k + 1) = (2 * k) + (2 * 1)$ (by Distributive).
+    $2 * 1 = 2$ (by MulOne).
+    $2 = 1 + 1$ (by Two).
+    $(2 * k) + (1 + 1) = ((2 * k) + 1) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[CosinePatternProperties]
+    $\cospat(k)$ is a real number and $\abs{\cospat(k)} \leq 1$ and $(k + 1) + 1$ is a natural number
+    and $\cospat((k + 1) + 1) = -\cospat(k)$.
+  \end{lemma}
+  \begin{proof}
+    $\cospat$ is a real sequence (by CosinePatternValues).
+    $\cospat(k)$ is a real number (by RealSequence).
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $(k + 1) + 1$ is a natural number (by SuccessorNatural).
+    $2$ is a natural number (by TwoNatural).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    Take a natural number $i$ such that $k = 2 * i$ or $k = (2 * i) + 1$ (by EvenOrOdd).
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $2 * (i + 1) = ((2 * i) + 1) + 1$ (by DoubleSuccessor).
+
+    Case $k = 2 * i$.
+    $\cospat(2 * i) = (-1)^{i}$ (by CosinePatternValues).
+    $\abs{(-1)^{i}} = 1$ (by MinusOnePower).
+    $1 \leq 1$ (by LessEqReflexive).
+    Hence $\abs{\cospat(k)} \leq 1$.
+    $\cospat(2 * (i + 1)) = (-1)^{i + 1}$ (by CosinePatternValues).
+    $(-1)^{i + 1} = -((-1)^{i})$ (by MinusOnePower).
+    Hence $\cospat((k + 1) + 1) = -\cospat(k)$.
+    End.
+
+    Case $k = (2 * i) + 1$.
+    $\cospat((2 * i) + 1) = 0$ (by CosinePatternValues).
+    $\abs{0} = 0$ (by AbsZero).
+    Hence $\abs{\cospat(k)} \leq 1$.
+    $(k + 1) + 1 = (2 * (i + 1)) + 1$.
+    $\cospat((2 * (i + 1)) + 1) = 0$ (by CosinePatternValues).
+    $-0 = 0$ (by NegZero).
+    Hence $\cospat((k + 1) + 1) = -\cospat(k)$.
+    End.
+  \end{proof}
+
+  \begin{lemma}[CosinePatternStart]
+    $\cospat$ is a sign pattern and $\cospat(0) = 1$ and $\cospat(0 + 1) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\cospat$ is a real sequence (by CosinePatternValues).
+    $\abs{\cospat(k)} \leq 1$ for all natural numbers $k$ (by CosinePatternProperties).
+    Hence $\cospat$ is a sign pattern (by SignPattern).
+    $0$ is a natural number (by ZeroNatural).
+    $2 * 0 = 0$ (by MulZero).
+    $\cospat(2 * 0) = (-1)^{0}$ (by CosinePatternValues).
+    $(-1)^{0} = 1$ (by PowerZero).
+    $\cospat((2 * 0) + 1) = 0$ (by CosinePatternValues).
+  \end{proof}
+
+  \begin{lemma}[SinePatternExists]
+    There exists a real sequence $S$ such that $S(k) = -\cospat(k + 1)$ for all natural numbers $k$.
+  \end{lemma}
+  \begin{proof}
+    $\cospat$ is a real sequence (by CosinePatternValues).
+
+    (1) For all natural numbers $k$ we have $-\cospat(k + 1) \in \mathbb{R}$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $\cospat(k + 1)$ is a real number (by RealSequence).
+    Hence $-\cospat(k + 1)$ is a real number.
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $S(k) = -\cospat(k + 1)$ for $k$ in $\mathbb{N}$.
+    $S$ is a real sequence (by RealSequence, 1).
+  \end{proof}
+
+  \begin{definition}[SinePattern]
+    $\sinpat$ is a real sequence $S$ such that $S(k) = -\cospat(k + 1)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[SinePatternProperties]
+    $\sinpat$ is a sign pattern and $\sinpat(0) = 0$ and $\cospat(k + 1) = -\sinpat(k)$ and $\sinpat(k + 1) = \cospat(k)$.
+  \end{lemma}
+  \begin{proof}
+    $\sinpat$ is a real sequence (by SinePattern).
+    $\cospat$ is a real sequence (by CosinePatternValues).
+    (1) For all natural numbers $i$ we have $\sinpat(i) = -\cospat(i + 1)$ (by SinePattern).
+
+    (2) For all natural numbers $i$ we have $\abs{\sinpat(i)} \leq 1$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $\cospat(i + 1)$ is a real number and $\abs{\cospat(i + 1)} \leq 1$ (by CosinePatternProperties).
+    $\abs{-\cospat(i + 1)} = \abs{\cospat(i + 1)}$ (by AbsNeg).
+    Hence the thesis (by 1).
+    Qed.
+
+    Hence $\sinpat$ is a sign pattern (by SignPattern).
+    $0$ is a natural number (by ZeroNatural).
+    $\sinpat(0) = -\cospat(0 + 1)$ (by 1).
+    $\cospat(0 + 1) = 0$ (by CosinePatternStart).
+    $-0 = 0$ (by NegZero).
+    Hence $\sinpat(0) = 0$.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $\cospat(k + 1)$ is a real number (by CosinePatternProperties).
+    $\sinpat(k) = -\cospat(k + 1)$ (by 1).
+    $-(-\cospat(k + 1)) = \cospat(k + 1)$ (by NegNeg).
+    Hence $\cospat(k + 1) = -\sinpat(k)$.
+    $\sinpat(k + 1) = -\cospat((k + 1) + 1)$ (by 1).
+    $\cospat(k)$ is a real number and $\cospat((k + 1) + 1) = -\cospat(k)$ (by CosinePatternProperties).
+    $-(-\cospat(k)) = \cospat(k)$ (by NegNeg).
+    Hence $\sinpat(k + 1) = \cospat(k)$.
+  \end{proof}
+
+  \begin{definition}[UnitPatternConstant]
+    $\unitpat$ is a real sequence $u$ such that $u$ is a unit pattern.
+  \end{definition}
+
+  \begin{lemma}[UnitPatternProperties]
+    $\unitpat$ is a unit pattern and $\unitpat$ is a sign pattern and $\unitpat(k) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\unitpat$ is a unit pattern (by UnitPatternConstant).
+    Hence the thesis (by UnitPattern).
+  \end{proof}
+\end{forthel}
+
+
+\section{The exponential function, the sine and the cosine}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SerMapExists]
+    Let $s$ be a sign pattern.
+    Then there exists a real map $f$ such that $\dom(f) = \mathbb{R}$ and $f(v) = \ser{s}{v}$ for all real numbers $v$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all real numbers $v$ we have $\ser{s}{v} \in \mathbb{R}$.
+
+    Proof.
+    Let $v$ be a real number.
+    Take a series $t$ of $s$ at $v$ (by SeriesExists).
+    $\ser{s}{v}$ is a real number (by SerSum).
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $f(v) = \ser{s}{v}$ for $v$ in $\mathbb{R}$.
+    $\dom(f) = \mathbb{R}$.
+    $\dom(f) \subseteq \mathbb{R}$ (by SubclassReflexive).
+    $f(v)$ is a real number for all $v \in \dom(f)$ (by 1).
+    Hence $f$ is a real map (by RealMap).
+    $f(v) = \ser{s}{v}$ for all real numbers $v$ (by Reals).
+  \end{proof}
+
+  \begin{definition}[ExpMap]
+    $\exp$ is a real map $f$ such that $\dom(f) = \mathbb{R}$ and $f(v) = \ser{\unitpat}{v}$ for all real numbers $v$.
+  \end{definition}
+
+  \begin{lemma}[ExpValue]
+    $\exp$ is a real map and $\dom(\exp) = \mathbb{R}$ and $x \in \dom(\exp)$ and $\exp(x)$ is a real number and $\exp(x) = \ser{\unitpat}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\exp$ is a real map and $\dom(\exp) = \mathbb{R}$ (by ExpMap).
+    $x \in \mathbb{R}$ (by Reals).
+    Hence $x \in \dom(\exp)$.
+    Hence $\exp(x)$ is a real number (by RealMapValue).
+    $\exp(x) = \ser{\unitpat}{x}$ (by ExpMap).
+  \end{proof}
+
+  \begin{definition}[CosMap]
+    $\cos$ is a real map $f$ such that $\dom(f) = \mathbb{R}$ and $f(v) = \ser{\cospat}{v}$ for all real numbers $v$.
+  \end{definition}
+
+  \begin{lemma}[CosValue]
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ and $x \in \dom(\cos)$ and $\cos(x)$ is a real number and $\cos(x) = \ser{\cospat}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ (by CosMap).
+    $x \in \mathbb{R}$ (by Reals).
+    Hence $x \in \dom(\cos)$.
+    Hence $\cos(x)$ is a real number (by RealMapValue).
+    $\cos(x) = \ser{\cospat}{x}$ (by CosMap).
+  \end{proof}
+
+  \begin{definition}[SinMap]
+    $\sin$ is a real map $f$ such that $\dom(f) = \mathbb{R}$ and $f(v) = \ser{\sinpat}{v}$ for all real numbers $v$.
+  \end{definition}
+
+  \begin{lemma}[SinValue]
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ and $x \in \dom(\sin)$ and $\sin(x)$ is a real number and $\sin(x) = \ser{\sinpat}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by SinMap).
+    $x \in \mathbb{R}$ (by Reals).
+    Hence $x \in \dom(\sin)$.
+    Hence $\sin(x)$ is a real number (by RealMapValue).
+    $\sin(x) = \ser{\sinpat}{x}$ (by SinMap).
+  \end{proof}
+
+  \begin{theorem}[ValuesAtZero]
+    $\exp(0) = 1$ and $\cos(0) = 1$ and $\sin(0) = 0$.
+  \end{theorem}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $\unitpat$ is a sign pattern and $\unitpat(0) = 1$ (by UnitPatternProperties).
+    $\cospat$ is a sign pattern and $\cospat(0) = 1$ (by CosinePatternStart).
+    $\sinpat$ is a sign pattern and $\sinpat(0) = 0$ (by SinePatternProperties).
+    $\exp(0) = \ser{\unitpat}{0}$ (by ExpValue).
+    $\cos(0) = \ser{\cospat}{0}$ (by CosValue).
+    $\sin(0) = \ser{\sinpat}{0}$ (by SinValue).
+    $\ser{\unitpat}{0} = \unitpat(0)$ (by SerAtZero).
+    $\ser{\cospat}{0} = \cospat(0)$ (by SerAtZero).
+    $\ser{\sinpat}{0} = \sinpat(0)$ (by SerAtZero).
+  \end{proof}
+
+  \begin{theorem}[ExpDerivative]
+    $\exp(x)$ is a derivative of $\exp$ at $x$.
+  \end{theorem}
+  \begin{proof}
+    $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a shift $r$ of $\unitpat$ (by ShiftExists).
+    $r$ is a sign pattern (by Shift).
+    $\exp$ is a real map and $\dom(\exp) = \mathbb{R}$ and $\exp(v) = \ser{\unitpat}{v}$ for all real numbers $v$ (by ExpValue).
+    (1) $\ser{r}{x}$ is a derivative of $\exp$ at $x$ (by SerDerivative).
+
+    (2) For all natural numbers $k$ we have $r(k) = \unitpat(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $r(k) = \unitpat(k + 1)$ (by Shift).
+    $\unitpat(k + 1) = 1$ and $\unitpat(k) = 1$ (by UnitPatternProperties).
+    Qed.
+
+    $\ser{r}{x} = \ser{\unitpat}{x}$ (by SerAgree, 2).
+    $\exp(x) = \ser{\unitpat}{x}$ (by ExpValue).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[SinDerivative]
+    $\cos(x)$ is a derivative of $\sin$ at $x$.
+  \end{theorem}
+  \begin{proof}
+    $\sinpat$ is a sign pattern (by SinePatternProperties).
+    $\cospat$ is a sign pattern (by CosinePatternStart).
+    Take a shift $r$ of $\sinpat$ (by ShiftExists).
+    $r$ is a sign pattern (by Shift).
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ and $\sin(v) = \ser{\sinpat}{v}$ for all real numbers $v$ (by SinValue).
+    (1) $\ser{r}{x}$ is a derivative of $\sin$ at $x$ (by SerDerivative).
+
+    (2) For all natural numbers $k$ we have $r(k) = \cospat(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $r(k) = \sinpat(k + 1)$ (by Shift).
+    $\sinpat(k + 1) = \cospat(k)$ (by SinePatternProperties).
+    Qed.
+
+    $\ser{r}{x} = \ser{\cospat}{x}$ (by SerAgree, 2).
+    $\cos(x) = \ser{\cospat}{x}$ (by CosValue).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[CosDerivative]
+    $-\sin(x)$ is a derivative of $\cos$ at $x$.
+  \end{theorem}
+  \begin{proof}
+    $\sinpat$ is a sign pattern (by SinePatternProperties).
+    $\cospat$ is a sign pattern (by CosinePatternStart).
+    Take a shift $r$ of $\cospat$ (by ShiftExists).
+    $r$ is a sign pattern (by Shift).
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ and $\cos(v) = \ser{\cospat}{v}$ for all real numbers $v$ (by CosValue).
+    (1) $\ser{r}{x}$ is a derivative of $\cos$ at $x$ (by SerDerivative).
+
+    (2) For all natural numbers $k$ we have $r(k) = -\sinpat(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $r(k) = \cospat(k + 1)$ (by Shift).
+    $\cospat(k + 1) = -\sinpat(k)$ (by SinePatternProperties).
+    Qed.
+
+    $\ser{r}{x} = -\ser{\sinpat}{x}$ (by SerNegative, 2).
+    $\sin(x) = \ser{\sinpat}{x}$ (by SinValue).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[ElementaryContinuous]
+    $\exp$ is continuous and $\sin$ is continuous and $\cos$ is continuous.
+  \end{theorem}
+  \begin{proof}
+    $\exp$ is a real map and $\dom(\exp) = \mathbb{R}$ (by ExpMap).
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by SinMap).
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ (by CosMap).
+
+    (1) For all $c \in \dom(\exp)$ there exists a derivative of $\exp$ at $c$.
+
+    Proof.
+    Let $c \in \dom(\exp)$.
+    $c$ is a real number.
+    $\exp(c)$ is a derivative of $\exp$ at $c$ (by ExpDerivative).
+    Qed.
+
+    (2) For all $c \in \dom(\sin)$ there exists a derivative of $\sin$ at $c$.
+
+    Proof.
+    Let $c \in \dom(\sin)$.
+    $c$ is a real number.
+    $\cos(c)$ is a derivative of $\sin$ at $c$ (by SinDerivative).
+    Qed.
+
+    (3) For all $c \in \dom(\cos)$ there exists a derivative of $\cos$ at $c$.
+
+    Proof.
+    Let $c \in \dom(\cos)$.
+    $c$ is a real number.
+    $-\sin(c)$ is a derivative of $\cos$ at $c$ (by CosDerivative).
+    Qed.
+
+    $\exp$ is continuous (by DifferentiableContinuous, 1).
+    $\sin$ is continuous (by DifferentiableContinuous, 2).
+    $\cos$ is continuous (by DifferentiableContinuous, 3).
+  \end{proof}
+\end{forthel}
+
+\end{document}

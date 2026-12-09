@@ -1,0 +1,988 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Sums over Classes of Natural Numbers and the Sum of Divisors}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The library has sums of sequences, $\Sum{f}{n} = f(0) + \dots + f(n-1)$,
+but no sums over finite sets. For a class $A$ and a bound $b$ this file
+defines the sum $\csum{A}{b}$ of all natural numbers below $b$ that are
+elements of $A$, as the sum of the first $b$ terms of the \emph{indicator}
+of $A$: the sequence $h$ with $h(i) = i$ for $i \in A$ and $h(i) = 0$
+otherwise. It proves the rules for disjoint unions, for subclasses, for
+singletons, for enlarging the bound, and for the class
+$\Mult{c}{A}$ of the multiples $c \cdot a$ of the elements of $A$.
+
+The sum of the divisors of $n$ is $\sdiv{n} = \csum{\Div{n}}{n + 1}$,
+where $\Div{n}$ is the class of the divisors of $n$. The main results
+are $\sdiv{p} = p + 1$ for a prime $p$ and
+\[ \sdiv{2^{k} \cdot m} = (2^{k + 1} - 1) \cdot \sdiv{m} \]
+for odd $m$. They are used for the theorem on perfect numbers (Wiedijk
+\#70).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/euclids-lemma.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/powers.ftl.tex}]
+
+  [synonym indicator/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Sums over classes}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+  Let $A,B$ denote classes.
+
+  \begin{lemma}[SumEqual]
+    Let $f,g$ be real sequences.
+    Assume that $f(i) = g(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{f}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Sum{f}{m} = \Sum{g}{m}$.
+    $f(m) = g(m)$.
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    End.
+  \end{proof}
+
+  \begin{definition}[Indicator]
+    An indicator of $A$ is a real sequence $h$ such that for all natural numbers $i$ we have (if $i \in A$ then $h(i) = i$) and (if $i \notin A$ then $h(i) = 0$).
+  \end{definition}
+
+  \begin{lemma}[IndicatorExists]
+    There exists an indicator of $A$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ h(i) = \begin{cases} i & : i \in A \\ 0 & : i \notin A \end{cases} \] for $i$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $i$ we have $i \in \dom(h)$ and $h(i)$ is a real number.
+
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    $h(i) = i$ or $h(i) = 0$.
+    End.
+
+    Hence $h$ is a real sequence (by RealSequence).
+
+    Let us show that for all natural numbers $i$ we have (if $i \in A$ then $h(i) = i$) and (if $i \notin A$ then $h(i) = 0$).
+
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    End.
+
+    Hence $h$ is an indicator of $A$ (by Indicator).
+  \end{proof}
+
+  \begin{lemma}[IndicatorValue]
+    Let $h$ be an indicator of $A$.
+    Let $i$ be a natural number.
+    Then $h$ is a real sequence and $h(i)$ is a natural number and $0 \leq h(i)$ and (if $i \in A$ then $h(i) = i$) and (if $i \notin A$ then $h(i) = 0$).
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real sequence (by Indicator).
+    (If $i \in A$ then $h(i) = i$) and (if $i \notin A$ then $h(i) = 0$) (by Indicator).
+    $0$ is a natural number (by ZeroNatural).
+    Hence $h(i)$ is a natural number.
+    Hence $0 \leq h(i)$ (by NaturalNonnegative).
+  \end{proof}
+
+  \begin{lemma}[IndicatorSums]
+    Let $h$ be an indicator of $A$.
+    Let $g$ be an indicator of $A$.
+    Then $\Sum{h}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real sequence and $g$ is a real sequence (by Indicator).
+
+    (1) $h(i) = g(i)$ for all natural numbers $i$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (If $i \in A$ then $h(i) = i$) and (if $i \notin A$ then $h(i) = 0$) (by IndicatorValue).
+    (If $i \in A$ then $g(i) = i$) and (if $i \notin A$ then $g(i) = 0$) (by IndicatorValue).
+    Qed.
+
+    Hence the thesis (by 1, SumEqual).
+  \end{proof}
+
+  \begin{definition}[ClassSum]
+    $\csum{A}{n}$ is a real number $s$ such that $s = \Sum{h}{n}$ for every indicator $h$ of $A$.
+  \end{definition}
+
+  \begin{lemma}[ClassSumFormula]
+    Let $h$ be an indicator of $A$.
+    Then $\csum{A}{n} = \Sum{h}{n}$ and $\csum{A}{n}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ClassSum).
+  \end{proof}
+
+  \begin{lemma}[ClassSumZero]
+    $\csum{A}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take an indicator $h$ of $A$ (by IndicatorExists).
+    $h$ is a real sequence (by Indicator).
+    $\csum{A}{0} = \Sum{h}{0}$ (by ClassSumFormula, ZeroNatural).
+    $\Sum{h}{0} = 0$ (by SumZero).
+  \end{proof}
+
+  \begin{lemma}[ClassSumSuccessor]
+    $\csum{A}{n}$ is a real number and (if $n \in A$ then $\csum{A}{n + 1} = \csum{A}{n} + n$) and (if $n \notin A$ then $\csum{A}{n + 1} = \csum{A}{n}$).
+  \end{lemma}
+  \begin{proof}
+    Take an indicator $h$ of $A$ (by IndicatorExists).
+    $h$ is a real sequence (by Indicator).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\csum{A}{n + 1} = \Sum{h}{n + 1}$ (by ClassSumFormula).
+    $\csum{A}{n} = \Sum{h}{n}$ and $\csum{A}{n}$ is a real number (by ClassSumFormula).
+    $\Sum{h}{n + 1} = \Sum{h}{n} + h(n)$ (by SumSuccessor).
+    (If $n \in A$ then $h(n) = n$) and (if $n \notin A$ then $h(n) = 0$) (by IndicatorValue).
+    $\Sum{h}{n} + 0 = \Sum{h}{n}$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[ClassSumNatural]
+    For all natural numbers $n$ we have $\csum{A}{n} \in \mathbb{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\csum{A}{0} = 0$ (by ClassSumZero).
+    $0 \in \mathbb{N}$ (by ZeroNatural).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\csum{A}{m} \in \mathbb{N}$.
+    $\csum{A}{m}$ is a natural number.
+    $\csum{A}{m} + m$ is a natural number (by SumNatural).
+    $\csum{A}{m + 1} = \csum{A}{m} + m$ or $\csum{A}{m + 1} = \csum{A}{m}$ (by ClassSumSuccessor).
+    Hence $\csum{A}{n}$ is a natural number.
+    End.
+  \end{proof}
+
+  \begin{lemma}[ClassSumUnion]
+    Assume that $A$ is disjoint from $B$.
+    Then $\csum{A \cup B}{n} = \csum{A}{n} + \csum{B}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take an indicator $f$ of $A$ (by IndicatorExists).
+    Take an indicator $g$ of $B$ (by IndicatorExists).
+    Take an indicator $h$ of $A \cup B$ (by IndicatorExists).
+    $f$ is a real sequence and $g$ is a real sequence and $h$ is a real sequence (by Indicator).
+
+    (1) $h(i) = f(i) + g(i)$ for all natural numbers $i$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (If $i \in A$ then $f(i) = i$) and (if $i \notin A$ then $f(i) = 0$) (by IndicatorValue).
+    (If $i \in B$ then $g(i) = i$) and (if $i \notin B$ then $g(i) = 0$) (by IndicatorValue).
+    (If $i \in A \cup B$ then $h(i) = i$) and (if $i \notin A \cup B$ then $h(i) = 0$) (by IndicatorValue).
+    $i \in A \cup B$ iff ($i \in A$ or $i \in B$) (by Union).
+    It is wrong that ($i \in A$ and $i \in B$) (by Disjoint).
+    $i + 0 = i$ (by AddZero).
+    $0 + i = i$ (by ZeroAdd).
+    $0 + 0 = 0$ (by AddZero).
+    Qed.
+
+    $\Sum{h}{n} = \Sum{f}{n} + \Sum{g}{n}$ (by 1, SumAdd).
+    Hence the thesis (by ClassSumFormula).
+  \end{proof}
+
+  \begin{lemma}[ClassSumSubclass]
+    Assume $A \subseteq B$.
+    Then $\csum{A}{n} \leq \csum{B}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $C$ such that $C = B \setminus A$.
+    $A$ is disjoint from $C$ (by Difference, Disjoint).
+
+    (1) $A \cup C = B$.
+
+    Proof.
+    $A \cup C \subseteq B$ (by Union, Difference).
+    $B \subseteq A \cup C$ (by Union, Difference).
+    Hence the thesis (by Extensionality).
+    Qed.
+
+    $\csum{B}{n} = \csum{A}{n} + \csum{C}{n}$ (by 1, ClassSumUnion).
+    $\csum{A}{n} \in \mathbb{N}$ and $\csum{C}{n} \in \mathbb{N}$ (by ClassSumNatural).
+    $0 \leq \csum{C}{n}$ (by NaturalNonnegative).
+    $\csum{A}{n} \leq \csum{A}{n}$ (by LessEqReflexive).
+    $\csum{A}{n} + 0 \leq \csum{A}{n} + \csum{C}{n}$ (by LessEqAddBoth).
+    $\csum{A}{n} + 0 = \csum{A}{n}$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[ClassSumBelow]
+    For all natural numbers $n$ if there is no natural number $i$ such that $i \in A$ and $i < n$ then $\csum{A}{n} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that there is no natural number $i$ such that $i \in A$ and $i < n$.
+
+    Case $n = 0$.
+    $\csum{A}{0} = 0$ (by ClassSumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+
+    (1) There is no natural number $i$ such that $i \in A$ and $i < m$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $i$ such that $i \in A$ and $i < m$.
+    Then $i < n$ (by LessTransitive).
+    Contradiction.
+    Qed.
+
+    Hence $\csum{A}{m} = 0$ (by 1).
+    $m \notin A$.
+    Hence $\csum{A}{m + 1} = \csum{A}{m}$ (by ClassSumSuccessor).
+    End.
+  \end{proof}
+
+  \begin{definition}[Below]
+    $A$ lies below $b$ iff for all natural numbers $i$ if $i \in A$ then $i < b$.
+  \end{definition}
+
+  \begin{lemma}[ClassSumBeyond]
+    Assume that $A$ lies below $b$.
+    For all natural numbers $d$ we have $\csum{A}{b + d} = \csum{A}{b}$.
+  \end{lemma}
+  \begin{proof}[by induction on $d$]
+    Let $d$ be a natural number.
+
+    Case $d = 0$.
+    $b + 0 = b$ (by AddZero).
+    End.
+
+    Case $d \neq 0$.
+    Take a natural number $m$ such that $m = d - 1$ (by Predecessor).
+    Then $d = m + 1$ (by SubAdd).
+    Hence $m < d$ (by LessSuccessor).
+    Hence $m \prec d$ (by InductionOrder).
+    Hence $\csum{A}{b + m} = \csum{A}{b}$.
+    $b + m$ is a natural number (by SumNatural).
+    $0 \leq m$ (by NaturalNonnegative).
+    $0 + b \leq m + b$ (by LessEqAdd).
+    $0 + b = b$ (by ZeroAdd).
+    $m + b = b + m$ (by AddCommutative).
+    Hence $b \leq b + m$.
+
+    (1) $b + m \notin A$.
+
+    Proof.
+    Assume the contrary.
+    Then $b + m < b$ (by Below).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $\csum{A}{(b + m) + 1} = \csum{A}{b + m}$ (by 1, ClassSumSuccessor).
+    $(b + m) + 1 = b + (m + 1)$ (by AddAssociative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ClassSumLarger]
+    Assume that $A$ lies below $b$.
+    Assume $b \leq c$.
+    Then $\csum{A}{c} = \csum{A}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $d$ such that $d = c - b$ (by DifferenceNatural).
+    $\csum{A}{b + d} = \csum{A}{b}$ (by ClassSumBeyond).
+    $b + (c - b) = c$ (by AddSubCancel).
+  \end{proof}
+
+  \begin{lemma}[ClassSumSingleton]
+    Assume $a < b$.
+    Then $\csum{\sing{a}}{b} = a$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all objects $i$ we have $i \in \sing{a}$ iff $i = a$ (by Singleton).
+
+    (2) There is no natural number $i$ such that $i \in \sing{a}$ and $i < a$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $i$ such that $i \in \sing{a}$ and $i < a$.
+    Then $i = a$ (by 1).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $\csum{\sing{a}}{a} = 0$ (by 2, ClassSumBelow).
+    $a \in \sing{a}$ (by 1).
+    $\csum{\sing{a}}{a + 1} = \csum{\sing{a}}{a} + a$ (by ClassSumSuccessor).
+    $0 + a = a$ (by ZeroAdd).
+    $a + 1$ is a natural number (by SuccessorNatural).
+    $a + 1 \leq b$ (by Discrete).
+
+    (3) $\sing{a}$ lies below $a + 1$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ if $i \in \sing{a}$ then $i < a + 1$.
+
+    Let $i$ be a natural number.
+    Assume $i \in \sing{a}$.
+    Then $i = a$ (by 1).
+    Hence $i < a + 1$ (by LessSuccessor).
+    End.
+
+    Hence the thesis (by Below).
+    Qed.
+
+    $\csum{\sing{a}}{b} = \csum{\sing{a}}{a + 1}$ (by 3, ClassSumLarger).
+  \end{proof}
+\end{forthel}
+
+\section{Multiples}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+  Let $A,B$ denote classes.
+
+  \begin{definition}[Multiples]
+    $\Mult{c}{A} = \{y \in \mathbb{N} \mid$ there exists a natural number $k$ such that $k \in A$ and $y = c * k \}$.
+  \end{definition}
+
+  \begin{lemma}[ClassSumGap]
+    For all natural numbers $d$ if there is no natural number $i$ such that $i \in A$ and $b < i$ and $i \leq b + d$ then $\csum{A}{(b + 1) + d} = \csum{A}{b + 1}$.
+  \end{lemma}
+  \begin{proof}[by induction on $d$]
+    Let $d$ be a natural number.
+    Assume that there is no natural number $i$ such that $i \in A$ and $b < i$ and $i \leq b + d$.
+    $b + 1$ is a natural number (by SuccessorNatural).
+
+    Case $d = 0$.
+    $(b + 1) + 0 = b + 1$ (by AddZero).
+    End.
+
+    Case $d \neq 0$.
+    Take a natural number $m$ such that $m = d - 1$ (by Predecessor).
+    Then $d = m + 1$ (by SubAdd).
+    Hence $m < d$ (by LessSuccessor).
+    Hence $m \prec d$ (by InductionOrder).
+    $b + m$ is a natural number and $b + d$ is a natural number (by SumNatural).
+    $m \leq d$ (by LessEq).
+    $m + b \leq d + b$ (by LessEqAdd).
+    $m + b = b + m$ and $d + b = b + d$ (by AddCommutative).
+
+    (1) There is no natural number $i$ such that $i \in A$ and $b < i$ and $i \leq b + m$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $i$ such that $i \in A$ and $b < i$ and $i \leq b + m$.
+    Then $i \leq b + d$ (by LessEqTransitive).
+    Contradiction.
+    Qed.
+
+    Hence $\csum{A}{(b + 1) + m} = \csum{A}{b + 1}$ (by 1).
+    Take a natural number $j$ such that $j = (b + 1) + m$ (by SumNatural).
+    $(b + 1) + m = b + (1 + m)$ (by AddAssociative).
+    $1 + m = m + 1$ (by AddCommutative).
+    Hence $j = b + d$.
+    $0 < d$ (by NonzeroPositive).
+    $0 + b < d + b$ (by LessAdd).
+    $0 + b = b$ (by ZeroAdd).
+    Hence $b < j$.
+    $j \leq b + d$ (by LessEqReflexive).
+    Hence $j \notin A$.
+    Hence $\csum{A}{j + 1} = \csum{A}{j}$ (by ClassSumSuccessor).
+    $((b + 1) + m) + 1 = (b + 1) + (m + 1)$ (by AddAssociative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MultipleElement]
+    Assume $c \neq 0$.
+    Then $c * a \in \Mult{c}{A}$ iff $a \in A$.
+  \end{lemma}
+  \begin{proof}
+    $c * a$ is a natural number (by ProductNatural).
+    $c * a \in \mathbb{N}$.
+
+    (1) If $a \in A$ then $c * a \in \Mult{c}{A}$ (by Multiples).
+
+    (2) If $c * a \in \Mult{c}{A}$ then $a \in A$.
+
+    Proof.
+    Assume $c * a \in \Mult{c}{A}$.
+    Take a natural number $k$ such that $k \in A$ and $c * a = c * k$ (by Multiples).
+    Then $a = k$ (by MulCancel).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[ClassSumScale]
+    Assume $c \neq 0$.
+    For all natural numbers $b$ we have $\csum{\Mult{c}{A}}{c * b} = c * \csum{A}{b}$.
+  \end{theorem}
+  \begin{proof}[by induction on $b$]
+    Let $b$ be a natural number.
+    Take a class $M$ such that $M = \Mult{c}{A}$.
+
+    Case $b = 0$.
+    $c * 0 = 0$ (by MulZero).
+    $\csum{M}{0} = 0$ and $\csum{A}{0} = 0$ (by ClassSumZero).
+    End.
+
+    Case $b \neq 0$.
+    Take a natural number $m$ such that $m = b - 1$ (by Predecessor).
+    Then $b = m + 1$ (by SubAdd).
+    Hence $m < b$ (by LessSuccessor).
+    Hence $m \prec b$ (by InductionOrder).
+    Hence $\csum{M}{c * m} = c * \csum{A}{m}$.
+    Take a natural number $z$ such that $z = c - 1$ (by Predecessor).
+    Then $c = z + 1$ (by SubAdd).
+    Take a natural number $P$ such that $P = c * m$ (by ProductNatural).
+    $0 < c$ (by NonzeroPositive).
+
+    (1) $(P + 1) + z = c * b$.
+
+    Proof.
+    $(P + 1) + z = P + (1 + z)$ (by AddAssociative).
+    $1 + z = z + 1$ (by AddCommutative).
+    $c * (m + 1) = (c * m) + (c * 1)$ (by Distributive).
+    $c * 1 = c$ (by MulOne).
+    Qed.
+
+    (2) There is no natural number $i$ such that $i \in M$ and $P < i$ and $i \leq P + z$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $i$ such that $i \in M$ and $P < i$ and $i \leq P + z$.
+    Take a natural number $k$ such that $k \in A$ and $i = c * k$ (by Multiples).
+    $c * m < c * k$.
+    Hence $m < k$ (by LessCancel).
+    Hence $m + 1 \leq k$ (by Discrete).
+    $0 \leq c$ (by LessEq).
+    Hence $c * (m + 1) \leq c * k$ (by LessEqMul, SuccessorNatural).
+    $P + z$ is a natural number (by SumNatural).
+    $P + z < (P + z) + 1$ (by LessSuccessor).
+    $(P + z) + 1 = P + (z + 1)$ (by AddAssociative).
+    $c * (m + 1) = (c * m) + (c * 1)$ (by Distributive).
+    $c * 1 = c$ (by MulOne).
+    Hence $P + z < c * (m + 1)$.
+    $c * (m + 1)$ is a natural number (by ProductNatural, SuccessorNatural).
+    Hence $i < c * k$ (by LessEqLess, LessLessEq).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $\csum{M}{(P + 1) + z} = \csum{M}{P + 1}$ (by 2, ClassSumGap).
+    $\csum{A}{m}$ is a real number (by ClassSumSuccessor).
+    $\csum{M}{P}$ is a real number (by ClassSumSuccessor).
+
+    Case $m \in A$.
+    $P \in M$ (by MultipleElement).
+    $\csum{M}{P + 1} = \csum{M}{P} + P$ (by ClassSumSuccessor).
+    $\csum{A}{m + 1} = \csum{A}{m} + m$ (by ClassSumSuccessor).
+    $c * (\csum{A}{m} + m) = (c * \csum{A}{m}) + (c * m)$ (by Distributive).
+    Hence $\csum{M}{c * b} = c * \csum{A}{b}$ (by 1).
+    End.
+
+    Case $m \notin A$.
+    $P \notin M$ (by MultipleElement).
+    $\csum{M}{P + 1} = \csum{M}{P}$ (by ClassSumSuccessor).
+    $\csum{A}{m + 1} = \csum{A}{m}$ (by ClassSumSuccessor).
+    Hence $\csum{M}{c * b} = c * \csum{A}{b}$ (by 1).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The sum of the divisors}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+  Let $A,B$ denote classes.
+
+  \begin{definition}[Divisors]
+    $\Div{n} = \{k \in \mathbb{N} \mid k \text{ divides } n\}$.
+  \end{definition}
+
+  \begin{definition}[SumOfDivisors]
+    $\sdiv{n} = \csum{\Div{n}}{n + 1}$.
+  \end{definition}
+
+  \begin{lemma}[DivisorElement]
+    Let $x$ be an object.
+    Then $x \in \Div{n}$ iff ($x$ is a natural number and $x$ divides $n$).
+  \end{lemma}
+  \begin{proof}
+    If $x \in \Div{n}$ then $x \in \mathbb{N}$ and $x$ divides $n$ (by Divisors).
+    If $x \in \mathbb{N}$ and $x$ divides $n$ then $x \in \Div{n}$ (by Divisors).
+  \end{proof}
+
+  \begin{lemma}[DivisorsBelow]
+    Assume $n \neq 0$.
+    Then $\Div{n}$ lies below $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for all natural numbers $i$ if $i \in \Div{n}$ then $i < n + 1$.
+
+    Let $i$ be a natural number.
+    Assume $i \in \Div{n}$.
+    Then $i$ divides $n$ (by DivisorElement).
+    Hence $i \leq n$ (by DivisorLessEq).
+    $n < n + 1$ (by LessSuccessor).
+    Hence $i < n + 1$ (by LessEqLess).
+    End.
+
+    Hence the thesis (by Below).
+  \end{proof}
+
+  \begin{lemma}[SigmaLarger]
+    Assume $n \neq 0$ and $n + 1 \leq b$.
+    Then $\csum{\Div{n}}{b} = \sdiv{n}$ and $\sdiv{n}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\Div{n}$ lies below $n + 1$ (by DivisorsBelow).
+    $\csum{\Div{n}}{b} = \csum{\Div{n}}{n + 1}$ (by ClassSumLarger).
+    $\sdiv{n} = \csum{\Div{n}}{n + 1}$ (by SumOfDivisors).
+    $\csum{\Div{n}}{n + 1} \in \mathbb{N}$ (by ClassSumNatural).
+  \end{proof}
+
+  \begin{lemma}[SigmaPrime]
+    Let $p$ be a prime number.
+    Then $\sdiv{p} = p + 1$.
+  \end{lemma}
+  \begin{proof}
+    $1 < p$ (by Prime).
+    $1$ is a natural number (by OneNatural).
+    $p + 1$ is a natural number (by SuccessorNatural).
+    $p < p + 1$ (by LessSuccessor).
+    $1 < p + 1$ (by LessTransitive).
+
+    (1) For all objects $x$ we have $x \in \sing{1} \cup \sing{p}$ iff ($x = 1$ or $x = p$).
+
+    Proof.
+    Let $x$ be an object.
+    $x \in \sing{1} \cup \sing{p}$ iff ($x \in \sing{1}$ or $x \in \sing{p}$) (by Union).
+    $x \in \sing{1}$ iff $x = 1$ (by Singleton).
+    $x \in \sing{p}$ iff $x = p$ (by Singleton).
+    Qed.
+
+    (2) $\Div{p} \subseteq \sing{1} \cup \sing{p}$.
+
+    Proof.
+    Let us show that every element of $\Div{p}$ is an element of $\sing{1} \cup \sing{p}$.
+
+    Let $x \in \Div{p}$.
+    $x$ is a natural number and $x$ divides $p$ (by DivisorElement).
+    Hence $x = 1$ or $x = p$ (by Prime).
+    Hence $x \in \sing{1} \cup \sing{p}$ (by 1).
+    End.
+    Qed.
+
+    (3) $\sing{1} \cup \sing{p} \subseteq \Div{p}$.
+
+    Proof.
+    Let us show that every element of $\sing{1} \cup \sing{p}$ is an element of $\Div{p}$.
+
+    Let $x \in \sing{1} \cup \sing{p}$.
+    $x = 1$ or $x = p$ (by 1).
+    $1 * p = p$ (by OneMul).
+    $1$ divides $p$ (by Divides).
+    $p$ divides $p$ (by DividesReflexive).
+    Hence $x \in \Div{p}$ (by DivisorElement).
+    End.
+    Qed.
+
+    $\Div{p} = \sing{1} \cup \sing{p}$ (by 2, 3, Extensionality).
+    $1 \neq p$ (by LessIrreflexive).
+    $\sing{1}$ is disjoint from $\sing{p}$ (by Singleton, Disjoint).
+    $\csum{\sing{1} \cup \sing{p}}{p + 1} = \csum{\sing{1}}{p + 1} + \csum{\sing{p}}{p + 1}$ (by ClassSumUnion).
+    $\csum{\sing{1}}{p + 1} = 1$ (by ClassSumSingleton).
+    $\csum{\sing{p}}{p + 1} = p$ (by ClassSumSingleton).
+    $1 + p = p + 1$ (by AddCommutative).
+    Hence the thesis (by SumOfDivisors).
+  \end{proof}
+\end{forthel}
+
+\section{Divisors of $2^{k} \cdot m$ for odd $m$}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+  Let $A,B$ denote classes.
+
+  \begin{lemma}[TwoPrime]
+    $2$ is a natural number and $2$ is prime and $2 \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $1$ is a natural number (by OneNatural).
+    $0 < 2$ and $1 < 2$ (by TwoPositive).
+    $2 \neq 0$ (by LessIrreflexive).
+
+    Let us show that for every divisor $k$ of $2$ we have $k = 1$ or $k = 2$.
+
+    Let $k$ be a divisor of $2$.
+    Assume $k \neq 1$.
+    $k \neq 0$ (by ZeroDivides).
+    $k \leq 2$ (by DivisorLessEq).
+    $1 \leq k$ (by NonzeroPositive).
+    $1 < k$ (by LessEq).
+    $1 + 1 \leq k$ (by Discrete).
+    $2 = 1 + 1$ (by Two).
+    Hence $k = 2$ (by LessEqAntisymmetric).
+    End.
+
+    Hence $2$ is prime (by Prime).
+  \end{proof}
+
+  \begin{definition}[Odd]
+    $n$ is odd iff $n$ is not even.
+  \end{definition}
+
+  \begin{lemma}[OddFactor]
+    Assume that $b$ is odd and $2$ divides $a * b$.
+    Then $2$ divides $a$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number and $2$ is prime (by TwoPrime).
+    Take a prime number $p$ such that $p = 2$.
+    $p$ divides $a$ or $p$ divides $b$ (by EuclidsLemma).
+    It is wrong that $2$ divides $b$ (by Odd, Even).
+  \end{proof}
+
+  \begin{lemma}[TwoPowerNatural]
+    $2^{n}$ is a natural number and $2^{n} \neq 0$ and $2^{n + 1} = 2 * 2^{n}$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $2^{n}$ is a natural number (by PowerNatural).
+    $0 < 2$ (by TwoPositive).
+    $0 < 2^{n}$ (by PowerPositive).
+    $2^{n} \neq 0$ (by LessIrreflexive).
+    $2^{n + 1} = 2^{n} * 2$ (by PowerSuccessor).
+    $2^{n} * 2 = 2 * 2^{n}$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[TwoPowerFactor]
+    Assume that $b$ is odd.
+    For all natural numbers $n$ and all natural numbers $a$ if $2^{n}$ divides $a * b$ then $2^{n}$ divides $a$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $a$ be a natural number.
+    Assume that $2^{n}$ divides $a * b$.
+    $2$ is a natural number (by TwoNatural).
+
+    Case $n = 0$.
+    $2^{0} = 1$ (by PowerZero).
+    $1 * a = a$ (by OneMul).
+    $1$ is a natural number (by OneNatural).
+    Hence $1$ divides $a$ (by Divides).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Take a natural number $P$ such that $P = 2^{m}$ (by TwoPowerNatural).
+    $P \neq 0$ and $2^{m + 1} = 2 * P$ (by TwoPowerNatural).
+    $2 * P = P * 2$ (by MulCommutative).
+    $P$ divides $2^{n}$ (by Divides).
+    $a * b$ is a natural number (by ProductNatural).
+    $2^{n}$ is a natural number (by TwoPowerNatural).
+    Hence $P$ divides $a * b$ (by DividesTransitive).
+    Hence $P$ divides $a$.
+    Take a natural number $f$ such that $a = P * f$ (by Divides).
+    Take a natural number $l$ such that $a * b = 2^{n} * l$ (by Divides).
+
+    (1) $P * (2 * l) = P * (f * b)$.
+
+    Proof.
+    $(P * 2) * l = P * (2 * l)$ (by MulAssociative).
+    $(P * f) * b = P * (f * b)$ (by MulAssociative).
+    Qed.
+
+    $2 * l$ is a natural number and $f * b$ is a natural number (by ProductNatural).
+    Hence $2 * l = f * b$ (by 1, MulCancel).
+    Hence $2$ divides $f * b$ (by Divides).
+    Hence $2$ divides $f$ (by OddFactor).
+    Take a natural number $g$ such that $f = 2 * g$ (by Divides).
+    $P * (2 * g) = (P * 2) * g$ (by MulAssociative).
+    Hence $a = 2^{n} * g$.
+    Hence $2^{n}$ divides $a$ (by Divides).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DivisorMultipleWitness]
+    Let $y \in \Mult{c}{\Div{n}}$.
+    Then there exists a natural number $j$ such that $j$ divides $n$ and $y = c * j$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $j$ such that $j \in \Div{n}$ and $y = c * j$ (by Multiples).
+    $j$ divides $n$ (by DivisorElement).
+  \end{proof}
+
+  \begin{lemma}[DivisorMultipleNatural]
+    Let $y \in \Mult{c}{\Div{n}}$.
+    Then $y$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $y \in \mathbb{N}$ (by Multiples).
+  \end{proof}
+
+  \begin{lemma}[DivisorMultipleIntro]
+    Let $j$ be a natural number that divides $n$.
+    Then $c * j \in \Mult{c}{\Div{n}}$.
+  \end{lemma}
+  \begin{proof}
+    $j \in \Div{n}$ (by DivisorElement).
+    $c * j$ is a natural number (by ProductNatural).
+    $c * j \in \mathbb{N}$.
+    Hence the thesis (by Multiples).
+  \end{proof}
+
+  \begin{lemma}[DivisorsDouble]
+    Let $m$ be a natural number that is odd.
+    Let $k$ be a natural number.
+    Then $\Div{2^{k + 1} * m} = \Div{2^{k} * m} \cup \Mult{2^{k + 1}}{\Div{m}}$ and $\Div{2^{k} * m}$ is disjoint from $\Mult{2^{k + 1}}{\Div{m}}$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number and $2 \neq 0$ (by TwoPrime).
+    Take a natural number $P$ such that $P = 2^{k}$ (by TwoPowerNatural).
+    Take a natural number $c$ such that $c = 2^{k + 1}$ (by TwoPowerNatural, SuccessorNatural).
+    Take a natural number $n$ such that $n = P * m$ (by ProductNatural).
+    $P \neq 0$ and $c = 2 * P$ (by TwoPowerNatural).
+    $c \neq 0$ (by TwoPowerNatural).
+    $c * m$ is a natural number (by ProductNatural).
+
+    (1) $c * m = 2 * n$.
+
+    Proof.
+    $(2 * P) * m = 2 * (P * m)$ (by MulAssociative).
+    Qed.
+
+    (3) $\Div{n} \cup \Mult{c}{\Div{m}} \subseteq \Div{c * m}$.
+
+    Proof.
+    Let us show that every element of $\Div{n} \cup \Mult{c}{\Div{m}}$ is an element of $\Div{c * m}$.
+
+    Let $y \in \Div{n} \cup \Mult{c}{\Div{m}}$.
+    $y \in \Div{n}$ or $y \in \Mult{c}{\Div{m}}$ (by Union).
+
+    Case $y \in \Div{n}$.
+    $y$ is a natural number and $y$ divides $n$ (by DivisorElement).
+    $n$ divides $2 * n$ (by DividesMultiple).
+    $n$ is a natural number.
+    Hence $y$ divides $c * m$ (by 1, DividesTransitive).
+    Hence $y \in \Div{c * m}$ (by DivisorElement).
+    End.
+
+    Case $y \in \Mult{c}{\Div{m}}$.
+    $y$ is a natural number (by DivisorMultipleNatural).
+    Take a natural number $j$ such that $j$ divides $m$ and $y = c * j$ (by DivisorMultipleWitness).
+    Take a natural number $l$ such that $m = j * l$ (by Divides).
+    $c * (j * l) = (c * j) * l$ (by MulAssociative).
+    Hence $y$ divides $c * m$ (by Divides).
+    Hence $y \in \Div{c * m}$ (by DivisorElement).
+    End.
+    End.
+    Qed.
+
+    (4) $\Div{c * m} \subseteq \Div{n} \cup \Mult{c}{\Div{m}}$.
+
+    Proof.
+    Let us show that every element of $\Div{c * m}$ is an element of $\Div{n} \cup \Mult{c}{\Div{m}}$.
+
+    Let $y \in \Div{c * m}$.
+    $y$ is a natural number and $y$ divides $c * m$ (by DivisorElement).
+    Take a natural number $e$ such that $c * m = y * e$ (by Divides).
+
+    Case $e$ is even.
+    Take a natural number $f$ such that $e = 2 * f$ (by Even, Divides).
+    $y * (2 * f) = (y * 2) * f$ (by MulAssociative).
+    $y * 2 = 2 * y$ (by MulCommutative).
+    $(2 * y) * f = 2 * (y * f)$ (by MulAssociative).
+    $y * f$ is a natural number (by ProductNatural).
+    Hence $2 * n = 2 * (y * f)$ (by 1).
+    Hence $n = y * f$ (by MulCancel).
+    Hence $y$ divides $n$ (by Divides).
+    Hence $y \in \Div{n}$ (by DivisorElement).
+    Hence $y \in \Div{n} \cup \Mult{c}{\Div{m}}$ (by Union).
+    End.
+
+    Case $e$ is not even.
+    $e$ is odd (by Odd).
+    $y * e = e * y$ and $c * m = m * c$ (by MulCommutative).
+    $c$ divides $y * e$ (by Divides).
+    $k + 1$ is a natural number (by SuccessorNatural).
+    Hence $c$ divides $y$ (by TwoPowerFactor).
+    Take a natural number $j$ such that $y = c * j$ (by Divides).
+    $(c * j) * e = c * (j * e)$ (by MulAssociative).
+    $j * e$ is a natural number (by ProductNatural).
+    Hence $c * m = c * (j * e)$.
+    Hence $m = j * e$ (by MulCancel).
+    Hence $j$ divides $m$ (by Divides).
+    Hence $y \in \Mult{c}{\Div{m}}$ (by DivisorMultipleIntro).
+    Hence $y \in \Div{n} \cup \Mult{c}{\Div{m}}$ (by Union).
+    End.
+    End.
+    Qed.
+
+    (5) $\Div{n}$ is disjoint from $\Mult{c}{\Div{m}}$.
+
+    Proof.
+    Assume the contrary.
+    Take an object $y$ such that $y \in \Div{n}$ and $y \in \Mult{c}{\Div{m}}$ (by Disjoint).
+    $y$ is a natural number and $y$ divides $n$ (by DivisorElement).
+    Take a natural number $j$ such that $j$ divides $m$ and $y = c * j$ (by DivisorMultipleWitness).
+    Take a natural number $l$ such that $n = y * l$ (by Divides).
+    $j * l$ is a natural number (by ProductNatural).
+    $((2 * P) * j) * l = (2 * P) * (j * l)$ (by MulAssociative).
+    $(2 * P) * (j * l) = (P * 2) * (j * l)$ (by MulCommutative).
+    $(P * 2) * (j * l) = P * (2 * (j * l))$ (by MulAssociative).
+    $2 * (j * l)$ is a natural number (by ProductNatural).
+    Hence $P * m = P * (2 * (j * l))$.
+    Hence $m = 2 * (j * l)$ (by MulCancel).
+    Hence $2$ divides $m$ (by Divides).
+    Hence $m$ is even (by Even).
+    Contradiction (by Odd).
+    Qed.
+
+    $\Div{c * m} = \Div{n} \cup \Mult{c}{\Div{m}}$ (by 3, 4, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[MultiplesOfDivisorsBelow]
+    Assume $c \neq 0$ and $n \neq 0$.
+    Then $\Mult{c}{\Div{n}}$ lies below $(c * n) + 1$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for all natural numbers $i$ if $i \in \Mult{c}{\Div{n}}$ then $i < (c * n) + 1$.
+
+    Let $i$ be a natural number.
+    Assume $i \in \Mult{c}{\Div{n}}$.
+    Take a natural number $j$ such that $j \in \Div{n}$ and $i = c * j$ (by Multiples).
+    $j$ divides $n$ (by DivisorElement).
+    $j \leq n$ (by DivisorLessEq).
+    $0 \leq c$ (by NaturalNonnegative).
+    $c * j \leq c * n$ (by LessEqMul).
+    $c * n$ is a natural number (by ProductNatural).
+    $c * n < (c * n) + 1$ (by LessSuccessor).
+    Hence $i < (c * n) + 1$ (by LessEqLess).
+    End.
+
+    Hence the thesis (by Below).
+  \end{proof}
+
+  \begin{theorem}[SigmaTwoPower]
+    Let $m$ be a natural number that is odd.
+    Assume $m \neq 0$.
+    For all natural numbers $k$ we have $\sdiv{2^{k} * m} + \sdiv{m} = 2^{k + 1} * \sdiv{m}$.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    $2$ is a natural number (by TwoNatural).
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $m + 1 \leq m + 1$ (by LessEqReflexive).
+    Take a natural number $S$ such that $S = \sdiv{m}$ (by SigmaLarger).
+
+    Case $k = 0$.
+    $2^{0} = 1$ (by PowerZero).
+    $1 * m = m$ (by OneMul).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $2^{1} = 2$ (by PowerOne).
+    $2 * S = S + S$ (by Double).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    Then $k = i + 1$ (by SubAdd).
+    Hence $i < k$ (by LessSuccessor).
+    Hence $i \prec k$ (by InductionOrder).
+    Take a natural number $P$ such that $P = 2^{i}$ (by TwoPowerNatural).
+    Take a natural number $c$ such that $c = 2^{i + 1}$ (by TwoPowerNatural, SuccessorNatural).
+    $P \neq 0$ and $c = 2 * P$ (by TwoPowerNatural).
+    $c \neq 0$ (by TwoPowerNatural, SuccessorNatural).
+    Take a natural number $n$ such that $n = P * m$ (by ProductNatural).
+    Take a natural number $N$ such that $N = c * m$ (by ProductNatural).
+    $n \neq 0$ and $N \neq 0$ (by ProductNonzero).
+    $\sdiv{n} + S = c * S$.
+    $N + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $N = 2 * n$ and $n \leq N$.
+
+    Proof.
+    $(2 * P) * m = 2 * (P * m)$ (by MulAssociative).
+    $2 * n = n + n$ (by Double).
+    $0 \leq n$ (by NaturalNonnegative).
+    $0 + n \leq n + n$ (by LessEqAdd).
+    $0 + n = n$ (by ZeroAdd).
+    Qed.
+
+    $\Div{2^{i + 1} * m} = \Div{2^{i} * m} \cup \Mult{2^{i + 1}}{\Div{m}}$ and $\Div{2^{i} * m}$ is disjoint from $\Mult{2^{i + 1}}{\Div{m}}$ (by DivisorsDouble).
+    Take a class $M$ such that $M = \Mult{c}{\Div{m}}$.
+    $\Div{N} = \Div{n} \cup M$ and $\Div{n}$ is disjoint from $M$.
+    $\csum{\Div{n} \cup M}{N + 1} = \csum{\Div{n}}{N + 1} + \csum{M}{N + 1}$ (by ClassSumUnion).
+    $n + 1 \leq N + 1$ (by 1, LessEqAdd).
+    $\csum{\Div{n}}{N + 1} = \sdiv{n}$ and $\sdiv{n}$ is a natural number (by SigmaLarger).
+
+    (2) $\csum{M}{N + 1} = c * S$.
+
+    Proof.
+    $M$ lies below $N + 1$ (by MultiplesOfDivisorsBelow).
+    $c * (m + 1) = (c * m) + (c * 1)$ (by Distributive).
+    $c * 1 = c$ (by MulOne).
+    $1 \leq c$ (by NonzeroPositive).
+    $1 + N \leq c + N$ (by LessEqAdd).
+    $1 + N = N + 1$ and $c + N = N + c$ (by AddCommutative).
+    Hence $N + 1 \leq c * (m + 1)$.
+    $c * (m + 1)$ is a natural number (by ProductNatural).
+    $\csum{M}{c * (m + 1)} = \csum{M}{N + 1}$ (by ClassSumLarger).
+    $\csum{M}{c * (m + 1)} = c * \csum{\Div{m}}{m + 1}$ (by ClassSumScale).
+    $\csum{\Div{m}}{m + 1} = S$ (by SumOfDivisors).
+    Qed.
+
+    $\sdiv{N} = \csum{\Div{N}}{N + 1}$ (by SumOfDivisors).
+    Hence $\sdiv{N} = \sdiv{n} + (c * S)$ (by 2).
+    Take a natural number $T$ such that $T = \sdiv{n}$.
+    Take a natural number $U$ such that $U = c * S$ (by ProductNatural).
+    $(T + U) + S = T + (U + S)$ (by AddAssociative).
+    $U + S = S + U$ (by AddCommutative).
+    $T + (S + U) = (T + S) + U$ (by AddAssociative).
+    Hence $\sdiv{N} + S = (c * S) + (c * S)$.
+    $2 * (c * S) = (c * S) + (c * S)$ (by Double).
+    $2^{(i + 1) + 1} = 2 * c$ (by TwoPowerNatural, SuccessorNatural).
+    $(2 * c) * S = 2 * (c * S)$ (by MulAssociative).
+    Hence $\sdiv{N} + S = 2^{k + 1} * S$.
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

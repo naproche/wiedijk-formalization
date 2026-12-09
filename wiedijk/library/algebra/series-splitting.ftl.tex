@@ -1,0 +1,310 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Splitting Off Linear Factors}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Let $a$ be a complex sequence, read as the polynomial
+$a(0) x^{N} + a(1) x^{N - 1} + \dots$ of the file on complex
+polynomials, where $\cpoly{a}{k + 1}{w}$ is the value at $w$ of the
+polynomial with the coefficients $a(0), \dots, a(k)$, computed by
+Horner's scheme. The intermediate values of the scheme form the
+\emph{Horner quotient} $q$ of $a$ at $w$, and as power series
+\[ a = (1 - w x) \cdot q \]
+(\emph{SplitOff}). If $w$ is a root of the polynomial of degree
+$n + 1$, then $q$ is a polynomial of degree $n$
+(\emph{QuotientVanishes}). A complex sequence $t$ \emph{splits $a$ at
+$n$} if $a = a(0) \cdot \prod_{i < n} (1 + t(i) x)$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/subset-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym cancel/-s]
+
+  [synonym family/families]
+
+  [synonym tally/tallies]
+
+  [synonym vanish/vanishes]
+\end{forthel}
+
+
+
+\section{The Horner quotient}
+
+\noindent
+\emph{QuotientStep}: $q(0) = a(0)$ and
+$q(k + 1) = w \odot q(k) \oplus a(k + 1)$, which is the coefficient
+form of $a = (1 - w x) \cdot q$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[QuotientStep]
+    Let $a$ be a complex sequence and $w$ be a complex number. Let $q$ be a Horner quotient of $a$ at $w$.
+    Then $q$ is a complex sequence and $q(k) = \cpoly{a}{k + 1}{w}$ and $q(0) = a(0)$ and $q(k + 1) = \cadd{\cmul{w}{q(k)}}{a(k + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $q$ is a complex sequence (by HornerQuotient).
+    (1) $q(k) = \cpoly{a}{k + 1}{w}$ and $q(0) = \cpoly{a}{0 + 1}{w}$ and $q(k + 1) = \cpoly{a}{(k + 1) + 1}{w}$ (by ZeroNatural, SuccessorNatural, HornerQuotient).
+    (2) $\cpoly{a}{0}{w} = \czero$ and $\cpoly{a}{0 + 1}{w} = \cadd{\cmul{w}{\cpoly{a}{0}{w}}}{a(0)}$ (by ZeroNatural, PolynomialRules).
+    (3) $\cpoly{a}{(k + 1) + 1}{w} = \cadd{\cmul{w}{\cpoly{a}{k + 1}{w}}}{a(k + 1)}$ (by SuccessorNatural, PolynomialRules).
+
+    (4) $a(0)$ is a complex number (by ZeroNatural, ComplexTerm).
+    (5) $\cmul{w}{\czero} = \czero$ (by ZeroProduct).
+    (6) $\cadd{\czero}{a(0)} = \cadd{a(0)}{\czero}$ (by 4, ConstantsComplex, ComplexSumCommutative).
+    (7) $\cadd{a(0)}{\czero} = a(0)$ (by 4, ComplexNeutral).
+    Hence the thesis (by 0, 1, 2, 3, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[SplitAlgebra]
+    Let $X,Y,A$ be complex numbers such that $\cadd{X}{Y} = \czero$.
+    Then $\cadd{\cadd{X}{A}}{Y} = A$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cadd{X}{A} = \cadd{A}{X}$ (by ComplexSumCommutative).
+    (2) $\cadd{\cadd{A}{X}}{Y} = \cadd{A}{\cadd{X}{Y}}$ (by ComplexSumAssociative).
+    (3) $\cadd{A}{\czero} = A$ (by ComplexNeutral).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[SplitOff]
+    Let $a$ be a complex sequence and $w$ be a complex number. Let $q$ be a Horner quotient of $a$ at $w$.
+    Let $v$ be a complex number such that $v$ cancels $w$.
+    Then $a = \cconv{\clin{v}}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $q$ is a complex sequence (by QuotientStep).
+    (0a) $\clin{v}$ is a complex sequence (by CLinFacts).
+    (0b) $\cconv{\clin{v}}{q}$ is a complex sequence (by 0, 0a, CConvParts).
+    (1) For all natural numbers $c$ we have $a(c) = \cconv{\clin{v}}{q}(c)$.
+    Proof.
+
+    Let $c$ be a natural number.
+    Case $c = 0$.
+    $\cconv{\clin{v}}{q}(0) = q(0)$ (by 0, LinearConv).
+    $q(0) = a(0)$ (by QuotientStep).
+    End.
+    Case $c \neq 0$.
+
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    (11) $c = j + 1$ (by SubAdd).
+    (12) $\cconv{\clin{v}}{q}(j + 1) = \cadd{q(j + 1)}{\cmul{v}{q(j)}}$ (by 0, LinearConv).
+    (13) $q(j + 1) = \cadd{\cmul{w}{q(j)}}{a(j + 1)}$ (by QuotientStep).
+    (14) $q(j)$ is a complex number and $a(j + 1)$ is a complex number (by 0, SuccessorNatural, ComplexTerm).
+    (15) $\cadd{\cmul{w}{q(j)}}{\cmul{v}{q(j)}} = \czero$ (by 14, CancelProduct).
+
+    (16) $\cmul{w}{q(j)}$ is a complex number and $\cmul{v}{q(j)}$ is a complex number (by 14, ComplexClosed).
+    (17) $\cadd{\cadd{\cmul{w}{q(j)}}{a(j + 1)}}{\cmul{v}{q(j)}} = a(j + 1)$ (by 14, 15, 16, SplitAlgebra).
+    Hence the thesis (by 11, 12, 13, 17).
+    End.
+    Qed.
+    Hence the thesis (by 0b, 1, TermwiseEquality).
+  \end{proof}
+
+  \begin{lemma}[QuotientVanishes]
+    Let $a$ be a complex sequence and $w$ be a complex number. Let $q$ be a Horner quotient of $a$ at $w$.
+    Assume that $a$ vanishes from $(n + 1) + 1$ and $\cpoly{a}{(n + 1) + 1}{w} = \czero$.
+    Then $q$ vanishes from $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $q$ is a complex sequence and $n + 1$ is a natural number and $(n + 1) + 1$ is a natural number (by QuotientStep, SuccessorNatural).
+    (1) For all natural numbers $m$ we have $q((n + 1) + m) = \czero$.
+    Proof by induction on $m$.
+    Let $m$ be a natural number.
+    Case $m = 0$.
+    $(n + 1) + 0 = n + 1$.
+    $q(n + 1) = \cpoly{a}{(n + 1) + 1}{w}$ (by 0, QuotientStep).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $j$ such that $j = m - 1$ (by Predecessor).
+    Then $m = j + 1$ (by SubAdd).
+    Hence $j < m$ (by LessSuccessor).
+    Hence $j \prec m$ (by InductionOrder).
+    (11) $q((n + 1) + j) = \czero$.
+    (12) $(n + 1) + j$ is a natural number and $(n + 1) + (j + 1) = ((n + 1) + j) + 1$ (by 0, SumNatural, AddAssociative).
+    (13) $q(((n + 1) + j) + 1) = \cadd{\cmul{w}{q((n + 1) + j)}}{a(((n + 1) + j) + 1)}$ (by 12, QuotientStep).
+
+    (14) $((n + 1) + 1) + j$ is a natural number and $(n + 1) + 1 \leq ((n + 1) + 1) + j$ (by 0, SumNatural, LessEqPlus).
+    (15) $((n + 1) + 1) + j = ((n + 1) + j) + 1$.
+    (16) $a(((n + 1) + j) + 1) = \czero$ (by 0, 14, 15, VanishesFrom).
+    (17) $\cmul{w}{\czero} = \czero$ and $\cadd{\czero}{\czero} = \czero$ (by ZeroProduct).
+    Hence the thesis (by 11, 12, 13, 16, 17).
+    End.
+    Qed.
+    (2) For all natural numbers $i$ such that $n + 1 \leq i$ we have $q(i) = \czero$.
+
+    Proof.
+    Let $i$ be a natural number such that $n + 1 \leq i$.
+    Take a natural number $m$ such that $m = i - (n + 1)$ (by 0, NaturalDifference).
+    $m + (n + 1) = i$ (by 0, NaturalDifference).
+    $(n + 1) + m = i$.
+    Hence the thesis (by 1).
+    Qed.
+    Hence the thesis (by 0, 2, VanishesFrom).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Splittings}
+
+\noindent
+$u$ \emph{resets $t$ at $n$ to $v$} if $u(n) = v$ and $u(i) = t(i)$
+for $i \neq n$. \emph{SplitExtend}: a splitting of $q$ at $n$ gives a
+splitting of $(1 + v x) \cdot q$ at $n + 1$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Resets]
+    Let $t,u$ be complex sequences. Let $v$ be a complex number.
+    $u$ resets $t$ at $n$ to $v$ iff $u(n) = v$ and for all natural numbers $i$ such that $i \neq n$ we have $u(i) = t(i)$.
+  \end{definition}
+
+  \begin{lemma}[ResetExists]
+    Let $t$ be a complex sequence. Let $v$ be a complex number.
+    Then there exists a complex sequence $u$ such that $u$ resets $t$ at $n$ to $v$.
+  \end{lemma}
+  \begin{proof}
+    (2) For all natural numbers $i$ $t(i)$ is a complex number (by ComplexTerm).
+    For all natural numbers $i$ ($i = n$ or $i \neq n$).
+    Define \[ u(i) = \begin{cases} v & : i = n \\ t(i) & : i \neq n \end{cases} \] for $i \in \mathbb{N}$.
+    (3) $u$ is a map such that $\dom(u) = \mathbb{N}$.
+    (4) For all natural numbers $i$ we have $u(i) \in \mathbb{C}$.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i = n$.
+
+    $u(i) = v$.
+    End.
+    Case $i \neq n$.
+
+    $u(i) = t(i)$.
+    Hence the thesis (by 2).
+    End.
+    Qed.
+    (5) $u$ is a complex sequence (by 3, 4, ComplexSequence).
+    (6) $u(n) = v$.
+    (7) For all natural numbers $i$ such that $i \neq n$ we have $u(i) = t(i)$.
+    Hence $u$ resets $t$ at $n$ to $v$.
+  \end{proof}
+
+  \begin{definition}[Splits]
+    Let $a,t$ be complex sequences.
+    $t$ splits $a$ at $n$ iff for all series families $f$ such that $f$ is a linear family of $t$ we have $a = \cconv{\ccon{a(0)}}{\lprod{f}{n}}$.
+  \end{definition}
+
+  \begin{lemma}[SplitBase]
+    Let $a,t$ be complex sequences. Assume that $a$ vanishes from $1$.
+    Then $t$ splits $a$ at $0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a(0)$ is a complex number (by ZeroNatural, ComplexTerm).
+    (0a) $\ccon{a(0)}$ is a complex sequence and $\ccon{a(0)}(0) = a(0)$ (by 0, CConFacts).
+    (1) For all natural numbers $c$ we have $a(c) = \ccon{a(0)}(c)$.
+    Proof.
+    Let $c$ be a natural number.
+
+    Case $c = 0$.
+    End.
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    (11) $c = j + 1$ (by SubAdd).
+    (12) $\ccon{a(0)}(j + 1) = \czero$ (by 0, CConFacts).
+    $0 \leq j$ (by NaturalNonnegative).
+    (13) $1 \leq j + 1$.
+
+    (14) $a(j + 1) = \czero$ (by 13, OneNatural, SuccessorNatural, VanishesFrom).
+    Hence the thesis (by 11, 12, 14).
+    End.
+    Qed.
+    (2) $a = \ccon{a(0)}$ (by 0a, 1, TermwiseEquality).
+    (3) For all series families $f$ such that $f$ is a linear family of $t$ we have $a = \cconv{\ccon{a(0)}}{\lprod{f}{0}}$.
+
+    Proof.
+    Let $f$ be a series family such that $f$ is a linear family of $t$.
+    (31) $\lprod{f}{0} = \ccon{\cone}$ (by LProductRules).
+    (32) $\cconv{\ccon{a(0)}}{\ccon{\cone}} = \ccon{a(0)}$ (by 0a, UnitConv).
+    Hence the thesis (by 2, 31, 32).
+    Qed.
+    Hence the thesis (by 3, ZeroNatural, Splits).
+  \end{proof}
+
+  \begin{lemma}[SplitExtend]
+    Let $q,t,u$ be complex sequences. Let $v$ be a complex number.
+    Assume that $t$ splits $q$ at $n$ and $u$ resets $t$ at $n$ to $v$.
+    Then $u$ splits $\cconv{\clin{v}}{q}$ at $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\clin{v}$ is a complex sequence (by CLinFacts).
+    (00) $\cconv{\clin{v}}{q}$ is a complex sequence (by 0, CConvParts).
+    Take a complex sequence $a$ such that $a = \cconv{\clin{v}}{q}$ (by 00).
+    (aa) $a$ is a complex sequence and $a = \cconv{\clin{v}}{q}$.
+    (0a) $a(0) = q(0)$ (by aa, 0, LinearConv).
+
+    (0b) $q(0)$ is a complex number (by ZeroNatural, ComplexTerm).
+    (0c) $\ccon{q(0)}$ is a complex sequence (by 0b, CConFacts).
+    (1) For all series families $h$ such that $h$ is a linear family of $u$ we have $a = \cconv{\ccon{a(0)}}{\lprod{h}{n + 1}}$.
+    Proof.
+    Let $h$ be a series family such that $h$ is a linear family of $u$.
+
+    (h) $h$ is a series family and $h$ is a linear family of $u$.
+    Take a series family $f$ such that $f$ is a linear family of $t$ (by LinearFamilyExists).
+    (f) $f$ is a series family and $f$ is a linear family of $t$.
+    (11) $q = \cconv{\ccon{q(0)}}{\lprod{f}{n}}$ (by f, Splits).
+    (12) $h$ tallies with $f$ below $n$.
+
+    Proof.
+    (121) For all natural numbers $i$ such that $i < n$ we have $h(i) = f(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    $i \neq n$.
+    $u(i) = t(i)$ (by Resets).
+
+    $h(i) = \clin{u(i)}$ (by h, LinearFamilyTerm).
+    $f(i) = \clin{t(i)}$ (by f, LinearFamilyTerm).
+    Qed.
+    Hence the thesis (by h, f, 121, Tallies).
+    Qed.
+
+    (13) $\lprod{h}{n} = \lprod{f}{n}$ (by h, f, 12, ProductLadderCongruence).
+    (14) $\lprod{h}{n}$ is a complex sequence and $\lprod{h}{n + 1} = \cconv{\lprod{h}{n}}{h(n)}$ (by h, LProductRules).
+    (15) $u(n) = v$ (by Resets).
+    (16) $h(n) = \clin{u(n)}$ (by h, LinearFamilyTerm).
+    (17) $\lprod{f}{n}$ is a complex sequence (by f, LProductRules).
+    (18) $\cconv{\clin{v}}{\cconv{\ccon{q(0)}}{\lprod{f}{n}}} = \cconv{\ccon{q(0)}}{\cconv{\lprod{f}{n}}{\clin{v}}}$.
+
+    Proof.
+    (181) $\cconv{\cconv{\clin{v}}{\ccon{q(0)}}}{\lprod{f}{n}} = \cconv{\clin{v}}{\cconv{\ccon{q(0)}}{\lprod{f}{n}}}$ (by 0, 0c, 17, ComplexAssociative).
+    (182) $\cconv{\clin{v}}{\ccon{q(0)}} = \cconv{\ccon{q(0)}}{\clin{v}}$ (by 0, 0c, ComplexCommutative).
+    (183) $\cconv{\cconv{\ccon{q(0)}}{\clin{v}}}{\lprod{f}{n}} = \cconv{\ccon{q(0)}}{\cconv{\clin{v}}{\lprod{f}{n}}}$ (by 0, 0c, 17, ComplexAssociative).
+
+    (184) $\cconv{\clin{v}}{\lprod{f}{n}} = \cconv{\lprod{f}{n}}{\clin{v}}$ (by 0, 17, ComplexCommutative).
+    Hence the thesis (by 181, 182, 183, 184).
+    Qed.
+    Hence the thesis (by aa, 0a, 11, 13, 14, 15, 16, 18).
+    Qed.
+    (2) $u$ splits $a$ at $n + 1$ (by aa, 1, SuccessorNatural, Splits).
+    Hence the thesis (by aa, 2).
+  \end{proof}
+\end{forthel}
+
+\end{document}

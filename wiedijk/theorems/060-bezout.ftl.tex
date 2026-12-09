@@ -1,0 +1,160 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 60:\\ Bezout's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 60 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is B\'ezout's theorem, also
+called B\'ezout's identity or B\'ezout's lemma:
+
+\begin{plan}
+  The greatest common divisor of two numbers $a$ and $b$ is an integral
+  linear combination of $a$ and $b$: there are integers $x$ and $y$ such
+  that $\gcd(a,b) = a x + b y$.
+\end{plan}
+
+\noindent
+For example $\gcd(12,42) = 6 = 12 \cdot (-3) + 42 \cdot 1$. The statement
+is implicit in Euclid's algorithm; for numbers it goes back to Bachet de
+M\'eziriac (1624), B\'ezout proved the analogue for polynomials.
+
+\medskip\noindent
+\textbf{The statement.} The theorem is formalized for natural numbers $a$
+and $b$ with integer coefficients $x$ and $y$. Divisibility and $\gcd$
+are so far only defined for natural numbers in the library; the version
+for integers $a$, $b$ would follow by taking absolute values.
+
+
+\section*{Proof plan}
+
+The proof runs Euclid's algorithm and carries the coefficients along (the
+``extended'' Euclidean algorithm). It is an induction on $b$, for all $a$
+simultaneously.
+
+\begin{enumerate}
+\item If $b = 0$ then $\gcd(a,0) = a = a \cdot 1 + 0 \cdot 0$.
+\item If $b \neq 0$, write $a = bq + r$ with $r < b$. By the induction
+  hypothesis for the pair $b, r$ there are integers $x$, $y$ with
+  $\gcd(b,r) = bx + ry$. By the recursion equation of the algorithm
+  $\gcd(a,b) = \gcd(b,r)$. Substituting $r = a - bq$ gives
+  \[ \gcd(a,b) = bx + (a - bq)y = ay + b(x - qy), \]
+  so $y$ and $x - qy$ are coefficients for the pair $a, b$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/069-gcd-algorithm.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/integers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+The proof uses Wiedijk's theorem 69 and the library:
+\begin{itemize}
+\item \emph{EuclidBase}, \emph{EuclidStep} (theorem 69):
+  $\gcd(a,0) = a$, and $\gcd(a,b) = \gcd(b,r)$ if $a = bq + r$;
+\item \emph{DivisionWithRemainder} (gcd): for $b \neq 0$ there are $q$,
+  $r$ with $a = bq + r$ and $r < b$;
+\item \emph{NaturalInteger}, \emph{NegInteger}, \emph{ProductInteger},
+  \emph{SumInteger} (integers): the integers contain the natural numbers
+  and are closed under negation, multiplication and addition;
+\item ring laws of the real numbers, in particular \emph{AddSubLeft},
+  \emph{AddSubSwap}, \emph{SubDistributive} and
+  \emph{SubDistributiveRight}.
+\end{itemize}
+
+
+\section*{The rearrangement}
+
+The computation in step 2 of the plan is a statement about real numbers.
+
+\begin{forthel}
+  \begin{lemma}[BezoutRearrangement]
+    Let $a,b,q,r,x,y$ be real numbers.
+    Assume $a = (b * q) + r$.
+    Then $(b * x) + (r * y) = (a * y) + (b * (x - (q * y)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r * y = (a * y) - (b * (q * y))$.
+
+    Proof.
+    $r = a - (b * q)$ (by AddSubLeft).
+    $(a - (b * q)) * y = (a * y) - ((b * q) * y)$ (by SubDistributiveRight).
+    $(b * q) * y = b * (q * y)$ (by MulAssociative).
+    Qed.
+
+    (2) $b * (x - (q * y)) = (b * x) - (b * (q * y))$ (by SubDistributive).
+
+    $(b * x) + ((a * y) - (b * (q * y))) = (a * y) + ((b * x) - (b * (q * y)))$ (by AddSubSwap).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote natural numbers.
+
+  \begin{theorem}[Bezout]
+    For all natural numbers $b$ and all natural numbers $a$ there exist
+    integers $x,y$ such that $\gcd(a,b) = (a * x) + (b * y)$.
+  \end{theorem}
+  \begin{proof}[by induction on $b$]
+    Let $b$ be a natural number.
+    Let $a$ be a natural number.
+
+    Case $b = 0$.
+    $\gcd(a,0) = a$ (by EuclidBase).
+    $a * 1 = a$ (by MulOne).
+    $0 * 0 = 0$ (by MulZero).
+    $a + 0 = a$ (by AddZero).
+    Hence $\gcd(a,b) = (a * 1) + (b * 0)$.
+    $1$ is an integer and $0$ is an integer (by NaturalInteger, OneNatural, ZeroNatural).
+    End.
+
+    Case $b \neq 0$.
+    Take natural numbers $q,r$ such that $a = (b * q) + r$ and $r < b$ (by DivisionWithRemainder).
+    Then $r \prec b$ (by InductionOrder).
+    Take integers $x,y$ such that $\gcd(b,r) = (b * x) + (r * y)$.
+    $\gcd(a,b) = \gcd(b,r)$ (by EuclidStep).
+
+    (1) $x - (q * y)$ is an integer.
+
+    Proof.
+    $q$ is an integer (by NaturalInteger).
+    Hence $q * y$ is an integer (by ProductInteger).
+    Hence $-(q * y)$ is an integer (by NegInteger).
+    Hence the thesis (by SumInteger).
+    Qed.
+
+    $(b * x) + (r * y) = (a * y) + (b * (x - (q * y)))$ (by BezoutRearrangement).
+    Hence $\gcd(a,b) = (a * y) + (b * (x - (q * y)))$.
+    End.
+  \end{proof}
+\end{forthel}
+
+A consequence that is used again and again in number theory:
+
+\begin{forthel}
+  Let $a,b,c,d$ denote natural numbers.
+
+  \begin{corollary}[BezoutCoprime]
+    Assume $\gcd(a,b) = 1$.
+    Then there exist integers $x,y$ such that $(a * x) + (b * y) = 1$.
+  \end{corollary}
+\end{forthel}
+\end{document}

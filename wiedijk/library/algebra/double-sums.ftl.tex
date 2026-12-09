@@ -1,0 +1,1214 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Matrices, Double Sums and Scalar Products}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file prepares linear algebra over the real numbers in the style of
+the library: finite sums are sums $\Sum{f}{n}$ of the first $n$ terms of
+a real sequence $f$, and no finite sets of indices are used.
+
+A \emph{real matrix} is therefore an infinite array, a function $M$ on
+$\mathbb{N} \times \mathbb{N}$ with real values $M(i,j)$. An
+``$n \times n$ matrix'' is the upper left block of such an array, the
+entries with $i,j < n$; the size $n$ is not part of the matrix but a
+parameter of the operations (products, determinants) that are applied to
+it. This convention makes all operations total and avoids dependent
+types: deleting a row or a column of a matrix gives a matrix again, and
+equations between matrices are equations between functions.
+
+The file provides
+\begin{itemize}
+\item rows $\row{M}{i}$ and columns $\col{M}{j}$ of a matrix as real
+  sequences, and the transpose $\trp{M}$;
+\item the double sum $\dsum{M}{a}{b} = \sum_{i<a} \sum_{k<b} M(i,k)$ and
+  the interchange of the two summations (\emph{DoubleSumInterchange},
+  \emph{Fubini});
+\item a cancellation lemma for a double sum over a ``staircase'' in
+  which the terms above and below the diagonal are opposite
+  (\emph{Triangular}); it is the combinatorial core of the proof that a
+  determinant changes its sign when two columns are exchanged;
+\item the scalar product $\sdot{u}{v}{n} = \sum_{k<n} u(k) \cdot v(k)$ of
+  the first $n$ terms of two sequences, by which all later finite sums
+  (matrix products, Laplace expansions, values of polynomials) are
+  expressed, and the equality of the two ways to evaluate a bilinear
+  form $\sum_{k<a} \sum_{d<b} x(k) \cdot A(k,d) \cdot y(d)$
+  (\emph{BilinearForm}).
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym matrix/matrices]
+
+  [synonym transposition/-s]
+
+  [synonym oppose/-s]
+
+  [synonym total/-s]
+
+  [synonym product/-s]
+
+  [synonym coincide/-s]
+\end{forthel}
+
+
+\section{Two lemmas on sums}
+
+Sums of sequences that agree, or that are opposite to each other, below
+$n$.
+
+\begin{forthel}
+  Let $i,j,k,n$ denote natural numbers.
+
+  \begin{lemma}[SumCongruence]
+    Let $f,g$ be real sequences.
+    For all natural numbers $n$ if $f(k) = g(k)$ for all natural numbers $k$ such that $k < n$ then $\Sum{f}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f(k) = g(k)$ for all natural numbers $k$ such that $k < n$.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (1) $n = m + 1$ (by SubAdd).
+    (2) $m < n$ (by 1, LessSuccessor).
+    $m \prec n$ (by 2, InductionOrder).
+    (3) For all natural numbers $k$ such that $k < m$ we have $f(k) = g(k)$.
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    $k < n$ (by 2, LessTransitive).
+    Qed.
+    (4) $\Sum{f}{m} = \Sum{g}{m}$ (by 3).
+    (5) $f(m) = g(m)$ (by 2).
+    (6) $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ and $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    Hence the thesis (by 1, 4, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SumOpposite]
+    Let $f,g$ be real sequences.
+    For all natural numbers $n$ if $f(k) + g(k) = 0$ for all natural numbers $k$ such that $k < n$ then $\Sum{f}{n} + \Sum{g}{n} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f(k) + g(k) = 0$ for all natural numbers $k$ such that $k < n$.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    $0 + 0 = 0$ (by AddZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (1) $n = m + 1$ (by SubAdd).
+    (2) $m < n$ (by 1, LessSuccessor).
+    $m \prec n$ (by 2, InductionOrder).
+    (3) For all natural numbers $k$ such that $k < m$ we have $f(k) + g(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    $k < n$ (by 2, LessTransitive).
+    Qed.
+    (4) $\Sum{f}{m} + \Sum{g}{m} = 0$ (by 3).
+    (5) $f(m) + g(m) = 0$ (by 2).
+    (6) $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ and $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    (7) $f(m)$ is a real number and $g(m)$ is a real number (by RealSequence).
+    (8) $(\Sum{f}{m} + f(m)) + (\Sum{g}{m} + g(m)) = (\Sum{f}{m} + \Sum{g}{m}) + (f(m) + g(m))$ (by 7, AddShuffle).
+    $0 + 0 = 0$ (by AddZero).
+    Hence the thesis (by 1, 4, 5, 6, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Real matrices}
+
+\begin{forthel}
+  Let $i,j,k,n$ denote natural numbers.
+
+  \begin{definition}[RealMatrix]
+    A real matrix is a function $M$ such that $\dom(M) = \mathbb{N} \times \mathbb{N}$
+    and for all natural numbers $i,j$ we have $(i,j) \in \dom(M)$ and $M(i,j)$ is a real number.
+  \end{definition}
+
+  \begin{lemma}[MatrixEntry]
+    Let $M$ be a real matrix.
+    Then $M$ is a function and $\dom(M) = \mathbb{N} \times \mathbb{N}$ and $(i,j) \in \dom(M)$ and $M(i,j)$ is a real number.
+  \end{lemma}
+\end{forthel}
+
+
+\noindent
+The domain $\mathbb{N} \times \mathbb{N}$ is a set, and its elements are
+the pairs of natural numbers.
+
+\begin{forthel}
+  Let $i,j,k,n$ denote natural numbers.
+
+  \begin{lemma}[PairsOfNaturals]
+    $\mathbb{N} \times \mathbb{N}$ is a set and $(i,j) \in \mathbb{N} \times \mathbb{N}$
+    and for all $z \in \mathbb{N} \times \mathbb{N}$ there exist natural numbers $a,b$ such that $z = (a,b)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mathbb{N}$ is a set (by NaturalsSet, Subset).
+    (2) $\mathbb{N} \times \mathbb{N}$ is a set (by 1, ProductSet).
+    (3) $i \in \mathbb{N}$ and $j \in \mathbb{N}$.
+    (4) $(i,j) \in \mathbb{N} \times \mathbb{N}$ (by 3, ProductElements).
+
+    (5) For all $z \in \mathbb{N} \times \mathbb{N}$ there exist natural numbers $a,b$ such that $z = (a,b)$.
+    Proof.
+    Let $z \in \mathbb{N} \times \mathbb{N}$.
+    Take objects $a,b$ such that $z = (a,b)$ and $a \in \mathbb{N}$ and $b \in \mathbb{N}$ (by Product).
+    $a,b$ are natural numbers.
+    Qed.
+
+    Hence the thesis (by 2, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[PairComponents]
+    Let $x,y$ be objects such that $(x,y) \in \mathbb{N} \times \mathbb{N}$.
+    Then $x$ is a natural number and $y$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $a,b$ such that $(x,y) = (a,b)$ (by PairsOfNaturals).
+    $x = a$ and $y = b$ (by OrderedPair).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Matrices are introduced by giving their entries, and two matrices with
+the same entries are equal.
+
+\begin{forthel}
+  Let $i,j,k,n$ denote natural numbers.
+
+  \begin{lemma}[MatrixIntro]
+    Let $M$ be a map such that $\dom(M) = \mathbb{N} \times \mathbb{N}$.
+    Assume that for all natural numbers $a,b$ we have $(a,b) \in \dom(M)$ and $M(a,b)$ is a real number.
+    Then $M$ is a real matrix.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{N} \times \mathbb{N}$ is a set (by PairsOfNaturals).
+    $M$ is a function (by FunctionExistence).
+    Hence the thesis (by RealMatrix).
+  \end{proof}
+
+  \begin{lemma}[MatrixExtensionality]
+    Let $M,K$ be maps such that $\dom(M) = \mathbb{N} \times \mathbb{N}$ and $\dom(K) = \mathbb{N} \times \mathbb{N}$.
+    Assume that for all natural numbers $a,b$ we have $(a,b) \in \dom(M)$ and $(a,b) \in \dom(K)$ and $M(a,b) = K(a,b)$.
+    Then $M = K$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $z \in \dom(M)$ we have $M(z) = K(z)$.
+    Proof.
+    Let $z \in \dom(M)$.
+    Take natural numbers $a,b$ such that $z = (a,b)$ (by PairsOfNaturals).
+    $M(a,b) = K(a,b)$.
+    Qed.
+    Hence the thesis (by 1, MapExtensionality).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+For the automated prover it is better to state the hypothesis of
+extensionality as a single predicate: $M$ is \emph{entrywise equal} to
+$K$. The same is done for sequences, that is for maps on $\mathbb{N}$.
+(This is a recurring device in the files on matrices: a lemma whose
+hypotheses are atomic statements is applied much more reliably than one
+with quantified equations as hypotheses, and a predicate with a
+quantified definition is proved in a proof block of its own.)
+
+\begin{forthel}
+  Let $i,j,k,n$ denote natural numbers.
+
+  \begin{definition}[EntrywiseEqual]
+    Let $M,K$ be maps such that $\dom(M) = \mathbb{N} \times \mathbb{N}$ and $\dom(K) = \mathbb{N} \times \mathbb{N}$.
+    $M$ is entrywise equal to $K$ iff for all natural numbers $a,b$ we have $(a,b) \in \dom(M)$ and $(a,b) \in \dom(K)$ and $M(a,b) = K(a,b)$.
+  \end{definition}
+
+  \begin{lemma}[ArrayEquality]
+    Let $M,K$ be maps such that $\dom(M) = \mathbb{N} \times \mathbb{N}$ and $\dom(K) = \mathbb{N} \times \mathbb{N}$.
+    Assume that $M$ is entrywise equal to $K$.
+    Then $M = K$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $z \in \dom(M)$ we have $M(z) = K(z)$.
+    Proof.
+    Let $z \in \dom(M)$.
+    Take natural numbers $a,b$ such that $z = (a,b)$ (by PairsOfNaturals).
+    $M(a,b) = K(a,b)$ (by EntrywiseEqual).
+    Qed.
+    (2) $\dom(M) = \dom(K)$.
+    Hence the thesis (by 1, 2, MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[MatrixEquality]
+    Let $M,K$ be real matrices.
+    Then $M,K$ are maps and $\dom(M) = \mathbb{N} \times \mathbb{N}$ and $\dom(K) = \mathbb{N} \times \mathbb{N}$
+    and if $M$ is entrywise equal to $K$ then $M = K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $M,K$ are maps and $\dom(M) = \mathbb{N} \times \mathbb{N}$ and $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by MatrixEntry).
+    (2) If $M$ is entrywise equal to $K$ then $M = K$ (by 1, ArrayEquality).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[TermwiseEqual]
+    Let $f,g$ be maps such that $\dom(f) = \mathbb{N}$ and $\dom(g) = \mathbb{N}$.
+    $f$ is termwise equal to $g$ iff for all natural numbers $c$ we have $f(c) = g(c)$.
+  \end{definition}
+
+  \begin{lemma}[SequenceEquality]
+    Let $f,g$ be maps such that $\dom(f) = \mathbb{N}$ and $\dom(g) = \mathbb{N}$.
+    Assume that $f$ is termwise equal to $g$.
+    Then $f = g$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \dom(f)$ we have $f(x) = g(x)$.
+    Proof.
+    Let $x \in \dom(f)$.
+    $x$ is a natural number.
+    Hence the thesis (by TermwiseEqual).
+    Qed.
+    (2) $\dom(f) = \dom(g)$.
+    Hence the thesis (by 1, 2, MapExtensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{Rows, transpose and columns}
+
+Row $i$ of a matrix $M$ is the real sequence $\row{M}{i}$ whose terms
+are the entries $M(i,0)$, $M(i,1)$, and so on. As everywhere in the library an operation
+is introduced by a notion (here: \emph{row sequence of $M$ at $i$}),
+lemmas of existence and uniqueness, and a definition by description.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[RowSequence]
+    Let $M$ be a real matrix.
+    A row sequence of $M$ at $i$ is a map $r$ such that $\dom(r) = \mathbb{N}$ and $r(k) = M(i,k)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[RowSequenceExists]
+    Let $M$ be a real matrix.
+    Then there exists a map $r$ such that $\dom(r) = \mathbb{N}$ and for all natural numbers $k$ we have $(i,k) \in \dom(M)$ and $r(k) = M(i,k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ we have $(i,k) \in \dom(M)$ (by MatrixEntry).
+    Define $r(k) = M(i,k)$ for $k$ in $\mathbb{N}$.
+    (2) For all natural numbers $k$ we have $k \in \mathbb{N}$.
+    (3) For all natural numbers $k$ we have $(i,k) \in \dom(M)$ and $r(k) = M(i,k)$ (by 1, 2).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[RowSequenceUnique]
+    Let $M$ be a real matrix. Let $r,s$ be row sequences of $M$ at $i$.
+    Then $r = s$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r$ is a map and $s$ is a map and $\dom(r) = \mathbb{N}$ and $\dom(s) = \mathbb{N}$ (by RowSequence).
+    (2) $r$ is termwise equal to $s$.
+    Proof.
+    Let $x$ be a natural number.
+    $r(x) = M(i,x)$ and $s(x) = M(i,x)$ (by RowSequence).
+    Qed.
+    Hence the thesis (by 1, 2, SequenceEquality).
+  \end{proof}
+
+  \begin{definition}[Row]
+    Let $M$ be a real matrix.
+    $\row{M}{i}$ is a map $r$ such that $r$ is a row sequence of $M$ at $i$.
+  \end{definition}
+
+  \begin{lemma}[RowFacts]
+    Let $M$ be a real matrix.
+    Then $\row{M}{i}$ is a real sequence and $\row{M}{i}(k) = M(i,k)$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $r$ such that $r = \row{M}{i}$ (by Row).
+    (1) $r$ is a row sequence of $M$ at $i$ (by Row).
+    (2) $\dom(r) = \mathbb{N}$ and for all natural numbers $l$ we have $r(l) = M(i,l)$ (by 1, RowSequence).
+    (3) For all natural numbers $l$ we have $l \in \dom(r)$ and $r(l)$ is a real number.
+    Proof.
+    Let $l$ be a natural number.
+
+    $l \in \mathbb{N}$.
+    $M(i,l)$ is a real number (by MatrixEntry).
+    Hence the thesis (by 2).
+    Qed.
+    (4) $r$ is a real sequence (by 3, RealSequence).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The transpose exchanges the two indices.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[Transposition]
+    Let $M$ be a real matrix.
+    A transposition of $M$ is a map $T$ such that $\dom(T) = \mathbb{N} \times \mathbb{N}$
+    and for all natural numbers $a,b$ we have $(a,b) \in \dom(T)$ and $T(a,b) = M(b,a)$.
+  \end{definition}
+
+  \begin{lemma}[TranspositionExists]
+    Let $M$ be a real matrix.
+    Then there exists a map $T$ such that $\dom(T) = \mathbb{N} \times \mathbb{N}$
+    and for all natural numbers $a,b$ we have $(a,b) \in \dom(T)$ and $(b,a) \in \dom(M)$ and $T(a,b) = M(b,a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $a \in \mathbb{N}$ and all $b \in \mathbb{N}$ we have $(b,a) \in \dom(M)$ (by MatrixEntry).
+    Define $T(a,b) = M(b,a)$ for $(a,b)$ in $\mathbb{N} \times \mathbb{N}$.
+    (2) For all natural numbers $a,b$ we have $(a,b) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    (3) For all natural numbers $a,b$ we have $(a,b) \in \dom(T)$ and $(b,a) \in \dom(M)$ and $T(a,b) = M(b,a)$ (by 1, 2).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[TranspositionUnique]
+    Let $M$ be a real matrix. Let $T,U$ be transpositions of $M$.
+    Then $T = U$.
+  \end{lemma}
+  \begin{proof}
+    (1) $T$ is a map and $U$ is a map and $\dom(T) = \mathbb{N} \times \mathbb{N}$ and $\dom(U) = \mathbb{N} \times \mathbb{N}$ (by Transposition).
+    (2) $T$ is entrywise equal to $U$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    $(a,b) \in \dom(T)$ and $T(a,b) = M(b,a)$ (by Transposition).
+    $(a,b) \in \dom(U)$ and $U(a,b) = M(b,a)$ (by Transposition).
+    Qed.
+    Hence the thesis (by 1, 2, ArrayEquality).
+  \end{proof}
+
+  \begin{definition}[Transpose]
+    Let $M$ be a real matrix.
+    $\trp{M}$ is a map $T$ such that $T$ is a transposition of $M$.
+  \end{definition}
+
+  \begin{lemma}[TransposeFacts]
+    Let $M$ be a real matrix.
+    Then $\trp{M}$ is a real matrix and $\trp{M}(i,j) = M(j,i)$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $T$ such that $T = \trp{M}$ (by Transpose).
+    (1) $T$ is a transposition of $M$ (by Transpose).
+    (2) $\dom(T) = \mathbb{N} \times \mathbb{N}$ and for all natural numbers $a,b$ we have $(a,b) \in \dom(T)$ and $T(a,b) = M(b,a)$ (by 1, Transposition).
+    (3) For all natural numbers $a,b$ we have $(a,b) \in \dom(T)$ and $T(a,b)$ is a real number.
+    Proof.
+
+    Let $a,b$ be natural numbers.
+    $M(b,a)$ is a real number (by MatrixEntry).
+    Hence the thesis (by 2).
+    Qed.
+    (4) $T$ is a real matrix (by 2, 3, MatrixIntro).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[TransposeTwice]
+    Let $M$ be a real matrix.
+    Then $\trp{\trp{M}} = M$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\trp{M}$ is a real matrix (by TransposeFacts).
+    (2) $\trp{\trp{M}}$ is a real matrix (by 1, TransposeFacts).
+    (3) $\trp{\trp{M}}$ is a map and $M$ is a map and $\dom(\trp{\trp{M}}) = \mathbb{N} \times \mathbb{N}$ and $\dom(M) = \mathbb{N} \times \mathbb{N}$ (by 2, MatrixEquality).
+    (4) $\trp{\trp{M}}$ is entrywise equal to $M$.
+    Proof.
+    Let $c,d$ be natural numbers.
+
+    $(c,d) \in \dom(\trp{\trp{M}})$ (by 2, MatrixEntry).
+    $(c,d) \in \dom(M)$ (by MatrixEntry).
+    $\trp{\trp{M}}(c,d) = \trp{M}(d,c)$ (by 1, TransposeFacts).
+    $\trp{M}(d,c) = M(c,d)$ (by TransposeFacts).
+    Qed.
+    Hence the thesis (by 3, 4, ArrayEquality).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Column $j$ of $M$ is row $j$ of the transpose.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{definition}[Column]
+    Let $M$ be a real matrix.
+    $\col{M}{j}$ is a real sequence $c$ such that $c = \row{\trp{M}}{j}$.
+  \end{definition}
+
+  \begin{lemma}[ColumnFacts]
+    Let $M$ be a real matrix.
+    Then $\col{M}{j}$ is a real sequence and $\col{M}{j}(i) = M(i,j)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\trp{M}$ is a real matrix (by TransposeFacts).
+    (2) $\row{\trp{M}}{j}$ is a real sequence and $\row{\trp{M}}{j}(i) = \trp{M}(j,i)$ (by 1, RowFacts).
+    (3) $\trp{M}(j,i) = M(i,j)$ (by TransposeFacts).
+    (4) $\col{M}{j} = \row{\trp{M}}{j}$ (by 2, Column).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[ColumnOfTranspose]
+    Let $M$ be a real matrix.
+    Then $\trp{M}$ is a real matrix and $\col{\trp{M}}{j} = \row{M}{j}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\trp{M}$ is a real matrix (by TransposeFacts).
+    (2) $\trp{\trp{M}} = M$ (by TransposeTwice).
+    (3) $\row{\trp{\trp{M}}}{j}$ is a real sequence (by 2, RowFacts).
+    (4) $\col{\trp{M}}{j} = \row{\trp{\trp{M}}}{j}$ (by 1, 3, Column).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Double sums}
+
+For a matrix $M$ and a natural number $b$ the sequence $\rsums{M}{b}$
+consists of the sums of the first $b$ entries of the rows of $M$. The
+sum of its first $a$ terms is the double sum
+\[ \dsum{M}{a}{b} \;=\; \sum_{i<a} \, \sum_{k<b} M(i,k) . \]
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{definition}[RowSumSequence]
+    Let $M$ be a real matrix.
+    A row sum sequence of $M$ up to $b$ is a map $s$ such that $\dom(s) = \mathbb{N}$
+    and for all natural numbers $c$ we have $s(c) = \Sum{\row{M}{c}}{b}$.
+  \end{definition}
+
+  \begin{lemma}[RowSumSequenceExists]
+    Let $M$ be a real matrix.
+    Then there exists a map $s$ such that $\dom(s) = \mathbb{N}$
+    and for all natural numbers $c$ we have $s(c) = \Sum{\row{M}{c}}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ $\row{M}{c}$ is a real sequence (by RowFacts).
+    (2) For all $c \in \mathbb{N}$ $\row{M}{c}$ is a real sequence (by 1).
+    Define $s(c) = \Sum{\row{M}{c}}{b}$ for $c$ in $\mathbb{N}$.
+    (3) For all natural numbers $c$ we have $c \in \mathbb{N}$.
+    (4) For all natural numbers $c$ we have $s(c) = \Sum{\row{M}{c}}{b}$ (by 3).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{lemma}[RowSumSequenceUnique]
+    Let $M$ be a real matrix. Let $s,t$ be row sum sequences of $M$ up to $b$.
+    Then $s = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s$ is a map and $t$ is a map and $\dom(s) = \mathbb{N}$ and $\dom(t) = \mathbb{N}$ (by RowSumSequence).
+    (2) $s$ is termwise equal to $t$.
+    Proof.
+    Let $x$ be a natural number.
+    $\row{M}{x}$ is a real sequence (by RowFacts).
+    $s(x) = \Sum{\row{M}{x}}{b}$ and $t(x) = \Sum{\row{M}{x}}{b}$ (by RowSumSequence).
+    Qed.
+    Hence the thesis (by 1, 2, SequenceEquality).
+  \end{proof}
+
+  \begin{definition}[RowSums]
+    Let $M$ be a real matrix.
+    $\rsums{M}{b}$ is a map $s$ such that $s$ is a row sum sequence of $M$ up to $b$.
+  \end{definition}
+
+  \begin{lemma}[RowSumsFacts]
+    Let $M$ be a real matrix.
+    Then $\rsums{M}{b}$ is a real sequence and $\row{M}{i}$ is a real sequence and $\rsums{M}{b}(i) = \Sum{\row{M}{i}}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $s$ such that $s = \rsums{M}{b}$ (by RowSums).
+    (1) $s$ is a row sum sequence of $M$ up to $b$ (by RowSums).
+    (2) $\dom(s) = \mathbb{N}$ and for all natural numbers $c$ we have $s(c) = \Sum{\row{M}{c}}{b}$ (by 1, RowSumSequence).
+    (3) For all natural numbers $c$ we have $c \in \dom(s)$ and $s(c)$ is a real number.
+    Proof.
+    Let $c$ be a natural number.
+
+    $c \in \mathbb{N}$.
+    $\row{M}{c}$ is a real sequence and $s(c) = \Sum{\row{M}{c}}{b}$ (by 2, RowFacts).
+    Hence the thesis (by 2).
+    Qed.
+    (4) $s$ is a real sequence (by 3, RealSequence).
+    (5) $\row{M}{i}$ is a real sequence (by RowFacts).
+    Hence the thesis (by 2, 4, 5).
+  \end{proof}
+
+  \begin{definition}[DoubleSum]
+    Let $M$ be a real matrix.
+    $\dsum{M}{a}{b}$ is a real number $s$ such that $s = \Sum{\rsums{M}{b}}{a}$.
+  \end{definition}
+\end{forthel}
+
+
+\noindent
+A double sum grows by a row or by a column.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[DoubleSumZero]
+    Let $M$ be a real matrix.
+    Then $\dsum{M}{0}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rsums{M}{b}$ is a real sequence (by RowSumsFacts).
+    (2) $\dsum{M}{0}{b} = \Sum{\rsums{M}{b}}{0}$ (by 1, DoubleSum).
+    Hence the thesis (by 1, 2, SumZero).
+  \end{proof}
+
+  \begin{lemma}[DoubleSumRow]
+    Let $M$ be a real matrix.
+    Then $\row{M}{a}$ is a real sequence and $\dsum{M}{a + 1}{b} = \dsum{M}{a}{b} + \Sum{\row{M}{a}}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rsums{M}{b}$ is a real sequence and $\row{M}{a}$ is a real sequence and $\rsums{M}{b}(a) = \Sum{\row{M}{a}}{b}$ (by RowSumsFacts).
+    (2) $\dsum{M}{a + 1}{b} = \Sum{\rsums{M}{b}}{a + 1}$ (by 1, DoubleSum).
+    (3) $\dsum{M}{a}{b} = \Sum{\rsums{M}{b}}{a}$ (by 1, DoubleSum).
+    (4) $\Sum{\rsums{M}{b}}{a + 1} = \Sum{\rsums{M}{b}}{a} + \rsums{M}{b}(a)$ (by 1, SumSuccessor).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DoubleSumColumn]
+    Let $M$ be a real matrix.
+    Then $\col{M}{b}$ is a real sequence and $\dsum{M}{a}{b + 1} = \dsum{M}{a}{b} + \Sum{\col{M}{b}}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rsums{M}{b}$ is a real sequence and $\rsums{M}{b + 1}$ is a real sequence (by RowSumsFacts).
+    (2) $\col{M}{b}$ is a real sequence (by ColumnFacts).
+    (3) For all natural numbers $c$ we have $\rsums{M}{b + 1}(c) = \rsums{M}{b}(c) + \col{M}{b}(c)$.
+    Proof.
+    Let $c$ be a natural number.
+    (a) $\row{M}{c}$ is a real sequence and $\rsums{M}{b + 1}(c) = \Sum{\row{M}{c}}{b + 1}$ (by RowSumsFacts).
+    (b) $\rsums{M}{b}(c) = \Sum{\row{M}{c}}{b}$ (by RowSumsFacts).
+    (c) $\Sum{\row{M}{c}}{b + 1} = \Sum{\row{M}{c}}{b} + \row{M}{c}(b)$ (by a, SumSuccessor).
+
+    (d) $\row{M}{c}(b) = M(c,b)$ (by RowFacts).
+    (e) $\col{M}{b}(c) = M(c,b)$ (by ColumnFacts).
+    Hence the thesis (by a, b, c, d, e).
+    Qed.
+    (4) $\Sum{\rsums{M}{b + 1}}{a} = \Sum{\rsums{M}{b}}{a} + \Sum{\col{M}{b}}{a}$ (by 1, 2, 3, SumAdd).
+    (5) $\dsum{M}{a}{b + 1} = \Sum{\rsums{M}{b + 1}}{a}$ (by 1, DoubleSum).
+    (6) $\dsum{M}{a}{b} = \Sum{\rsums{M}{b}}{a}$ (by 1, DoubleSum).
+    Hence the thesis (by 2, 4, 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+With no columns the double sum is zero; this needs the fact that a sum
+of zeros is zero.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[SumOfZeros]
+    Let $f$ be a real sequence.
+    For all natural numbers $n$ if $f(k) = 0$ for all natural numbers $k$ such that $k < n$ then $\Sum{f}{n} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f(k) = 0$ for all natural numbers $k$ such that $k < n$.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (1) $n = m + 1$ (by SubAdd).
+    (2) $m < n$ (by 1, LessSuccessor).
+    $m \prec n$ (by 2, InductionOrder).
+    (3) For all natural numbers $k$ such that $k < m$ we have $f(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    $k < n$ (by 2, LessTransitive).
+    Qed.
+    (4) $\Sum{f}{m} = 0$ (by 3).
+    (5) $f(m) = 0$ (by 2).
+    (6) $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    (7) $0 + 0 = 0$ (by AddZero).
+    Hence the thesis (by 1, 4, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DoubleSumNoColumns]
+    Let $M$ be a real matrix.
+    Then $\dsum{M}{a}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rsums{M}{0}$ is a real sequence (by RowSumsFacts).
+    (2) For all natural numbers $c$ such that $c < a$ we have $\rsums{M}{0}(c) = 0$.
+    Proof.
+    Let $c$ be a natural number such that $c < a$.
+
+    (a) $\row{M}{c}$ is a real sequence and $\rsums{M}{0}(c) = \Sum{\row{M}{c}}{0}$ (by RowSumsFacts).
+    Hence the thesis (by a, SumZero).
+    Qed.
+    (3) $\Sum{\rsums{M}{0}}{a} = 0$ (by 1, 2, SumOfZeros).
+    (4) $\dsum{M}{a}{0} = \Sum{\rsums{M}{0}}{a}$ (by 1, DoubleSum).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The order of the two summations may be exchanged: summing $M$ by rows
+is summing $\trp{M}$ by columns.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[DoubleSumInterchange]
+    Let $M$ be a real matrix.
+    For all natural numbers $a$ we have $\dsum{M}{a}{b} = \dsum{\trp{M}}{b}{a}$.
+  \end{lemma}
+  \begin{proof}[by induction on $a$]
+    Let $a$ be a natural number.
+    (0) $\trp{M}$ is a real matrix (by TransposeFacts).
+
+    Case $a = 0$.
+    (1) $\dsum{M}{0}{b} = 0$ (by DoubleSumZero).
+    (2) $\dsum{\trp{M}}{b}{0} = 0$ (by 0, DoubleSumNoColumns).
+    Hence the thesis (by 0, 1, 2).
+    End.
+
+    Case $a \neq 0$.
+    Take a natural number $c$ such that $c = a - 1$ (by Predecessor).
+    (1) $a = c + 1$ (by SubAdd).
+    (2) $c < a$ (by 1, LessSuccessor).
+    $c \prec a$ (by 2, InductionOrder).
+    (3) $\dsum{M}{c}{b} = \dsum{\trp{M}}{b}{c}$.
+    (4) $\row{M}{c}$ is a real sequence and $\dsum{M}{c + 1}{b} = \dsum{M}{c}{b} + \Sum{\row{M}{c}}{b}$ (by DoubleSumRow).
+    (5) $\col{\trp{M}}{c}$ is a real sequence and $\dsum{\trp{M}}{b}{c + 1} = \dsum{\trp{M}}{b}{c} + \Sum{\col{\trp{M}}{c}}{b}$ (by 0, DoubleSumColumn).
+    (6) $\col{\trp{M}}{c} = \row{M}{c}$ (by ColumnOfTranspose).
+    Hence the thesis (by 0, 1, 3, 4, 5, 6).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{A triangular cancellation}
+
+Let $F$ and $G$ be matrices and consider the sums over the
+$(m+1) \times m$ blocks. Call the entries $(c,d)$ with $c \leq d$ the
+upper part of such a block and the entries $(d+1,c)$ with $c \leq d$
+the lower part; the map $(c,d) \mapsto (d+1,c)$ is a bijection between
+the two parts. $F$ \emph{opposes} $G$ if every entry in the upper part of
+$F$ is cancelled by the corresponding entry in the lower part of $G$.
+If $F$ opposes $G$ and $G$ opposes $F$, then the two double sums add up
+to zero. The proof is by induction on $m$: passing from $m$ to $m + 1$
+adds a new last row and a new last column to each block
+(\emph{Corner}), and the new row of one matrix cancels the new column of
+the other (\emph{OpposedBorders}).
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{definition}[Opposes]
+    Let $F,G$ be real matrices.
+    $F$ opposes $G$ iff for all natural numbers $c,d$ such that $c \leq d$ we have $F(c,d) + G(d + 1,c) = 0$.
+  \end{definition}
+
+  \begin{lemma}[Corner]
+    Let $F$ be a real matrix. Let $c$ be a natural number.
+    Then $\row{F}{c + 1}$ is a real sequence and $\col{F}{c}$ is a real sequence and
+    \[ \dsum{F}{(c + 1) + 1}{c + 1} = (\dsum{F}{c + 1}{c} + \Sum{\row{F}{c + 1}}{c + 1}) + \Sum{\col{F}{c}}{c + 1}. \]
+  \end{lemma}
+  \begin{proof}
+    (1) $\row{F}{c + 1}$ is a real sequence and $\col{F}{c}$ is a real sequence (by RowFacts, ColumnFacts).
+    (2) $\dsum{F}{(c + 1) + 1}{c + 1} = \dsum{F}{(c + 1) + 1}{c} + \Sum{\col{F}{c}}{(c + 1) + 1}$ (by DoubleSumColumn).
+    (3) $\dsum{F}{(c + 1) + 1}{c} = \dsum{F}{c + 1}{c} + \Sum{\row{F}{c + 1}}{c}$ (by DoubleSumRow).
+
+    (4) $\Sum{\col{F}{c}}{(c + 1) + 1} = \Sum{\col{F}{c}}{c + 1} + \col{F}{c}(c + 1)$ (by 1, SumSuccessor).
+    (5) $\Sum{\row{F}{c + 1}}{c + 1} = \Sum{\row{F}{c + 1}}{c} + \row{F}{c + 1}(c)$ (by 1, SumSuccessor).
+    (0) $c + 1$ is a natural number.
+    (6) $\col{F}{c}(c + 1) = F(c + 1,c)$ (by 0, ColumnFacts).
+    (7) $\row{F}{c + 1}(c) = F(c + 1,c)$ (by 0, RowFacts).
+
+    Take real numbers $p,q,r,s,t$ such that $p = \dsum{F}{c + 1}{c}$ and $q = \Sum{\row{F}{c + 1}}{c}$ and $r = \Sum{\col{F}{c}}{c + 1}$ and $s = F(c + 1,c)$ and $t = \dsum{F}{(c + 1) + 1}{c + 1}$ (by 1, MatrixEntry).
+    (8) $t = (p + q) + (r + s)$ (by 2, 3, 4, 6).
+    (9) $\Sum{\row{F}{c + 1}}{c + 1} = q + s$ (by 5, 7).
+    (10a) $(p + q) + (r + s) = (p + q) + (s + r)$ (by AddCommutative).
+    (10b) $(p + q) + (s + r) = ((p + q) + s) + r$ (by AddAssociative).
+    (10c) $(p + q) + s = p + (q + s)$ (by AddAssociative).
+    (10) $(p + q) + (r + s) = (p + (q + s)) + r$ (by 10a, 10b, 10c).
+    Hence the thesis (by 1, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[OpposedBorders]
+    Let $F,G$ be real matrices. Assume that $G$ opposes $F$. Let $c$ be a natural number.
+    Then $\row{F}{c + 1}$ is a real sequence and $\col{G}{c}$ is a real sequence and
+    $\Sum{\row{F}{c + 1}}{c + 1} + \Sum{\col{G}{c}}{c + 1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\row{F}{c + 1}$ is a real sequence and $\col{G}{c}$ is a real sequence (by RowFacts, ColumnFacts).
+    (2) For all natural numbers $d$ such that $d < c + 1$ we have $\row{F}{c + 1}(d) + \col{G}{c}(d) = 0$.
+    Proof.
+    Let $d$ be a natural number such that $d < c + 1$.
+    (a) $d \leq c$ (by LessSuccessorLessEq).
+    (b) $G(d,c) + F(c + 1,d) = 0$ (by a, Opposes).
+
+    (c) $\row{F}{c + 1}(d) = F(c + 1,d)$ (by RowFacts).
+    (d) $\col{G}{c}(d) = G(d,c)$ (by ColumnFacts).
+    (e) $F(c + 1,d)$ is a real number and $G(d,c)$ is a real number (by MatrixEntry).
+    Hence the thesis (by b, c, d, e, AddCommutative).
+    Qed.
+    (3) $\Sum{\row{F}{c + 1}}{c + 1} + \Sum{\col{G}{c}}{c + 1} = 0$ (by 1, 2, SumOpposite, SuccessorNatural).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+
+  \begin{lemma}[Triangular]
+    Let $F,G$ be real matrices. Assume that $F$ opposes $G$ and $G$ opposes $F$.
+    For all natural numbers $m$ we have $\dsum{F}{m + 1}{m} + \dsum{G}{m + 1}{m} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    (1) $\dsum{F}{0 + 1}{0} = 0$ and $\dsum{G}{0 + 1}{0} = 0$ (by DoubleSumNoColumns, ZeroNatural, SuccessorNatural).
+    (2) $0 + 0 = 0$ (by AddZero).
+    Hence the thesis (by 1, 2).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $c$ such that $c = m - 1$ (by Predecessor).
+    (1) $m = c + 1$ (by SubAdd).
+    (2) $c < m$ (by 1, LessSuccessor).
+    $c \prec m$ (by 2, InductionOrder).
+    (3) $\dsum{F}{c + 1}{c} + \dsum{G}{c + 1}{c} = 0$.
+    (4) $\row{F}{c + 1}$ is a real sequence and $\col{F}{c}$ is a real sequence and
+    $\dsum{F}{(c + 1) + 1}{c + 1} = (\dsum{F}{c + 1}{c} + \Sum{\row{F}{c + 1}}{c + 1}) + \Sum{\col{F}{c}}{c + 1}$ (by Corner).
+    (5) $\row{G}{c + 1}$ is a real sequence and $\col{G}{c}$ is a real sequence and
+    $\dsum{G}{(c + 1) + 1}{c + 1} = (\dsum{G}{c + 1}{c} + \Sum{\row{G}{c + 1}}{c + 1}) + \Sum{\col{G}{c}}{c + 1}$ (by Corner).
+    (6) $\Sum{\row{F}{c + 1}}{c + 1} + \Sum{\col{G}{c}}{c + 1} = 0$ (by OpposedBorders).
+    (7) $\Sum{\row{G}{c + 1}}{c + 1} + \Sum{\col{F}{c}}{c + 1} = 0$ (by OpposedBorders).
+    Take real numbers $p,q,r$ such that $p = \dsum{F}{c + 1}{c}$ and $q = \Sum{\row{F}{c + 1}}{c + 1}$ and $r = \Sum{\col{F}{c}}{c + 1}$ (by 4).
+    Take real numbers $u,v,w$ such that $u = \dsum{G}{c + 1}{c}$ and $v = \Sum{\row{G}{c + 1}}{c + 1}$ and $w = \Sum{\col{G}{c}}{c + 1}$ (by 5).
+    (8) $p + u = 0$ and $q + w = 0$ and $v + r = 0$ (by 3, 6, 7).
+    (9) $((p + q) + r) + ((u + v) + w) = ((p + u) + (q + w)) + (v + r)$.
+    (10) $(0 + 0) + 0 = 0$.
+    (11) $\dsum{F}{(c + 1) + 1}{c + 1} + \dsum{G}{(c + 1) + 1}{c + 1} = 0$ (by 4, 5, 8, 9, 10).
+    Hence the thesis (by 1, 11).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The interchange of summations in the form in which it is applied: if
+$u$ lists the row sums and $v$ the column sums of an $a \times b$
+block ($u$ \emph{totals $F$ rowwise}, $v$ \emph{totals $F$
+columnwise}), then $u$ and $v$ have the same sum.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{definition}[SumsRows]
+    Let $F$ be a real matrix. Let $u$ be a real sequence.
+    $u$ totals $F$ rowwise below $a$ up to $b$ iff $u(c) = \Sum{\row{F}{c}}{b}$ for all natural numbers $c$ such that $c < a$.
+  \end{definition}
+
+  \begin{definition}[SumsColumns]
+    Let $F$ be a real matrix. Let $v$ be a real sequence.
+    $v$ totals $F$ columnwise below $b$ up to $a$ iff $v(d) = \Sum{\col{F}{d}}{a}$ for all natural numbers $d$ such that $d < b$.
+  \end{definition}
+
+  \begin{lemma}[Fubini]
+    Let $F$ be a real matrix. Let $u,v$ be real sequences.
+    Assume that $u$ totals $F$ rowwise below $a$ up to $b$.
+    Assume that $v$ totals $F$ columnwise below $b$ up to $a$.
+    Then $\Sum{u}{a} = \Sum{v}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\trp{F}$ is a real matrix (by TransposeFacts).
+    (1) $\rsums{F}{b}$ is a real sequence and $\rsums{\trp{F}}{a}$ is a real sequence (by 0, RowSumsFacts).
+    (2) For all natural numbers $c$ such that $c < a$ we have $u(c) = \rsums{F}{b}(c)$.
+    Proof.
+    Let $c$ be a natural number such that $c < a$.
+
+    $u(c) = \Sum{\row{F}{c}}{b}$ (by SumsRows).
+    $\rsums{F}{b}(c) = \Sum{\row{F}{c}}{b}$ (by RowSumsFacts).
+    Qed.
+    (3) $\Sum{u}{a} = \Sum{\rsums{F}{b}}{a}$ (by 1, 2, SumCongruence).
+    (4) For all natural numbers $d$ such that $d < b$ we have $v(d) = \rsums{\trp{F}}{a}(d)$.
+    Proof.
+
+    Let $d$ be a natural number such that $d < b$.
+    (a) $v(d) = \Sum{\col{F}{d}}{a}$ (by SumsColumns).
+    (b) $\row{\trp{F}}{d}$ is a real sequence and $\rsums{\trp{F}}{a}(d) = \Sum{\row{\trp{F}}{d}}{a}$ (by 0, RowSumsFacts).
+    (c) $\col{F}{d} = \row{\trp{F}}{d}$ (by b, Column).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (5) $\Sum{v}{b} = \Sum{\rsums{\trp{F}}{a}}{b}$ (by 1, 4, SumCongruence).
+    (6) $\dsum{F}{a}{b} = \Sum{\rsums{F}{b}}{a}$ (by 1, DoubleSum).
+    (7) $\dsum{\trp{F}}{b}{a} = \Sum{\rsums{\trp{F}}{a}}{b}$ (by 0, 1, DoubleSum).
+    (8) $\dsum{F}{a}{b} = \dsum{\trp{F}}{b}{a}$ (by DoubleSumInterchange).
+    Hence the thesis (by 3, 5, 6, 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Scalar products}
+
+The termwise product $\tprod{u}{v}$ of two sequences has the terms
+$u(k) \cdot v(k)$, and
+\[ \sdot{u}{v}{n} \;=\; \sum_{k<n} u(k) \cdot v(k) . \]
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{definition}[TermwiseProduct]
+    Let $u,v$ be real sequences.
+    A termwise product of $u$ and $v$ is a map $p$ such that $\dom(p) = \mathbb{N}$ and $p(c) = u(c) * v(c)$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[TermwiseProductExists]
+    Let $u,v$ be real sequences.
+    Then there exists a map $p$ such that $\dom(p) = \mathbb{N}$ and $p(c) = u(c) * v(c)$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $c \in \mathbb{N}$ we have $c \in \dom(u)$ and $c \in \dom(v)$ and $u(c)$ is a real number and $v(c)$ is a real number (by RealSequence).
+    Define $p(c) = u(c) * v(c)$ for $c$ in $\mathbb{N}$.
+    (2) For all natural numbers $c$ we have $c \in \mathbb{N}$.
+    (3) For all natural numbers $c$ we have $p(c) = u(c) * v(c)$ (by 2).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[TermwiseProductUnique]
+    Let $u,v$ be real sequences. Let $p,q$ be termwise products of $u$ and $v$.
+    Then $p = q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p$ is a map and $q$ is a map and $\dom(p) = \mathbb{N}$ and $\dom(q) = \mathbb{N}$ (by TermwiseProduct).
+    (2) $p$ is termwise equal to $q$.
+    Proof.
+    Let $x$ be a natural number.
+    $p(x) = u(x) * v(x)$ and $q(x) = u(x) * v(x)$ (by TermwiseProduct).
+    Qed.
+    Hence the thesis (by 1, 2, SequenceEquality).
+  \end{proof}
+
+  \begin{definition}[TProd]
+    Let $u,v$ be real sequences.
+    $\tprod{u}{v}$ is a map $p$ such that $p$ is a termwise product of $u$ and $v$.
+  \end{definition}
+
+  \begin{lemma}[TProdFacts]
+    Let $u,v$ be real sequences.
+    Then $\tprod{u}{v}$ is a real sequence and $\tprod{u}{v}(k) = u(k) * v(k)$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $p$ such that $p = \tprod{u}{v}$ (by TProd).
+    (1) $p$ is a termwise product of $u$ and $v$ (by TProd).
+    (2) $\dom(p) = \mathbb{N}$ and for all natural numbers $c$ we have $p(c) = u(c) * v(c)$ (by 1, TermwiseProduct).
+    (3) For all natural numbers $c$ we have $c \in \dom(p)$ and $p(c)$ is a real number.
+    Proof.
+    Let $c$ be a natural number.
+
+    $c \in \mathbb{N}$.
+    $u(c)$ is a real number and $v(c)$ is a real number (by RealSequence).
+    $p(c) = u(c) * v(c)$ (by 2).
+    Hence the thesis (by 2).
+    Qed.
+    (4) $p$ is a real sequence (by 3, RealSequence).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+
+  \begin{definition}[SDot]
+    Let $u,v$ be real sequences.
+    $\sdot{u}{v}{n}$ is a real number $s$ such that $s = \Sum{\tprod{u}{v}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[SDotZero]
+    Let $u,v$ be real sequences.
+    Then $\sdot{u}{v}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tprod{u}{v}$ is a real sequence (by TProdFacts).
+    (2) $\sdot{u}{v}{0} = \Sum{\tprod{u}{v}}{0}$ (by 1, SDot).
+    Hence the thesis (by 1, 2, SumZero).
+  \end{proof}
+
+  \begin{lemma}[SDotSuccessor]
+    Let $u,v$ be real sequences.
+    Then $\sdot{u}{v}{n + 1} = \sdot{u}{v}{n} + (u(n) * v(n))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tprod{u}{v}$ is a real sequence and $\tprod{u}{v}(n) = u(n) * v(n)$ (by TProdFacts).
+    (2) $\sdot{u}{v}{n + 1} = \Sum{\tprod{u}{v}}{n + 1}$ (by 1, SDot).
+    (3) $\sdot{u}{v}{n} = \Sum{\tprod{u}{v}}{n}$ (by 1, SDot).
+    (4) $\Sum{\tprod{u}{v}}{n + 1} = \Sum{\tprod{u}{v}}{n} + \tprod{u}{v}(n)$ (by 1, SumSuccessor).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The scalar product depends only on the first $n$ terms (two sequences
+\emph{coincide below $n$} if their first $n$ terms agree), it is
+symmetric, and two scalar products with opposite terms add up to zero.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[SDotCongruence]
+    Let $u,v,x,y$ be real sequences.
+    Assume that $u(c) = x(c)$ for all natural numbers $c$ such that $c < n$.
+    Assume that $v(c) = y(c)$ for all natural numbers $c$ such that $c < n$.
+    Then $\sdot{u}{v}{n} = \sdot{x}{y}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tprod{u}{v}$ is a real sequence and $\tprod{x}{y}$ is a real sequence (by TProdFacts).
+    (2) For all natural numbers $c$ such that $c < n$ we have $\tprod{u}{v}(c) = \tprod{x}{y}(c)$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    (a) $u(c) = x(c)$ and $v(c) = y(c)$.
+    (b) $\tprod{u}{v}(c) = u(c) * v(c)$ (by TProdFacts).
+
+    (c) $\tprod{x}{y}(c) = x(c) * y(c)$ (by TProdFacts).
+    Hence the thesis (by a, b, c).
+    Qed.
+    (3) $\Sum{\tprod{u}{v}}{n} = \Sum{\tprod{x}{y}}{n}$ (by 1, 2, SumCongruence).
+    (4) $\sdot{u}{v}{n} = \Sum{\tprod{u}{v}}{n}$ (by 1, SDot).
+    (5) $\sdot{x}{y}{n} = \Sum{\tprod{x}{y}}{n}$ (by 1, SDot).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SDotCommutative]
+    Let $u,v$ be real sequences.
+    Then $\sdot{u}{v}{n} = \sdot{v}{u}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tprod{u}{v}$ is a real sequence and $\tprod{v}{u}$ is a real sequence (by TProdFacts).
+    (2) For all natural numbers $c$ such that $c < n$ we have $\tprod{u}{v}(c) = \tprod{v}{u}(c)$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    (a) $u(c)$ is a real number and $v(c)$ is a real number (by RealSequence).
+    (b) $\tprod{u}{v}(c) = u(c) * v(c)$ (by TProdFacts).
+
+    (c) $\tprod{v}{u}(c) = v(c) * u(c)$ (by TProdFacts).
+    Hence the thesis (by a, b, c, MulCommutative).
+    Qed.
+    (3) $\Sum{\tprod{u}{v}}{n} = \Sum{\tprod{v}{u}}{n}$ (by 1, 2, SumCongruence).
+    (4) $\sdot{u}{v}{n} = \Sum{\tprod{u}{v}}{n}$ (by 1, SDot).
+    (5) $\sdot{v}{u}{n} = \Sum{\tprod{v}{u}}{n}$ (by 1, SDot).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SDotRight]
+    Let $u,v,y$ be real sequences.
+    Assume that $v(c) = y(c)$ for all natural numbers $c$ such that $c < n$.
+    Then $\sdot{u}{v}{n} = \sdot{u}{y}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ such that $c < n$ we have $u(c) = u(c)$.
+    Hence the thesis (by 1, SDotCongruence).
+  \end{proof}
+
+  \begin{definition}[CoincidesBelow]
+    Let $v,y$ be real sequences.
+    $v$ coincides with $y$ below $n$ iff $v(c) = y(c)$ for all natural numbers $c$ such that $c < n$.
+  \end{definition}
+
+  \begin{lemma}[SDotRightBelow]
+    Let $u,v,y$ be real sequences. Assume that $v$ coincides with $y$ below $n$.
+    Then $\sdot{u}{v}{n} = \sdot{u}{y}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ such that $c < n$ we have $v(c) = y(c)$ (by CoincidesBelow).
+    Hence the thesis (by 1, SDotRight).
+  \end{proof}
+
+  \begin{lemma}[SDotLeftBelow]
+    Let $u,v,z$ be real sequences. Assume that $u$ coincides with $z$ below $n$.
+    Then $\sdot{u}{v}{n} = \sdot{z}{v}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ such that $c < n$ we have $u(c) = z(c)$ (by CoincidesBelow).
+    (2) For all natural numbers $c$ such that $c < n$ we have $v(c) = v(c)$.
+    Hence the thesis (by 1, 2, SDotCongruence).
+  \end{proof}
+
+  \begin{lemma}[SDotOpposite]
+    Let $u,v,x,y$ be real sequences.
+    Assume that $(u(c) * v(c)) + (x(c) * y(c)) = 0$ for all natural numbers $c$ such that $c < n$.
+    Then $\sdot{u}{v}{n} + \sdot{x}{y}{n} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tprod{u}{v}$ is a real sequence and $\tprod{x}{y}$ is a real sequence (by TProdFacts).
+    (2) For all natural numbers $c$ such that $c < n$ we have $\tprod{u}{v}(c) + \tprod{x}{y}(c) = 0$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    (a) $(u(c) * v(c)) + (x(c) * y(c)) = 0$.
+    (b) $\tprod{u}{v}(c) = u(c) * v(c)$ (by TProdFacts).
+
+    (c) $\tprod{x}{y}(c) = x(c) * y(c)$ (by TProdFacts).
+    Hence the thesis (by a, b, c).
+    Qed.
+    (3) $\Sum{\tprod{u}{v}}{n} + \Sum{\tprod{x}{y}}{n} = 0$ (by 1, 2, SumOpposite).
+    (4) $\sdot{u}{v}{n} = \Sum{\tprod{u}{v}}{n}$ (by 1, SDot).
+    (5) $\sdot{x}{y}{n} = \Sum{\tprod{x}{y}}{n}$ (by 1, SDot).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A matrix $A$ and two sequences $x,y$ define the bilinear form
+$\sum_{k<a} \sum_{d<b} x(k) \cdot A(k,d) \cdot y(d)$. It can be
+evaluated by first multiplying $A$ with $x$ from the left, giving the
+sequence $p(d) = \sdot{x}{\col{A}{d}}{a}$, or by first multiplying $A$
+with $y$ from the right, giving $q(k) = \sdot{\row{A}{k}}{y}{b}$. Both
+ways lead to the same number. This is \emph{Fubini} for the matrix with
+the entries $(x(k) \cdot A(k,d)) \cdot y(d)$; it will yield the
+associativity of the matrix product and the interchange of a matrix
+product with the evaluation of polynomials.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[BilinearForm]
+    Let $A$ be a real matrix. Let $x,y,p,q$ be real sequences.
+    Assume that $p(d) = \sdot{x}{\col{A}{d}}{a}$ for all natural numbers $d$ such that $d < b$.
+    Assume that $q(c) = \sdot{\row{A}{c}}{y}{b}$ for all natural numbers $c$ such that $c < a$.
+    Then $\sdot{p}{y}{b} = \sdot{x}{q}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $c \in \mathbb{N}$ and all $d \in \mathbb{N}$ we have $c \in \dom(x)$ and $d \in \dom(y)$ and $(c,d) \in \dom(A)$
+    and $x(c)$ is a real number and $y(d)$ is a real number and $A(c,d)$ is a real number (by RealSequence, MatrixEntry).
+    Define $F(c,d) = (x(c) * A(c,d)) * y(d)$ for $(c,d)$ in $\mathbb{N} \times \mathbb{N}$.
+    (2) For all natural numbers $c,d$ we have $(c,d) \in \dom(F)$ and $F(c,d) = (x(c) * A(c,d)) * y(d)$ and $F(c,d)$ is a real number.
+    Proof.
+
+    Let $c,d$ be natural numbers.
+    $(c,d) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    $x(c)$ is a real number and $y(d)$ is a real number and $A(c,d)$ is a real number (by RealSequence, MatrixEntry).
+    Qed.
+    (3) $F$ is a real matrix (by 2, MatrixIntro).
+    (4) $\tprod{x}{q}$ is a real sequence and $\tprod{p}{y}$ is a real sequence (by TProdFacts).
+
+    (5) $\tprod{x}{q}$ totals $F$ rowwise below $a$ up to $b$.
+    Proof.
+    Let $c$ be a natural number such that $c < a$.
+    (a) $\row{F}{c}$ is a real sequence and $\row{A}{c}$ is a real sequence (by 3, RowFacts).
+    (b) $\tprod{\row{A}{c}}{y}$ is a real sequence (by a, TProdFacts).
+
+    (c) $x(c)$ is a real number (by RealSequence).
+    (d) For all natural numbers $e$ we have $\row{F}{c}(e) = x(c) * \tprod{\row{A}{c}}{y}(e)$.
+    Proof.
+    Let $e$ be a natural number.
+    $\row{F}{c}(e) = F(c,e)$ (by 3, RowFacts).
+    $F(c,e) = (x(c) * A(c,e)) * y(e)$ (by 2).
+
+    $\tprod{\row{A}{c}}{y}(e) = \row{A}{c}(e) * y(e)$ (by a, TProdFacts).
+    $\row{A}{c}(e) = A(c,e)$ (by RowFacts).
+    $A(c,e)$ is a real number and $y(e)$ is a real number (by MatrixEntry, RealSequence).
+    $(x(c) * A(c,e)) * y(e) = x(c) * (A(c,e) * y(e))$ (by c, MulAssociative).
+    Qed.
+
+    (e) $\Sum{\row{F}{c}}{b} = x(c) * \Sum{\tprod{\row{A}{c}}{y}}{b}$ (by a, b, c, d, SumScale).
+    (f) $\sdot{\row{A}{c}}{y}{b} = \Sum{\tprod{\row{A}{c}}{y}}{b}$ (by a, SDot).
+    (g) $q(c) = \sdot{\row{A}{c}}{y}{b}$.
+    (h) $\tprod{x}{q}(c) = x(c) * q(c)$ (by TProdFacts).
+    Hence the thesis (by e, f, g, h).
+    Qed.
+
+    (6) $\tprod{p}{y}$ totals $F$ columnwise below $b$ up to $a$.
+    Proof.
+    Let $d$ be a natural number such that $d < b$.
+    (a) $\col{F}{d}$ is a real sequence and $\col{A}{d}$ is a real sequence (by 3, ColumnFacts).
+    (b) $\tprod{x}{\col{A}{d}}$ is a real sequence (by a, TProdFacts).
+    (c) $y(d)$ is a real number (by RealSequence).
+
+    (d) For all natural numbers $e$ we have $\col{F}{d}(e) = y(d) * \tprod{x}{\col{A}{d}}(e)$.
+    Proof.
+    Let $e$ be a natural number.
+    $\col{F}{d}(e) = F(e,d)$ (by 3, ColumnFacts).
+    $F(e,d) = (x(e) * A(e,d)) * y(d)$ (by 2).
+    $\tprod{x}{\col{A}{d}}(e) = x(e) * \col{A}{d}(e)$ (by a, TProdFacts).
+    $\col{A}{d}(e) = A(e,d)$ (by ColumnFacts).
+
+    $A(e,d)$ is a real number and $x(e)$ is a real number (by MatrixEntry, RealSequence).
+    $x(e) * A(e,d)$ is a real number.
+    $(x(e) * A(e,d)) * y(d) = y(d) * (x(e) * A(e,d))$ (by c, MulCommutative).
+    Qed.
+    (e) $\Sum{\col{F}{d}}{a} = y(d) * \Sum{\tprod{x}{\col{A}{d}}}{a}$ (by a, b, c, d, SumScale).
+    (f) $\sdot{x}{\col{A}{d}}{a} = \Sum{\tprod{x}{\col{A}{d}}}{a}$ (by a, SDot).
+    (g) $p(d) = \sdot{x}{\col{A}{d}}{a}$.
+
+    (h) $\tprod{p}{y}(d) = p(d) * y(d)$ (by TProdFacts).
+    (i) $p(d)$ is a real number (by RealSequence).
+    (j) $p(d) * y(d) = y(d) * p(d)$ (by c, i, MulCommutative).
+    (k) $p(d) = \Sum{\tprod{x}{\col{A}{d}}}{a}$ (by f, g).
+    (l) $\tprod{p}{y}(d) = y(d) * \Sum{\tprod{x}{\col{A}{d}}}{a}$ (by h, j, k).
+    Hence the thesis (by e, l).
+    Qed.
+
+    (7) $\Sum{\tprod{x}{q}}{a} = \Sum{\tprod{p}{y}}{b}$ (by 3, 4, 5, 6, Fubini).
+    (8) $\sdot{x}{q}{a} = \Sum{\tprod{x}{q}}{a}$ (by 4, SDot).
+    (9) $\sdot{p}{y}{b} = \Sum{\tprod{p}{y}}{b}$ (by 4, SDot).
+    Hence the thesis (by 7, 8, 9).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+For square blocks the two hypotheses of \emph{BilinearForm} are
+packaged into predicates.
+
+\begin{forthel}
+  Let $i,j,k,m,n,a,b$ denote natural numbers.
+
+  \begin{definition}[LeftProduct]
+    Let $A$ be a real matrix. Let $x,p$ be real sequences.
+    $p$ is fed by $x$ through $A$ below $n$ iff $p(d) = \sdot{x}{\col{A}{d}}{n}$ for all natural numbers $d$ such that $d < n$.
+  \end{definition}
+
+  \begin{definition}[RightProduct]
+    Let $A$ be a real matrix. Let $y,q$ be real sequences.
+    $q$ is drawn from $y$ through $A$ below $n$ iff $q(c) = \sdot{\row{A}{c}}{y}{n}$ for all natural numbers $c$ such that $c < n$.
+  \end{definition}
+
+  \begin{lemma}[BilinearSquare]
+    Let $A$ be a real matrix. Let $x,y,p,q$ be real sequences.
+    Assume that $p$ is fed by $x$ through $A$ below $n$. Assume that $q$ is drawn from $y$ through $A$ below $n$.
+    Then $\sdot{p}{y}{n} = \sdot{x}{q}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $d$ such that $d < n$ we have $p(d) = \sdot{x}{\col{A}{d}}{n}$ (by LeftProduct).
+    (2) For all natural numbers $c$ such that $c < n$ we have $q(c) = \sdot{\row{A}{c}}{y}{n}$ (by RightProduct).
+    Hence the thesis (by 1, 2, BilinearForm).
+  \end{proof}
+\end{forthel}
+
+\end{document}

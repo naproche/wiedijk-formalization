@@ -1,0 +1,597 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Filtrations, Stopping Times and Stopped Values}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A filtration is an increasing sequence of $\sigma$-algebras
+$\fil{\Phi}{0} \subseteq \fil{\Phi}{1} \subseteq \dots$; the sets of
+$\fil{\Phi}{n}$ are the events that are decided at time $n$. A process
+is a sequence of real-valued maps $F(n)$ on a set $X$, and a random time
+is a map $\tau$ from $X$ to the natural numbers. The stopped value
+$\stopv{F}{\tau}$ is the map $x \mapsto F(\tau(x))(x)$. This file
+studies the truncated times $\tmin{\tau}{k} = \min(\tau,k)$: the
+stopped value at $\tmin{\tau}{(k+1)}$ is glued from the stopped value
+at $\tmin{\tau}{k}$ on $\upto{\tau}{k}$ and from $F(k+1)$ outside. For
+a stopping time this gives integrability of the stopped values and a
+formula for the change of their integrals. The file prepares the fair
+games theorem (\#62).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/signed-integrals.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Filtrations}
+
+\noindent
+A filtration is given by a class $\Phi$ of pairs $(n,A)$; its $n$-th
+stage $\fil{\Phi}{n}$ consists of the sets $A$ with $(n,A) \in \Phi$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $i,j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Stage]
+    Let $\Phi$ be a class.
+    $\fil{\Phi}{n} = \{A \mid A$ is a set and $(n,A) \in \Phi \}$.
+  \end{definition}
+
+  \begin{definition}[Filtration]
+    Let $X$ be a set. Let $S$ be a class.
+    A filtration on $X$ in $S$ is a class $\Phi$ such that for all natural numbers $n$ ($\fil{\Phi}{n}$ is a sigma algebra on $X$ and $\fil{\Phi}{n} \subseteq S$ and $\fil{\Phi}{n} \subseteq \fil{\Phi}{n + 1}$).
+  \end{definition}
+
+  \begin{lemma}[FiltrationStage]
+    Let $X$ be a set. Let $S$ be a class. Let $\Phi$ be a filtration on $X$ in $S$.
+    Then $\fil{\Phi}{n}$ is a sigma algebra on $X$ and $\fil{\Phi}{n} \subseteq S$ and $\fil{\Phi}{n} \subseteq \fil{\Phi}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Filtration).
+  \end{proof}
+
+  \begin{lemma}[FiltrationMonotone]
+    Let $X$ be a set. Let $S$ be a class. Let $\Phi$ be a filtration on $X$ in $S$.
+    For all natural numbers $n$ if $m \leq n$ then $\fil{\Phi}{m} \subseteq \fil{\Phi}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    (a) If $m \leq 0$ then $m = 0$ (by NaturalNonnegative, LessEqAntisymmetric).
+    Hence the thesis (by a).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    (c1) $n = l + 1$ (by SubAdd).
+    (c2) $l < n$ (by c1, LessSuccessor).
+    (c3) $l \prec n$ (by c2, InductionOrder).
+    (1) If $m \leq l$ then $\fil{\Phi}{m} \subseteq \fil{\Phi}{l}$ (by c3).
+    (2) $\fil{\Phi}{l} \subseteq \fil{\Phi}{l + 1}$ (by FiltrationStage).
+
+    (3) If $m \leq n$ then $\fil{\Phi}{m} \subseteq \fil{\Phi}{n}$.
+
+    Proof.
+    Assume $m \leq n$.
+    (a) $m < l + 1$ or $m = n$ (by c1, LessEq).
+    (b) If $m < l + 1$ then $m \leq l$ (by LessSuccessorLessEq).
+    (c) If $m \leq l$ then $\fil{\Phi}{m} \subseteq \fil{\Phi}{l + 1}$ (by 1, 2).
+    Hence the thesis (by a, b, c, c1).
+    Qed.
+
+    Hence the thesis (by 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Processes, random times and stopped values}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $i,j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Process]
+    Let $X$ be a class.
+    A process on $X$ is a map $F$ such that for all natural numbers $n$ ($n \in \dom(F)$ and $F(n)$ is a signed map on $X$).
+  \end{definition}
+
+  \begin{definition}[RandomTime]
+    A random time is a map $\tau$ such that $\tau(x)$ is a natural number for all $x \in \dom(\tau)$.
+  \end{definition}
+
+  \begin{definition}[RandomTimeOn]
+    Let $X$ be a class.
+    A random time on $X$ is a random time $\tau$ such that $\dom(\tau) = X$.
+  \end{definition}
+
+  \begin{definition}[UpTo]
+    Let $\tau$ be a random time.
+    $\upto{\tau}{n} = \{x \in \dom(\tau) \mid \tau(x) \leq n \}$.
+  \end{definition}
+
+  \begin{definition}[StoppingTime]
+    Let $\Phi$ be a class.
+    A stopping time for $\Phi$ is a random time $\tau$ such that for all natural numbers $n$ $\upto{\tau}{n} \in \fil{\Phi}{n}$.
+  \end{definition}
+
+  \begin{definition}[BoundedBy]
+    Let $\tau$ be a random time.
+    $\tau$ is capped at $N$ iff for all $x \in \dom(\tau)$ $\tau(x) \leq N$.
+  \end{definition}
+
+  \begin{lemma}[NaturalMinExists]
+    There exists a natural number $l$ such that (if $m \leq k$ then $l = m$) and (if $k < m$ then $l = k$).
+  \end{lemma}
+  \begin{proof}
+    Case $m \leq k$.
+    Then it is wrong that $k < m$ (by NotLessEq).
+    End.
+
+    Case $k < m$.
+    Then it is wrong that $m \leq k$ (by NotLessEq).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[NaturalMin]
+    $\nmin{m}{k}$ is a natural number $l$ such that (if $m \leq k$ then $l = m$) and (if $k < m$ then $l = k$).
+  \end{definition}
+
+  \begin{lemma}[TruncationExists]
+    Let $\tau$ be a random time.
+    Then there exists a map $T$ such that $\dom(T) = \dom(\tau)$ and for all $x \in \dom(\tau)$ $T(x) = \nmin{\tau(x)}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \dom(\tau)$ $\tau(x)$ is a natural number (by RandomTime).
+    Define $T(x) = \nmin{\tau(x)}{k}$ for $x \in \dom(\tau)$.
+    (2) $\dom(T) = \dom(\tau)$.
+    (3) For all $x \in \dom(\tau)$ $T(x) = \nmin{\tau(x)}{k}$ (by 1).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[Truncation]
+    Let $\tau$ be a random time.
+    $\tmin{\tau}{k}$ is a map $T$ such that $\dom(T) = \dom(\tau)$ and for all $x \in \dom(\tau)$ $T(x) = \nmin{\tau(x)}{k}$.
+  \end{definition}
+
+  \begin{lemma}[TruncationFacts]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$.
+    Then $\tmin{\tau}{k}$ is a random time on $X$ and for all $x \in X$ ($\tau(x)$ is a natural number and (if $\tau(x) \leq k$ then $\tmin{\tau}{k}(x) = \tau(x)$) and (if $k < \tau(x)$ then $\tmin{\tau}{k}(x) = k$)).
+  \end{lemma}
+  \begin{proof}
+    (0) $\tau$ is a random time and $\dom(\tau) = X$ (by RandomTimeOn).
+    Take a map $T$ such that $T = \tmin{\tau}{k}$.
+    (1) $\dom(T) = \dom(\tau)$ and for all $x \in \dom(\tau)$ $T(x) = \nmin{\tau(x)}{k}$ (by 0, Truncation).
+
+    (2) For all $x \in X$ ($\tau(x)$ is a natural number and $T(x)$ is a natural number and (if $\tau(x) \leq k$ then $T(x) = \tau(x)$) and (if $k < \tau(x)$ then $T(x) = k$)).
+
+    Proof.
+    Let $x \in X$.
+    Take a natural number $a$ such that $a = \tau(x)$ (by 0, RandomTime).
+    (a) $T(x) = \nmin{a}{k}$ (by 0, 1).
+    Hence the thesis (by a, NaturalMin).
+    Qed.
+
+    (3) For all $x \in \dom(T)$ $T(x)$ is a natural number (by 0, 1, 2).
+    (4) $T$ is a random time (by 3, RandomTime).
+    (5) $T$ is a random time on $X$ (by 0, 1, 4, RandomTimeOn).
+    Hence the thesis (by 2, 5).
+  \end{proof}
+
+  \begin{lemma}[ProcessTerm]
+    Let $X$ be a class. Let $F$ be a process on $X$.
+    Then $n \in \dom(F)$ and $F(n)$ is a signed map on $X$ and $F(n)$ is a signed map and $\dom(F(n)) = X$ and for all $x \in X$ $F(n)(x)$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    (1) $n \in \dom(F)$ and $F(n)$ is a signed map on $X$ (by Process).
+    (2) $F(n)$ is a signed map and $\dom(F(n)) = X$ (by 1, SignedMapOn).
+    Hence the thesis (by 1, 2, SignedMap).
+  \end{proof}
+
+  \begin{lemma}[StoppedValueExists]
+    Let $\tau$ be a random time. Let $F$ be a process on $\dom(\tau)$.
+    Then there exists a map $V$ such that $\dom(V) = \dom(\tau)$ and for all $x \in \dom(\tau)$ $V(x) = F(\tau(x))(x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \dom(\tau)$ ($\tau(x)$ is a natural number and $\tau(x) \in \dom(F)$ and $F(\tau(x))$ is a signed map and $x \in \dom(F(\tau(x)))$) (by RandomTime, ProcessTerm).
+    Define $V(x) = F(\tau(x))(x)$ for $x \in \dom(\tau)$.
+    (2) $\dom(V) = \dom(\tau)$.
+    (3) For all $x \in \dom(\tau)$ $V(x) = F(\tau(x))(x)$ (by 1).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[StoppedValue]
+    Let $\tau$ be a random time. Let $F$ be a process on $\dom(\tau)$.
+    $\stopv{F}{\tau}$ is a map $V$ such that $\dom(V) = \dom(\tau)$ and for all $x \in \dom(\tau)$ $V(x) = F(\tau(x))(x)$.
+  \end{definition}
+
+  \begin{lemma}[StoppedValueFacts]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Let $F$ be a process on $X$.
+    Then $F$ is a process on $\dom(\tau)$ and $\stopv{F}{\tau}$ is a signed map on $X$ and for all $x \in X$ ($\tau(x)$ is a natural number and $\stopv{F}{\tau}(x) = F(\tau(x))(x)$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\tau$ is a random time and $\dom(\tau) = X$ (by RandomTimeOn).
+    (0a) $F$ is a process on $\dom(\tau)$ (by 0).
+    Take a map $V$ such that $V = \stopv{F}{\tau}$ (by 0, 0a).
+    (1) $\dom(V) = \dom(\tau)$ and for all $x \in \dom(\tau)$ $V(x) = F(\tau(x))(x)$ (by 0, 0a, StoppedValue).
+
+    (2) For all $x \in X$ ($\tau(x)$ is a natural number and $V(x) = F(\tau(x))(x)$ and $V(x)$ is a real number).
+
+    Proof.
+    Let $x \in X$.
+    Take a natural number $a$ such that $a = \tau(x)$ (by 0, RandomTime).
+    (a) $V(x) = F(a)(x)$ (by 0, 1).
+    (b) $F(a)(x)$ is a real number (by ProcessTerm).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (3) For all $x \in \dom(V)$ $V(x)$ is a real number (by 0, 1, 2).
+    (4) $V$ is a signed map (by 3, SignedMap).
+    (5) $V$ is a signed map on $X$ (by 0, 1, 4, SignedMapOn).
+    Hence the thesis (by 0a, 2, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{Truncated times}
+
+\noindent
+The time $\tmin{\tau}{0}$ is constantly $0$, and
+$\tmin{\tau}{N} = \tau$ if $\tau \leq N$. Passing from
+$\tmin{\tau}{k}$ to $\tmin{\tau}{(k+1)}$ changes the stopped value only
+outside $\upto{\tau}{k}$, where it changes from $F(k)$ to $F(k+1)$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $i,j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[UpToElement]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Let $x \in X$.
+    Then $\tau$ is a random time and $\tau(x)$ is a natural number and ($x \in \upto{\tau}{k}$ iff $\tau(x) \leq k$) and $\upto{\tau}{k} \subseteq X$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\tau$ is a random time and $\dom(\tau) = X$ (by RandomTimeOn).
+    (1) $\tau(x)$ is a natural number (by 0, RandomTime).
+    (2) $x \in \upto{\tau}{k}$ iff $\tau(x) \leq k$ (by 0, UpTo).
+    (3) $\upto{\tau}{k} \subseteq X$ (by 0, UpTo).
+    Hence the thesis (by 0, 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[TruncZero]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Let $F$ be a process on $X$.
+    Then $\tmin{\tau}{0}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{0}} = F(0)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\tmin{\tau}{0}$ is a random time on $X$ and for all $x \in X$ ($\tau(x)$ is a natural number and (if $\tau(x) \leq 0$ then $\tmin{\tau}{0}(x) = \tau(x)$) and (if $0 < \tau(x)$ then $\tmin{\tau}{0}(x) = 0$)) (by ZeroNatural, TruncationFacts).
+    Take a random time $T$ on $X$ such that $T = \tmin{\tau}{0}$ (by 0).
+
+    (1) For all $x \in X$ $T(x) = 0$.
+
+    Proof.
+    Let $x \in X$.
+    Take a natural number $a$ such that $a = \tau(x)$ (by 0).
+    (a) If $a \leq 0$ then $a = 0$ (by NaturalNonnegative, LessEqAntisymmetric).
+    (b) $a \leq 0$ or $0 < a$ (by LessEqTotal).
+    Hence the thesis (by 0, a, b).
+    Qed.
+
+    (2) $\stopv{F}{T}$ is a signed map on $X$ and for all $x \in X$ $\stopv{F}{T}(x) = F(T(x))(x)$ (by StoppedValueFacts).
+    (3) $F(0)$ is a signed map and $\dom(F(0)) = X$ (by ZeroNatural, ProcessTerm).
+    Take a signed map $V$ such that $V = \stopv{F}{T}$ and $\dom(V) = X$ (by 2, SignedMapOn).
+    Take a signed map $G$ such that $G = F(0)$ and $\dom(G) = X$ (by 3).
+    (4) For all $x \in \dom(V)$ $V(x) = G(x)$ (by 1, 2).
+    (5) $V$ is a map and $G$ is a map and $\dom(V) = \dom(G)$ (by SignedMap).
+    (6) $V = G$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 4, 5, MapExtensionality).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by 0, 6).
+  \end{proof}
+
+  \begin{lemma}[TruncFull]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Assume that $\tau$ is capped at $N$.
+    Then $\tmin{\tau}{N} = \tau$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\tau$ is a random time and $\dom(\tau) = X$ (by RandomTimeOn).
+    (1) $\tmin{\tau}{N}$ is a random time on $X$ and for all $x \in X$ if $\tau(x) \leq N$ then $\tmin{\tau}{N}(x) = \tau(x)$ (by TruncationFacts).
+    Take a random time $T$ on $X$ such that $T = \tmin{\tau}{N}$ (by 1).
+    (2) For all $x \in X$ $\tau(x) \leq N$ (by 0, BoundedBy).
+    (3) For all $x \in \dom(T)$ $T(x) = \tau(x)$ (by 1, 2, RandomTimeOn).
+    (4) $T$ is a map and $\tau$ is a map and $\dom(T) = \dom(\tau)$ (by 0, RandomTimeOn, RandomTime).
+    (5) $T = \tau$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 3, 4, MapExtensionality).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{lemma}[TruncValues]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Let $F$ be a process on $X$. Let $x \in X$.
+    Then $\stopv{F}{\tmin{\tau}{k}}$ is a signed map on $X$ and $\tau(x)$ is a natural number and (if $\tau(x) \leq k$ then $\stopv{F}{\tmin{\tau}{k}}(x) = F(\tau(x))(x)$) and (if $k < \tau(x)$ then $\stopv{F}{\tmin{\tau}{k}}(x) = F(k)(x)$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\tmin{\tau}{k}$ is a random time on $X$ and $\tau(x)$ is a natural number and (if $\tau(x) \leq k$ then $\tmin{\tau}{k}(x) = \tau(x)$) and (if $k < \tau(x)$ then $\tmin{\tau}{k}(x) = k$) (by TruncationFacts).
+    Take a random time $T$ on $X$ such that $T = \tmin{\tau}{k}$ (by 0).
+    (1) $\stopv{F}{T}$ is a signed map on $X$ and $\stopv{F}{T}(x) = F(T(x))(x)$ (by StoppedValueFacts).
+    Hence the thesis (by 0, 1).
+  \end{proof}
+
+  \begin{theorem}[TruncStep]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Let $F$ be a process on $X$.
+    Then $\tmin{\tau}{k + 1}$ is a random time on $X$ and $\tmin{\tau}{k}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{k + 1}}$ glues $\stopv{F}{\tmin{\tau}{k}}$ on $\upto{\tau}{k}$ with $F(k + 1)$.
+  \end{theorem}
+  \begin{proof}
+    (0) $k + 1$ is a natural number and $k < k + 1$ and $k \leq k + 1$ (by SuccessorNatural, LessSuccessor, LessEq).
+    (1) $\stopv{F}{\tmin{\tau}{k + 1}}$ is a signed map on $X$ and $\stopv{F}{\tmin{\tau}{k}}$ is a signed map on $X$ (by 0, TruncValues, StoppedValueFacts, TruncationFacts).
+    (2) $F(k + 1)$ is a signed map on $X$ (by 0, ProcessTerm).
+    Take a signed map $P$ such that $P = \stopv{F}{\tmin{\tau}{k + 1}}$ and $\dom(P) = X$ (by 1, SignedMapOn).
+    Take a signed map $Q$ such that $Q = \stopv{F}{\tmin{\tau}{k}}$ and $\dom(Q) = X$ (by 1, SignedMapOn).
+    Take a signed map $G$ such that $G = F(k + 1)$ and $\dom(G) = X$ (by 2, SignedMapOn).
+
+    (3) For all $x \in X$ ((if $x \in \upto{\tau}{k}$ then $P(x) = Q(x)$) and (if $x \notin \upto{\tau}{k}$ then $P(x) = G(x)$)).
+
+    Proof.
+    Let $x \in X$.
+    Take a natural number $a$ such that $a = \tau(x)$ (by UpToElement).
+    (a) $x \in \upto{\tau}{k}$ iff $a \leq k$ (by UpToElement).
+    (b) (If $a \leq k$ then $Q(x) = F(a)(x)$) and (if $k < a$ then $Q(x) = F(k)(x)$).
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by TruncValues).
+    [prover vampire]
+    Qed.
+
+    (c) (If $a \leq k + 1$ then $P(x) = F(a)(x)$) and (if $k + 1 < a$ then $P(x) = F(k + 1)(x)$).
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 0, TruncValues).
+    [prover vampire]
+    Qed.
+
+    (d) If $a \leq k$ then $a \leq k + 1$ (by 0, LessEqTransitive).
+    (e) If $a \leq k$ then $P(x) = Q(x)$ (by b, c, d).
+    (f) If it is wrong that $a \leq k$ then $k + 1 \leq a$ (by LessEqTotal, Discrete).
+    (g) If ($k + 1 \leq a$ and $a \leq k + 1$) then $a = k + 1$ (by 0, LessEqAntisymmetric).
+    (h) $a \leq k + 1$ or $k + 1 < a$ (by 0, LessEqTotal).
+    (i) If it is wrong that $a \leq k$ then $P(x) = F(k + 1)(x)$ (by c, f, g, h).
+    Hence the thesis (by a, e, i).
+    Qed.
+
+    (4) $P$ is a map and $Q$ is a map and $G$ is a map (by SignedMap).
+    (5) $\dom(Q) = \dom(P)$ and $\dom(G) = \dom(P)$.
+    (6) For all $x \in \dom(P)$ ((if $x \in \upto{\tau}{k}$ then $P(x) = Q(x)$) and (if $x \notin \upto{\tau}{k}$ then $P(x) = G(x)$)) (by 3).
+    (6a) $\upto{\tau}{k}$ is a class (by UpToElement, RandomTimeOn, UpTo).
+    (6q) For all $x \in \dom(P)$ $P$ follows $Q$ and $G$ along $\upto{\tau}{k}$ at $x$ (by 4, 5, 6, 6a, FollowsAt).
+    (7) $P$ glues $Q$ on $\upto{\tau}{k}$ with $G$ (by 4, 5, 6a, 6q, Glues).
+    (8) $\tmin{\tau}{k + 1}$ is a random time on $X$ and $\tmin{\tau}{k}$ is a random time on $X$ (by 0, TruncationFacts).
+    Hence the thesis (by 7, 8).
+  \end{proof}
+
+  \begin{theorem}[TruncAgree]
+    Let $X$ be a class. Let $\tau$ be a random time on $X$. Let $F$ be a process on $X$.
+    Then $\tmin{\tau}{k}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{k}}$ agrees with $F(k)$ on $X \setminus \upto{\tau}{k}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\stopv{F}{\tmin{\tau}{k}}$ is a signed map on $X$ (by TruncValues, StoppedValueFacts, TruncationFacts).
+    (2) $F(k)$ is a signed map on $X$ (by ProcessTerm).
+    Take a signed map $Q$ such that $Q = \stopv{F}{\tmin{\tau}{k}}$ and $\dom(Q) = X$ (by 1, SignedMapOn).
+    Take a signed map $G$ such that $G = F(k)$ and $\dom(G) = X$ (by 2, SignedMapOn).
+
+    (3) For all $x \in X$ if $x \in X \setminus \upto{\tau}{k}$ then $Q(x) = G(x)$.
+
+    Proof.
+    Let $x \in X$. Assume $x \in X \setminus \upto{\tau}{k}$.
+    Take a natural number $a$ such that $a = \tau(x)$ (by UpToElement).
+    (a) $x \notin \upto{\tau}{k}$.
+    (b) It is wrong that $a \leq k$ (by a, UpToElement).
+    (c) $k < a$ (by b, LessEqTotal).
+    (d) If $k < a$ then $Q(x) = F(k)(x)$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by TruncValues).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by c, d).
+    Qed.
+
+    (4) $Q$ is a map and $G$ is a map (by SignedMap).
+    (5) $\dom(G) = \dom(Q)$.
+    (6) For all $x \in \dom(Q)$ if $x \in X \setminus \upto{\tau}{k}$ then $Q(x) = G(x)$ (by 3).
+    (6a) $X \setminus \upto{\tau}{k}$ is a class.
+    (6q) For all $x \in \dom(Q)$ $Q$ coincides with $G$ along $X \setminus \upto{\tau}{k}$ at $x$ (by 4, 5, 6, 6a, CoincidesAt).
+    (7) $Q$ agrees with $G$ on $X \setminus \upto{\tau}{k}$ (by 4, 5, 6a, 6q, AgreesOn).
+    (8) $\tmin{\tau}{k}$ is a random time on $X$ (by TruncationFacts).
+    Hence the thesis (by 7, 8).
+  \end{proof}
+\end{forthel}
+
+\section{Integrals of stopped values}
+
+\noindent
+Let the maps $F(n)$ be integrable and let $\tau$ be a stopping time.
+Then the sets $\upto{\tau}{k}$ are measurable, so by induction the
+stopped values at the times $\tmin{\tau}{k}$ are integrable. With
+$D = X \setminus \upto{\tau}{k}$ the step from $k$ to $k + 1$ changes
+the integral by $\sint{\mu}{F(k+1)}{D} - \sint{\mu}{F(k)}{D}$. The statement ``$x$ with $y$ sums like $z$ with $w$'' means $x + y = z + w$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $i,j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[TermwiseIntegrable]
+    Let $\mu$ be a charge. Let $F$ be a map.
+    $F$ is termwise integrable under $\mu$ iff for all natural numbers $n$ ($n \in \dom(F)$ and $F(n)$ is a signed map and $F(n)$ is integrable under $\mu$).
+  \end{definition}
+
+  \begin{lemma}[StoppingSets]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\Phi$ be a filtration on $X$ in $S$.
+    Let $\tau$ be a random time on $X$. Assume that $\tau$ is a stopping time for $\Phi$.
+    Then $\upto{\tau}{k} \in S$ and $\upto{\tau}{k} \in \fil{\Phi}{k}$ and $X \setminus \upto{\tau}{k} \in S$ and $X \in S$ and $\upto{\tau}{k}$ is a class.
+  \end{lemma}
+  \begin{proof}
+    (1) $\upto{\tau}{k} \in \fil{\Phi}{k}$ (by StoppingTime).
+    (2) $\fil{\Phi}{k} \subseteq S$ (by FiltrationStage).
+    (3) $\upto{\tau}{k} \in S$ (by 1, 2).
+    (4) $X \setminus \upto{\tau}{k} \in S$ and $X \in S$ and $\upto{\tau}{k}$ is a set (by 3, SigmaElement).
+    Hence the thesis (by 1, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[AddSwap]
+    Let $x,y,z$ be real numbers.
+    Then $(x + y) + z = (x + z) + y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + y) + z = x + (y + z)$ (by AddAssociative).
+    (2) $y + z = z + y$ (by AddCommutative).
+    (3) $x + (z + y) = (x + z) + y$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[SameSum]
+    Let $x,y,z,w$ be real numbers.
+    $x$ with $y$ sums like $z$ with $w$ iff $x + y = z + w$.
+  \end{definition}
+
+  \begin{theorem}[TruncIntegrable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $\Phi$ be a filtration on $X$ in $S$.
+    Let $F$ be a process on $X$ that is termwise integrable under $\mu$.
+    Let $\tau$ be a random time on $X$. Assume that $\tau$ is a stopping time for $\Phi$.
+    For all natural numbers $k$ ($\tmin{\tau}{k}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{k}}$ is a signed map on $X$ and $\stopv{F}{\tmin{\tau}{k}}$ is integrable under $\mu$).
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    (0) $\mu$ is a charge (by MeasureCharge).
+    (0a) $\tmin{\tau}{k}$ is a random time on $X$ (by TruncationFacts).
+    (0b) $\stopv{F}{\tmin{\tau}{k}}$ is a signed map on $X$ (by 0a, StoppedValueFacts).
+
+    Case $k = 0$.
+    (a) $\stopv{F}{\tmin{\tau}{0}} = F(0)$ (by TruncZero).
+    (b) $F(0)$ is integrable under $\mu$ (by 0, ZeroNatural, TermwiseIntegrable).
+    Hence the thesis (by 0a, 0b, a, b).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    (c1) $k = l + 1$ (by SubAdd).
+    (c2) $l < k$ (by c1, LessSuccessor).
+    (c3) $l \prec k$ (by c2, InductionOrder).
+    (1) $\tmin{\tau}{l}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{l}}$ is a signed map on $X$ and $\stopv{F}{\tmin{\tau}{l}}$ is integrable under $\mu$ (by c3).
+    (2) $\tmin{\tau}{l + 1}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{l + 1}}$ glues $\stopv{F}{\tmin{\tau}{l}}$ on $\upto{\tau}{l}$ with $F(l + 1)$ (by TruncStep).
+    (3) $F(l + 1)$ is a signed map on $X$ and $F(l + 1)$ is integrable under $\mu$ (by 0, SuccessorNatural, ProcessTerm, TermwiseIntegrable).
+    (4) $\upto{\tau}{l} \in S$ (by StoppingSets).
+
+    (5) $\stopv{F}{\tmin{\tau}{l + 1}}$ is a signed map on $X$ (by 2, StoppedValueFacts).
+    Take a signed map $Q$ on $X$ such that $Q = \stopv{F}{\tmin{\tau}{l}}$ and $Q$ is integrable under $\mu$ (by 1).
+    Take a signed map $G$ on $X$ such that $G = F(l + 1)$ and $G$ is integrable under $\mu$ (by 3).
+    Take a signed map $P$ on $X$ such that $P = \stopv{F}{\tmin{\tau}{l + 1}}$ (by 5).
+    Take a set $B$ such that $B = \upto{\tau}{l}$ and $B \in S$ (by 4, SigmaElement).
+
+    (6) $P$ glues $Q$ on $B$ with $G$ (by 2).
+    (7) $P$ is integrable under $\mu$ (by 6, GluedIntegrable).
+    (8) $\stopv{F}{\tmin{\tau}{k}}$ is integrable under $\mu$ (by c1, 7).
+    Hence the thesis (by 0a, 0b, 8).
+    End.
+  \end{proof}
+
+  \begin{theorem}[StepIdentity]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $\Phi$ be a filtration on $X$ in $S$.
+    Let $F$ be a process on $X$ that is termwise integrable under $\mu$.
+    Let $\tau$ be a random time on $X$. Assume that $\tau$ is a stopping time for $\Phi$.
+    Then $\mu$ is a charge and $\tmin{\tau}{k + 1}$ is a random time on $X$ and $\tmin{\tau}{k}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{k + 1}}$ is a signed map and $\stopv{F}{\tmin{\tau}{k}}$ is a signed map and $F(k)$ is a signed map and $F(k + 1)$ is a signed map and $X \setminus \upto{\tau}{k} \in S$ and $\sint{\mu}{\stopv{F}{\tmin{\tau}{k + 1}}}{X}$ with $\sint{\mu}{F(k)}{X \setminus \upto{\tau}{k}}$ sums like $\sint{\mu}{\stopv{F}{\tmin{\tau}{k}}}{X}$ with $\sint{\mu}{F(k + 1)}{X \setminus \upto{\tau}{k}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\mu$ is a charge and $k + 1$ is a natural number (by MeasureCharge, SuccessorNatural).
+    (1) $\tmin{\tau}{k}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{k}}$ is a signed map on $X$ and $\stopv{F}{\tmin{\tau}{k}}$ is integrable under $\mu$ (by TruncIntegrable).
+    (2) $\tmin{\tau}{k + 1}$ is a random time on $X$ and $\stopv{F}{\tmin{\tau}{k + 1}}$ is a signed map on $X$ and $\stopv{F}{\tmin{\tau}{k + 1}}$ is integrable under $\mu$ (by 0, TruncIntegrable).
+    (3) $F(k)$ is a signed map on $X$ and $F(k)$ is integrable under $\mu$ and $F(k + 1)$ is a signed map on $X$ and $F(k + 1)$ is integrable under $\mu$ (by 0, ProcessTerm, TermwiseIntegrable).
+
+    (4) $\stopv{F}{\tmin{\tau}{k + 1}}$ glues $\stopv{F}{\tmin{\tau}{k}}$ on $\upto{\tau}{k}$ with $F(k + 1)$ (by TruncStep).
+    (5) $\stopv{F}{\tmin{\tau}{k}}$ agrees with $F(k)$ on $X \setminus \upto{\tau}{k}$ (by TruncAgree).
+    (6) $\upto{\tau}{k} \in S$ and $X \setminus \upto{\tau}{k} \in S$ and $X \in S$ (by StoppingSets).
+    Take a signed map $P$ on $X$ such that $P = \stopv{F}{\tmin{\tau}{k + 1}}$ and $P$ is integrable under $\mu$ (by 2).
+
+    Take a signed map $Q$ on $X$ such that $Q = \stopv{F}{\tmin{\tau}{k}}$ and $Q$ is integrable under $\mu$ (by 1).
+    Take a signed map $G$ on $X$ such that $G = F(k + 1)$ and $G$ is integrable under $\mu$ (by 3).
+    Take a signed map $H$ on $X$ such that $H = F(k)$ and $H$ is integrable under $\mu$ (by 3).
+    Take a set $B$ such that $B = \upto{\tau}{k}$ and $B \in S$ (by 6, SigmaElement).
+
+    (7) $P$ is a signed map and $Q$ is a signed map and $G$ is a signed map and $H$ is a signed map and $X$ is a class and $B$ is a class (by SignedMapOn).
+    (8) $P$ glues $Q$ on $B$ with $G$ (by 4).
+    (9) $X \cap B \in S$ and $X \setminus B \in S$ and $\sint{\mu}{P}{X} = \sint{\mu}{Q}{X \cap B} + \sint{\mu}{G}{X \setminus B}$ (by 6, 8, GluedSetIntegral).
+    Take a set $C$ such that $C = X \cap B$ and $C \in S$ (by 9, SigmaElement).
+    Take a set $D$ such that $D = X \setminus B$ and $D \in S$ (by 9, SigmaElement).
+
+    (10) $C$ is disjoint from $D$.
+
+    Proof.
+    Assume the contrary.
+    Take an element $x$ of $C$ such that $x \in D$ (by Disjoint).
+    (a) $x \in B$ and $x \notin B$.
+    Contradiction (by a).
+    Qed.
+
+    (11a) $C \cup D \subseteq X$.
+
+    Proof.
+    Let $x \in C \cup D$.
+    (a) $x \in C$ or $x \in D$ (by 9).
+    Hence $x \in X$ (by a).
+    Qed.
+
+    (11b) $X \subseteq C \cup D$.
+
+    Proof.
+    Let $x \in X$.
+    (b1) If $x \in B$ then $x \in X \cap B$ (by 9).
+    (b2) If $x \notin B$ then $x \in X \setminus B$ (by 9).
+    $x \in C$ or $x \in D$ (by b1, b2).
+    Qed.
+
+    (11) $C \cup D = X$ (by 11a, 11b, Extensionality).
+    (12) $\sint{\mu}{Q}{C \cup D} = \sint{\mu}{Q}{C} + \sint{\mu}{Q}{D}$ (by 10, SetIntegralSplit).
+    (13) $Q$ agrees with $H$ on $D$ (by 5).
+    (14) $\sint{\mu}{Q}{D} = \sint{\mu}{H}{D}$ (by 0, 7, 13, SetIntegralAgree).
+    Take a real number $a$ such that $a = \sint{\mu}{Q}{C}$ (by 0, 7, SetIntegral).
+    Take a real number $b$ such that $b = \sint{\mu}{G}{D}$ (by 0, 7, SetIntegral).
+
+    Take a real number $c$ such that $c = \sint{\mu}{H}{D}$ (by 0, 7, SetIntegral).
+    (15) $\sint{\mu}{P}{X} = a + b$ (by 9).
+    (16) $\sint{\mu}{Q}{X} = a + c$ (by 11, 12, 14).
+    (17) $(a + b) + c = (a + c) + b$ (by AddSwap).
+    (18) $\sint{\mu}{P}{X} + \sint{\mu}{H}{D} = \sint{\mu}{Q}{X} + \sint{\mu}{G}{D}$ (by 15, 16, 17).
+    (19) $\sint{\mu}{P}{X}$ with $\sint{\mu}{H}{D}$ sums like $\sint{\mu}{Q}{X}$ with $\sint{\mu}{G}{D}$ (by 0, 7, 18, SameSum, SetIntegral).
+    Hence the thesis (by 0, 1, 2, 6, 7, 19).
+  \end{proof}
+\end{forthel}
+
+\end{document}

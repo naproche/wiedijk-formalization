@@ -1,0 +1,417 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Level Sets, Bounds and Area Functions of Continuous Maps}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file prepares the comparison of the integral $\Int{f}{a}{b}$ of a
+continuous map with its Lebesgue integral. It states three facts about a
+continuous real map $f$ in a form that hides the quantifiers:
+
+\begin{itemize}
+\item if $t < f(x)$, then $t < f(u)$ for all $u$ in the domain of $f$ with
+  $x - d < u < x + d$, for some $d > 0$ (``$d$ shelters $x$ above $t$'');
+\item on $[a,b]$ the values of $f$ are bounded: $|f(x)| \leq K$ for some $K$
+  (``$K$ hedges $f$ from $a$ to $b$'');
+\item if a map $F$ on $[a,b]$ with $F(a) = 0$ satisfies
+  $y \cdot (q - p) \leq F(q) - F(p)$ whenever $y \leq f$ on $[p,q]$, and
+  $F(q) - F(p) \leq y \cdot (q - p)$ whenever $f \leq y$ on $[p,q]$
+  (``$F$ attends $f$ from $a$ to $b$''), then $\Int{f}{a}{b} = F(b)$.
+\end{itemize}
+The last statement holds because such a map $F$ is an area function of $f$,
+and an area function of a continuous map is an antiderivative.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/integral.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/open-intervals.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/map-increments.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Some real arithmetic}
+
+\noindent
+The following rules are proved with the prover E.
+
+\begin{forthel}
+  [prover eprover]
+
+  Let $a,b,c,e,t,x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[AboveFromDistance]
+    Assume $\abs{y - c} < e$.
+    Then $c - e < y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(y - c) \leq \abs{y - c}$ (by AbsUpperBound).
+    (2) $-(y - c) = c - y$ (by NegSub).
+    (3) $c - y < e$ (by 1, 2, LessEqLess).
+    (4) $(c - y) + y < e + y$ (by 3, LessAdd).
+    (5) $(c - y) + y = c$ (by SubAdd).
+    (6) $c - e < (e + y) - e$ (by 4, 5, LessAdd).
+    (7) $(e + y) - e = y$ (by AddSubLeft).
+    Hence the thesis (by 6, 7).
+  \end{proof}
+
+  \begin{lemma}[LevelFromClose]
+    Assume $\abs{y - c} < c - t$.
+    Then $t < y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $c - (c - t) < y$ (by AboveFromDistance).
+    (2) $c - (c - t) = t$ (by SubSubCancel).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[MagnitudeBound]
+    Assume $w \leq y$ and $y \leq z$.
+    Then $\abs{y} \leq \abs{w} + \abs{z}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $z \leq \abs{z}$ and $-w \leq \abs{w}$ (by AbsUpperBound).
+    (2) $0 \leq \abs{w}$ and $0 \leq \abs{z}$ (by AbsNonnegative).
+    (3) $y \leq \abs{z}$ (by 1, LessEqTransitive).
+    (4) $0 + \abs{z} \leq \abs{w} + \abs{z}$ (by 2, LessEqAdd).
+    (5) $y \leq \abs{w} + \abs{z}$ (by 3, 4, ZeroAdd, LessEqTransitive).
+
+    (6) $-y \leq -w$ (by NegLessEq).
+    (7) $-y \leq \abs{w}$ (by 1, 6, LessEqTransitive).
+    (8) $\abs{w} + 0 \leq \abs{w} + \abs{z}$ (by 2, LessEqAdd, AddCommutative).
+    (9) $-y \leq \abs{w} + \abs{z}$ (by 7, 8, AddZero, LessEqTransitive).
+    Hence the thesis (by 5, 9, AbsLeastBound).
+  \end{proof}
+
+  [prover vampire]
+\end{forthel}
+
+
+\section{Level sets and bounds}
+
+\begin{forthel}
+  Let $a,b,x,y,z,w$ denote real numbers.
+
+  \begin{definition}[LevelShelter]
+    Let $f$ be a real map. Let $x \in \dom(f)$. Let $t$ be a real number. Let $d$ be a positive real number.
+    $d$ shelters $x$ above $t$ under $f$ iff for all $u \in \dom(f)$ if $x - d < u$ and $u < x + d$ then $t < f(u)$.
+  \end{definition}
+
+  \begin{lemma}[NearLevel]
+    Let $f$ be a real map that is continuous. Let $x \in \dom(f)$. Let $t$ be a real number such that $t < f(x)$.
+    Then there exists a positive real number $d$ such that $d$ shelters $x$ above $t$ under $f$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x$ is a real number and $f(x)$ is a real number (by RealMapValue).
+    (2) $f(x) - t$ is a positive real number (by 1, LessSub).
+    (3) $f$ is continuous at $x$ (by Continuous).
+    Take a positive real number $d$ such that for all $u \in \dom(f)$ if $\abs{u - x} < d$ then $\abs{f(u) - f(x)} < f(x) - t$ (by 2, 3, ContinuousAt).
+
+    (4) For all $u \in \dom(f)$ if $x - d < u$ and $u < x + d$ then $t < f(u)$.
+
+    Proof.
+    Let $u \in \dom(f)$. Assume $x - d < u$ and $u < x + d$.
+    (a) $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    (b) $\abs{u - x} < d$ (by 1, a, DistanceLess).
+    (c) $\abs{f(u) - f(x)} < f(x) - t$ (by b).
+    Hence the thesis (by 1, a, c, LevelFromClose).
+    Qed.
+
+    (5) $d$ shelters $x$ above $t$ under $f$ (by 4, LevelShelter).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{definition}[MagnitudeCap]
+    Let $f$ be a real map. Let $K$ be a real number.
+    $K$ hedges $f$ from $a$ to $b$ iff $\Icc{a}{b} \subseteq \dom(f)$ and for all $x \in \Icc{a}{b}$ $\abs{f(x)} \leq K$.
+  \end{definition}
+
+  \begin{lemma}[ContinuousMagnitude]
+    Assume $a \leq b$. Let $f$ be a real map that is continuous. Assume $\Icc{a}{b} \subseteq \dom(f)$.
+    Then there exists a real number $K$ such that $K$ hedges $f$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f$ is bounded from $a$ to $b$ (by ContinuousBoundedOn).
+    Take real numbers $c,d$ such that $c$ bounds $f$ below from $a$ to $b$ and $d$ bounds $f$ above from $a$ to $b$ (by 1, BoundedOn).
+    Take a real number $K$ such that $K = \abs{c} + \abs{d}$.
+
+    (2) For all $x \in \Icc{a}{b}$ $\abs{f(x)} \leq K$.
+
+    Proof.
+    Let $x \in \Icc{a}{b}$.
+    (a) $x \in \dom(f)$ and $f(x)$ is a real number (by RealMapValue).
+    (b) $c \leq f(x)$ (by BoundsBelow).
+    (e) $f(x) \leq d$ (by BoundsAbove).
+    Hence the thesis (by a, b, e, MagnitudeBound).
+    Qed.
+
+    (3) $K$ hedges $f$ from $a$ to $b$ (by 2, MagnitudeCap).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{A criterion for area functions}
+
+\begin{forthel}
+  Let $a,b,x,z,w$ denote real numbers.
+
+  \begin{definition}[Pinched]
+    Let $f$ be a real map. Let $s,t,D$ be real numbers.
+    $D$ is pinched by $f$ from $s$ to $t$ iff for all real numbers $y$ ((if $y$ bounds $f$ below from $s$ to $t$ then $y * (t - s) \leq D$) and (if $y$ bounds $f$ above from $s$ to $t$ then $D \leq y * (t - s)$)).
+  \end{definition}
+
+  \begin{definition}[Attends]
+    Let $f,F$ be real maps.
+    $F$ attends $f$ from $a$ to $b$ iff $\dom(F) = \Icc{a}{b}$ and for all $s,t \in \Icc{a}{b}$ if $s \leq t$ then $F(t) - F(s)$ is pinched by $f$ from $s$ to $t$.
+  \end{definition}
+
+  \begin{lemma}[AreaFunctionIntro]
+    Assume $a \leq b$. Let $f,F$ be real maps. Assume that $F$ attends $f$ from $a$ to $b$.
+    Assume $a \in \dom(F)$ and $F(a) = 0$.
+    Then $F$ is an area function of $f$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(F) = \Icc{a}{b}$ (by Attends).
+
+    (2) For all $p,q \in \Icc{a}{b}$ and all real numbers $y$ if $p \leq q$ then (if $y$ bounds $f$ below from $p$ to $q$ then $y * (q - p) \leq F(q) - F(p)$) and (if $y$ bounds $f$ above from $p$ to $q$ then $F(q) - F(p) \leq y * (q - p)$).
+
+    Proof.
+    Let $p,q \in \Icc{a}{b}$. Let $y$ be a real number. Assume $p \leq q$.
+    (a) $p$ is a real number and $q$ is a real number (by IntervalBounds).
+    (b) $F(q)$ is a real number and $F(p)$ is a real number (by 1, RealMapValue).
+    (c) $F(q) - F(p)$ is pinched by $f$ from $p$ to $q$ (by Attends).
+    Hence the thesis (by a, b, c, Pinched).
+    Qed.
+
+    Hence the thesis (by 1, 2, AreaFunction).
+  \end{proof}
+
+  \begin{theorem}[AttendingIntegral]
+    Assume $a \leq b$. Let $f$ be a real map that is continuous. Assume $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $F$ be a real map that attends $f$ from $a$ to $b$. Assume $a \in \dom(F)$ and $b \in \dom(F)$ and $F(a) = 0$.
+    Then $\Int{f}{a}{b} = F(b)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $F$ is an area function of $f$ from $a$ to $b$ (by AreaFunctionIntro).
+    (2) $F$ is an antiderivative of $f$ from $a$ to $b$ (by 1, AreaIsAntiderivative).
+    (3) $\Int{f}{a}{b} = F(b) - F(a)$ (by 2, IntegralOfDerivative).
+    (4) $F(b)$ is a real number (by RealMapValue).
+    (5) $F(b) - 0 = F(b)$ (by 4, SubZero).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+\end{forthel}
+
+\section{The restriction of a continuous map to an interval}
+
+\noindent
+Let $g$ be the restriction of a continuous map $f$ to $[a,b]$. The set
+$\uplv{g}{t}$ of the points $x$ with $g(x) > t$ is open in $[a,b]$, the
+values of $g$ are bounded by a number that tames $g$, and $g$ echoes $f$ on $[a,b]$.
+
+\begin{forthel}
+  Let $a,b,x,z,w$ denote real numbers.
+
+  \begin{definition}[UpperLevel]
+    Let $g$ be a real map. Let $t$ be a real number.
+    $\uplv{g}{t} = \{x \in \dom(g) \mid t < g(x) \}$.
+  \end{definition}
+
+  \begin{lemma}[RestrictionFacts]
+    Let $f$ be a real map. Let $g$ be a real map that restricts $f$ to $\Icc{a}{b}$.
+    Then $\dom(g) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ and for all $x \in \Icc{a}{b}$ ($x \in \dom(f)$ and $g(x) = f(x)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(g) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ and for all $x \in \Icc{a}{b}$ $g(x) = f(x)$ (by Restricts).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[UpperLevelOpen]
+    Let $f$ be a real map that is continuous. Let $g$ be a real map that restricts $f$ to $\Icc{a}{b}$.
+    Let $t$ be a real number.
+    Then $\uplv{g}{t}$ is open in $\Icc{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dom(g) = \Icc{a}{b}$ and for all $x \in \Icc{a}{b}$ ($x \in \dom(f)$ and $g(x) = f(x)$) (by RestrictionFacts).
+    (1a) $\Icc{a}{b} \subseteq \mathbb{R}$ (by ClosedInterval).
+    (1b) $\uplv{g}{t} \subseteq \Icc{a}{b}$ (by 0, UpperLevel).
+
+    (2) For all real numbers $x$ if $x \in \uplv{g}{t}$ then $\uplv{g}{t}$ hugs $x$ within $\Icc{a}{b}$.
+
+    Proof.
+    Let $x$ be a real number. Assume $x \in \uplv{g}{t}$.
+    (a1) $x \in \dom(g)$ and $t < g(x)$ (by UpperLevel).
+    (a2) $x \in \dom(f)$ and $t < f(x)$ (by 0, a1).
+    Take a positive real number $d$ such that $d$ shelters $x$ above $t$ under $f$ (by a2, NearLevel).
+    (a3) $x - d < x$ and $x < x + d$ (by AddLess).
+    Take a real number $c$ such that $c = x - d$.
+    Take a real number $e$ such that $e = x + d$.
+    (a4) $x \in \Ioo{c}{e}$ (by a3, IooElement).
+
+    (a5) $\Ioo{c}{e} \cap \Icc{a}{b} \subseteq \uplv{g}{t}$.
+
+    Proof.
+    Let $u \in \Ioo{c}{e} \cap \Icc{a}{b}$.
+    (g1) $u \in \Ioo{c}{e}$ and $u \in \Icc{a}{b}$ (by Intersection).
+    (g2) $x - d < u$ and $u < x + d$ (by g1, IooReal).
+    (g3) $u \in \dom(f)$ and $g(u) = f(u)$ and $u \in \dom(g)$ (by 0, g1).
+    (g4) $t < f(u)$ (by a2, g2, g3, LevelShelter).
+    Hence the thesis (by g3, g4, UpperLevel).
+    Qed.
+
+    Hence the thesis (by a4, a5, Hugs).
+    Qed.
+
+    Hence the thesis (by 1a, 1b, 2, OpenIn).
+  \end{proof}
+
+  \begin{lemma}[RestrictionBounded]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous. Let $g$ be a real map that restricts $f$ to $\Icc{a}{b}$.
+    Then there exists a real number $K$ such that $K$ tames $g$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(g) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ and for all $x \in \Icc{a}{b}$ ($x \in \dom(f)$ and $g(x) = f(x)$) (by RestrictionFacts).
+    Take a real number $K$ such that $K$ hedges $f$ from $a$ to $b$ (by 0, ContinuousMagnitude).
+
+    (1) For all $u \in \dom(g)$ $\abs{g(u)} \leq K$.
+
+    Proof.
+    Let $u \in \dom(g)$.
+    (a0) $u \in \Icc{a}{b}$ (by 0).
+    (a3) $u$ is a real number (by a0, IntervalBounds).
+    (a1) $g(u) = f(u)$ (by 0, a0, a3).
+    (a2) $\abs{f(u)} \leq K$ (by a0, a3, MagnitudeCap).
+    Hence the thesis (by a1, a2).
+    Qed.
+
+    (2) $K$ tames $g$ (by 1, Tames).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[RestrictionEchoes]
+    Let $f$ be a real map. Let $g$ be a real map that restricts $f$ to $\Icc{a}{b}$.
+    Then $g$ echoes $f$ on $\Icc{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(g) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ and for all $x \in \Icc{a}{b}$ $g(x) = f(x)$ (by Restricts).
+    (1) $\Icc{a}{b} \subseteq \dom(g)$ (by 0, SubclassReflexive).
+
+    (2) For all $u \in \Icc{a}{b}$ $g(u) = f(u)$.
+
+    Proof.
+    Let $u \in \Icc{a}{b}$.
+    (a1) $u$ is a real number (by IntervalBounds).
+    Hence the thesis (by 0, a1).
+    Qed.
+
+    Hence the thesis (by 0, 1, 2, Echoes).
+  \end{proof}
+\end{forthel}
+
+
+\section{Trailing maps}
+
+\noindent
+A map that gauges a continuous map $f$ from $a$ to $b$, that is, trails it
+and vanishes at $a$, has the value $\Int{f}{a}{b}$ at $b$.
+
+\begin{forthel}
+  Let $a,b,x,z,w$ denote real numbers.
+
+  \begin{lemma}[GrippedPinched]
+    Let $f$ be a real map. Let $s,t$ be real numbers.
+    Let $D$ be a real number that is gripped by $f$ from $s$ to $t$.
+    Then $D$ is pinched by $f$ from $s$ to $t$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all real numbers $y$ ((if $y$ bounds $f$ below from $s$ to $t$ then $y * (t - s) \leq D$) and (if $y$ bounds $f$ above from $s$ to $t$ then $D \leq y * (t - s)$)).
+
+    Proof.
+    Let $y$ be a real number.
+
+    (b) If $y$ bounds $f$ below from $s$ to $t$ then $y * (t - s) \leq D$.
+
+    Proof.
+    Assume that $y$ bounds $f$ below from $s$ to $t$.
+    (b1) $\Icc{s}{t} \subseteq \dom(f)$ and for all $x \in \Icc{s}{t}$ $y \leq f(x)$ (by BoundsBelow).
+
+    (b2) $y$ underlies $f$ from $s$ to $t$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by b1, Underlies).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by b2, Gripped).
+    Qed.
+
+    (c) If $y$ bounds $f$ above from $s$ to $t$ then $D \leq y * (t - s)$.
+
+    Proof.
+    Assume that $y$ bounds $f$ above from $s$ to $t$.
+    (c1) $\Icc{s}{t} \subseteq \dom(f)$ and for all $x \in \Icc{s}{t}$ $f(x) \leq y$ (by BoundsAbove).
+
+    (c2) $y$ overlies $f$ from $s$ to $t$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by c1, Overlies).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by c2, Gripped).
+    Qed.
+
+    Hence the thesis (by b, c).
+    Qed.
+
+    Hence the thesis (by 1, Pinched).
+  \end{proof}
+
+  \begin{lemma}[TrailsAttends]
+    Let $f$ be a real map. Let $F$ be a real map that trails $f$ from $a$ to $b$.
+    Then $F$ attends $f$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(F) = \Icc{a}{b}$ (by Trails).
+
+    (2) For all $s,t \in \Icc{a}{b}$ if $s \leq t$ then $F(t) - F(s)$ is pinched by $f$ from $s$ to $t$.
+
+    Proof.
+    Let $s,t \in \Icc{a}{b}$. Assume $s \leq t$.
+    (a1) $s$ is a real number and $t$ is a real number (by IntervalBounds).
+    (a2) $F(t)$ is a real number and $F(s)$ is a real number (by 1, RealMapValue).
+    (a3) $F(t) - F(s)$ is gripped by $f$ from $s$ to $t$ (by Trails).
+    Hence the thesis (by a1, a2, a3, GrippedPinched).
+    Qed.
+
+    Hence the thesis (by 1, 2, Attends).
+  \end{proof}
+
+  \begin{theorem}[GaugeIntegral]
+    Assume $a \leq b$. Let $f$ be a real map that is continuous. Assume $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $F$ be a real map that gauges $f$ from $a$ to $b$.
+    Then $b \in \dom(F)$ and $\Int{f}{a}{b} = F(b)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $F$ trails $f$ from $a$ to $b$ and $a \in \dom(F)$ and $b \in \dom(F)$ and $F(a) = 0$ (by Gauges).
+    (2) $F$ attends $f$ from $a$ to $b$ (by 1, TrailsAttends).
+    (3) $\Int{f}{a}{b} = F(b)$ (by 1, 2, AttendingIntegral).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,439 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 38:\\ The Inequality of the Arithmetic and the Geometric Mean}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 38 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the inequality between the
+arithmetic and the geometric mean:
+
+\begin{plan}
+  For nonnegative real numbers $a_0,\dots,a_{n-1}$,
+  \[ \sqrt[n]{a_0 \cdot a_1 \cdots a_{n-1}} \;\leq\;
+     \frac{a_0 + a_1 + \dots + a_{n-1}}{n}. \]
+\end{plan}
+
+\noindent
+For two numbers the inequality is in Euclid's \emph{Elements} (Book II,
+Proposition 5, and Book VI, Proposition 13, in geometric form). The first
+proof for arbitrary $n$ is due to A.-L.~Cauchy (\emph{Cours d'analyse},
+1821), by a ``forward-backward'' induction: from $n$ to $2n$ and from $n$
+to $n - 1$. The proof below is an ordinary induction on $n$.
+
+
+\section*{The statement}
+
+The library has no $n$-th roots. Both sides of the inequality are
+nonnegative, so it is equivalent to the inequality between the $n$-th
+powers,
+\[ a_0 \cdot a_1 \cdots a_{n-1} \;\leq\;
+   \Bigl(\frac{a_0 + a_1 + \dots + a_{n-1}}{n}\Bigr)^n , \]
+and this is what is proved. The numbers are given by a real sequence $a$
+with nonnegative terms, of which the first $n$ terms are used;
+$\sum_{i<n} a(i)$ and $\prod_{i<n} a(i)$ are the finite sums and products
+of the library. The main theorem avoids the division: if $m$ is a real
+number with $\sum_{i<n} a(i) = n \cdot m$ then
+$\prod_{i<n} a(i) \leq m^n$. For $n \neq 0$ the number $m$ is the
+arithmetic mean; the corollary states the inequality with the fraction.
+The case of equality is not treated.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{A rearrangement inequality.} If $t \leq x$ and $T \leq X$ then
+  $tX + xT \leq tT + xX$, because
+  $(xX + tT) - (tX + xT) = (x - t)(X - T) \geq 0$. For $t, x \geq 0$ the
+  powers $t^k$ and $x^k$ are ordered like $t$ and $x$, hence
+  \[ t \cdot x^k + x \cdot t^k \;\leq\; t^{k+1} + x^{k+1}. \]
+\item \emph{The key inequality.} For $t, x \geq 0$ and all $n$,
+  \[ (n + 1) \cdot t \cdot x^n \;\leq\; t^{n+1} + n \cdot x^{n+1}. \]
+  Induction on $n$: multiply the inequality for $n - 1$ by $x$ and add
+  the inequality of 1 for $k = n$; the term $x \cdot t^n$ cancels.
+\item \emph{The theorem}, by induction on $n$. Let
+  $\sum_{i<n+1} a(i) = (n+1) \cdot t$, let $y = a(n)$ be the last term and
+  let $x \geq 0$ with $\sum_{i<n} a(i) = n \cdot x$ be the mean of the
+  first $n$ terms. Then $y = (n+1) \cdot t - n \cdot x$, and by the
+  induction hypothesis and 2
+  \[ \prod_{i<n+1} a(i) \;\leq\; x^n \cdot y
+     \;=\; (n+1) \cdot t \cdot x^n - n \cdot x^{n+1} \;\leq\; t^{n+1}. \]
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{SumSuccessor}, \emph{ProdSuccessor}, \emph{SumZero},
+  \emph{ProdZero}, \emph{SumNonnegative} (sums and powers): the recursion
+  equations for finite sums and products;
+\item \emph{PowerMonotone}, \emph{PowerNonnegative},
+  \emph{PowerSuccessor}, \emph{PowerZero}, \emph{PowerOne} (powers, sums
+  and powers);
+\item \emph{ProductNonnegative}, \emph{PositiveFactor},
+  \emph{LessEqMulRight}, \emph{SubLessEq}, \emph{LessEqSub},
+  \emph{MulReciprocalCancel} (signs and absolute value, real numbers) and
+  the field laws.
+\end{itemize}
+Completeness is not used.
+
+
+\section*{A rearrangement inequality}
+
+\begin{forthel}
+  Let $k,l,n$ denote natural numbers.
+
+  \begin{lemma}[SubSubShuffle]
+    Let $p,q,r,s$ be real numbers.
+    Then $(p - q) - (r - s) = (p + s) - (q + r)$.
+  \end{lemma}
+  \begin{proof}
+    $-(r - s) = s - r$ (by NegSub).
+    $(p + (-q)) + (s + (-r)) = (p + s) + ((-q) + (-r))$ (by AddShuffle).
+    $-(q + r) = (-q) + (-r)$ (by NegAdd).
+  \end{proof}
+
+  \begin{lemma}[RearrangementProduct]
+    Let $t,x,T,X$ be real numbers such that $t \leq x$ and $T \leq X$.
+    Then $(t * X) + (x * T) \leq (t * T) + (x * X)$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x - t$ and $0 \leq X - T$ (by LessEqSub).
+    Hence $0 \leq (x - t) * (X - T)$ (by ProductNonnegative).
+
+    (1) $(x - t) * (X - T) = ((x * X) + (t * T)) - ((t * X) + (x * T))$.
+
+    Proof.
+    $(x - t) * (X - T) = ((x - t) * X) - ((x - t) * T)$ (by SubDistributive).
+    $(x - t) * X = (x * X) - (t * X)$ (by SubDistributiveRight).
+    $(x - t) * T = (x * T) - (t * T)$ (by SubDistributiveRight).
+    $((x * X) - (t * X)) - ((x * T) - (t * T)) = ((x * X) + (t * T)) - ((t * X) + (x * T))$ (by SubSubShuffle).
+    Qed.
+
+    Hence $(t * X) + (x * T) \leq (x * X) + (t * T)$ (by 1, SubLessEq).
+    $(x * X) + (t * T) = (t * T) + (x * X)$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[Rearrangement]
+    Let $t,x$ be real numbers such that $0 \leq t$ and $0 \leq x$.
+    Then $(t * x^{k}) + (x * t^{k}) \leq t^{k + 1} + x^{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $T$ such that $T = t^{k}$.
+    Take a real number $X$ such that $X = x^{k}$.
+    $t^{k + 1} = T * t$ and $x^{k + 1} = X * x$ (by PowerSuccessor).
+    $T * t = t * T$ and $X * x = x * X$ (by MulCommutative).
+
+    Case $t \leq x$.
+    Then $T \leq X$ (by PowerMonotone).
+    Hence $(t * X) + (x * T) \leq (t * T) + (x * X)$ (by RearrangementProduct).
+    End.
+
+    Case $x \leq t$.
+    Then $X \leq T$ (by PowerMonotone).
+    Hence $(x * T) + (t * X) \leq (x * X) + (t * T)$ (by RearrangementProduct).
+    $(x * T) + (t * X) = (t * X) + (x * T)$ (by AddCommutative).
+    $(x * X) + (t * T) = (t * T) + (x * X)$ (by AddCommutative).
+    End.
+
+    Hence the thesis (by LessEqTotal, LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The key inequality}
+
+\begin{forthel}
+  Let $k,l,n$ denote natural numbers.
+
+  \begin{lemma}[CancelSummand]
+    Let $A,B,w$ be real numbers.
+    If $A + w \leq B + w$ then $A \leq B$.
+  \end{lemma}
+  \begin{proof}
+    Assume $A + w \leq B + w$.
+    Then $(A + w) + (-w) \leq (B + w) + (-w)$ (by LessEqAdd).
+    $(A + w) - w = A$ and $(B + w) - w = B$ (by AddSub).
+  \end{proof}
+
+  \begin{lemma}[ScalarShift]
+    Let $c,u,v$ be real numbers.
+    Then $u * (c * v) = c * (u * v)$.
+  \end{lemma}
+  \begin{proof}
+    $u * (c * v) = (u * c) * v$ (by MulAssociative).
+    $u * c = c * u$ (by MulCommutative).
+    $(c * u) * v = c * (u * v)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[KeyInequality]
+    Let $t,x$ be real numbers such that $0 \leq t$ and $0 \leq x$.
+    For all natural numbers $n$ we have $(n + 1) * (t * x^{n}) \leq t^{n + 1} + (n * x^{n + 1})$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $x^{0} = 1$ (by PowerZero).
+    $t * 1 = t$ (by MulOne).
+    $1 * t = t$ (by OneMul).
+    $t^{1} = t$ (by PowerOne).
+    $0 * x^{1} = 0$ (by MulZero).
+    $t + 0 = t$ (by AddZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $(m + 1) * (t * x^{m}) \leq t^{m + 1} + (m * x^{m + 1})$.
+    Take a real number $u$ such that $u = t * x^{n}$.
+    Take a real number $w$ such that $w = x * t^{n}$.
+    Take a real number $P$ such that $P = x^{n + 1}$.
+    Take a real number $Q$ such that $Q = t^{n + 1}$.
+
+    (1) $n * u \leq w + (m * P)$.
+
+    Proof.
+    $x * (n * (t * x^{m})) \leq x * (t^{n} + (m * x^{n}))$ (by LessEqMul).
+    $x * (n * (t * x^{m})) = n * (x * (t * x^{m}))$ (by ScalarShift).
+    $x * (t * x^{m}) = t * (x * x^{m})$ (by ScalarShift).
+    $x * x^{m} = x^{m} * x$ (by MulCommutative).
+    $x^{m + 1} = x^{m} * x$ (by PowerSuccessor).
+    Hence $x * (n * (t * x^{m})) = n * u$.
+    $x * (t^{n} + (m * x^{n})) = (x * t^{n}) + (x * (m * x^{n}))$ (by Distributive).
+    $x * (m * x^{n}) = m * (x * x^{n})$ (by ScalarShift).
+    $x * x^{n} = x^{n} * x$ (by MulCommutative).
+    $x^{n + 1} = x^{n} * x$ (by PowerSuccessor).
+    Hence $x * (t^{n} + (m * x^{n})) = w + (m * P)$.
+    Qed.
+
+    (2) $u + w \leq Q + P$ (by Rearrangement).
+
+    (3) $(n * u) + (u + w) \leq (w + (m * P)) + (Q + P)$ (by 1, 2, LessEqAddBoth).
+
+    (4) $(n * u) + (u + w) = ((n + 1) * u) + w$.
+
+    Proof.
+    $(n * u) + (u + w) = ((n * u) + u) + w$ (by AddAssociative).
+    $(n + 1) * u = (n * u) + (1 * u)$ (by DistributiveRight).
+    $1 * u = u$ (by OneMul).
+    Qed.
+
+    (5) $(w + (m * P)) + (Q + P) = (Q + (n * P)) + w$.
+
+    Proof.
+    $(w + (m * P)) + (Q + P) = (w + Q) + ((m * P) + P)$ (by AddShuffle).
+    $(m + 1) * P = (m * P) + (1 * P)$ (by DistributiveRight).
+    $1 * P = P$ (by OneMul).
+    $(w + Q) + (n * P) = w + (Q + (n * P))$ (by AddAssociative).
+    $w + (Q + (n * P)) = (Q + (n * P)) + w$ (by AddCommutative).
+    Qed.
+
+    Hence $((n + 1) * u) + w \leq (Q + (n * P)) + w$ (by 3, 4, 5).
+    Hence $(n + 1) * u \leq Q + (n * P)$ (by CancelSummand).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The inequality of the means}
+
+\begin{forthel}
+  Let $k,l,n$ denote natural numbers.
+
+  \begin{lemma}[MeanExists]
+    Let $a$ be a real sequence such that $0 \leq a(i)$ for all natural numbers $i$.
+    Then there exists a real number $x$ such that $0 \leq x$ and $n * x = \Sum{a}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $S$ such that $S = \Sum{a}{n}$.
+    $0 \leq S$ (by SumNonnegative).
+
+    Case $n = 0$.
+    $S = 0$ (by SumZero).
+    $0 * 0 = 0$ (by MulZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Then $0 < n$ (by NonzeroPositive).
+    Hence $n$ is nonzero and $0 < 1/n$ (by ReciprocalPositive).
+    Take a real number $x$ such that $x = S * (1/n)$.
+    $n * x = S$ (by MulReciprocalCancel).
+    $0 \leq 1/n$ (by LessEq).
+    Hence $0 \leq x$ (by ProductNonnegative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SubFromBound]
+    Let $A,B,C$ be real numbers.
+    If $A \leq B + C$ then $A - C \leq B$.
+  \end{lemma}
+  \begin{proof}
+    Assume $A \leq B + C$.
+    Then $A + (-C) \leq (B + C) + (-C)$ (by LessEqAdd).
+    $(B + C) - C = B$ (by AddSub).
+  \end{proof}
+
+  \begin{theorem}[ArithmeticGeometricMean]
+    Let $a$ be a real sequence such that $0 \leq a(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ and all real numbers $m$ if $\Sum{a}{n} = n * m$ then $\Prod{a}{n} \leq m^{n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $t$ be a real number.
+    Assume $\Sum{a}{n} = n * t$.
+
+    Case $n = 0$.
+    $\Prod{a}{0} = 1$ (by ProdZero).
+    $t^{0} = 1$ (by PowerZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+    $0 < n$ (by NonzeroPositive).
+    $0 \leq \Sum{a}{n}$ (by SumNonnegative).
+    Hence $0 \leq t$ (by PositiveFactor).
+    Take a real number $x$ such that $0 \leq x$ and $k * x = \Sum{a}{k}$ (by MeanExists).
+    Then $\Prod{a}{k} \leq x^{k}$.
+    Take a real number $y$ such that $y = a(k)$ (by RealSequence).
+    $0 \leq y$.
+    Take a real number $X$ such that $X = x^{k}$.
+    $0 \leq X$ (by PowerNonnegative).
+
+    (1) $y = (n * t) - (k * x)$.
+
+    Proof.
+    $\Sum{a}{k + 1} = \Sum{a}{k} + a(k)$ (by SumSuccessor).
+    Hence $n * t = (k * x) + y$.
+    $((k * x) + y) - (k * x) = y$ (by AddSubLeft).
+    Qed.
+
+    (2) $\Prod{a}{n} \leq X * y$.
+
+    Proof.
+    $\Prod{a}{k + 1} = \Prod{a}{k} * a(k)$ (by ProdSuccessor).
+    $\Prod{a}{k} * y \leq X * y$ (by LessEqMulRight).
+    Qed.
+
+    (3) $X * y = (n * (t * X)) - (k * x^{n})$.
+
+    Proof.
+    $X * ((n * t) - (k * x)) = (X * (n * t)) - (X * (k * x))$ (by SubDistributive).
+    $X * (n * t) = n * (X * t)$ (by ScalarShift).
+    $X * t = t * X$ (by MulCommutative).
+    $X * (k * x) = k * (X * x)$ (by ScalarShift).
+    $x^{k + 1} = x^{k} * x$ (by PowerSuccessor).
+    Hence the thesis (by 1).
+    Qed.
+
+    (4) $(n * (t * X)) - (k * x^{n}) \leq t^{n}$.
+
+    Proof.
+    $(k + 1) * (t * x^{k}) \leq t^{k + 1} + (k * x^{k + 1})$ (by KeyInequality).
+    Hence the thesis (by SubFromBound).
+    Qed.
+
+    Hence $\Prod{a}{n} \leq t^{n}$ (by 2, 3, 4, LessEqTransitive).
+    End.
+  \end{proof}
+
+  \begin{corollary}[ArithmeticGeometricMeanFraction]
+    Let $a$ be a real sequence such that $0 \leq a(i)$ for all natural numbers $i$.
+    Assume $n \neq 0$.
+    Then
+    \[ \Prod{a}{n} \leq \left(\frac{\Sum{a}{n}}{n}\right)^{n}. \]
+  \end{corollary}
+  \begin{proof}
+    $0 < n$ (by NonzeroPositive).
+    Hence $n$ is nonzero (by LessIrreflexive).
+    Take a real number $m$ such that $m = \frac{\Sum{a}{n}}{n}$.
+    Then $n * m = \Sum{a}{n}$ (by FractionMul).
+    Hence the thesis (by ArithmeticGeometricMean).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The usual form with roots}
+
+\noindent
+With the $n$-th root of the library file on roots (which was written
+after this file) the inequality takes its usual form: the geometric mean
+is at most the arithmetic mean,
+\[ \sqrt[n]{a_0 \cdots a_{n-1}} \;\leq\; \frac{a_0 + \dots + a_{n-1}}{n}. \]
+It follows from the form with $n$-th powers, since the $n$-th root is
+increasing and $\nroot{n}{m^n} = m$ for $m \geq 0$.
+
+\begin{forthel}
+  Let $k,l,n$ denote natural numbers.
+
+  \begin{lemma}[ProdNonnegative]
+    Let $a$ be a real sequence such that $0 \leq a(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $0 \leq \Prod{a}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Prod{a}{0} = 1$ (by ProdZero).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Hence $0 \leq \Prod{a}{l}$.
+    $a(l)$ is a real number (by RealSequence).
+    $0 \leq a(l)$.
+    $\Prod{a}{l + 1} = \Prod{a}{l} * a(l)$ (by ProdSuccessor).
+    Hence the thesis (by ProductNonnegative).
+    End.
+  \end{proof}
+
+  \begin{theorem}[ArithmeticGeometricMeanRoot]
+    Let $a$ be a real sequence such that $0 \leq a(i)$ for all natural numbers $i$.
+    Assume $n \neq 0$.
+    Then $0 \leq \Prod{a}{n}$ and $n$ is nonzero and
+    \[ \nroot{n}{\Prod{a}{n}} \leq \frac{\Sum{a}{n}}{n}. \]
+  \end{theorem}
+  \begin{proof}
+    $0 < n$ (by NonzeroPositive).
+    Hence $n$ is nonzero (by LessIrreflexive).
+    (1) $0 \leq \Prod{a}{n}$ (by ProdNonnegative).
+    Take a real number $m$ such that $m = \frac{\Sum{a}{n}}{n}$.
+    Then $n * m = \Sum{a}{n}$ (by FractionMul).
+    $0 \leq \Sum{a}{n}$ (by SumNonnegative).
+    Hence $0 \leq m$ (by PositiveFactor).
+    (2) $\Prod{a}{n} \leq m^{n}$ (by ArithmeticGeometricMean).
+    $0 \leq m^{n}$ and $\nroot{n}{\Prod{a}{n}} \leq \nroot{n}{m^{n}}$ (by RootMonotone, 1, 2).
+    $\nroot{n}{m^{n}} = m$ (by RootOfPower).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+\end{document}

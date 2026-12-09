@@ -1,0 +1,837 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 49:\\ The Cayley--Hamilton Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 49 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of A.~Cayley
+(1858) and W.~R.~Hamilton, proved in general by G.~Frobenius (1878):
+
+\begin{plan}
+  Every square matrix $A$ satisfies its own characteristic equation: if
+  $p(t) = \det(t \cdot I - A)$ is the characteristic polynomial of $A$,
+  then $p(A) = 0$.
+\end{plan}
+
+\noindent
+The theorem is formalized here for real matrices of arbitrary size $n$.
+
+\paragraph{Matrices and determinants.} A real matrix is a real-valued
+function $A$ on $\mathbb{N} \times \mathbb{N}$, and the
+``$n \times n$ matrix $A$'' is its upper left $n \times n$ block (file
+\texttt{double-sums.ftl.tex}). The product $\mmul{n}{A}{B}$, the powers
+$\mpow{n}{A}{m}$ and the determinant $\dt{n}{A}$ of this block are
+defined in the files \texttt{matrices.ftl.tex} and
+\texttt{determinants.ftl.tex}; the determinant is defined by Laplace
+expansion along the first column. The characteristic matrix is the
+pencil $\pen{\idm}{A}{t}$ with the entries
+$t \cdot \idm(i,j) - A(i,j)$.
+
+\paragraph{Polynomials.} A polynomial is given by a real sequence $c$ of
+coefficients; $\poly{c}{n+1}{t} = \sum_{m<n+1} c(m) \cdot t^{m}$ is the
+value at $t$ of the polynomial with the coefficients
+$c(0),\dots,c(n)$. The characteristic polynomial is not constructed
+symbolically. Instead we prove:
+\begin{itemize}
+\item \emph{CharacteristicPolynomial}: there is a real sequence $c$ such
+  that $\dt{n}{\pen{\idm}{A}{t}} = \poly{c}{n+1}{t}$ for all real
+  numbers $t$. By the identity theorem for polynomials
+  (\emph{CoefficientsUnique} in \texttt{polynomial-identity.ftl.tex})
+  the coefficients $c(0),\dots,c(n)$ are uniquely determined by this
+  property.
+\item \emph{CayleyHamilton}: for every such $c$ and all $i,j < n$
+  \[ \sum_{m<n+1} c(m) \cdot \mpow{n}{A}{m}(i,j) \;=\; 0 . \]
+  The sum is written as the scalar product
+  $\sdot{c}{\ents{n}{A}{i}{j}}{n+1}$ of $c$ with the sequence
+  $\ents{n}{A}{i}{j}$ of the entries $(i,j)$ of the powers of $A$.
+\end{itemize}
+
+\paragraph{Proof.} We formalize the classical proof by the adjugate
+matrix. Let $M(t) = \pen{\idm}{A}{t}$.
+\begin{enumerate}
+\item \emph{The adjugate.} For every $i < n$ there is a row vector
+  $g(t)$ with $g(t) \cdot M(t) = \det M(t) \cdot e_i$. For $i = 0$ it
+  consists of the cofactors of the first column of $M(t)$
+  (\emph{AdjugateRowZero}), for $i \neq 0$ of the cofactors of the first
+  column of $M(t)$ with the columns $0$ and $i$ exchanged, and then the
+  right hand side gets the opposite sign (\emph{AdjugateRow}). Both
+  theorems come from the file \texttt{determinant-columns.ftl.tex} and
+  rest on the fact that the determinant is alternating in the columns.
+\item \emph{Polynomial entries.} The determinant of a pencil
+  $\pen{P}{Q}{t}$ of size $m$ is a polynomial in $t$ with $m + 1$ terms
+  (\emph{PencilDeterminant}), by induction on $m$ along the Laplace
+  expansion, because minors of pencils are pencils. Hence the cofactors
+  of the first column of a pencil of size $m + 1$ are polynomials with
+  $m + 1$ terms; their coefficients are collected in a matrix $U$
+  (\emph{CofactorCoefficients}).
+\item \emph{Substitution.} This is the lemma \emph{Substitution} of
+  the library file on matrix polynomials: if $g(t)$ has polynomial entries
+  with $n$ terms and $g(t) \cdot M(t) = p(t) \cdot e_i$ for all $t$,
+  then row $i$ of $p(A)$ is zero. It is applied with $p = \poly{c}{n+1}{\cdot}$
+  for $i = 0$ (\emph{FirstRow}) and with $-p$ for $i \neq 0$
+  (\emph{OtherRows}).
+\end{enumerate}
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/determinant-columns.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/matrix-polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym describe/-s]
+
+  [synonym render/-s]
+
+  [synonym expand/-s]
+
+  [synonym encode/-s]
+
+  [synonym resolve/-s]
+\end{forthel}
+
+
+\section{Minors and column exchanges of pencils}
+
+Taking minors and exchanging columns commute with forming pencils.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,q$ denote natural numbers.
+  Let $x,y,u,v,w$ denote real numbers.
+
+  \begin{lemma}[PencilMinor]
+    Let $P,Q$ be real matrices.
+    Then $\pen{P}{Q}{x}$ is a real matrix and $\mnr{P}{k}$ is a real matrix and $\mnr{Q}{k}$ is a real matrix
+    and $\mnr{\pen{P}{Q}{x}}{k} = \pen{\mnr{P}{k}}{\mnr{Q}{k}}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pen{P}{Q}{x}$ is a real matrix and $\mnr{P}{k}$ is a real matrix and $\mnr{Q}{k}$ is a real matrix (by PencilFacts, MinorFacts).
+    (2) $\mnr{\pen{P}{Q}{x}}{k}$ is a real matrix and $\pen{\mnr{P}{k}}{\mnr{Q}{k}}{x}$ is a real matrix (by 1, PencilFacts, MinorFacts).
+    (3) $\mnr{\pen{P}{Q}{x}}{k}$ is entrywise equal to $\pen{\mnr{P}{k}}{\mnr{Q}{k}}{x}$.
+    Proof.
+    Let $a,b$ be natural numbers.
+
+    (a0) $(a,b) \in \dom(\mnr{\pen{P}{Q}{x}}{k})$ and $(a,b) \in \dom(\pen{\mnr{P}{k}}{\mnr{Q}{k}}{x})$ (by 2, MatrixEntry).
+    (a) $\pen{\mnr{P}{k}}{\mnr{Q}{k}}{x}(a,b) = (x * \mnr{P}{k}(a,b)) - \mnr{Q}{k}(a,b)$ (by 1, PencilFacts).
+    (b) $a + 1$ is a natural number and $b + 1$ is a natural number.
+    Case $a < k$.
+    (d) $\mnr{\pen{P}{Q}{x}}{k}(a,b) = \pen{P}{Q}{x}(a,b + 1)$ (by 1, MinorFacts).
+    (e) $\pen{P}{Q}{x}(a,b + 1) = (x * P(a,b + 1)) - Q(a,b + 1)$ (by b, PencilFacts).
+
+    (f) $\mnr{P}{k}(a,b) = P(a,b + 1)$ and $\mnr{Q}{k}(a,b) = Q(a,b + 1)$ (by MinorFacts).
+    Hence the thesis (by a0, a, d, e, f).
+    End.
+    Case $k \leq a$.
+    (d) $\mnr{\pen{P}{Q}{x}}{k}(a,b) = \pen{P}{Q}{x}(a + 1,b + 1)$ (by 1, MinorFacts).
+    (e) $\pen{P}{Q}{x}(a + 1,b + 1) = (x * P(a + 1,b + 1)) - Q(a + 1,b + 1)$ (by b, PencilFacts).
+
+    (f) $\mnr{P}{k}(a,b) = P(a + 1,b + 1)$ and $\mnr{Q}{k}(a,b) = Q(a + 1,b + 1)$ (by MinorFacts).
+    Hence the thesis (by a0, a, d, e, f).
+    End.
+    Hence the thesis (by LessEqTotal).
+    Qed.
+    (4) $\mnr{\pen{P}{Q}{x}}{k} = \pen{\mnr{P}{k}}{\mnr{Q}{k}}{x}$ (by 2, 3, MatrixEquality).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[PencilSwap]
+    Let $P,Q$ be real matrices.
+    Then $\pen{P}{Q}{x}$ is a real matrix and $\cswp{P}{p}{q}$ is a real matrix and $\cswp{Q}{p}{q}$ is a real matrix
+    and $\cswp{\pen{P}{Q}{x}}{p}{q} = \pen{\cswp{P}{p}{q}}{\cswp{Q}{p}{q}}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pen{P}{Q}{x}$ is a real matrix and $\cswp{P}{p}{q}$ is a real matrix and $\cswp{Q}{p}{q}$ is a real matrix (by PencilFacts, SwapFacts).
+    (2) $\cswp{\pen{P}{Q}{x}}{p}{q}$ is a real matrix and $\pen{\cswp{P}{p}{q}}{\cswp{Q}{p}{q}}{x}$ is a real matrix (by 1, PencilFacts, SwapFacts).
+    (3) $\cswp{\pen{P}{Q}{x}}{p}{q}$ is entrywise equal to $\pen{\cswp{P}{p}{q}}{\cswp{Q}{p}{q}}{x}$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a0) $(a,b) \in \dom(\cswp{\pen{P}{Q}{x}}{p}{q})$ and $(a,b) \in \dom(\pen{\cswp{P}{p}{q}}{\cswp{Q}{p}{q}}{x})$ (by 2, MatrixEntry).
+    (a) $\pen{\cswp{P}{p}{q}}{\cswp{Q}{p}{q}}{x}(a,b) = (x * \cswp{P}{p}{q}(a,b)) - \cswp{Q}{p}{q}(a,b)$ (by 1, PencilFacts).
+
+    Case $b = p$.
+    (d) $\cswp{\pen{P}{Q}{x}}{p}{q}(a,p) = \pen{P}{Q}{x}(a,q)$ (by 1, SwapFacts).
+    (e) $\pen{P}{Q}{x}(a,q) = (x * P(a,q)) - Q(a,q)$ (by PencilFacts).
+    (f) $\cswp{P}{p}{q}(a,p) = P(a,q)$ and $\cswp{Q}{p}{q}(a,p) = Q(a,q)$ (by SwapFacts).
+    Hence the thesis (by a0, a, d, e, f).
+    End.
+    Case $b = q$.
+
+    (d) $\cswp{\pen{P}{Q}{x}}{p}{q}(a,q) = \pen{P}{Q}{x}(a,p)$ (by 1, SwapFacts).
+    (e) $\pen{P}{Q}{x}(a,p) = (x * P(a,p)) - Q(a,p)$ (by PencilFacts).
+    (f) $\cswp{P}{p}{q}(a,q) = P(a,p)$ and $\cswp{Q}{p}{q}(a,q) = Q(a,p)$ (by SwapFacts).
+    Hence the thesis (by a0, a, d, e, f).
+    End.
+    Case $b \neq p$ and $b \neq q$.
+    (d) $\cswp{\pen{P}{Q}{x}}{p}{q}(a,b) = \pen{P}{Q}{x}(a,b)$ (by 1, SwapFacts).
+
+    (e) $\pen{P}{Q}{x}(a,b) = (x * P(a,b)) - Q(a,b)$ (by PencilFacts).
+    (f) $\cswp{P}{p}{q}(a,b) = P(a,b)$ and $\cswp{Q}{p}{q}(a,b) = Q(a,b)$ (by SwapFacts).
+    Hence the thesis (by a0, a, d, e, f).
+    End.
+    Qed.
+    (4) $\cswp{\pen{P}{Q}{x}}{p}{q} = \pen{\cswp{P}{p}{q}}{\cswp{Q}{p}{q}}{x}$ (by 2, 3, MatrixEquality).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{The determinant of a pencil is a polynomial}
+
+A real sequence $c$ \emph{describes} $P$ and $Q$ at $m$ if
+$\dt{m}{\pen{P}{Q}{t}} = \poly{c}{m+1}{t}$ for all $t$. A natural number
+$m$ is a \emph{polynomial size} if such a sequence exists for all
+matrices $P$ and $Q$. For the induction step we consider the partial
+sums of the Laplace expansion: $d$ \emph{expands} $P$ and $Q$ at $m$
+below $k$ if the sum of the first $k$ terms of the expansion of
+$\dt{m+1}{\pen{P}{Q}{t}}$ is $\poly{d}{m+2}{t}$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,q$ denote natural numbers.
+  Let $x,y,u,v,w$ denote real numbers.
+
+  \begin{definition}[Describes]
+    Let $P,Q$ be real matrices. Let $c$ be a real sequence.
+    $c$ describes $P$ and $Q$ at $m$ iff for all real numbers $t$ we have $\pen{P}{Q}{t} \in \Mat$ and $\dt{m}{\pen{P}{Q}{t}} = \poly{c}{m + 1}{t}$.
+  \end{definition}
+
+  \begin{definition}[Describable]
+    Let $P,Q$ be real matrices.
+    $P$ is describable with $Q$ at $m$ iff there exists a coefficient sequence $c$ such that $c$ describes $P$ and $Q$ at $m$.
+  \end{definition}
+
+  \begin{definition}[PolynomialSize]
+    A polynomial size is a natural number $m$ such that for all real matrices $P,Q$ $P$ is describable with $Q$ at $m$.
+  \end{definition}
+
+  \begin{definition}[Expands]
+    Let $P,Q$ be real matrices. Let $d$ be a real sequence.
+    $d$ expands $P$ and $Q$ at $m$ below $k$ iff for all real numbers $t$ we have $\pen{P}{Q}{t} \in \Mat$
+    and $\sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{k} = \poly{d}{(m + 1) + 1}{t}$.
+  \end{definition}
+\end{forthel}
+
+
+\noindent
+Term $k$ of the Laplace expansion is a cofactor, which is a polynomial
+with $m + 1$ terms by the hypothesis on $m$, times the linear polynomial
+$t \cdot P(k,0) - Q(k,0)$. A sequence $e$ \emph{renders} $P$ and $Q$ at
+$m$ in row $k$ if it lists the coefficients of this term.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,q$ denote natural numbers.
+  Let $x,y,u,v,w$ denote real numbers.
+
+  \begin{definition}[Renders]
+    Let $P,Q$ be real matrices. Let $e$ be a real sequence.
+    $e$ renders $P$ and $Q$ at $m$ in row $k$ iff for all real numbers $t$
+    we have $\pen{P}{Q}{t} \in \Mat$ and $\cof{m}{\pen{P}{Q}{t}}(k) * \col{\pen{P}{Q}{t}}{0}(k) = \poly{e}{(m + 1) + 1}{t}$.
+  \end{definition}
+
+  \begin{lemma}[ExpansionTerm]
+    Let $m$ be a polynomial size. Let $P,Q$ be real matrices.
+    Then there exists a coefficient sequence $e$ such that $e$ renders $P$ and $Q$ at $m$ in row $k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m$ is a natural number and $m + 1$ is a natural number and $0$ is a natural number (by PolynomialSize, SuccessorNatural, ZeroNatural).
+    (1) $\mnr{P}{k}$ is a real matrix and $\mnr{Q}{k}$ is a real matrix (by MinorFacts).
+    (2) $\mnr{P}{k}$ is describable with $\mnr{Q}{k}$ at $m$ (by 1, PolynomialSize).
+    Take a coefficient sequence $c$ such that $c$ describes $\mnr{P}{k}$ and $\mnr{Q}{k}$ at $m$ (by 0, 1, 2, Describable).
+    (3) $c$ is a real sequence (by CoefficientSequence).
+
+    (4) $(-1)^{k}$ is a real number and $P(k,0)$ is a real number and $Q(k,0)$ is a real number (by 0, SignFacts, MatrixEntry).
+    Take a coefficient sequence $e$ such that $e$ multiplies $c$ by $(-1)^{k}$ and $P(k,0)$ and $Q(k,0)$ at $m + 1$ (by 0, 3, 4, PolyLinearFactor).
+    (5) $e$ is a real sequence (by CoefficientSequence).
+    (6) $e$ renders $P$ and $Q$ at $m$ in row $k$.
+    Proof.
+
+    Let $t$ be a real number.
+    (a) $\pen{P}{Q}{t}$ is a real matrix and $\pen{P}{Q}{t}(k,0) = (t * P(k,0)) - Q(k,0)$ (by 0, PencilFacts).
+    (b) $\pen{P}{Q}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\cof{m}{\pen{P}{Q}{t}}(k) = (-1)^{k} * \dt{m}{\mnr{\pen{P}{Q}{t}}{k}}$ (by 0, a, CofactorsFacts).
+    (f) $\mnr{\pen{P}{Q}{t}}{k} = \pen{\mnr{P}{k}}{\mnr{Q}{k}}{t}$ (by PencilMinor).
+
+    (g) $\dt{m}{\pen{\mnr{P}{k}}{\mnr{Q}{k}}{t}} = \poly{c}{m + 1}{t}$ (by 0, 1, 3, Describes).
+    (h) $\col{\pen{P}{Q}{t}}{0}(k) = \pen{P}{Q}{t}(k,0)$ (by 0, a, ColumnFacts).
+    (l) $\poly{e}{(m + 1) + 1}{t} = ((-1)^{k} * \poly{c}{m + 1}{t}) * ((t * P(k,0)) - Q(k,0))$ (by 0, 3, 4, 5, Multiplies).
+    Hence the thesis (by a, b, d, f, g, h, l).
+    Qed.
+    Hence the thesis (by 6).
+  \end{proof}
+
+  \begin{lemma}[PartialExpansion]
+    Let $m$ be a polynomial size. Let $P,Q$ be real matrices.
+    For all natural numbers $k$ there exists a coefficient sequence $d$ such that $d$ expands $P$ and $Q$ at $m$ below $k$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    (0) $m$ is a natural number and $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number and $0$ is a natural number (by PolynomialSize, SuccessorNatural, ZeroNatural).
+
+    Case $k = 0$.
+    Define $z(r) = 0$ for $r$ in $\mathbb{N}$.
+    (1) For all natural numbers $r$ we have $z(r) = 0$ and $z(r)$ is a real number.
+    Proof.
+    Let $r$ be a natural number.
+
+    $r \in \mathbb{N}$.
+    Qed.
+    (2) $\dom(z) = \mathbb{N}$.
+    (3) $z$ is a coefficient sequence (by 1, 2, CoefficientSequenceIntro).
+    (4) $z$ is a real sequence (by 3, CoefficientSequence).
+    (1a) $z$ is trivial below $(m + 1) + 1$.
+    Proof.
+    Let $r$ be a natural number such that $r < (m + 1) + 1$.
+
+    $z(r) = 0$ (by 1).
+    Qed.
+    (6) $z$ expands $P$ and $Q$ at $m$ below $0$.
+    Proof.
+    Let $t$ be a real number.
+    (a) $\pen{P}{Q}{t}$ is a real matrix (by PencilFacts).
+    (b) $\pen{P}{Q}{t} \in \Mat$ (by a, MatricesElements).
+
+    (d) $\cof{m}{\pen{P}{Q}{t}}$ is a real sequence and $\col{\pen{P}{Q}{t}}{0}$ is a real sequence (by 0, a, CofactorsFacts, ColumnFacts).
+    (f) $\sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{0} = 0$ (by d, SDotZero).
+    (g) $\poly{z}{(m + 1) + 1}{t} = 0$ (by 0, 1a, 4, PolyOfTrivial).
+    Hence the thesis (by b, f, g).
+    Qed.
+    Hence the thesis (by 3, 6).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $c$ such that $c = k - 1$ (by Predecessor).
+    (1) $k = c + 1$ (by SubAdd).
+    (2) $c < k$ (by 1, LessSuccessor).
+    $c \prec k$ (by 2, InductionOrder).
+    Take a coefficient sequence $d$ such that $d$ expands $P$ and $Q$ at $m$ below $c$.
+    Take a coefficient sequence $e$ such that $e$ renders $P$ and $Q$ at $m$ in row $c$ (by ExpansionTerm).
+    (3) $d,e$ are real sequences (by CoefficientSequence).
+    Take a coefficient sequence $f$ such that $f$ adds $d$ and $e$ (by 3, PolyAddExists).
+    (4) $f$ is a real sequence (by CoefficientSequence).
+    (6) $f$ expands $P$ and $Q$ at $m$ below $c + 1$.
+    Proof.
+    Let $t$ be a real number.
+    (a) $\pen{P}{Q}{t}$ is a real matrix (by PencilFacts).
+    (b) $\pen{P}{Q}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\cof{m}{\pen{P}{Q}{t}}$ is a real sequence and $\col{\pen{P}{Q}{t}}{0}$ is a real sequence (by 0, a, CofactorsFacts, ColumnFacts).
+    (f) $\sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{c + 1} = \sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{c} + (\cof{m}{\pen{P}{Q}{t}}(c) * \col{\pen{P}{Q}{t}}{0}(c))$ (by d, SDotSuccessor).
+    (g) $\sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{c} = \poly{d}{(m + 1) + 1}{t}$ (by 0, 3, Expands).
+    (h) $\cof{m}{\pen{P}{Q}{t}}(c) * \col{\pen{P}{Q}{t}}{0}(c) = \poly{e}{(m + 1) + 1}{t}$ (by 0, 3, Renders).
+    (l) $\poly{f}{(m + 1) + 1}{t} = \poly{d}{(m + 1) + 1}{t} + \poly{e}{(m + 1) + 1}{t}$ (by 0, 3, 4, Adds).
+    Hence the thesis (by b, f, g, h, l).
+    Qed.
+    Hence the thesis (by 1, 6).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,q$ denote natural numbers.
+  Let $x,y,u,v,w$ denote real numbers.
+
+  \begin{lemma}[PolynomialSizeStep]
+    Let $m$ be a polynomial size.
+    Then $m + 1$ is a polynomial size.
+  \end{lemma}
+  \begin{proof}
+    (0) $m$ is a natural number and $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number (by PolynomialSize, SuccessorNatural).
+    (1) For all real matrices $P,Q$ $P$ is describable with $Q$ at $m + 1$.
+    Proof.
+    Let $P,Q$ be real matrices.
+    Take a coefficient sequence $d$ such that $d$ expands $P$ and $Q$ at $m$ below $m + 1$ (by 0, PartialExpansion).
+    (2) $d$ is a real sequence (by CoefficientSequence).
+    (4) $d$ describes $P$ and $Q$ at $m + 1$.
+    Proof.
+    Let $t$ be a real number.
+
+    (a) $\pen{P}{Q}{t}$ is a real matrix (by PencilFacts).
+    (b) $\pen{P}{Q}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\dt{m + 1}{\pen{P}{Q}{t}} = \sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{m + 1}$ (by 0, a, LaplaceExpansion).
+    (f) $\sdot{\cof{m}{\pen{P}{Q}{t}}}{\col{\pen{P}{Q}{t}}{0}}{m + 1} = \poly{d}{(m + 1) + 1}{t}$ (by 0, 2, Expands).
+    Hence the thesis (by b, d, f).
+    Qed.
+    Hence the thesis (by 0, 4, Describable).
+    Qed.
+    Hence the thesis (by 0, 1, PolynomialSize).
+  \end{proof}
+
+  \begin{theorem}[PencilDeterminant]
+    Every natural number is a polynomial size.
+  \end{theorem}
+  \begin{proof}
+    Let us show that for all natural numbers $n$ $n$ is a polynomial size.
+    Proof by induction on $n$.
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    (0) $0$ is a natural number and $0 + 1 = 1$ (by ZeroNatural, ZeroAdd).
+    Define $c(r) = 1$ for $r$ in $\mathbb{N}$.
+    (1) For all natural numbers $r$ we have $c(r) = 1$ and $c(r)$ is a real number.
+    Proof.
+    Let $r$ be a natural number.
+
+    $r \in \mathbb{N}$.
+    Qed.
+    (2) $\dom(c) = \mathbb{N}$.
+    (3) $c$ is a coefficient sequence (by 1, 2, CoefficientSequenceIntro).
+    (4) $c$ is a real sequence (by 3, CoefficientSequence).
+    (5) For all real matrices $P,Q$ $P$ is describable with $Q$ at $0$.
+    Proof.
+    Let $P,Q$ be real matrices.
+
+    (7) $c$ describes $P$ and $Q$ at $0$.
+    Proof.
+    Let $t$ be a real number.
+    (a) $\pen{P}{Q}{t}$ is a real matrix (by PencilFacts).
+    (b) $\pen{P}{Q}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\dt{0}{\pen{P}{Q}{t}} = 1$ (by a, DeterminantZero).
+    (f) $\poly{c}{1}{t} = c(0)$ (by 4, PolynomialOne).
+
+    (g) $c(0) = 1$ (by 0, 1).
+    Hence the thesis (by 0, b, d, f, g).
+    Qed.
+    Hence the thesis (by 0, 3, 7, Describable).
+    Qed.
+    Hence the thesis (by 0, 5, PolynomialSize).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $e$ such that $e = n - 1$ (by Predecessor).
+    (1) $n = e + 1$ (by SubAdd).
+    (2) $e < n$ (by 1, LessSuccessor).
+    $e \prec n$ (by 2, InductionOrder).
+    (3) $e$ is a polynomial size.
+    (4) $e + 1$ is a polynomial size (by 3, PolynomialSizeStep).
+    Hence the thesis (by 1, 4).
+    End.
+    Qed.
+  \end{proof}
+\end{forthel}
+
+
+\section{The coefficients of the cofactors}
+
+A sequence $b$ \emph{encodes} $P$ and $Q$ at $m$ in row $k$ if it lists
+the coefficients of cofactor number $k$ of the first column of
+$\pen{P}{Q}{t}$, a polynomial with $m + 1$ terms, and vanishes beyond.
+A matrix $U$ \emph{resolves} $P$ and $Q$ at $m$ if its rows encode all
+the cofactors: then the sequence $\cof{m}{\pen{P}{Q}{t}}$ of the
+cofactors is the sequence $\pev{U}{m+1}{t}$ of the values at $t$ of the
+polynomials given by the rows of $U$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,q$ denote natural numbers.
+  Let $x,y,u,v,w$ denote real numbers.
+
+  \begin{definition}[Encodes]
+    Let $P,Q$ be real matrices. Let $b$ be a real sequence.
+    $b$ encodes $P$ and $Q$ at $m$ in row $k$ iff for all real numbers $t$ and all natural numbers $r$
+    we have $\pen{P}{Q}{t} \in \Mat$ and $\cof{m}{\pen{P}{Q}{t}}(k) = \poly{b}{m + 1}{t}$ and (if $m + 1 \leq r$ then $b(r) = 0$).
+  \end{definition}
+
+  \begin{lemma}[EncodedValue]
+    Let $P,Q$ be real matrices. Let $b$ be a real sequence. Assume that $b$ encodes $P$ and $Q$ at $m$ in row $k$.
+    Let $t$ be a real number. Let $r$ be a natural number.
+    Then $\pen{P}{Q}{t} \in \Mat$ and $\cof{m}{\pen{P}{Q}{t}}(k) = \poly{b}{m + 1}{t}$ and (if $m + 1 \leq r$ then $b(r) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Encodes).
+  \end{proof}
+
+  \begin{lemma}[RowCoefficients]
+    Let $P,Q$ be real matrices.
+    Then there exists a coefficient sequence $b$ such that $b$ encodes $P$ and $Q$ at $m$ in row $k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m$ is a polynomial size and $m + 1$ is a natural number (by PencilDeterminant, SuccessorNatural).
+    (1) $\mnr{P}{k}$ is a real matrix and $\mnr{Q}{k}$ is a real matrix (by MinorFacts).
+    (2) $\mnr{P}{k}$ is describable with $\mnr{Q}{k}$ at $m$ (by 0, 1, PolynomialSize).
+    Take a coefficient sequence $c$ such that $c$ describes $\mnr{P}{k}$ and $\mnr{Q}{k}$ at $m$ (by 1, 2, Describable).
+    (3) $c$ is a real sequence (by CoefficientSequence).
+    (4) $(-1)^{k}$ is a real number (by SignFacts).
+    Take a real number $s$ such that $s = (-1)^{k}$ (by 4).
+    (5) For all $r \in \mathbb{N}$ we have $r \in \dom(c)$ and $c(r)$ is a real number (by 3, RealSequence).
+    Define $f(r) = s * c(r)$ for $r$ in $\mathbb{N}$.
+
+    (6) For all natural numbers $r$ we have $f(r) = s * c(r)$ and $f(r)$ is a real number.
+    Proof.
+    Let $r$ be a natural number.
+    $r \in \mathbb{N}$.
+    $c(r)$ is a real number (by 5).
+    Qed.
+    (6a) For all natural numbers $r$ we have $f(r) = s * c(r)$ (by 6).
+    (7) $\dom(f) = \mathbb{N}$.
+    (8) $f$ is a coefficient sequence (by 6, 7, CoefficientSequenceIntro).
+
+    (9) $f$ is a real sequence (by 8, CoefficientSequence).
+    Take a coefficient sequence $b$ such that $b$ truncates $f$ at $m + 1$ (by 0, 9, Truncation).
+    (10) $b$ is a real sequence (by CoefficientSequence).
+    (11) For all natural numbers $r$ such that $m + 1 \leq r$ we have $b(r) = 0$ (by 0, 9, 10, Truncates).
+    (13) $b$ encodes $P$ and $Q$ at $m$ in row $k$.
+    Proof.
+    Let $t$ be a real number and $r$ be a natural number.
+    (z) If $m + 1 \leq r$ then $b(r) = 0$ (by 11).
+    (a) $\pen{P}{Q}{t}$ is a real matrix (by PencilFacts).
+
+    (b) $\pen{P}{Q}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\cof{m}{\pen{P}{Q}{t}}(k) = (-1)^{k} * \dt{m}{\mnr{\pen{P}{Q}{t}}{k}}$ (by a, CofactorsFacts).
+    (g) $\mnr{\pen{P}{Q}{t}}{k} = \pen{\mnr{P}{k}}{\mnr{Q}{k}}{t}$ (by PencilMinor).
+    (h) $\dt{m}{\pen{\mnr{P}{k}}{\mnr{Q}{k}}{t}} = \poly{c}{m + 1}{t}$ (by 1, 3, Describes).
+    (l) $\poly{f}{m + 1}{t} = s * \poly{c}{m + 1}{t}$ (by 0, 3, 6a, 9, PolyScale).
+    (o) $\poly{b}{m + 1}{t} = \poly{f}{m + 1}{t}$ (by 0, 9, 10, TruncatedPolynomial).
+    Hence the thesis (by b, d, g, h, l, o, z).
+    Qed.
+    Hence the thesis (by 13).
+  \end{proof}
+
+  \begin{definition}[Resolves]
+    Let $P,Q,U$ be real matrices.
+    $U$ resolves $P$ and $Q$ at $m$ iff for all real numbers $t$ and all natural numbers $a,r$
+    we have $\pen{P}{Q}{t} \in \Mat$ and $\cof{m}{\pen{P}{Q}{t}} = \pev{U}{m + 1}{t}$ and (if $m + 1 \leq r$ then $U(a,r) = 0$).
+  \end{definition}
+
+  \begin{lemma}[CofactorCoefficients]
+    Let $P,Q$ be real matrices.
+    Then there exists a real matrix $U$ such that $U$ resolves $P$ and $Q$ at $m$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number (by SuccessorNatural).
+    (1) For all $a \in \mathbb{N}$ there exists a coefficient sequence $b$ such that $b$ encodes $P$ and $Q$ at $m$ in row $a$ (by RowCoefficients).
+    Define $C(a) = $ choose a coefficient sequence $b$ such that $b$ encodes $P$ and $Q$ at $m$ in row $a$ in $b$ for $a$ in $\mathbb{N}$.
+    (2) For all natural numbers $a$ ($C(a)$ is a real sequence and $C(a)$ encodes $P$ and $Q$ at $m$ in row $a$).
+    Proof.
+    Let $a$ be a natural number.
+    $a \in \mathbb{N}$.
+
+    $C(a)$ is a coefficient sequence.
+    Hence the thesis (by CoefficientSequence).
+    Qed.
+    (3) For all objects $a,r$ such that $(a,r) \in \mathbb{N} \times \mathbb{N}$ ($a$ is a natural number and $r$ is a natural number and $C(a)$ is a real sequence and $r \in \dom(C(a))$ and $C(a)(r)$ is a real number).
+    Proof.
+
+    Let $a,r$ be objects such that $(a,r) \in \mathbb{N} \times \mathbb{N}$.
+    $a$ is a natural number and $r$ is a natural number (by PairComponents).
+    $C(a)$ is a real sequence (by 2).
+    Hence the thesis (by RealSequence).
+    Qed.
+
+    Define $U(a,r) = C(a)(r)$ for $(a,r)$ in $\mathbb{N} \times \mathbb{N}$.
+    (4) For all natural numbers $a,r$ we have $(a,r) \in \dom(U)$ and $U(a,r) = C(a)(r)$ and $U(a,r)$ is a real number.
+    Proof.
+    Let $a,r$ be natural numbers.
+    $(a,r) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    $C(a)$ is a real sequence (by 2).
+    $C(a)(r)$ is a real number (by RealSequence).
+    Qed.
+
+    (5) $\dom(U) = \mathbb{N} \times \mathbb{N}$.
+    (6) $U$ is a real matrix (by 4, 5, MatrixIntro).
+    (7) For all natural numbers $a,r$ if $m + 1 \leq r$ then $U(a,r) = 0$.
+    Proof.
+    Let $a,r$ be natural numbers. Assume $m + 1 \leq r$.
+    (a) $C(a)$ is a real sequence and $C(a)$ encodes $P$ and $Q$ at $m$ in row $a$ (by 2).
+    (b) $C(a)(r) = 0$ (by a, EncodedValue).
+    Hence the thesis (by 4, b).
+    Qed.
+
+    (8) For all real numbers $t$ we have $\pen{P}{Q}{t} \in \Mat$ and $\cof{m}{\pen{P}{Q}{t}} = \pev{U}{m + 1}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    (p) $\pen{P}{Q}{t}$ is a real matrix (by PencilFacts).
+    (q) $\pen{P}{Q}{t} \in \Mat$ (by p, MatricesElements).
+    (r) $\cof{m}{\pen{P}{Q}{t}}$ is a map and $\dom(\cof{m}{\pen{P}{Q}{t}}) = \mathbb{N}$ (by p, CofactorsDomain).
+    (s) $\pev{U}{m + 1}{t}$ is a map and $\dom(\pev{U}{m + 1}{t}) = \mathbb{N}$ (by 0, 6, EvaluationDomain).
+    (u) $\cof{m}{\pen{P}{Q}{t}}$ is termwise equal to $\pev{U}{m + 1}{t}$.
+
+    Proof.
+    Let $a$ be a natural number.
+    (a) $C(a)$ is a real sequence and $C(a)$ encodes $P$ and $Q$ at $m$ in row $a$ (by 2).
+    (b) $\cof{m}{\pen{P}{Q}{t}}(a) = \poly{C(a)}{m + 1}{t}$ (by 0, a, EncodedValue).
+    (d) $\row{U}{a}$ is a real sequence and $\pev{U}{m + 1}{t}(a) = \poly{\row{U}{a}}{m + 1}{t}$ (by 0, 6, EvaluationFacts).
+    (g) $\row{U}{a}$ coincides with $C(a)$ below $m + 1$.
+    Proof.
+    Let $r$ be a natural number such that $r < m + 1$.
+
+    $\row{U}{a}(r) = U(a,r)$ (by 6, RowFacts).
+    Hence the thesis (by 4).
+    Qed.
+    (h) $\poly{\row{U}{a}}{m + 1}{t} = \poly{C(a)}{m + 1}{t}$ (by 0, a, d, g, PolyCongruenceBelow).
+    Hence the thesis (by b, d, h).
+    Qed.
+    (v) $\cof{m}{\pen{P}{Q}{t}} = \pev{U}{m + 1}{t}$ (by r, s, u, SequenceEquality).
+    Hence the thesis (by q, v).
+    Qed.
+
+    (9) $U$ resolves $P$ and $Q$ at $m$.
+    Proof.
+    Let $t$ be a real number and $a,r$ be natural numbers.
+    (p) $\pen{P}{Q}{t} \in \Mat$ and $\cof{m}{\pen{P}{Q}{t}} = \pev{U}{m + 1}{t}$ (by 8).
+    (q) If $m + 1 \leq r$ then $U(a,r) = 0$ (by 7).
+    Hence the thesis (by p, q).
+    Qed.
+    Hence the thesis (by 6, 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{The characteristic polynomial}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[CharacteristicPolynomial]
+    Let $A$ be a real matrix.
+    Then there exists a real sequence $c$ such that for all real numbers $t$
+    we have $\pen{\idm}{A}{t} \in \Mat$ and $\dt{n}{\pen{\idm}{A}{t}} = \poly{c}{n + 1}{t}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\idm$ is a real matrix (by IdentityFacts).
+    (2) $n$ is a polynomial size (by PencilDeterminant).
+    (3) $\idm$ is describable with $A$ at $n$ (by 1, 2, PolynomialSize).
+    Take a coefficient sequence $c$ such that $c$ describes $\idm$ and $A$ at $n$ (by 1, 3, Describable).
+    (4) $c$ is a real sequence (by CoefficientSequence).
+    (5) For all real numbers $t$ we have $\pen{\idm}{A}{t} \in \Mat$ and $\dt{n}{\pen{\idm}{A}{t}} = \poly{c}{n + 1}{t}$ (by 1, 4, Describes).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{The rows of $p(A)$}
+
+Row $0$: the cofactors of the first column of the characteristic matrix.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[NegativeOne]
+    Let $z$ be a real number.
+    Then $(-1) * z = -z$ and (if $(-1) * z = 0$ then $z = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) $(-1) * z = -(1 * z)$ (by NegMul).
+    (2) $1 * z = z$ (by OneMul).
+    (3) $(-1) * z = -z$ (by 1, 2).
+    (4) $z + (-z) = 0$ (by AddNegative).
+    (5) $z + 0 = z$ (by AddZero).
+    (6) If $-z = 0$ then $z = 0$ (by 4, 5).
+    Hence the thesis (by 3, 6).
+  \end{proof}
+
+  \begin{lemma}[FirstRow]
+    Let $A$ be a real matrix. Let $c$ be a real sequence.
+    Assume that $\idm$ is a real matrix and $c$ describes $\idm$ and $A$ at $m + 1$.
+    Then $\ents{m + 1}{A}{0}{l}$ is a real sequence and $\sdot{c}{\ents{m + 1}{A}{0}{l}}{(m + 1) + 1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $m + 1$ is a natural number and $0 < m + 1$ and $m + 1 \leq m + 1$
+    (by ZeroNatural, SuccessorNatural, SuccessorNonzero, NonzeroPositive, LessEqReflexive).
+    Take a real matrix $U$ such that $U$ resolves $\idm$ and $A$ at $m$ (by CofactorCoefficients).
+    (1) $U$ vanishes in column $m + 1$.
+    Proof.
+
+    For all natural numbers $a$ we have $U(a,m + 1) = 0$ (by 0, Resolves).
+    Hence the thesis (by 0, VanishingColumn).
+    Qed.
+    (2) For all real numbers $t$ and all natural numbers $b$ such that $b < m + 1$
+    we have $\pen{\idm}{A}{t} \in \Mat$ and $\sdot{\pev{U}{m + 1}{t}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1} = \idm(0,b) * \poly{c}{(m + 1) + 1}{t}$.
+    Proof.
+    Let $t$ be a real number and $b$ be a natural number such that $b < m + 1$.
+
+    (a) $\pen{\idm}{A}{t}$ is a real matrix (by PencilFacts).
+    (b) $\pen{\idm}{A}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\cof{m}{\pen{\idm}{A}{t}}$ is a real sequence and $\col{\pen{\idm}{A}{t}}{b}$ is a real sequence
+    and $\sdot{\cof{m}{\pen{\idm}{A}{t}}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1} = \idm(0,b) * \dt{m + 1}{\pen{\idm}{A}{t}}$ (by a, AdjugateRowZero).
+    (f) $\pev{U}{m + 1}{t}$ is a real sequence (by 0, EvaluationFacts).
+    (g) $\cof{m}{\pen{\idm}{A}{t}} = \pev{U}{m + 1}{t}$ (by Resolves).
+
+    (h) $\sdot{\pev{U}{m + 1}{t}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1} = \sdot{\cof{m}{\pen{\idm}{A}{t}}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1}$ (by g).
+    (o) $\dt{m + 1}{\pen{\idm}{A}{t}} = \poly{c}{(m + 1) + 1}{t}$ (by 0, Describes).
+    Hence the thesis (by b, d, h, o).
+    Qed.
+    (3) $U$ solves $A$ for $c$ at $0$ below $m + 1$ (by 0, 2, Solves).
+    Hence the thesis (by 0, 1, 3, Substitution).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Row $i \neq 0$: the cofactors of the first column of the characteristic
+matrix with the columns $0$ and $i$ exchanged, which is the pencil of
+$\cswp{\idm}{0}{i}$ and $\cswp{A}{0}{i}$. The identity holds with the
+polynomial $-p$, whose coefficient sequence is $e$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[OtherRows]
+    Let $A$ be a real matrix. Let $c$ be a real sequence.
+    Assume that $\idm$ is a real matrix and $c$ describes $\idm$ and $A$ at $m + 1$. Assume $i < m + 1$ and $i \neq 0$.
+    Then $\ents{m + 1}{A}{i}{l}$ is a real sequence and $\sdot{c}{\ents{m + 1}{A}{i}{l}}{(m + 1) + 1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number and $m + 1 \leq m + 1$
+    (by ZeroNatural, SuccessorNatural, LessEqReflexive).
+    (1) $\cswp{\idm}{0}{i}$ is a real matrix and $\cswp{A}{0}{i}$ is a real matrix (by 0, SwapFacts).
+    Take a real matrix $U$ such that $U$ resolves $\cswp{\idm}{0}{i}$ and $\cswp{A}{0}{i}$ at $m$ (by 1, CofactorCoefficients).
+    (2) $U$ vanishes in column $m + 1$.
+
+    Proof.
+    For all natural numbers $a$ we have $U(a,m + 1) = 0$ (by 0, 1, Resolves).
+    Hence the thesis (by 0, VanishingColumn).
+    Qed.
+    (3) $-1$ is a real number.
+    Take a real number $s$ such that $s = -1$ (by 3).
+
+    (4) For all $r \in \mathbb{N}$ we have $r \in \dom(c)$ and $c(r)$ is a real number (by RealSequence).
+    Define $e(r) = s * c(r)$ for $r$ in $\mathbb{N}$.
+    (5) For all natural numbers $r$ we have $r \in \dom(e)$ and $e(r) = s * c(r)$ and $e(r)$ is a real number.
+    Proof.
+    Let $r$ be a natural number.
+
+    $r \in \mathbb{N}$.
+    $c(r)$ is a real number (by 4).
+    Qed.
+    (6) $e$ is a real sequence (by 5, RealSequence).
+    (7) For all real numbers $t$ and all natural numbers $b$ such that $b < m + 1$
+    we have $\pen{\idm}{A}{t} \in \Mat$ and $\sdot{\pev{U}{m + 1}{t}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1} = \idm(i,b) * \poly{e}{(m + 1) + 1}{t}$.
+
+    Proof.
+    Let $t$ be a real number and $b$ be a natural number such that $b < m + 1$.
+    (a) $\pen{\idm}{A}{t}$ is a real matrix (by PencilFacts).
+    (b) $\pen{\idm}{A}{t} \in \Mat$ (by a, MatricesElements).
+    (d) $\cswp{\pen{\idm}{A}{t}}{0}{i}$ is a real matrix and $\cof{m}{\cswp{\pen{\idm}{A}{t}}{0}{i}}$ is a real sequence and $\col{\pen{\idm}{A}{t}}{b}$ is a real sequence
+
+    and $\sdot{\cof{m}{\cswp{\pen{\idm}{A}{t}}{0}{i}}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1} = \idm(i,b) * (-\dt{m + 1}{\pen{\idm}{A}{t}})$ (by a, AdjugateRow).
+    (f) $\pev{U}{m + 1}{t}$ is a real sequence (by 0, EvaluationFacts).
+    (g) $\cswp{\pen{\idm}{A}{t}}{0}{i} = \pen{\cswp{\idm}{0}{i}}{\cswp{A}{0}{i}}{t}$ (by 0, PencilSwap).
+    (h) $\cof{m}{\pen{\cswp{\idm}{0}{i}}{\cswp{A}{0}{i}}{t}} = \pev{U}{m + 1}{t}$ (by 1, Resolves).
+    (o) $\sdot{\pev{U}{m + 1}{t}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1} = \sdot{\cof{m}{\cswp{\pen{\idm}{A}{t}}{0}{i}}}{\col{\pen{\idm}{A}{t}}{b}}{m + 1}$ (by g, h).
+    (p) $\dt{m + 1}{\pen{\idm}{A}{t}} = \poly{c}{(m + 1) + 1}{t}$ (by 0, Describes).
+
+    (r) $\poly{e}{(m + 1) + 1}{t} = s * \poly{c}{(m + 1) + 1}{t}$ (by 0, 5, 6, PolyScale).
+    (u) $s * \poly{c}{(m + 1) + 1}{t} = -\poly{c}{(m + 1) + 1}{t}$ (by NegativeOne).
+    Hence the thesis (by b, d, o, p, r, u).
+    Qed.
+    (8) $U$ solves $A$ for $e$ at $i$ below $m + 1$ (by 0, 6, 7, Solves).
+
+    (9) $\ents{m + 1}{A}{i}{l}$ is a real sequence and $\sdot{e}{\ents{m + 1}{A}{i}{l}}{(m + 1) + 1} = 0$ (by 0, 2, 6, 8, Substitution).
+    (10) For all natural numbers $r$ such that $r < (m + 1) + 1$ we have $e(r) = s * c(r)$ (by 5).
+    (11) $\sdot{e}{\ents{m + 1}{A}{i}{l}}{(m + 1) + 1} = s * \sdot{c}{\ents{m + 1}{A}{i}{l}}{(m + 1) + 1}$ (by 0, 6, 9, 10, SDotScaleLeft).
+
+    (12) $\sdot{c}{\ents{m + 1}{A}{i}{l}}{(m + 1) + 1}$ is a real number (by 0, 9).
+
+    (13) $\sdot{c}{\ents{m + 1}{A}{i}{l}}{(m + 1) + 1} = 0$ (by 9, 11, 12, NegativeOne).
+    Hence the thesis (by 9, 13).
+  \end{proof}
+\end{forthel}
+
+
+\section{The theorem}
+
+The sequence $c$ \emph{annihilates} $A$ at $n$ if all rows $i < n$ of
+$p(A)$ vanish. Sizes of the form $m + 1$ are covered by the two lemmas
+above; for the size $0$ there is nothing to prove.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Annihilates]
+    Let $A$ be a real matrix. Let $c$ be a real sequence.
+    $c$ annihilates $A$ at $n$ iff for all natural numbers $a,b$ such that $a < n$
+    ($\ents{n}{A}{a}{b}$ is a real sequence and $\sdot{c}{\ents{n}{A}{a}{b}}{n + 1} = 0$).
+  \end{definition}
+
+  \begin{lemma}[SuccessorCase]
+    Let $A$ be a real matrix. Let $c$ be a real sequence.
+    Assume that $\idm$ is a real matrix and $c$ describes $\idm$ and $A$ at $m + 1$.
+    Then $c$ annihilates $A$ at $m + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number (by SuccessorNatural).
+    (1) For all natural numbers $a,b$ such that $a < m + 1$
+    ($\ents{m + 1}{A}{a}{b}$ is a real sequence and $\sdot{c}{\ents{m + 1}{A}{a}{b}}{(m + 1) + 1} = 0$).
+    Proof.
+    Let $a,b$ be natural numbers such that $a < m + 1$.
+    Case $a = 0$.
+
+    (2) $\ents{m + 1}{A}{0}{b}$ is a real sequence and $\sdot{c}{\ents{m + 1}{A}{0}{b}}{(m + 1) + 1} = 0$ (by FirstRow).
+    Hence the thesis (by 2).
+    End.
+    Case $a \neq 0$.
+    (2) $\ents{m + 1}{A}{a}{b}$ is a real sequence and $\sdot{c}{\ents{m + 1}{A}{a}{b}}{(m + 1) + 1} = 0$ (by OtherRows).
+    Hence the thesis (by 2).
+    End.
+    Qed.
+    Hence the thesis (by 0, 1, Annihilates).
+  \end{proof}
+
+  \begin{lemma}[AnnihilationAtEverySize]
+    Let $A$ be a real matrix. Let $c$ be a real sequence. Assume that $\idm$ is a real matrix.
+    For all natural numbers $n$ if $c$ describes $\idm$ and $A$ at $n$ then $c$ annihilates $A$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    Let $n$ be a natural number. Assume that $c$ describes $\idm$ and $A$ at $n$.
+
+    Case $n = 0$.
+    (2) $c$ annihilates $A$ at $0$.
+    Proof.
+    Let $a,b$ be natural numbers such that $a < 0$.
+    It is wrong that $a < 0$ (by NaturalNonnegative, NotLessEq).
+    Contradiction.
+    Qed.
+    Hence the thesis (by 2).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $e$ such that $e = n - 1$ (by Predecessor).
+    (1) $n = e + 1$ (by SubAdd).
+    (2) $c$ describes $\idm$ and $A$ at $e + 1$ (by 1).
+    (3) $c$ annihilates $A$ at $e + 1$ (by 2, SuccessorCase).
+    Hence the thesis (by 1, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The theorem of Cayley and Hamilton. The proof does not use the hypothesis $j < n$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[CayleyHamilton]
+    Let $A$ be a real matrix. Let $c$ be a real sequence.
+    Assume that for all real numbers $t$ we have $\pen{\idm}{A}{t} \in \Mat$ and $\dt{n}{\pen{\idm}{A}{t}} = \poly{c}{n + 1}{t}$.
+    Assume $i < n$ and $j < n$.
+    Then $\ents{n}{A}{i}{j}$ is a real sequence and $\sdot{c}{\ents{n}{A}{i}{j}}{n + 1} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\idm$ is a real matrix (by IdentityFacts).
+    (2) $c$ describes $\idm$ and $A$ at $n$.
+    Proof.
+    Let $t$ be a real number.
+    $\pen{\idm}{A}{t} \in \Mat$ and $\dt{n}{\pen{\idm}{A}{t}} = \poly{c}{n + 1}{t}$.
+    Qed.
+    (3) $c$ annihilates $A$ at $n$ (by 1, 2, AnnihilationAtEverySize).
+    Hence the thesis (by 3, Annihilates).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,380 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 70:\\ The Perfect Number Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 70 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of Euclid and
+Euler on even perfect numbers. A number is \emph{perfect} if it is the sum
+of its proper divisors, like $6 = 1 + 2 + 3$ and $28 = 1 + 2 + 4 + 7 + 14$.
+
+\begin{plan}
+  An even number $n$ is perfect if and only if
+  $n = 2^{k} \cdot (2^{k + 1} - 1)$ for some $k$ such that
+  $2^{k + 1} - 1$ is prime.
+\end{plan}
+
+\noindent
+That numbers of this form are perfect is the last proposition of the
+number-theoretic books of Euclid's \emph{Elements} (IX.36). That all even
+perfect numbers are of this form was proved by L.~Euler (published
+posthumously in 1849).
+
+
+\section*{The statement}
+
+The library defines the sum $\sdiv{n}$ of all divisors of $n$ (library
+file on sums over classes of natural numbers). The sum of the proper
+divisors is $\sdiv{n} - n$, so
+\begin{quote}
+  $n$ is \emph{perfect} iff $n \neq 0$ and $\sdiv{n} = 2 \cdot n$.
+\end{quote}
+To avoid subtraction, ``$p = 2^{k + 1} - 1$'' is written
+$p + 1 = 2^{k + 1}$. The theorems are:
+\begin{itemize}
+\item \emph{Euclid.} If $p$ is prime and $p + 1 = 2^{k + 1}$ then
+  $2^{k} \cdot p$ is perfect.
+\item \emph{Euler.} If $n$ is even and perfect then there are a natural
+  number $k$ and a prime number $p$ with $p + 1 = 2^{k + 1}$ and
+  $n = 2^{k} \cdot p$.
+\end{itemize}
+
+
+\section*{Proof plan}
+
+Both directions use the library theorem
+$\sdiv{2^{k} \cdot m} + \sdiv{m} = 2^{k + 1} \cdot \sdiv{m}$ for odd $m$,
+i.e.\ $\sdiv{2^{k} \cdot m} = (2^{k + 1} - 1) \cdot \sdiv{m}$.
+\begin{enumerate}
+\item \emph{Euclid.} $p$ is odd and $\sdiv{p} = p + 1 = c$ with
+  $c = 2^{k + 1}$. Hence $\sdiv{2^{k} p} + c = c \cdot c = c p + c$ and
+  $\sdiv{2^{k} p} = c p = 2 \cdot (2^{k} p)$.
+\item \emph{Euler.} Write $n = 2^{k} \cdot m$ with $m$ odd; $k \neq 0$
+  because $n$ is even. Let $c = 2^{k + 1} = q + 1$ and $S = \sdiv{m}$.
+  Then $c m + S = c S$, hence $q S = q m + m$. Since $m \leq S$, write
+  $S = m + e$; then $q e = m$. So $e$ divides $m$, and $e \neq m$ because
+  $q \neq 1$.
+\item If $e \neq 1$ then $1$, $e$, $m$ are three different divisors of
+  $m$, and $S \geq 1 + e + m$, a contradiction. Hence $e = 1$, $m = q$
+  and $S = m + 1$.
+\item If $m$ had a divisor $d$ different from $1$ and $m$ then
+  $S \geq 1 + d + m > m + 1$. Hence $m$ is prime.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/divisor-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use \emph{SigmaTwoPower}, \emph{SigmaPrime},
+\emph{SumOfDivisors}, \emph{SigmaLarger}, \emph{DivisorElement},
+\emph{ClassSumUnion}, \emph{ClassSumSingleton}, \emph{ClassSumSubclass},
+\emph{Odd}, \emph{TwoPowerNatural}, \emph{TwoPrime} (sums over classes
+and the sum of divisors), \emph{Even}, \emph{EvenOrOdd} (parity),
+\emph{Prime}, \emph{Divides} and the rules for divisibility, and the
+rules of arithmetic and induction.
+
+
+\section*{Perfect numbers and lower bounds for the sum of divisors}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+
+  \begin{definition}[Perfect]
+    $n$ is perfect iff $n \neq 0$ and $\sdiv{n} = 2 * n$.
+  \end{definition}
+
+  \begin{lemma}[SelfDivisorBound]
+    Assume $n \neq 0$.
+    Then $\sdiv{n}$ is a natural number and $n \leq \sdiv{n}$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $n + 1 \leq n + 1$ (by LessEqReflexive).
+    $\sdiv{n}$ is a natural number (by SigmaLarger).
+    $n$ divides $n$ (by DividesReflexive).
+
+    (1) For all objects $x$ if $x \in \sing{n}$ then $x = n$ (by Singleton).
+
+    $\sing{n} \subseteq \Div{n}$ (by 1, DivisorElement).
+    $\csum{\sing{n}}{n + 1} \leq \csum{\Div{n}}{n + 1}$ (by ClassSumSubclass).
+    $n < n + 1$ (by LessSuccessor).
+    $\csum{\sing{n}}{n + 1} = n$ (by ClassSumSingleton).
+    $\sdiv{n} = \csum{\Div{n}}{n + 1}$ (by SumOfDivisors).
+  \end{proof}
+
+  \begin{lemma}[ThreeDivisorsBound]
+    Assume $n \neq 0$ and $n \neq 1$.
+    Assume that $d$ divides $n$ and $d \neq 1$ and $d \neq n$.
+    Then $(1 + d) + n \leq \sdiv{n}$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $n < n + 1$ (by LessSuccessor).
+    $d \leq n$ (by DivisorLessEq).
+    $d < n + 1$ (by LessEqLess).
+    $1 \leq n$ (by NonzeroPositive).
+    $1 < n + 1$ (by LessEqLess).
+    $1 * n = n$ (by OneMul).
+    $1$ divides $n$ (by Divides).
+    $n$ divides $n$ (by DividesReflexive).
+
+    (1) For all objects $x$ and all objects $y$ we have $x \in \sing{y}$ iff $x = y$ (by Singleton).
+
+    Take a class $T$ such that $T = \sing{1} \cup \sing{d}$.
+
+    (2) For all objects $x$ we have $x \in T$ iff ($x = 1$ or $x = d$) (by 1, Union).
+
+    (3) For all objects $x$ we have $x \in T \cup \sing{n}$ iff ($x = 1$ or $x = d$ or $x = n$) (by 1, 2, Union).
+
+    $\sing{1}$ is disjoint from $\sing{d}$ (by 1, Disjoint).
+    $T$ is disjoint from $\sing{n}$ (by 1, 2, Disjoint).
+    $\csum{T}{n + 1} = \csum{\sing{1}}{n + 1} + \csum{\sing{d}}{n + 1}$ (by ClassSumUnion).
+    $\csum{T \cup \sing{n}}{n + 1} = \csum{T}{n + 1} + \csum{\sing{n}}{n + 1}$ (by ClassSumUnion).
+    $\csum{\sing{1}}{n + 1} = 1$ (by ClassSumSingleton).
+    $\csum{\sing{d}}{n + 1} = d$ (by ClassSumSingleton).
+    $\csum{\sing{n}}{n + 1} = n$ (by ClassSumSingleton).
+    $T \cup \sing{n} \subseteq \Div{n}$ (by 3, DivisorElement).
+    $\csum{T \cup \sing{n}}{n + 1} \leq \csum{\Div{n}}{n + 1}$ (by ClassSumSubclass).
+    $\sdiv{n} = \csum{\Div{n}}{n + 1}$ (by SumOfDivisors).
+  \end{proof}
+
+  \begin{lemma}[TwoAdic]
+    For all natural numbers $n$ if $n \neq 0$ then there exist natural numbers $k,m$ such that $m$ is odd and $n = 2^{k} * m$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \neq 0$.
+    $2$ is a natural number and $2 \neq 0$ (by TwoPrime).
+
+    Case $n$ is not even.
+    $n$ is odd (by Odd).
+    $2^{0} = 1$ (by PowerZero).
+    $1 * n = n$ (by OneMul).
+    Hence $n = 2^{0} * n$.
+    $0$ is a natural number (by ZeroNatural).
+    End.
+
+    Case $n$ is even.
+    Take a natural number $h$ such that $n = 2 * h$ (by Even, Divides).
+    $2 * 0 = 0$ (by MulZero).
+    Hence $h \neq 0$.
+    $2 * h = h + h$ (by Double).
+    $0 < h$ (by NonzeroPositive).
+    $0 + h < h + h$ (by LessAdd).
+    $0 + h = h$ (by ZeroAdd).
+    Hence $h < n$.
+    Hence $h \prec n$ (by InductionOrder).
+    Take natural numbers $i,m$ such that $m$ is odd and $h = 2^{i} * m$.
+    $2^{i}$ is a natural number and $2^{i + 1} = 2 * 2^{i}$ (by TwoPowerNatural).
+    $(2 * 2^{i}) * m = 2 * (2^{i} * m)$ (by MulAssociative).
+    Hence $n = 2^{i + 1} * m$.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Euclid's theorem}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+
+  \begin{theorem}[EuclidPerfect]
+    Let $k$ be a natural number.
+    Let $p$ be a prime number such that $p + 1 = 2^{k + 1}$.
+    Then $2^{k} * p$ is perfect.
+  \end{theorem}
+  \begin{proof}
+    $2$ is a natural number and $2 \neq 0$ (by TwoPrime).
+    $1$ is a natural number (by OneNatural).
+    $1 < p$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    $p \neq 0$ (by LessTransitive, LessIrreflexive).
+    Take a natural number $P$ such that $P = 2^{k}$ (by TwoPowerNatural).
+    Take a natural number $c$ such that $c = 2^{k + 1}$ (by TwoPowerNatural, SuccessorNatural).
+    $P \neq 0$ and $c = 2 * P$ (by TwoPowerNatural).
+    Take a natural number $N$ such that $N = P * p$ (by ProductNatural).
+    $N \neq 0$ (by ProductNonzero).
+
+    (1) $p$ is odd.
+
+    Proof.
+    Assume the contrary.
+    Then $p$ is even (by Odd).
+    $2$ divides $p$ (by Even).
+    $2$ divides $2 * P$ (by DividesMultiple).
+    Hence $2$ divides $1$ (by DividesSummand).
+    Hence $2 = 1$ (by DividesOne).
+    $1 < 2$ (by TwoPositive).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $\sdiv{p} = p + 1$ (by SigmaPrime).
+    $\sdiv{N} + \sdiv{p} = c * \sdiv{p}$ (by 1, SigmaTwoPower).
+    $N + 1$ is a natural number (by SuccessorNatural).
+    $N + 1 \leq N + 1$ (by LessEqReflexive).
+    $\sdiv{N}$ is a natural number (by SigmaLarger).
+    $c * (p + 1) = (c * p) + (c * 1)$ (by Distributive).
+    $c * 1 = c$ (by MulOne).
+    Hence $\sdiv{N} + c = (c * p) + c$.
+    $c * p$ is a natural number (by ProductNatural).
+    Hence $\sdiv{N} = c * p$ (by AddCancel).
+    $(2 * P) * p = 2 * (P * p)$ (by MulAssociative).
+    Hence $\sdiv{N} = 2 * N$.
+    Hence $N$ is perfect (by Perfect).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Euler's theorem}
+
+\begin{forthel}
+  Let $a,b,c,d,n$ denote natural numbers.
+
+  \begin{theorem}[EulerPerfect]
+    Assume that $n$ is even and $n$ is perfect.
+    Then there exists a natural number $k$ such that there exists a prime number $p$ such that $p + 1 = 2^{k + 1}$ and $n = 2^{k} * p$.
+  \end{theorem}
+  \begin{proof}
+    $2$ is a natural number and $2 \neq 0$ (by TwoPrime).
+    $1$ is a natural number (by OneNatural).
+    $n \neq 0$ and $\sdiv{n} = 2 * n$ (by Perfect).
+    Take natural numbers $k,m$ such that $m$ is odd and $n = 2^{k} * m$ (by TwoAdic).
+    Take a natural number $P$ such that $P = 2^{k}$ (by TwoPowerNatural).
+    Take a natural number $c$ such that $c = 2^{k + 1}$ (by TwoPowerNatural, SuccessorNatural).
+    $P \neq 0$ and $c = 2 * P$ (by TwoPowerNatural).
+    $c \neq 0$ (by ProductNonzero).
+
+    (1) $m \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    $P * 0 = 0$ (by MulZero).
+    Contradiction.
+    Qed.
+
+    (2) $P \neq 1$.
+
+    Proof.
+    Assume the contrary.
+    $1 * m = m$ (by OneMul).
+    Hence $m$ is even.
+    Contradiction (by Odd).
+    Qed.
+
+    Take a natural number $S$ such that $S = \sdiv{m}$ (by 1, SelfDivisorBound).
+    $m \leq S$ (by 1, SelfDivisorBound).
+    $\sdiv{n} + S = c * S$ (by 1, SigmaTwoPower).
+    $(2 * P) * m = 2 * (P * m)$ (by MulAssociative).
+    Hence $(c * m) + S = c * S$.
+    Take a natural number $q$ such that $q = c - 1$ (by Predecessor).
+    Then $q + 1 = c$ (by SubAdd).
+
+    (3) $q \neq 1$.
+
+    Proof.
+    Assume the contrary.
+    $2 = 1 + 1$ (by Two).
+    Hence $2 * P = 2$.
+    $2 * 1 = 2$ (by MulOne).
+    Hence $P = 1$ (by MulCancel).
+    Contradiction (by 2).
+    Qed.
+
+    Take a natural number $e$ such that $e = S - m$ (by DifferenceNatural).
+    Then $m + e = S$ (by AddSubCancel).
+
+    (4) $q * e = m$.
+
+    Proof.
+    $(q + 1) * S = (q * S) + (1 * S)$ (by DistributiveRight).
+    $1 * S = S$ (by OneMul).
+    $c * m$ is a natural number and $q * S$ is a natural number (by ProductNatural).
+    Hence $c * m = q * S$ (by AddCancel).
+    $(q + 1) * m = (q * m) + (1 * m)$ (by DistributiveRight).
+    $1 * m = m$ (by OneMul).
+    $q * (m + e) = (q * m) + (q * e)$ (by Distributive).
+    Hence $(q * m) + m = (q * m) + (q * e)$.
+    $q * m$ is a natural number and $q * e$ is a natural number (by ProductNatural).
+    Hence the thesis (by AddCancelLeft).
+    Qed.
+
+    $q * e = e * q$ (by MulCommutative).
+    $e$ divides $m$ (by 4, Divides).
+
+    (5) $e \neq m$.
+
+    Proof.
+    Assume the contrary.
+    Then $m * q = m * 1$ (by 4, MulOne, MulCommutative).
+    Hence $q = 1$ (by 1, MulCancel).
+    Contradiction (by 3).
+    Qed.
+
+    (6) $m \neq 1$.
+
+    Proof.
+    Assume the contrary.
+    Then $e = 1$ (by DividesOne).
+    Contradiction (by 5).
+    Qed.
+
+    (7) $e = 1$.
+
+    Proof.
+    Assume the contrary.
+    Then $(1 + e) + m \leq S$ (by 1, 5, 6, ThreeDivisorsBound).
+    $(1 + e) + m = 1 + (e + m)$ (by AddAssociative).
+    $e + m = m + e$ (by AddCommutative).
+    $1 + S = S + 1$ (by AddCommutative).
+    Hence $S + 1 \leq S$.
+    $S < S + 1$ (by LessSuccessor).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $q * 1 = q$ (by MulOne).
+    Hence $m = q$ (by 4, 7).
+    Hence $m + 1 = c$ and $S = m + 1$ (by 7).
+    $1 \leq m$ (by 1, NonzeroPositive).
+    $1 < m$ (by 6, LessEq).
+
+    Let us show that for every divisor $d$ of $m$ we have $d = 1$ or $d = m$.
+
+    Let $d$ be a divisor of $m$.
+    Assume $d \neq 1$.
+    Assume $d \neq m$.
+    Then $(1 + d) + m \leq S$ (by 1, 6, ThreeDivisorsBound).
+    $d \neq 0$ (by 1, ZeroDivides).
+    $0 < d$ (by NonzeroPositive).
+    $1 + d = d + 1$ (by AddCommutative).
+    $(d + 1) + m = d + (1 + m)$ (by AddAssociative).
+    $1 + m = m + 1$ (by AddCommutative).
+    Hence $(1 + d) + m = d + (m + 1)$.
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $0 + (m + 1) < d + (m + 1)$ (by LessAdd).
+    $0 + (m + 1) = m + 1$ (by ZeroAdd).
+    Hence $S < (1 + d) + m$.
+    Contradiction (by NotLessEq).
+    End.
+
+    Hence $m$ is prime (by Prime).
+    Hence $m$ is a prime number such that $m + 1 = 2^{k + 1}$ and $n = 2^{k} * m$.
+  \end{proof}
+\end{forthel}
+\end{document}

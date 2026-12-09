@@ -1,0 +1,467 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Bounds for Integrals over Sets}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file bounds the integral of an integrable real-valued map $f$
+over a set $A$ of finite measure:
+\[
+  w \cdot \mu(A) \;\leq\; \int_A f \, d\mu \;\leq\; z \cdot \mu(A)
+  \qquad\text{if } w \leq f(x) \leq z \text{ for all } x \in A .
+\]
+The proof compares $f$ on $A$ with the map $z \cdot 1_A$. Integrals over a
+set are monotone in the map (the positive part grows and the negative part
+shrinks), and the integral of $z \cdot 1_A$ over $A$ is its integral over the
+whole space, $z \cdot \mu(A)$, because the map vanishes outside $A$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/integral-linearity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Some real arithmetic}
+
+\noindent
+The following rules are proved with the prover E.
+
+\begin{forthel}
+  [prover eprover]
+
+  Let $a,b,c,d,x,y,z$ denote real numbers.
+
+  \begin{lemma}[PartNumbersMonotone]
+    Assume $x \leq y$.
+    Then $\pnum{x} \leq \pnum{y}$ and $\nnum{y} \leq \nnum{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq x$ or $x < 0$ (by LessEqTotal).
+
+    Case $0 \leq x$.
+    (a) $0 \leq y$ (by LessEqTransitive).
+    (b) $\pnum{x} = x$ and $\nnum{x} = 0$ (by PositiveNumber, NegativeNumber).
+    (c) $\pnum{y} = y$ and $\nnum{y} = 0$ (by a, PositiveNumber, NegativeNumber).
+    Hence the thesis (by b, c, LessEqReflexive).
+    End.
+
+    Case $x < 0$.
+    (a) $\pnum{x} = 0$ and $\nnum{x} = -x$ (by PositiveNumber, NegativeNumber).
+    (b) $0 < -x$ (by NegNegative).
+    (c) $0 \leq y$ or $y < 0$ (by LessEqTotal).
+
+    Case $0 \leq y$.
+    (d) $\pnum{y} = y$ and $\nnum{y} = 0$ (by PositiveNumber, NegativeNumber).
+    Hence the thesis (by a, b, d, LessEq).
+    End.
+
+    Case $y < 0$.
+    (d) $\pnum{y} = 0$ and $\nnum{y} = -y$ (by PositiveNumber, NegativeNumber).
+    (e) $-y \leq -x$ (by NegLessEq).
+    Hence the thesis (by a, d, e, LessEqReflexive).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[DifferenceOrder]
+    Assume $a \leq c$ and $d \leq b$.
+    Then $a - b \leq c - d$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a + (-b) \leq c + (-b)$ (by LessEqAdd).
+    (2) $-b \leq -d$ (by NegLessEq).
+    (3) $(-b) + c \leq (-d) + c$ (by 2, LessEqAdd).
+    (4) $c + (-b) \leq c + (-d)$ (by 3, AddCommutative).
+    Hence the thesis (by 1, 4, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[UnitMultiples]
+    $z * 1 = z$ and $z * 0 = 0$ and $0 \leq 0$ and $x - x = 0$ and (if $x = y + 0$ then $x = y$).
+  \end{lemma}
+  \begin{proof}
+    (1) $z * 1 = z$ (by MulOne).
+    (2) $z * 0 = 0$ (by MulZero).
+    (3) $0 \leq 0$ (by LessEqReflexive).
+    (4) $x - x = 0$ (by SubSelf).
+    (5) $y + 0 = y$ (by AddZero).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  [prover vampire]
+\end{forthel}
+
+
+\section{Integrals over sets are monotone}
+
+\noindent
+If $f(x) \leq g(x)$ for all $x \in A$, then on $A$ the positive part of $f$ is
+at most that of $g$ and the negative part of $g$ is at most that of $f$. The
+same holds for the maps cut off outside $A$, and the integral over $A$ is
+the difference of the integrals of these two maps.
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[Surpasses]
+    Let $P,Q$ be extended maps. Let $A$ be a class.
+    $Q$ surpasses $P$ on $A$ iff $\dom(Q) = \dom(P)$ and for all $x \in \dom(P)$ if $x \in A$ then $P(x) \eleq Q(x)$.
+  \end{definition}
+
+  \begin{lemma}[CropOrder]
+    Let $P,Q$ be extended maps. Let $A$ be a class. Assume that $Q$ surpasses $P$ on $A$.
+    Then $\crop{P}{A}$ is an extended map and $\crop{Q}{A}$ is an extended map and $\crop{P}{A}$ is below $\crop{Q}{A}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(Q) = \dom(P)$ (by Surpasses).
+    (1) $\crop{P}{A}$ is an extended map and $\dom(\crop{P}{A}) = \dom(P)$ and for all $x \in \dom(P)$ ((if $x \in A$ then $\crop{P}{A}(x) = P(x)$) and (if $x \notin A$ then $\crop{P}{A}(x) = 0$)) (by CropValue).
+    (2) $\crop{Q}{A}$ is an extended map and $\dom(\crop{Q}{A}) = \dom(Q)$ and for all $x \in \dom(Q)$ ((if $x \in A$ then $\crop{Q}{A}(x) = Q(x)$) and (if $x \notin A$ then $\crop{Q}{A}(x) = 0$)) (by CropValue).
+    (3) $\dom(\crop{P}{A}) = \dom(\crop{Q}{A})$ (by 0, 1, 2).
+
+    (4) For all $x \in \dom(\crop{P}{A})$ $\crop{P}{A}(x) \eleq \crop{Q}{A}(x)$.
+
+    Proof.
+    Let $x \in \dom(\crop{P}{A})$.
+    (a) $x \in \dom(P)$ and $x \in \dom(Q)$ (by 0, 1).
+
+    Case $x \in A$.
+    (b) $P(x) \eleq Q(x)$ (by a, Surpasses).
+    Hence the thesis (by a, b, 1, 2).
+    End.
+
+    Case $x \notin A$.
+    (b) $\crop{P}{A}(x) = 0$ and $\crop{Q}{A}(x) = 0$ (by a, 1, 2).
+    (c) $0 \eleq 0$ (by ExtendedIntro, ExtendedReflexive).
+    Hence the thesis (by b, c).
+    End.
+    Qed.
+
+    (5) $\crop{Q}{A}$ dominates $\crop{P}{A}$ pointwise (by 1, 2, 3, 4, PointwiseDominates).
+    (6) $\crop{P}{A}$ is below $\crop{Q}{A}$ (by 1, 2, 3, 5, BelowPointwise).
+    Hence the thesis (by 1, 2, 6).
+  \end{proof}
+
+  \begin{definition}[RunsBelow]
+    Let $f,g$ be signed maps. Let $A$ be a class.
+    $f$ runs below $g$ on $A$ iff $A \subseteq \dom(f)$ and $A \subseteq \dom(g)$ and for all $x \in A$ $f(x) \leq g(x)$.
+  \end{definition}
+
+  \begin{lemma}[PartsExceed]
+    Let $X$ be a class. Let $f,g$ be signed maps on $X$. Let $A$ be a class. Assume that $f$ runs below $g$ on $A$.
+    Then $\ppart{g}$ surpasses $\ppart{f}$ on $A$ and $\npart{f}$ surpasses $\npart{g}$ on $A$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(f) = X$ and $\dom(g) = X$ (by SignedMapOn).
+    (1) $\ppart{f}$ is an extended map and $\npart{f}$ is an extended map and $\dom(\ppart{f}) = X$ and $\dom(\npart{f}) = X$ (by 0, PartsValue).
+    (2) $\ppart{g}$ is an extended map and $\npart{g}$ is an extended map and $\dom(\ppart{g}) = X$ and $\dom(\npart{g}) = X$ (by 0, PartsValue).
+
+    (3) For all $x \in X$ if $x \in A$ then ($\ppart{f}(x) \eleq \ppart{g}(x)$ and $\npart{g}(x) \eleq \npart{f}(x)$).
+
+    Proof.
+    Let $x \in X$. Assume $x \in A$.
+    (a) $f(x)$ is a real number and $g(x)$ is a real number and $f(x) \leq g(x)$ (by 0, SignedMap, RunsBelow).
+    (b) $\ppart{f}(x) = \pnum{f(x)}$ and $\npart{f}(x) = \nnum{f(x)}$ (by 0, PositivePart, NegativePart).
+    (c) $\ppart{g}(x) = \pnum{g(x)}$ and $\npart{g}(x) = \nnum{g(x)}$ (by 0, PositivePart, NegativePart).
+
+    (d) $\pnum{f(x)} \leq \pnum{g(x)}$ and $\nnum{g(x)} \leq \nnum{f(x)}$ (by a, PartNumbersMonotone).
+    (e) $\ppart{f}(x)$ is a real number and $0 \leq \ppart{f}(x)$ and $\npart{f}(x)$ is a real number and $0 \leq \npart{f}(x)$ (by 0, PartsValue).
+    (f) $\ppart{g}(x)$ is a real number and $0 \leq \ppart{g}(x)$ and $\npart{g}(x)$ is a real number and $0 \leq \npart{g}(x)$ (by 0, PartsValue).
+    Hence the thesis (by b, c, d, e, f, ExtendedRealOrder).
+    Qed.
+
+    (4) $\ppart{g}$ surpasses $\ppart{f}$ on $A$ (by 1, 2, 3, Surpasses).
+    (5) $\npart{f}$ surpasses $\npart{g}$ on $A$ (by 1, 2, 3, Surpasses).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{theorem}[SetIntegralOrder]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $f,g$ be signed maps on $X$ that are integrable under $\mu$. Let $A \in S$.
+    Assume that $f$ runs below $g$ on $A$.
+    Then $\sint{\mu}{f}{A} \leq \sint{\mu}{g}{A}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\pcrop{f}{A}$ is measurable over $S$ and $\ncrop{f}{A}$ is measurable over $S$ and $\pcrop{f}{A}$ is measurable over $\dom(\mu)$ and $\ncrop{f}{A}$ is measurable over $\dom(\mu)$ and $\lint{\mu}{\pcrop{f}{A}}$ is a real number and $\lint{\mu}{\ncrop{f}{A}}$ is a real number and $0 \leq \lint{\mu}{\pcrop{f}{A}}$ and $0 \leq \lint{\mu}{\ncrop{f}{A}}$ and $\sint{\mu}{f}{A} = \lint{\mu}{\pcrop{f}{A}} - \lint{\mu}{\ncrop{f}{A}}$ (by SetIntegralValue).
+    (2) $\pcrop{g}{A}$ is measurable over $S$ and $\ncrop{g}{A}$ is measurable over $S$ and $\pcrop{g}{A}$ is measurable over $\dom(\mu)$ and $\ncrop{g}{A}$ is measurable over $\dom(\mu)$ and $\lint{\mu}{\pcrop{g}{A}}$ is a real number and $\lint{\mu}{\ncrop{g}{A}}$ is a real number and $0 \leq \lint{\mu}{\pcrop{g}{A}}$ and $0 \leq \lint{\mu}{\ncrop{g}{A}}$ and $\sint{\mu}{g}{A} = \lint{\mu}{\pcrop{g}{A}} - \lint{\mu}{\ncrop{g}{A}}$ (by SetIntegralValue).
+
+    (3) $\ppart{g}$ surpasses $\ppart{f}$ on $A$ and $\npart{f}$ surpasses $\npart{g}$ on $A$ (by PartsExceed).
+    (4) $\ppart{f}$ is an extended map and $\npart{f}$ is an extended map and $\ppart{g}$ is an extended map and $\npart{g}$ is an extended map (by PartsValue).
+
+    (5) $\pcrop{f}{A}$ is an extended map and $\pcrop{g}{A}$ is an extended map and $\pcrop{f}{A}$ is below $\pcrop{g}{A}$.
+
+    Proof.
+    (a) $\crop{\ppart{f}}{A}$ is an extended map and $\crop{\ppart{g}}{A}$ is an extended map and $\crop{\ppart{f}}{A}$ is below $\crop{\ppart{g}}{A}$ (by 3, 4, CropOrder).
+    (b) $\pcrop{f}{A} = \crop{\ppart{f}}{A}$ and $\pcrop{g}{A} = \crop{\ppart{g}}{A}$ (by PositiveCrop).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (6) $\ncrop{g}{A}$ is an extended map and $\ncrop{f}{A}$ is an extended map and $\ncrop{g}{A}$ is below $\ncrop{f}{A}$.
+
+    Proof.
+    (a) $\crop{\npart{g}}{A}$ is an extended map and $\crop{\npart{f}}{A}$ is an extended map and $\crop{\npart{g}}{A}$ is below $\crop{\npart{f}}{A}$ (by 3, 4, CropOrder).
+    (b) $\ncrop{f}{A} = \crop{\npart{f}}{A}$ and $\ncrop{g}{A} = \crop{\npart{g}}{A}$ (by NegativeCrop).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (7) $\lint{\mu}{\pcrop{f}{A}} \eleq \lint{\mu}{\pcrop{g}{A}}$ (by 1, 2, 5, IntegralMonotone).
+    (8) $\lint{\mu}{\ncrop{g}{A}} \eleq \lint{\mu}{\ncrop{f}{A}}$ (by 1, 2, 6, IntegralMonotone).
+    (9) $\lint{\mu}{\pcrop{f}{A}} \leq \lint{\mu}{\pcrop{g}{A}}$ (by 1, 2, 7, ExtendedRealOrder).
+    (10) $\lint{\mu}{\ncrop{g}{A}} \leq \lint{\mu}{\ncrop{f}{A}}$ (by 1, 2, 8, ExtendedRealOrder).
+    (11) $\lint{\mu}{\pcrop{f}{A}} - \lint{\mu}{\ncrop{f}{A}} \leq \lint{\mu}{\pcrop{g}{A}} - \lint{\mu}{\ncrop{g}{A}}$ (by 1, 2, 9, 10, DifferenceOrder).
+    Hence the thesis (by 1, 2, 11).
+  \end{proof}
+
+  \begin{definition}[VanishesOn]
+    Let $f$ be a signed map. Let $C$ be a class.
+    $f$ vanishes on $C$ iff $C \subseteq \dom(f)$ and for all $x \in C$ $f(x) = 0$.
+  \end{definition}
+
+  \begin{theorem}[ZeroOnSet]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $f$ be a signed map on $X$ that is integrable under $\mu$. Let $C \in S$.
+    Assume that $f$ vanishes on $C$.
+    Then $\sint{\mu}{f}{C} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dom(f) = X$ (by SignedMapOn).
+    (1) $\pcrop{f}{C}$ is measurable over $S$ and $\ncrop{f}{C}$ is measurable over $S$ and $\lint{\mu}{\pcrop{f}{C}}$ is a real number and $\lint{\mu}{\ncrop{f}{C}}$ is a real number and $\sint{\mu}{f}{C} = \lint{\mu}{\pcrop{f}{C}} - \lint{\mu}{\ncrop{f}{C}}$ (by SetIntegralValue).
+    (2) $\ppart{f}$ is an extended map and $\npart{f}$ is an extended map and $\dom(\ppart{f}) = X$ and $\dom(\npart{f}) = X$ (by 0, PartsValue).
+    (3) $\pcrop{f}{C}$ is an extended map and $\pcrop{f}{C} = \crop{\ppart{f}}{C}$ and $\ncrop{f}{C}$ is an extended map and $\ncrop{f}{C} = \crop{\npart{f}}{C}$ (by PositiveCrop, NegativeCrop).
+    (4) $\dom(\pcrop{f}{C}) = X$ and $\dom(\ncrop{f}{C}) = X$ (by 2, 3, CropValue).
+
+    (5) For all $x \in X$ $\pcrop{f}{C}(x) = \ncrop{f}{C}(x)$.
+
+    Proof.
+    Let $x \in X$.
+    Case $x \in C$.
+    (a) $f(x) = 0$ (by VanishesOn).
+    (b) $0 \leq f(x)$ (by a, UnitMultiples).
+    (c) $\ppart{f}(x) = f(x)$ and $\npart{f}(x) = 0$ (by 0, b, PartsValue).
+    (d) $\pcrop{f}{C}(x) = \ppart{f}(x)$ and $\ncrop{f}{C}(x) = \npart{f}(x)$ (by 2, 3, CropValue).
+    Hence the thesis (by a, c, d).
+    End.
+
+    Case $x \notin C$.
+    (a) $\pcrop{f}{C}(x) = 0$ and $\ncrop{f}{C}(x) = 0$ (by 2, 3, CropValue).
+    Hence the thesis (by a).
+    End.
+    Qed.
+
+    (5a) $C$ is a set and $X$ is a class (by SigmaElement).
+    (6) $\pcrop{f}{C}$ twins $\ncrop{f}{C}$ on $X$ (by 3, 4, 5, 5a, Twins).
+    (7) $\lint{\mu}{\pcrop{f}{C}} = \lint{\mu}{\ncrop{f}{C}}$ (by 1, 3, 6, IntegralsAgree).
+    Hence the thesis (by 1, 7, UnitMultiples).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bounds for integrals over sets}
+
+\noindent
+For a set $A$ of finite measure the indicator map $1_A$ is integrable with
+integral $\mu(A)$, so $z \cdot 1_A$ has the integral $z \cdot \mu(A)$. This map
+vanishes outside $A$, hence its integral over $A$ is $z \cdot \mu(A)$ as
+well.
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[IndicatorIsSigned]
+    Let $X$ be a set. Let $A$ be a class.
+    Then $\ind{A}{X}$ is a signed map on $X$ and $\ind{A}{X}$ is an extended map and $\ind{A}{X}$ has finite values and for all $x \in X$ ((if $x \in A$ then $\ind{A}{X}(x) = 1$) and (if $x \notin A$ then $\ind{A}{X}(x) = 0$)).
+  \end{lemma}
+  \begin{proof}
+    (1) $\ind{A}{X}$ is an extended map and $\dom(\ind{A}{X}) = X$ and for all $x \in X$ ((if $x \in A$ then $\ind{A}{X}(x) = 1$) and (if $x \notin A$ then $\ind{A}{X}(x) = 0$)) (by IndicatorValue).
+
+    (2) For all $x \in \dom(\ind{A}{X})$ ($\ind{A}{X}(x)$ is a real number and $\ind{A}{X}(x) \neq \oo$).
+
+    Proof.
+    Let $x \in \dom(\ind{A}{X})$.
+    (a) $x \in X$ (by 1).
+    (b) $\ind{A}{X}(x) = 1$ or $\ind{A}{X}(x) = 0$ (by a, 1).
+    (c) $\ind{A}{X}(x)$ is a real number (by b).
+    Hence the thesis (by c, InfinityNotReal).
+    Qed.
+
+    (3) $\ind{A}{X}$ is a signed map (by 2, SignedMap).
+    (4) $\ind{A}{X}$ is a signed map on $X$ (by 1, 3, SignedMapOn).
+    (5) $\ind{A}{X}$ has finite values (by 1, 2, FiniteValues).
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[IndicatorSigned]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $A \in S$. Assume $\mu(A) \neq \oo$.
+    Then $\ind{A}{X}$ is a signed map on $X$ and $\ind{A}{X}$ is integrable under $\mu$ and $\mu(A)$ is a real number and $\sint{\mu}{\ind{A}{X}}{X} = \mu(A)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ind{A}{X}$ is a signed map on $X$ and $\ind{A}{X}$ is an extended map and $\ind{A}{X}$ has finite values (by IndicatorIsSigned).
+    (2) $\dom(\ind{A}{X}) = X$ and $\ind{A}{X}$ is measurable over $S$ (by IndicatorMeasurable).
+    (3) $\ind{A}{X}$ has nonnegative values and $\ind{A}{X}$ is Borel measurable over $S$ (by 1, 2, ExtendedBorelMeasurable).
+    (4) $\lint{\mu}{\ind{A}{X}} = \mu(A)$ (by IndicatorIntegral).
+    (5) $\ind{A}{X}$ is integrable under $\mu$ iff $\lint{\mu}{\ind{A}{X}} \neq \oo$ (by 1, 3, NonnegativeIntegral).
+    (6) $\ind{A}{X}$ is integrable under $\mu$ (by 4, 5).
+    (7) $\lint{\mu}{\ind{A}{X}}$ is a real number and $\sint{\mu}{\ind{A}{X}}{X} = \lint{\mu}{\ind{A}{X}}$ (by 1, 3, 6, NonnegativeIntegral).
+    Hence the thesis (by 1, 4, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[ScaledIndicator]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $A \in S$. Assume $\mu(A) \neq \oo$. Let $z$ be a real number.
+    Then $\rmul{z}{\ind{A}{X}}$ is a signed map on $X$ and $\rmul{z}{\ind{A}{X}}$ is integrable under $\mu$ and $\mu(A)$ is a real number and $\sint{\mu}{\rmul{z}{\ind{A}{X}}}{X} = z * \mu(A)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ind{A}{X}$ is a signed map on $X$ and $\ind{A}{X}$ is integrable under $\mu$ and $\mu(A)$ is a real number and $\sint{\mu}{\ind{A}{X}}{X} = \mu(A)$ (by IndicatorSigned).
+    (2) $\rmul{z}{\ind{A}{X}}$ is a signed map on $X$ and $\rmul{z}{\ind{A}{X}}$ is integrable under $\mu$ and $\sint{\mu}{\rmul{z}{\ind{A}{X}}}{X} = z * \sint{\mu}{\ind{A}{X}}{X}$ (by 1, IntegralMultiple).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ScaledIndicatorValue]
+    Let $X$ be a set. Let $A$ be a class. Let $z$ be a real number. Let $x \in X$.
+    Then (if $x \in A$ then $\rmul{z}{\ind{A}{X}}(x) = z$) and (if $x \notin A$ then $\rmul{z}{\ind{A}{X}}(x) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\ind{A}{X}$ is a signed map on $X$ and ((if $x \in A$ then $\ind{A}{X}(x) = 1$) and (if $x \notin A$ then $\ind{A}{X}(x) = 0$)) (by IndicatorIsSigned).
+    (2) $\dom(\ind{A}{X}) = X$ (by 1, SignedMapOn).
+    (3) $\rmul{z}{\ind{A}{X}}(x) = z * \ind{A}{X}(x)$ (by 1, 2, RealMultipleValue).
+    Hence the thesis (by 1, 3, UnitMultiples).
+  \end{proof}
+
+  \begin{lemma}[ScaledIndicatorOverSet]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $A \in S$. Assume $\mu(A) \neq \oo$. Let $z$ be a real number.
+    Then $\mu(A)$ is a real number and $\sint{\mu}{\rmul{z}{\ind{A}{X}}}{A} = z * \mu(A)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rmul{z}{\ind{A}{X}}$ is a signed map on $X$ and $\rmul{z}{\ind{A}{X}}$ is integrable under $\mu$ and $\mu(A)$ is a real number and $\sint{\mu}{\rmul{z}{\ind{A}{X}}}{X} = z * \mu(A)$ (by ScaledIndicator).
+    Take a signed map $v$ on $X$ such that $v = \rmul{z}{\ind{A}{X}}$ and $v$ is integrable under $\mu$ (by 1).
+    (2) $A \subseteq X$ and $X \setminus A \in S$ and $\dom(v) = X$ (by SigmaElement, SignedMapOn).
+
+    (3) $A$ is disjoint from $X \setminus A$.
+
+    Proof.
+    (a) There is no element of $A$ that is an element of $X \setminus A$ (by Difference).
+    Hence the thesis (by a, Disjoint).
+    Qed.
+
+    (4) $A \cup (X \setminus A) = X$.
+
+    Proof.
+    (a) $A \cup (X \setminus A) \subseteq X$.
+
+    Proof.
+    Let $u \in A \cup (X \setminus A)$.
+    $u \in A$ or $u \in X \setminus A$ (by Union).
+    Hence the thesis (by 2, Difference).
+    Qed.
+
+    (b) $X \subseteq A \cup (X \setminus A)$.
+
+    Proof.
+    Let $u \in X$.
+    $u \in A$ or $u \in X \setminus A$ (by Difference).
+    Hence the thesis (by Union).
+    Qed.
+
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (5) $\sint{\mu}{v}{A \cup (X \setminus A)} = \sint{\mu}{v}{A} + \sint{\mu}{v}{X \setminus A}$ (by 2, 3, SetIntegralSplit).
+
+    (6) $v$ vanishes on $X \setminus A$.
+
+    Proof.
+    (a) $X \setminus A \subseteq \dom(v)$ (by 2, Difference).
+
+    (b) For all $x \in X \setminus A$ $v(x) = 0$.
+
+    Proof.
+    Let $x \in X \setminus A$.
+    (b1) $x \in X$ and $x \notin A$ (by Difference).
+    Hence the thesis (by b1, ScaledIndicatorValue).
+    Qed.
+
+    Hence the thesis (by a, b, VanishesOn).
+    Qed.
+
+    (7) $\sint{\mu}{v}{X \setminus A} = 0$ (by 2, 6, ZeroOnSet).
+    (8) $\sint{\mu}{v}{A}$ is a real number (by MeasureCharge, SetIntegral).
+    (9) $\sint{\mu}{v}{X} = \sint{\mu}{v}{A} + 0$ (by 4, 5, 7).
+    Hence the thesis (by 1, 8, 9, UnitMultiples).
+  \end{proof}
+
+  \begin{definition}[LiesUnderOn]
+    Let $f$ be a signed map. Let $A$ be a class. Let $z$ be a real number.
+    $f$ lies under $z$ on $A$ iff $A \subseteq \dom(f)$ and for all $x \in A$ $f(x) \leq z$.
+  \end{definition}
+
+  \begin{definition}[LiesOverOn]
+    Let $f$ be a signed map. Let $A$ be a class. Let $w$ be a real number.
+    $f$ lies over $w$ on $A$ iff $A \subseteq \dom(f)$ and for all $x \in A$ $w \leq f(x)$.
+  \end{definition}
+
+  \begin{theorem}[SetIntegralUpper]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $f$ be a signed map on $X$ that is integrable under $\mu$.
+    Let $A \in S$. Assume $\mu(A) \neq \oo$. Let $z$ be a real number. Assume that $f$ lies under $z$ on $A$.
+    Then $\mu(A)$ is a real number and $\sint{\mu}{f}{A} \leq z * \mu(A)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\rmul{z}{\ind{A}{X}}$ is a signed map on $X$ and $\rmul{z}{\ind{A}{X}}$ is integrable under $\mu$ and $\mu(A)$ is a real number (by ScaledIndicator).
+    (2) $\sint{\mu}{\rmul{z}{\ind{A}{X}}}{A} = z * \mu(A)$ (by ScaledIndicatorOverSet).
+    Take a signed map $v$ on $X$ such that $v = \rmul{z}{\ind{A}{X}}$ and $v$ is integrable under $\mu$ (by 1).
+    (3) $A \subseteq X$ and $\dom(v) = X$ and $\dom(f) = X$ (by SigmaElement, SignedMapOn).
+
+    (4) For all $x \in A$ $f(x) \leq v(x)$.
+
+    Proof.
+    Let $x \in A$.
+    (a) $x \in X$ (by 3).
+    (b) $v(x) = z$ (by a, ScaledIndicatorValue).
+    (c) $f(x) \leq z$ (by LiesUnderOn).
+    Hence the thesis (by b, c).
+    Qed.
+
+    (5) $f$ runs below $v$ on $A$ (by 3, 4, RunsBelow).
+    (6) $\sint{\mu}{f}{A} \leq \sint{\mu}{v}{A}$ (by 5, SetIntegralOrder).
+    Hence the thesis (by 1, 2, 6).
+  \end{proof}
+
+  \begin{theorem}[SetIntegralLower]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $f$ be a signed map on $X$ that is integrable under $\mu$.
+    Let $A \in S$. Assume $\mu(A) \neq \oo$. Let $w$ be a real number. Assume that $f$ lies over $w$ on $A$.
+    Then $\mu(A)$ is a real number and $w * \mu(A) \leq \sint{\mu}{f}{A}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\rmul{w}{\ind{A}{X}}$ is a signed map on $X$ and $\rmul{w}{\ind{A}{X}}$ is integrable under $\mu$ and $\mu(A)$ is a real number (by ScaledIndicator).
+    (2) $\sint{\mu}{\rmul{w}{\ind{A}{X}}}{A} = w * \mu(A)$ (by ScaledIndicatorOverSet).
+    Take a signed map $v$ on $X$ such that $v = \rmul{w}{\ind{A}{X}}$ and $v$ is integrable under $\mu$ (by 1).
+    (3) $A \subseteq X$ and $\dom(v) = X$ and $\dom(f) = X$ (by SigmaElement, SignedMapOn).
+
+    (4) For all $x \in A$ $v(x) \leq f(x)$.
+
+    Proof.
+    Let $x \in A$.
+    (a) $x \in X$ (by 3).
+    (b) $v(x) = w$ (by a, ScaledIndicatorValue).
+    (c) $w \leq f(x)$ (by LiesOverOn).
+    Hence the thesis (by b, c).
+    Qed.
+
+    (5) $v$ runs below $f$ on $A$ (by 3, 4, RunsBelow).
+    (6) $\sint{\mu}{v}{A} \leq \sint{\mu}{f}{A}$ (by 5, SetIntegralOrder).
+    Hence the thesis (by 1, 2, 6).
+  \end{proof}
+\end{forthel}
+\end{document}

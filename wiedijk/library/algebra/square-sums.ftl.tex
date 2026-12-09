@@ -1,0 +1,517 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Sums over Pairs with Equal Values}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $L(0), \dots, L(N - 1)$ be complex numbers with real weights
+$w(0), \dots, w(N - 1)$. The sum
+\[ S = \sum_{p < N} \sum_{q < N,\ L(q) = L(p)} w(p) \cdot w(q) \]
+over the pairs of places with equal values is the sum of the squares
+$C(v)^2$ of the total weights $C(v) = \sum_{L(q) = v} w(q)$ of the
+values $v$. Hence $S \geq C(v)^2$ for every complex number $v$
+(\emph{SquareSumBound}). The file proves this without grouping the
+places by their values: $S = C(v)^2 + S'$, where $S'$ is the sum for
+the weights with the places of value $v$ omitted
+(\emph{SquareSplit}), and $S \geq 0$ by induction on $N$
+(\emph{SquareSumNonnegative}).
+
+In the proof of the theorem of Hermite and Lindemann (Wiedijk \#56),
+$S$ is the weight of the exponent $0$ in
+$\prod_i B(e^{\alpha_i x}) \cdot B(e^{-\alpha_i x})$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/complex-series.ftl.tex}]
+  [prover vampire]
+  [timelimit 10]
+  [checktime 10]
+  [synonym select/-s]
+  [synonym omit/-s]
+\end{forthel}
+
+
+\section{Selected weights}
+
+\noindent
+A real sequence $s$ \emph{selects $w$ at $v$ along $L$} if it agrees
+with $w$ at the places $q$ with $L(q) = v$ and is $0$ elsewhere; $o$
+\emph{omits $v$ from $w$ along $L$} if it is $0$ at these places and
+agrees with $w$ elsewhere. The class weight $\clw{L}{w}{v}{N}$ is the
+sum of a selection below $N$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Selects]
+    Let $L$ be a complex sequence. Let $w,s$ be real sequences. Let $v$ be a complex number.
+    $s$ selects $w$ at $v$ along $L$ iff for all natural numbers $q$ (if $L(q) = v$ then $s(q) = w(q)$) and (if $L(q) \neq v$ then $s(q) = 0$).
+  \end{definition}
+
+  \begin{definition}[Omits]
+    Let $L$ be a complex sequence. Let $w,o$ be real sequences. Let $v$ be a complex number.
+    $o$ omits $v$ from $w$ along $L$ iff for all natural numbers $q$ (if $L(q) = v$ then $o(q) = 0$) and (if $L(q) \neq v$ then $o(q) = w(q)$).
+  \end{definition}
+
+  \begin{lemma}[SelectExists]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number.
+    Then there exists a real sequence $s$ such that $s$ selects $w$ at $v$ along $L$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $q$ ($L(q) = v$ or $L(q) \neq v$).
+    Define \[ s(q) = \begin{cases} w(q) & : L(q) = v \\ 0 & : L(q) \neq v \end{cases} \] for $q \in \mathbb{N}$.
+    (2) For all natural numbers $q$ $s(q)$ is a real number.
+    Proof.
+    Let $q$ be a natural number.
+    Case $L(q) = v$.
+    $s(q) = w(q)$.
+    Hence the thesis (by RealSequence).
+    End.
+
+    Case $L(q) \neq v$.
+    $s(q) = 0$.
+    End.
+    Qed.
+    (3) $s$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $q$ (if $L(q) = v$ then $s(q) = w(q)$) and (if $L(q) \neq v$ then $s(q) = 0$).
+    Hence $s$ selects $w$ at $v$ along $L$ (by 3, 4, Selects).
+  \end{proof}
+
+  \begin{lemma}[OmitExists]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number.
+    Then there exists a real sequence $o$ such that $o$ omits $v$ from $w$ along $L$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $q$ ($L(q) = v$ or $L(q) \neq v$).
+    Define \[ o(q) = \begin{cases} 0 & : L(q) = v \\ w(q) & : L(q) \neq v \end{cases} \] for $q \in \mathbb{N}$.
+    (2) For all natural numbers $q$ $o(q)$ is a real number.
+    Proof.
+    Let $q$ be a natural number.
+    Case $L(q) = v$.
+    $o(q) = 0$.
+    End.
+
+    Case $L(q) \neq v$.
+    $o(q) = w(q)$.
+    Hence the thesis (by RealSequence).
+    End.
+    Qed.
+    (3) $o$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $q$ (if $L(q) = v$ then $o(q) = 0$) and (if $L(q) \neq v$ then $o(q) = w(q)$).
+    Hence $o$ omits $v$ from $w$ along $L$ (by 3, 4, Omits).
+  \end{proof}
+
+  \begin{lemma}[SelectionsAgree]
+    Let $L$ be a complex sequence. Let $w,s,t$ be real sequences. Let $v$ be a complex number.
+    Assume that $s$ selects $w$ at $v$ along $L$ and $t$ selects $w$ at $v$ along $L$.
+    Then $\Sum{s}{N} = \Sum{t}{N}$ for all natural numbers $N$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $q$ we have $s(q) = t(q)$.
+    Proof.
+    Let $q$ be a natural number.
+    Case $L(q) = v$.
+    (11) $s(q) = w(q)$ (by Selects).
+    (12) $t(q) = w(q)$ (by Selects).
+    Hence the thesis (by 11, 12).
+    End.
+
+    Case $L(q) \neq v$.
+    (13) $s(q) = 0$ (by Selects).
+    (14) $t(q) = 0$ (by Selects).
+    Hence the thesis (by 13, 14).
+    End.
+    Qed.
+    Hence the thesis (by 1, SumCongruence).
+  \end{proof}
+
+  \begin{lemma}[ClassWeightExists]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number. Let $N$ be a natural number.
+    Then there exists a real number $c$ such that for all real sequences $s$ if $s$ selects $w$ at $v$ along $L$ then $c = \Sum{s}{N}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $t$ such that $t$ selects $w$ at $v$ along $L$ (by SelectExists).
+    (1) $\Sum{t}{N}$ is a real number (by Sum).
+    (2) For all real sequences $s$ if $s$ selects $w$ at $v$ along $L$ then $\Sum{t}{N} = \Sum{s}{N}$ (by SelectionsAgree).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[ClassWeight]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number. Let $N$ be a natural number.
+    $\clw{L}{w}{v}{N}$ is a real number $c$ such that for all real sequences $s$ if $s$ selects $w$ at $v$ along $L$ then $c = \Sum{s}{N}$.
+  \end{definition}
+
+  \begin{lemma}[ClassWeightZero]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number.
+    Then $\clw{L}{w}{v}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $s$ such that $s$ selects $w$ at $v$ along $L$ (by SelectExists).
+    (1) $\clw{L}{w}{v}{0} = \Sum{s}{0}$ (by ZeroNatural, ClassWeight).
+    Hence the thesis (by 1, SumZero).
+  \end{proof}
+
+  \begin{lemma}[ClassWeightSame]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number. Let $N$ be a natural number.
+    Assume $L(N) = v$.
+    Then $\clw{L}{w}{v}{N + 1} = \clw{L}{w}{v}{N} + w(N)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $s$ such that $s$ selects $w$ at $v$ along $L$ (by SelectExists).
+    (1) $N + 1$ is a natural number (by SuccessorNatural).
+    (2) $\clw{L}{w}{v}{N + 1} = \Sum{s}{N + 1}$ and $\clw{L}{w}{v}{N} = \Sum{s}{N}$ (by 1, ClassWeight).
+    (3) $\Sum{s}{N + 1} = \Sum{s}{N} + s(N)$ (by SumSuccessor).
+    (4) $s(N) = w(N)$ (by Selects).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[ClassWeightOther]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number. Let $N$ be a natural number.
+    Assume $L(N) \neq v$.
+    Then $\clw{L}{w}{v}{N + 1} = \clw{L}{w}{v}{N}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $s$ such that $s$ selects $w$ at $v$ along $L$ (by SelectExists).
+    (1) $N + 1$ is a natural number (by SuccessorNatural).
+    (2) $\clw{L}{w}{v}{N + 1} = \Sum{s}{N + 1}$ and $\clw{L}{w}{v}{N} = \Sum{s}{N}$ (by 1, ClassWeight).
+    (3) $\Sum{s}{N + 1} = \Sum{s}{N} + s(N)$ (by SumSuccessor).
+    (4) $s(N) = 0$ (by Selects).
+    (5) $\Sum{s}{N}$ is a real number and $\Sum{s}{N} + 0 = \Sum{s}{N}$ (by Sum, AddZero).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[OmitClassWeight]
+    Let $L$ be a complex sequence. Let $w,o$ be real sequences. Let $v,u$ be complex numbers such that $u \neq v$.
+    Assume that $o$ omits $v$ from $w$ along $L$.
+    Then $\clw{L}{o}{u}{N} = \clw{L}{w}{u}{N}$ for all natural numbers $N$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $s$ such that $s$ selects $w$ at $u$ along $L$ (by SelectExists).
+    (1) $s$ selects $o$ at $u$ along $L$.
+    Proof.
+    (11) For all natural numbers $q$ (if $L(q) = u$ then $s(q) = o(q)$) and (if $L(q) \neq u$ then $s(q) = 0$).
+    Proof.
+    Let $q$ be a natural number.
+    Case $L(q) = u$.
+    $L(q) \neq v$.
+
+    $s(q) = w(q)$ and $o(q) = w(q)$ (by Selects, Omits).
+    End.
+    Case $L(q) \neq u$.
+
+    $s(q) = 0$ (by Selects).
+    End.
+    Qed.
+    Hence the thesis (by 11, Selects).
+    Qed.
+    Let $N$ be a natural number.
+    $\clw{L}{o}{u}{N} = \Sum{s}{N}$ and $\clw{L}{w}{u}{N} = \Sum{s}{N}$ (by 1, ClassWeight).
+  \end{proof}
+\end{forthel}
+
+
+\section{The square sum}
+
+\noindent
+The square sum $\sqs{L}{w}{N}$ is the sum of the numbers
+$w(p) \cdot \clw{L}{w}{L(p)}{N}$ for $p < N$. When the place $N$ is
+added, it grows by $2 w(N) \cdot \clw{L}{w}{L(N)}{N} + w(N)^2$
+(\emph{SquareStep}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[PairsWith]
+    Let $L$ be a complex sequence. Let $w,\sigma$ be real sequences. Let $N$ be a natural number.
+    $\sigma$ pairs $w$ along $L$ below $N$ iff $\sigma(p) = w(p) * \clw{L}{w}{L(p)}{N}$ for all natural numbers $p$.
+  \end{definition}
+
+  \begin{lemma}[PairsWithExists]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $N$ be a natural number.
+    Then there exists a real sequence $\sigma$ such that $\sigma$ pairs $w$ along $L$ below $N$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $p$ ($L(p)$ is a complex number and $w(p) * \clw{L}{w}{L(p)}{N}$ is a real number) (by ComplexTerm, RealSequence, ClassWeight).
+    Define $\sigma(p) = w(p) * \clw{L}{w}{L(p)}{N}$ for $p \in \mathbb{N}$.
+    (2) $\sigma$ is a real sequence (by 1, RealSequence).
+    (3) For all natural numbers $p$ we have $\sigma(p) = w(p) * \clw{L}{w}{L(p)}{N}$.
+    Hence $\sigma$ pairs $w$ along $L$ below $N$ (by 2, 3, PairsWith).
+  \end{proof}
+
+  \begin{lemma}[SquareSumExists]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $N$ be a natural number.
+    Then there exists a real number $c$ such that for all real sequences $\sigma$ if $\sigma$ pairs $w$ along $L$ below $N$ then $c = \Sum{\sigma}{N}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $\tau$ such that $\tau$ pairs $w$ along $L$ below $N$ (by PairsWithExists).
+    (1) $\Sum{\tau}{N}$ is a real number (by Sum).
+    (2) For all real sequences $\sigma$ if $\sigma$ pairs $w$ along $L$ below $N$ then $\Sum{\tau}{N} = \Sum{\sigma}{N}$.
+    Proof.
+    Let $\sigma$ be a real sequence such that $\sigma$ pairs $w$ along $L$ below $N$.
+    For all natural numbers $p$ we have $\tau(p) = \sigma(p)$ (by PairsWith).
+    Hence the thesis (by SumCongruence).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[SquareSum]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $N$ be a natural number.
+    $\sqs{L}{w}{N}$ is a real number $c$ such that for all real sequences $\sigma$ if $\sigma$ pairs $w$ along $L$ below $N$ then $c = \Sum{\sigma}{N}$.
+  \end{definition}
+
+  \begin{lemma}[SquareAlgebra]
+    Let $S,a,b,c$ be real numbers.
+    Then $(S + (b * c)) + (b * (c + b)) = S + (((2 * b) * c) + (b * b))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $b * (c + b) = (b * c) + (b * b)$ (by Distributive).
+    (2) $2 * b = b + b$ (by Double).
+    (3) $(b + b) * c = (b * c) + (b * c)$ (by DistributiveRight).
+    (4) $(S + (b * c)) + ((b * c) + (b * b)) = S + ((b * c) + ((b * c) + (b * b)))$ (by AddAssociative).
+    (5) $(b * c) + ((b * c) + (b * b)) = ((b * c) + (b * c)) + (b * b)$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{theorem}[SquareStep]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $N$ be a natural number.
+    Then $\sqs{L}{w}{N + 1} = \sqs{L}{w}{N} + (((2 * w(N)) * \clw{L}{w}{L(N)}{N}) + (w(N) * w(N)))$.
+  \end{theorem}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $L(N)$ is a complex number and $w(N)$ is a real number (by SuccessorNatural, ComplexTerm, RealSequence).
+    Take a real sequence $\sigma$ such that $\sigma$ pairs $w$ along $L$ below $N$ (by PairsWithExists).
+    Take a real sequence $\tau$ such that $\tau$ pairs $w$ along $L$ below $N + 1$ (by 0, PairsWithExists).
+    Take a real sequence $s$ such that $s$ selects $w$ at $L(N)$ along $L$ (by 0, SelectExists).
+    (1) $\sqs{L}{w}{N} = \Sum{\sigma}{N}$ and $\sqs{L}{w}{N + 1} = \Sum{\tau}{N + 1}$ (by 0, SquareSum).
+
+    (2) $\clw{L}{w}{L(N)}{N} = \Sum{s}{N}$ (by 0, ClassWeight).
+    (2a) There exists a real sequence $h$ such that $h(p) = w(N) * s(p)$ for all natural numbers $p$.
+    Proof.
+    (21) For all natural numbers $p$ $w(N) * s(p)$ is a real number (by 0, RealSequence).
+    Define $h(p) = w(N) * s(p)$ for $p \in \mathbb{N}$.
+
+    $h$ is a real sequence (by 21, RealSequence).
+    Hence the thesis.
+    Qed.
+    Take a real sequence $h$ such that $h(p) = w(N) * s(p)$ for all natural numbers $p$ (by 2a).
+    (3) $\Sum{h}{N} = w(N) * \Sum{s}{N}$ (by 0, SumScale).
+
+    (4) For all natural numbers $p$ we have $\tau(p) = \sigma(p) + h(p)$.
+    Proof.
+    Let $p$ be a natural number.
+    (41) $\tau(p) = w(p) * \clw{L}{w}{L(p)}{N + 1}$ and $\sigma(p) = w(p) * \clw{L}{w}{L(p)}{N}$ (by 0, PairsWith).
+    (42) $L(p)$ is a complex number and $w(p)$ is a real number and $\clw{L}{w}{L(p)}{N}$ is a real number (by ComplexTerm, RealSequence, ClassWeight).
+
+    Case $L(N) = L(p)$.
+    (43) $\clw{L}{w}{L(p)}{N + 1} = \clw{L}{w}{L(p)}{N} + w(N)$ (by 42, ClassWeightSame).
+    (44a) $L(p) = L(N)$.
+    (44) $s(p) = w(p)$ (by 44a, Selects).
+    (45) $w(p) * (\clw{L}{w}{L(p)}{N} + w(N)) = (w(p) * \clw{L}{w}{L(p)}{N}) + (w(N) * w(p))$ (by 0, 42, Distributive, MulCommutative).
+    Hence the thesis (by 41, 43, 44, 45).
+    End.
+    Case $L(N) \neq L(p)$.
+    (46) $\clw{L}{w}{L(p)}{N + 1} = \clw{L}{w}{L(p)}{N}$ (by 42, ClassWeightOther).
+
+    (47) $s(p) = 0$ and $w(N) * 0 = 0$ (by 0, Selects, MulZero).
+    Hence the thesis (by 41, 42, 46, 47, AddZero).
+    End.
+    Qed.
+    (5) $\Sum{\tau}{N} = \Sum{\sigma}{N} + \Sum{h}{N}$ (by 4, SumAdd).
+
+    (6) $\Sum{\tau}{N + 1} = \Sum{\tau}{N} + \tau(N)$ (by SumSuccessor).
+    (7) $\tau(N) = w(N) * \clw{L}{w}{L(N)}{N + 1}$ (by PairsWith).
+    (8) $\clw{L}{w}{L(N)}{N + 1} = \clw{L}{w}{L(N)}{N} + w(N)$ (by 0, ClassWeightSame).
+    (9) $\Sum{\sigma}{N}$ is a real number and $\clw{L}{w}{L(N)}{N}$ is a real number (by Sum, 0, ClassWeight).
+    (10) $(\Sum{\sigma}{N} + (w(N) * \clw{L}{w}{L(N)}{N})) + (w(N) * (\clw{L}{w}{L(N)}{N} + w(N))) = \Sum{\sigma}{N} + (((2 * w(N)) * \clw{L}{w}{L(N)}{N}) + (w(N) * w(N)))$ (by 0, 9, SquareAlgebra).
+    Hence the thesis (by 1, 2, 3, 5, 6, 7, 8, 10).
+  \end{proof}
+
+  \begin{lemma}[SquareSumZero]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence.
+    Then $\sqs{L}{w}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $\sigma$ such that $\sigma$ pairs $w$ along $L$ below $0$ (by ZeroNatural, PairsWithExists).
+    (1) $\sqs{L}{w}{0} = \Sum{\sigma}{0}$ (by ZeroNatural, SquareSum).
+    Hence the thesis (by 1, SumZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{Splitting off a value}
+
+\noindent
+Omitting the places of value $v$ removes exactly the square of their
+total weight (\emph{SquareSplit}, by induction on $N$ with
+\emph{SquareStep}). Since omitting the value of the last place removes
+that place, $S \geq 0$ follows by induction (\emph{SquareSumNonnegative}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[SplitAlgebraSame]
+    Let $T,C,b$ be real numbers.
+    Then $((C * C) + T) + (((2 * b) * C) + (b * b)) = ((C + b) * (C + b)) + T$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(C + b) * (C + b) = ((C * C) + ((2 * b) * C)) + (b * b)$.
+    Proof.
+    $(C + b) * (C + b) = (C * (C + b)) + (b * (C + b))$ (by DistributiveRight).
+    $C * (C + b) = (C * C) + (C * b)$ (by Distributive).
+    $b * (C + b) = (b * C) + (b * b)$ (by Distributive).
+    $C * b = b * C$ (by MulCommutative).
+    $2 * b = b + b$ (by Double).
+    $(b + b) * C = (b * C) + (b * C)$ (by DistributiveRight).
+
+    $((C * C) + (b * C)) + ((b * C) + (b * b)) = (C * C) + ((b * C) + ((b * C) + (b * b)))$ (by AddAssociative).
+    $(b * C) + ((b * C) + (b * b)) = ((b * C) + (b * C)) + (b * b)$ (by AddAssociative).
+    $(C * C) + (((b * C) + (b * C)) + (b * b)) = ((C * C) + ((b * C) + (b * C))) + (b * b)$ (by AddAssociative).
+    Hence the thesis.
+    Qed.
+    (2) $((C * C) + T) + (((2 * b) * C) + (b * b)) = ((C * C) + ((2 * b) * C)) + (T + (b * b))$ (by AddShuffle).
+    (3) $T + (b * b) = (b * b) + T$ (by AddCommutative).
+    (4) $((C * C) + ((2 * b) * C)) + ((b * b) + T) = (((C * C) + ((2 * b) * C)) + (b * b)) + T$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SplitAlgebraOther]
+    Let $T,C,b,D$ be real numbers.
+    Then $((C * C) + T) + (((2 * b) * D) + (b * b)) = (C * C) + (T + (((2 * b) * D) + (b * b)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((C * C) + T) + (((2 * b) * D) + (b * b)) = (C * C) + (T + (((2 * b) * D) + (b * b)))$ (by AddAssociative).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[SquareSplitStep]
+    Let $L$ be a complex sequence. Let $v$ be a complex number. Let $w,o$ be real sequences such that $o$ omits $v$ from $w$ along $L$. Let $m$ be a natural number.
+    Assume that $\sqs{L}{w}{m} = (\clw{L}{w}{v}{m} * \clw{L}{w}{v}{m}) + \sqs{L}{o}{m}$.
+    Then $\sqs{L}{w}{m + 1} = (\clw{L}{w}{v}{m + 1} * \clw{L}{w}{v}{m + 1}) + \sqs{L}{o}{m + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (h) $\sqs{L}{w}{m} = (\clw{L}{w}{v}{m} * \clw{L}{w}{v}{m}) + \sqs{L}{o}{m}$.
+    (4) $\sqs{L}{w}{m + 1} = \sqs{L}{w}{m} + (((2 * w(m)) * \clw{L}{w}{L(m)}{m}) + (w(m) * w(m)))$ (by SquareStep).
+    (5) $\sqs{L}{o}{m + 1} = \sqs{L}{o}{m} + (((2 * o(m)) * \clw{L}{o}{L(m)}{m}) + (o(m) * o(m)))$ (by SquareStep).
+    (6) $\sqs{L}{w}{m}$ is a real number and $\sqs{L}{o}{m}$ is a real number and $\clw{L}{w}{v}{m}$ is a real number and $w(m)$ is a real number and $L(m)$ is a complex number and $\clw{L}{w}{L(m)}{m}$ is a real number (by SquareSum, ClassWeight, RealSequence, ComplexTerm).
+    Case $L(m) = v$.
+    (7) $o(m) = 0$ (by Omits).
+    (8) $(((2 * 0) * \clw{L}{o}{L(m)}{m}) + (0 * 0)) = 0$ (by MulZero, ClassWeight, AddZero).
+
+    (9) $\sqs{L}{o}{m + 1} = \sqs{L}{o}{m}$ (by 5, 6, 7, 8, AddZero).
+    (10) $\clw{L}{w}{v}{m + 1} = \clw{L}{w}{v}{m} + w(m)$ (by 6, ClassWeightSame).
+    Take real numbers $S,T,C,b$ such that $S = \sqs{L}{w}{m}$ and $T = \sqs{L}{o}{m}$ and $C = \clw{L}{w}{v}{m}$ and $b = w(m)$ (by 6).
+    (11a) $S = (C * C) + T$ (by h).
+    (11e) $((C * C) + T) + (((2 * b) * C) + (b * b)) = ((C + b) * (C + b)) + T$ (by SplitAlgebraSame).
+    (11) $S + (((2 * b) * C) + (b * b)) = ((C + b) * (C + b)) + T$ (by 11a, 11e).
+    (11b) $\clw{L}{w}{L(m)}{m} = C$.
+    (11c) $\sqs{L}{w}{m + 1} = S + (((2 * b) * C) + (b * b))$ (by 4, 11b).
+
+    (11d) $\clw{L}{w}{v}{m + 1} = C + b$ (by 10).
+    Hence the thesis (by 9, 11, 11c, 11d).
+    End.
+    Case $L(m) \neq v$.
+    (12) $o(m) = w(m)$ (by Omits).
+    (13) $\clw{L}{o}{L(m)}{m} = \clw{L}{w}{L(m)}{m}$ (by OmitClassWeight).
+    (14) $\clw{L}{w}{v}{m + 1} = \clw{L}{w}{v}{m}$ (by ClassWeightOther).
+    Take real numbers $S,T,C,b,D$ such that $S = \sqs{L}{w}{m}$ and $T = \sqs{L}{o}{m}$ and $C = \clw{L}{w}{v}{m}$ and $b = w(m)$ and $D = \clw{L}{w}{L(m)}{m}$ (by 6).
+
+    (15a) $S = (C * C) + T$ (by h).
+    (15e) $((C * C) + T) + (((2 * b) * D) + (b * b)) = (C * C) + (T + (((2 * b) * D) + (b * b)))$ (by SplitAlgebraOther).
+    (15) $S + (((2 * b) * D) + (b * b)) = (C * C) + (T + (((2 * b) * D) + (b * b)))$ (by 15a, 15e).
+    (15b) $\sqs{L}{w}{m + 1} = S + (((2 * b) * D) + (b * b))$ (by 4).
+    (15c) $\sqs{L}{o}{m + 1} = T + (((2 * b) * D) + (b * b))$ (by 5, 12, 13).
+    (15d) $\clw{L}{w}{v}{m + 1} = C$ (by 14).
+    Hence the thesis (by 15, 15b, 15c, 15d).
+    End.
+  \end{proof}
+
+  \begin{theorem}[SquareSplit]
+    Let $L$ be a complex sequence. Let $v$ be a complex number.
+    For all natural numbers $N$ and all real sequences $w,o$ if $o$ omits $v$ from $w$ along $L$ then $\sqs{L}{w}{N} = (\clw{L}{w}{v}{N} * \clw{L}{w}{v}{N}) + \sqs{L}{o}{N}$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number. Let $w,o$ be real sequences. Assume that $o$ omits $v$ from $w$ along $L$.
+    Case $N = 0$.
+    (1) $\sqs{L}{w}{0} = 0$ and $\sqs{L}{o}{0} = 0$ and $\clw{L}{w}{v}{0} = 0$ (by SquareSumZero, ClassWeightZero).
+    (2) $(0 * 0) + 0 = 0$ (by MulZero, AddZero).
+    Hence the thesis (by 1, 2).
+    End.
+    Case $N \neq 0$.
+
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    (c1) $N = m + 1$ (by SubAdd).
+    (c2) $m < N$ (by c1, LessSuccessor).
+    (c3) $m \prec N$ (by c2, InductionOrder).
+    (3) $\sqs{L}{w}{m} = (\clw{L}{w}{v}{m} * \clw{L}{w}{v}{m}) + \sqs{L}{o}{m}$ (by c3).
+    (4) $\sqs{L}{w}{m + 1} = (\clw{L}{w}{v}{m + 1} * \clw{L}{w}{v}{m + 1}) + \sqs{L}{o}{m + 1}$ (by 3, SquareSplitStep).
+    Hence the thesis (by c1, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquareDrop]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $N$ be a natural number such that $w(N) = 0$.
+    Then $\sqs{L}{w}{N + 1} = \sqs{L}{w}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sqs{L}{w}{N + 1} = \sqs{L}{w}{N} + (((2 * w(N)) * \clw{L}{w}{L(N)}{N}) + (w(N) * w(N)))$ (by SquareStep).
+    (2) $L(N)$ is a complex number and $\clw{L}{w}{L(N)}{N}$ is a real number and $\sqs{L}{w}{N}$ is a real number (by ComplexTerm, ClassWeight, SquareSum).
+    (3) $((2 * 0) * \clw{L}{w}{L(N)}{N}) + (0 * 0) = 0$ (by 2, MulZero, AddZero).
+    Hence the thesis (by 1, 2, 3, AddZero).
+  \end{proof}
+
+  \begin{theorem}[SquareSumNonnegative]
+    Let $L$ be a complex sequence.
+    For all natural numbers $N$ and all real sequences $w$ we have $0 \leq \sqs{L}{w}{N}$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number. Let $w$ be a real sequence.
+    Case $N = 0$.
+    Hence the thesis (by SquareSumZero, LessEqReflexive).
+    End.
+    Case $N \neq 0$.
+
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    (c1) $N = m + 1$ (by SubAdd).
+    (c2) $m < N$ (by c1, LessSuccessor).
+    (c3) $m \prec N$ (by c2, InductionOrder).
+    (1) $L(m)$ is a complex number (by ComplexTerm).
+    Take a real sequence $o$ such that $o$ omits $L(m)$ from $w$ along $L$ (by 1, OmitExists).
+
+    (2) $\sqs{L}{w}{m + 1} = (\clw{L}{w}{L(m)}{m + 1} * \clw{L}{w}{L(m)}{m + 1}) + \sqs{L}{o}{m + 1}$ (by 1, SquareSplit).
+    (3) $o(m) = 0$ (by Omits).
+    (4) $\sqs{L}{o}{m + 1} = \sqs{L}{o}{m}$ (by 3, SquareDrop).
+    (5) $0 \leq \sqs{L}{o}{m}$ (by c3).
+    (6) $\clw{L}{w}{L(m)}{m + 1}$ is a real number and $0 \leq \clw{L}{w}{L(m)}{m + 1} * \clw{L}{w}{L(m)}{m + 1}$ (by 1, SuccessorNatural, ClassWeight, SquareNonnegative).
+    (7) $\sqs{L}{o}{m}$ is a real number (by SquareSum).
+
+    (8) $0 + 0 \leq (\clw{L}{w}{L(m)}{m + 1} * \clw{L}{w}{L(m)}{m + 1}) + \sqs{L}{o}{m}$ (by 5, 6, 7, LessEqAddBoth).
+    (8a) $0 + 0 = 0$ (by AddZero).
+    (9) $\sqs{L}{w}{m + 1} = (\clw{L}{w}{L(m)}{m + 1} * \clw{L}{w}{L(m)}{m + 1}) + \sqs{L}{o}{m}$ (by 2, 4).
+    (10) $0 \leq \sqs{L}{w}{m + 1}$ (by 8, 8a, 9).
+    Hence the thesis (by c1, 10).
+    End.
+  \end{proof}
+
+  \begin{theorem}[SquareSumBound]
+    Let $L$ be a complex sequence. Let $w$ be a real sequence. Let $v$ be a complex number. Let $N$ be a natural number.
+    Then $\clw{L}{w}{v}{N} * \clw{L}{w}{v}{N} \leq \sqs{L}{w}{N}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real sequence $o$ such that $o$ omits $v$ from $w$ along $L$ (by OmitExists).
+    (1) $\sqs{L}{w}{N} = (\clw{L}{w}{v}{N} * \clw{L}{w}{v}{N}) + \sqs{L}{o}{N}$ (by SquareSplit).
+    (2) $0 \leq \sqs{L}{o}{N}$ (by SquareSumNonnegative).
+    (3) $\clw{L}{w}{v}{N} * \clw{L}{w}{v}{N}$ is a real number and $\sqs{L}{o}{N}$ is a real number (by ClassWeight, SquareSum).
+    (4) $(\clw{L}{w}{v}{N} * \clw{L}{w}{v}{N}) + 0 \leq (\clw{L}{w}{v}{N} * \clw{L}{w}{v}{N}) + \sqs{L}{o}{N}$ (by 2, 3, LessEqAddBoth, LessEqReflexive).
+    Hence the thesis (by 1, 3, 4, AddZero).
+  \end{proof}
+\end{forthel}
+
+\end{document}

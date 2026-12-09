@@ -1,0 +1,695 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Exponential Function}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The library defines $\exp$ by its power series (file on the elementary
+functions) and proves there that $\exp$ is its own derivative. This
+file adds the functional equation and estimates of the series:
+\begin{itemize}
+\item \emph{ExpAdd}: $\exp(x + y) = \exp(x) \cdot \exp(y)$; hence
+  $\exp(x) \cdot \exp(-x) = 1$ and $\exp(n) = \exp(1)^n$ for natural
+  numbers $n$;
+\item \emph{ExpAtLeastOne}, \emph{ExpMonotone}: $\exp(y) \geq 1$ for
+  $y \geq 0$, and $\exp$ is increasing on the nonnegative numbers;
+\item \emph{ExpTail}: the distance of $\exp(y)$ from the sum of the
+  first $n$ terms of its series is at most
+  $\frac{\abs{y}^n}{n!} \cdot \exp(\abs{y})$;
+\item \emph{FactorialTail}: hence $m! \cdot \exp(y)$ differs from
+  $m! \cdot \sum_{i \leq m} y^i/i!$ by at most
+  $\abs{y}^{m+1} \cdot \exp(\abs{y})$;
+\item \emph{FactorialBeatsPower}: for real numbers $C, D \geq 0$ there
+  is a natural number $N$ with $C \cdot D^{q+1} < q!$ for all
+  $q \geq N$.
+\end{itemize}
+The last three statements are the analytic part of the proof that $e$
+is transcendental (Wiedijk \#67). The number $e$ itself is $\exp(1)$.
+Here $\expterm{k}{x}$ denotes the term $x^k/k!$ of the exponential
+series, as in the file on that series.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/trigonometric-identities.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/product-rule.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym reflection/-s]
+\end{forthel}
+
+
+
+\section{The functional equation}
+
+\noindent
+Fix a real number $s$. The function $h(u) = \exp(u) \cdot \exp(s - u)$
+has the derivative
+$\exp(u) \cdot \exp(s - u) - \exp(u) \cdot \exp(s - u) = 0$ at every
+point, by the product rule and the chain rule for the inner function
+$u \mapsto s - u$ (a \emph{reflection at $s$}). A function on
+$\mathbb{R}$ with derivative $0$ is constant, so $h(x) = h(0) = \exp(s)$
+(\emph{ExpProduct}). With $s = x + y$ this is the addition theorem.
+
+\begin{forthel}
+  Let $s,x,y$ denote real numbers.
+
+  \begin{definition}[Reflection]
+    A reflection at $s$ is a real map $p$ such that $\dom(p) = \mathbb{R}$ and $p(u) = s - u$ for all real numbers $u$.
+  \end{definition}
+
+  \begin{lemma}[ReflectionExists]
+    There exists a reflection at $s$.
+  \end{lemma}
+  \begin{proof}
+    Define $p(u) = s - u$ for $u$ in $\mathbb{R}$.
+    $\dom(p) = \mathbb{R}$.
+    For all $u \in \dom(p)$ $p(u)$ is a real number.
+    $p$ is a real map (by RealMap).
+    For all real numbers $u$ we have $p(u) = s - u$.
+    Hence $p$ is a reflection at $s$ (by Reflection).
+  \end{proof}
+
+  \begin{lemma}[ReflectionIdentity]
+    Let $u,c$ be real numbers.
+    Then $((s - u) - (s - c)) - ((-1) * (u - c)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $(s - u) - (s - c) = c - u$.
+    $(-1) * (u - c) = -(1 * (u - c))$ (by NegMul).
+    $1 * (u - c) = u - c$ (by OneMul).
+    $-(u - c) = c - u$ (by NegSub).
+    $(c - u) - (c - u) = 0$ (by SubSelf).
+  \end{proof}
+
+  \begin{lemma}[ReflectionDerivative]
+    Let $p$ be a reflection at $s$. Let $c$ be a real number.
+    Then $-1$ is a derivative of $p$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real map and $\dom(p) = \mathbb{R}$ (by Reflection).
+    (1) For all real numbers $u$ we have $p(u) = s - u$ (by Reflection).
+    $c \in \dom(p)$.
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - ((-1) * (u - c))} \leq e * \abs{u - c}$.
+    Let $e$ be a positive real number.
+    $1$ is a positive real number.
+    Let us show that for all $u \in \dom(p)$ if $\abs{u - c} < 1$ then $\abs{(p(u) - p(c)) - ((-1) * (u - c))} \leq e * \abs{u - c}$.
+    Let $u \in \dom(p)$.
+
+    $u$ is a real number.
+    $p(u) = s - u$ and $p(c) = s - c$ (by 1).
+    $((s - u) - (s - c)) - ((-1) * (u - c)) = 0$ (by ReflectionIdentity).
+    $\abs{0} = 0$ (by AbsZero).
+    $0 \leq \abs{u - c}$ (by AbsNonnegative).
+    $0 \leq e * \abs{u - c}$ (by ProductNonnegative).
+    End.
+    End.
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{definition}[ReflectedExponential]
+    A reflected exponential at $s$ is a real map $g$ such that $\dom(g) = \mathbb{R}$ and $g(u) = \exp(s - u)$ for all real numbers $u$.
+  \end{definition}
+
+  \begin{lemma}[ReflectedExponentialExists]
+    There exists a reflected exponential at $s$.
+  \end{lemma}
+  \begin{proof}
+    For all real numbers $u$ $\exp(s - u)$ is a real number (by ExpValue).
+    Define $g(u) = \exp(s - u)$ for $u$ in $\mathbb{R}$.
+    $\dom(g) = \mathbb{R}$.
+    For all $u \in \dom(g)$ $g(u)$ is a real number.
+    $g$ is a real map (by RealMap).
+    For all real numbers $u$ we have $g(u) = \exp(s - u)$.
+    Hence $g$ is a reflected exponential at $s$ (by ReflectedExponential).
+  \end{proof}
+
+  \begin{lemma}[ReflectedExponentialDerivative]
+    Let $g$ be a reflected exponential at $s$. Let $c$ be a real number.
+    Then $g(c) * (-1)$ is a derivative of $g$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g$ is a real map and $\dom(g) = \mathbb{R}$ (by ReflectedExponential).
+    (2) For all real numbers $u$ we have $g(u) = \exp(s - u)$ (by ReflectedExponential).
+    Take a reflection $p$ at $s$ (by ReflectionExists).
+    (3) $p$ is a real map and $\dom(p) = \mathbb{R}$ (by Reflection).
+    (4) For all real numbers $u$ we have $p(u) = s - u$ (by Reflection).
+    (5) $\exp$ is a real map and $\dom(\exp) = \mathbb{R}$ (by ExpValue).
+
+    (6) $g$ is a composition of $\exp$ after $p$.
+    Proof.
+    $\dom(g) \subseteq \dom(p)$.
+    Let us show that for all $u \in \dom(g)$ we have $p(u) \in \dom(\exp)$ and $g(u) = \exp(p(u))$.
+    Let $u \in \dom(g)$.
+    $u$ is a real number.
+
+    $p(u) = s - u$ (by 4).
+    $s - u \in \dom(\exp)$ (by ExpValue).
+    $g(u) = \exp(s - u)$ (by 2).
+    End.
+    Hence the thesis (by 1, 3, 5, Composition).
+    Qed.
+
+    (7) $c \in \dom(g)$ and $c \in \dom(p)$ and $p(c) \in \dom(\exp)$.
+    (8) $\exp(p(c))$ is a derivative of $\exp$ at $p(c)$ (by ExpDerivative).
+    (9) $-1$ is a derivative of $p$ at $c$ (by ReflectionDerivative).
+    (10) $\exp(p(c)) * (-1)$ is a derivative of $g$ at $c$ (by 1, 3, 5, 6, 7, 8, 9, ChainRule).
+    $g(c) = \exp(p(c))$ (by 2, 4).
+    Hence the thesis (by 10).
+  \end{proof}
+
+  \begin{lemma}[ExpProductIdentity]
+    Let $a,b$ be real numbers.
+    Then $(a * b) + (a * (b * (-1))) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $b * (-1) = -(b * 1)$ (by MulNegative).
+    $b * 1 = b$ (by MulOne).
+    $a * (-b) = -(a * b)$ (by MulNegative).
+    $(a * b) + (-(a * b)) = 0$ (by AddNegative).
+  \end{proof}
+
+  \begin{theorem}[ExpProduct]
+    $\exp(x) * \exp(s - x) = \exp(s)$.
+  \end{theorem}
+  \begin{proof}
+    Take a reflected exponential $g$ at $s$ (by ReflectedExponentialExists).
+    (1) $g$ is a real map and $\dom(g) = \mathbb{R}$ (by ReflectedExponential).
+    (2) For all real numbers $u$ we have $g(u) = \exp(s - u)$ (by ReflectedExponential).
+    (3) $\exp$ is a real map and $\dom(\exp) = \mathbb{R}$ (by ExpValue).
+    For all real numbers $u$ ($\exp(u)$ is a real number and $g(u)$ is a real number) (by 2, ExpValue).
+
+    (3a) For all real numbers $u$ $\exp(u) * g(u)$ is a real number.
+    Define $h(u) = \exp(u) * g(u)$ for $u$ in $\mathbb{R}$.
+    $\dom(h) = \mathbb{R}$.
+    For all $u \in \dom(h)$ $h(u)$ is a real number.
+    Proof.
+    Let $u \in \dom(h)$.
+
+    $u$ is a real number.
+    $h(u) = \exp(u) * g(u)$.
+    Hence the thesis (by 3a).
+    Qed.
+    (4) $h$ is a real map (by RealMap).
+    (5) For all real numbers $u$ we have $h(u) = \exp(u) * g(u)$.
+
+    (6) $h$ is a pointwise product of $\exp$ and $g$.
+    Proof.
+    $\dom(h) \subseteq \dom(\exp)$ and $\dom(h) \subseteq \dom(g)$.
+    For all $u \in \dom(h)$ we have $h(u) = \exp(u) * g(u)$.
+    Hence the thesis (by 1, 3, 4, PointwiseProduct).
+    Qed.
+
+    (7) For all real numbers $c$ $0$ is a derivative of $h$ at $c$.
+    Proof.
+    Let $c$ be a real number.
+    (a) $c \in \dom(h)$ and $c \in \dom(\exp)$ and $c \in \dom(g)$.
+    (b) $\exp(c)$ is a derivative of $\exp$ at $c$ (by ExpDerivative).
+
+    (c) $g(c) * (-1)$ is a derivative of $g$ at $c$ (by ReflectedExponentialDerivative).
+    (d) $(\exp(c) * g(c)) + (\exp(c) * (g(c) * (-1)))$ is a derivative of $h$ at $c$ (by 1, 3, 6, a, b, c, ProductDerivative).
+    $\exp(c)$ is a real number and $g(c)$ is a real number (by 2, ExpValue).
+    $(\exp(c) * g(c)) + (\exp(c) * (g(c) * (-1))) = 0$ (by ExpProductIdentity).
+    Hence the thesis (by d).
+    Qed.
+
+    (8) $h(x) = h(0)$ (by 4, 7, ZeroDerivativeConstant).
+    $h(x) = \exp(x) * g(x)$ and $h(0) = \exp(0) * g(0)$ (by 5).
+    $g(x) = \exp(s - x)$ and $g(0) = \exp(s - 0)$ (by 2).
+    $s - 0 = s$ (by SubZero).
+    $\exp(0) = 1$ (by ValuesAtZero).
+    $1 * \exp(s) = \exp(s)$ (by OneMul, ExpValue).
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{theorem}[ExpAdd]
+    $\exp(x + y) = \exp(x) * \exp(y)$.
+  \end{theorem}
+  \begin{proof}
+    $\exp(x) * \exp((x + y) - x) = \exp(x + y)$ (by ExpProduct).
+    $(x + y) - x = y$ (by AddSubLeft).
+  \end{proof}
+
+  \begin{lemma}[ExpNegative]
+    $\exp(x) * \exp(-x) = 1$ and $\exp(x)$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $\exp(x) * \exp(0 - x) = \exp(0)$ (by ExpProduct).
+    $0 - x = -x$.
+    $\exp(0) = 1$ (by ValuesAtZero).
+    (1) $\exp(x) * \exp(-x) = 1$.
+    $\exp(-x)$ is a real number (by ExpValue).
+    If $\exp(x) = 0$ then $0 * \exp(-x) = 0$ (by MulZero).
+    $1 \neq 0$ (by ZeroNotOne).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Values and monotonicity}
+
+\noindent
+A \emph{series of $\unitpat$ at $y$} is the sequence of the terms
+$y^k/k!$ (the pattern $\unitpat$ is the constant sequence $1$ of
+coefficients); $\exp(y)$ is its infinite sum (\emph{UnitSeries}). For
+$y \geq 0$ all terms are nonnegative and the first one is $1$, so
+$\exp(y) \geq 1$. Monotonicity follows with the addition theorem:
+$\exp(y) = \exp(x) \cdot \exp(y - x) \geq \exp(x)$ for
+$0 \leq x \leq y$.
+
+\begin{forthel}
+  Let $s,x,y$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LessEqPlusReal]
+    $n \leq n + m$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq m$ (by NaturalNonnegative).
+    $0 + n \leq m + n$ (by LessEqAdd).
+    $0 + n = n$ (by ZeroAdd).
+    $m + n = n + m$ (by AddCommutative).
+  \end{proof}
+
+  \begin{theorem}[ExpNatural]
+    For all natural numbers $n$ we have $\exp(n) = \exp(1)^{n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $\exp(0) = 1$ (by ValuesAtZero).
+    $\exp(1)^{0} = 1$ (by PowerZero, ExpValue).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+
+    $l \prec n$.
+    (1) $\exp(l) = \exp(1)^{l}$.
+    (2) $\exp(l + 1) = \exp(l) * \exp(1)$ (by ExpAdd).
+    $\exp(1)$ is a real number (by ExpValue).
+    (3) $\exp(1)^{l + 1} = \exp(1)^{l} * \exp(1)$ (by PowerSuccessor).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UnitSeries]
+    Let $v$ be a series of $\unitpat$ at $y$.
+    Then $v$ is a real sequence and $v(k) = \expterm{k}{y}$ and $\exp(y)$ is an infinite sum of $v$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\unitpat$ is a sign pattern and $\unitpat(k) = 1$ (by UnitPatternProperties).
+    $v(k) = \unitpat(k) * \expterm{k}{y}$ (by 1, Series).
+    $1 * \expterm{k}{y} = \expterm{k}{y}$ (by OneMul, ExpTermMul).
+    $\ser{\unitpat}{y}$ is an infinite sum of $v$ (by 1, SerSum).
+    $\exp(y) = \ser{\unitpat}{y}$ (by ExpValue).
+  \end{proof}
+
+  \begin{lemma}[ExpAtLeastOne]
+    Assume $0 \leq y$.
+    Then $1 \leq \exp(y)$ and $0 < \exp(y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\unitpat$ is a unit pattern and $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a series $v$ of $\unitpat$ at $y$ (by 1, SeriesExists).
+    (1a) $v$ is a series of $\unitpat$ at $y$ and $0 \leq y$.
+    (2) $\Sum{v}{1} \leq \ser{\unitpat}{y}$ (by 1, 1a, UnitSeriesBound, OneNatural).
+    $\Sum{v}{1} = v(0)$ (by SumOne).
+
+    $v(0) = \expterm{0}{y}$ (by UnitSeries).
+    $\expterm{0}{y} = 1$ (by ExpTermZero).
+    $\exp(y) = \ser{\unitpat}{y}$ (by ExpValue).
+    (3) $1 \leq \exp(y)$ (by 2).
+    $0 < 1$ (by ZeroLessOne).
+    Hence the thesis (by 3, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[ExpMonotone]
+    Assume $0 \leq x$ and $x \leq y$.
+    Then $\exp(x) \leq \exp(y)$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq y - x$ (by LessEqSub).
+    (1) $1 \leq \exp(y - x)$ (by ExpAtLeastOne).
+    (2) $0 < \exp(x)$ (by ExpAtLeastOne).
+    $\exp(x + (y - x)) = \exp(x) * \exp(y - x)$ (by ExpAdd).
+    $x + (y - x) = y$ (by AddSubCancel).
+    $\exp(x)$ is a real number and $\exp(y - x)$ is a real number (by ExpValue).
+    $0 \leq \exp(x)$ (by 2).
+    $\exp(x) * 1 \leq \exp(x) * \exp(y - x)$ (by 1, LessEqMul).
+    $\exp(x) * 1 = \exp(x)$ (by MulOne).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The tail of the exponential series}
+
+\noindent
+For $x \geq 0$ we have
+\[ \frac{x^{j+m}}{(j+m)!} \leq \frac{x^m}{m!} \cdot \frac{x^j}{j!} \]
+(\emph{ExpTermProductBound}), since $(j+m)! \geq m! \cdot j!$. Summing
+over $j$ shows that the tail of the series of $\exp(x)$ from the term
+$m$ on is at most $\frac{x^m}{m!} \cdot \exp(x)$. For arbitrary $y$ the
+terms are bounded in absolute value by the terms for $\abs{y}$. The
+formal proof first shows that the tail of a convergent series is the
+sum of the shifted sequence (\emph{InfiniteSumShiftBy}).
+
+\begin{forthel}
+  Let $s,x,y$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[ExpTermProductBound]
+    Assume $0 \leq x$.
+    For all natural numbers $j$ we have $\expterm{j + m}{x} \leq \expterm{m}{x} * \expterm{j}{x}$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Take a real number $E$ such that $E = \expterm{m}{x}$ (by ExpTermMul).
+    (0) $0 \leq E$ (by ExpTermNonnegative).
+    Case $j = 0$.
+    $0 + m = m$.
+    $\expterm{0}{x} = 1$ (by ExpTermZero).
+    $E * 1 = E$ (by MulOne).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $i$ such that $j = i + 1$.
+    $i \prec j$.
+    (1) $\expterm{i + m}{x} \leq E * \expterm{i}{x}$.
+    (1a) $i + m$ is a natural number and $(i + 1) + m = (i + m) + 1$.
+    (1b) $(i + m) + 1$ is a natural number and $i + 1$ is a natural number and $0 \leq x$.
+    $\expterm{(i + m) + 1}{x}$ is a real number and $\expterm{i + 1}{x}$ is a real number (by 1b, ExpTermMul).
+    $\expterm{i + m}{x}$ is a real number and $\expterm{i}{x}$ is a real number (by 1a, ExpTermMul).
+
+    Take real numbers $X,Y$ such that $X = \expterm{(i + m) + 1}{x}$ and $Y = \expterm{i + 1}{x}$.
+    Take real numbers $Z,W$ such that $Z = \expterm{i + m}{x}$ and $W = \expterm{i}{x}$.
+    (2) $((i + m) + 1) * X = x * Z$ (by 1a, ExpTermSuccessor).
+    (3) $(i + 1) * Y = x * W$ (by ExpTermSuccessor).
+    (4) $0 \leq X$ and $0 \leq Y$ (by 1b, ExpTermNonnegative).
+    $x * Z \leq x * (E * W)$ (by 1, LessEqMul).
+    $x * (E * W) = E * (x * W)$.
+    $E * ((i + 1) * Y) = (i + 1) * (E * Y)$.
+
+    (5) $((i + m) + 1) * X \leq (i + 1) * (E * Y)$ (by 2, 3).
+    (6) $0 \leq E * Y$ (by 0, 4, ProductNonnegative).
+    $i + 1 \leq (i + 1) + m$ (by LessEqPlusReal).
+    $(i + 1) * (E * Y) \leq ((i + m) + 1) * (E * Y)$ (by 1a, 6, LessEqMulRight).
+    (7) $((i + m) + 1) * X \leq ((i + m) + 1) * (E * Y)$ (by 5, LessEqTransitive).
+    $0 < (i + m) + 1$.
+    $X \leq E * Y$ (by 7, LessEqCancel).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ShiftedTailIdentity]
+    Let $L,a,S$ be real numbers.
+    Then $(L - a) - (S - a) = L - S$.
+  \end{lemma}
+  \begin{proof}
+    $(L - a) - (S - a) = (L - S) + (a - a)$.
+    $a - a = 0$ (by SubSelf).
+    $(L - S) + 0 = L - S$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[SumOfShiftBy]
+    Let $f,g$ be real sequences. Assume that $g(i) = f(i + n)$ for all natural numbers $i$.
+    For all natural numbers $k$ we have $\Sum{g}{k} = \Sum{f}{k + n} - \Sum{f}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Case $k = 0$.
+    $\Sum{g}{0} = 0$ (by SumZero).
+    $0 + n = n$.
+
+    $\Sum{f}{n} - \Sum{f}{n} = 0$ (by SubSelf).
+    End.
+    Case $k \neq 0$.
+    Take a natural number $l$ such that $k = l + 1$.
+    $l \prec k$.
+    (1) $\Sum{g}{l} = \Sum{f}{l + n} - \Sum{f}{n}$.
+    (2) $\Sum{g}{l + 1} = \Sum{g}{l} + g(l)$ (by SumSuccessor).
+
+    (3) $g(l) = f(l + n)$.
+    (3a) $l + n$ is a natural number.
+    (4) $\Sum{f}{(l + n) + 1} = \Sum{f}{l + n} + f(l + n)$ (by 3a, SumSuccessor).
+    $(l + 1) + n = (l + n) + 1$.
+    Take real numbers $a,b,c$ such that $a = \Sum{f}{l + n}$ and $b = \Sum{f}{n}$ and $c = f(l + n)$.
+
+    $(a - b) + c = c + (a - b)$ (by AddCommutative).
+    $c + (a - b) = a + (c - b)$ (by AddSubSwap).
+    $a + (c - b) = (a + c) - b$.
+    (5) $(a - b) + c = (a + c) - b$.
+    Hence the thesis (by 1, 2, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{theorem}[InfiniteSumShiftBy]
+    Let $f,g$ be real sequences. Assume that $g(i) = f(i + n)$ for all natural numbers $i$.
+    Let $L$ be an infinite sum of $f$.
+    Then $L - \Sum{f}{n}$ is an infinite sum of $g$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all natural numbers $k$ we have $\Sum{g}{k} = \Sum{f}{k + n} - \Sum{f}{n}$ (by SumOfShiftBy).
+    (1a) $L$ is a real number and $\Sum{f}{n}$ is a real number and $L - \Sum{f}{n}$ is a real number.
+    (3) For every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $k$ if $N \leq k$ then $\abs{\Sum{g}{k} - (L - \Sum{f}{n})} < e$.
+    Proof.
+    Let $e$ be a positive real number.
+    Take a natural number $N$ such that for all natural numbers $k$ if $N \leq k$ then $\abs{\Sum{f}{k} - L} < e$ (by InfiniteSumProperty).
+    Let us show that for all natural numbers $k$ if $N \leq k$ then $\abs{\Sum{g}{k} - (L - \Sum{f}{n})} < e$.
+    Let $k$ be a natural number. Assume $N \leq k$.
+    $k \leq k + n$ (by LessEqPlusReal).
+
+    $N \leq k + n$ (by LessEqTransitive).
+    (2a) $k + n$ is a natural number and $\Sum{f}{k + n}$ is a real number.
+    (2) $\abs{\Sum{f}{k + n} - L} < e$.
+    $\Sum{g}{k} = \Sum{f}{k + n} - \Sum{f}{n}$ (by 1).
+    $(\Sum{f}{k + n} - \Sum{f}{n}) - (L - \Sum{f}{n}) = \Sum{f}{k + n} - L$ (by 1a, 2a, ShiftedTailIdentity).
+    Hence $\abs{\Sum{g}{k} - (L - \Sum{f}{n})} < e$ (by 2).
+    End.
+    Qed.
+    (4) $L - \Sum{f}{n}$ is an infinite sum of $g$ (by 1a, 3, InfiniteSumCriterion).
+  \end{proof}
+
+  \begin{theorem}[ExpTail]
+    Let $v$ be a series of $\unitpat$ at $y$.
+    Then $\abs{\exp(y) - \Sum{v}{n}} \leq \expterm{n}{\abs{y}} * \exp(\abs{y})$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\unitpat$ is a unit pattern and $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    (1) $v$ is a real sequence and $\exp(y)$ is an infinite sum of $v$ (by UnitSeries).
+    (1a) For all natural numbers $i$ we have $v(i) = \expterm{i}{y}$ (by UnitSeries).
+    Take a real number $a$ such that $a = \abs{y}$.
+    (2) $0 \leq a$ (by AbsNonnegative).
+    Take a series $u$ of $\unitpat$ at $a$ (by 0, SeriesExists).
+
+    (3) $u$ is a real sequence (by UnitSeries).
+    (3a) For all natural numbers $i$ we have $u(i) = \expterm{i}{a}$ (by UnitSeries).
+    (3b) For all natural numbers $i$ we have $\Sum{u}{i} \leq \ser{\unitpat}{a}$ (by 0, 2, UnitSeriesBound).
+    (3c) $\exp(a) = \ser{\unitpat}{a}$ (by ExpValue).
+    Take a real number $E$ such that $E = \expterm{n}{a}$ (by ExpTermMul).
+    (4) $0 \leq E$ (by 2, ExpTermNonnegative).
+
+    For all natural numbers $i$ $i + n$ is a natural number and $v(i + n)$ is a real number.
+    Define $w(i) = v(i + n)$ for $i$ in $\mathbb{N}$.
+    (5) $w$ is a real sequence and for all natural numbers $i$ we have $w(i) = v(i + n)$.
+    (6) $\exp(y) - \Sum{v}{n}$ is an infinite sum of $w$ (by 1, 5, InfiniteSumShiftBy).
+    For all natural numbers $i$ $E * u(i)$ is a real number.
+    Define $z(i) = E * u(i)$ for $i$ in $\mathbb{N}$.
+    (7) $z$ is a real sequence and for all natural numbers $i$ we have $z(i) = E * u(i)$.
+
+    (8) For all natural numbers $i$ we have $\abs{w(i)} \leq z(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $i + n$ is a natural number.
+    $w(i) = \expterm{i + n}{y}$ (by 1a, 5).
+    $\abs{\expterm{i + n}{y}} = \expterm{i + n}{\abs{y}}$ (by ExpTermAbs).
+    $\expterm{i + n}{a} \leq \expterm{n}{a} * \expterm{i}{a}$ (by 2, ExpTermProductBound).
+    $z(i) = E * \expterm{i}{a}$ (by 3a, 7).
+    Qed.
+
+    (9) For all natural numbers $i$ we have $\abs{\Sum{w}{i}} \leq E * \exp(a)$.
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\abs{\Sum{w}{i}} \leq \Sum{z}{i}$ (by 5, 7, 8, AbsSumCompare).
+    (b) $\Sum{z}{i} = E * \Sum{u}{i}$ (by 3, 7, SumScale).
+    (c) $\Sum{u}{i} \leq \exp(a)$ (by 3b, 3c).
+    $\Sum{u}{i}$ is a real number and $\exp(a)$ is a real number (by 3, ExpValue).
+    (d) $E * \Sum{u}{i} \leq E * \exp(a)$ (by 4, c, LessEqMul).
+    $\Sum{w}{i}$ is a real number and $\Sum{z}{i}$ is a real number (by 5, 7).
+    Hence the thesis (by a, b, d, LessEqTransitive).
+    Qed.
+    $E * \exp(a)$ is a real number (by ExpValue).
+    (10) $\abs{\exp(y) - \Sum{v}{n}} \leq E * \exp(a)$ (by 5, 6, 9, InfiniteSumAbsBound).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Factorials against powers}
+
+\noindent
+\emph{FactorialTail} is \emph{ExpTail} for $n = m + 1$, multiplied by
+$m!$; note that $m! \cdot \frac{x^{m+1}}{(m+1)!} \leq x^{m+1}$.
+
+A \emph{threshold} for $C$ and $D$ is a natural number $N$ such that
+$C \cdot D^{q+1} < q!$ for all $q \geq N$. To find one, recall from
+the file on the exponential series that there is a real number $B$
+with $D^q/q! \leq B \cdot 2^{-q}$ for all $q$. Then
+\[ C \cdot D^{q+1} = q! \cdot (C D) \cdot \frac{D^q}{q!}
+   \leq q! \cdot (C D B) \cdot 2^{-q} , \]
+and $(C D B) \cdot 2^{-q} < 1$ for all large $q$.
+
+\begin{forthel}
+  Let $s,x,y$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[FactorialExpTerm]
+    Assume $0 \leq x$.
+    Then $0 \leq \fac{m} * \expterm{m + 1}{x}$ and $\fac{m} * \expterm{m + 1}{x} \leq x^{m + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number.
+    Take a real number $E$ such that $E = \expterm{m + 1}{x}$ (by 0, ExpTermMul).
+    (1) $0 \leq E$ (by 0, ExpTermNonnegative).
+    (2) $\fac{(m + 1)} * E = x^{m + 1}$ (by 0, ExpTermMul).
+    (3) $\fac{(m + 1)} = \fac{m} * (m + 1)$ (by FactorialSuccessor).
+
+    (4) $\fac{m}$ is a natural number and $0 < \fac{m}$ (by FactorialPositive).
+    Take a real number $Z$ such that $Z = \fac{m} * E$.
+    $0 \leq \fac{m}$ (by 4).
+    (5) $0 \leq Z$ (by 1, ProductNonnegative).
+    $(\fac{m} * (m + 1)) * E = \fac{m} * ((m + 1) * E)$ (by MulAssociative).
+
+    $(m + 1) * E = E * (m + 1)$ (by MulCommutative).
+    $\fac{m} * (E * (m + 1)) = (\fac{m} * E) * (m + 1)$ (by MulAssociative).
+    (6) $Z * (m + 1) = x^{m + 1}$ (by 2, 3).
+    $0 \leq m$ (by NaturalNonnegative).
+    $0 + 1 \leq m + 1$ (by LessEqAdd).
+
+    $0 + 1 = 1$ (by ZeroAdd).
+    (7) $1 \leq m + 1$.
+    $Z * 1 \leq Z * (m + 1)$ (by 5, 7, LessEqMul).
+    $Z * 1 = Z$ (by MulOne).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+
+  \begin{theorem}[FactorialTail]
+    Let $v$ be a series of $\unitpat$ at $y$.
+    Then $\abs{(\fac{m} * \exp(y)) - (\fac{m} * \Sum{v}{m + 1})} \leq \abs{y}^{m + 1} * \exp(\abs{y})$.
+  \end{theorem}
+  \begin{proof}
+    (0a) $v$ is a real sequence (by UnitSeries).
+    (0) $m + 1$ is a natural number and $v$ is a real sequence.
+    Take a real number $a$ such that $a = \abs{y}$.
+    (1) $0 \leq a$ (by AbsNonnegative).
+    Take a real number $E$ such that $E = \expterm{m + 1}{a}$ (by 0, ExpTermMul).
+
+    Take real numbers $X,P$ such that $X = \exp(y) - \Sum{v}{m + 1}$ and $P = \exp(a)$ (by 0, ExpValue).
+    (2) $\abs{\exp(y) - \Sum{v}{m + 1}} \leq \expterm{m + 1}{\abs{y}} * \exp(\abs{y})$ (by 0, ExpTail).
+    (3) $\abs{X} \leq E * P$ (by 2).
+    (4) $\fac{m}$ is a natural number and $0 < \fac{m}$ (by FactorialPositive).
+    Take a real number $F$ such that $F = \fac{m}$.
+    (5) $0 \leq F$ (by 4).
+
+    $(F * \exp(y)) - (F * \Sum{v}{m + 1}) = F * X$ (by SubDistributive, ExpValue).
+    $\abs{F * X} = \abs{F} * \abs{X}$ (by AbsMul).
+    $\abs{F} = F$ (by 5, AbsNonnegativeArgument).
+    (6) $\abs{(F * \exp(y)) - (F * \Sum{v}{m + 1})} = F * \abs{X}$.
+    (7) $F * \abs{X} \leq F * (E * P)$ (by 3, 5, LessEqMul).
+    $F * (E * P) = (F * E) * P$ (by MulAssociative).
+
+    (8) $0 \leq F * E$ and $F * E \leq a^{m + 1}$ (by 1, FactorialExpTerm).
+    (9) $0 < P$ (by 1, ExpAtLeastOne).
+    $0 \leq P$ (by 9).
+    (10) $(F * E) * P \leq a^{m + 1} * P$ (by 8, LessEqMulRight).
+    $F * \abs{X} \leq a^{m + 1} * P$ (by 7, 10, LessEqTransitive).
+    Hence the thesis (by 6).
+  \end{proof}
+
+  \begin{definition}[Threshold]
+    Let $C,D$ be real numbers.
+    A threshold for $C$ and $D$ is a natural number $N$ such that for all natural numbers $q$ if $N \leq q$ then $C * D^{q + 1} < \fac{q}$.
+  \end{definition}
+
+  \begin{theorem}[FactorialBeatsPower]
+    Let $C,D$ be real numbers. Assume $0 \leq C$ and $0 \leq D$.
+    Then there exists a threshold for $C$ and $D$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $B$ such that $\expterm{k}{D} \leq B * (1/2)^{k}$ for all natural numbers $k$ (by ExpTermGeometric).
+    (1) For all natural numbers $k$ we have $\expterm{k}{D} \leq B * (1/2)^{k}$.
+    (2) $2$ is nonzero and $0 < 1/2$ and $1/2 < 1$ (by HalfFacts).
+    Take a real number $h$ such that $h = 1/2$.
+    $\expterm{0}{D} \leq B * h^{0}$ (by 1).
+
+    $\expterm{0}{D} = 1$ (by ExpTermZero).
+    $h^{0} = 1$ (by PowerZero).
+    $B * 1 = B$ (by MulOne).
+    (3) $1 \leq B$.
+    $0 < 1$ (by ZeroLessOne).
+    (4) $0 < B$ (by 3, LessLessEq).
+
+    Take a real number $K$ such that $K = (C * D) * B$.
+    $0 \leq C * D$ (by ProductNonnegative).
+    $0 \leq B$ (by 4).
+    (5) $0 \leq K$ (by ProductNonnegative).
+    $0 + 0 < K + 1$.
+
+    (6) $K + 1$ is positive.
+    (7) $K + 1$ is nonzero and $1/(K + 1)$ is positive (by 6, ReciprocalPositive).
+    Take a real number $e$ such that $e = 1/(K + 1)$.
+    (8) $0 < e$ and $(K + 1) * e = 1$ (by 7, MulReciprocal).
+    $0 \leq h$ (by 2).
+    Take a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $h^{n} < e$ (by 2, 8, PowersSmall).
+
+    Let us show that for all natural numbers $q$ if $N \leq q$ then $C * D^{q + 1} < \fac{q}$.
+    Let $q$ be a natural number. Assume $N \leq q$.
+    (a) $h^{q} < e$.
+    (b) $0 \leq h^{q}$ (by PowerNonnegative).
+    Take real numbers $H,T,F$ such that $H = h^{q}$ and $T = \expterm{q}{D}$ and $F = \fac{q}$ (by ExpTermMul, FactorialPositive).
+    (c) $0 < F$ (by FactorialPositive).
+    (d) $F * T = D^{q}$ (by ExpTermMul).
+    (e) $T \leq B * H$ (by 1).
+    $(K + 1) * H < (K + 1) * e$ (by a, 6, LessMul).
+    $K * H \leq (K + 1) * H$.
+    Proof.
+    $K \leq K + 1$.
+    Hence the thesis (by b, LessEqMulRight).
+    Qed.
+    (f) $K * H < 1$ (by 8, LessEqLess).
+    $D^{q + 1} = D^{q} * D$ (by PowerSuccessor).
+    $C * ((F * T) * D) = F * ((C * D) * T)$.
+    Proof.
+    $(F * T) * D = F * (T * D)$ (by MulAssociative).
+    $C * (F * (T * D)) = (C * F) * (T * D)$ (by MulAssociative).
+    $C * F = F * C$ (by MulCommutative).
+    $(F * C) * (T * D) = F * (C * (T * D))$ (by MulAssociative).
+    $T * D = D * T$ (by MulCommutative).
+    $C * (D * T) = (C * D) * T$ (by MulAssociative).
+    Qed.
+    (g) $C * D^{q + 1} = F * ((C * D) * T)$ (by d).
+    $(C * D) * T \leq (C * D) * (B * H)$ (by e, LessEqMul).
+    $(C * D) * (B * H) = K * H$ (by MulAssociative).
+    (h) $(C * D) * T < 1$ (by f, LessEqLess).
+    $F * ((C * D) * T) < F * 1$ (by c, h, LessMul).
+    $F * 1 = F$ (by MulOne).
+    Hence $C * D^{q + 1} < \fac{q}$ (by g).
+    End.
+    (t) For all natural numbers $q$ if $N \leq q$ then $C * D^{q + 1} < \fac{q}$.
+    $N$ is a threshold for $C$ and $D$ (by t, Threshold).
+  \end{proof}
+\end{forthel}
+
+\end{document}

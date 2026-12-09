@@ -1,0 +1,991 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 7:\\ The Law of Quadratic Reciprocity}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 7 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the law of quadratic
+reciprocity, conjectured by Euler and Legendre and first proved by
+C.~F.~Gauss in the \emph{Disquisitiones Arithmeticae} (1801):
+
+\begin{plan}
+  For different odd primes $p = 2h + 1$ and $q = 2l + 1$:
+  \[ \leg{p}{q} \cdot \leg{q}{p} = (-1)^{h \cdot l} . \]
+  So if $h \cdot l$ is even, $p$ is a square modulo $q$ if and only if
+  $q$ is a square modulo $p$; if $h \cdot l$ is odd, exactly one of the
+  two holds.
+\end{plan}
+
+\noindent
+The proof is Gauss's third proof in the form of G.~Eisenstein (1844):
+the lemma of Gauss, Eisenstein's formula with integer parts, and a
+count of lattice points. Squares modulo $p$, the Legendre symbol,
+Euler's criterion and the lemma of Gauss are in the library file on
+quadratic residues.
+
+
+\section*{Proof plan}
+
+Let $q$ be an odd prime, $q = 2h + 1$, and $a$ an odd number not
+divisible by $q$. For $k = 0, \dots, h$ write
+$a \cdot k = q \cdot f(k) + r_k$ with $0 \leq r_k < q$, so that
+$f(k) = \lfloor a k / q \rfloor$.
+\begin{enumerate}
+\item \emph{Library.} $\leg{a}{q} = e_1 \cdots e_h$ where $e_k = 1$ if
+  $r_k \leq h$ and $e_k = -1$ otherwise, and the numbers $s_k = r_k$
+  resp.\ $q - r_k$ are a rearrangement of $1, \dots, h$.
+\item \emph{Eisenstein.} Since $a$ and $q$ are odd,
+  $(-1)^k = (-1)^{f(k)} (-1)^{r_k}$ and
+  $(-1)^{s_k} = e_k \cdot (-1)^{r_k}$, hence
+  $e_k = (-1)^{s_k} (-1)^{k} (-1)^{f(k)}$. In the product over $k$ the
+  first two factors cancel, because the $s_k$ are a rearrangement of
+  the $k$. So $\leg{a}{q} = \prod_{k \leq h} (-1)^{f(k)}$.
+\item \emph{Lattice points.} For the primes $p = 2h+1$ and $q = 2l+1$
+  let $f(k) = \lfloor q k / p \rfloor$ and
+  $F(j) = \lfloor p j / q \rfloor$. Then
+  \[ \prod_{j \leq l} (-1)^{F(j)} \cdot \prod_{k \leq h} (-1)^{f(k)} = (-1)^{h \cdot l} . \]
+  This is proved by induction on $n \leq l$ for the products
+  $\prod_{j \leq n} (-1)^{F(j)} \cdot \prod_{k \leq h} (-1)^{\min(f(k), n)}$
+  with the value $(-1)^{h \cdot n}$: in the step from $n$ to $n + 1$
+  the exponent $\min(f(k), n)$ grows by $1$ exactly for the $k$ with
+  $k > M = F(n+1)$ (\emph{Threshold}), that is for $h - M$ numbers $k$,
+  and $(-1)^{M} (-1)^{h - M} = (-1)^h$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+The library file on quadratic residues; it reads the files on
+congruences of integers and on rearranged products, and Wilson's
+theorem (theorem 51).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/quadratic-residues.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Quotients, alternating signs and sign powers}
+
+A \emph{quotient sequence of $a$ modulo $p$} is the sequence $f$ with
+$a \cdot k = p \cdot f(k) + \rem{a \cdot k}{p}$; a \emph{sign power} of
+$f$ is the sequence $k \mapsto (-1)^{f(k)}$.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h$ denote natural numbers.
+
+  \begin{definition}[QuotientSequence]
+    Assume $p \neq 0$.
+    A quotient sequence of $a$ modulo $p$ is a real sequence $f$ such that for all natural numbers $k$ ($f(k)$ is a natural number and $a * k = (p * f(k)) + \rem{a * k}{p}$).
+  \end{definition}
+
+  \begin{lemma}[QuotientSequenceExists]
+    Assume $p \neq 0$.
+    Then there exists a quotient sequence of $a$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+
+    (2) For all $k \in \mathbb{N}$ there exists a natural number $c$ such that $a * k = (p * c) + \rem{a * k}{p}$.
+    Proof.
+    Let $k \in \mathbb{N}$.
+    $k$ is a natural number (by NaturalNumber).
+    $a * k$ is a natural number (by ProductNatural).
+    $\rem{a * k}{p}$ is a natural number and $a * k$ has remainder $\rem{a * k}{p}$ modulo $p$ (by RemProperty).
+    Hence the thesis (by Remainder).
+    Qed.
+
+    Define $f(k) =$ choose a natural number $c$ such that $a * k = (p * c) + \rem{a * k}{p}$ in $c$ for $k$ in $\mathbb{N}$.
+
+    (3) For all natural numbers $k$ ($f(k)$ is a natural number and $a * k = (p * f(k)) + \rem{a * k}{p}$) (by 1).
+    (4) For all natural numbers $k$ $f(k)$ is a real number (by 3).
+    $f$ is a real sequence (by 1, 4, RealSequence).
+    Hence $f$ is a quotient sequence of $a$ modulo $p$ (by 3, QuotientSequence).
+  \end{proof}
+
+  \begin{definition}[Alternating]
+    An alternating sequence is a real sequence $g$ such that $g(k) = (-1)^{k}$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[AlternatingExists]
+    There exists an alternating sequence.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $(-1)^{k}$ is a real number (by NaturalNumber).
+    Define $g(k) = (-1)^{k}$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $g(k)$ is a real number (by 1, 2).
+    $g$ is a real sequence (by 1, 3, RealSequence).
+    For all natural numbers $k$ we have $g(k) = (-1)^{k}$ (by 1).
+    Hence $g$ is an alternating sequence (by Alternating).
+  \end{proof}
+
+  \begin{definition}[SignPower]
+    Let $f$ be a real sequence that is numbering.
+    A sign power of $f$ is a real sequence $d$ such that for all natural numbers $k$ we have $d(k) = (-1)^{f(k)}$.
+  \end{definition}
+
+  \begin{lemma}[SignPowerExists]
+    Let $f$ be a real sequence that is numbering.
+    Then there exists a sign power of $f$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all natural numbers $k$ $f(k)$ is a natural number (by Numbering).
+    (3) For all $k \in \mathbb{N}$ $f(k)$ is a natural number and $(-1)^{f(k)}$ is a real number (by 2, NaturalNumber).
+    Define $d(k) = (-1)^{f(k)}$ for $k$ in $\mathbb{N}$.
+    (4) For all natural numbers $k$ $d(k)$ is a real number (by 1, 3).
+    $d$ is a real sequence (by 1, 4, RealSequence).
+    For all natural numbers $k$ we have $d(k) = (-1)^{f(k)}$ (by 1).
+    Hence $d$ is a sign power of $f$ (by SignPower).
+  \end{proof}
+\end{forthel}
+
+
+\section{Eisenstein's formula}
+
+``$b$ halves $a$'' says that $a = 2b + 1$ is odd.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h$ denote natural numbers.
+
+  \begin{lemma}[SignSolve]
+    Let $x,y,z$ be signs such that $x = y * z$.
+    Then $z = y * x$ and $y = x * z$.
+  \end{lemma}
+  \begin{proof}
+    $y * y = 1$ and $z * z = 1$ (by SignFacts).
+    $y * (y * z) = (y * y) * z$ (by MulAssociative).
+    $1 * z = z$ (by OneMul).
+    $(y * z) * z = y * (z * z)$ (by MulAssociative).
+    $y * 1 = y$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[OddMultiple]
+    Assume that $b$ halves $a$.
+    Then $(-1)^{a * k} = (-1)^{k}$ and $(-1)^{k * a} = (-1)^{k}$.
+  \end{lemma}
+  \begin{proof}
+    $a = (b + b) + 1$ (by Halves).
+    $((b + b) + 1) * k = ((b + b) * k) + (1 * k)$ (by DistributiveRight).
+    $(b + b) * k = (b * k) + (b * k)$ (by DistributiveRight).
+    $1 * k = k$ (by OneMul).
+    (1) $a * k = ((b * k) + (b * k)) + k$.
+    $b * k$ is a natural number (by ProductNatural).
+    (2) $(b * k) + (b * k)$ is a natural number (by SumNatural).
+    (3) $(-1)^{(b * k) + (b * k)} = 1$ (by MinusOnePowers).
+
+    $(-1)^{((b * k) + (b * k)) + k} = (-1)^{(b * k) + (b * k)} * (-1)^{k}$ (by 2, PowerOfSum).
+
+    $1 * (-1)^{k} = (-1)^{k}$ (by OneMul).
+    $(-1)^{a * k} = (-1)^{k}$ (by 1, 3).
+    $k * a = a * k$ (by MulCommutative).
+  \end{proof}
+
+  \begin{definition}[Folds]
+    Let $r$ be a natural number.
+    Let $x,e$ be real numbers.
+    $x$ folds $r$ by $e$ modulo $p$ at $h$ iff (if $r \leq h$ then $x = r$ and $e = 1$) and (if $h < r$ then $x = p - r$ and $e = -1$).
+  \end{definition}
+
+  \begin{lemma}[FoldParity]
+    Let $r$ be a natural number such that $r < p$.
+    Assume that $h$ halves $p$.
+    Let $x,e$ be real numbers such that $x$ folds $r$ by $e$ modulo $p$ at $h$.
+    Then $x$ is a natural number and $(-1)^{x} = e * (-1)^{r}$.
+  \end{lemma}
+  \begin{proof}
+    (6) (If $r \leq h$ then $x = r$ and $e = 1$) and (if $h < r$ then $x = p - r$ and $e = -1$) (by Folds).
+    $r \leq h$ or $h < r$ (by LessEqTotal).
+
+    Case $r \leq h$.
+    $1 * (-1)^{r} = (-1)^{r}$ (by OneMul).
+    End.
+
+    Case $h < r$.
+    (1) $x = p - r$ and $e = -1$ (by 6).
+    $r \leq p$ (by LessEq).
+    (2) $x$ is a natural number (by 1, DifferenceNatural).
+    $(p - r) + r = p$ (by SubAdd).
+    $p = (h + h) + 1$ (by Halves).
+    (3) $(-1)^{x + r} = -1$ (by 1, MinusOnePowers).
+    (4) $(-1)^{x + r} = (-1)^{x} * (-1)^{r}$ (by 2, PowerOfSum).
+    (5) $(-1)^{x}$ is a sign and $(-1)^{r}$ is a sign and $-1$ is a sign (by 2, MinusOnePowers, Sign).
+    $-1 = (-1)^{x} * (-1)^{r}$ (by 3, 4).
+    $(-1)^{x} = (-1) * (-1)^{r}$ (by 5, SignSolve).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[EisensteinTerm]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $b$ halves $a$.
+    Let $s$ be a fold of $a$ modulo $q$ at $h$.
+    Let $e$ be a twist of $a$ modulo $q$ at $h$.
+    Let $f$ be a quotient sequence of $a$ modulo $q$.
+    Then $s(k)$ is a natural number and $f(k)$ is a natural number and $e(k) = (-1)^{s(k)} * ((-1)^{k} * (-1)^{f(k)})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $\rem{a * k}{q}$ is a natural number and $\rem{a * k}{q} < q$ (by 1, RemValues).
+    Take a natural number $r$ such that $r = \rem{a * k}{q}$ (by 2).
+    (3) $f(k)$ is a natural number and $a * k = (q * f(k)) + r$ (by 1, QuotientSequence).
+    Take a natural number $F$ such that $F = f(k)$ (by 3).
+
+    (4) (If $r \leq h$ then $s(k) = r$) and (if $h < r$ then $s(k) = q - r$) (by 1, Fold).
+    (5) (If $r \leq h$ then $e(k) = 1$) and (if $h < r$ then $e(k) = -1$) (by 1, Twist).
+    $s(k)$ folds $r$ by $e(k)$ modulo $q$ at $h$ (by 1, 4, 5, Folds).
+    (6) $s(k)$ is a natural number and $(-1)^{s(k)} = e(k) * (-1)^{r}$ (by 1, 2, FoldParity).
+    (7) $(-1)^{a * k} = (-1)^{k}$ (by OddMultiple).
+    $q * F = F * q$ (by MulCommutative).
+
+    (8) $(-1)^{q * F} = (-1)^{F}$ (by 1, OddMultiple).
+    $q * F$ is a natural number (by 1, ProductNatural).
+    (9) $(-1)^{(q * F) + r} = (-1)^{q * F} * (-1)^{r}$ (by PowerOfSum).
+    (10) $(-1)^{k} = (-1)^{F} * (-1)^{r}$ (by 3, 7, 8, 9).
+    (11) $(-1)^{k}$ is a sign and $(-1)^{F}$ is a sign and $(-1)^{r}$ is a sign and $(-1)^{s(k)}$ is a sign (by 6, MinusOnePowers).
+
+    (12) $(-1)^{r} = (-1)^{F} * (-1)^{k}$ (by 10, 11, SignSolve).
+    $(-1)^{F} * (-1)^{k} = (-1)^{k} * (-1)^{F}$ (by MulCommutative).
+    (13) $e(k)$ is a sign (by 5, Sign, LessEqTotal).
+    (14) $(-1)^{r} = e(k) * (-1)^{s(k)}$ (by 6, 11, 13, SignSolve).
+    $e(k) = (-1)^{s(k)} * (-1)^{r}$ (by 11, 13, 14, SignSolve).
+    Hence the thesis (by 3, 6, 12).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h$ denote natural numbers.
+
+  \begin{lemma}[QuotientNumbering]
+    Assume $p \neq 0$.
+    Let $f$ be a quotient sequence of $a$ modulo $p$.
+    Then $f$ is numbering.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $k$ $f(k)$ is a natural number (by QuotientSequence).
+    Hence the thesis (by Numbering).
+  \end{proof}
+
+  \begin{theorem}[Eisenstein]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$ and $b$ halves $a$.
+    Let $e$ be a twist of $a$ modulo $q$ at $h$.
+    Let $f$ be a quotient sequence of $a$ modulo $q$.
+    Assume that $f$ is numbering.
+    Let $d$ be a sign power of $f$.
+    Then $\Prod{e}{h + 1} = \Prod{d}{h + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $h + 1$ is a natural number (by SuccessorNatural).
+    (3) $f$ is numbering.
+    Take a fold $s$ of $a$ modulo $q$ at $h$ (by 1, FoldExists).
+    (4) $s$ is numbering (by 1, FoldNumbering).
+    Take an alternating sequence $g$ (by AlternatingExists).
+    Take a relabelling $c$ of $g$ by $s$ (by 4, RelabellingExists).
+
+    (5) $s$ permutes below $h + 1$ (by FoldPermutes).
+    $c$ relabels $g$ by $s$ below $h + 1$ (by 4, RelabellingRelabels).
+    (6) $\Prod{c}{h + 1} = \Prod{g}{h + 1}$ (by 5, Permutation).
+    (7) For all natural numbers $k$ $g(k)$ is a sign (by Alternating, MinusOnePowers).
+    $g$ is signed (by 7, Signed).
+    (8) $\Prod{g}{h + 1}$ is a sign (by 2, SignedProd).
+    (9) $\Prod{g}{h + 1} * \Prod{g}{h + 1} = 1$ (by 8, SignFacts).
+
+    Take a termwise product $t$ of $g$ and $d$ (by TermwiseProductExists).
+    Take a termwise product $w$ of $c$ and $t$ (by TermwiseProductExists).
+    (11) $\Prod{t}{h + 1} = \Prod{g}{h + 1} * \Prod{d}{h + 1}$ (by 2, TermwiseProductProd).
+    (12) $\Prod{w}{h + 1} = \Prod{c}{h + 1} * \Prod{t}{h + 1}$ (by 2, TermwiseProductProd).
+
+    (13) For all natural numbers $k$ we have $e(k) = w(k)$.
+    Proof.
+    Let $k$ be a natural number.
+    $s(k)$ is a natural number and $f(k)$ is a natural number and $e(k) = (-1)^{s(k)} * ((-1)^{k} * (-1)^{f(k)})$ (by EisensteinTerm).
+    $g(k) = (-1)^{k}$ (by Alternating).
+
+    $g(s(k)) = (-1)^{s(k)}$ (by Alternating).
+    $c(k) = g(s(k))$ (by 4, Relabelling).
+    $d(k) = (-1)^{f(k)}$ (by 3, SignPower).
+    $t(k) = g(k) * d(k)$ (by TermwiseProduct).
+    $w(k) = c(k) * t(k)$ (by TermwiseProduct).
+    Qed.
+
+    (14) For all natural numbers $k$ such that $k < h + 1$ we have $e(k) = w(k)$ (by 13).
+    $e(k) = w(k)$ for all natural numbers $k$ such that $k < h + 1$ (by 14).
+    $e$ is a real sequence (by 1, Twist).
+    $w$ is a real sequence.
+    (15) $\Prod{e}{h + 1} = \Prod{w}{h + 1}$ (by 2, 14, ProdCongruence).
+    $\Prod{g}{h + 1} * (\Prod{g}{h + 1} * \Prod{d}{h + 1}) = (\Prod{g}{h + 1} * \Prod{g}{h + 1}) * \Prod{d}{h + 1}$ (by MulAssociative).
+    $1 * \Prod{d}{h + 1} = \Prod{d}{h + 1}$ (by OneMul).
+    Hence the thesis (by 6, 9, 11, 12, 15).
+  \end{proof}
+\end{forthel}
+
+
+\section{Comparing the two quotients}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{lemma}[HalfInequality]
+    $((l + l) + 1) * h < ((h + h) + 1) * (l + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((l + l) + 1) * h = ((l + l) * h) + (1 * h)$ (by DistributiveRight).
+    $(l + l) * h = (l * h) + (l * h)$ (by DistributiveRight).
+    $(h + h) * l = (h * l) + (h * l)$ (by DistributiveRight).
+    $l * h = h * l$ (by MulCommutative).
+    (2) $(l + l) * h = (h + h) * l$.
+    $1 * h = h$ (by OneMul).
+
+    (3) $((h + h) + 1) * (l + 1) = (((h + h) + 1) * l) + (((h + h) + 1) * 1)$ (by Distributive).
+    $((h + h) + 1) * 1 = (h + h) + 1$ (by MulOne).
+    $((h + h) + 1) * l = ((h + h) * l) + (1 * l)$ (by DistributiveRight).
+    $1 * l = l$ (by OneMul).
+    (4) $((h + h) + 1) * (l + 1) = (((h + h) * l) + l) + ((h + h) + 1)$ (by 3).
+    (5) $((h + h) * l) + l$ is a natural number and $(h + h) * l$ is a natural number and $h + h$ is a natural number (by SumNatural, ProductNatural).
+    $(((h + h) * l) + l) + ((h + h) + 1) = ((h + h) * l) + (l + ((h + h) + 1))$ (by AddAssociative).
+
+    $0 \leq h$ and $0 \leq l$ (by NaturalNonnegative).
+    $0 + h \leq h + h$ (by LessEqAdd).
+    $0 + h = h$ (by ZeroAdd).
+    $h + h < (h + h) + 1$ (by 5, LessSuccessor).
+    (6) $h < (h + h) + 1$ (by 5, LessEqLess).
+    $(h + h) + 1$ is a natural number (by 5, SuccessorNatural).
+
+    $0 + ((h + h) + 1) \leq l + ((h + h) + 1)$ (by LessEqAdd).
+    $0 + ((h + h) + 1) = (h + h) + 1$ (by ZeroAdd).
+    $l + ((h + h) + 1)$ is a natural number (by 5, SumNatural, SuccessorNatural).
+    (7) $h < l + ((h + h) + 1)$ (by 6, LessLessEq).
+    $h + ((h + h) * l) < (l + ((h + h) + 1)) + ((h + h) * l)$ (by 7, LessAdd).
+    $h + ((h + h) * l) = ((h + h) * l) + h$ and $(l + ((h + h) + 1)) + ((h + h) * l) = ((h + h) * l) + (l + ((h + h) + 1))$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+
+  \begin{lemma}[QuotientBound]
+    Let $q$ be a natural number such that $l$ halves $q$.
+    Assume that $h$ halves $p$.
+    Let $f$ be a quotient sequence of $q$ modulo $p$.
+    Assume $k \leq h$.
+    Then $f(k) \leq l$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $p = (h + h) + 1$ and $q = (l + l) + 1$ (by Halves).
+    $h + h$ is a natural number (by SumNatural).
+    $0 \leq h + h$ (by NaturalNonnegative).
+    $h + h < p$ (by 1, LessSuccessor).
+    (2) $p \neq 0$ (by NotLessEq).
+
+    (3) $f(k)$ is a natural number and $q * k = (p * f(k)) + \rem{q * k}{p}$ (by 2, QuotientSequence).
+    Take a natural number $F$ such that $F = f(k)$ (by 3).
+    $q * k$ is a natural number (by ProductNatural).
+    (4) $\rem{q * k}{p}$ is a natural number (by 2, RemProperty).
+    $l < F$ (by LessEqTotal).
+    $l + 1$ is a natural number (by SuccessorNatural).
+
+    $l + 1 \leq F$ (by Discrete).
+    (5) $0 \leq p$ and $0 \leq q$ and $0 \leq \rem{q * k}{p}$ (by 4, NaturalNonnegative).
+    (6) $p * (l + 1) \leq p * F$ (by 5, LessEqMul).
+    $p * F$ is a natural number (by ProductNatural).
+    $0 + (p * F) \leq \rem{q * k}{p} + (p * F)$ (by 5, LessEqAdd).
+    $0 + (p * F) = p * F$ (by ZeroAdd).
+
+    $\rem{q * k}{p} + (p * F) = (p * F) + \rem{q * k}{p}$ (by AddCommutative).
+    (7) $p * F \leq q * k$ (by 3).
+    (8) $q * k \leq q * h$ (by 5, LessEqMul).
+    (9) $q * h < p * (l + 1)$ (by 1, HalfInequality).
+    $p * (l + 1)$ is a natural number and $q * h$ is a natural number (by ProductNatural).
+    $p * (l + 1) \leq q * h$ (by 6, 7, 8, LessEqTransitive).
+    Contradiction (by 9, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The number $M$ \emph{splits $f$ at $n$} if $k \leq M$ is equivalent to
+$f(k) \leq n$.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{definition}[SplitsAt]
+    Let $f$ be a real sequence that is numbering.
+    $M$ splits $f$ at $n$ iff for all natural numbers $k$ ($k \leq M$ iff $f(k) \leq n$).
+  \end{definition}
+
+  \begin{lemma}[DistinctPrimes]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Then $q$ does not divide $p$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $q$ is a natural number and $1 < q$ (by PrimeBasics).
+    $q$ is a divisor of $p$.
+    $q = 1$ or $q = p$ (by Prime).
+    Contradiction (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[Threshold]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Assume that $h$ halves $p$ and $l$ halves $q$.
+    Let $f$ be a quotient sequence of $q$ modulo $p$.
+    Let $F$ be a quotient sequence of $p$ modulo $q$.
+    Assume that $f$ is numbering.
+    Assume $n + 1 \leq l$.
+    Then $F(n + 1)$ is a natural number and $F(n + 1) \leq h$ and $F(n + 1)$ splits $f$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p$ is a natural number and $p \neq 0$ and $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $n + 1$ is a natural number (by SuccessorNatural).
+    (3) $F(n + 1)$ is a natural number and $p * (n + 1) = (q * F(n + 1)) + \rem{p * (n + 1)}{q}$ (by 1, 2, QuotientSequence).
+    Take a natural number $M$ such that $M = F(n + 1)$ (by 3).
+    (4) $M \leq h$ (by 1, 2, QuotientBound).
+    $q$ does not divide $p$ (by DistinctPrimes).
+
+    $0 \leq n$ (by NaturalNonnegative).
+    $n < n + 1$ (by LessSuccessor).
+    $n + 1 \neq 0$ (by 2, LessEqLess, LessIrreflexive).
+    (5) $\rem{p * (n + 1)}{q}$ is a natural number and $\rem{p * (n + 1)}{q} \neq 0$ and $\rem{p * (n + 1)}{q} < q$ (by 2, ProductNotDivisible).
+    Take a natural number $r$ such that $r = \rem{p * (n + 1)}{q}$ (by 5).
+    (6) $p * (n + 1) = (q * M) + r$ (by 3).
+
+    (7) $0 < r$ (by 5, NonzeroPositive).
+    (8) $0 \leq p$ and $0 \leq q$ (by 1, NaturalNonnegative).
+    (9) $q * M$ is a natural number and $p * (n + 1)$ is a natural number (by 1, 2, ProductNatural).
+    $0 + (q * M) < r + (q * M)$ (by 7, LessAdd).
+    $0 + (q * M) = q * M$ (by ZeroAdd).
+    $r + (q * M) = (q * M) + r$ (by AddCommutative).
+
+    (10) $q * M < p * (n + 1)$ (by 6).
+    $M + 1$ is a natural number (by SuccessorNatural).
+    $r + (q * M) < q + (q * M)$ (by 5, LessAdd).
+    $q + (q * M) = (q * M) + q$ (by AddCommutative).
+    $q * (M + 1) = (q * M) + (q * 1)$ (by Distributive).
+    $q * 1 = q$ (by MulOne).
+    (11) $p * (n + 1) < q * (M + 1)$ (by 6).
+
+    (12) For all natural numbers $k$ ($k \leq M$ iff $f(k) \leq n$).
+    Proof.
+    Let $k$ be a natural number.
+    (13) $f(k)$ is a natural number and $q * k = (p * f(k)) + \rem{q * k}{p}$ (by 1, QuotientSequence).
+    Take a natural number $c$ such that $c = f(k)$ (by 13).
+
+    $q * k$ is a natural number (by 1, ProductNatural).
+    (14) $\rem{q * k}{p}$ is a natural number and $\rem{q * k}{p} < p$ (by 1, RemProperty).
+    Take a natural number $t$ such that $t = \rem{q * k}{p}$ (by 14).
+    (15) $q * k = (p * c) + t$ (by 13).
+    (16) $p * c$ is a natural number and $q * k$ is a natural number (by 1, ProductNatural).
+
+    $0 \leq t$ (by NaturalNonnegative).
+    $0 + (p * c) \leq t + (p * c)$ (by LessEqAdd).
+    $0 + (p * c) = p * c$ (by ZeroAdd).
+    $t + (p * c) = (p * c) + t$ (by AddCommutative).
+    (17) $p * c \leq q * k$ (by 15).
+
+    $c + 1$ is a natural number (by SuccessorNatural).
+    $t + (p * c) < p + (p * c)$ (by 14, LessAdd).
+    $p + (p * c) = (p * c) + p$ (by AddCommutative).
+    $p * (c + 1) = (p * c) + (p * 1)$ (by Distributive).
+    $p * 1 = p$ (by MulOne).
+    (18) $q * k < p * (c + 1)$ (by 15).
+
+    Let us show that if $k \leq M$ then $c \leq n$.
+    Assume $k \leq M$.
+    Assume the contrary.
+    $n < c$ (by LessEqTotal).
+    $n + 1 \leq c$ (by Discrete).
+
+    (19) $p * (n + 1) \leq p * c$ (by 8, LessEqMul).
+    (20) $q * k \leq q * M$ (by 8, LessEqMul).
+    $p * (n + 1) \leq q * M$ (by 9, 16, 17, 19, 20, LessEqTransitive).
+    Contradiction (by 9, 10, NotLessEq).
+    End.
+
+    Let us show that if $c \leq n$ then $k \leq M$.
+    Assume $c \leq n$.
+    Assume the contrary.
+    $M < k$ (by LessEqTotal).
+    $M + 1 \leq k$ (by Discrete).
+    (21) $q * (M + 1) \leq q * k$ (by 8, LessEqMul).
+    $c + 1 \leq n + 1$ (by LessEqAdd).
+
+    (22) $p * (c + 1) \leq p * (n + 1)$ (by 8, LessEqMul).
+    $p * (c + 1)$ is a natural number and $q * (M + 1)$ is a natural number (by 1, ProductNatural, SuccessorNatural).
+    $q * k < p * (n + 1)$ (by 9, 16, 18, 22, LessLessEq).
+    $q * k < q * (M + 1)$ (by 9, 11, 16, LessTransitive).
+    Contradiction (by 16, 21, NotLessEq).
+    End.
+    Qed.
+
+    $M$ splits $f$ at $n$ (by 12, SplitsAt).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Step sequences and truncations}
+
+A \emph{step sequence at $M$} has the value $1$ up to $M$ and $-1$
+afterwards.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{definition}[StepSequence]
+    A step sequence at $M$ is a real sequence $z$ such that for all natural numbers $k$ (if $k \leq M$ then $z(k) = 1$) and (if $M < k$ then $z(k) = -1$).
+  \end{definition}
+
+  \begin{lemma}[StepSequenceExists]
+    There exists a step sequence at $M$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number and $-1$ is a real number.
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $k$ is a real number (by NaturalNumber).
+    Define \[ z(k) = \begin{cases} 1 & : k \leq M \\ -1 & : M < k \end{cases} \] for $k \in \mathbb{N}$.
+
+    (3) For all natural numbers $k$ $k \leq M$ or $M < k$ (by LessEqTotal).
+    (4) For all natural numbers $k$ if $k \leq M$ then it is wrong that $M < k$ (by NotLessEq).
+    (5) For all natural numbers $k$ $z(k)$ is a real number (by 1, 3).
+    $z$ is a real sequence (by 1, 5, RealSequence).
+    For all natural numbers $k$ (if $k \leq M$ then $z(k) = 1$) and (if $M < k$ then $z(k) = -1$) (by 1, 4).
+    Hence $z$ is a step sequence at $M$ (by StepSequence).
+  \end{proof}
+
+  \begin{lemma}[StepOnes]
+    Let $z$ be a step sequence at $M$.
+    For all natural numbers $n$ if $n \leq M + 1$ then $\Prod{z}{n} = 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \leq M + 1$.
+
+    Case $n = 0$.
+    Hence the thesis (by ProdZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (1) $n = i + 1$ (by SubAdd).
+    (2) $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) If $i \leq M + 1$ then $\Prod{z}{i} = 1$.
+    $M + 1$ is a natural number (by SuccessorNatural).
+    (3) $i < M + 1$ (by 2, LessLessEq).
+    $i \leq M + 1$ (by 3, LessEq).
+    (4) $\Prod{z}{i} = 1$ (by 0).
+    $i \leq M$ (by 3, LessSuccessorLessEq).
+    $z(i) = 1$ (by StepSequence).
+    $\Prod{z}{i + 1} = \Prod{z}{i} * z(i)$ (by ProdSuccessor).
+    $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by 1, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[StepProd]
+    Let $z$ be a step sequence at $M$.
+    For all natural numbers $n$ we have $\Prod{z}{(M + n) + 1} = (-1)^{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (1) $M + 1$ is a natural number (by SuccessorNatural).
+
+    Case $n = 0$.
+    $M + 0 = M$ (by AddZero).
+    $M + 1 \leq M + 1$ (by 1, LessEqReflexive).
+    $\Prod{z}{M + 1} = 1$ (by 1, StepOnes).
+    $(-1)^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (2) $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\Prod{z}{(M + i) + 1} = (-1)^{i}$.
+    (3) $M + i$ is a natural number (by SumNatural).
+    (4) $(M + i) + 1$ is a natural number (by 3, SuccessorNatural).
+    $M + (i + 1) = (M + i) + 1$ (by AddAssociative).
+    $0 \leq i$ (by NaturalNonnegative).
+    $0 + M \leq i + M$ (by LessEqAdd).
+    $0 + M = M$ (by ZeroAdd).
+    $i + M = M + i$ (by AddCommutative).
+    $M + i < (M + i) + 1$ (by 3, LessSuccessor).
+    $M < (M + i) + 1$ (by 3, 4, LessEqLess).
+    (5) $z((M + i) + 1) = -1$ (by 4, StepSequence).
+    (6) $\Prod{z}{((M + i) + 1) + 1} = \Prod{z}{(M + i) + 1} * z((M + i) + 1)$ (by 4, ProdSuccessor).
+    $(-1)^{i + 1} = (-1)^{i} * (-1)$ (by PowerSuccessor).
+    Hence the thesis (by 0, 2, 5, 6).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+A \emph{truncation of $f$ at $n$} is the sequence
+$k \mapsto (-1)^{\min(f(k), n)}$.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{definition}[Truncation]
+    Let $f$ be a real sequence that is numbering.
+    A truncation of $f$ at $n$ is a real sequence $T$ such that for all natural numbers $k$ (if $f(k) \leq n$ then $T(k) = (-1)^{f(k)}$) and (if $n < f(k)$ then $T(k) = (-1)^{n}$).
+  \end{definition}
+
+  \begin{lemma}[TruncationExists]
+    Let $f$ be a real sequence that is numbering.
+    Then there exists a truncation of $f$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all natural numbers $k$ $f(k)$ is a natural number (by Numbering).
+    (3) For all $k \in \mathbb{N}$ $f(k)$ is a natural number and $(-1)^{f(k)}$ is a real number and $(-1)^{n}$ is a real number (by 2, NaturalNumber).
+    Define \[ T(k) = \begin{cases} (-1)^{f(k)} & : f(k) \leq n \\ (-1)^{n} & : n < f(k) \end{cases} \] for $k \in \mathbb{N}$.
+
+    (4) For all natural numbers $k$ $f(k) \leq n$ or $n < f(k)$ (by 2, LessEqTotal).
+    (5) For all natural numbers $k$ if $f(k) \leq n$ then it is wrong that $n < f(k)$ (by 2, NotLessEq).
+    (7) For all natural numbers $k$ (if $f(k) \leq n$ then $T(k) = (-1)^{f(k)}$) and (if $n < f(k)$ then $T(k) = (-1)^{n}$) (by 1, 5).
+
+    (6) For all natural numbers $k$ $T(k)$ is a real number.
+    Proof.
+    Let $k$ be a natural number.
+    $f(k)$ is a natural number (by 2).
+    $f(k) \leq n$ or $n < f(k)$ (by 4).
+    $T(k) = (-1)^{f(k)}$ or $T(k) = (-1)^{n}$ (by 7).
+    Qed.
+
+    $T$ is a real sequence (by 1, 6, RealSequence).
+    Hence $T$ is a truncation of $f$ at $n$ (by 7, Truncation).
+  \end{proof}
+
+  \begin{lemma}[TruncationStep]
+    Let $f$ be a real sequence that is numbering.
+    Assume that $M$ splits $f$ at $n$.
+    Let $T$ be a truncation of $f$ at $n$.
+    Let $U$ be a truncation of $f$ at $n + 1$.
+    Let $z$ be a step sequence at $M$.
+    Then $\Prod{U}{N} = \Prod{T}{N} * \Prod{z}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + 1$ is a natural number (by SuccessorNatural).
+    Take a termwise product $w$ of $T$ and $z$ (by TermwiseProductExists).
+    (2) $\Prod{w}{N} = \Prod{T}{N} * \Prod{z}{N}$ (by TermwiseProductProd).
+
+    (3) For all natural numbers $k$ we have $U(k) = w(k)$.
+    Proof.
+    Let $k$ be a natural number.
+    (4) $f(k)$ is a natural number (by Numbering).
+    Take a natural number $c$ such that $c = f(k)$ (by 4).
+
+    (5) $k \leq M$ iff $c \leq n$ (by SplitsAt).
+    (6) (If $c \leq n$ then $T(k) = (-1)^{c}$) and (if $n < c$ then $T(k) = (-1)^{n}$) (by Truncation).
+    (7) (If $c \leq n + 1$ then $U(k) = (-1)^{c}$) and (if $n + 1 < c$ then $U(k) = (-1)^{n + 1}$) (by 1, Truncation).
+    (8) (If $k \leq M$ then $z(k) = 1$) and (if $M < k$ then $z(k) = -1$) (by StepSequence).
+    (9) $w(k) = T(k) * z(k)$ (by TermwiseProduct).
+
+    Case $c \leq n$.
+    $n < n + 1$ (by LessSuccessor).
+    $c \leq n + 1$ (by 1, LessEqLess, LessEq).
+    $U(k) = (-1)^{c}$ and $T(k) = (-1)^{c}$ and $z(k) = 1$ (by 5, 6, 7, 8).
+    $(-1)^{c} * 1 = (-1)^{c}$ (by MulOne).
+    Hence the thesis (by 9).
+    End.
+
+    Case $n < c$.
+    $M < k$ (by 5, LessEqTotal, NotLessEq).
+    (10) $T(k) = (-1)^{n}$ and $z(k) = -1$ (by 6, 8).
+    $n + 1 \leq c$ (by Discrete).
+    $c \leq n + 1$ or $n + 1 < c$ (by 1, LessEqTotal).
+
+    If $c \leq n + 1$ then $c = n + 1$ (by 1, LessEqAntisymmetric).
+    (11) $U(k) = (-1)^{n + 1}$ (by 7).
+    $(-1)^{n + 1} = (-1)^{n} * (-1)$ (by PowerSuccessor).
+    Hence the thesis (by 9, 10, 11).
+    End.
+    Qed.
+
+    (12) For all natural numbers $k$ such that $k < N$ we have $U(k) = w(k)$ (by 3).
+    $U(k) = w(k)$ for all natural numbers $k$ such that $k < N$ (by 12).
+    $U$ is a real sequence (by 1, Truncation).
+    $w$ is a real sequence.
+    $\Prod{U}{N} = \Prod{w}{N}$ (by 12, ProdCongruence).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[ConstantOneProd]
+    Let $t$ be a real sequence such that $t(k) = 1$ for all natural numbers $k$.
+    For all natural numbers $n$ we have $\Prod{t}{n} = 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Hence the thesis (by ProdZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\Prod{t}{i} = 1$.
+    $t(i) = 1$.
+    $\Prod{t}{i + 1} = \Prod{t}{i} * t(i)$ (by ProdSuccessor).
+    $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by 0).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TruncationZero]
+    Let $f$ be a real sequence that is numbering.
+    Let $T$ be a truncation of $f$ at $0$.
+    Then $\Prod{T}{N} = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ we have $T(k) = 1$.
+    Proof.
+    Let $k$ be a natural number.
+    (2) $f(k)$ is a natural number (by Numbering).
+    (3) (If $f(k) \leq 0$ then $T(k) = (-1)^{f(k)}$) and (if $0 < f(k)$ then $T(k) = (-1)^{0}$) (by ZeroNatural, Truncation).
+
+    $(-1)^{0} = 1$ (by PowerZero).
+    $0 \leq f(k)$ (by 2, NaturalNonnegative).
+    If $f(k) \leq 0$ then $f(k) = 0$ (by 2, LessEqAntisymmetric).
+    $f(k) \leq 0$ or $0 < f(k)$ (by 2, LessEqTotal).
+    Hence the thesis (by 3).
+    Qed.
+
+    $T$ is a real sequence (by ZeroNatural, Truncation).
+    $T(k) = 1$ for all natural numbers $k$ (by 1).
+    Hence the thesis (by 1, ConstantOneProd).
+  \end{proof}
+\end{forthel}
+
+
+\section{The count of lattice points}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{lemma}[QuotientZero]
+    Assume $p \neq 0$.
+    Let $f$ be a quotient sequence of $a$ modulo $p$.
+    Then $f(0) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f(0)$ is a natural number and $a * 0 = (p * f(0)) + \rem{a * 0}{p}$ (by ZeroNatural, QuotientSequence).
+    $a * 0 = 0$ (by MulZero).
+    $0 < p$ (by NonzeroPositive).
+    $\rem{0}{p} = 0$ (by ZeroNatural, RemSmall).
+    $p * f(0)$ is a natural number (by 1, ProductNatural).
+
+    $(p * f(0)) + 0 = p * f(0)$ (by AddZero).
+    $p * f(0) = 0$ (by 1).
+    $p * 0 = 0$ (by MulZero).
+    $p$ is nonzero.
+    Hence the thesis (by 1, MulCancel).
+  \end{proof}
+
+  \begin{theorem}[LatticeInduction]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Assume that $h$ halves $p$ and $l$ halves $q$.
+    Let $f$ be a quotient sequence of $q$ modulo $p$.
+    Let $F$ be a quotient sequence of $p$ modulo $q$.
+    Assume that $f$ is numbering and $F$ is numbering.
+    Let $D$ be a sign power of $F$.
+    For all natural numbers $n$ if $n \leq l$ then for all real sequences $T$ if $T$ is a truncation of $f$ at $n$ then $\Prod{D}{n + 1} * \Prod{T}{h + 1} = (-1)^{h * n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \leq l$.
+    Let $T$ be a real sequence.
+    Assume that $T$ is a truncation of $f$ at $n$.
+    (21) For all natural numbers $j$ if $j + 1 \leq l$ then $F(j + 1)$ is a natural number and $F(j + 1) \leq h$ and $F(j + 1)$ splits $f$ at $j$ (by Threshold).
+    (1) $p$ is a natural number and $p \neq 0$ and $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $h + 1$ is a natural number (by SuccessorNatural).
+    (3) For all natural numbers $k$ we have $D(k) = (-1)^{F(k)}$ (by SignPower).
+
+    Case $n = 0$.
+    $F(0) = 0$ (by 1, QuotientZero).
+    $(-1)^{0} = 1$ (by PowerZero).
+    $D(0) = 1$ (by 3, ZeroNatural).
+    $\Prod{D}{0 + 1} = \Prod{D}{0} * D(0)$ (by ProdSuccessor, ZeroNatural).
+    $\Prod{D}{0} = 1$ (by ProdZero).
+
+    $1 * 1 = 1$ (by MulOne).
+    (4) $\Prod{D}{n + 1} = 1$.
+    (5) $\Prod{T}{h + 1} = 1$ (by 2, TruncationZero).
+    $h * 0 = 0$ (by MulZero).
+    Hence the thesis (by 4, 5).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (6) $n = i + 1$ (by SubAdd).
+    (7) $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) If $i \leq l$ then for all real sequences $W$ if $W$ is a truncation of $f$ at $i$ then $\Prod{D}{i + 1} * \Prod{W}{h + 1} = (-1)^{h * i}$ (by InductionOrder).
+    (8) $i \leq l$ (by 7, LessLessEq, LessEq).
+    Take a truncation $W$ of $f$ at $i$ (by TruncationExists).
+    (9) $\Prod{D}{i + 1} * \Prod{W}{h + 1} = (-1)^{h * i}$ (by 0, 8).
+    (10) $i + 1 \leq l$ (by 6).
+    (11) $F(i + 1)$ is a natural number and $F(i + 1) \leq h$ and $F(i + 1)$ splits $f$ at $i$ (by 10, 21).
+    Take a natural number $M$ such that $M = F(i + 1)$ (by 11).
+    Take a natural number $c$ such that $c = h - M$ (by 11, DifferenceNatural).
+    (12) $M + c = h$ (by AddSubCancel).
+    Take a step sequence $z$ at $M$ (by StepSequenceExists).
+    (13) $T$ is a truncation of $f$ at $i + 1$ (by 6).
+    (14) $\Prod{T}{h + 1} = \Prod{W}{h + 1} * \Prod{z}{h + 1}$ (by 2, 11, 13, TruncationStep).
+    (15) $\Prod{z}{(M + c) + 1} = (-1)^{c}$ (by StepProd).
+    (16) $i + 1$ is a natural number (by SuccessorNatural).
+    (17) $\Prod{D}{(i + 1) + 1} = \Prod{D}{i + 1} * D(i + 1)$ (by 16, ProdSuccessor).
+    (18) $D(i + 1) = (-1)^{M}$ (by 3, 16).
+    (19) $(-1)^{M + c} = (-1)^{M} * (-1)^{c}$ (by PowerOfSum).
+    $h * (i + 1) = (h * i) + (h * 1)$ (by Distributive).
+    $h * 1 = h$ (by MulOne).
+    $h * i$ is a natural number (by ProductNatural).
+    (20) $(-1)^{h * (i + 1)} = (-1)^{h * i} * (-1)^{h}$ (by PowerOfSum).
+    $\Prod{D}{i + 1},\Prod{W}{h + 1}$ are real numbers.
+    $(\Prod{D}{i + 1} * (-1)^{M}) * (\Prod{W}{h + 1} * (-1)^{c}) = (\Prod{D}{i + 1} * \Prod{W}{h + 1}) * ((-1)^{M} * (-1)^{c})$ (by MulShuffle).
+    $\Prod{D}{n + 1} * \Prod{T}{h + 1} = (\Prod{D}{i + 1} * \Prod{W}{h + 1}) * ((-1)^{M} * (-1)^{c})$ (by 6, 12, 14, 15, 17, 18).
+    Hence the thesis (by 6, 9, 12, 19, 20).
+    End.
+  \end{proof}
+
+  \begin{theorem}[LatticeCount]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Assume that $h$ halves $p$ and $l$ halves $q$.
+    Let $f$ be a quotient sequence of $q$ modulo $p$.
+    Let $F$ be a quotient sequence of $p$ modulo $q$.
+    Assume that $f$ is numbering and $F$ is numbering.
+    Let $d$ be a sign power of $f$.
+    Let $D$ be a sign power of $F$.
+    Then $\Prod{D}{l + 1} * \Prod{d}{h + 1} = (-1)^{h * l}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $p$ is a natural number and $p \neq 0$ and $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $h + 1$ is a natural number (by SuccessorNatural).
+    Take a truncation $T$ of $f$ at $l$ (by TruncationExists).
+    $l \leq l$ (by LessEqReflexive).
+    (3) $\Prod{D}{l + 1} * \Prod{T}{h + 1} = (-1)^{h * l}$ (by LatticeInduction).
+
+    (4) For all natural numbers $k$ such that $k < h + 1$ we have $T(k) = d(k)$.
+    Proof.
+    Let $k$ be a natural number such that $k < h + 1$.
+    $k \leq h$ (by LessSuccessorLessEq).
+    $f(k) \leq l$ (by 1, QuotientBound).
+    $T(k) = (-1)^{f(k)}$ (by Truncation).
+    Hence the thesis (by SignPower).
+    Qed.
+
+    $T(k) = d(k)$ for all natural numbers $k$ such that $k < h + 1$ (by 4).
+    $T$ is a real sequence (by Truncation).
+    $d$ is a real sequence (by SignPower).
+    $\Prod{T}{h + 1} = \Prod{d}{h + 1}$ (by 2, 4, ProdCongruence).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{The law of quadratic reciprocity}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{theorem}[QuadraticReciprocity]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Assume that $h$ halves $p$ and $l$ halves $q$.
+    Then $\leg{p}{q} * \leg{q}{p} = (-1)^{h * l}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $p$ is a natural number and $p \neq 0$ and $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $q$ does not divide $p$ (by DistinctPrimes).
+    (3) $p$ does not divide $q$ (by DistinctPrimes).
+    Take a quotient sequence $f$ of $q$ modulo $p$ (by 1, QuotientSequenceExists).
+    Take a quotient sequence $F$ of $p$ modulo $q$ (by 1, QuotientSequenceExists).
+    (4) $f$ is numbering and $F$ is numbering (by 1, QuotientNumbering).
+    Take a sign power $d$ of $f$ (by 4, SignPowerExists).
+    Take a sign power $D$ of $F$ (by 4, SignPowerExists).
+
+    Take a twist $e$ of $q$ modulo $p$ at $h$ (by 1, TwistExists).
+    Take a twist $E$ of $p$ modulo $q$ at $l$ (by 1, TwistExists).
+    (5) $\leg{q}{p} = \Prod{e}{h + 1}$ (by 3, LegendreByTwist).
+    (6) $\leg{p}{q} = \Prod{E}{l + 1}$ (by 2, LegendreByTwist).
+    (7) $\Prod{e}{h + 1} = \Prod{d}{h + 1}$ (by 3, 4, Eisenstein).
+    (8) $\Prod{E}{l + 1} = \Prod{D}{l + 1}$ (by 2, 4, Eisenstein).
+    (9) $\Prod{D}{l + 1} * \Prod{d}{h + 1} = (-1)^{h * l}$ (by 4, LatticeCount).
+    Hence the thesis (by 5, 6, 7, 8, 9).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The same without the Legendre symbol:
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,b,p,h,M$ denote natural numbers.
+
+  \begin{theorem}[ReciprocityEven]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Assume that $h$ halves $p$ and $l$ halves $q$.
+    Assume $h * l = m + m$.
+    Then $p$ is a square modulo $q$ iff $q$ is a square modulo $p$.
+  \end{theorem}
+  \begin{proof}
+    (1) $p$ is a natural number and $q$ is a natural number (by PrimeBasics).
+    (2) $\leg{p}{q} * \leg{q}{p} = (-1)^{h * l}$ (by QuadraticReciprocity).
+    (3) $(-1)^{m + m} = 1$ (by MinusOnePowers).
+    (4) $\leg{p}{q}$ is a sign and (if $p$ is a square modulo $q$ then $\leg{p}{q} = 1$) and (if $p$ is not a square modulo $q$ then $\leg{p}{q} = -1$) (by 1, LegendreValues).
+    (5) $\leg{q}{p}$ is a sign and (if $q$ is a square modulo $p$ then $\leg{q}{p} = 1$) and (if $q$ is not a square modulo $p$ then $\leg{q}{p} = -1$) (by 1, LegendreValues).
+    $1$ is a sign (by Sign).
+
+    (6) $\leg{q}{p} = \leg{p}{q} * 1$ (by 2, 3, 4, 5, SignSolve).
+    $\leg{p}{q} * 1 = \leg{p}{q}$ (by MulOne).
+    (7) $\leg{q}{p} = \leg{p}{q}$ (by 6).
+    $0 < 1$ (by ZeroLessOne).
+    $-1 < 0$ (by NegLess, NegZero).
+    (8) $1 \neq -1$ (by LessTransitive, LessIrreflexive).
+    Hence the thesis (by 4, 5, 7, 8).
+  \end{proof}
+
+  \begin{theorem}[ReciprocityOdd]
+    Let $p,q$ be prime numbers such that $p \neq q$.
+    Assume that $h$ halves $p$ and $l$ halves $q$.
+    Assume $h * l = (m + m) + 1$.
+    Then $p$ is a square modulo $q$ iff $q$ is not a square modulo $p$.
+  \end{theorem}
+  \begin{proof}
+    (1) $p$ is a natural number and $q$ is a natural number (by PrimeBasics).
+    (2) $\leg{p}{q} * \leg{q}{p} = (-1)^{h * l}$ (by QuadraticReciprocity).
+    (3) $(-1)^{(m + m) + 1} = -1$ (by MinusOnePowers).
+    (4) $\leg{p}{q}$ is a sign and (if $p$ is a square modulo $q$ then $\leg{p}{q} = 1$) and (if $p$ is not a square modulo $q$ then $\leg{p}{q} = -1$) (by 1, LegendreValues).
+    (5) $\leg{q}{p}$ is a sign and (if $q$ is a square modulo $p$ then $\leg{q}{p} = 1$) and (if $q$ is not a square modulo $p$ then $\leg{q}{p} = -1$) (by 1, LegendreValues).
+    $-1$ is a sign (by Sign).
+    (6) $\leg{q}{p} = \leg{p}{q} * (-1)$ (by 2, 3, 4, 5, SignSolve).
+
+    $1 * (-1) = -1$ (by OneMul).
+    $(-1) * (-1) = 1 * 1$ (by MulNegNeg).
+    $1 * 1 = 1$ (by MulOne).
+    $0 < 1$ (by ZeroLessOne).
+    $-1 < 0$ (by NegLess, NegZero).
+    (7) $1 \neq -1$ (by LessTransitive, LessIrreflexive).
+    Hence the thesis (by 4, 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: the two supplementary laws for $-1$ and $2$, the
+multiplicativity of the Legendre symbol, and the Jacobi symbol.
+
+\end{document}

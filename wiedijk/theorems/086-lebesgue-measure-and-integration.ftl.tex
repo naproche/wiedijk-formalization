@@ -1,0 +1,212 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 86:\\ Lebesgue Measure and Integration}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+H.~Lebesgue (1902) defined a measure $\lam$ for a large class $\Leb$ of
+sets of real numbers. It extends the length of intervals and is
+countably additive: the measure of the union of a sequence of pairwise
+disjoint measurable sets is the sum of their measures. On this measure
+he based an integral for which limits and integrals can be interchanged
+under weak conditions. This file collects the statements that
+make up theorem~86 here:
+\begin{enumerate}
+\item $\Leb$ is a $\sigma$-algebra on $\mathbb{R}$ and $\lam$ is a
+  countably additive measure on $\Leb$;
+\item every closed interval $\Icc{a}{b}$ with $a \leq b$ belongs to
+  $\Leb$, and $\lam(\Icc{a}{b}) = b - a$;
+\item the monotone convergence theorem: if measurable maps
+  $F(0) \leq F(1) \leq \dots$ with values in $[0,\infty]$ have the
+  pointwise supremum $f$ then
+  $\lint{\lam}{f} = \sup_n \lint{\lam}{F(n)}$;
+\item Fatou's lemma: for measurable maps $F(n)$ with values in
+  $[0,\infty]$ the integral of $\liminf_n F(n)$ is at most
+  $\liminf_n \lint{\lam}{F(n)}$;
+\item the integral of integrable real-valued maps is linear:
+  $\int (f + g) = \int f + \int g$ and $\int c f = c \int f$;
+\item the dominated convergence theorem: if measurable real-valued maps
+  $F(n)$ converge pointwise to $f$ and $|F(n)| \leq g$ for an integrable
+  $g$, then $f$ and the $F(n)$ are integrable and
+  $\int F(n) \to \int f$.
+\end{enumerate}
+
+\paragraph{The construction.} The library on the Lebesgue measure
+defines the outer measure $\lout(A)$ of a set $A \subseteq \mathbb{R}$
+as the infimum of the sums $\sum_n \hlen(E_n)$ over all sequences of
+half-open intervals $E_n = \Ico{p_n}{q_n}$ that cover $A$. A set $E$ is
+measurable (in the sense of Carath\'eodory) if
+$\lout(T) = \lout(T \cap E) + \lout(T \setminus E)$ for all
+$T \subseteq \mathbb{R}$; $\Leb$ is the class of these sets and $\lam$
+is the restriction of $\lout$ to $\Leb$. The integral of a measurable
+map $f$ with values in $[0,\infty]$ is defined in the library on
+integration, for an arbitrary measure $\mu$, as
+\[ \lint{\mu}{f} = \sup_{k} \; \dy{k} \cdot \sum_{j \geq 1} \mu(\lev{f}{j \cdot \dy{k}}), \]
+where $\lev{f}{t}$ is the set of all $x$ with $f(x) > t$. For
+$c = \dy{k}$ the sum is the integral of the function
+$c \cdot (\lceil f/c \rceil - 1) \leq f$; these functions increase with
+$k$ and tend to $f$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/lebesgue-measure.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/integration.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/dominated-convergence.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{The Lebesgue measure}
+
+\noindent
+From the library: \emph{LebesgueIsMeasure} ($\Leb$ is a $\sigma$-algebra
+and $\lam$ is a measure on it, by Carath\'eodory's theorem),
+\emph{MeasureCountablyAdditive} (the defining property of a measure,
+with $\sunion{A}$ for the union of the sets $A(n)$ and
+$\vals{\lam}{A}$ for the sequence of the numbers $\lam(A(n))$,
+whose series sum in $[0,\infty]$ is $\esum{\vals{\lam}{A}}$),
+\emph{SigmaSequenceUnion} and \emph{ClosedIntervalMeasure}.
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{theorem}[LebesgueMeasureTheorem]
+    $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$.
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by LebesgueIsMeasure).
+  \end{proof}
+
+  \begin{theorem}[LebesgueCountablyAdditive]
+    Let $A$ be a sequence in $\Leb$ that is pairwise disjoint.
+    Then $\sunion{A} \in \Leb$ and $\lam(\sunion{A}) = \esum{\vals{\lam}{A}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\mathbb{R}$ is a set (by RealsSet).
+    (2) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (3) $\sunion{A} \in \Leb$ (by 1, 2, SigmaSequenceUnion).
+    (4) $\lam(\sunion{A}) = \esum{\vals{\lam}{A}}$ (by 2, 3, MeasureCountablyAdditive).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{theorem}[LebesgueMeasureOfIntervals]
+    Assume $a \leq b$.
+    Then $\Icc{a}{b} \in \Leb$ and $\lam(\Icc{a}{b}) = b - a$.
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by ClosedIntervalMeasure).
+  \end{proof}
+\end{forthel}
+
+
+\section{Monotone convergence}
+
+\noindent
+An \emph{extended map} is a map with values in $[0,\infty]$; it is
+measurable over $\Leb$ if all its level sets $\lev{f}{t}$ belong to
+$\Leb$. A \emph{train} $F$ is a sequence $F(0), F(1), \dots$ of
+extended maps; it runs over $\Leb$ if all $F(n)$ are measurable, it
+lives on $D$ if all $F(n)$ have the domain $D$, it increases on $D$ if
+$F(n)(x) \leq F(n + 1)(x)$ for all $n$ and all $x \in D$, and $f$
+envelops $F$ if $f(x)$ is the supremum of the numbers $F(n)(x)$ for
+all $x$. The class $\ints{\lam}{F}$ consists of the integrals
+$\lint{\lam}{F(n)}$.
+
+\begin{forthel}
+  \begin{theorem}[LebesgueMonotoneConvergence]
+    Let $f$ be an extended map that is measurable over $\Leb$.
+    Let $F$ be a train such that $F$ runs over $\Leb$ and $F$ lives on $\dom(f)$.
+    Assume that $F$ increases on $\dom(f)$ and $f$ envelops $F$.
+    Then $\lint{\lam}{f} = \esup{\ints{\lam}{F}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\mathbb{R}$ is a set (by RealsSet).
+    (2) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    Hence the thesis (by 1, 2, MonotoneConvergencePointwise).
+  \end{proof}
+
+  \begin{theorem}[LebesgueIntegralMonotone]
+    Let $g,h$ be extended maps such that $g$ is measurable over $\Leb$ and $h$ is measurable over $\Leb$.
+    Assume $\dom(g) = \dom(h)$. Assume that $h$ dominates $g$ pointwise.
+    Then $\lint{\lam}{g} \eleq \lint{\lam}{h}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\mathbb{R}$ is a set (by RealsSet).
+    (2) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (3) $g$ is below $h$ (by BelowPointwise).
+    Hence the thesis (by 1, 2, 3, IntegralMonotone).
+  \end{proof}
+\end{forthel}
+
+
+\section{Fatou's lemma, linearity and dominated convergence}
+
+\noindent
+The lower limit of a train $F$ on $\mathbb{R}$ is the map
+$\tsup{\tinfs{F}{\mathbb{R}}}{\mathbb{R}}$, the supremum of the tail
+infima $\inf_{k \geq n} F(k)$; $\iseq{\lam}{F}$ is the sequence of the
+integrals $\lint{\lam}{F(n)}$ and $\elow{a}$ is the lower limit of a
+sequence $a$ in $[0,\infty]$ (library file on Fatou's lemma). A
+\emph{signed map} is a map with real values; it is integrable under
+$\lam$ if its positive part $\ppart{f}$ and its negative part
+$\npart{f}$ are measurable and have finite integrals, and its integral
+over $\mathbb{R}$ is
+$\sint{\lam}{f}{\mathbb{R}} = \lint{\lam}{\ppart{f}} - \lint{\lam}{\npart{f}}$.
+A \emph{signed train} on $\mathbb{R}$ is a sequence of signed maps on
+$\mathbb{R}$; it converges pointwise to $f$ if $F(n)(x) \to f(x)$ for
+every $x$, and $g$ governs it if $|F(n)(x)| \leq g(x)$ for all $n$ and
+$x$. The real sequence of the integrals $\sint{\lam}{F(n)}{\mathbb{R}}$ is
+$\sints{\lam}{F}{\mathbb{R}}$. The library files are \emph{fatou},
+\emph{signed-arithmetic}, \emph{integral-linearity} and
+\emph{dominated-convergence}; they hold for every measure.
+
+\begin{forthel}
+  \begin{theorem}[LebesgueFatou]
+    Let $F$ be a train such that $F$ lives on $\mathbb{R}$ and $F$ runs over $\Leb$.
+    Then $\tinfs{F}{\mathbb{R}}$ is a train that lives on $\mathbb{R}$ and $\tsup{\tinfs{F}{\mathbb{R}}}{\mathbb{R}}$ is measurable over $\Leb$ and $\lint{\lam}{\tsup{\tinfs{F}{\mathbb{R}}}{\mathbb{R}}} \eleq \elow{\iseq{\lam}{F}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\mathbb{R}$ is a set (by RealsSet).
+    (2) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (3) $\tinfs{F}{\mathbb{R}}$ is a train that lives on $\mathbb{R}$ and $\tsup{\tinfs{F}{\mathbb{R}}}{\mathbb{R}}$ is measurable over $\Leb$ (by 1, 2, LowerLimitMeasurable).
+    Hence the thesis (by 1, 2, 3, Fatou).
+  \end{proof}
+
+  \begin{theorem}[LebesgueIntegralLinear]
+    Let $f,g$ be signed maps on $\mathbb{R}$ that are integrable under $\lam$. Let $c$ be a real number.
+    Then $\rsum{f}{g}$ is integrable under $\lam$ and $\sint{\lam}{\rsum{f}{g}}{\mathbb{R}} = \sint{\lam}{f}{\mathbb{R}} + \sint{\lam}{g}{\mathbb{R}}$ and $\rmul{c}{f}$ is integrable under $\lam$ and $\sint{\lam}{\rmul{c}{f}}{\mathbb{R}} = c * \sint{\lam}{f}{\mathbb{R}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\mathbb{R}$ is a set (by RealsSet).
+    (2) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (3) $\rsum{f}{g}$ is integrable under $\lam$ and $\sint{\lam}{\rsum{f}{g}}{\mathbb{R}} = \sint{\lam}{f}{\mathbb{R}} + \sint{\lam}{g}{\mathbb{R}}$ (by 1, 2, SignedIntegralSum).
+    (4) $\rmul{c}{f}$ is integrable under $\lam$ and $\sint{\lam}{\rmul{c}{f}}{\mathbb{R}} = c * \sint{\lam}{f}{\mathbb{R}}$ (by 1, 2, IntegralMultiple).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{theorem}[LebesgueDominatedConvergence]
+    Let $F$ be a signed train on $\mathbb{R}$ that is termwise Borel measurable over $\Leb$.
+    Let $f$ be a signed map on $\mathbb{R}$ such that $F$ converges pointwise to $f$ on $\mathbb{R}$.
+    Let $g$ be a signed map on $\mathbb{R}$ that is integrable under $\lam$. Assume that $g$ governs $F$ on $\mathbb{R}$.
+    Then $f$ is integrable under $\lam$ and (for all natural numbers $n$ $F(n)$ is integrable under $\lam$) and $\sints{\lam}{F}{\mathbb{R}}$ is a real sequence and $\sint{\lam}{f}{\mathbb{R}}$ is a limit of $\sints{\lam}{F}{\mathbb{R}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\mathbb{R}$ is a set (by RealsSet).
+    (2) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    Hence the thesis (by 1, 2, DominatedConvergence).
+  \end{proof}
+\end{forthel}
+
+\end{document}

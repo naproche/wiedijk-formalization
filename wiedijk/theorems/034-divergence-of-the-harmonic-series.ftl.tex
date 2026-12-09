@@ -1,0 +1,355 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 34:\\ Divergence of the Harmonic Series}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 34 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the divergence of the
+harmonic series
+\[ 1 + \frac{1}{2} + \frac{1}{3} + \frac{1}{4} + \dots \]
+The classical proof is due to Nicole Oresme (about 1350). He groups the
+terms into blocks,
+\[ 1 + \frac{1}{2} + \Big(\frac{1}{3} + \frac{1}{4}\Big)
+     + \Big(\frac{1}{5} + \dots + \frac{1}{8}\Big)
+     + \Big(\frac{1}{9} + \dots + \frac{1}{16}\Big) + \dots \]
+and observes that each block is at least $\frac{1}{2}$: the block that
+ends with $\frac{1}{2^{n+1}}$ has $2^n$ terms, each of which is at least
+$\frac{1}{2^{n+1}}$.
+
+\medskip\noindent
+\textbf{The statement.} Sequences of the library start at index $0$, so
+the harmonic sequence is $h(n) = \frac{1}{n+1}$, and
+$\sum_{i<N} h(i) = 1 + \frac{1}{2} + \dots + \frac{1}{N}$. Three
+statements are proved, in increasing strength of the means that are used:
+\begin{itemize}
+\item for every natural number $b$ there is an $N$ such that
+  $\sum_{i<N} h(i) > b$ (this needs only the ordered field axioms and
+  induction);
+\item for every real number $b$ there is such an $N$: the partial sums are
+  unbounded (this needs the Archimedean property, hence the completeness
+  axiom);
+\item the harmonic sequence has no infinite sum: there is no real number
+  $L$ that is the limit of the partial sums. This is the divergence of the
+  series in the sense of the library file on limits and infinite sums.
+\end{itemize}
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Terms.} If $i < N$ then $i + 1 \leq N$ and therefore
+  $h(i) = \frac{1}{i+1} \geq \frac{1}{N}$.
+\item \emph{One block.} Apply this with $N = 2^{n+1} = 2^n + 2^n$: the
+  $2^n$ terms with $2^n \leq i < 2^{n+1}$ are each at least
+  $\frac{1}{2^n + 2^n}$, so by the library lemma on lower bounds of sums
+  \[ \sum_{i<2^{n+1}} h(i) \;\geq\; \sum_{i<2^n} h(i)
+       + 2^n \cdot \frac{1}{2^n + 2^n}
+     \;=\; \sum_{i<2^n} h(i) + \frac{1}{2}. \]
+\item \emph{All blocks}, by induction on $n$:
+  $\sum_{i<2^n} h(i) \geq 1 + n \cdot \frac{1}{2}$.
+\item \emph{Unboundedness.} For a natural number $b$ take $n = 2b$. Then
+  $\sum_{i<2^n} h(i) \geq 1 + b > b$.
+\item \emph{Real bounds.} For a real number $b$ take a natural number
+  $m > b$ (Archimedean property) and apply 4 to $m$.
+\item \emph{Divergence.} The terms $h(i)$ are positive, so the partial sums
+  increase. An increasing unbounded sequence has no limit (library
+  theorem \emph{UnboundedNoSum}): if $L$ were the limit, the partial sums
+  would eventually be below $L + 1$, hence all of them would be, but some
+  partial sum exceeds $L + 1$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/convergence.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{SumLowerBound} (sums and powers): if $f(i) \geq c$ for all
+  $i < N$ and $m + k \leq N$ then
+  $\sum_{i<m+k} f(i) \geq \sum_{i<m} f(i) + k \cdot c$;
+\item \emph{SumOne}, \emph{PowerZero}, \emph{PowerSuccessor} (sums and
+  powers);
+\item \emph{ReciprocalPositive}, \emph{ReciprocalAntitone},
+  \emph{ReciprocalUnique} (real numbers): reciprocals of positive numbers
+  are positive, $x \leq y$ implies $1/y \leq 1/x$ for positive $x$, and
+  $z = 1/y$ if $y \cdot z = 1$;
+\item \emph{Discrete} (natural numbers): $m < n$ implies $m + 1 \leq n$.
+\item \emph{Archimedean} (completeness): every real number is below some
+  natural number;
+\item \emph{InfiniteSum}, \emph{UnboundedNoSum} (convergence): the notion
+  of an infinite sum of a sequence, and the theorem that a sequence with
+  nonnegative terms and unbounded partial sums has no infinite sum.
+\end{itemize}
+
+
+\section*{Powers of two}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[TwoIsNatural]
+    $2$ is a natural number and $2$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $1 + 1$ is a natural number (by OneNatural, SuccessorNatural).
+    Hence $2$ is a natural number (by Two).
+    $0 < 2$ (by TwoPositive).
+    Hence $2 \neq 0$ (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[PowerOfTwoNatural]
+    For all natural numbers $n$ we have $2^{n} \in \mathbb{N}$ and
+    $2^{n} \neq 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $2^{0} = 1$ (by PowerZero).
+    Hence the thesis (by OneNatural, ZeroNotOne).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Then $2^{m}$ is a natural number and $2^{m} \neq 0$.
+    $2^{m + 1} = 2^{m} * 2$ (by PowerSuccessor).
+    Hence the thesis (by ProductNatural, ProductNonzero, TwoIsNatural).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerOfTwoDouble]
+    $2^{n + 1} = 2^{n} + 2^{n}$.
+  \end{lemma}
+  \begin{proof}
+    $2^{n + 1} = 2^{n} * 2$ (by PowerSuccessor).
+    $2^{n} * 2 = 2 * 2^{n}$ (by MulCommutative).
+    $2 * 2^{n} = 2^{n} + 2^{n}$ (by Double).
+  \end{proof}
+\end{forthel}
+
+A block of $x$ terms, each equal to $\frac{1}{x + x}$, adds up to
+$\frac{1}{2}$.
+
+\begin{forthel}
+  \begin{lemma}[HalfBlock]
+    Let $x$ be a real number such that $x$ is positive.
+    Then $x + x$ is positive and $x * (1/(x + x)) = 1/2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < x + x$.
+
+    Proof.
+    $0 + x < x + x$ (by LessAdd).
+    $0 + x = x$ (by ZeroAdd).
+    Hence the thesis (by LessTransitive).
+    Qed.
+
+    $x + x$ is nonzero (by 1, LessIrreflexive).
+    Take a real number $w$ such that $w = 1/(x + x)$.
+    Then $(x + x) * w = 1$ (by MulReciprocal).
+    $2 * (x * w) = (2 * x) * w$ (by MulAssociative).
+    $2 * x = x + x$ (by Double).
+    Hence $2 * (x * w) = 1$.
+    $0 < 2$ (by TwoPositive).
+    Hence $2$ is nonzero (by LessIrreflexive).
+    Hence $x * w = 1/2$ (by ReciprocalUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The harmonic sequence and Oresme's estimate}
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SuccessorPositive]
+    $0 < n + 1$ and $n + 1$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $n + 1 \neq 0$ (by SuccessorNonzero).
+    Hence the thesis (by NonzeroPositive).
+  \end{proof}
+
+  \begin{definition}[HarmonicSequence]
+    A harmonic sequence is a real sequence $h$ such that
+    $h(n) = 1/(n + 1)$ for all natural numbers $n$.
+  \end{definition}
+
+  \begin{lemma}[HarmonicTerms]
+    Let $h$ be a harmonic sequence.
+    Let $N$ be a natural number such that $N \neq 0$.
+    Then $1/N \leq h(i)$ for all natural numbers $i$ such that $i < N$.
+  \end{lemma}
+  \begin{proof}
+    Let $i$ be a natural number such that $i < N$.
+    Then $i + 1 \leq N$ (by Discrete).
+    $0 < i + 1$ (by SuccessorPositive).
+    Hence $1/N \leq 1/(i + 1)$ (by ReciprocalAntitone).
+    $h(i) = 1/(i + 1)$ (by HarmonicSequence).
+  \end{proof}
+
+  \begin{lemma}[HarmonicBlock]
+    Let $h$ be a harmonic sequence.
+    Then $\Sum{h}{2^{n}} + 1/2 \leq \Sum{h}{2^{n + 1}}$.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real sequence.
+    Take a natural number $m$ such that $m = 2^{n}$ (by PowerOfTwoNatural).
+    Then $m \neq 0$ (by PowerOfTwoNatural).
+    Take a natural number $N$ such that $N = m + m$ (by SumNatural).
+    Then $2^{n + 1} = N$ (by PowerOfTwoDouble).
+    $0 < m$ (by NonzeroPositive).
+    Hence $0 < N$ and $m * (1/N) = 1/2$ (by HalfBlock).
+    Hence $N \neq 0$ (by LessIrreflexive).
+    Take a real number $c$ such that $c = 1/N$.
+
+    (1) $c \leq h(i)$ for all natural numbers $i$ such that $i < N$ (by HarmonicTerms).
+
+    $m + m \leq N$ (by LessEqReflexive).
+    Hence $\Sum{h}{m} + (m * c) \leq \Sum{h}{m + m}$ (by 1, SumLowerBound).
+  \end{proof}
+
+  \begin{theorem}[HarmonicLowerBound]
+    Let $h$ be a harmonic sequence.
+    Then for all natural numbers $n$ we have
+    $1 + (n * (1/2)) \leq \Sum{h}{2^{n}}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $h$ is a real sequence.
+    $2$ is nonzero (by TwoIsNatural).
+
+    Case $n = 0$.
+    $2^{0} = 1$ (by PowerZero).
+    $\Sum{h}{1} = h(0)$ (by SumOne).
+    $h(0) = 1/(0 + 1)$ (by HarmonicSequence, ZeroNatural).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1 * 1 = 1$ (by MulOne).
+    $1$ is nonzero (by ZeroNotOne).
+    Hence $1 = 1/1$ (by ReciprocalUnique).
+    Hence $\Sum{h}{2^{n}} = 1$.
+    $0 * (1/2) = 0$ (by MulZero).
+    $1 + 0 = 1$ (by AddZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Then $1 + (m * (1/2)) \leq \Sum{h}{2^{m}}$.
+    $2^{m}$ is a natural number and $2^{n}$ is a natural number (by PowerOfTwoNatural).
+    Hence $(1 + (m * (1/2))) + 1/2 \leq \Sum{h}{2^{m}} + 1/2$ (by LessEqAdd).
+    $\Sum{h}{2^{m}} + 1/2 \leq \Sum{h}{2^{m + 1}}$ (by HarmonicBlock).
+
+    (1) $(1 + (m * (1/2))) + 1/2 = 1 + (n * (1/2))$.
+
+    Proof.
+    $(1 + (m * (1/2))) + 1/2 = 1 + ((m * (1/2)) + 1/2)$ (by AddAssociative).
+    $(m + 1) * (1/2) = (m * (1/2)) + (1 * (1/2))$ (by DistributiveRight).
+    $1 * (1/2) = 1/2$ (by OneMul).
+    Qed.
+
+    $1 + (n * (1/2))$ is a real number and $\Sum{h}{2^{m}} + 1/2$ is a real number and $\Sum{h}{2^{n}}$ is a real number.
+    Hence the thesis (by 1, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The partial sums are unbounded}
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[HarmonicDivergence]
+    Let $h$ be a harmonic sequence.
+    Let $b$ be a natural number.
+    Then there exists a natural number $N$ such that $b < \Sum{h}{N}$.
+  \end{theorem}
+  \begin{proof}
+    $h$ is a real sequence.
+    $2$ is a natural number and $2$ is nonzero (by TwoIsNatural).
+    Take a natural number $n$ such that $n = b * 2$ (by ProductNatural).
+    Take a natural number $N$ such that $N = 2^{n}$ (by PowerOfTwoNatural).
+
+    (1) $n * (1/2) = b$.
+
+    Proof.
+    $(b * 2) * (1/2) = b * (2 * (1/2))$ (by MulAssociative).
+    $2 * (1/2) = 1$ (by MulReciprocal).
+    $b * 1 = b$ (by MulOne).
+    Qed.
+
+    $1 + (n * (1/2)) \leq \Sum{h}{2^{n}}$ (by HarmonicLowerBound).
+    Hence $1 + b \leq \Sum{h}{N}$ (by 1).
+    $b < b + 1$ (by LessSuccessor).
+    $b + 1 = 1 + b$ (by AddCommutative).
+    Hence $b < \Sum{h}{N}$ (by LessLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Real bounds and divergence}
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[HarmonicUnbounded]
+    Let $h$ be a harmonic sequence.
+    Let $b$ be a real number.
+    Then there exists a natural number $N$ such that $b < \Sum{h}{N}$.
+  \end{theorem}
+  \begin{proof}
+    $h$ is a real sequence.
+    Take a natural number $m$ such that $b < m$ (by Archimedean).
+    Take a natural number $N$ such that $m < \Sum{h}{N}$ (by HarmonicDivergence).
+    Then $b < \Sum{h}{N}$ (by LessTransitive).
+  \end{proof}
+
+  \begin{theorem}[HarmonicSeriesDiverges]
+    Let $h$ be a harmonic sequence.
+    Then $h$ has no infinite sum.
+  \end{theorem}
+  \begin{proof}
+    $h$ is a real sequence.
+
+    (1) For all natural numbers $i$ we have $0 \leq h(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Then $h(i) = 1/(i + 1)$ (by HarmonicSequence).
+    $0 < 1/(i + 1)$ (by SuccessorReciprocal).
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (2) For every real number $b$ there exists a natural number $N$ such that $b < \Sum{h}{N}$ (by HarmonicUnbounded).
+
+    Hence the thesis (by 1, 2, UnboundedNoSum).
+  \end{proof}
+\end{forthel}
+\end{document}

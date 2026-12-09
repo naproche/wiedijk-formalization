@@ -1,0 +1,691 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Counting Orbits and Stabilizers}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file adds numbers of elements to the library file on group
+actions. Let $f$ be an action of a finite group $G$ on a class $W$.
+\begin{itemize}
+\item The orbit--stabilizer theorem (\emph{OrbitStabilizer}): every
+  orbit is finite and
+  \[ \card{G} \;=\; \card{\orb{W}{G}{f}{x}} \cdot \card{\stab{G}{f}{x}}
+     \qquad (x \in W) . \]
+\item If a natural number $p$ divides the number of elements of every
+  orbit in an invariant class $S$, then $p$ divides $\card{S}$
+  (\emph{OrbitsCount}). Hence, if $W$ is finite and $p$ does not divide
+  $\card{W}$, there is an orbit whose number of elements is not
+  divisible by $p$ (\emph{NondivisibleOrbit}).
+\item Fixed points. Call $q$ \emph{pure for} $p$ if every divisor
+  $d \neq 1$ of $q$ is divisible by $p$ (for a prime number $p$ these
+  are the powers of $p$). If $\card{G}$ is pure for $p$ and $W$ is
+  finite, then $p$ divides the number of the elements of $W$ that are
+  not fixed points (\emph{FixedPointCount}); so there is a fixed point
+  if $p$ does not divide $\card{W}$ (\emph{FixedPointExists}).
+\end{itemize}
+
+\paragraph{Proofs.} The orbit--stabilizer theorem is an instance of a
+counting principle (\emph{GatherCount}): if every $y$ in a class $O$
+has exactly $t$ preimages in $G$ under a map $r$ (``$r$ folds $O$ on
+$G$ by $t$''), then a finite subclass $B$ of $O$ with $n$ elements has
+exactly $n \cdot t$ preimages; the proof is an induction on $n$ that
+removes one element of $B$. (The library file \texttt{counting-maps}
+has this principle in another form; it is proved again here so that
+this file and the files that read it stay small.) The orbit map
+$h \mapsto f(h,x)$ folds the orbit by the number of elements of the
+stabilizer, because its fibres are left translates of the stabilizer.
+The counting of an invariant class is an induction on its number of
+elements in which one orbit is removed, as in the proof of Lagrange's
+theorem (theorem 71).
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/group-actions.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/divisibility.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{A counting principle}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f,r$ denote maps.
+  Let $e$ denote an object.
+  Let $n,t$ denote natural numbers.
+
+  \begin{definition}[Fold]
+    Let $O$ be a class.
+    $r$ folds $O$ on $G$ by $t$ iff for all $y \in O$ and all classes $F$
+    if $F$ gathers $\sing{y}$ through $r$ on $G$ then ($F$ is finite and $\card{F} = t$).
+  \end{definition}
+
+  \begin{lemma}[FoldElim]
+    Let $O$ be a class. Assume that $r$ folds $O$ on $G$ by $t$. Let $y \in O$.
+    Let $F$ be a class. Assume that $F$ gathers $\sing{y}$ through $r$ on $G$.
+    Then $F$ is finite and $\card{F} = t$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Fold).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f,r$ denote maps.
+  Let $e$ denote an object.
+  Let $n,t$ denote natural numbers.
+
+  \begin{theorem}[GatherCount]
+    Let $O$ be a class. Assume that $r$ folds $O$ on $G$ by $t$.
+    For all natural numbers $n$ and all classes $B,C$ if $B \subseteq O$ and $B$ is finite and $\card{B} = n$
+    and $C$ gathers $B$ through $r$ on $G$ then $C$ is finite and $\card{C} = n * t$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $B,C$ be classes.
+    Assume that $B \subseteq O$ and $B$ is finite and $\card{B} = n$ and $C$ gathers $B$ through $r$ on $G$.
+
+    Case $B$ has no element.
+    (a) $C$ has no element.
+    Proof.
+    Assume the contrary.
+    Take $g \in C$.
+    $r(g) \in B$ (by GathersElim).
+
+    Contradiction.
+    Qed.
+    (b) $n = 0$ (by CardinalityEmpty).
+    (c) $C$ is finite and $\card{C} = 0$ (by a, CardinalityEmpty).
+    (d) $0 * t = 0$ (by MulCommutative, MulZero, ZeroNatural).
+    Hence the thesis (by b, c, d).
+    End.
+
+    Case $B$ has an element.
+    Take $y \in B$.
+    (a) $y \in O$ (by Subclass).
+    Take a class $A$ such that $A = B \setminus \sing{y}$.
+    (c) $A$ is finite and $\card{A} + 1 = n$ (by CardinalityRemove).
+    Take a natural number $j$ such that $j = \card{A}$ (by c, CardinalitySegment).
+    (d) $j < n$ (by c, LessSuccessor).
+
+    (i) $j \prec n$ (by d, InductionOrder).
+    (l) $A \subseteq O$.
+    Proof.
+    Let $z \in A$.
+    $z \in B$ (by Difference).
+    Hence $z \in O$ (by Subclass).
+    Qed.
+
+    Define $F = \{ g \in C \mid g \in \dom(r)$ and $r(g) = y \}$.
+    Define $D = \{ g \in C \mid g \in \dom(r)$ and $r(g) \neq y \}$.
+    (o) $F$ gathers $\sing{y}$ through $r$ on $G$.
+    Proof.
+    Let $g$ be an object.
+    Let us show that if $g \in F$ then ($g \in G$ and $g \in \dom(r)$ and $r(g) \in \sing{y}$).
+    Assume $g \in F$.
+    (o1) $g \in C$ and $g \in \dom(r)$ and $r(g) = y$.
+    (o2) $g \in G$ (by o1, GathersElim).
+
+    (o3) $r(g) \in \sing{y}$ (by o1, Singleton).
+    Hence the thesis (by o1, o2, o3).
+    End.
+    Let us show that if ($g \in G$ and $g \in \dom(r)$ and $r(g) \in \sing{y}$) then $g \in F$.
+    Assume $g \in G$ and $g \in \dom(r)$ and $r(g) \in \sing{y}$.
+
+    (o4) $r(g) = y$ (by Singleton).
+    (o5) $r(g) \in B$ (by o4).
+    (o6) $g \in C$ (by o5, GathersIntro).
+    Hence the thesis (by o4, o6).
+    End.
+    Qed.
+
+    (p) $D$ gathers $A$ through $r$ on $G$.
+    Proof.
+    Let $g$ be an object.
+    Let us show that if $g \in D$ then ($g \in G$ and $g \in \dom(r)$ and $r(g) \in A$).
+    Assume $g \in D$.
+    (p1) $g \in C$ and $g \in \dom(r)$ and $r(g) \neq y$.
+    (p2) $g \in G$ and $r(g) \in B$ (by p1, GathersElim).
+    (p3) $r(g) \notin \sing{y}$ (by p1, Singleton).
+
+    (p4) $r(g) \in A$ (by p2, p3, Difference).
+    Hence the thesis (by p1, p2, p4).
+    End.
+    Let us show that if ($g \in G$ and $g \in \dom(r)$ and $r(g) \in A$) then $g \in D$.
+    Assume $g \in G$ and $g \in \dom(r)$ and $r(g) \in A$.
+
+    (p5) $r(g) \in B$ and $r(g) \notin \sing{y}$ (by Difference).
+    (p6) $r(g) \neq y$ (by p5, Singleton).
+    (p7) $g \in C$ (by p5, GathersIntro).
+    Hence the thesis (by p6, p7).
+    End.
+    Qed.
+
+    (q) $F$ is finite and $\card{F} = t$ (by a, o, FoldElim).
+    (s) $D$ is finite and $\card{D} = j * t$ (by i, l, c, p).
+    (u) $D$ is disjoint from $F$.
+    (v) $C = D \cup F$.
+    Proof.
+    Let us show that every element of $C$ is an element of $D \cup F$.
+    Let $g \in C$.
+    $g \in \dom(r)$ (by GathersElim).
+    $g \in D$ or $g \in F$.
+    Hence $g \in D \cup F$ (by Union).
+    End.
+    Let us show that every element of $D \cup F$ is an element of $C$.
+    Let $g \in D \cup F$.
+    $g \in D$ or $g \in F$ (by Union).
+    Hence $g \in C$.
+    End.
+    Hence the thesis (by Subclass, Extensionality).
+    Qed.
+    (w) $D \cup F$ is finite and $\card{D \cup F} = \card{D} + \card{F}$ (by q, s, u, CardinalityUnion).
+    (w1) $(j + 1) * t = (j * t) + (1 * t)$ (by DistributiveRight, OneNatural).
+    (w2) $1 * t = t$ (by OneMul).
+    Hence the thesis (by c, q, s, v, w, w1, w2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[GatherAll]
+    Let $O$ be a finite class. Assume that $r$ folds $O$ on $G$ by $t$.
+    Assume that $G$ gathers $O$ through $r$ on $G$.
+    Then $G$ is finite and $\card{G} = \card{O} * t$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $l$ such that $l = \card{O}$ (by CardinalitySegment).
+    (1) $O \subseteq O$ (by SubclassReflexive).
+    (2) $O$ is finite and $\card{O} = l$.
+    Hence the thesis (by 1, 2, GatherCount).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Conversely, if a finite class $C$ gathers $B$ and every element of $B$
+is a value, then $B$ is finite.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f,r$ denote maps.
+  Let $e$ denote an object.
+  Let $n,t$ denote natural numbers.
+
+  \begin{lemma}[GatherFinite]
+    Let $O$ be a class. Assume that $r$ covers $O$ from $G$.
+    For all natural numbers $n$ and all classes $B,C$ if $B \subseteq O$ and $C$ is finite and $\card{C} = n$
+    and $C$ gathers $B$ through $r$ on $G$ then $B$ is finite.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $B,C$ be classes.
+    Assume that $B \subseteq O$ and $C$ is finite and $\card{C} = n$ and $C$ gathers $B$ through $r$ on $G$.
+
+    Case $B$ has no element.
+    Hence the thesis (by CardinalityEmpty).
+    End.
+
+    Case $B$ has an element.
+    Take $y \in B$.
+    (a) $y \in O$ (by Subclass).
+    Take $k \in G$ such that $k \in \dom(r)$ and $r(k) = y$ (by a, Covers).
+    (b) $k \in C$ (by GathersIntro).
+    Take a class $A$ such that $A = B \setminus \sing{y}$.
+
+    (l) $A \subseteq O$.
+    Proof.
+    Let $z \in A$.
+    $z \in B$ (by Difference).
+    Hence $z \in O$ (by Subclass).
+    Qed.
+    Define $D = \{ g \in C \mid g \in \dom(r)$ and $r(g) \neq y \}$.
+
+    (p) $D$ gathers $A$ through $r$ on $G$.
+    Proof.
+    Let $g$ be an object.
+    Let us show that if $g \in D$ then ($g \in G$ and $g \in \dom(r)$ and $r(g) \in A$).
+    Assume $g \in D$.
+    (p1) $g \in C$ and $g \in \dom(r)$ and $r(g) \neq y$.
+    (p2) $g \in G$ and $r(g) \in B$ (by p1, GathersElim).
+    (p3) $r(g) \notin \sing{y}$ (by p1, Singleton).
+
+    (p4) $r(g) \in A$ (by p2, p3, Difference).
+    Hence the thesis (by p1, p2, p4).
+    End.
+    Let us show that if ($g \in G$ and $g \in \dom(r)$ and $r(g) \in A$) then $g \in D$.
+    Assume $g \in G$ and $g \in \dom(r)$ and $r(g) \in A$.
+
+    (p5) $r(g) \in B$ and $r(g) \notin \sing{y}$ (by Difference).
+    (p6) $r(g) \neq y$ (by p5, Singleton).
+    (p7) $g \in C$ (by p5, GathersIntro).
+    Hence the thesis (by p6, p7).
+    End.
+    Qed.
+
+    (c) $C \setminus \sing{k}$ is finite and $\card{C \setminus \sing{k}} + 1 = n$ (by b, CardinalityRemove).
+    (d) $D \subseteq C \setminus \sing{k}$.
+    Proof.
+    Let $g \in D$.
+    $g \in C$ and $r(g) \neq y$.
+    $g \neq k$.
+    $g \notin \sing{k}$ (by Singleton).
+    Hence $g \in C \setminus \sing{k}$ (by Difference).
+    Qed.
+    (i) $D$ is finite and $\card{D} \leq \card{C \setminus \sing{k}}$ (by c, d, SubclassFinite).
+    Take a natural number $j$ such that $j = \card{D}$ (by i, CardinalitySegment).
+    Take a natural number $u$ such that $u = \card{C \setminus \sing{k}}$ (by c, CardinalitySegment).
+    (q) $u < n$ (by c, LessSuccessor).
+    (s) $j < n$ (by i, q, LessEqLess).
+    (u1) $j \prec n$ (by s, InductionOrder).
+    (v) $A$ is finite (by u1, l, i, p).
+    (w) $y \notin A$ and $A \cup \sing{y} = B$ (by DifferenceUnion).
+    (x) $A \cup \sing{y}$ is finite (by v, w, CardinalityAdd).
+    Hence the thesis (by w, x).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The orbit--stabilizer theorem}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f,r$ denote maps.
+  Let $e$ denote an object.
+  Let $n,t$ denote natural numbers.
+
+  \begin{lemma}[CopySize]
+    Let $G$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $H$ be a subgroup of $G$ under $m$ with unit $e$.
+    Let $F$ be a shifted copy of $H$ in $G$ under $m$.
+    Then $H$ is finite and $F$ is finite and $\card{F} = \card{H}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $H \subseteq G$ (by Subgroup).
+    (2) $H$ is finite (by 1, SubclassFinite).
+    Take $k \in G$ such that $F = \Coset{G}{m}{k}{H}$ (by ShiftedCopy).
+    (3) $H$ is equinumerous to $\Coset{G}{m}{k}{H}$ (by CosetEquinumerous).
+    (4) $\Coset{G}{m}{k}{H}$ is finite and $\card{\Coset{G}{m}{k}{H}} = \card{H}$ (by 2, 3, CardinalityEquinumerous).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+
+  \begin{lemma}[OrbitMapFold]
+    Let $G$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Let $r$ be an orbit map of $f$ at $x$ on $G$.
+    Assume that $\stab{G}{f}{x}$ is finite and $t = \card{\stab{G}{f}{x}}$.
+    Then $r$ folds $\orb{W}{G}{f}{x}$ on $G$ by $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\stab{G}{f}{x}$ is a subgroup of $G$ under $m$ with unit $e$ (by StabilizerSubgroup).
+    Let $y \in \orb{W}{G}{f}{x}$. Let $F$ be a class.
+    Assume that $F$ gathers $\sing{y}$ through $r$ on $G$.
+    (1) $F$ is a shifted copy of $\stab{G}{f}{x}$ in $G$ under $m$ (by FibreIsCopy).
+    (2) $F$ is finite and $\card{F} = \card{\stab{G}{f}{x}}$ (by 0, 1, CopySize).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f,r$ denote maps.
+  Let $e$ denote an object.
+  Let $n,t$ denote natural numbers.
+
+  \begin{theorem}[OrbitStabilizer]
+    Let $G$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$.
+    Then $\orb{W}{G}{f}{x}$ is finite and $\stab{G}{f}{x}$ is finite
+    and $\card{G} = \card{\orb{W}{G}{f}{x}} * \card{\stab{G}{f}{x}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\stab{G}{f}{x} \subseteq G$ (by StabilizerSubclass).
+    (2) $\stab{G}{f}{x}$ is finite (by 1, SubclassFinite).
+    Take an orbit map $r$ of $f$ at $x$ on $G$ (by OrbitMapExists).
+    Take a natural number $t$ such that $t = \card{\stab{G}{f}{x}}$ (by 2, CardinalitySegment).
+    (5) $G$ gathers $\orb{W}{G}{f}{x}$ through $r$ on $G$.
+    Proof.
+    Let $g$ be an object.
+
+    If $g \in G$ then ($g \in \dom(r)$ and $r(g) \in \orb{W}{G}{f}{x}$) (by OrbitMapValues).
+    Qed.
+    (3) $r$ covers $\orb{W}{G}{f}{x}$ from $G$ (by OrbitMapCovers).
+    (3b) $\orb{W}{G}{f}{x} \subseteq \orb{W}{G}{f}{x}$ (by SubclassReflexive).
+    Take a natural number $n$ such that $n = \card{G}$ (by CardinalitySegment).
+    (4) $\orb{W}{G}{f}{x}$ is finite (by 3, 3b, 5, GatherFinite).
+    (7) $r$ folds $\orb{W}{G}{f}{x}$ on $G$ by $t$ (by 2, OrbitMapFold).
+    (8) $G$ is finite and $\card{G} = \card{\orb{W}{G}{f}{x}} * t$ (by 4, 5, 7, GatherAll).
+    Hence the thesis (by 2, 4, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Orbits in an invariant class}
+
+The number $p$ \emph{measures} $S$ if all orbits of elements of $S$
+are finite with a number of elements divisible by $p$.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+  Let $n,p$ denote natural numbers.
+
+  \begin{definition}[Measures]
+    Let $S$ be a class.
+    $p$ measures $S$ through $f$ by $G$ in $W$ iff for all $x \in S$
+    ($\orb{W}{G}{f}{x}$ is finite and $p$ divides $\card{\orb{W}{G}{f}{x}}$).
+  \end{definition}
+
+  \begin{lemma}[MeasuresSubclass]
+    Let $S$ be a class. Let $T$ be a subclass of $S$.
+    Assume that $p$ measures $S$ through $f$ by $G$ in $W$.
+    Then $p$ measures $T$ through $f$ by $G$ in $W$.
+  \end{lemma}
+  \begin{proof}
+    Let $x \in T$.
+    $x \in S$ (by Subclass).
+    Hence $\orb{W}{G}{f}{x}$ is finite and $p$ divides $\card{\orb{W}{G}{f}{x}}$ (by Measures).
+  \end{proof}
+
+  \begin{lemma}[OrbitsCount]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    For all natural numbers $n$ and all classes $S$ if $S$ is an invariant class of $f$ by $G$ in $W$ and $S$ is finite and $\card{S} = n$
+    and $p$ measures $S$ through $f$ by $G$ in $W$ then $p$ divides $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $S$ be a class.
+    Assume that $S$ is an invariant class of $f$ by $G$ in $W$ and $S$ is finite and $\card{S} = n$
+    and $p$ measures $S$ through $f$ by $G$ in $W$.
+
+    Case $S$ has no element.
+    Then $\card{S} = 0$ (by CardinalityEmpty).
+    $p * 0 = 0$ (by MulZero).
+    Hence the thesis (by Divides, ZeroNatural).
+    End.
+
+    Case $S$ has an element.
+    Take $x \in S$.
+    (a) $S \subseteq W$ (by InvariantClass).
+    (b) $x \in W$ (by a, Subclass).
+    $S \setminus \orb{W}{G}{f}{x}$ is an invariant class of $f$ by $G$ in $W$
+    and $S = (S \setminus \orb{W}{G}{f}{x}) \cup \orb{W}{G}{f}{x}$
+
+    and $S \setminus \orb{W}{G}{f}{x}$ is disjoint from $\orb{W}{G}{f}{x}$ (by OrbitRemoval).
+    (c) $\orb{W}{G}{f}{x}$ is finite and $p$ divides $\card{\orb{W}{G}{f}{x}}$ (by Measures).
+    (d) $x \in \orb{W}{G}{f}{x}$ (by b, OrbitContains).
+    Take a class $C$ such that $C = \orb{W}{G}{f}{x}$.
+    Take a class $T$ such that $T = S \setminus C$.
+    Then $T$ is an invariant class of $f$ by $G$ in $W$ and $S = T \cup C$ and $T$ is disjoint from $C$.
+
+    (1) $C$ is finite and $p$ divides $\card{C}$ (by c).
+    (2) $T$ is finite and $T \subseteq S$.
+    Proof.
+
+    Every element of $T$ is an element of $S$ (by Difference).
+    Hence $T \subseteq S$ (by Subclass).
+    Hence the thesis (by SubclassFinite).
+    Qed.
+    Take a natural number $t$ such that $t = \card{T}$ (by 2, CardinalitySegment).
+    Take a natural number $c$ such that $c = \card{C}$ (by 1, CardinalitySegment).
+    $\card{T \cup C} = \card{T} + \card{C}$ (by 1, 2, CardinalityUnion).
+    Hence $n = t + c$.
+
+    (3) $t < n$.
+    Proof.
+    $c \neq 0$ (by 1, d, CardinalityZero).
+    Hence $0 < c$ (by NonzeroPositive).
+    Hence $0 + t < c + t$ (by LessAdd).
+    $0 + t = t$ (by ZeroAdd).
+    $c + t = t + c$ (by AddCommutative).
+    Qed.
+    $t \prec n$ (by 3, InductionOrder).
+    (4) $p$ measures $T$ through $f$ by $G$ in $W$ (by 2, MeasuresSubclass).
+    Hence $p$ divides $t$ (by 2, 4).
+    Hence $p$ divides $t + c$ (by 1, DividesSum).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+  Let $n,p$ denote natural numbers.
+
+  \begin{theorem}[NondivisibleOrbit]
+    Let $W$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Assume that $p$ does not divide $\card{W}$.
+    Then there exists $x \in W$ such that $\orb{W}{G}{f}{x}$ is finite and $p$ does not divide $\card{\orb{W}{G}{f}{x}}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $p$ measures $W$ through $f$ by $G$ in $W$.
+    Proof.
+    Let $x \in W$.
+    (a) $\orb{W}{G}{f}{x} \subseteq W$ (by OrbitContains).
+
+    (b) $\orb{W}{G}{f}{x}$ is finite (by a, SubclassFinite).
+    Hence the thesis (by b).
+    Qed.
+    (2) $W$ is an invariant class of $f$ by $G$ in $W$ (by WholeInvariant).
+    Take a natural number $n$ such that $n = \card{W}$ (by CardinalitySegment).
+    (3) $p$ divides $n$ (by 1, 2, OrbitsCount).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+
+\section{Two lemmas on finite classes}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+  Let $n,p$ denote natural numbers.
+
+  \begin{lemma}[FullClass]
+    Let $A$ be a finite class. Let $B$ be a subclass of $A$. Assume that $B$ is finite and $\card{B} = \card{A}$.
+    Then $B = A$.
+  \end{lemma}
+  \begin{proof}
+    (1) Every element of $A$ is an element of $B$.
+    Proof.
+    Assume the contrary.
+    Take $x \in A$ such that $x \notin B$.
+    (a) $A \setminus \sing{x}$ is finite and $\card{A \setminus \sing{x}} + 1 = \card{A}$ (by CardinalityRemove).
+
+    (b) $B \subseteq A \setminus \sing{x}$.
+    Proof.
+    Let $z \in B$.
+    $z \in A$ (by Subclass).
+    $z \neq x$.
+
+    $z \notin \sing{x}$ (by Singleton).
+    Hence $z \in A \setminus \sing{x}$ (by Difference).
+    Qed.
+    (c) $\card{B} \leq \card{A \setminus \sing{x}}$ (by a, b, SubclassFinite).
+    Take a natural number $u$ such that $u = \card{A \setminus \sing{x}}$ (by a, CardinalitySegment).
+
+    (d) $u + 1 \leq u$ (by a, c).
+    (i) $u < u + 1$ (by LessSuccessor).
+    Contradiction (by d, i, NotLessEq).
+    Qed.
+    (2) $A \subseteq B$ (by 1, Subclass).
+    Hence the thesis (by 2, Subclass, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[SingletonClass]
+    Let $A$ be a finite class such that $\card{A} = 1$. Let $x,y \in A$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (a) $A \setminus \sing{x}$ is finite and $\card{A \setminus \sing{x}} + 1 = \card{A}$ (by CardinalityRemove).
+    Take a natural number $u$ such that $u = \card{A \setminus \sing{x}}$ (by a, CardinalitySegment).
+    (b) $u + 1 = 0 + 1$ (by a, ZeroAdd, OneNatural).
+    (c) $u = 0$ (by b, AddCancel, ZeroNatural, OneNatural).
+    (d) $A \setminus \sing{x}$ has no element (by a, c, CardinalityZero).
+    (i) $y \notin \sing{x}$ (by Singleton).
+    (j) $y \in A \setminus \sing{x}$ (by i, Difference).
+    Contradiction (by d, j).
+  \end{proof}
+\end{forthel}
+
+
+\section{Fixed points of groups of pure order}
+
+The two number-theoretic properties that the files on Sylow's theorem
+use are defined here; no property of prime numbers is needed in the
+library files on groups.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+  Let $n,p$ denote natural numbers.
+
+  \begin{definition}[Primary]
+    Let $q$ be a natural number.
+    $q$ is primary for $p$ iff for all natural numbers $a,u$ if $p$ does not divide $u$ and $q$ divides $a * u$ then $q$ divides $a$.
+  \end{definition}
+
+  \begin{definition}[Pure]
+    Let $q$ be a natural number.
+    $q$ is pure for $p$ iff for all natural numbers $d$ if $d$ divides $q$ and $d \neq 1$ then $p$ divides $d$.
+  \end{definition}
+\end{forthel}
+
+
+\noindent
+A point whose orbit has one element is a fixed point. If the order of
+the group is pure for $p$, the number of elements of every other orbit
+is a divisor $\neq 1$ of this order and therefore divisible by $p$.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+  Let $n,p$ denote natural numbers.
+
+  \begin{lemma}[SmallOrbitFixed]
+    Let $G$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Assume that $\orb{W}{G}{f}{x}$ is finite and $\card{\orb{W}{G}{f}{x}} = 1$.
+    Then $x$ is a fixed point of $f$ by $G$ in $W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \in \orb{W}{G}{f}{x}$ (by OrbitContains).
+    (2) For all $g \in G$ we have $(g,x) \in \dom(f)$ and $f(g,x) = x$.
+    Proof.
+    Let $g \in G$.
+    (a) $(g,x) \in \dom(f)$ (by ActionClosed).
+
+    (b) $f(g,x) \in \orb{W}{G}{f}{x}$ (by OrbitElement).
+    (c) $f(g,x) = x$ (by 1, b, SingletonClass).
+    Hence the thesis (by a, c).
+    Qed.
+    Hence the thesis (by 2, FixedPoint).
+  \end{proof}
+
+  \begin{theorem}[FixedPointCount]
+    Let $G,W$ be finite classes.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Assume that $\card{G}$ is pure for $p$.
+    Let $Z$ be a fixed class of $f$ by $G$ in $W$.
+    Then $W \setminus Z$ is finite and $p$ divides $\card{W \setminus Z}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $W \setminus Z$ is an invariant class of $f$ by $G$ in $W$ (by NonFixedInvariant).
+    (2) $W \setminus Z \subseteq W$ (by 1, InvariantClass).
+    (3) $W \setminus Z$ is finite (by 2, SubclassFinite).
+    (4) $p$ measures $W \setminus Z$ through $f$ by $G$ in $W$.
+    Proof.
+
+    Let $x \in W \setminus Z$.
+    (a) $x \in W$ and $x \notin Z$ (by Difference).
+    (b) $x$ is not a fixed point of $f$ by $G$ in $W$ (by a, FixedClass).
+    (c) $\orb{W}{G}{f}{x}$ is finite and $\stab{G}{f}{x}$ is finite
+    and $\card{G} = \card{\orb{W}{G}{f}{x}} * \card{\stab{G}{f}{x}}$ (by a, OrbitStabilizer).
+
+    Take a natural number $u$ such that $u = \card{\orb{W}{G}{f}{x}}$ (by c, CardinalitySegment).
+    Take a natural number $h$ such that $h = \card{\stab{G}{f}{x}}$ (by c, CardinalitySegment).
+    (d) $u$ divides $\card{G}$ (by c, Divides).
+    (i) $u \neq 1$ (by a, b, c, SmallOrbitFixed).
+
+    (j) $p$ divides $u$ (by d, i, Pure).
+    Hence the thesis (by c, j).
+    Qed.
+    Take a natural number $n$ such that $n = \card{W \setminus Z}$ (by 3, CardinalitySegment).
+    (5) $p$ divides $n$ (by 1, 3, 4, OrbitsCount).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+  Let $n,p$ denote natural numbers.
+
+  \begin{theorem}[FixedPointExists]
+    Let $G,W$ be finite classes.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Assume that $\card{G}$ is pure for $p$. Assume that $p$ does not divide $\card{W}$.
+    Then there exists a fixed point of $f$ by $G$ in $W$.
+  \end{theorem}
+  \begin{proof}
+    Take a fixed class $Z$ of $f$ by $G$ in $W$ (by FixedClassExists).
+    (1) $W \setminus Z$ is finite and $p$ divides $\card{W \setminus Z}$ (by FixedPointCount).
+    (2) $Z$ has an element.
+    Proof.
+    Assume the contrary.
+
+    (a) $W \setminus Z \subseteq W$.
+    Proof.
+    Let $x \in W \setminus Z$.
+    Hence $x \in W$ (by Difference).
+    Qed.
+
+    (b) $W \subseteq W \setminus Z$.
+    Proof.
+    Let $x \in W$.
+    $x \notin Z$.
+    Hence $x \in W \setminus Z$ (by Difference).
+    Qed.
+
+    (c) $W \setminus Z = W$ (by a, b, Extensionality).
+    Contradiction (by 1, c).
+    Qed.
+    Take $x \in Z$ (by 2).
+    $x$ is a fixed point of $f$ by $G$ in $W$ (by FixedClass).
+  \end{proof}
+\end{forthel}
+
+\end{document}

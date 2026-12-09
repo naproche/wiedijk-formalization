@@ -1,0 +1,1332 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Determinants and Column Operations}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The determinant $\dt{n}{M}$ was defined in the file
+\texttt{determinants.ftl.tex} by expansion along the first column. This
+file proves that the determinant is \emph{alternating in the columns},
+\[ \dt{n}{\cswp{M}{p}{q}} \;=\; -\dt{n}{M} \qquad (p,q < n,\ p \neq q), \]
+where $\cswp{M}{p}{q}$ is $M$ with the columns $p$ and $q$ exchanged
+(\emph{ColumnSwap}), and derives the rows of the adjugate matrix from
+it: for every $i < n + 1$ there is an explicit sequence $g$ with
+\[ \sum_{k<n+1} g(k) \cdot M(k,j) \;=\; \idm(i,j) \cdot \dt{n+1}{M}
+   \qquad (j < n + 1) \]
+(\emph{AdjugateRowZero} for $i = 0$; \emph{AdjugateRow} for $i \neq 0$,
+with the opposite sign on both sides).
+
+\paragraph{Proof of the alternating property.} By induction on the size.
+\begin{itemize}
+\item If neither $p$ nor $q$ is $0$, the exchange takes place inside the
+  minors, $\mnr{\cswp{M}{p+1}{q+1}}{k} = \cswp{\mnr{M}{k}}{p}{q}$, and the
+  first column is not touched; so every term of the expansion changes
+  its sign by the induction hypothesis (\emph{SwapInner}).
+\item For the first two columns we expand twice. The determinant of
+  size $n + 2$ is a double sum over the $(n+2) \times (n+1)$ block of
+  the matrix with the entries
+  \[ F(a,b) = (-1)^{a} \cdot M(a,0) \cdot (-1)^{b} \cdot \mnr{M}{a}(b,0)
+     \cdot \dt{n}{\mnr{\mnr{M}{a}}{b}} \]
+  (\emph{DoubleExpansionSum}). Deleting first row $c$ and then row $d$
+  of the rest is, for $c \leq d$, the same as deleting first row $d + 1$
+  and then row $c$ (\emph{DoubleMinor}). Therefore the entry $(c,d)$ of
+  the double expansion of $M$ and the entry $(d+1,c)$ of the double
+  expansion of $\cswp{M}{0}{1}$ consist of the same factors with
+  opposite signs (\emph{CrossOpposite}), and the lemma
+  \emph{Triangular} on double sums shows that the two determinants add
+  up to zero (\emph{SwapFirstColumns}).
+\item The exchange of the columns $0$ and $q \geq 2$ is the composition
+  of the exchanges $(0\,1)$, $(1\,q)$ and $(0\,1)$ (\emph{ThreeSwaps},
+  \emph{SwapOuter}).
+\end{itemize}
+No linearity of the determinant in the columns is needed. A matrix with
+two equal columns has determinant $0$ because exchanging these columns
+changes the sign of the determinant but not the matrix.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/determinants.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym agree/-s]
+
+  [synonym expansion/-s]
+
+  [synonym size/-s]
+\end{forthel}
+
+
+\section{Exchanging two columns}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[SwapArray]
+    Let $M$ be a real matrix.
+    A swap array of $M$ at $p$ and $q$ is a map $K$ such that $\dom(K) = \mathbb{N} \times \mathbb{N}$ and for all natural numbers $a,b$
+    we have $(a,b) \in \dom(K)$ and $(a,p) \in \dom(K)$ and $(a,q) \in \dom(K)$
+    and $(a,p) \in \dom(M)$ and $(a,q) \in \dom(M)$ and $(a,b) \in \dom(M)$
+    and $K(a,p) = M(a,q)$ and $K(a,q) = M(a,p)$
+    and (if ($b < p$ or $p < b$) and ($b < q$ or $q < b$) then $K(a,b) = M(a,b)$).
+  \end{definition}
+
+  \begin{lemma}[SwapArrayExists]
+    Let $M$ be a real matrix.
+    Then there exists a swap array of $M$ at $p$ and $q$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all objects $a,b$ such that $(a,b) \in \mathbb{N} \times \mathbb{N}$ $a$ is a natural number and $b$ is a natural number (by PairComponents).
+    (1) For all natural numbers $a,b$ we have $(a,p) \in \dom(M)$ and $(a,q) \in \dom(M)$ and $(a,b) \in \dom(M)$ (by MatrixEntry).
+    Define \[ K(a,b) = \begin{cases} M(a,q) & : b = p \\ M(a,p) & : b \neq p \wedge b = q \\ M(a,b) & : b \neq p \wedge b \neq q \end{cases} \] for $(a,b)$ in $\mathbb{N} \times \mathbb{N}$.
+    (2) For all natural numbers $a,b$ we have $(a,b) \in \dom(K)$
+    and (if $b = p$ then $K(a,b) = M(a,q)$) and (if $b = q$ then $K(a,b) = M(a,p)$)
+    and (if $b \neq p$ and $b \neq q$ then $K(a,b) = M(a,b)$).
+
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    (c) If $b = p$ then $K(a,b) = M(a,q)$ (by a).
+    (d) If $b \neq p$ and $b = q$ then $K(a,b) = M(a,p)$ (by a).
+    (e) If $b \neq p$ and $b \neq q$ then $K(a,b) = M(a,b)$ (by a).
+
+    (f) If $b = q$ then $K(a,b) = M(a,p)$ (by c, d).
+    Hence the thesis (by a, c, e, f).
+    Qed.
+    (3) $\dom(K) = \mathbb{N} \times \mathbb{N}$.
+    Let us show that $K$ is a swap array of $M$ at $p$ and $q$.
+    $K$ is a map such that $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by 3).
+    Let $a,b$ be natural numbers.
+
+    (g) $(a,b) \in \dom(K)$ and $(a,p) \in \dom(K)$ and $(a,q) \in \dom(K)$ (by 2).
+    (h) $(a,p) \in \dom(M)$ and $(a,q) \in \dom(M)$ and $(a,b) \in \dom(M)$ (by 1).
+    (l) $K(a,p) = M(a,q)$ and $K(a,q) = M(a,p)$ (by 2).
+    (o) If ($b < p$ or $p < b$) and ($b < q$ or $q < b$) then $b \neq p$ and $b \neq q$ (by LessIrreflexive).
+    (r) If ($b < p$ or $p < b$) and ($b < q$ or $q < b$) then $K(a,b) = M(a,b)$ (by 2, o).
+    Hence the thesis (by g, h, l, r).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SwapArrayEntries]
+    Let $M$ be a real matrix. Let $K$ be a swap array of $M$ at $p$ and $q$. Let $a,b$ be natural numbers.
+    Then $K$ is a map and $\dom(K) = \mathbb{N} \times \mathbb{N}$ and $(a,b) \in \dom(K)$ and $K(a,p) = M(a,q)$ and $K(a,q) = M(a,p)$
+    and (if $b \neq p$ and $b \neq q$ then $K(a,b) = M(a,b)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $K$ is a map and $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by SwapArray).
+    (2) $(a,b) \in \dom(K)$ (by SwapArray).
+    (3) $K(a,p) = M(a,q)$ (by SwapArray).
+    (4) $K(a,q) = M(a,p)$ (by SwapArray).
+    (5) If ($b < p$ or $p < b$) and ($b < q$ or $q < b$) then $K(a,b) = M(a,b)$ (by SwapArray).
+    (6) If $b \neq p$ then $b < p$ or $p < b$ (by LessTotal).
+    (7) If $b \neq q$ then $b < q$ or $q < b$ (by LessTotal).
+    (8) If $b \neq p$ and $b \neq q$ then $K(a,b) = M(a,b)$ (by 5, 6, 7).
+    Hence the thesis (by 1, 2, 3, 4, 8).
+  \end{proof}
+
+  \begin{lemma}[SwapArrayUnique]
+    Let $M$ be a real matrix. Let $K,L$ be swap arrays of $M$ at $p$ and $q$.
+    Then $K = L$.
+  \end{lemma}
+  \begin{proof}
+    (1) $K,L$ are maps and $\dom(K) = \mathbb{N} \times \mathbb{N}$ and $\dom(L) = \mathbb{N} \times \mathbb{N}$ (by SwapArrayEntries, ZeroNatural).
+    (2) $K$ is entrywise equal to $L$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(K)$ and $K(a,p) = M(a,q)$ and $K(a,q) = M(a,p)$
+    and (if $b \neq p$ and $b \neq q$ then $K(a,b) = M(a,b)$) (by SwapArrayEntries).
+
+    (b) $(a,b) \in \dom(L)$ and $L(a,p) = M(a,q)$ and $L(a,q) = M(a,p)$
+    and (if $b \neq p$ and $b \neq q$ then $L(a,b) = M(a,b)$) (by SwapArrayEntries).
+    Case $b = p$. Hence the thesis (by a, b). End.
+    Case $b = q$. Hence the thesis (by a, b). End.
+    Case $b \neq p$ and $b \neq q$. Hence the thesis (by a, b). End.
+    Qed.
+    Hence the thesis (by 1, 2, ArrayEquality).
+  \end{proof}
+
+  \begin{definition}[Swap]
+    Let $M$ be a real matrix.
+    $\cswp{M}{p}{q}$ is a map $K$ such that $K$ is a swap array of $M$ at $p$ and $q$.
+  \end{definition}
+
+  \begin{lemma}[SwapFacts]
+    Let $M$ be a real matrix.
+    Then $\cswp{M}{p}{q}$ is a real matrix and $\cswp{M}{p}{q}(i,p) = M(i,q)$ and $\cswp{M}{p}{q}(i,q) = M(i,p)$
+    and (if $j \neq p$ and $j \neq q$ then $\cswp{M}{p}{q}(i,j) = M(i,j)$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $K$ such that $K = \cswp{M}{p}{q}$ (by Swap).
+    (1) $K$ is a swap array of $M$ at $p$ and $q$ (by Swap).
+    (2) $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by 1, SwapArrayEntries, ZeroNatural).
+    (3) For all natural numbers $a,b$ we have $(a,b) \in \dom(K)$ and $K(a,b)$ is a real number.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $M(a,q)$ is a real number and $M(a,p)$ is a real number and $M(a,b)$ is a real number (by MatrixEntry).
+    (b) $(a,b) \in \dom(K)$ and $K(a,p) = M(a,q)$ and $K(a,q) = M(a,p)$
+
+    and (if $b \neq p$ and $b \neq q$ then $K(a,b) = M(a,b)$) (by 1, SwapArrayEntries).
+    Case $b = p$. Hence the thesis (by a, b). End.
+    Case $b = q$. Hence the thesis (by a, b). End.
+    Case $b \neq p$ and $b \neq q$. Hence the thesis (by a, b). End.
+    Qed.
+    (4) $K$ is a real matrix (by 2, 3, MatrixIntro).
+    (5) $K(i,p) = M(i,q)$ and $K(i,q) = M(i,p)$
+    and (if $j \neq p$ and $j \neq q$ then $K(i,j) = M(i,j)$) (by 1, SwapArrayEntries).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SwapSymmetric]
+    Let $M$ be a real matrix.
+    Then $\cswp{M}{p}{q} = \cswp{M}{q}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cswp{M}{p}{q}$ is a real matrix and $\cswp{M}{q}{p}$ is a real matrix (by SwapFacts).
+    (2) $\cswp{M}{p}{q}$ is a map and $\cswp{M}{q}{p}$ is a map and $\dom(\cswp{M}{p}{q}) = \mathbb{N} \times \mathbb{N}$ and $\dom(\cswp{M}{q}{p}) = \mathbb{N} \times \mathbb{N}$ (by 1, MatrixEquality).
+    (3) $\cswp{M}{p}{q}$ is entrywise equal to $\cswp{M}{q}{p}$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(\cswp{M}{p}{q})$ and $(a,b) \in \dom(\cswp{M}{q}{p})$ (by 1, MatrixEntry).
+
+    (b) $\cswp{M}{p}{q}(a,p) = M(a,q)$ and $\cswp{M}{p}{q}(a,q) = M(a,p)$
+    and (if $b \neq p$ and $b \neq q$ then $\cswp{M}{p}{q}(a,b) = M(a,b)$) (by SwapFacts).
+    (c) $\cswp{M}{q}{p}(a,q) = M(a,p)$ and $\cswp{M}{q}{p}(a,p) = M(a,q)$
+    and (if $b \neq q$ and $b \neq p$ then $\cswp{M}{q}{p}(a,b) = M(a,b)$) (by SwapFacts).
+    Hence the thesis (by a, b, c).
+    Qed.
+    Hence the thesis (by 1, 2, 3, ArrayEquality).
+  \end{proof}
+
+  \begin{lemma}[SwapTwice]
+    Let $M$ be a real matrix.
+    Then $\cswp{M}{p}{q}$ is a real matrix and $\cswp{\cswp{M}{p}{q}}{p}{q} = M$.
+  \end{lemma}
+  \begin{proof}
+    Take a real matrix $X$ such that $X = \cswp{M}{p}{q}$ (by SwapFacts).
+    Take a real matrix $Y$ such that $Y = \cswp{X}{p}{q}$ (by SwapFacts).
+    (2) $Y$ is a map and $M$ is a map and $\dom(Y) = \mathbb{N} \times \mathbb{N}$ and $\dom(M) = \mathbb{N} \times \mathbb{N}$ (by MatrixEquality).
+    (3) $Y$ is entrywise equal to $M$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(Y)$ and $(a,b) \in \dom(M)$ (by MatrixEntry).
+
+    (b) $X(a,p) = M(a,q)$ and $X(a,q) = M(a,p)$
+    and (if $b \neq p$ and $b \neq q$ then $X(a,b) = M(a,b)$) (by SwapFacts).
+    (c) $Y(a,p) = X(a,q)$ and $Y(a,q) = X(a,p)$
+    and (if $b \neq p$ and $b \neq q$ then $Y(a,b) = X(a,b)$) (by SwapFacts).
+    Hence the thesis (by a, b, c).
+    Qed.
+    (4) $Y = M$ (by 2, 3, ArrayEquality).
+    Hence the thesis (by 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+An exchange of two columns to the right of the first one commutes with
+taking minors.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[SuccessorDistinct]
+    $0 \neq p + 1$ and (if $p \neq q$ then $p + 1 \neq q + 1$) and (if $j + 1 = p + 1$ then $j = p$).
+  \end{lemma}
+  \begin{proof}
+    $p + 1 \neq 0$ (by SuccessorNonzero).
+    If $p + 1 = q + 1$ then $p = q$ (by SuccessorInjective).
+    If $j + 1 = p + 1$ then $j = p$ (by SuccessorInjective).
+  \end{proof}
+
+  \begin{lemma}[MinorOfSwap]
+    Let $M$ be a real matrix.
+    Then $\cswp{M}{p + 1}{q + 1}$ is a real matrix and $\mnr{M}{k}$ is a real matrix
+    and $\mnr{\cswp{M}{p + 1}{q + 1}}{k} = \cswp{\mnr{M}{k}}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p + 1$ is a natural number and $q + 1$ is a natural number.
+    (1) $\cswp{M}{p + 1}{q + 1}$ is a real matrix and $\mnr{M}{k}$ is a real matrix (by 0, SwapFacts, MinorFacts).
+    (2) $\mnr{\cswp{M}{p + 1}{q + 1}}{k}$ is a real matrix and $\cswp{\mnr{M}{k}}{p}{q}$ is a real matrix (by 1, SwapFacts, MinorFacts).
+    (3) $\mnr{\cswp{M}{p + 1}{q + 1}}{k}$ is entrywise equal to $\cswp{\mnr{M}{k}}{p}{q}$.
+    Proof.
+    Let $a,b$ be natural numbers.
+
+    (a) $(a,b) \in \dom(\mnr{\cswp{M}{p + 1}{q + 1}}{k})$ and $(a,b) \in \dom(\cswp{\mnr{M}{k}}{p}{q})$ (by 2, MatrixEntry).
+    (c) $b + 1$ is a natural number and $a + 1$ is a natural number.
+    (d) If $b \neq p$ then $b + 1 \neq p + 1$ (by SuccessorDistinct).
+    (e) If $b \neq q$ then $b + 1 \neq q + 1$ (by SuccessorDistinct).
+    (b1) $\cswp{\mnr{M}{k}}{p}{q}(a,p) = \mnr{M}{k}(a,q)$ (by 1, SwapFacts).
+    (b2) $\cswp{\mnr{M}{k}}{p}{q}(a,q) = \mnr{M}{k}(a,p)$ (by 1, SwapFacts).
+    (b3) If $b \neq p$ and $b \neq q$ then $\cswp{\mnr{M}{k}}{p}{q}(a,b) = \mnr{M}{k}(a,b)$ (by 1, SwapFacts).
+
+    Case $a < k$.
+    (f) $\mnr{\cswp{M}{p + 1}{q + 1}}{k}(a,b) = \cswp{M}{p + 1}{q + 1}(a,b + 1)$ (by 1, MinorFacts).
+    (g1) $\mnr{M}{k}(a,q) = M(a,q + 1)$ (by MinorFacts).
+    (g2) $\mnr{M}{k}(a,p) = M(a,p + 1)$ (by MinorFacts).
+    (g3) $\mnr{M}{k}(a,b) = M(a,b + 1)$ (by MinorFacts).
+    (h1) $\cswp{M}{p + 1}{q + 1}(a,p + 1) = M(a,q + 1)$ (by 0, SwapFacts).
+
+    (h2) $\cswp{M}{p + 1}{q + 1}(a,q + 1) = M(a,p + 1)$ (by 0, SwapFacts).
+    (h3) If $b + 1 \neq p + 1$ and $b + 1 \neq q + 1$ then $\cswp{M}{p + 1}{q + 1}(a,b + 1) = M(a,b + 1)$ (by 0, c, SwapFacts).
+    Case $b = p$. Hence the thesis (by a, b1, f, g1, h1). End.
+    Case $b = q$. Hence the thesis (by a, b2, f, g2, h2). End.
+    Case $b \neq p$ and $b \neq q$. Hence the thesis (by a, b3, d, e, f, g3, h3). End.
+    End.
+
+    Case $k \leq a$.
+    (f) $\mnr{\cswp{M}{p + 1}{q + 1}}{k}(a,b) = \cswp{M}{p + 1}{q + 1}(a + 1,b + 1)$ (by 1, MinorFacts).
+    (g1) $\mnr{M}{k}(a,q) = M(a + 1,q + 1)$ (by MinorFacts).
+    (g2) $\mnr{M}{k}(a,p) = M(a + 1,p + 1)$ (by MinorFacts).
+    (g3) $\mnr{M}{k}(a,b) = M(a + 1,b + 1)$ (by MinorFacts).
+    (h1) $\cswp{M}{p + 1}{q + 1}(a + 1,p + 1) = M(a + 1,q + 1)$ (by 0, c, SwapFacts).
+
+    (h2) $\cswp{M}{p + 1}{q + 1}(a + 1,q + 1) = M(a + 1,p + 1)$ (by 0, c, SwapFacts).
+    (h3) If $b + 1 \neq p + 1$ and $b + 1 \neq q + 1$ then $\cswp{M}{p + 1}{q + 1}(a + 1,b + 1) = M(a + 1,b + 1)$ (by 0, c, SwapFacts).
+    Case $b = p$. Hence the thesis (by a, b1, f, g1, h1). End.
+    Case $b = q$. Hence the thesis (by a, b2, f, g2, h2). End.
+    Case $b \neq p$ and $b \neq q$. Hence the thesis (by a, b3, d, e, f, g3, h3). End.
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    Qed.
+    (4) $\mnr{\cswp{M}{p + 1}{q + 1}}{k} = \cswp{\mnr{M}{k}}{p}{q}$ (by 2, 3, MatrixEquality).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The exchange of the columns $0$ and $q$ is a product of three exchanges.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[ThreeSwaps]
+    Let $M$ be a real matrix. Assume $q \neq 0$ and $q \neq 1$.
+    Then $\cswp{M}{0}{1}$ is a real matrix and $\cswp{\cswp{M}{0}{1}}{1}{q}$ is a real matrix
+    and $\cswp{\cswp{\cswp{M}{0}{1}}{1}{q}}{0}{1} = \cswp{M}{0}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0,1$ are natural numbers and $0 \neq 1$ (by ZeroNatural, OneNatural, ZeroNotOne).
+    Take a real matrix $X$ such that $X = \cswp{M}{0}{1}$ (by 0, SwapFacts).
+    Take a real matrix $Y$ such that $Y = \cswp{X}{1}{q}$ (by 0, SwapFacts).
+    Take a real matrix $Z$ such that $Z = \cswp{Y}{0}{1}$ (by 0, SwapFacts).
+    Take a real matrix $W$ such that $W = \cswp{M}{0}{q}$ (by 0, SwapFacts).
+    (1) $Z$ is a map and $W$ is a map and $\dom(Z) = \mathbb{N} \times \mathbb{N}$ and $\dom(W) = \mathbb{N} \times \mathbb{N}$ (by MatrixEquality).
+
+    (2) $Z$ is entrywise equal to $W$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(Z)$ and $(a,b) \in \dom(W)$ (by MatrixEntry).
+    (b) $X(a,0) = M(a,1)$ and $X(a,1) = M(a,0)$ and (if $b \neq 0$ and $b \neq 1$ then $X(a,b) = M(a,b)$)
+    and (if $q \neq 0$ and $q \neq 1$ then $X(a,q) = M(a,q)$) (by 0, SwapFacts).
+
+    (c) $Y(a,1) = X(a,q)$ and $Y(a,q) = X(a,1)$ and (if $b \neq 1$ and $b \neq q$ then $Y(a,b) = X(a,b)$)
+    and (if $0 \neq 1$ and $0 \neq q$ then $Y(a,0) = X(a,0)$) (by 0, SwapFacts).
+    (d) $Z(a,0) = Y(a,1)$ and $Z(a,1) = Y(a,0)$ and (if $b \neq 0$ and $b \neq 1$ then $Z(a,b) = Y(a,b)$)
+    and (if $q \neq 0$ and $q \neq 1$ then $Z(a,q) = Y(a,q)$) (by 0, SwapFacts).
+    (e) $W(a,0) = M(a,q)$ and $W(a,q) = M(a,0)$ and (if $b \neq 0$ and $b \neq q$ then $W(a,b) = M(a,b)$)
+    and (if $1 \neq 0$ and $1 \neq q$ then $W(a,1) = M(a,1)$) (by 0, SwapFacts).
+
+    Case $b = 0$. Hence the thesis (by a, b, c, d, e). End.
+    Case $b = 1$. Hence the thesis (by 0, a, b, c, d, e). End.
+    Case $b = q$. Hence the thesis (by a, b, c, d, e). End.
+    Case $b \neq 0$ and $b \neq 1$ and $b \neq q$. Hence the thesis (by a, b, c, d, e). End.
+    Qed.
+    (3) $Z = W$ (by 1, 2, ArrayEquality).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{Minors of minors}
+
+Matrices that agree from column $p + 1$ on have minors that agree from
+column $p$ on. In particular the exchange of the first two columns is
+invisible in the minors of the minors.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[AgreesFrom]
+    Let $X,Y$ be real matrices.
+    $X$ agrees with $Y$ from column $p$ iff for all natural numbers $a,b$ such that $p \leq b$ we have $X(a,b) = Y(a,b)$.
+  \end{definition}
+
+  \begin{lemma}[AgreeFromZero]
+    Let $X,Y$ be real matrices. Assume that $X$ agrees with $Y$ from column $0$.
+    Then $X = Y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $X$ is a map and $Y$ is a map and $\dom(X) = \mathbb{N} \times \mathbb{N}$ and $\dom(Y) = \mathbb{N} \times \mathbb{N}$ (by MatrixEquality).
+    (2) $X$ is entrywise equal to $Y$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(X)$ and $(a,b) \in \dom(Y)$ (by MatrixEntry).
+
+    (b) $0 \leq b$ (by NaturalNonnegative).
+    (c) $X(a,b) = Y(a,b)$ (by b, AgreesFrom, ZeroNatural).
+    Hence the thesis (by a, c).
+    Qed.
+    Hence the thesis (by 1, 2, ArrayEquality).
+  \end{proof}
+
+  \begin{lemma}[MinorAgree]
+    Let $X,Y$ be real matrices. Assume that $X$ agrees with $Y$ from column $p + 1$.
+    Then $\mnr{X}{k}$ is a real matrix and $\mnr{Y}{k}$ is a real matrix and $\mnr{X}{k}$ agrees with $\mnr{Y}{k}$ from column $p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mnr{X}{k}$ is a real matrix and $\mnr{Y}{k}$ is a real matrix (by MinorFacts).
+    (2) For all natural numbers $a,b$ such that $p \leq b$ we have $\mnr{X}{k}(a,b) = \mnr{Y}{k}(a,b)$.
+    Proof.
+    Let $a,b$ be natural numbers such that $p \leq b$.
+    (a) $p + 1 \leq b + 1$ (by LessEqAdd, OneNatural).
+    (b) $b + 1$ is a natural number and $a + 1$ is a natural number and $p + 1$ is a natural number.
+
+    (c) $X(a,b + 1) = Y(a,b + 1)$ and $X(a + 1,b + 1) = Y(a + 1,b + 1)$ (by a, b, AgreesFrom).
+    (d) If $a < k$ then $\mnr{X}{k}(a,b) = X(a,b + 1)$ and $\mnr{Y}{k}(a,b) = Y(a,b + 1)$ (by MinorFacts).
+    (e) If $k \leq a$ then $\mnr{X}{k}(a,b) = X(a + 1,b + 1)$ and $\mnr{Y}{k}(a,b) = Y(a + 1,b + 1)$ (by MinorFacts).
+    (f) $a < k$ or $k \leq a$ (by LessEqTotal).
+    Hence the thesis (by c, d, e, f).
+    Qed.
+    Hence the thesis (by 1, 2, AgreesFrom).
+  \end{proof}
+
+  \begin{lemma}[MinorsBeyondSwap]
+    Let $M$ be a real matrix.
+    Then $\cswp{M}{0}{1}$ is a real matrix and $\mnr{\cswp{M}{0}{1}}{k}$ is a real matrix and $\mnr{M}{k}$ is a real matrix
+    and $\mnr{\mnr{\cswp{M}{0}{1}}{k}}{i} = \mnr{\mnr{M}{k}}{i}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0,1$ are natural numbers (by ZeroNatural, OneNatural).
+    Take a real matrix $X$ such that $X = \cswp{M}{0}{1}$ (by 0, SwapFacts).
+    (1) $(0 + 1) + 1$ is a natural number and $0 + 1$ is a natural number and $0 + 1 = 1$ (by 0, SuccessorNatural, ZeroAdd).
+    (3) $X$ agrees with $M$ from column $(0 + 1) + 1$.
+    Proof.
+    Let $a,b$ be natural numbers such that $(0 + 1) + 1 \leq b$.
+    (a) $0 < 0 + 1$ and $0 + 1 < (0 + 1) + 1$ (by 0, 1, LessSuccessor).
+    (b) $0 + 1 < b$ (by a, LessLessEq).
+
+    (c) $0 < b$ (by a, b, LessTransitive).
+    (d) $b \neq 0$ and $b \neq 1$ (by 1, b, c, LessIrreflexive).
+    Hence the thesis (by 0, d, SwapFacts).
+    Qed.
+    (4) $\mnr{X}{k}$ is a real matrix and $\mnr{M}{k}$ is a real matrix and $\mnr{X}{k}$ agrees with $\mnr{M}{k}$ from column $0 + 1$ (by 1, 3, MinorAgree).
+    (5) $\mnr{\mnr{X}{k}}{i}$ is a real matrix and $\mnr{\mnr{M}{k}}{i}$ is a real matrix
+    and $\mnr{\mnr{X}{k}}{i}$ agrees with $\mnr{\mnr{M}{k}}{i}$ from column $0$ (by 0, 4, MinorAgree).
+    (6) $\mnr{\mnr{X}{k}}{i} = \mnr{\mnr{M}{k}}{i}$ (by 5, AgreeFromZero).
+    Hence the thesis (by 4, 6).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Deleting two rows in the two possible orders.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[DoubleMinor]
+    Let $M$ be a real matrix. Assume $i \leq k$.
+    Then $\mnr{M}{k + 1}$ is a real matrix and $\mnr{M}{i}$ is a real matrix
+    and $\mnr{\mnr{M}{k + 1}}{i} = \mnr{\mnr{M}{i}}{k}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real matrix $X$ such that $X = \mnr{M}{k + 1}$ (by MinorFacts, SuccessorNatural).
+    Take a real matrix $L$ such that $L = \mnr{X}{i}$ (by MinorFacts).
+    Take a real matrix $Y$ such that $Y = \mnr{M}{i}$ (by MinorFacts).
+    Take a real matrix $R$ such that $R = \mnr{Y}{k}$ (by MinorFacts).
+    (1) $L$ is a map and $R$ is a map and $\dom(L) = \mathbb{N} \times \mathbb{N}$ and $\dom(R) = \mathbb{N} \times \mathbb{N}$ (by MatrixEquality).
+
+    (2) $L$ is entrywise equal to $R$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(L)$ and $(a,b) \in \dom(R)$ (by MatrixEntry).
+    (b) $a + 1$ is a natural number and $b + 1$ is a natural number and $k + 1$ is a natural number.
+
+    Case $a < i$.
+    (c) $a < k$ (by LessLessEq).
+    (d) $a < k + 1$ (by c, LessSuccessor, LessTransitive).
+    (e) $L(a,b) = X(a,b + 1)$ (by MinorFacts).
+    (f) $X(a,b + 1) = M(a,(b + 1) + 1)$ (by b, d, MinorFacts).
+    (g) $R(a,b) = Y(a,b + 1)$ (by c, MinorFacts).
+    (h) $Y(a,b + 1) = M(a,(b + 1) + 1)$ (by b, MinorFacts).
+    Hence the thesis (by a, e, f, g, h).
+    End.
+
+    Case $i \leq a$ and $a < k$.
+    (c) $a + 1 < k + 1$ (by LessAdd, OneNatural).
+    (e) $L(a,b) = X(a + 1,b + 1)$ (by MinorFacts).
+    (f) $X(a + 1,b + 1) = M(a + 1,(b + 1) + 1)$ (by b, c, MinorFacts).
+    (g) $R(a,b) = Y(a,b + 1)$ (by MinorFacts).
+    (h) $Y(a,b + 1) = M(a + 1,(b + 1) + 1)$ (by b, MinorFacts).
+    Hence the thesis (by a, e, f, g, h).
+    End.
+
+    Case $k \leq a$.
+    (c) $k + 1 \leq a + 1$ (by LessEqAdd, OneNatural).
+    (d) $i \leq a$ (by LessEqTransitive).
+    (d2) $a < a + 1$ (by LessSuccessor).
+    (d3) $i \leq a + 1$ (by d, d2, LessEqLess, LessEq).
+
+    (e) $L(a,b) = X(a + 1,b + 1)$ (by d, MinorFacts).
+    (f) $X(a + 1,b + 1) = M((a + 1) + 1,(b + 1) + 1)$ (by b, c, MinorFacts).
+    (g) $R(a,b) = Y(a + 1,b + 1)$ (by MinorFacts).
+    (h) $Y(a + 1,b + 1) = M((a + 1) + 1,(b + 1) + 1)$ (by b, d3, MinorFacts).
+    Hence the thesis (by a, e, f, g, h).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    Qed.
+    (3) $L = R$ (by 1, 2, ArrayEquality).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{The double expansion}
+
+A \emph{double expansion} of $M$ of size $n$ is the matrix of the terms
+that arise when the determinant of size $n + 2$ of $M$ is expanded along
+its first column and all minors are expanded again.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[DoubleMinorReal]
+    Let $M$ be a real matrix.
+    Then $\mnr{M}{i}$ is a real matrix and $\mnr{\mnr{M}{i}}{k}$ is a real matrix and $(-1)^{i}$ is a real number
+    and $(i,0) \in \dom(M)$ and $(k,0) \in \dom(\mnr{M}{i})$
+    and $M(i,0)$ is a real number and $\mnr{M}{i}(k,0)$ is a real number and $\dt{n}{\mnr{\mnr{M}{i}}{k}}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mnr{M}{i}$ is a real matrix (by MinorFacts).
+    (2) $\mnr{\mnr{M}{i}}{k}$ is a real matrix (by 1, MinorFacts).
+    (3) $(-1)^{i}$ is a real number (by SignFacts).
+    (4) $(i,0) \in \dom(M)$ and $M(i,0)$ is a real number (by MatrixEntry, ZeroNatural).
+    (5) $(k,0) \in \dom(\mnr{M}{i})$ and $\mnr{M}{i}(k,0)$ is a real number (by 1, MatrixEntry, ZeroNatural).
+    (6) $\dt{n}{\mnr{\mnr{M}{i}}{k}}$ is a real number (by 2, DeterminantReal).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{definition}[DoubleExpansion]
+    Let $M$ be a real matrix.
+    A double expansion of $M$ of size $n$ is a real matrix $F$ such that for all natural numbers $a,b$
+    we have $\mnr{M}{a} \in \Mat$ and $\mnr{\mnr{M}{a}}{b} \in \Mat$ and
+    \[ F(a,b) = ((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0)). \]
+  \end{definition}
+
+  \begin{lemma}[DoubleExpansionExists]
+    Let $M$ be a real matrix.
+    Then there exists a double expansion of $M$ of size $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all objects $a,b$ such that $(a,b) \in \mathbb{N} \times \mathbb{N}$ $a$ is a natural number and $b$ is a natural number (by PairComponents).
+    (1) For all natural numbers $a,b$ ($\mnr{M}{a}$ is a real matrix and $\mnr{\mnr{M}{a}}{b}$ is a real matrix and $(-1)^{a}$ is a real number
+    and $(a,0) \in \dom(M)$ and $(b,0) \in \dom(\mnr{M}{a})$
+
+    and $M(a,0)$ is a real number and $\mnr{M}{a}(b,0)$ is a real number and $\dt{n}{\mnr{\mnr{M}{a}}{b}}$ is a real number) (by DoubleMinorReal).
+    (1b) For all objects $a,b$ such that $(a,b) \in \mathbb{N} \times \mathbb{N}$ ($a$ is a natural number and $b$ is a natural number and $\mnr{M}{a}$ is a real matrix and $\mnr{\mnr{M}{a}}{b}$ is a real matrix and $(-1)^{a}$ is a real number
+    and $(-1)^{b}$ is a real number and $(a,0) \in \dom(M)$ and $(b,0) \in \dom(\mnr{M}{a})$
+    and $M(a,0)$ is a real number and $\mnr{M}{a}(b,0)$ is a real number and $\dt{n}{\mnr{\mnr{M}{a}}{b}}$ is a real number) (by 0, 1).
+
+    (1c) For all objects $a,b$ such that $(a,b) \in \mathbb{N} \times \mathbb{N}$
+    $((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$ is a real number.
+    Proof.
+    Let $a,b$ be objects such that $(a,b) \in \mathbb{N} \times \mathbb{N}$.
+    Take real numbers $x,y,z,u,v$ such that $x = (-1)^{a}$ and $y = M(a,0)$ and $z = (-1)^{b}$ and $u = \dt{n}{\mnr{\mnr{M}{a}}{b}}$ and $v = \mnr{M}{a}(b,0)$ (by 1b).
+    $(x * y) * ((z * u) * v)$ is a real number.
+    Qed.
+    (1d) For all objects $a,b$ such that $(a,b) \in \mathbb{N} \times \mathbb{N}$
+
+    $((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$ is an object (by 1c).
+    Define $F(a,b) = ((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$ for $(a,b)$ in $\mathbb{N} \times \mathbb{N}$.
+    (2) For all natural numbers $a,b$ we have $(a,b) \in \dom(F)$ and $F(a,b)$ is a real number
+    and $F(a,b) = ((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+
+    (c) $F(a,b) = ((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$ (by a).
+    (d) $((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$ is a real number (by a, 1c).
+    Hence the thesis (by a, c, d).
+    Qed.
+    (3) $\dom(F) = \mathbb{N} \times \mathbb{N}$.
+    (4) $F$ is a real matrix (by 2, 3, MatrixIntro).
+    (5) For all natural numbers $a,b$ we have $\mnr{M}{a} \in \Mat$ and $\mnr{\mnr{M}{a}}{b} \in \Mat$ (by 1, MatricesElements).
+    Hence $F$ is a double expansion of $M$ of size $n$ (by 2, 4, 5, DoubleExpansion).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The sum of row $a$ of the double expansion is term $a$ of the Laplace
+expansion of $M$, and so the double sum is the determinant.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[DoubleExpansionRow]
+    Let $M$ be a real matrix. Let $F$ be a double expansion of $M$ of size $n$. Let $a$ be a natural number.
+    Then $\row{F}{a}$ is a real sequence and $\mnr{M}{a}$ is a real matrix
+    and $\Sum{\row{F}{a}}{n + 1} = ((-1)^{a} * M(a,0)) * \dt{n + 1}{\mnr{M}{a}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F$ is a real matrix (by DoubleExpansion).
+    Take a real matrix $Y$ such that $Y = \mnr{M}{a}$ (by MinorFacts).
+    (2) $\row{F}{a}$ is a real sequence (by 1, RowFacts).
+    (3) $\cof{n}{Y}$ is a real sequence and $\col{Y}{0}$ is a real sequence
+    and $\dt{n + 1}{Y} = \sdot{\cof{n}{Y}}{\col{Y}{0}}{n + 1}$ (by LaplaceExpansion).
+
+    Take a real sequence $t$ such that $t = \tprod{\cof{n}{Y}}{\col{Y}{0}}$ (by 3, TProdFacts).
+    Take a real number $x$ such that $x = (-1)^{a} * M(a,0)$ (by DoubleMinorReal).
+    (4) For all natural numbers $b$ we have $\row{F}{a}(b) = x * t(b)$.
+    Proof.
+    Let $b$ be a natural number.
+
+    (a) $\row{F}{a}(b) = F(a,b)$ (by 1, RowFacts).
+    (b) $F(a,b) = ((-1)^{a} * M(a,0)) * (((-1)^{b} * \dt{n}{\mnr{\mnr{M}{a}}{b}}) * \mnr{M}{a}(b,0))$ (by DoubleExpansion).
+    (c) $t(b) = \cof{n}{Y}(b) * \col{Y}{0}(b)$ (by 3, TProdFacts).
+    (d) $\cof{n}{Y}(b) = (-1)^{b} * \dt{n}{\mnr{Y}{b}}$ (by CofactorsFacts).
+
+    (e) $\col{Y}{0}(b) = Y(b,0)$ (by ColumnFacts, ZeroNatural).
+    Hence the thesis (by a, b, c, d, e).
+    Qed.
+    (5) $\Sum{\row{F}{a}}{n + 1} = x * \Sum{t}{n + 1}$ (by 2, 4, SumScale, SuccessorNatural).
+    (6) $\sdot{\cof{n}{Y}}{\col{Y}{0}}{n + 1} = \Sum{t}{n + 1}$ (by 3, SDot, SuccessorNatural).
+    Hence the thesis (by 2, 3, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[DoubleExpansionSum]
+    Let $M$ be a real matrix. Let $F$ be a double expansion of $M$ of size $n$.
+    Then $F$ is a real matrix and $\dt{(n + 1) + 1}{M} = \dsum{F}{(n + 1) + 1}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $(n + 1) + 1$ is a natural number.
+    (1) $F$ is a real matrix (by DoubleExpansion).
+    (2) $\cof{n + 1}{M}$ is a real sequence and $\col{M}{0}$ is a real sequence
+    and $\dt{(n + 1) + 1}{M} = \sdot{\cof{n + 1}{M}}{\col{M}{0}}{(n + 1) + 1}$ (by 0, LaplaceExpansion).
+    Take a real sequence $t$ such that $t = \tprod{\cof{n + 1}{M}}{\col{M}{0}}$ (by 2, TProdFacts).
+
+    (3) $\rsums{F}{n + 1}$ is a real sequence (by 0, 1, RowSumsFacts).
+    (4) For all natural numbers $a$ such that $a < (n + 1) + 1$ we have $\rsums{F}{n + 1}(a) = t(a)$.
+    Proof.
+    Let $a$ be a natural number such that $a < (n + 1) + 1$.
+    (a) $\rsums{F}{n + 1}(a) = \Sum{\row{F}{a}}{n + 1}$ (by 0, 1, RowSumsFacts).
+    (b) $\mnr{M}{a}$ is a real matrix and $\Sum{\row{F}{a}}{n + 1} = ((-1)^{a} * M(a,0)) * \dt{n + 1}{\mnr{M}{a}}$ (by DoubleExpansionRow).
+
+    (c) $t(a) = \cof{n + 1}{M}(a) * \col{M}{0}(a)$ (by 2, TProdFacts).
+    (d) $\cof{n + 1}{M}(a) = (-1)^{a} * \dt{n + 1}{\mnr{M}{a}}$ (by 0, CofactorsFacts).
+    (e) $\col{M}{0}(a) = M(a,0)$ (by ColumnFacts, ZeroNatural).
+    Take real numbers $x,y,z$ such that $x = (-1)^{a}$ and $y = M(a,0)$ and $z = \dt{n + 1}{\mnr{M}{a}}$ (by 0, b, SignFacts, MatrixEntry, ZeroNatural, DeterminantReal).
+
+    (f) $(x * y) * z = (x * z) * y$.
+    Hence the thesis (by a, b, c, d, e, f).
+    Qed.
+    (5) $\Sum{\rsums{F}{n + 1}}{(n + 1) + 1} = \Sum{t}{(n + 1) + 1}$ (by 0, 3, 4, SumCongruence).
+    (6) $\dsum{F}{(n + 1) + 1}{n + 1} = \Sum{\rsums{F}{n + 1}}{(n + 1) + 1}$ (by 0, 1, DoubleSum).
+    (7) $\sdot{\cof{n + 1}{M}}{\col{M}{0}}{(n + 1) + 1} = \Sum{t}{(n + 1) + 1}$ (by 0, 2, SDot).
+    Hence the thesis (by 1, 2, 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+
+\section{Exchanging the first two columns}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[OppositeProducts]
+    Let $x,y,u,v,D$ be real numbers.
+    Then $((x * u) * ((y * D) * v)) + (((-y) * v) * ((x * D) * u)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $P$ such that $P = (x * u) * ((y * D) * v)$.
+    (1) $(y * v) * ((x * D) * u) = (y * v) * (x * (D * u))$ (by MulAssociative).
+    (2) $(y * v) * (x * (D * u)) = (y * x) * (v * (D * u))$ (by MulShuffle).
+    (3) $v * (D * u) = (D * v) * u$.
+    (4) $(y * x) * ((D * v) * u) = ((y * x) * (D * v)) * u$ (by MulAssociative).
+    (5) $(y * x) * (D * v) = x * ((y * D) * v)$.
+
+    (6) $(x * ((y * D) * v)) * u = (x * u) * ((y * D) * v)$.
+    (7) $(y * v) * ((x * D) * u) = P$ (by 1, 2, 3, 4, 5, 6).
+    (8) $((-y) * v) * ((x * D) * u) = (-(y * v)) * ((x * D) * u)$ (by NegMul).
+    (9) $(-(y * v)) * ((x * D) * u) = -((y * v) * ((x * D) * u))$ (by NegMul).
+    (10) $P + (-P) = 0$ (by AddNegative).
+    Hence the thesis (by 7, 8, 9, 10).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[NegativeUnique]
+    Let $x,y$ be real numbers. Assume $x + y = 0$.
+    Then $x = -y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y + (-y) = 0$ (by AddNegative).
+    (2) $y + x = 0$ (by AddCommutative).
+    Hence the thesis (by 1, 2, AddCancelLeft).
+  \end{proof}
+
+  \begin{lemma}[CrossOpposite]
+    Let $M$ be a real matrix. Let $F$ be a double expansion of $M$ of size $n$.
+    Assume that $\cswp{M}{0}{1}$ is a real matrix.
+    Let $G$ be a double expansion of $\cswp{M}{0}{1}$ of size $n$.
+    Then $F$ opposes $G$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0,1$ are natural numbers and $0 + 1 = 1$ (by ZeroNatural, OneNatural, ZeroAdd).
+    Take a real matrix $X$ such that $X = \cswp{M}{0}{1}$.
+    (1) $F,G$ are real matrices (by DoubleExpansion).
+    (2) For all natural numbers $c,d$ such that $c \leq d$ we have $F(c,d) + G(d + 1,c) = 0$.
+    Proof.
+    Let $c,d$ be natural numbers such that $c \leq d$.
+
+    (a) $d + 1$ is a natural number and $c < d + 1$ (by LessSuccessor, LessEqLess).
+    (b) $F(c,d) = ((-1)^{c} * M(c,0)) * (((-1)^{d} * \dt{n}{\mnr{\mnr{M}{c}}{d}}) * \mnr{M}{c}(d,0))$ (by DoubleExpansion).
+    (c) $\mnr{M}{c}(d,0) = M(d + 1,0 + 1)$ (by 0, MinorFacts).
+    (e) $G(d + 1,c) = ((-1)^{d + 1} * X(d + 1,0)) * (((-1)^{c} * \dt{n}{\mnr{\mnr{X}{d + 1}}{c}}) * \mnr{X}{d + 1}(c,0))$ (by a, DoubleExpansion).
+    (f) $X(d + 1,0) = M(d + 1,1)$ (by 0, a, SwapFacts).
+    (g) $\mnr{X}{d + 1}(c,0) = X(c,0 + 1)$ (by 0, a, MinorFacts).
+
+    (h) $X(c,1) = M(c,0)$ (by 0, SwapFacts).
+    (i) $\mnr{\mnr{X}{d + 1}}{c} = \mnr{\mnr{M}{d + 1}}{c}$ (by a, MinorsBeyondSwap).
+    (l) $\mnr{\mnr{M}{d + 1}}{c} = \mnr{\mnr{M}{c}}{d}$ (by DoubleMinor).
+    (o) $(-1)^{d + 1} = -((-1)^{d})$ (by SignFacts).
+    Take real numbers $x,y,u,v$ such that $x = (-1)^{c}$ and $y = (-1)^{d}$ and $u = M(c,0)$ and $v = M(d + 1,1)$ (by 0, a, SignFacts, MatrixEntry).
+    Take a real number $D$ such that $D = \dt{n}{\mnr{\mnr{M}{c}}{d}}$ (by DoubleMinorReal).
+
+    (r) $F(c,d) = (x * u) * ((y * D) * v)$ (by 0, b, c).
+    (s) $G(d + 1,c) = ((-y) * v) * ((x * D) * u)$ (by 0, e, f, g, h, i, l, o).
+    (t) $((x * u) * ((y * D) * v)) + (((-y) * v) * ((x * D) * u)) = 0$ (by OppositeProducts).
+    Hence the thesis (by r, s, t).
+    Qed.
+    Hence the thesis (by 1, 2, Opposes).
+  \end{proof}
+
+  \begin{lemma}[SwapFirstColumns]
+    Let $M$ be a real matrix.
+    Then $\cswp{M}{0}{1}$ is a real matrix and $\dt{(n + 1) + 1}{\cswp{M}{0}{1}} = -\dt{(n + 1) + 1}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0,1$ are natural numbers and $n + 1$ is a natural number and $(n + 1) + 1$ is a natural number (by ZeroNatural, OneNatural, SuccessorNatural).
+    Take a real matrix $X$ such that $X = \cswp{M}{0}{1}$ (by 0, SwapFacts).
+    (1) $\cswp{X}{0}{1} = M$ (by 0, SwapTwice).
+    Take a double expansion $F$ of $M$ of size $n$ (by DoubleExpansionExists).
+    Take a double expansion $G$ of $X$ of size $n$ (by DoubleExpansionExists).
+    (2) $F$ opposes $G$ (by CrossOpposite).
+    (3) $G$ opposes $F$ (by 1, CrossOpposite).
+
+    (4) $F,G$ are real matrices (by DoubleExpansion).
+    (5) $\dsum{G}{(n + 1) + 1}{n + 1} + \dsum{F}{(n + 1) + 1}{n + 1} = 0$ (by 0, 2, 3, 4, Triangular).
+    (6) $\dt{(n + 1) + 1}{M} = \dsum{F}{(n + 1) + 1}{n + 1}$ (by DoubleExpansionSum).
+    (7) $\dt{(n + 1) + 1}{X} = \dsum{G}{(n + 1) + 1}{n + 1}$ (by DoubleExpansionSum).
+    (8) $\dt{(n + 1) + 1}{X}$ is a real number and $\dt{(n + 1) + 1}{M}$ is a real number (by 0, DeterminantReal).
+    (9) $\dt{(n + 1) + 1}{X} = -\dt{(n + 1) + 1}{M}$ (by 5, 6, 7, 8, NegativeUnique).
+    Hence the thesis (by 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{The determinant is alternating}
+
+A natural number $n$ is called an \emph{alternating size} if the
+determinants of size $n$ change their sign under every exchange of two
+columns with indices below $n$. We show by induction that every natural
+number is an alternating size.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[AlternatingSize]
+    An alternating size is a natural number $n$ such that for all real matrices $X$ and all natural numbers $c,d$
+    if $c < n$ and $d < n$ and $c \neq d$ then $\cswp{X}{c}{d} \in \Mat$ and $\dt{n}{\cswp{X}{c}{d}} = -\dt{n}{X}$.
+  \end{definition}
+
+  \begin{lemma}[OppositeTerms]
+    Let $s,d,y$ be real numbers.
+    Then $((s * (-d)) * y) + ((s * d) * y) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s * (-d) = -(s * d)$ (by MulNegative).
+    (2) $(-(s * d)) * y = -((s * d) * y)$ (by NegMul).
+    (3) $((s * d) * y) + (-((s * d) * y)) = 0$ (by AddNegative).
+    (4) $(-((s * d) * y)) + ((s * d) * y) = ((s * d) * y) + (-((s * d) * y))$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SwapInner]
+    Let $n$ be an alternating size. Let $M$ be a real matrix. Assume $p < n$ and $q < n$ and $p \neq q$.
+    Then $\cswp{M}{p + 1}{q + 1}$ is a real matrix and $\dt{n + 1}{\cswp{M}{p + 1}{q + 1}} = -\dt{n + 1}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $p + 1$ is a natural number and $q + 1$ is a natural number and $n + 1$ is a natural number
+    and $0 \neq p + 1$ and $0 \neq q + 1$ (by ZeroNatural, SuccessorNatural, SuccessorDistinct).
+    Take a real matrix $X$ such that $X = \cswp{M}{p + 1}{q + 1}$ (by 0, SwapFacts).
+    (1) $\cof{n}{X}$ is a real sequence and $\col{X}{0}$ is a real sequence
+    and $\dt{n + 1}{X} = \sdot{\cof{n}{X}}{\col{X}{0}}{n + 1}$ (by LaplaceExpansion).
+    (2) $\cof{n}{M}$ is a real sequence and $\col{M}{0}$ is a real sequence
+
+    and $\dt{n + 1}{M} = \sdot{\cof{n}{M}}{\col{M}{0}}{n + 1}$ (by LaplaceExpansion).
+    (3) For all natural numbers $c$ such that $c < n + 1$ we have $(\cof{n}{X}(c) * \col{X}{0}(c)) + (\cof{n}{M}(c) * \col{M}{0}(c)) = 0$.
+    Proof.
+    Let $c$ be a natural number such that $c < n + 1$.
+    (d) $\mnr{X}{c}$ is a real matrix and $\cof{n}{X}(c) = (-1)^{c} * \dt{n}{\mnr{X}{c}}$ (by CofactorsFacts).
+    (e) $\mnr{M}{c}$ is a real matrix and $\cof{n}{M}(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$ (by CofactorsFacts).
+    (f) $\mnr{X}{c} = \cswp{\mnr{M}{c}}{p}{q}$ (by MinorOfSwap).
+
+    (g) $\dt{n}{\cswp{\mnr{M}{c}}{p}{q}} = -\dt{n}{\mnr{M}{c}}$ (by e, AlternatingSize).
+    (h) $\col{X}{0}(c) = X(c,0)$ and $\col{M}{0}(c) = M(c,0)$ (by 0, ColumnFacts).
+    (l) $X(c,0) = M(c,0)$ (by 0, SwapFacts).
+    Take real numbers $s,d,y$ such that $s = (-1)^{c}$ and $d = \dt{n}{\mnr{M}{c}}$ and $y = M(c,0)$ (by 0, e, SignFacts, DeterminantReal, MatrixEntry).
+    (o) $\cof{n}{X}(c) * \col{X}{0}(c) = (s * (-d)) * y$ (by d, f, g, h, l).
+    (r) $\cof{n}{M}(c) * \col{M}{0}(c) = (s * d) * y$ (by e, h).
+
+    (t) $((s * (-d)) * y) + ((s * d) * y) = 0$ (by OppositeTerms).
+    Hence the thesis (by o, r, t).
+    Qed.
+    (4) $\sdot{\cof{n}{X}}{\col{X}{0}}{n + 1} + \sdot{\cof{n}{M}}{\col{M}{0}}{n + 1} = 0$ (by 0, 1, 2, 3, SDotOpposite).
+    (7) $\dt{n + 1}{X}$ is a real number and $\dt{n + 1}{M}$ is a real number (by 0, DeterminantReal).
+    (8) $\dt{n + 1}{X} = -\dt{n + 1}{M}$ (by 1, 2, 4, 7, NegativeUnique).
+    Hence the thesis (by 8).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[SwapOuter]
+    Assume that $n + 1$ is an alternating size. Let $M$ be a real matrix.
+    Assume $q < (n + 1) + 1$ and $q \neq 0$ and $q \neq 1$.
+    Then $\cswp{M}{0}{q}$ is a real matrix and $\dt{(n + 1) + 1}{\cswp{M}{0}{q}} = -\dt{(n + 1) + 1}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0,1$ are natural numbers and $0 + 1 = 1$ and $n + 1$ is a natural number and $(n + 1) + 1$ is a natural number
+    (by ZeroNatural, OneNatural, ZeroAdd, SuccessorNatural).
+    Take a natural number $r$ such that $r = q - 1$ (by Predecessor).
+    (1) $q = r + 1$ (by SubAdd).
+    (2) $r \neq 0$ (by 0, 1).
+    (3) $r < n + 1$.
+
+    Proof.
+    $r + 1 \leq n + 1$ (by 0, 1, LessSuccessorLessEq).
+    $r < r + 1$ (by LessSuccessor).
+    Hence the thesis (by 0, LessLessEq).
+    Qed.
+    (4) $0 < n + 1$ (by 0, SuccessorNonzero, NonzeroPositive).
+
+    Take a real matrix $X$ such that $X = \cswp{M}{0}{1}$ (by 0, SwapFacts).
+    Take a real matrix $Y$ such that $Y = \cswp{X}{1}{q}$ (by 0, SwapFacts).
+    Take a real matrix $Z$ such that $Z = \cswp{Y}{0}{1}$ (by 0, SwapFacts).
+    (5) $Z = \cswp{M}{0}{q}$ (by ThreeSwaps).
+    (6) $\dt{(n + 1) + 1}{X} = -\dt{(n + 1) + 1}{M}$ (by SwapFirstColumns).
+    (7) $\dt{(n + 1) + 1}{Z} = -\dt{(n + 1) + 1}{Y}$ (by SwapFirstColumns).
+
+    (8) $\dt{(n + 1) + 1}{\cswp{X}{0 + 1}{r + 1}} = -\dt{(n + 1) + 1}{X}$ (by 0, 2, 3, 4, SwapInner).
+    (9) $\dt{(n + 1) + 1}{Y} = -\dt{(n + 1) + 1}{X}$ (by 0, 1, 8).
+    (10) $\dt{(n + 1) + 1}{M}$ is a real number (by 0, DeterminantReal).
+    (11) $-(-\dt{(n + 1) + 1}{M}) = \dt{(n + 1) + 1}{M}$ (by 10, NegNeg).
+    (12) $\dt{(n + 1) + 1}{Z} = -\dt{(n + 1) + 1}{M}$ (by 6, 7, 9, 11).
+    Hence the thesis (by 5, 12).
+  \end{proof}
+
+  \begin{lemma}[SwapWithFirst]
+    Let $n$ be an alternating size. Let $M$ be a real matrix. Assume $q < n + 1$ and $q \neq 0$.
+    Then $\cswp{M}{0}{q}$ is a real matrix and $\dt{n + 1}{\cswp{M}{0}{q}} = -\dt{n + 1}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0,1$ are natural numbers and $0 + 1 = 1$ and $n$ is a natural number (by ZeroNatural, OneNatural, ZeroAdd, AlternatingSize).
+    (1) $\cswp{M}{0}{q}$ is a real matrix (by 0, SwapFacts).
+    (2) $n \neq 0$.
+    Proof.
+    Assume $n = 0$.
+
+    $q < 1$ (by 0).
+    $q \leq 0$ (by 0, LessSuccessorLessEq).
+    $0 \leq q$ (by NaturalNonnegative).
+    $q = 0$ (by 0, LessEqAntisymmetric).
+    Contradiction.
+    Qed.
+
+    Take a natural number $e$ such that $e = n - 1$ (by 0, 2, Predecessor).
+    (3) $n = e + 1$ (by 0, SubAdd).
+    (4) $e + 1$ is an alternating size (by 3).
+    Case $q = 1$.
+    (5) $\dt{(e + 1) + 1}{\cswp{M}{0}{1}} = -\dt{(e + 1) + 1}{M}$ (by SwapFirstColumns).
+    Hence the thesis (by 1, 3, 5).
+    End.
+
+    Case $q \neq 1$.
+    (5) $q < (e + 1) + 1$ (by 3).
+    (6) $\dt{(e + 1) + 1}{\cswp{M}{0}{q}} = -\dt{(e + 1) + 1}{M}$ (by 4, 5, SwapOuter).
+    Hence the thesis (by 1, 3, 6).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[PredecessorLess]
+    Assume $p \neq 0$ and $p < n + 1$.
+    Then $p - 1$ is a natural number and $p = (p - 1) + 1$ and $p - 1 < n$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $r$ such that $r = p - 1$ (by Predecessor).
+    (1) $p = r + 1$ (by SubAdd).
+    (2) $r + 1 \leq n$ or $n < r + 1$ (by LessEqTotal).
+    (3) If $n < r + 1$ then $n + 1 \leq r + 1$ (by Discrete).
+    (4) It is wrong that $n + 1 \leq r + 1$ (by 1, NotLessEq).
+    (5) $r + 1 \leq n$ (by 2, 3, 4).
+    (6) $r < r + 1$ (by LessSuccessor).
+    (7) $r < n$ (by 5, 6, LessLessEq).
+    Hence the thesis (by 1, 7).
+  \end{proof}
+
+  \begin{lemma}[AlternatingStep]
+    Let $n$ be an alternating size.
+    Then $n + 1$ is an alternating size.
+  \end{lemma}
+  \begin{proof}
+    (0) $n$ is a natural number and $n + 1$ is a natural number and $0$ is a natural number (by AlternatingSize, SuccessorNatural, ZeroNatural).
+    Let us show that $n + 1$ is an alternating size.
+    $n + 1$ is a natural number (by 0).
+    Let $X$ be a real matrix and $c,d$ be natural numbers.
+    Assume $c < n + 1$ and $d < n + 1$ and $c \neq d$.
+    (a) $\cswp{X}{c}{d}$ is a real matrix (by SwapFacts).
+    (b) $\cswp{X}{c}{d} \in \Mat$ (by a, MatricesElements).
+
+    Case $c = 0$.
+    (f) $d < n + 1$ and $d \neq 0$.
+    (g) $\dt{n + 1}{\cswp{X}{0}{d}} = -\dt{n + 1}{X}$ (by f, SwapWithFirst).
+    Hence the thesis (by b, g).
+    End.
+
+    Case $d = 0$.
+    (f) $c < n + 1$ and $c \neq 0$.
+    (g) $\dt{n + 1}{\cswp{X}{0}{c}} = -\dt{n + 1}{X}$ (by f, SwapWithFirst).
+    (h) $\cswp{X}{c}{0} = \cswp{X}{0}{c}$ (by 0, SwapSymmetric).
+    Hence the thesis (by b, g, h).
+    End.
+
+    Case $c \neq 0$ and $d \neq 0$.
+    (g) $c - 1$ is a natural number and $c = (c - 1) + 1$ and $c - 1 < n$ (by 0, PredecessorLess).
+    (h) $d - 1$ is a natural number and $d = (d - 1) + 1$ and $d - 1 < n$ (by 0, PredecessorLess).
+    (l) $c - 1 \neq d - 1$ (by g, h).
+    (o) $\dt{n + 1}{\cswp{X}{(c - 1) + 1}{(d - 1) + 1}} = -\dt{n + 1}{X}$ (by g, h, l, SwapInner).
+    Hence the thesis (by b, g, h, o).
+    End.
+    End.
+  \end{proof}
+
+  \begin{theorem}[Alternating]
+    Every natural number is an alternating size.
+  \end{theorem}
+  \begin{proof}
+    Let us show that for all natural numbers $n$ $n$ is an alternating size.
+    Proof by induction on $n$.
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Let us show that $0$ is an alternating size.
+    $0$ is a natural number (by ZeroNatural).
+    Let $X$ be a real matrix and $c,d$ be natural numbers.
+    Assume $c < 0$ and $d < 0$ and $c \neq d$.
+    It is wrong that $c < 0$ (by NaturalNonnegative, NotLessEq).
+    Contradiction.
+    End.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $e$ such that $e = n - 1$ (by Predecessor).
+    (1) $n = e + 1$ (by SubAdd).
+    (2) $e < n$ (by 1, LessSuccessor).
+    $e \prec n$ (by 2, InductionOrder).
+    (3) $e$ is an alternating size.
+    (4) $e + 1$ is an alternating size (by 3, AlternatingStep).
+    Hence the thesis (by 1, 4).
+    End.
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[ColumnSwap]
+    Let $M$ be a real matrix. Assume $p < n$ and $q < n$ and $p \neq q$.
+    Then $\cswp{M}{p}{q}$ is a real matrix and $\dt{n}{\cswp{M}{p}{q}} = -\dt{n}{M}$.
+  \end{theorem}
+  \begin{proof}
+    $n$ is an alternating size (by Alternating).
+    $\cswp{M}{p}{q}$ is a real matrix (by SwapFacts).
+    Hence the thesis (by AlternatingSize).
+  \end{proof}
+\end{forthel}
+
+
+\section{Equal columns and foreign cofactors}
+
+$\crep{M}{j}$ is the matrix $M$ with its first column replaced by a copy
+of column $j$. For $0 < j < n$ it has two equal columns among the first
+$n$, so its determinant of size $n$ vanishes.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[SelfNegativeZero]
+    Let $x$ be a real number. Assume $x = -x$.
+    Then $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x + (-x) = 0$ (by AddNegative).
+    (2) $x + x = 0$ (by 1).
+    (3) $2 * x = x + x$ (by Double).
+    (4) $2 * 0 = 0$ (by MulZero).
+    (5) $2$ is nonzero (by TwoPositive, LessIrreflexive).
+    (6) $2 * x = 2 * 0$ (by 2, 3, 4).
+    Hence the thesis (by 5, 6, MulCancel).
+  \end{proof}
+
+  \begin{definition}[ReplacementArray]
+    Let $M$ be a real matrix.
+    A replacement array of $M$ at $j$ is a map $K$ such that $\dom(K) = \mathbb{N} \times \mathbb{N}$ and for all natural numbers $a,b$
+    we have $(a,b) \in \dom(K)$ and $(a,0) \in \dom(K)$ and $(a,j) \in \dom(M)$ and $(a,b) \in \dom(M)$
+    and $K(a,0) = M(a,j)$ and (if $0 < b$ then $K(a,b) = M(a,b)$).
+  \end{definition}
+
+  \begin{lemma}[ReplacementArrayExists]
+    Let $M$ be a real matrix.
+    Then there exists a replacement array of $M$ at $j$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all objects $a,b$ such that $(a,b) \in \mathbb{N} \times \mathbb{N}$ $a$ is a natural number and $b$ is a natural number (by PairComponents).
+    (1) For all natural numbers $a,b$ we have $(a,j) \in \dom(M)$ and $(a,b) \in \dom(M)$ (by MatrixEntry).
+    Define \[ K(a,b) = \begin{cases} M(a,j) & : b = 0 \\ M(a,b) & : b \neq 0 \end{cases} \] for $(a,b)$ in $\mathbb{N} \times \mathbb{N}$.
+    (2) For all natural numbers $a,b$
+    we have $(a,b) \in \dom(K)$ and (if $b = 0$ then $K(a,b) = M(a,j)$) and (if $b \neq 0$ then $K(a,b) = M(a,b)$).
+
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    Hence the thesis (by a).
+    Qed.
+
+    (3) $\dom(K) = \mathbb{N} \times \mathbb{N}$.
+    Let us show that $K$ is a replacement array of $M$ at $j$.
+    $K$ is a map such that $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by 3).
+    Let $a,b$ be natural numbers.
+    (g) $(a,b) \in \dom(K)$ and $(a,0) \in \dom(K)$ and $K(a,0) = M(a,j)$ (by 2, ZeroNatural).
+
+    (h) $(a,j) \in \dom(M)$ and $(a,b) \in \dom(M)$ (by 1).
+    (l) If $0 < b$ then $b \neq 0$ (by LessIrreflexive).
+    (o) If $0 < b$ then $K(a,b) = M(a,b)$ (by 2, l).
+    Hence the thesis (by g, h, o).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ReplacementArrayEntries]
+    Let $M$ be a real matrix. Let $K$ be a replacement array of $M$ at $j$. Let $a,b$ be natural numbers.
+    Then $K$ is a map and $\dom(K) = \mathbb{N} \times \mathbb{N}$ and $(a,b) \in \dom(K)$ and $K(a,0) = M(a,j)$
+    and (if $b \neq 0$ then $K(a,b) = M(a,b)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $K$ is a map and $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by ReplacementArray).
+    (2) $(a,b) \in \dom(K)$ and $K(a,0) = M(a,j)$ (by ReplacementArray).
+    (3) If $0 < b$ then $K(a,b) = M(a,b)$ (by ReplacementArray).
+    (4) If $b \neq 0$ then $0 < b$ (by NonzeroPositive).
+    (5) If $b \neq 0$ then $K(a,b) = M(a,b)$ (by 3, 4).
+    Hence the thesis (by 1, 2, 5).
+  \end{proof}
+
+  \begin{lemma}[ReplacementArrayUnique]
+    Let $M$ be a real matrix. Let $K,L$ be replacement arrays of $M$ at $j$.
+    Then $K = L$.
+  \end{lemma}
+  \begin{proof}
+    (1) $K,L$ are maps and $\dom(K) = \mathbb{N} \times \mathbb{N}$ and $\dom(L) = \mathbb{N} \times \mathbb{N}$ (by ReplacementArrayEntries, ZeroNatural).
+    (2) $K$ is entrywise equal to $L$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(K)$ and $K(a,0) = M(a,j)$ and (if $b \neq 0$ then $K(a,b) = M(a,b)$) (by ReplacementArrayEntries).
+
+    (b) $(a,b) \in \dom(L)$ and $L(a,0) = M(a,j)$ and (if $b \neq 0$ then $L(a,b) = M(a,b)$) (by ReplacementArrayEntries).
+    Case $b = 0$. Hence the thesis (by a, b). End.
+    Case $b \neq 0$. Hence the thesis (by a, b). End.
+    Qed.
+    Hence the thesis (by 1, 2, ArrayEquality).
+  \end{proof}
+
+  \begin{definition}[ColumnReplacement]
+    Let $M$ be a real matrix.
+    $\crep{M}{j}$ is a map $K$ such that $K$ is a replacement array of $M$ at $j$.
+  \end{definition}
+
+  \begin{lemma}[ReplacementFacts]
+    Let $M$ be a real matrix.
+    Then $\crep{M}{j}$ is a real matrix and $\crep{M}{j}(i,0) = M(i,j)$
+    and (if $k \neq 0$ then $\crep{M}{j}(i,k) = M(i,k)$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $K$ such that $K = \crep{M}{j}$ (by ColumnReplacement).
+    (1) $K$ is a replacement array of $M$ at $j$ (by ColumnReplacement).
+    (2) $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by 1, ReplacementArrayEntries, ZeroNatural).
+    (3) For all natural numbers $a,b$ we have $(a,b) \in \dom(K)$ and $K(a,b)$ is a real number.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(K)$ and $K(a,0) = M(a,j)$ and (if $b \neq 0$ then $K(a,b) = M(a,b)$) (by 1, ReplacementArrayEntries).
+
+    (b) $M(a,j)$ is a real number and $M(a,b)$ is a real number (by MatrixEntry).
+    Case $b = 0$. Hence the thesis (by a, b). End.
+    Case $b \neq 0$. Hence the thesis (by a, b). End.
+    Qed.
+    (4) $K$ is a real matrix (by 2, 3, MatrixIntro).
+    (5) $K(i,0) = M(i,j)$ and (if $k \neq 0$ then $K(i,k) = M(i,k)$) (by 1, ReplacementArrayEntries).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SDotColumns]
+    Let $X,M$ be real matrices. Let $u$ be a real sequence. Let $l$ be a natural number.
+    Assume that $X(c,l) = M(c,j)$ for all natural numbers $c$.
+    Then $\col{X}{l}$ is a real sequence and $\col{M}{j}$ is a real sequence and $\sdot{u}{\col{X}{l}}{n} = \sdot{u}{\col{M}{j}}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\col{X}{l}$ is a real sequence and $\col{M}{j}$ is a real sequence (by ColumnFacts).
+    (2) $\col{X}{l}$ coincides with $\col{M}{j}$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    (a) $\col{X}{l}(c) = X(c,l)$ (by ColumnFacts).
+
+    (b) $\col{M}{j}(c) = M(c,j)$ (by ColumnFacts).
+    (d) $X(c,l) = M(c,j)$.
+    Hence the thesis (by a, b, d).
+    Qed.
+    (3) $\sdot{u}{\col{X}{l}}{n} = \sdot{u}{\col{M}{j}}{n}$ (by 1, 2, SDotRightBelow).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+
+  \begin{lemma}[ReplacementDeterminant]
+    Let $M$ be a real matrix. Assume $j < n$ and $j \neq 0$.
+    Then $\crep{M}{j}$ is a real matrix and $\dt{n}{\crep{M}{j}} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number (by ZeroNatural).
+    Take a real matrix $Z$ such that $Z = \crep{M}{j}$ (by ReplacementFacts).
+    Take a real matrix $W$ such that $W = \cswp{Z}{0}{j}$ (by 0, SwapFacts).
+    (1) $W$ is a map and $Z$ is a map and $\dom(W) = \mathbb{N} \times \mathbb{N}$ and $\dom(Z) = \mathbb{N} \times \mathbb{N}$ (by MatrixEquality).
+    (2) $W$ is entrywise equal to $Z$.
+    Proof.
+    Let $a,b$ be natural numbers.
+    (a) $(a,b) \in \dom(W)$ and $(a,b) \in \dom(Z)$ (by MatrixEntry).
+    (b) $W(a,0) = Z(a,j)$ and $W(a,j) = Z(a,0)$ and (if $b \neq 0$ and $b \neq j$ then $W(a,b) = Z(a,b)$) (by 0, SwapFacts).
+
+    (c) $Z(a,0) = M(a,j)$ and $Z(a,j) = M(a,j)$ (by ReplacementFacts).
+    Hence the thesis (by a, b, c).
+    Qed.
+    (3) $W = Z$ (by 1, 2, ArrayEquality).
+    (4) $0 < n$ (by 0, NaturalNonnegative, LessEqLess).
+    (5) $\dt{n}{W} = -\dt{n}{Z}$ (by 0, 4, ColumnSwap).
+    (6) $\dt{n}{Z}$ is a real number (by DeterminantReal).
+    (7) $\dt{n}{Z} = 0$ (by 3, 5, 6, SelfNegativeZero).
+    Hence the thesis (by 7).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+$\crep{M}{j}$ has the same minors, hence the same cofactors of the first
+column, as $M$. Its Laplace expansion therefore says: the cofactors of
+the first column of $M$, multiplied with another column $j$ of $M$, give
+$0$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[ReplacementMinor]
+    Let $M$ be a real matrix.
+    Then $\crep{M}{j}$ is a real matrix and $\mnr{\crep{M}{j}}{k} = \mnr{M}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $0 + 1$ is a natural number and $0 < 0 + 1$ (by ZeroNatural, SuccessorNatural, LessSuccessor).
+    (1) $\crep{M}{j}$ is a real matrix (by ReplacementFacts).
+    (2) $\crep{M}{j}$ agrees with $M$ from column $0 + 1$.
+    Proof.
+    Let $a,b$ be natural numbers such that $0 + 1 \leq b$.
+    $0 < b$ (by 0, LessLessEq).
+
+    $b \neq 0$ (by LessIrreflexive).
+    Hence the thesis (by ReplacementFacts).
+    Qed.
+    (3) $\mnr{\crep{M}{j}}{k}$ is a real matrix and $\mnr{M}{k}$ is a real matrix
+    and $\mnr{\crep{M}{j}}{k}$ agrees with $\mnr{M}{k}$ from column $0$ (by 0, 1, 2, MinorAgree).
+    (4) $\mnr{\crep{M}{j}}{k} = \mnr{M}{k}$ (by 3, AgreeFromZero).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[ReplacementCofactors]
+    Let $M$ be a real matrix.
+    Then $\crep{M}{j}$ is a real matrix and $\cof{n}{\crep{M}{j}} = \cof{n}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\crep{M}{j}$ is a real matrix (by ReplacementFacts).
+    (2) $\cof{n}{\crep{M}{j}}$ is a map and $\cof{n}{M}$ is a map and $\dom(\cof{n}{\crep{M}{j}}) = \mathbb{N}$ and $\dom(\cof{n}{M}) = \mathbb{N}$ (by 1, CofactorsDomain).
+    (3) $\cof{n}{\crep{M}{j}}$ is termwise equal to $\cof{n}{M}$.
+    Proof.
+    Let $c$ be a natural number.
+    (a) $\cof{n}{\crep{M}{j}}(c) = (-1)^{c} * \dt{n}{\mnr{\crep{M}{j}}{c}}$ (by 1, CofactorsFacts).
+
+    (b) $\cof{n}{M}(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$ (by CofactorsFacts).
+    (d) $\mnr{\crep{M}{j}}{c} = \mnr{M}{c}$ (by ReplacementMinor).
+    Hence the thesis (by a, b, d).
+    Qed.
+    (4) $\cof{n}{\crep{M}{j}} = \cof{n}{M}$ (by 2, 3, SequenceEquality).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[AlienCofactors]
+    Let $M$ be a real matrix. Assume $j < n + 1$ and $j \neq 0$.
+    Then $\cof{n}{M}$ is a real sequence and $\col{M}{j}$ is a real sequence and $\sdot{\cof{n}{M}}{\col{M}{j}}{n + 1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $n + 1$ is a natural number (by ZeroNatural, SuccessorNatural).
+    (1) $\crep{M}{j}$ is a real matrix and $\dt{n + 1}{\crep{M}{j}} = 0$ (by 0, ReplacementDeterminant).
+    (2) $\cof{n}{\crep{M}{j}}$ is a real sequence and $\col{\crep{M}{j}}{0}$ is a real sequence
+    and $\dt{n + 1}{\crep{M}{j}} = \sdot{\cof{n}{\crep{M}{j}}}{\col{\crep{M}{j}}{0}}{n + 1}$ (by 1, LaplaceExpansion).
+
+    (3) $\cof{n}{M}$ is a real sequence and $\col{M}{j}$ is a real sequence (by CofactorsFacts, ColumnFacts).
+    (4) For all natural numbers $c$ we have $\crep{M}{j}(c,0) = M(c,j)$ (by ReplacementFacts).
+
+    (5) $\sdot{\cof{n}{\crep{M}{j}}}{\col{\crep{M}{j}}{0}}{n + 1} = \sdot{\cof{n}{\crep{M}{j}}}{\col{M}{j}}{n + 1}$ (by 0, 1, 2, 4, SDotColumns).
+    (6) $\cof{n}{\crep{M}{j}} = \cof{n}{M}$ (by ReplacementCofactors).
+    Hence the thesis (by 1, 2, 3, 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{The rows of the adjugate}
+
+Row $0$: the cofactor sequence $\cof{n}{M}$ multiplied with column $j$
+gives the determinant for $j = 0$ and $0$ for $0 < j < n + 1$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{theorem}[AdjugateRowZero]
+    Let $M$ be a real matrix. Assume $j < n + 1$.
+    Then $\cof{n}{M}$ is a real sequence and $\col{M}{j}$ is a real sequence
+    and $\sdot{\cof{n}{M}}{\col{M}{j}}{n + 1} = \idm(0,j) * \dt{n + 1}{M}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $0$ is a natural number and $n + 1$ is a natural number (by ZeroNatural, SuccessorNatural).
+    (1) $\cof{n}{M}$ is a real sequence and $\col{M}{j}$ is a real sequence (by CofactorsFacts, ColumnFacts).
+    (2) $\dt{n + 1}{M}$ is a real number (by 0, DeterminantReal).
+    Case $j = 0$.
+    (3) $\dt{n + 1}{M} = \sdot{\cof{n}{M}}{\col{M}{0}}{n + 1}$ (by LaplaceExpansion).
+    (4) $\idm(0,0) = 1$ (by 0, IdentityFacts).
+
+    (5) $1 * \dt{n + 1}{M} = \dt{n + 1}{M}$ (by 2, OneMul).
+    Hence the thesis (by 1, 3, 4, 5).
+    End.
+    Case $j \neq 0$.
+    (3) $\sdot{\cof{n}{M}}{\col{M}{j}}{n + 1} = 0$ (by AlienCofactors).
+    (4) $\idm(0,j) = 0$ (by 0, IdentityFacts).
+    (5) $0 * \dt{n + 1}{M} = 0$ (by 2, MulZero).
+    Hence the thesis (by 1, 3, 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Row $i \neq 0$ (the lemma \emph{SDotColumns} above compares scalar
+products with equal columns of two matrices): exchange the columns $0$ and $i$ and take the cofactors
+of the first column of the new matrix. Column $i$ of $M$ is the first
+column of $\cswp{M}{0}{i}$, and every other column of $M$ is a column
+of $\cswp{M}{0}{i}$ different from the first one. The determinant of
+$\cswp{M}{0}{i}$ is $-\dt{n+1}{M}$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[AdjugateRowDiagonal]
+    Let $M$ be a real matrix. Assume $i < n + 1$ and $i \neq 0$.
+    Then $\cswp{M}{0}{i}$ is a real matrix and $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence and $\col{M}{i}$ is a real sequence
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{i}}{n + 1} = -\dt{n + 1}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $n + 1$ is a natural number and $0 < n + 1$ (by ZeroNatural, SuccessorNatural, NaturalNonnegative, LessEqLess).
+    (1) $\cswp{M}{0}{i}$ is a real matrix and $\dt{n + 1}{\cswp{M}{0}{i}} = -\dt{n + 1}{M}$ (by 0, ColumnSwap).
+    (2) $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence (by 1, CofactorsFacts).
+    (3) $\dt{n + 1}{\cswp{M}{0}{i}}$ is a real number (by 0, 1, DeterminantReal).
+    (4) $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{\cswp{M}{0}{i}}{0}}{n + 1} = \idm(0,0) * \dt{n + 1}{\cswp{M}{0}{i}}$ (by 0, 1, AdjugateRowZero).
+
+    (5) For all natural numbers $c$ we have $\cswp{M}{0}{i}(c,0) = M(c,i)$ (by 0, SwapFacts).
+    (6) $\col{M}{i}$ is a real sequence
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{\cswp{M}{0}{i}}{0}}{n + 1} = \sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{i}}{n + 1}$ (by 0, 1, 2, 5, SDotColumns).
+    (7) $\idm(0,0) = 1$ (by 0, IdentityFacts).
+    (8) $1 * \dt{n + 1}{\cswp{M}{0}{i}} = \dt{n + 1}{\cswp{M}{0}{i}}$ (by 3, OneMul).
+    Hence the thesis (by 1, 2, 4, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[AdjugateRowOff]
+    Let $M$ be a real matrix. Assume $i < n + 1$ and $i \neq 0$ and $j < n + 1$ and $j \neq i$.
+    Then $\cswp{M}{0}{i}$ is a real matrix and $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence and $\col{M}{j}$ is a real sequence
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{j}}{n + 1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number and $n + 1$ is a natural number (by ZeroNatural, SuccessorNatural).
+    (1) $\cswp{M}{0}{i}$ is a real matrix (by 0, SwapFacts).
+    (2) $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence (by 1, CofactorsFacts).
+    Take a natural number $l$ such that (if $j = 0$ then $l = i$) and (if $j \neq 0$ then $l = j$).
+    (4) $l < n + 1$ and $l \neq 0$.
+    (5) $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{\cswp{M}{0}{i}}{l}}{n + 1} = 0$ (by 1, 4, AlienCofactors).
+    (6) For all natural numbers $c$ we have $\cswp{M}{0}{i}(c,l) = M(c,j)$.
+
+    Proof.
+    Let $c$ be a natural number.
+    (a) $\cswp{M}{0}{i}(c,i) = M(c,0)$ and (if $j \neq 0$ and $j \neq i$ then $\cswp{M}{0}{i}(c,j) = M(c,j)$) (by 0, SwapFacts).
+    Hence the thesis (by a).
+    Qed.
+    (7) $\col{M}{j}$ is a real sequence
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{\cswp{M}{0}{i}}{l}}{n + 1} = \sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{j}}{n + 1}$ (by 0, 1, 2, 6, SDotColumns).
+    Hence the thesis (by 1, 2, 5, 7).
+  \end{proof}
+
+  \begin{theorem}[AdjugateRow]
+    Let $M$ be a real matrix. Assume $i < n + 1$ and $i \neq 0$ and $j < n + 1$.
+    Then $\cswp{M}{0}{i}$ is a real matrix and $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence and $\col{M}{j}$ is a real sequence
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{j}}{n + 1} = \idm(i,j) * (-\dt{n + 1}{M})$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $\dt{n + 1}{M}$ is a real number (by 0, DeterminantReal).
+    (2) $-\dt{n + 1}{M}$ is a real number (by 1).
+    Case $j = i$.
+    (3) $\cswp{M}{0}{i}$ is a real matrix and $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence and $\col{M}{i}$ is a real sequence
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{i}}{n + 1} = -\dt{n + 1}{M}$ (by AdjugateRowDiagonal).
+    (4) $\idm(i,i) = 1$ (by IdentityFacts).
+
+    (5) $1 * (-\dt{n + 1}{M}) = -\dt{n + 1}{M}$ (by 2, OneMul).
+    Hence the thesis (by 3, 4, 5).
+    End.
+    Case $j \neq i$.
+    (3) $\cswp{M}{0}{i}$ is a real matrix and $\cof{n}{\cswp{M}{0}{i}}$ is a real sequence and $\col{M}{j}$ is a real sequence
+
+    and $\sdot{\cof{n}{\cswp{M}{0}{i}}}{\col{M}{j}}{n + 1} = 0$ (by AdjugateRowOff).
+    (4) $\idm(i,j) = 0$ (by IdentityFacts).
+    (5) $0 * (-\dt{n + 1}{M}) = 0$ (by 2, MulZero).
+    Hence the thesis (by 3, 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

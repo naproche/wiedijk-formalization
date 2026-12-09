@@ -1,0 +1,162 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 11:\\ The Infinitude of Primes}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 11 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Euclid's theorem that there are
+infinitely many prime numbers. It is Proposition 20 in Book IX of the
+\emph{Elements}:
+
+\begin{plan}
+  Prime numbers are more than any assigned multitude of prime numbers.
+\end{plan}
+
+\noindent
+Euclid's argument (in Heath's translation) starts from given primes
+$A$, $B$, $C$, takes ``the least number $DE$ measured by $A$, $B$, $C$'',
+adds the unit $DF$, and shows that a prime that measures $EF = DE + 1$
+cannot be one of $A$, $B$, $C$, since otherwise it would measure the unit.
+Hardy and Wright (\emph{An Introduction to the Theory of Numbers}, \S 2.1,
+Theorem 4, ``Euclid's second theorem'') use the product
+$2 \cdot 3 \cdot 5 \cdots p + 1$ of all primes up to $p$ in the same way.
+
+
+\section*{Proof plan}
+
+We follow the variant of Euclid's proof in which the given primes are
+replaced by \emph{all} numbers from $1$ to $n$. It needs no finite
+sequences and no products of arbitrary length, and it gives a little more
+than the theorem: a prime above every bound.
+
+\begin{enumerate}
+\item Let $n$ be a natural number. Take a positive number $N$ that is
+  divisible by each of $1, \dots, n$. (In Euclid's words, a number
+  ``measured by'' all of them; $n!$ is the usual choice. The library proves
+  the existence of $N$ by induction on $n$, without the factorial
+  function.)
+\item $N + 1 > 1$, so $N + 1$ has a prime divisor $p$.
+\item $p$ does not divide $N$. Otherwise $p$ would divide $N$ and $N + 1$,
+  hence $1$, so $p = 1$; but a prime is greater than $1$.
+\item Therefore $p > n$. Otherwise $1 \leq p \leq n$, and $p$ would divide
+  $N$ by the choice of $N$.
+\item So the class $\mathbb{P}$ of prime numbers contains a number above
+  every natural number. A finite class of natural numbers has an upper
+  bound. Hence $\mathbb{P}$ is not finite.
+\end{enumerate}
+
+\noindent
+Steps 1--4 are the lemma below, step 5 is the theorem.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/primes.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/finite-sets.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses:
+\begin{itemize}
+\item \emph{JointMultipleExists} (divisibility): for every $n$ there is a
+  joint multiple up to $n$, i.e.\ a natural number $N \neq 0$ such that
+  every natural number $m$ with $1 \leq m \leq n$ divides $N$;
+\item \emph{PrimeDivisor} (primes): every natural number greater than $1$
+  has a prime divisor;
+\item \emph{DividesSummand} and \emph{DividesOne} (divisibility): if $l$
+  divides $m$ and $m + n$ then $l$ divides $n$; only $1$ divides $1$;
+\item \emph{UnboundedInfinite} (finite sets): a class of natural numbers
+  that contains a number above every natural number is infinite, where
+  ``infinite'' means: not in bijection with any $\{1,\dots,n\}$.
+\end{itemize}
+
+
+\section*{A prime above every bound}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[PrimeAbove]
+    For every natural number $n$ there exists a prime number $p$ such that
+    $n < p$.
+  \end{lemma}
+  \begin{proof}
+    Let $n$ be a natural number.
+
+    Take a natural number $N$ such that $N$ is a joint multiple up to $n$
+    (by JointMultipleExists).
+    Then $N \neq 0$ (by JointMultiple).
+    $N + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $1 < N + 1$.
+
+    Proof.
+    $0 < N$ (by NonzeroPositive).
+    Hence $0 + 1 < N + 1$ (by LessAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    Qed.
+
+    Take a prime divisor $p$ of $N + 1$ (by 1, PrimeDivisor).
+
+    (2) $p$ does not divide $N$.
+
+    Proof by contradiction.
+    Assume that $p$ divides $N$.
+    Then $p$ divides $1$ (by DividesSummand, OneNatural).
+    Hence $p = 1$ (by DividesOne).
+    $1 < p$ (by Prime).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (3) $n < p$.
+
+    Proof by contradiction.
+    Assume the contrary.
+    Then $p \leq n$ (by LessEqTotal).
+    $1 < p$ (by Prime).
+    Hence $1 \leq p$ (by LessEq).
+    Hence $p$ divides $N$ (by JointMultiple).
+    Contradiction (by 2).
+    Qed.
+
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Euclid's theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[InfinitudeOfPrimes]
+    $\Primes$ is infinite.
+  \end{theorem}
+  \begin{proof}
+    $\Primes$ is a subclass of $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ there exists
+    $x \in \Primes$ such that $n < x$.
+
+    Let $n$ be a natural number.
+    Take a prime number $p$ such that $n < p$ (by PrimeAbove).
+    Then $p \in \Primes$ (by Primes).
+    End.
+
+    Hence the thesis (by UnboundedInfinite).
+  \end{proof}
+\end{forthel}
+\end{document}

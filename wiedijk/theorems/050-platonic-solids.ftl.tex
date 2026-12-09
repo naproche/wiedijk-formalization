@@ -1,0 +1,135 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 50:\\ The Number of Platonic Solids}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 50 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the number of Platonic solids:
+
+\begin{plan}
+  There are exactly five regular convex polyhedra: the tetrahedron, the
+  cube, the octahedron, the dodecahedron and the icosahedron.
+\end{plan}
+
+
+\section*{The statement}
+
+As in J.~Harrison's HOL Light formalization, a polyhedron is
+\emph{regular} in the combinatorial sense: every two-dimensional face
+contains the same number $m$ of edges and every vertex lies on the same
+number $n$ of edges. The polyhedron is a convex polytope in
+$\mathbb{R}^3$, the convex hull $\hull{S}$ of a finite set $S$ of points
+that do not lie in a plane, with faces in Ziegler's sense as in the
+polyhedron formula (\#13). The theorem says that only the five pairs
+$(m,n) = (3,3)$, $(4,3)$, $(3,4)$, $(5,3)$, $(3,5)$ are possible: those of
+the tetrahedron, the cube, the octahedron, the dodecahedron and the
+icosahedron.
+
+The converse, that these five polyhedra exist, is not formalized (by the
+decision of the author of this formalization): it would need the
+coordinates of the five solids and the computation of all their faces.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item Counting pairs gives $F \cdot m = E \cdot 2$ and $V \cdot n = E \cdot 2$
+  for the numbers $V$, $E$, $F$ of vertices, edges and two-dimensional
+  faces (library file \texttt{regular-counts}), and $m \geq 3$, $n \geq 3$
+  (\emph{DegreeBounds}).
+\item Euler's formula $V + F = E + 2$ (\emph{EulerCount}, used for \#13).
+\item Arithmetic: if $m \geq 4$ and $n \geq 4$, then
+  $(V + F) \cdot 4 \leq E \cdot 4$, which contradicts Euler's formula. If
+  $m = 3$ and $n \geq 6$, then $(V + F) \cdot 6 \leq E \cdot 6$, again a
+  contradiction; likewise for $n = 3$ and $m \geq 6$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/regular-counts.ftl.tex}]
+
+  [read \path{wiedijk/library/polytopes/platonic-pairs.ftl.tex}]
+
+  [read \path{wiedijk/theorems/013-polyhedron-formula.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses \emph{FacetEdgeCount},
+\emph{VertexEdgeCount}, \emph{DegreeBounds} (regular counts),
+\emph{PlatonicPairs} (the arithmetic, file \texttt{platonic-pairs}),
+\emph{EulerCount} (polytope counting), and from Wiedijk theorem 13
+\emph{FacesFinite}: a polytope has finitely many faces.
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $S$ denote a configuration.
+  Let $m,n$ denote natural numbers.
+
+  \begin{theorem}[PlatonicSolids]
+    Assume $S$ is not coplanar.
+    Assume that for all objects $G$ if $G$ is a face of $S$ and $G$ is twodimensional then $\fedges{S}{G}$ is finite and $\card{\fedges{S}{G}} = m$.
+    Assume that for all vectors $v$ if $v$ is a vertex of $S$ then $\vedges{S}{v}$ is finite and $\card{\vedges{S}{v}} = n$.
+    Then ($m = 3$ and $n = 3$) or ($m = 4$ and $n = 3$) or ($m = 3$ and $n = 4$) or ($m = 5$ and $n = 3$) or ($m = 3$ and $n = 5$).
+  \end{theorem}
+  \begin{proof}
+    (1) $S$ is faceregular with $m$.
+
+    Proof.
+    (a) For all $G \in \pfaces{S}$ ($\fedges{S}{G}$ is finite and $\card{\fedges{S}{G}} = m$).
+
+    Proof.
+    Let $G$ be an element of $\pfaces{S}$.
+    Then $G$ is a face of $S$ and $G$ is twodimensional (by Facets).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by a, FaceRegular).
+    Qed.
+    (2) $S$ is vertexregular with $n$.
+
+    Proof.
+    (a) For all $v \in \pverts{S}$ ($\vedges{S}{v}$ is finite and $\card{\vedges{S}{v}} = n$).
+
+    Proof.
+    Let $v$ be an element of $\pverts{S}$.
+    Then $v$ is a vertex of $S$ (by Vertices).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by a, VertexRegular).
+    Qed.
+    (3) $3 \leq m$ and $3 \leq n$ (by 1, 2, DegreeBounds).
+    (4) $\pall{S}$ is finite (by FacesFinite).
+    (5) $\pedges{S} \subseteq \pall{S}$ and $\pfaces{S} \subseteq \pall{S}$ (by Edges, Facets, AllFaces).
+    (6) $\pedges{S}$ is finite and $\pfaces{S}$ is finite (by 4, 5, SubclassFinite).
+    (7) $\pverts{S}$ is finite and $\card{\pverts{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2$ (by 6, EulerCount).
+    (8) $\card{\pfaces{S}} * m = \card{\pedges{S}} * 2$ (by 1, 6, FacetEdgeCount).
+    (9) $\card{\pverts{S}} * n = \card{\pedges{S}} * 2$ (by 2, 6, VertexEdgeCount).
+    (10) $\card{\pverts{S}}$, $\card{\pedges{S}}$ and $\card{\pfaces{S}}$ are natural numbers (by 6, 7, CardinalitySegment).
+    Take a natural number $V$ such that $V = \card{\pverts{S}}$ (by 10).
+    Take a natural number $E$ such that $E = \card{\pedges{S}}$ (by 10).
+    Take a natural number $F$ such that $F = \card{\pfaces{S}}$ (by 10).
+    (11) $V + F = E + 2$ (by 7).
+    (12) $F * m = E * 2$ (by 8).
+    (13) $V * n = E * 2$ (by 9).
+    (14) $\eulr{V}{E}{F}{m}{n}$ (by 11, 12, 13, EulerData).
+    (15) $\plat{m}{n}$ (by 3, 14, PlatonicPairs).
+    Hence the thesis (by 15, PlatonicPair).
+  \end{proof}
+\end{forthel}
+\end{document}

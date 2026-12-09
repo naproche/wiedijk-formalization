@@ -1,0 +1,896 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Algebra for Tarski's Axioms in the Plane}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The coordinate proofs of Tarski's axioms (files \texttt{segments} and the
+following ones) reduce to identities and inequalities between real
+numbers, one coordinate at a time. They are collected in this file, which
+reads only the real numbers with absolute values: in this small context
+the provers find the single steps quickly, and the geometric files apply
+the lemmas as a whole.
+
+Weighted means are written $s a + t b$ with $s + t = 1$. The sections
+follow the axioms: Pasch's axiom, Euclid's axiom, segment construction,
+the five segments, the upper dimension and continuity.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Rearrangements and weighted means}
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[SwapLast]
+    $(x + y) + z = (x + z) + y$.
+  \end{lemma}
+  \begin{proof}
+    $(x + y) + z = x + (y + z)$ (by AddAssociative).
+    $y + z = z + y$ (by AddCommutative).
+    $x + (z + y) = (x + z) + y$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SwapFront]
+    $x + (y + z) = y + (x + z)$.
+  \end{lemma}
+  \begin{proof}
+    $x + (y + z) = (x + y) + z$ (by AddAssociative).
+    $x + y = y + x$ (by AddCommutative).
+    $(y + x) + z = y + (x + z)$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[RotateSum]
+    $(y + z) + x = (x + y) + z$.
+  \end{lemma}
+  \begin{proof}
+    $(y + z) + x = x + (y + z)$ (by AddCommutative).
+    $x + (y + z) = (x + y) + z$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SumsDifference]
+    $(x + y) - (z + w) = (x - z) + (y - w)$.
+  \end{lemma}
+  \begin{proof}
+    $-(z + w) = (-z) + (-w)$ (by NegAdd).
+    $(x + y) + ((-z) + (-w)) = (x + (-z)) + (y + (-w))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[WeightSplit]
+    Assume $s + t = 1$.
+    Then $z = (s * z) + (t * z)$.
+  \end{lemma}
+  \begin{proof}
+    $(s + t) * z = (s * z) + (t * z)$ (by DistributiveRight).
+    $1 * z = z$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[WeightShift]
+    Assume $s + t = 1$.
+    Then $((s * a) + (t * b)) - z = (s * (a - z)) + (t * (b - z))$.
+  \end{lemma}
+  \begin{proof}
+    $z = (s * z) + (t * z)$ (by WeightSplit).
+    $((s * a) + (t * b)) - ((s * z) + (t * z)) = ((s * a) - (s * z)) + ((t * b) - (t * z))$ (by SumsDifference).
+    $s * (a - z) = (s * a) - (s * z)$ and $t * (b - z) = (t * b) - (t * z)$ (by SubDistributive).
+  \end{proof}
+
+  \begin{lemma}[WeightComplement]
+    Assume $s + t = 1$.
+    Then $s = 1 - t$ and $t = 1 - s$.
+  \end{lemma}
+  \begin{proof}
+    $(s + t) - t = s$ (by AddSub).
+    $(s + t) - s = t$ (by AddSubLeft).
+  \end{proof}
+
+  \begin{lemma}[WeightTowards]
+    Assume $s + t = 1$.
+    Then $(s * a) + (t * b) = a + (t * (b - a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((s * a) + (t * b)) - a = (s * (a - a)) + (t * (b - a))$ (by WeightShift).
+    $a - a = 0$ (by SubSelf).
+    $s * 0 = 0$ (by MulZero).
+    $0 + (t * (b - a)) = t * (b - a)$ (by ZeroAdd).
+    Hence $((s * a) + (t * b)) - a = t * (b - a)$ (by 1).
+    $a + (((s * a) + (t * b)) - a) = (s * a) + (t * b)$ (by AddSubCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Pasch's axiom}
+
+\noindent
+Let $p = s a + t c$ and $q = g b + h c$ with $s + t = g + h = 1$. If
+$D = h + t g$ is not $0$ and $k D = 1$, the point
+\[ x = k \bigl( s h \, a + t g \, b + t h \, c \bigr) \]
+lies on the segment from $p$ to $b$ and on the segment from $q$ to $a$:
+$x = k h \, p + k t g \, b = k t \, q + k s h \, a$.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[PaschLeft]
+    $((k * h) * ((s * a) + (t * c))) + ((k * (t * g)) * b) = k * ((((s * h) * a) + ((t * g) * b)) + ((t * h) * c))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(k * h) * ((s * a) + (t * c)) = k * (h * ((s * a) + (t * c)))$ (by MulAssociative).
+    (2) $h * ((s * a) + (t * c)) = (h * (s * a)) + (h * (t * c))$ (by Distributive).
+    (3) $h * (s * a) = (h * s) * a$ and $h * (t * c) = (h * t) * c$ (by MulAssociative).
+    (4) $h * s = s * h$ and $h * t = t * h$ (by MulCommutative).
+    (5) $(k * h) * ((s * a) + (t * c)) = k * (((s * h) * a) + ((t * h) * c))$ (by 1, 2, 3, 4).
+    (6) $(k * (t * g)) * b = k * ((t * g) * b)$ (by MulAssociative).
+    (7) $(k * (((s * h) * a) + ((t * h) * c))) + (k * ((t * g) * b)) = k * ((((s * h) * a) + ((t * h) * c)) + ((t * g) * b))$ (by Distributive).
+    (8) $(((s * h) * a) + ((t * h) * c)) + ((t * g) * b) = (((s * h) * a) + ((t * g) * b)) + ((t * h) * c)$ (by SwapLast).
+    Hence the thesis (by 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[PaschRight]
+    $((k * t) * ((g * b) + (h * c))) + ((k * (s * h)) * a) = k * ((((s * h) * a) + ((t * g) * b)) + ((t * h) * c))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(k * t) * ((g * b) + (h * c)) = k * (t * ((g * b) + (h * c)))$ (by MulAssociative).
+    (2) $t * ((g * b) + (h * c)) = (t * (g * b)) + (t * (h * c))$ (by Distributive).
+    (3) $t * (g * b) = (t * g) * b$ and $t * (h * c) = (t * h) * c$ (by MulAssociative).
+    (4) $(k * t) * ((g * b) + (h * c)) = k * (((t * g) * b) + ((t * h) * c))$ (by 1, 2, 3).
+    (5) $(k * (s * h)) * a = k * ((s * h) * a)$ (by MulAssociative).
+    (6) $(k * (((t * g) * b) + ((t * h) * c))) + (k * ((s * h) * a)) = k * ((((t * g) * b) + ((t * h) * c)) + ((s * h) * a))$ (by Distributive).
+    (7) $(((t * g) * b) + ((t * h) * c)) + ((s * h) * a) = (((s * h) * a) + ((t * g) * b)) + ((t * h) * c)$ (by RotateSum).
+    Hence the thesis (by 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[PaschDenominator]
+    Assume $s + t = 1$ and $g + h = 1$.
+    Then $t + (s * h) = h + (t * g)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h = (s * h) + (t * h)$ (by WeightSplit).
+    (2) $t = (g * t) + (h * t)$ (by WeightSplit).
+    (3) $g * t = t * g$ and $h * t = t * h$ (by MulCommutative).
+    (4) $t + (s * h) = (((t * g) + (t * h)) + (s * h))$ (by 2, 3).
+    (5) $h + (t * g) = (((s * h) + (t * h)) + (t * g))$ (by 1).
+    (6) $((t * g) + (t * h)) + (s * h) = (s * h) + ((t * g) + (t * h))$ (by AddCommutative).
+    (7) $((s * h) + (t * h)) + (t * g) = (s * h) + ((t * h) + (t * g))$ (by AddAssociative).
+    (8) $(t * h) + (t * g) = (t * g) + (t * h)$ (by AddCommutative).
+    Hence the thesis (by 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[PaschWeights]
+    Assume $s + t = 1$ and $g + h = 1$ and $k * (h + (t * g)) = 1$.
+    Then $(k * h) + (k * (t * g)) = 1$ and $(k * t) + (k * (s * h)) = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k * (h + (t * g)) = (k * h) + (k * (t * g))$ (by Distributive).
+    (2) $t + (s * h) = h + (t * g)$ (by PaschDenominator).
+    (3) $k * (t + (s * h)) = (k * t) + (k * (s * h))$ (by Distributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[PaschDenominatorPositive]
+    Assume $0 \leq t$ and $0 \leq g$ and $0 < h$.
+    Then $0 < h + (t * g)$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq t * g$ (by ProductNonnegative).
+    $0 + h \leq (t * g) + h$ (by LessEqAdd).
+    $0 + h = h$ (by ZeroAdd).
+    $(t * g) + h = h + (t * g)$ (by AddCommutative).
+    Hence the thesis (by LessLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Euclid's axiom}
+
+\noindent
+Let $d = s a + u t$ and $d = g b + h c$ with $s + u = g + h = 1$ and
+$u k = 1$. Stretch $b$ and $c$ away from $a$ by the factor $k$:
+$x = a + k (b - a)$ and $y = a + k (c - a)$. Then $b = s a + u x$,
+$c = s a + u y$ and $t = g x + h y$.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[EuclidStretch]
+    Assume $s + u = 1$ and $u * k = 1$.
+    Then $b = (s * a) + (u * (a + (k * (b - a))))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u * (a + (k * (b - a))) = (u * a) + (u * (k * (b - a)))$ (by Distributive).
+    (2) $u * (k * (b - a)) = (u * k) * (b - a)$ (by MulAssociative).
+    (3) $1 * (b - a) = b - a$ (by OneMul).
+    (4) $(s * a) + ((u * a) + (b - a)) = ((s * a) + (u * a)) + (b - a)$ (by AddAssociative).
+    (5) $a = (s * a) + (u * a)$ (by WeightSplit).
+    (6) $a + (b - a) = b$ (by AddSubCancel).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[EuclidTarget]
+    Assume $s + u = 1$ and $g + h = 1$ and $u * k = 1$.
+    Assume $d = (s * a) + (u * t)$ and $d = (g * b) + (h * c)$.
+    Then $t = (g * (a + (k * (b - a)))) + (h * (a + (k * (c - a))))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g * (a + (k * (b - a))) = (g * a) + (g * (k * (b - a)))$ (by Distributive).
+    (2) $h * (a + (k * (c - a))) = (h * a) + (h * (k * (c - a)))$ (by Distributive).
+    (3) $((g * a) + (g * (k * (b - a)))) + ((h * a) + (h * (k * (c - a)))) = ((g * a) + (h * a)) + ((g * (k * (b - a))) + (h * (k * (c - a))))$ (by AddShuffle).
+    (4) $a = (g * a) + (h * a)$ (by WeightSplit).
+    (5) $g * (k * (b - a)) = k * (g * (b - a))$ and $h * (k * (c - a)) = k * (h * (c - a))$ (by MulAssociative, MulCommutative).
+    (6) $(k * (g * (b - a))) + (k * (h * (c - a))) = k * ((g * (b - a)) + (h * (c - a)))$ (by Distributive).
+    (7) $((g * b) + (h * c)) - a = (g * (b - a)) + (h * (c - a))$ (by WeightShift).
+    (8) $((s * a) + (u * t)) - a = (s * (a - a)) + (u * (t - a))$ (by WeightShift).
+
+    (9) $a - a = 0$ (by SubSelf).
+    (10) $(s * 0) + (u * (t - a)) = u * (t - a)$ (by MulZero, ZeroAdd).
+    (11) $(g * (b - a)) + (h * (c - a)) = u * (t - a)$ (by 7, 8, 9, 10).
+    (12) $k * (u * (t - a)) = (k * u) * (t - a)$ (by MulAssociative).
+    (13) $k * u = 1$ (by MulCommutative).
+    (14) $1 * (t - a) = t - a$ (by OneMul).
+    (15) $a + (t - a) = t$ (by AddSubCancel).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15).
+  \end{proof}
+\end{forthel}
+
+
+\section{Segment construction}
+
+\noindent
+For $k \geq 0$ the point $x = a + k (a - q)$ continues the segment from
+$q$ to $a$ beyond $a$; with $m (1 + k) = 1$ we have
+$a = k m \, q + m \, x$, and $|a x|^2 = k^2 |q a|^2$.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[ExtensionMean]
+    Assume $m * (1 + k) = 1$.
+    Then $a = ((k * m) * q) + (m * (a + (k * (a - q))))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m * (a + (k * (a - q))) = (m * a) + (m * (k * (a - q)))$ (by Distributive).
+    (2) $m * (k * (a - q)) = (k * m) * (a - q)$ (by MulAssociative, MulCommutative).
+    (3) $(k * m) * (a - q) = ((k * m) * a) - ((k * m) * q)$ (by SubDistributive).
+    (4) $((k * m) * q) + ((m * a) + (((k * m) * a) - ((k * m) * q))) = (m * a) + ((k * m) * a)$.
+
+    Proof.
+    $((k * m) * q) + ((m * a) + (((k * m) * a) - ((k * m) * q))) = (m * a) + (((k * m) * q) + (((k * m) * a) - ((k * m) * q)))$ (by SwapFront).
+    $((k * m) * q) + (((k * m) * a) - ((k * m) * q)) = (k * m) * a$ (by AddSubCancel).
+    Hence the thesis.
+    Qed.
+
+    (5) $(m * a) + ((k * m) * a) = (m + (k * m)) * a$ (by DistributiveRight).
+    (6) $m + (k * m) = m * (1 + k)$ (by Distributive, MulOne, MulCommutative).
+    (7) $1 * a = a$ (by OneMul).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[ExtensionWeights]
+    Assume $m * (1 + k) = 1$.
+    Then $(k * m) + m = 1$.
+  \end{lemma}
+  \begin{proof}
+    $m * (1 + k) = (m * 1) + (m * k)$ (by Distributive).
+    $m * 1 = m$ (by MulOne).
+    $m * k = k * m$ (by MulCommutative).
+    $m + (k * m) = (k * m) + m$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[ExtensionSquare]
+    $(a - (a + (k * (a - q)))) * (a - (a + (k * (a - q)))) = (k * k) * ((q - a) * (q - a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a - (a + (k * (a - q))) = -(k * (a - q))$.
+
+    Proof.
+    $(a + (k * (a - q))) - a = k * (a - q)$ (by AddSubLeft).
+    $-((a + (k * (a - q))) - a) = a - (a + (k * (a - q)))$ (by NegSub).
+    Hence the thesis.
+    Qed.
+
+    (2) $(-(k * (a - q))) * (-(k * (a - q))) = (k * (a - q)) * (k * (a - q))$ (by MulNegNeg).
+    (3) $(k * (a - q)) * (k * (a - q)) = (k * k) * ((a - q) * (a - q))$ (by MulShuffle).
+    (4) $-(a - q) = q - a$ (by NegSub).
+    (4a) $(-(a - q)) * (-(a - q)) = (a - q) * (a - q)$ (by MulNegNeg).
+    Hence the thesis (by 1, 2, 3, 4, 4a).
+  \end{proof}
+
+  \begin{lemma}[ShiftSquare]
+    $(a - (a + k)) * (a - (a + k)) = k * k$ and $(a - a) * (a - a) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $(a + k) - a = k$ (by AddSubLeft).
+    $-((a + k) - a) = a - (a + k)$ (by NegSub).
+    Hence $a - (a + k) = -k$.
+    $(-k) * (-k) = k * k$ (by MulNegNeg).
+    $a - a = 0$ (by SubSelf).
+    $0 * 0 = 0$ (by MulZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{Squares}
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[FlipSquare]
+    $(x - u) * (x - u) = (u - x) * (u - x)$.
+  \end{lemma}
+  \begin{proof}
+    $-(x - u) = u - x$ (by NegSub).
+    $(-(x - u)) * (-(x - u)) = (x - u) * (x - u)$ (by MulNegNeg).
+  \end{proof}
+
+  \begin{lemma}[SquareVanishes]
+    Assume $x * x = 0$.
+    Then $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x$ is nonzero.
+    $x * 0 = 0$ (by MulZero).
+    Hence $x * x = x * 0$.
+    Hence $x = 0$ (by MulCancel).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[SquaresVanish]
+    Assume $(x * x) + (y * y) = 0$.
+    Then $x = 0$ and $y = 0$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x * x$ and $0 \leq y * y$ (by SquareNonnegative).
+    $0 + (x * x) \leq (y * y) + (x * x)$ (by LessEqAdd).
+    $0 + (y * y) \leq (x * x) + (y * y)$ (by LessEqAdd).
+    $(y * y) + (x * x) = 0$ (by AddCommutative).
+    $0 + (x * x) = x * x$ and $0 + (y * y) = y * y$ (by ZeroAdd).
+    Hence $x * x \leq 0$ and $y * y \leq 0$.
+    Hence $x * x = 0$ and $y * y = 0$ (by LessEqAntisymmetric).
+    Hence the thesis (by SquareVanishes).
+  \end{proof}
+
+  \begin{lemma}[SquaresPositive]
+    Assume $x \neq 0$ or $y \neq 0$.
+    Then $0 < (x * x) + (y * y)$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x * x$ and $0 \leq y * y$ (by SquareNonnegative).
+    $0 \leq (x * x) + (y * y)$ (by SumNonnegativeReals).
+    $(x * x) + (y * y) \neq 0$ (by SquaresVanish).
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[SquareMonotone]
+    Assume $0 \leq x$ and $x \leq y$.
+    Then $x * x \leq y * y$.
+  \end{lemma}
+  \begin{proof}
+    Case $x < y$.
+    Then $x * x < y * y$ (by SquareIncreasing).
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $x = y$.
+    Then $x * x = y * y$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    $x < y$ or $x = y$ (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[SquareRootsAgree]
+    Assume $0 \leq t$ and $0 \leq h$ and $t * t = h * h$.
+    Then $t = h$.
+  \end{lemma}
+  \begin{proof}
+    $t < h$ or $t = h$ or $h < t$ (by LessTotal).
+
+    Case $t < h$.
+    Then $t * t < h * h$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Case $h < t$.
+    Then $h * h < t * t$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Five segments}
+
+\noindent
+If $b = s a + t x$ with $s, t \geq 0$ and $D = |a x|^2$, then
+$|a b|^2 = t^2 D$ and $|b x|^2 = s^2 D$. The following lemma shows that
+these two numbers determine $t$ and $D$ when $t^2 D > 0$: this is the key
+of the five segment axiom.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[ParameterOrder]
+    Assume $0 \leq s$ and $0 \leq t$ and $0 \leq g$ and $0 \leq h$ and $s + t = 1$ and $g + h = 1$.
+    Assume $0 < d$ and $0 \leq k$ and $0 < (t * t) * d$.
+    Assume $(t * t) * d = (h * h) * k$ and $(s * s) * d = (g * g) * k$.
+    Then $k \leq d$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $d < k$ (by LessEqTotal).
+    (2) $0 \leq h * h$ (by SquareNonnegative).
+    (3) $h * h \neq 0$.
+
+    Proof.
+    Assume $h * h = 0$.
+    Then $(h * h) * k = 0$ (by MulZero).
+    Hence $(t * t) * d = 0$.
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (4) $0 < h * h$ (by 2, 3, LessEq).
+    (5) $(h * h) * d < (h * h) * k$ (by 1, 4, LessMul).
+    (6) $(h * h) * d < (t * t) * d$ (by 5).
+    (7) $d * (h * h) < d * (t * t)$ (by 6, MulCommutative).
+    (8) $h * h < t * t$ (by 7, LessCancel).
+    (9) $h < t$.
+
+    Proof.
+    Assume the contrary.
+    Then $t \leq h$ (by LessEqTotal).
+    Hence $t * t \leq h * h$ (by SquareMonotone).
+    Contradiction (by 8, NotLessEq).
+    Qed.
+
+    (10) $s < g$.
+
+    Proof.
+    Assume the contrary.
+    Then $g \leq s$ (by LessEqTotal).
+    $g + h \leq s + h$ (by LessEqAdd).
+    $h + s < t + s$ (by 9, LessAdd).
+    $h + s = s + h$ and $t + s = s + t$ (by AddCommutative).
+    Hence $g + h < s + t$ (by LessEqLess).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (11) $s * s < g * g$ (by 10, SquareIncreasing).
+    (12) $(s * s) * d < (g * g) * d$ (by 11, LessMulRight).
+    (13) $0 \leq g * g$ (by SquareNonnegative).
+    (14) $d \leq k$ (by 1, LessEq).
+    (15) $(g * g) * d \leq (g * g) * k$ (by 13, 14, LessEqMul).
+    (16) $(s * s) * d < (g * g) * k$ (by 12, 15, LessLessEq).
+    Contradiction (by 16, LessIrreflexive).
+  \end{proof}
+
+  \begin{definition}[SplitData]
+    $\wsplit{s}{t}{d}$ iff $0 \leq s$ and $0 \leq t$ and $s + t = 1$ and $0 \leq d$.
+  \end{definition}
+
+  \begin{lemma}[ParameterMatch]
+    Assume $\wsplit{s}{t}{d}$ and $\wsplit{g}{h}{k}$ and $0 < (t * t) * d$.
+    Assume $(t * t) * d = (h * h) * k$ and $(s * s) * d = (g * g) * k$.
+    Then $t = h$ and $d = k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 \leq s$ and $0 \leq t$ and $s + t = 1$ and $0 \leq d$ and $0 \leq g$ and $0 \leq h$ and $g + h = 1$ and $0 \leq k$ (by SplitData).
+    (1) $0 < d$.
+
+    Proof.
+    Assume the contrary.
+    Then $d = 0$ (by 0, LessEq).
+    Hence $(t * t) * d = 0$ (by MulZero).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (2) $0 < (h * h) * k$.
+    (3) $0 < k$.
+
+    Proof.
+    Assume the contrary.
+    Then $k = 0$ (by 0, LessEq).
+    Hence $(h * h) * k = 0$ (by MulZero).
+    Contradiction (by 2, LessIrreflexive).
+    Qed.
+
+    (4) $k \leq d$ (by 0, 1, ParameterOrder).
+    (5) $d \leq k$ (by 0, 2, 3, ParameterOrder).
+    (6) $d = k$ (by 4, 5, LessEqAntisymmetric).
+    (7) $d * (t * t) = d * (h * h)$ (by 6, MulCommutative).
+    (8) $d$ is nonzero (by 1, LessIrreflexive).
+    (9) $t * t = h * h$ (by 7, 8, MulCancel).
+    Hence the thesis (by 0, 6, 9, SquareRootsAgree).
+  \end{proof}
+
+  \begin{lemma}[StewartCancel]
+    Assume $t \neq 0$ and $((s * a) + (t * x)) - k = ((s * a) + (t * y)) - k$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((s * a) + (t * x)) - k) + k = (s * a) + (t * x)$ (by SubAdd).
+    (2) $(((s * a) + (t * y)) - k) + k = (s * a) + (t * y)$ (by SubAdd).
+    (3) $(s * a) + (t * x) = (s * a) + (t * y)$ (by 1, 2).
+    (4) $t * x = t * y$ (by 3, AddCancelLeft).
+    Hence the thesis (by 4, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Points equidistant from two points}
+
+\noindent
+A point $z$ with $|z p| = |z q|$ lies on the perpendicular bisector of
+$p q$: for two such points $z$, $w$ the difference $z - w$ is
+perpendicular to $n = q - p$. Then $z - w$ is a multiple of the direction
+$(-n_2, n_1)$, and the order of such points along the bisector is the
+order of the numbers $-n_2 z_1 + n_1 z_2$.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[SquaresDifference]
+    $(x * x) - (y * y) = (x - y) * (x + y)$.
+  \end{lemma}
+  \begin{proof}
+    $(x - y) * (x + y) = ((x - y) * x) + ((x - y) * y)$ (by Distributive).
+    $(x - y) * x = (x * x) - (y * x)$ (by SubDistributiveRight).
+    $(x - y) * y = (x * y) - (y * y)$ (by SubDistributiveRight).
+    $y * x = x * y$ (by MulCommutative).
+    $((x * x) - (x * y)) + ((x * y) - (y * y)) = (x * x) - (y * y)$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[DifferencesDifference]
+    $(z - p) - (z - q) = q - p$.
+  \end{lemma}
+  \begin{proof}
+    $(z - p) - (z - q) = (z - z) + (q - p)$.
+
+    Proof.
+    $z - p = z + (-p)$ and $z - q = z + (-q)$.
+    $(z + (-p)) - (z + (-q)) = (z - z) + ((-p) - (-q))$ (by SumsDifference).
+    $(-p) - (-q) = (-p) + q$ (by NegNeg).
+    $(-p) + q = q - p$ (by AddCommutative).
+    Hence the thesis.
+    Qed.
+
+    $z - z = 0$ (by SubSelf).
+    $0 + (q - p) = q - p$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[SubtractDifference]
+    $x - (y - z) = x + (z - y)$.
+  \end{lemma}
+  \begin{proof}
+    $-(y - z) = z - y$ (by NegSub).
+  \end{proof}
+
+  \begin{lemma}[BisectorTerm]
+    $((z - p) * (z - p)) - ((z - q) * (z - q)) = ((q - p) * (z + z)) + ((p * p) - (q * q))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((z - p) * (z - p)) - ((z - q) * (z - q)) = ((z - p) - (z - q)) * ((z - p) + (z - q))$ (by SquaresDifference).
+    (2) $(z - p) - (z - q) = q - p$ (by DifferencesDifference).
+    (3) $(z - p) + (z - q) = (z + z) - (p + q)$ (by SumsDifference).
+    (4) $(q - p) * ((z + z) - (p + q)) = ((q - p) * (z + z)) - ((q - p) * (p + q))$ (by SubDistributive).
+    (5) $(q - p) * (q + p) = (q * q) - (p * p)$ (by SquaresDifference).
+    (6) $q + p = p + q$ (by AddCommutative).
+    (7) $((q - p) * (z + z)) - ((q * q) - (p * p)) = ((q - p) * (z + z)) + ((p * p) - (q * q))$ (by SubtractDifference).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[EqualSumsDifference]
+    Assume $x + y = z + w$.
+    Then $(x - z) + (y - w) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $(x + y) - (z + w) = (x - z) + (y - w)$ (by SumsDifference).
+    $(z + w) - (z + w) = 0$ (by SubSelf).
+  \end{proof}
+
+  \begin{lemma}[CommonTerms]
+    Assume $(x + p) + (y + q) = 0$ and $(z + p) + (w + q) = 0$.
+    Then $(x - z) + (y - w) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((x + p) + (y + q)) - ((z + p) + (w + q)) = ((x + p) - (z + p)) + ((y + q) - (w + q))$ (by SumsDifference).
+    (2) $(x + p) - (z + p) = (x - z) + (p - p)$ (by SumsDifference).
+    (3) $(y + q) - (w + q) = (y - w) + (q - q)$ (by SumsDifference).
+    (4) $p - p = 0$ and $q - q = 0$ (by SubSelf).
+    (5) $(x - z) + 0 = x - z$ and $(y - w) + 0 = y - w$ (by AddZero).
+    (6) $0 - 0 = 0$ (by SubSelf).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[DoubledDifference]
+    $(u * (z + z)) - (u * (w + w)) = (u * (z - w)) + (u * (z - w))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(u * (z + z)) - (u * (w + w)) = u * ((z + z) - (w + w))$ (by SubDistributive).
+    (2) $(z + z) - (w + w) = (z - w) + (z - w)$ (by SumsDifference).
+    (3) $u * ((z - w) + (z - w)) = (u * (z - w)) + (u * (z - w))$ (by Distributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[HalfVanishes]
+    Assume $(x + x) + (y + y) = 0$.
+    Then $x + y = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + x) + (y + y) = (x + y) + (x + y)$ (by AddShuffle).
+    (2) $2 * (x + y) = (x + y) + (x + y)$ (by Double).
+    (3) $2 * 0 = 0$ (by MulZero).
+    (4) $2$ is nonzero (by TwoPositive, LessIrreflexive).
+    (5) $2 * (x + y) = 2 * 0$ (by 1, 2, 3).
+    Hence the thesis (by 4, 5, MulCancel).
+  \end{proof}
+
+  \begin{lemma}[DirectionFirst]
+    Assume $(u * x) + (w * y) = 0$.
+    Then $((u * u) + (w * w)) * x = (-w) * (((-w) * x) + (u * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $w * y = -(u * x)$.
+
+    Proof.
+    $(w * y) + (u * x) = 0$ (by AddCommutative).
+    $((w * y) + (u * x)) - (u * x) = w * y$ (by AddSub).
+    $0 - (u * x) = -(u * x)$ (by ZeroAdd).
+    Hence the thesis.
+    Qed.
+
+    (2) $(-w) * (((-w) * x) + (u * y)) = ((-w) * ((-w) * x)) + ((-w) * (u * y))$ (by Distributive).
+    (3) $(-w) * ((-w) * x) = ((-w) * (-w)) * x$ (by MulAssociative).
+    (4) $(-w) * (-w) = w * w$ (by MulNegNeg).
+    (5) $(-w) * (u * y) = -(w * (u * y))$ (by NegMul).
+    (6) $w * (u * y) = u * (w * y)$ (by MulAssociative, MulCommutative).
+    (7) $u * (-(u * x)) = -(u * (u * x))$ (by MulNegative).
+
+    (8) $-(-(u * (u * x))) = u * (u * x)$ (by NegNeg).
+    (9) $u * (u * x) = (u * u) * x$ (by MulAssociative).
+    (10) $(-w) * (u * y) = (u * u) * x$ (by 1, 5, 6, 7, 8, 9).
+    (11) $((w * w) * x) + ((u * u) * x) = ((w * w) + (u * u)) * x$ (by DistributiveRight).
+    (12) $(w * w) + (u * u) = (u * u) + (w * w)$ (by AddCommutative).
+    Hence the thesis (by 2, 3, 4, 10, 11, 12).
+  \end{proof}
+
+  \begin{lemma}[DirectionSecond]
+    Assume $(u * x) + (w * y) = 0$.
+    Then $((u * u) + (w * w)) * y = u * (((-w) * x) + (u * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u * x = -(w * y)$.
+
+    Proof.
+    $((u * x) + (w * y)) - (w * y) = u * x$ (by AddSub).
+    $0 - (w * y) = -(w * y)$ (by ZeroAdd).
+    Hence the thesis.
+    Qed.
+
+    (2) $u * (((-w) * x) + (u * y)) = (u * ((-w) * x)) + (u * (u * y))$ (by Distributive).
+    (3) $u * ((-w) * x) = (-w) * (u * x)$ (by MulAssociative, MulCommutative).
+    (4) $(-w) * (-(w * y)) = w * (w * y)$ (by MulNegNeg).
+    (5) $w * (w * y) = (w * w) * y$ and $u * (u * y) = (u * u) * y$ (by MulAssociative).
+    (6) $((w * w) * y) + ((u * u) * y) = ((w * w) + (u * u)) * y$ (by DistributiveRight).
+    (7) $(w * w) + (u * u) = (u * u) + (w * w)$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[LineParameter]
+    Assume $k = (u * u) + (w * w)$ and $k \neq 0$ and $(u * (x - a)) + (w * (y - b)) = 0$.
+    Then there exists a real number $l$ such that $x = a + (l * (-w))$ and $y = b + (l * u)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $m$ such that $m = ((-w) * (x - a)) + (u * (y - b))$.
+    (1) $k * (x - a) = (-w) * m$ (by DirectionFirst).
+    (2) $k * (y - b) = u * m$ (by DirectionSecond).
+    Take a real number $l$ such that $l = m * (1/k)$.
+    (3) $k * l = m$ (by MulReciprocalCancel).
+    (4a) $(-w) * (k * l) = ((-w) * k) * l$ (by MulAssociative).
+    (4b) $(-w) * k = k * (-w)$ (by MulCommutative).
+    (4c) $(k * (-w)) * l = k * ((-w) * l)$ (by MulAssociative).
+    (4d) $(-w) * l = l * (-w)$ (by MulCommutative).
+
+    (4) $(-w) * (k * l) = k * (l * (-w))$ (by 4a, 4b, 4c, 4d).
+    (5a) $u * (k * l) = (u * k) * l$ (by MulAssociative).
+    (5b) $u * k = k * u$ (by MulCommutative).
+    (5c) $(k * u) * l = k * (u * l)$ (by MulAssociative).
+    (5d) $u * l = l * u$ (by MulCommutative).
+
+    (5) $u * (k * l) = k * (l * u)$ (by 5a, 5b, 5c, 5d).
+    (6) $x - a = l * (-w)$ (by 1, 3, 4, MulCancel).
+    (7) $y - b = l * u$ (by 2, 3, 5, MulCancel).
+    (8) $a + (x - a) = x$ and $b + (y - b) = y$ (by AddSubCancel).
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[ProjectionDifference]
+    $(((-w) * a) + (u * b)) - (((-w) * c) + (u * d)) = ((-w) * (a - c)) + (u * (b - d))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((-w) * a) + (u * b)) - (((-w) * c) + (u * d)) = (((-w) * a) - ((-w) * c)) + ((u * b) - (u * d))$ (by SumsDifference).
+    (2) $((-w) * a) - ((-w) * c) = (-w) * (a - c)$ (by SubDistributive).
+    (3) $(u * b) - (u * d) = u * (b - d)$ (by SubDistributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[OrderMean]
+    Assume $k \neq 0$ and $s + t = 1$.
+    Assume $k * (b - a) = m * x$ and $k * (c - a) = m * y$ and $x = t * y$.
+    Then $b = (s * a) + (t * c)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m * x = t * (m * y)$ (by MulAssociative, MulCommutative).
+    (2a) $t * (k * (c - a)) = (t * k) * (c - a)$ (by MulAssociative).
+    (2b) $t * k = k * t$ (by MulCommutative).
+    (2) $t * (k * (c - a)) = k * (t * (c - a))$ (by 2a, 2b, MulAssociative).
+    (3) $k * (b - a) = k * (t * (c - a))$ (by 1, 2).
+    (4) $b - a = t * (c - a)$ (by 3, MulCancel).
+    (5) $a + (b - a) = b$ (by AddSubCancel).
+    (6) $(s * a) + (t * c) = a + (t * (c - a))$ (by WeightTowards).
+    Hence the thesis (by 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[RatioParameter]
+    Assume $0 \leq x$ and $x \leq y$ and $0 < y$.
+    Then there exist real numbers $e,f$ such that $0 \leq e$ and $0 \leq f$ and $e + f = 1$ and $x = f * y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y$ is nonzero and $1/y$ is positive (by ReciprocalPositive).
+    Take a real number $t$ such that $t = x * (1/y)$.
+    (2) $0 \leq t$ (by 1, ProductNonnegative, LessEq).
+    (3) $x * (1/y) \leq y * (1/y)$ (by 1, LessEqMulRight, LessEq).
+    (4) $y * (1/y) = 1$ (by 1, MulReciprocal).
+    (5) $t \leq 1$ (by 3, 4).
+
+    Take a real number $s$ such that $s = 1 - t$.
+    (6) $0 \leq s$ (by 5, LessEqSub).
+    (7) $s + t = 1$ (by SubAdd).
+    (8) $t * y = x * ((1/y) * y)$ (by MulAssociative).
+    (9) $(1/y) * y = 1$ (by 4, MulCommutative).
+    (10) $x * 1 = x$ (by MulOne).
+    Hence the thesis (by 2, 6, 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[MiddleOfThree]
+    Let $e,f,l$ be real numbers.
+    Then ($e \leq f$ and $f \leq l$) or ($l \leq f$ and $f \leq e$) or ($f \leq l$ and $l \leq e$) or ($e \leq l$ and $l \leq f$) or ($l \leq e$ and $e \leq f$) or ($f \leq e$ and $e \leq l$).
+  \end{lemma}
+  \begin{proof}
+    Case $e \leq f$.
+
+    Case $f \leq l$.
+    Hence the thesis.
+    End.
+
+    Case $l < f$.
+    Then $l \leq f$ (by LessEq).
+
+    Case $e \leq l$.
+    Hence the thesis.
+    End.
+
+    Case $l < e$.
+    Then $l \leq e$ (by LessEq).
+    Hence the thesis.
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Case $f < e$.
+    Then $f \leq e$ (by LessEq).
+
+    Case $e \leq l$.
+    Hence the thesis.
+    End.
+
+    Case $l < e$.
+    Then $l \leq e$ (by LessEq).
+
+    Case $f \leq l$.
+    Hence the thesis.
+    End.
+
+    Case $l < f$.
+    Then $l \leq f$ (by LessEq).
+    Hence the thesis.
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{Points on a ray}
+
+\noindent
+The points $a + \lambda v$ of the ray from $a$ in the direction $v$ lie in
+the order of their parameters $\lambda$; these facts are used for the
+continuity axiom.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[RayMean]
+    Assume $s + t = 1$ and $w - p = t * (q - p)$.
+    Then $a + (w * u) = (s * (a + (p * u))) + (t * (a + (q * u)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s * (a + (p * u)) = (s * a) + (s * (p * u))$ (by Distributive).
+    (2) $t * (a + (q * u)) = (t * a) + (t * (q * u))$ (by Distributive).
+    (3) $((s * a) + (s * (p * u))) + ((t * a) + (t * (q * u))) = ((s * a) + (t * a)) + ((s * (p * u)) + (t * (q * u)))$ (by AddShuffle).
+    (4) $a = (s * a) + (t * a)$ (by WeightSplit).
+    (5) $s * (p * u) = (s * p) * u$ and $t * (q * u) = (t * q) * u$ (by MulAssociative).
+    (6) $((s * p) * u) + ((t * q) * u) = ((s * p) + (t * q)) * u$ (by DistributiveRight).
+    (7) $(s * p) + (t * q) = p + (t * (q - p))$ (by WeightTowards).
+    (8) $p + (w - p) = w$ (by AddSubCancel).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[RaySolve]
+    Assume $s + t = 1$ and $t * k = 1$ and $x = (s * a) + (t * y)$.
+    Then $y = a + (k * (x - a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x = a + (t * (y - a))$ (by WeightTowards).
+    (2) $x - a = t * (y - a)$ (by 1, AddSubLeft).
+    (3) $k * (t * (y - a)) = (k * t) * (y - a)$ (by MulAssociative).
+    (4) $k * t = 1$ (by MulCommutative).
+    (5) $1 * (y - a) = y - a$ (by OneMul).
+    (6) $a + (y - a) = y$ (by AddSubCancel).
+    Hence the thesis (by 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[RayPoint]
+    Assume $s + t = 1$ and $x = (s * a) + (t * y)$ and $y = a + (q * u)$.
+    Then $x = a + ((t * q) * u)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x = a + (t * (y - a))$ (by WeightTowards).
+    (2) $y - a = q * u$ (by AddSubLeft).
+    (3) $t * (q * u) = (t * q) * u$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[RayCancel]
+    Assume $u \neq 0$ and $p * u = q * u$.
+    Then $p = q$.
+  \end{lemma}
+  \begin{proof}
+    $u * p = u * q$ (by MulCommutative).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+\end{document}

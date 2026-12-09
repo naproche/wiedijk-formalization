@@ -1,0 +1,195 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 55:\\ Product of Segments of Chords}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 55 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Proposition~35 of the third
+book of Euclid's \emph{Elements}:
+
+\begin{plan}
+  If two chords $AB$ and $CD$ of a circle intersect in a point $P$, then
+  $|AP| \cdot |PB| = |CP| \cdot |PD|$.
+\end{plan}
+
+
+\section*{The statement}
+
+Points are pairs of real numbers. The circle about $M$ is given by the
+\emph{square} $r$ of its radius: $\Circ{M}{r}$ is the class of all points
+$X$ with $|XM|^2 = r$. The point $P$ lies on the chord $AB$ if it is a
+weighted mean $P = s A + t B$ with $s + t = 1$ and $s, t \geq 0$ (library
+file on points on a line). There are three statements:
+\begin{itemize}
+\item \emph{PowerOfPoint}: for $A, B$ on the circle and every point
+  $P = s A + t B$ of the line $AB$ (inside or outside of the circle)
+  \[ \dotp{A}{B}{P} = |PM|^2 - r . \]
+  The inner product on the left is the product of the segments $PA$ and
+  $PB$ with a sign; the right hand side, the \emph{power} of $P$, does
+  not depend on the line.
+\item \emph{ChordProducts}: hence
+  $\dotp{A}{B}{P} = \dotp{C}{D}{P}$ for two lines through $P$. This
+  contains Euclid III.35 (chords, $P$ inside) and III.36 (secants, $P$
+  outside).
+\item \emph{SegmentsOfChords}: if $P$ lies on the two chords, then
+  $a \cdot b = c \cdot d$ for the lengths $a = |AP|$, $b = |PB|$,
+  $c = |CP|$, $d = |PD|$. This is the theorem of the list.
+\end{itemize}
+The chords may be degenerate ($A = B$) and $P$ may be an end point.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item By Stewart's theorem
+  $|PM|^2 = s |AM|^2 + t |BM|^2 - s t |AB|^2 = r - s t |AB|^2$, since
+  $s + t = 1$.
+\item $\dotp{A}{B}{P} = - s t |AB|^2$, because the vectors from $P$ to
+  $A$ and to $B$ are $t (A - B)$ and $- s (A - B)$. This proves
+  \emph{PowerOfPoint}.
+\item For $s, t \geq 0$: $|AP|^2 = t^2 |AB|^2$ and
+  $|PB|^2 = s^2 |AB|^2$, so $|AP| \cdot |PB|$ and $s t |AB|^2$ are
+  nonnegative numbers with the same square; hence
+  $|AP| \cdot |PB| = - \dotp{A}{B}{P}$.
+\end{enumerate}
+Euclid's proof uses the theorem of Pythagoras several times; steps 1 and
+2 replace it by coordinates.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/094-law-of-cosines.ftl.tex}]
+
+  [read \path{wiedijk/library/geometry/lines.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the file on points on a line the proofs use \emph{WeightedMean},
+\emph{Stewart}, \emph{DistancesOnLine} and \emph{MeanSplit}; from theorem
+file 94 \emph{Length} and \emph{NonnegativeRootUnique}; from the file on
+the absolute value \emph{ProductNonnegative} and \emph{SubCancelLeft}.
+
+
+\section*{The power of a point}
+
+\begin{forthel}
+  Let $A,B,C,D,M$ denote points.
+  Let $s,t,r$ denote real numbers.
+
+  \begin{definition}[Circle]
+    $\Circ{M}{r} = \{X \mid X$ is a point such that $\sqdist{X}{M} = r \}$.
+  \end{definition}
+
+  \begin{theorem}[PowerOfPoint]
+    Assume $A,B \in \Circ{M}{r}$.
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\dotp{A}{B}{P} = \sqdist{P}{M} - r$.
+  \end{theorem}
+  \begin{proof}
+    $\sqdist{A}{M} = r$ and $\sqdist{B}{M} = r$ (by Circle).
+    Take a real number $k$ such that $k = (s * t) * \sqdist{A}{B}$.
+    $s + t = 1$ (by WeightedMean).
+    $\sqdist{P}{M} = ((s * r) + (t * r)) - k$ (by Stewart).
+    $(s * r) + (t * r) = r$ (by MeanSplit).
+    Hence $\sqdist{P}{M} = r - k$.
+
+    $\dotp{A}{B}{P} = -k$ (by DistancesOnLine).
+    $(r - k) - r = -k$ (by SubCancelLeft).
+  \end{proof}
+
+  \begin{theorem}[ChordProducts]
+    Assume $A,B,C,D \in \Circ{M}{r}$.
+    Let $u,v$ be real numbers.
+    Let $P$ be a point such that $P$ is a weighted mean of $A$ and $B$ by $s$ and $t$ and $P$ is a weighted mean of $C$ and $D$ by $u$ and $v$.
+    Then $\dotp{A}{B}{P} = \dotp{C}{D}{P}$.
+  \end{theorem}
+  \begin{proof}
+    $\dotp{A}{B}{P} = \sqdist{P}{M} - r$ (by PowerOfPoint).
+    $\dotp{C}{D}{P} = \sqdist{P}{M} - r$ (by PowerOfPoint).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Lengths}
+
+\begin{forthel}
+  Let $A,B,C,D,M$ denote points.
+  Let $s,t,r$ denote real numbers.
+
+  \begin{lemma}[SegmentProduct]
+    Assume $0 \leq s$ and $0 \leq t$.
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Let $a$ be a length of $A$ and $P$.
+    Let $b$ be a length of $P$ and $B$.
+    Then $a * b = -\dotp{A}{B}{P}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $L$ such that $L = \sqdist{A}{B}$.
+    $0 \leq L$ (by SquaredDistanceNonnegative).
+    $0 \leq a$ and $a * a = \sqdist{A}{P}$ (by Length).
+    $0 \leq b$ and $b * b = \sqdist{P}{B}$ (by Length).
+    (1) $a * a = (t * t) * L$ and $b * b = (s * s) * L$ (by DistancesOnLine).
+
+    Take a real number $y$ such that $y = (s * t) * L$.
+    $0 \leq s * t$ (by ProductNonnegative).
+    Hence $0 \leq y$ (by ProductNonnegative).
+    $0 \leq a * b$ (by ProductNonnegative).
+
+    $(a * b) * (a * b) = (a * a) * (b * b)$ (by MulShuffle).
+    $((t * t) * L) * ((s * s) * L) = ((t * t) * (s * s)) * (L * L)$ (by MulShuffle).
+    $((s * t) * L) * ((s * t) * L) = ((s * t) * (s * t)) * (L * L)$ (by MulShuffle).
+    $(s * t) * (s * t) = (s * s) * (t * t)$ (by MulShuffle).
+    $(s * s) * (t * t) = (t * t) * (s * s)$ (by MulCommutative).
+    Hence $(a * b) * (a * b) = y * y$ (by 1).
+
+    Hence $a * b = y$ (by NonnegativeRootUnique).
+    $\dotp{A}{B}{P} = -y$ (by DistancesOnLine).
+    Hence the thesis (by NegNeg).
+  \end{proof}
+
+  \begin{theorem}[SegmentsOfChords]
+    Assume $A,B,C,D \in \Circ{M}{r}$.
+    Let $u,v$ be real numbers.
+    Assume $0 \leq s$ and $0 \leq t$ and $0 \leq u$ and $0 \leq v$.
+    Let $P$ be a point such that $P$ is a weighted mean of $A$ and $B$ by $s$ and $t$ and $P$ is a weighted mean of $C$ and $D$ by $u$ and $v$.
+    Let $a$ be a length of $A$ and $P$.
+    Let $b$ be a length of $P$ and $B$.
+    Let $c$ be a length of $C$ and $P$.
+    Let $d$ be a length of $P$ and $D$.
+    Then $a * b = c * d$.
+  \end{theorem}
+  \begin{proof}
+    $a * b = -\dotp{A}{B}{P}$ (by SegmentProduct).
+    $c * d = -\dotp{C}{D}{P}$ (by SegmentProduct).
+    $\dotp{A}{B}{P} = \dotp{C}{D}{P}$ (by ChordProducts).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: the converse (if the products are equal, the four points
+lie on a circle).
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item Euclid: \emph{Elements}, Book III, Propositions 35 and 36.
+\item J. Steiner: \emph{Einige geometrische Betrachtungen} (1826), for the
+  power of a point.
+\item M. Stewart: \emph{Some General Theorems of Considerable Use in the
+  Higher Parts of Mathematics} (1746).
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,995 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Prime Powers in Binomial Coefficients}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file bounds the powers of a prime $q$ that divide a binomial
+coefficient. The main result (\emph{AllTame}) is
+\[ q^b \;\Big|\; m \cdot \binom{m-1}{k} \quad\Longrightarrow\quad q^b \leq m . \]
+For the central binomial coefficient it gives: if $q^b$ divides
+$\binom{2n}{n}$ then $q^b \leq 2n$ (\emph{CentralPowers}). Moreover a
+prime $q > 2$ with $\frac{2}{3} n < q \leq n$ does not divide
+$\binom{2n}{n}$ (\emph{MiddlePrimes}). These are the two facts about
+prime factors that P.~Erd\H{o}s uses in his proof of Bertrand's
+postulate (theorem 98 of the list).
+
+Usually these facts are derived from Legendre's formula for the exponent
+of $q$ in $m!$. Here exponents of primes are not defined at all.
+Instead:
+\begin{itemize}
+\item If $m = q s + r$ with $r < q$ then
+  $m! = q^s \cdot s! \cdot U$ with a number $U$ that is not divisible by
+  $q$ (\emph{FactorialSplit}): $q^s \cdot s!$ is the product of the
+  multiples of $q$ up to $m$, and $U$ is the product of the other
+  numbers.
+\item Let $D \cdot k! \cdot l! = m!$ with $k + l + 1 = m$, so that
+  $D = m \binom{m-1}{k}$. Divide $m, k, l$ by $q$ with quotients
+  $s, t, u$. Then $s = t + u$ or $s = t + u + 1$ (\emph{CarryCases}),
+  and after cancelling $q^{t+u} \cdot t! \cdot u!$ the number $D$
+  divides, up to factors prime to $q$, the number $\binom{t+u}{t}$ in
+  the first case and $q \cdot s \binom{s-1}{t}$ in the second case.
+  Both are of the same kind with the smaller number $s$ in place of
+  $m$, and the statement follows by induction on $m$.
+\end{itemize}
+In the library the binomial coefficient has two arguments:
+$\Binom{k}{l} = \frac{(k+l)!}{k! \cdot l!}$ is $\binom{k+l}{k}$; so
+$\Binom{n}{n}$ is the central binomial coefficient $\binom{2n}{n}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/euclids-lemma.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Binomial coefficients are natural numbers}
+
+By Pascal's rule and induction on $k + l$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[BinomialIsNatural]
+    For all natural numbers $n$ and all natural numbers $k,l$ if $k + l = n$ then $\Binom{k}{l}$ is a natural number.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $k,l$ be natural numbers.
+    Assume $k + l = n$.
+
+    Case $k = 0$.
+    $\Binom{0}{l} = 1$ (by BinomialZero).
+    $1$ is a natural number (by OneNatural).
+    Hence the thesis.
+    End.
+
+    Case $l = 0$.
+    $\Binom{k}{0} = 1$ (by BinomialZero).
+    $1$ is a natural number (by OneNatural).
+    Hence the thesis.
+    End.
+
+    Case $k \neq 0$ and $l \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    Take a natural number $j$ such that $j = l - 1$ (by Predecessor).
+    (1) $k = i + 1$ and $l = j + 1$ (by SubAdd).
+    (2) $\Binom{i + 1}{j + 1} = \Binom{i}{j + 1} + \Binom{i + 1}{j}$ (by Pascal).
+    $j + 1$ is a natural number and $i + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $N$ such that $N = i + (j + 1)$ (by SumNatural).
+    $(i + 1) + j = (i + j) + 1$ (by AddAssociative, AddCommutative).
+    $i + (j + 1) = (i + j) + 1$ (by AddAssociative).
+    (3) $(i + 1) + j = N$.
+    $(i + 1) + (j + 1) = ((i + 1) + j) + 1$ (by AddAssociative).
+    $n = N + 1$ (by 1, 3).
+    $N < n$ (by LessSuccessor).
+    $N \prec n$ (by InductionOrder).
+    (0) For all natural numbers $s,t$ if $s + t = N$ then $\Binom{s}{t}$ is a natural number.
+    $\Binom{i}{j + 1}$ is a natural number (by 0).
+    $\Binom{i + 1}{j}$ is a natural number (by 0, 3).
+    $\Binom{i}{j + 1} + \Binom{i + 1}{j}$ is a natural number (by SumNatural).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BinomialFacts]
+    $\Binom{k}{l}$ is a natural number and $\Binom{k}{l} * (\fac{k} * \fac{l}) = \fac{(k + l)}$.
+  \end{lemma}
+  \begin{proof}
+    $k + l$ is a natural number (by SumNatural).
+    $\Binom{k}{l}$ is a natural number (by BinomialIsNatural).
+    Hence the thesis (by BinomialMul).
+  \end{proof}
+
+  \begin{lemma}[FactorialFacts]
+    $\fac{n}$ is a natural number and $\fac{n} \neq 0$ and $\fac{(n + 1)} = \fac{n} * (n + 1)$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{n} \in \mathbb{N}$ and $\fac{n} \neq 0$ (by FactorialNatural).
+    $\fac{n}$ is a natural number (by NaturalNumber).
+    Hence the thesis (by FactorialSuccessor).
+  \end{proof}
+\end{forthel}
+
+
+\section{Primes, factorials and powers}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[PrimeFacts]
+    Let $q$ be a prime number.
+    Then $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$ and $q$ does not divide $1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 < q$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    (2) $0 < q$ (by 1, LessTransitive).
+    $q \neq 0$ (by 2, LessIrreflexive).
+    $q \neq 1$ (by 1, LessIrreflexive).
+    Hence $q$ does not divide $1$ (by DividesOne).
+  \end{proof}
+
+  \begin{lemma}[PrimeDividesFactorial]
+    Let $q$ be a prime number.
+    For all natural numbers $m$ if $q$ divides $\fac{m}$ then $q \leq m$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume that $q$ divides $\fac{m}$.
+    $q$ does not divide $1$ (by PrimeFacts).
+    $m \neq 0$ (by FactorialZero).
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $q$ divides $\fac{i}$ then $q \leq i$.
+    (1) $\fac{i}$ is a natural number and $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialFacts).
+    $q$ divides $\fac{i} * m$.
+    (2) $q$ divides $\fac{i}$ or $q$ divides $m$ (by 1, EuclidsLemma).
+    $i \leq m$ (by LessEq).
+
+    Case $q$ divides $\fac{i}$.
+    $q \leq i$ (by 0).
+    Hence the thesis (by LessEqTransitive).
+    End.
+
+    Case $q$ divides $m$.
+    Hence the thesis (by DivisorLessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DividesFactorial]
+    For all natural numbers $m$ and all natural numbers $j$ if $1 \leq j$ and $j \leq m$ then $j$ divides $\fac{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Let $j$ be a natural number.
+    Assume $1 \leq j$ and $j \leq m$.
+    $0 < 1$ (by ZeroLessOne).
+    $0 < m$ (by LessLessEq, LessEqTransitive).
+    $m \neq 0$ (by LessIrreflexive).
+
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) For all natural numbers $a$ if $1 \leq a$ and $a \leq i$ then $a$ divides $\fac{i}$.
+    (1) $\fac{i}$ is a natural number and $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialFacts).
+
+    Case $j = m$.
+    $m$ divides $\fac{i} * m$ (by 1, DividesMultiple).
+    End.
+
+    Case $j \neq m$.
+    $j < i + 1$ (by LessEq).
+    $j \leq i$ (by LessSuccessorLessEq).
+    $j$ divides $\fac{i}$ (by 0).
+    $j$ divides $\fac{i} * m$ (by 1, DividesProduct).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerFacts]
+    Let $q$ be a prime number.
+    Then $q^{b}$ is a natural number and $q^{b} \neq 0$ and $q^{b + 1} = q^{b} * q$.
+  \end{lemma}
+  \begin{proof}
+    $q$ is a natural number and $0 < q$ (by PrimeFacts).
+    $q^{b}$ is a natural number (by PowerNatural).
+    $0 < q^{b}$ (by PowerPositive).
+    $q^{b} \neq 0$ (by LessIrreflexive).
+    Hence the thesis (by PowerSuccessor).
+  \end{proof}
+
+  \begin{lemma}[PowerEuclid]
+    Let $q$ be a prime number.
+    Let $U$ be a natural number such that $q$ does not divide $U$.
+    For all natural numbers $b$ and all natural numbers $a$ if $q^{b}$ divides $a * U$ then $q^{b}$ divides $a$.
+  \end{lemma}
+  \begin{proof}[by induction on $b$]
+    Let $b$ be a natural number.
+    Let $a$ be a natural number.
+    Assume that $q^{b}$ divides $a * U$.
+    $a * U$ is a natural number (by ProductNatural).
+
+    Case $b = 0$.
+    $q^{0} = 1$ (by PowerZero).
+    $a = 1 * a$ (by OneMul).
+    Hence $1$ divides $a$ (by OneNatural, Divides).
+    End.
+
+    Case $b \neq 0$.
+    Take a natural number $i$ such that $i = b - 1$ (by Predecessor).
+    $b = i + 1$ (by SubAdd).
+    $i < b$ (by LessSuccessor).
+    $i \prec b$ (by InductionOrder).
+    (0) For all natural numbers $y$ if $q^{i}$ divides $y * U$ then $q^{i}$ divides $y$.
+    (1) $q^{i}$ is a natural number and $q^{i} \neq 0$ and $q^{i + 1} = q^{i} * q$ (by PowerFacts).
+    (2) $q$ is a natural number and $q \neq 0$ (by PrimeFacts).
+    $q^{i} * q$ is a natural number (by 1, 2, ProductNatural).
+    Take a natural number $e$ such that $a * U = (q^{i} * q) * e$ (by 1, Divides).
+    $(q^{i} * q) * e = q * (q^{i} * e)$ (by MulCommutative, MulAssociative).
+    $q^{i} * e$ is a natural number (by 1, ProductNatural).
+    $q$ divides $a * U$ (by 2, Divides).
+    $q$ divides $a$ (by EuclidsLemma).
+    Take a natural number $y$ such that $a = q * y$ (by 2, Divides).
+    $(q * y) * U = q * (y * U)$ (by MulAssociative).
+    $q * (y * U) = q * (q^{i} * e)$.
+    $q$ is nonzero (by 2).
+    $y * U = q^{i} * e$ (by MulCancel).
+    $y * U$ is a natural number (by ProductNatural).
+    $q^{i}$ divides $y * U$ (by 1, Divides).
+    $q^{i}$ divides $y$ (by 0).
+    Take a natural number $f$ such that $y = q^{i} * f$ (by 1, Divides).
+    $q * (q^{i} * f) = (q^{i} * q) * f$ (by MulCommutative, MulAssociative).
+    $a = (q^{i} * q) * f$.
+    Hence $q^{i} * q$ divides $a$ (by Divides).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Splitting off the multiples of a prime}
+
+The number $U$ \emph{strips $m$ at $q$ to $s$} if $q$ does not divide
+$U$ and $m! = (q^s \cdot s!) \cdot U$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Strips]
+    Let $U,q,s$ be natural numbers.
+    $U$ strips $m$ at $q$ to $s$ iff $q$ does not divide $U$ and $\fac{m} = (q^{s} * \fac{s}) * U$.
+  \end{definition}
+
+  \begin{lemma}[NotMultiple]
+    Let $q,s,r$ be natural numbers.
+    Assume $r \neq 0$ and $r < q$.
+    Then $q$ does not divide $(q * s) + r$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $q * s$ is a natural number (by ProductNatural).
+    $q$ divides $q * s$ (by DividesMultiple).
+    $q$ divides $r$ (by DividesSummand).
+    $q \leq r$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[SplitMultiple]
+    Let $A,F,U,q,s$ be real numbers.
+    Then $((A * F) * U) * (q * s) = ((A * q) * (F * s)) * U$.
+  \end{lemma}
+  \begin{proof}
+    $((A * F) * U) * (q * s) = (A * F) * (U * (q * s))$ (by MulAssociative).
+    $U * (q * s) = (q * s) * U$ (by MulCommutative).
+    $(A * F) * ((q * s) * U) = ((A * F) * (q * s)) * U$ (by MulAssociative).
+    $(A * F) * (q * s) = (A * q) * (F * s)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[SplitOther]
+    Let $A,U,M$ be real numbers.
+    Then $(A * U) * M = A * (U * M)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by MulAssociative).
+  \end{proof}
+
+  \begin{theorem}[FactorialSplit]
+    Let $q$ be a prime number.
+    For all natural numbers $m$ and all natural numbers $s,r$ if $m = (q * s) + r$ and $r < q$ then there exists a natural number $U$ such that $U$ strips $m$ at $q$ to $s$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Let $s,r$ be natural numbers.
+    Assume $m = (q * s) + r$ and $r < q$.
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$ and $q$ does not divide $1$ (by PrimeFacts).
+    (2) $q^{s}$ is a natural number (by PowerFacts).
+    (3) $\fac{s}$ is a natural number (by FactorialFacts).
+    $q * s$ is a natural number (by 1, ProductNatural).
+
+    Case $m = 0$.
+    $0 \leq r$ and $0 \leq q * s$ (by NaturalNonnegative).
+    $(q * s) + 0 \leq (q * s) + r$ (by LessEqAdd, AddCommutative).
+    $(q * s) + 0 = q * s$ (by AddZero).
+    $q * s \leq 0$.
+    $q * s = 0$ (by LessEqAntisymmetric).
+    $q * 0 = 0$ (by MulZero).
+
+    $q$ is nonzero (by 1).
+    $s = 0$ (by MulCancel).
+    $q^{0} = 1$ (by PowerZero).
+    $\fac{0} = 1$ (by FactorialZero).
+    $(1 * 1) * 1 = 1$ (by MulOne).
+    $\fac{m} = (q^{s} * \fac{s}) * 1$.
+    $1$ strips $m$ at $q$ to $s$ (by 1, OneNatural, Strips).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (4) $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) For all natural numbers $t,v$ if $i = (q * t) + v$ and $v < q$ then there exists a natural number $W$ such that $W$ strips $i$ at $q$ to $t$.
+    (5) $\fac{i}$ is a natural number and $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialFacts).
+
+    Case $r = 0$.
+    $(q * s) + 0 = q * s$ (by AddZero).
+    (6) $m = q * s$.
+    $q * 0 = 0$ (by MulZero).
+    $s \neq 0$.
+    Take a natural number $t$ such that $t = s - 1$ (by Predecessor).
+
+    (7) $s = t + 1$ (by SubAdd).
+    Take a natural number $v$ such that $v = q - 1$ (by 1, Predecessor).
+    (8) $q = v + 1$ (by SubAdd).
+    $v < q$ (by 8, LessSuccessor).
+    $q * (t + 1) = (q * t) + (q * 1)$ (by Distributive).
+    $q * 1 = q$ (by MulOne).
+
+    $q * t$ is a natural number (by 1, ProductNatural).
+    $(q * t) + (v + 1) = ((q * t) + v) + 1$ (by AddAssociative).
+    $i + 1 = ((q * t) + v) + 1$ (by 4, 6, 7, 8).
+    $i = (q * t) + v$ (by AddCancel).
+    Take a natural number $W$ such that $W$ strips $i$ at $q$ to $t$ (by 0).
+    (9) $q$ does not divide $W$ and $\fac{i} = (q^{t} * \fac{t}) * W$ (by 1, Strips).
+
+    (10) $q^{t}$ is a natural number and $q^{t + 1} = q^{t} * q$ (by PowerFacts).
+    (11) $\fac{t}$ is a natural number and $\fac{(t + 1)} = \fac{t} * (t + 1)$ (by FactorialFacts).
+    (12) $((q^{t} * \fac{t}) * W) * (q * s) = ((q^{t} * q) * (\fac{t} * s)) * W$ (by SplitMultiple).
+    $\fac{m} = \fac{i} * (q * s)$ (by 4, 5, 6).
+    $\fac{m} = (q^{s} * \fac{s}) * W$ (by 7, 9, 10, 11, 12).
+    Hence $W$ strips $m$ at $q$ to $s$ (by 1, Strips).
+    End.
+
+    Case $r \neq 0$.
+    Take a natural number $v$ such that $v = r - 1$ (by Predecessor).
+    (13) $r = v + 1$ (by SubAdd).
+    $v < r$ (by 13, LessSuccessor).
+    $v < q$ (by LessTransitive).
+    $(q * s) + (v + 1) = ((q * s) + v) + 1$ (by AddAssociative).
+    $i + 1 = ((q * s) + v) + 1$ (by 4, 13).
+    $i = (q * s) + v$ (by AddCancel).
+    Take a natural number $W$ such that $W$ strips $i$ at $q$ to $s$ (by 0).
+    (14) $q$ does not divide $W$ and $\fac{i} = (q^{s} * \fac{s}) * W$ (by 1, Strips).
+    (15) $q$ does not divide $m$ (by 1, NotMultiple).
+    $W * m$ is a natural number (by ProductNatural).
+    (16) $q$ does not divide $W * m$ (by 14, 15, EuclidsLemma).
+    $((q^{s} * \fac{s}) * W) * m = (q^{s} * \fac{s}) * (W * m)$ (by SplitOther).
+    $\fac{m} = (q^{s} * \fac{s}) * (W * m)$ (by 4, 5, 14).
+    Hence $W * m$ strips $m$ at $q$ to $s$ (by 1, 16, Strips).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Quotients of factorials}
+
+The first lemma compares the quotients of $m$, $k$ and $l$ on division
+by $q$ when $k + l + 1 = m$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[CarryCases]
+    Let $q,s,t,u,r,v,w$ be natural numbers.
+    Assume $r < q$ and $v < q$ and $w < q$.
+    Assume $(((q * t) + v) + ((q * u) + w)) + 1 = (q * s) + r$.
+    Then $s = t + u$ or $s = (t + u) + 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $e$ such that $e = t + u$ (by SumNatural).
+    $q * t$ is a natural number and $q * u$ is a natural number and $q * s$ is a natural number and $q * e$ is a natural number (by ProductNatural).
+    $v + w$ is a natural number (by SumNatural).
+    (1) $((q * t) + v) + ((q * u) + w) = ((q * t) + (q * u)) + (v + w)$ (by AddShuffle).
+    (2) $q * (t + u) = (q * t) + (q * u)$ (by Distributive).
+    (3) $((q * e) + (v + w)) + 1 = (q * e) + ((v + w) + 1)$ (by AddAssociative).
+    (4) $(q * e) + ((v + w) + 1) = (q * s) + r$ (by 1, 2, 3).
+
+    $v + 1$ is a natural number (by SuccessorNatural).
+    $v + 1 \leq q$ (by Discrete).
+    $(v + 1) + w \leq q + w$ (by LessEqAdd).
+    $w + q < q + q$ (by LessAdd).
+    $q + w = w + q$ (by AddCommutative).
+
+    $(v + 1) + w < q + q$ (by LessEqLess).
+    $(v + 1) + w = (v + w) + 1$ (by AddAssociative, AddCommutative).
+    (5) $(v + w) + 1 < q + q$.
+    $(v + w) + 1$ is a natural number (by SuccessorNatural).
+    (6) $0 \leq (v + w) + 1$ and $0 \leq r$ and $0 \leq q$ (by NaturalNonnegative).
+
+    (7) $e \leq s$.
+    Proof.
+    Assume the contrary.
+    Then $s < e$ (by LessEqTotal).
+    $s + 1$ is a natural number (by SuccessorNatural).
+    $s + 1 \leq e$ (by Discrete).
+    $q * (s + 1) \leq q * e$ (by 6, LessEqMul).
+    $q * (s + 1) = (q * s) + (q * 1)$ (by Distributive).
+    $q * 1 = q$ (by MulOne).
+
+    $r + (q * s) < q + (q * s)$ (by LessAdd).
+    $r + (q * s) = (q * s) + r$ and $q + (q * s) = (q * s) + q$ (by AddCommutative).
+    $(q * s) + r < q * e$ (by LessLessEq).
+    $0 + (q * e) \leq ((v + w) + 1) + (q * e)$ (by 6, LessEqAdd).
+    $0 + (q * e) = q * e$ (by ZeroAdd).
+    $((v + w) + 1) + (q * e) = (q * e) + ((v + w) + 1)$ (by AddCommutative).
+    $q * e \leq (q * s) + r$ (by 4).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (8) $s \leq e + 1$.
+    Proof.
+    Assume the contrary.
+    $e + 1$ is a natural number (by SuccessorNatural).
+    Then $e + 1 < s$ (by LessEqTotal).
+
+    $(e + 1) + 1$ is a natural number (by SuccessorNatural).
+    $(e + 1) + 1 \leq s$ (by Discrete).
+    $q * ((e + 1) + 1) \leq q * s$ (by 6, LessEqMul).
+    $q * ((e + 1) + 1) = (q * (e + 1)) + (q * 1)$ (by Distributive).
+    $q * (e + 1) = (q * e) + (q * 1)$ (by Distributive).
+    $q * 1 = q$ (by MulOne).
+
+    $((q * e) + q) + q = (q * e) + (q + q)$ (by AddAssociative).
+    (9) $(q * e) + (q + q) \leq q * s$.
+    $((v + w) + 1) + (q * e) < (q + q) + (q * e)$ (by 5, LessAdd).
+    $((v + w) + 1) + (q * e) = (q * e) + ((v + w) + 1)$ and $(q + q) + (q * e) = (q * e) + (q + q)$ (by AddCommutative).
+    $(q * s) + r < (q * e) + (q + q)$ (by 4).
+    $(q * s) + r < q * s$ (by 9, LessLessEq).
+
+    $0 + (q * s) \leq r + (q * s)$ (by 6, LessEqAdd).
+    $0 + (q * s) = q * s$ (by ZeroAdd).
+    $r + (q * s) = (q * s) + r$ (by AddCommutative).
+    $q * s \leq (q * s) + r$.
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Case $e = s$.
+    End.
+
+    Case $e \neq s$.
+    $e < s$ (by 7, LessEq).
+    $e + 1$ is a natural number (by SuccessorNatural).
+    $e + 1 \leq s$ (by Discrete).
+    $s = e + 1$ (by 8, LessEqAntisymmetric).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[ProductOfSplits]
+    Let $a,e,f,g,W,Z$ be real numbers.
+    Then $((a * e) * W) * ((f * g) * Z) = ((a * f) * (e * g)) * (W * Z)$.
+  \end{lemma}
+  \begin{proof}
+    $((a * e) * W) * ((f * g) * Z) = ((a * e) * (f * g)) * (W * Z)$ (by MulShuffle).
+    $(a * e) * (f * g) = (a * f) * (e * g)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[CancelCore]
+    Let $D,P,G,V,E,X,U$ be real numbers.
+    Assume that $P * G$ is nonzero.
+    Assume $D * ((P * G) * V) = ((P * E) * (X * G)) * U$.
+    Then $D * V = (E * X) * U$.
+  \end{lemma}
+  \begin{proof}
+    $D * ((P * G) * V) = (D * (P * G)) * V$ (by MulAssociative).
+    $D * (P * G) = (P * G) * D$ (by MulCommutative).
+    $((P * G) * D) * V = (P * G) * (D * V)$ (by MulAssociative).
+    (1) $D * ((P * G) * V) = (P * G) * (D * V)$.
+    $X * G = G * X$ (by MulCommutative).
+
+    $(P * E) * (G * X) = (P * G) * (E * X)$ (by MulShuffle).
+    $((P * G) * (E * X)) * U = (P * G) * ((E * X) * U)$ (by MulAssociative).
+    (2) $((P * E) * (X * G)) * U = (P * G) * ((E * X) * U)$.
+    $(P * G) * (D * V) = (P * G) * ((E * X) * U)$ (by 1, 2).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[PowerTransfer]
+    Let $q$ be a prime number.
+    Let $U$ be a natural number such that $q$ does not divide $U$.
+    Let $D,P,G,V,E,X$ be natural numbers.
+    Assume $P * G \neq 0$.
+    Assume $D * ((P * G) * V) = ((P * E) * (X * G)) * U$.
+    Assume that $q^{b}$ divides $D$.
+    Then $q^{b}$ divides $E * X$.
+  \end{lemma}
+  \begin{proof}
+    $P * G$ is nonzero.
+    (1) $D * V = (E * X) * U$ (by CancelCore).
+    $q^{b}$ is a natural number (by PowerFacts).
+    $q^{b}$ divides $D * V$ (by DividesProduct).
+    $E * X$ is a natural number (by ProductNatural).
+    $q^{b}$ divides $(E * X) * U$ (by 1).
+    Hence the thesis (by PowerEuclid).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The number $D$ \emph{fills $m$ over $k$ beside $l$} if
+$D \cdot (k! \cdot l!) = m!$, and $D$ \emph{tops} $m$ if this holds for
+some $k, l$ with $k + l + 1 = m$; these are the numbers
+$m \binom{m-1}{k}$. The exponent $b$ \emph{charges $m$ at $q$} if $q^b$
+divides a number that tops $m$, and $m$ is \emph{tame for $q$} if
+$q^b \leq m$ for all these $b$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Fills]
+    Let $D$ be a natural number.
+    $D$ fills $m$ over $k$ beside $l$ iff $D * (\fac{k} * \fac{l}) = \fac{m}$.
+  \end{definition}
+
+  \begin{definition}[Tops]
+    Let $D$ be a natural number.
+    $D$ tops $m$ iff there exist natural numbers $i,j$ such that $(i + j) + 1 = m$ and $D$ fills $m$ over $i$ beside $j$.
+  \end{definition}
+
+  \begin{definition}[Charges]
+    Let $q$ be a natural number.
+    $b$ charges $m$ at $q$ iff there exists a natural number $D$ such that $D$ tops $m$ and $q^{b}$ divides $D$.
+  \end{definition}
+
+  \begin{definition}[Tame]
+    Let $q,s$ be natural numbers.
+    $s$ is tame for $q$ iff for all natural numbers $b$ if $b$ charges $s$ at $q$ then $q^{b} \leq s$.
+  \end{definition}
+
+  \begin{lemma}[FillsExists]
+    Let $t,u$ be natural numbers.
+    Then there exists a natural number $X$ such that $X$ fills $(t + u) + 1$ over $t$ beside $u$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $s$ such that $s = t + u$ (by SumNatural).
+    (1) $\Binom{t}{u}$ is a natural number and $\Binom{t}{u} * (\fac{t} * \fac{u}) = \fac{(t + u)}$ (by BinomialFacts).
+    (2) $\fac{(s + 1)} = \fac{s} * (s + 1)$ (by FactorialFacts).
+    $s + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $X$ such that $X = (s + 1) * \Binom{t}{u}$ (by 1, ProductNatural).
+
+    $\fac{t} * \fac{u}$ is a natural number (by FactorialProduct).
+    $((s + 1) * \Binom{t}{u}) * (\fac{t} * \fac{u}) = (s + 1) * (\Binom{t}{u} * (\fac{t} * \fac{u}))$ (by MulAssociative).
+    $(s + 1) * \fac{s} = \fac{s} * (s + 1)$ (by MulCommutative).
+    $X * (\fac{t} * \fac{u}) = \fac{(s + 1)}$ (by 1, 2).
+    Hence $X$ fills $(t + u) + 1$ over $t$ beside $u$ (by Fills).
+  \end{proof}
+\end{forthel}
+
+
+\section{All numbers are tame}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[TameBinomial]
+    Let $q$ be a prime number.
+    Let $s$ be a natural number that is tame for $q$.
+    Let $t,u$ be natural numbers such that $t + u = s$.
+    Assume that $q^{b}$ divides $\Binom{t}{u}$.
+    Then $q^{b} = 1$ or $q^{b} \leq s$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Binom{t}{u}$ is a natural number and $\Binom{t}{u} * (\fac{t} * \fac{u}) = \fac{(t + u)}$ (by BinomialFacts).
+    (2) $q^{b}$ is a natural number (by PowerFacts).
+
+    Case $u = 0$.
+    $\Binom{t}{0} = 1$ (by BinomialZero).
+    $q^{b}$ divides $1$.
+    Hence $q^{b} = 1$ (by 2, DividesOne).
+    End.
+
+    Case $u \neq 0$.
+    Take a natural number $v$ such that $v = u - 1$ (by Predecessor).
+    (3) $u = v + 1$ (by SubAdd).
+    (4) $\fac{v}$ is a natural number and $\fac{(v + 1)} = \fac{v} * (v + 1)$ (by FactorialFacts).
+    $\fac{t}$ is a natural number (by FactorialFacts).
+    Take a natural number $D$ such that $D = \Binom{t}{u} * u$ (by 1, ProductNatural).
+    $(\Binom{t}{u} * u) * (\fac{t} * \fac{v}) = \Binom{t}{u} * (u * (\fac{t} * \fac{v}))$ (by MulAssociative).
+    $u * (\fac{t} * \fac{v}) = (\fac{t} * \fac{v}) * u$ (by MulCommutative).
+    $(\fac{t} * \fac{v}) * u = \fac{t} * (\fac{v} * u)$ (by MulAssociative).
+    $D * (\fac{t} * \fac{v}) = \Binom{t}{u} * (\fac{t} * \fac{u})$ (by 3, 4).
+    $D * (\fac{t} * \fac{v}) = \fac{s}$ (by 1).
+    (5) $D$ fills $s$ over $t$ beside $v$ (by Fills).
+    $t + (v + 1) = (t + v) + 1$ (by AddAssociative).
+    (6) $(t + v) + 1 = s$ (by 3).
+    (7) $q^{b}$ divides $D$ (by 1, 2, DividesProduct).
+    $q$ is a natural number (by PrimeFacts).
+    $D$ tops $s$ (by 5, 6, Tops).
+    $b$ charges $s$ at $q$ (by 7, Charges).
+    Hence $q^{b} \leq s$ (by Tame).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TameCarry]
+    Let $q$ be a prime number.
+    Let $s$ be a natural number that is tame for $q$.
+    Let $X$ be a natural number that tops $s$.
+    Assume that $q^{b}$ divides $q * X$.
+    Then $q^{b} \leq q * s$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$ (by PrimeFacts).
+    Take natural numbers $t,u$ such that $(t + u) + 1 = s$ and $X$ fills $s$ over $t$ beside $u$ (by Tops).
+    $t + u$ is a natural number (by SumNatural).
+    $0 \leq t + u$ (by NaturalNonnegative).
+    $t + u < (t + u) + 1$ (by LessSuccessor).
+    $0 < s$ (by LessEqLess).
+    $s \neq 0$ (by LessIrreflexive).
+    (2) $1 \leq s$ (by NonzeroPositive).
+    (3) $1 \leq q$ and $0 \leq q$ (by 1, LessEq).
+
+    Case $b = 0$.
+    $q^{0} = 1$ (by PowerZero).
+    $q * 1 \leq q * s$ (by 2, 3, LessEqMul).
+    $q * 1 = q$ (by MulOne).
+    $1 \leq q * s$ (by 3, LessEqTransitive).
+    End.
+
+    Case $b \neq 0$.
+    Take a natural number $i$ such that $i = b - 1$ (by Predecessor).
+    (4) $b = i + 1$ (by SubAdd).
+    (5) $q^{i}$ is a natural number and $q^{i + 1} = q^{i} * q$ (by PowerFacts).
+    $q^{i} * q$ is a natural number (by 1, 5, ProductNatural).
+    $q * X$ is a natural number (by 1, ProductNatural).
+    Take a natural number $e$ such that $q * X = (q^{i} * q) * e$ (by 4, 5, Divides).
+    $(q^{i} * q) * e = q * (q^{i} * e)$ (by MulCommutative, MulAssociative).
+    $q$ is nonzero (by 1).
+    $X = q^{i} * e$ (by MulCancel).
+    (6) $q^{i}$ divides $X$ (by 5, Divides).
+    $i$ charges $s$ at $q$ (by 1, 6, Charges).
+    (7) $q^{i} \leq s$ (by 1, Tame).
+    $q * q^{i} \leq q * s$ (by 3, 7, LessEqMul).
+    $q * q^{i} = q^{i} * q$ (by MulCommutative).
+    Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+The number $s$ \emph{guards $m$ at $q$ for $b$} if $s < m$ and if the
+tameness of $s$ implies $q^b \leq m$. The theorem \emph{Reduction}
+contains the whole argument except for the induction.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[QuotientSmaller]
+    Let $q,s,r$ be natural numbers such that $1 < q$.
+    Assume $(q * s) + r = m$ and $m \neq 0$.
+    Then $s < m$ and $q * s \leq m$.
+  \end{lemma}
+  \begin{proof}
+    $q * s$ is a natural number (by ProductNatural).
+    $0 \leq r$ (by NaturalNonnegative).
+    $0 + (q * s) \leq r + (q * s)$ (by LessEqAdd).
+    $0 + (q * s) = q * s$ (by ZeroAdd).
+    $r + (q * s) = (q * s) + r$ (by AddCommutative).
+    (1) $q * s \leq m$.
+
+    Case $s = 0$.
+    $0 \leq m$ (by NaturalNonnegative).
+    Hence $0 < m$ (by LessEq).
+    End.
+
+    Case $s \neq 0$.
+    $0 < s$ (by NonzeroPositive).
+    $s$ is positive.
+    $s * 1 < s * q$ (by LessMul).
+    $s * 1 = s$ (by MulOne).
+    $s * q = q * s$ (by MulCommutative).
+    $s < q * s$.
+    Hence $s < m$ (by 1, LessLessEq).
+    End.
+  \end{proof}
+
+  \begin{definition}[Guards]
+    Let $q,s$ be natural numbers.
+    $s$ guards $m$ at $q$ for $b$ iff $s < m$ and (if $s$ is tame for $q$ then $q^{b} \leq m$).
+  \end{definition}
+
+  \begin{theorem}[Reduction]
+    Let $q$ be a prime number.
+    Assume that $b$ charges $m$ at $q$.
+    Then there exists a natural number $s$ such that $s$ guards $m$ at $q$ for $b$.
+  \end{theorem}
+  \begin{proof}
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$ (by PrimeFacts).
+    Take a natural number $D$ such that $D$ tops $m$ and $q^{b}$ divides $D$ (by 1, Charges).
+    Take natural numbers $k,l$ such that $(k + l) + 1 = m$ and $D$ fills $m$ over $k$ beside $l$ (by Tops).
+    Take natural numbers $s,r$ such that $m = (q * s) + r$ and $r < q$ (by 1, DivisionWithRemainder).
+    Take natural numbers $t,v$ such that $k = (q * t) + v$ and $v < q$ (by 1, DivisionWithRemainder).
+    Take natural numbers $u,w$ such that $l = (q * u) + w$ and $w < q$ (by 1, DivisionWithRemainder).
+    (2) $s = t + u$ or $s = (t + u) + 1$ (by 1, CarryCases).
+
+    $k + l$ is a natural number (by SumNatural).
+    $0 \leq k + l$ (by NaturalNonnegative).
+    $k + l < (k + l) + 1$ (by LessSuccessor).
+    $0 < m$ (by LessEqLess).
+    $m \neq 0$ (by LessIrreflexive).
+    (3) $s < m$ and $q * s \leq m$ (by 1, QuotientSmaller).
+    (4) $1 \leq m$ and $s \leq m$ (by 3, NonzeroPositive, LessEq).
+
+    Take a natural number $U$ such that $U$ strips $m$ at $q$ to $s$ (by FactorialSplit).
+    Take a natural number $W$ such that $W$ strips $k$ at $q$ to $t$ (by FactorialSplit).
+    Take a natural number $Z$ such that $Z$ strips $l$ at $q$ to $u$ (by FactorialSplit).
+    (5) $q$ does not divide $U$ and $\fac{m} = (q^{s} * \fac{s}) * U$ (by 1, Strips).
+    (6) $\fac{k} = (q^{t} * \fac{t}) * W$ (by 1, Strips).
+    (7) $\fac{l} = (q^{u} * \fac{u}) * Z$ (by 1, Strips).
+    (8) $((q^{t} * \fac{t}) * W) * ((q^{u} * \fac{u}) * Z) = ((q^{t} * q^{u}) * (\fac{t} * \fac{u})) * (W * Z)$ (by ProductOfSplits).
+    (9) $D * (\fac{k} * \fac{l}) = \fac{m}$ (by Fills).
+
+    (10) $q^{t}$ is a natural number and $q^{t} \neq 0$ and $q^{u}$ is a natural number and $q^{u} \neq 0$ (by PowerFacts).
+    (11) $\fac{t} * \fac{u}$ is a natural number and $\fac{t} * \fac{u}$ is nonzero (by FactorialProduct).
+    Take a natural number $P$ such that $P = q^{t} * q^{u}$ (by 10, ProductNatural).
+    Take a natural number $G$ such that $G = \fac{t} * \fac{u}$ (by 11).
+    Take a natural number $V$ such that $V = W * Z$ (by ProductNatural).
+
+    $P \neq 0$ (by 10, ProductNonzero).
+    $G \neq 0$ (by 11).
+    (12) $P * G \neq 0$ (by ProductNonzero).
+    (13) $D * ((P * G) * V) = (q^{s} * \fac{s}) * U$ (by 5, 6, 7, 8, 9).
+    (14) $q^{b}$ is a natural number (by PowerFacts).
+
+    Case $s = t + u$.
+    (15) $\Binom{t}{u}$ is a natural number and $\Binom{t}{u} * (\fac{t} * \fac{u}) = \fac{(t + u)}$ (by BinomialFacts).
+    Take a natural number $X$ such that $X = \Binom{t}{u}$ (by 15).
+    $q^{t + u} = q^{t} * q^{u}$ (by PowerOfSum).
+    $P * 1 = P$ (by MulOne).
+
+    (16) $q^{s} = P * 1$ and $\fac{s} = X * G$ (by 15).
+    (17) $D * ((P * G) * V) = ((P * 1) * (X * G)) * U$ (by 13, 16).
+    $q^{b}$ divides $1 * X$ (by 5, 12, 17, OneNatural, PowerTransfer).
+    $1 * X = X$ (by OneMul).
+    (18) $q^{b}$ divides $\Binom{t}{u}$.
+
+    (23) If $s$ is tame for $q$ then $q^{b} \leq m$.
+    Proof.
+    Assume that $s$ is tame for $q$.
+    $t + u = s$.
+    $q^{b} = 1$ or $q^{b} \leq s$ (by 18, TameBinomial).
+    Hence $q^{b} \leq m$ (by 4, 14, LessEqTransitive).
+    Qed.
+    Hence $s$ guards $m$ at $q$ for $b$ (by 1, 3, 23, Guards).
+    End.
+
+    Case $s = (t + u) + 1$.
+    Take a natural number $X$ such that $X$ fills $(t + u) + 1$ over $t$ beside $u$ (by FillsExists).
+    (19) $X$ fills $s$ over $t$ beside $u$.
+    (24) $X$ tops $s$ (by 19, Tops).
+    $t + u$ is a natural number (by SumNatural).
+
+    $q^{(t + u) + 1} = q^{t + u} * q$ (by PowerSuccessor).
+    $q^{t + u} = q^{t} * q^{u}$ (by PowerOfSum).
+    $X * (\fac{t} * \fac{u}) = \fac{s}$ (by 19, Fills).
+    (20) $q^{s} = P * q$ and $\fac{s} = X * G$.
+    (21) $D * ((P * G) * V) = ((P * q) * (X * G)) * U$ (by 13, 20).
+    (22) $q^{b}$ divides $q * X$ (by 1, 5, 12, 21, PowerTransfer).
+
+    (23) If $s$ is tame for $q$ then $q^{b} \leq m$.
+    Proof.
+    Assume that $s$ is tame for $q$.
+    $q^{b} \leq q * s$ (by 22, 24, TameCarry).
+    $q * s$ is a natural number (by 1, ProductNatural).
+    Hence $q^{b} \leq m$ (by 3, 14, LessEqTransitive).
+    Qed.
+    Hence $s$ guards $m$ at $q$ for $b$ (by 1, 3, 23, Guards).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{theorem}[AllTame]
+    Let $q$ be a prime number.
+    For all natural numbers $m$ and all natural numbers $b$ if $b$ charges $m$ at $q$ then $q^{b} \leq m$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Let $b$ be a natural number.
+    Assume that $b$ charges $m$ at $q$.
+    (1) $q$ is a natural number (by PrimeFacts).
+    Take a natural number $s$ such that $s$ guards $m$ at $q$ for $b$ (by Reduction).
+
+    (2) $s < m$ and (if $s$ is tame for $q$ then $q^{b} \leq m$) (by 1, Guards).
+    $s \prec m$ (by 2, InductionOrder).
+    (0) For all natural numbers $c$ if $c$ charges $s$ at $q$ then $q^{c} \leq s$.
+    $s$ is tame for $q$ (by 0, 1, Tame).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The central binomial coefficient}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[CentralTops]
+    Assume $n \neq 0$.
+    Then $\Binom{n}{n} * n$ is a natural number and $\Binom{n}{n} * n$ tops $n + n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Binom{n}{n}$ is a natural number and $\Binom{n}{n} * (\fac{n} * \fac{n}) = \fac{(n + n)}$ (by BinomialFacts).
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (2) $n = i + 1$ (by SubAdd).
+    (3) $\fac{i}$ is a natural number and $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialFacts).
+    $\fac{n}$ is a natural number (by FactorialFacts).
+    Take a natural number $D$ such that $D = \Binom{n}{n} * n$ (by 1, ProductNatural).
+    $(\Binom{n}{n} * n) * (\fac{n} * \fac{i}) = \Binom{n}{n} * (n * (\fac{n} * \fac{i}))$ (by MulAssociative).
+
+    $n * (\fac{n} * \fac{i}) = (\fac{n} * \fac{i}) * n$ (by MulCommutative).
+    $(\fac{n} * \fac{i}) * n = \fac{n} * (\fac{i} * n)$ (by MulAssociative).
+    $D * (\fac{n} * \fac{i}) = \Binom{n}{n} * (\fac{n} * \fac{n})$ (by 2, 3).
+    $n + n$ is a natural number (by SumNatural).
+    (4) $D$ fills $n + n$ over $n$ beside $i$ (by 1, Fills).
+    $n + (i + 1) = (n + i) + 1$ (by AddAssociative).
+    (5) $(n + i) + 1 = n + n$ (by 2).
+    Hence $D$ tops $n + n$ (by 4, 5, Tops).
+  \end{proof}
+
+  \begin{theorem}[CentralPowers]
+    Let $q$ be a prime number.
+    Assume $n \neq 0$.
+    Assume that $q^{b}$ divides $\Binom{n}{n}$.
+    Then $q^{b} \leq n + n$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\Binom{n}{n}$ is a natural number (by BinomialFacts).
+    (2) $\Binom{n}{n} * n$ is a natural number and $\Binom{n}{n} * n$ tops $n + n$ (by CentralTops).
+    (3) $q^{b}$ is a natural number (by PowerFacts).
+    (4) $q^{b}$ divides $\Binom{n}{n} * n$ (by 1, 3, DividesProduct).
+    $q$ is a natural number (by PrimeFacts).
+    $n + n$ is a natural number (by SumNatural).
+    $b$ charges $n + n$ at $q$ (by 2, 4, Charges).
+    Hence the thesis (by AllTame).
+  \end{proof}
+\end{forthel}
+
+\noindent
+For a prime $q$ with $q \leq n$ and $2 n < 3 q$ we have
+$n! = q \cdot W$ and $(2n)! = q^2 \cdot 2 \cdot U$ with $q$ not dividing
+$U$; hence $\binom{2n}{n} \cdot W^2 = 2 U$ is not divisible by $q$ if
+$q > 2$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[SmallFactorials]
+    $\fac{1} = 1$ and $\fac{(1 + 1)} = 1 + 1$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{(0 + 1)} = \fac{0} * (0 + 1)$ (by FactorialSuccessor, ZeroNatural).
+    $\fac{0} = 1$ (by FactorialZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1 * 1 = 1$ (by MulOne).
+    (1) $\fac{1} = 1$.
+    $\fac{(1 + 1)} = \fac{1} * (1 + 1)$ (by FactorialSuccessor, OneNatural).
+    $1 * (1 + 1) = 1 + 1$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[MiddleCancel]
+    Let $N,q,W,U,t$ be real numbers.
+    Assume that $q * q$ is nonzero.
+    Assume $N * ((q * W) * (q * W)) = ((q * q) * t) * U$.
+    Then $N * (W * W) = t * U$.
+  \end{lemma}
+  \begin{proof}
+    $(q * W) * (q * W) = (q * q) * (W * W)$ (by MulShuffle).
+    $N * ((q * q) * (W * W)) = (N * (q * q)) * (W * W)$ (by MulAssociative).
+    $N * (q * q) = (q * q) * N$ (by MulCommutative).
+    $((q * q) * N) * (W * W) = (q * q) * (N * (W * W))$ (by MulAssociative).
+    $((q * q) * t) * U = (q * q) * (t * U)$ (by MulAssociative).
+    $(q * q) * (N * (W * W)) = (q * q) * (t * U)$.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[MiddleRange]
+    Let $q$ be a natural number such that $q \leq n$ and $n + n < (q + q) + q$.
+    Then there exists a natural number $r$ such that $n = (q * 1) + r$ and $n + n = (q * (1 + 1)) + (r + r)$ and $r < q$ and $r + r < q$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $r$ such that $r = n - q$ (by DifferenceNatural).
+    $r + q = n$ (by SubAdd).
+    (1) $n = q + r$ (by AddCommutative).
+    $q * 1 = q$ (by MulOne).
+    (2) $n = (q * 1) + r$ (by 1).
+
+    $q * (1 + 1) = (q * 1) + (q * 1)$ (by Distributive).
+    $(q + r) + (q + r) = (q + q) + (r + r)$ (by AddShuffle).
+    (3) $n + n = (q * (1 + 1)) + (r + r)$ (by 1).
+    $r + r$ is a natural number and $q + q$ is a natural number (by SumNatural).
+    $(q + q) + (r + r) < (q + q) + q$ (by 1).
+
+    $(q + q) + (r + r) = (r + r) + (q + q)$ and $(q + q) + q = q + (q + q)$ (by AddCommutative).
+    $(r + r) + (q + q) < q + (q + q)$.
+    $((r + r) + (q + q)) + (-(q + q)) < (q + (q + q)) + (-(q + q))$ (by LessAdd).
+    $((r + r) + (q + q)) - (q + q) = r + r$ and $(q + (q + q)) - (q + q) = q$ (by AddSub).
+    (4) $r + r < q$.
+
+    $0 \leq r$ (by NaturalNonnegative).
+    $0 + r \leq r + r$ (by LessEqAdd).
+    $0 + r = r$ (by ZeroAdd).
+    $r < q$ (by 4, LessEqLess).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{theorem}[MiddlePrimes]
+    Let $q$ be a prime number such that $1 + 1 < q$.
+    Assume $q \leq n$ and $n + n < (q + q) + q$.
+    Then $q$ does not divide $\Binom{n}{n}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$ (by PrimeFacts).
+    Take a natural number $r$ such that $n = (q * 1) + r$ and $n + n = (q * (1 + 1)) + (r + r)$ and $r < q$ and $r + r < q$ (by 1, MiddleRange).
+    $1 + 1$ is a natural number and $r + r$ is a natural number and $n + n$ is a natural number (by OneNatural, SumNatural).
+    Take a natural number $U$ such that $U$ strips $n + n$ at $q$ to $1 + 1$ (by OneNatural, FactorialSplit).
+    Take a natural number $W$ such that $W$ strips $n$ at $q$ to $1$ (by OneNatural, FactorialSplit).
+
+    (2) $q$ does not divide $U$ and $\fac{(n + n)} = (q^{1 + 1} * \fac{(1 + 1)}) * U$ (by 1, Strips).
+    (3) $\fac{n} = (q^{1} * \fac{1}) * W$ (by 1, OneNatural, Strips).
+    $q^{1} = q$ (by PowerOne).
+    $q^{1 + 1} = q^{1} * q$ (by PowerSuccessor, OneNatural).
+    (4) $\fac{1} = 1$ and $\fac{(1 + 1)} = 1 + 1$ (by SmallFactorials).
+    $q * 1 = q$ (by MulOne).
+    (5) $\fac{n} = q * W$ (by 3, 4).
+
+    (6) $\fac{(n + n)} = ((q * q) * (1 + 1)) * U$ (by 2, 4).
+    (7) $\Binom{n}{n}$ is a natural number and $\Binom{n}{n} * (\fac{n} * \fac{n}) = \fac{(n + n)}$ (by BinomialFacts).
+    $q * q \neq 0$ (by 1, ProductNonzero).
+    $q * q$ is nonzero.
+    $\Binom{n}{n} * ((q * W) * (q * W)) = ((q * q) * (1 + 1)) * U$ (by 5, 6, 7).
+    (8) $\Binom{n}{n} * (W * W) = (1 + 1) * U$ (by MiddleCancel).
+    $W * W$ is a natural number (by ProductNatural).
+
+    $q$ divides $\Binom{n}{n} * (W * W)$ (by 7, DividesProduct).
+    $q$ divides $(1 + 1) * U$ (by 8).
+    $q$ divides $1 + 1$ or $q$ divides $U$ (by EuclidsLemma).
+    $q$ divides $1 + 1$ (by 2).
+    $1 + 1 \neq 0$ (by PrimeFacts, LessIrreflexive, ZeroLessOne, LessSuccessor, LessTransitive).
+    $q \leq 1 + 1$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\end{document}

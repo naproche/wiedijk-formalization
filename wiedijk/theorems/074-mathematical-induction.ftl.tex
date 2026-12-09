@@ -1,0 +1,194 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 74:\\ The Principle of Mathematical Induction}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 74 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the principle of mathematical
+induction:
+
+\begin{plan}
+  If a property holds for $0$, and holds for $n + 1$ whenever it holds
+  for $n$, then it holds for all natural numbers.
+\end{plan}
+
+\noindent
+In Peano's axiomatization of the natural numbers (1889) the principle is
+an axiom. In Dedekind's \emph{Was sind und was sollen die Zahlen?} (1888)
+it is a theorem, the ``Satz der vollst\"andigen Induktion'', because the
+natural numbers are defined as the smallest collection that contains the
+initial element and is closed under the successor operation. The library
+follows Dedekind: $\mathbb{N}$ is defined as the class of real numbers
+that belong to every inductive set, where a set of real numbers is
+inductive if it contains $0$ and with each $x$ also $x + 1$. So the
+principle has to be proved.
+
+This file states the principle in three forms: for classes, for
+properties, and as complete (or strong) induction.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Classes.} Let $A \subseteq \mathbb{N}$ contain $0$ and be
+  closed under $n \mapsto n + 1$. As a subclass of the set $\mathbb{R}$,
+  $A$ is a set, so $A$ is an inductive set. Every natural number belongs
+  to every inductive set, in particular to $A$. Hence
+  $\mathbb{N} \subseteq A$, and so $A = \mathbb{N}$.
+\item \emph{Properties.} Apply 1 to the class of all natural numbers that
+  have the property.
+\item \emph{Complete induction.} Let $A \subseteq \mathbb{N}$ be such that
+  $n \in A$ whenever all $m < n$ are in $A$. If $A \neq \mathbb{N}$, take
+  the least natural number $n$ that is not in $A$. Then all $m < n$ are in
+  $A$, hence $n \in A$, a contradiction. The least element principle that
+  is used here is itself proved in the library from form 1.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/natural-numbers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{InductiveSet}, \emph{Naturals} (natural numbers): the
+  definitions of inductive sets and of $\mathbb{N}$;
+\item \emph{NaturalsSet}, \emph{Separation}, \emph{Extensionality}
+  (natural numbers, sets): $\mathbb{N}$ is a subset of $\mathbb{R}$,
+  subclasses of sets are sets, classes with the same elements are equal;
+\item \emph{LeastElementPrinciple} (natural numbers): every nonempty class
+  of natural numbers has a least element.
+\end{itemize}
+The library file on natural numbers contains the first form already, as
+its theorem \emph{Induction}, since everything else about $\mathbb{N}$
+depends on it. Its proof is repeated here so that this file shows the
+whole argument.
+
+
+\section*{Induction for classes}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[MathematicalInduction]
+    Let $A$ be a subclass of $\mathbb{N}$.
+    Assume that $0 \in A$ and for all $n \in A$ we have $n + 1 \in A$.
+    Then $A = \mathbb{N}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $A$ is an inductive set.
+
+    Proof.
+    $A \subseteq \mathbb{R}$ (by NaturalsSet, SubclassTransitive).
+    Hence $A$ is a subset of $\mathbb{R}$ (by Separation, RealsSet).
+    Hence the thesis (by InductiveSet).
+    Qed.
+
+    (2) $\mathbb{N} \subseteq A$.
+
+    Proof.
+    Let $x \in \mathbb{N}$.
+    Then $x$ belongs to every inductive set (by Naturals).
+    Hence $x \in A$ (by 1).
+    Qed.
+
+    Hence the thesis (by 2, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Induction for properties}
+
+A first-order language cannot quantify over properties. We introduce a
+symbol $P$ for an arbitrary property of natural numbers, about which
+nothing is assumed; the theorem then holds for every property that is put
+in its place.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{signature}[Property]
+    $P(n)$ is a relation.
+  \end{signature}
+
+  \begin{theorem}[InductionForProperties]
+    Assume $P(0)$.
+    Assume that for all natural numbers $n$ if $P(n)$ then $P(n + 1)$.
+    Then $P(n)$ for all natural numbers $n$.
+  \end{theorem}
+  \begin{proof}
+    Define $A = \{k \in \mathbb{N} \mid P(k)\}$.
+    $A$ is a subclass of $\mathbb{N}$.
+    $0 \in A$ (by ZeroNatural).
+
+    Let us show that for all $k \in A$ we have $k + 1 \in A$.
+
+    Let $k \in A$.
+    Then $P(k)$.
+    Hence $P(k + 1)$.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    End.
+
+    Hence $A = \mathbb{N}$ (by MathematicalInduction).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Complete induction}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[CompleteInduction]
+    Let $A$ be a subclass of $\mathbb{N}$.
+    Assume that for all natural numbers $n$ if every natural number $m$
+    such that $m < n$ is an element of $A$ then $n \in A$.
+    Then $A = \mathbb{N}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    Define $X = \{k \in \mathbb{N} \mid k \notin A\}$.
+    $X$ is a subclass of $\mathbb{N}$.
+
+    (1) $X$ is nonempty.
+
+    Proof by contradiction.
+    Assume the contrary.
+    Then every element of $\mathbb{N}$ is an element of $A$.
+    Hence $\mathbb{N} \subseteq A$.
+    Hence $A = \mathbb{N}$ (by Extensionality).
+    Contradiction.
+    Qed.
+
+    Take a least element $n$ of $X$ (by 1, LeastElementPrinciple).
+    Then $n$ is a natural number and $n \notin A$.
+
+    (2) Every natural number $m$ such that $m < n$ is an element of $A$.
+
+    Proof.
+    Let $m$ be a natural number such that $m < n$.
+    Assume $m \notin A$.
+    Then $m \in X$.
+    Hence $n \leq m$ (by LeastElement).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence $n \in A$ (by 2).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+\end{document}

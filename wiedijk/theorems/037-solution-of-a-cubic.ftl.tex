@@ -1,0 +1,210 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 37:\\ The Solution of a Cubic}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 37 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the solution of the cubic
+equation. The formula was found by Scipione del Ferro (about 1515) and
+again by Niccol\`o Tartaglia (1535), and it was published by Gerolamo
+Cardano in the \emph{Ars magna} (1545):
+
+\begin{plan}
+  A solution of $x^3 + p x + q = 0$ is
+  \[ x \;=\; \sqrt[3]{-\frac{q}{2} + \sqrt{\frac{q^2}{4} + \frac{p^3}{27}}}
+      \;+\; \sqrt[3]{-\frac{q}{2} - \sqrt{\frac{q^2}{4} + \frac{p^3}{27}}}. \]
+\end{plan}
+
+\noindent
+The idea behind the formula is to look for a solution of the form
+$x = u + v$. Since
+\[ (u + v)^3 = u^3 + v^3 + 3uv \cdot (u + v), \]
+the number $x = u + v$ solves the equation as soon as
+$u^3 + v^3 = -q$ and $3uv = -p$. These two conditions determine $u^3$ and
+$v^3$ as the two solutions of a quadratic equation, and the two cube
+roots in Cardano's formula are $u$ and $v$.
+
+
+\section*{The statement}
+
+The library has neither square roots nor cube roots, and for
+$\frac{q^2}{4} + \frac{p^3}{27} < 0$ (the \emph{casus irreducibilis}) the
+formula leaves the real numbers. What is formalized is the algebraic core
+of Cardano's method, which is valid in every field:
+\begin{quote}
+  if $u^3 + v^3 = -q$ and $3 \cdot (u \cdot v) = -p$ then $x = u + v$
+  satisfies $x^3 + p \cdot x + q = 0$.
+\end{quote}
+Not formalized: that suitable $u$, $v$ exist (this needs roots), the
+reduction of the general cubic $y^3 + a y^2 + b y + c = 0$ to the form
+without quadratic term by the substitution $y = x - \frac{a}{3}$, and the
+other two solutions.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item $(u + v)^2 = (u^2 + v^2) + 2uv$.
+\item $(u + v)^3 = (u^3 + v^3) + 3uv \cdot (u + v)$: multiply 1 by
+  $s = u + v$; $(u^2 + v^2) \cdot (u + v) = (u^3 + v^3) + uv \cdot s$, and
+  $uv \cdot s + 2uv \cdot s = 3uv \cdot s$.
+\item With the two conditions, $x^3 = -q + (-p) \cdot x$, hence
+  $x^3 + p x + q = 0$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use the field laws (real numbers), the
+lemma \emph{SquareOfSum}: $(x + y)^2 = x^2 + (2x + y) \cdot y$ (signs and
+absolute value), and \emph{PowerSuccessor}, \emph{PowerOne} (sums and
+powers) to express $x^3$ as $(x \cdot x) \cdot x$. Only the field axioms
+matter; the order and completeness are not used.
+
+
+\section*{Cubes}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+
+  \begin{lemma}[ThreeNatural]
+    $1 + 1$ is a natural number and $3$ is a natural number and $3 = (1 + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $1 + 1$ is a natural number (by OneNatural, SuccessorNatural).
+    $2 = 1 + 1$ (by Two).
+    $3 = 2 + 1$ (by Three).
+    Hence the thesis (by SuccessorNatural).
+  \end{proof}
+
+  \begin{lemma}[Cube]
+    $x^{3} = (x * x) * x$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $1 + 1$ is a natural number and $3 = (1 + 1) + 1$ (by ThreeNatural).
+    $x^{1} = x$ (by PowerOne).
+    $x^{1 + 1} = x^{1} * x$ (by PowerSuccessor).
+    $x^{(1 + 1) + 1} = x^{1 + 1} * x$ (by PowerSuccessor).
+  \end{proof}
+
+  \begin{lemma}[Triple]
+    $z + (2 * z) = 3 * z$.
+  \end{lemma}
+  \begin{proof}
+    $3 = 2 + 1$ (by Three).
+    $(2 + 1) * z = (2 * z) + (1 * z)$ (by DistributiveRight).
+    $1 * z = z$ (by OneMul).
+    $(2 * z) + z = z + (2 * z)$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[SquareOfSumExpanded]
+    $(u + v) * (u + v) = ((u * u) + (v * v)) + (2 * (u * v))$.
+  \end{lemma}
+  \begin{proof}
+    $(u + v) * (u + v) = (u * u) + (((2 * u) + v) * v)$ (by SquareOfSum).
+    $((2 * u) + v) * v = ((2 * u) * v) + (v * v)$ (by DistributiveRight).
+    $(2 * u) * v = 2 * (u * v)$ (by MulAssociative).
+    $(2 * (u * v)) + (v * v) = (v * v) + (2 * (u * v))$ (by AddCommutative).
+    $(u * u) + ((v * v) + (2 * (u * v))) = ((u * u) + (v * v)) + (2 * (u * v))$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[CubeOfSum]
+    $(u + v)^{3} = (u^{3} + v^{3}) + ((3 * (u * v)) * (u + v))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $s$ such that $s = u + v$.
+    Take a real number $w$ such that $w = u * v$.
+    Take a real number $a$ such that $a = (u * u) * u$.
+    Take a real number $b$ such that $b = (v * v) * v$.
+
+    (1) $((u * u) + (v * v)) * s = (a + b) + (w * s)$.
+
+    Proof.
+    $((u * u) + (v * v)) * s = ((u * u) * s) + ((v * v) * s)$ (by DistributiveRight).
+    $(u * u) * (u + v) = ((u * u) * u) + ((u * u) * v)$ (by Distributive).
+    $(v * v) * (u + v) = ((v * v) * u) + ((v * v) * v)$ (by Distributive).
+    $(u * u) * v = u * (u * v)$ (by MulAssociative).
+    $u * (u * v) = (u * v) * u$ (by MulCommutative).
+    $(v * v) * u = v * (v * u)$ (by MulAssociative).
+    $v * u = u * v$ (by MulCommutative).
+    $v * (u * v) = (u * v) * v$ (by MulCommutative).
+    Hence $((u * u) + (v * v)) * s = (a + (w * u)) + ((w * v) + b)$.
+    $(a + (w * u)) + ((w * v) + b) = (a + (w * v)) + ((w * u) + b)$ (by AddShuffle).
+    $(w * v) + b = b + (w * v)$ and $(w * u) + b = b + (w * u)$ (by AddCommutative).
+    $(a + (w * u)) + (b + (w * v)) = (a + b) + ((w * u) + (w * v))$ (by AddShuffle).
+    $w * (u + v) = (w * u) + (w * v)$ (by Distributive).
+    Qed.
+
+    (2) $(s * s) * s = ((a + b) + (w * s)) + ((2 * w) * s)$.
+
+    Proof.
+    $s * s = ((u * u) + (v * v)) + (2 * w)$ (by SquareOfSumExpanded).
+    $(((u * u) + (v * v)) + (2 * w)) * s = (((u * u) + (v * v)) * s) + ((2 * w) * s)$ (by DistributiveRight).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) $(w * s) + ((2 * w) * s) = (3 * w) * s$.
+
+    Proof.
+    $(w + (2 * w)) * s = (w * s) + ((2 * w) * s)$ (by DistributiveRight).
+    $w + (2 * w) = 3 * w$ (by Triple).
+    Qed.
+
+    $((a + b) + (w * s)) + ((2 * w) * s) = (a + b) + ((w * s) + ((2 * w) * s))$ (by AddAssociative).
+    Hence $(s * s) * s = (a + b) + ((3 * w) * s)$ (by 2, 3).
+    $s^{3} = (s * s) * s$ and $u^{3} = a$ and $v^{3} = b$ (by Cube).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Cardano's method}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+
+  \begin{theorem}[Cardano]
+    Let $p,q$ be real numbers.
+    Assume $u^{3} + v^{3} = -q$ and $3 * (u * v) = -p$.
+    Then $((u + v)^{3} + (p * (u + v))) + q = 0$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $s$ such that $s = u + v$.
+    Take a real number $t$ such that $t = p * s$.
+    $s^{3} = (-q) + ((-p) * s)$ (by CubeOfSum).
+    $(-p) * s = -(p * s)$ (by NegMul).
+    Hence $s^{3} = (-q) + (-t)$.
+
+    (1) $(((-q) + (-t)) + t) + q = 0$.
+
+    Proof.
+    $((-q) + (-t)) + t = (-q) + ((-t) + t)$ (by AddAssociative).
+    $(-t) + t = t + (-t)$ (by AddCommutative).
+    $t + (-t) = 0$ (by AddNegative).
+    $(-q) + 0 = -q$ (by AddZero).
+    $(-q) + q = q + (-q)$ (by AddCommutative).
+    $q + (-q) = 0$ (by AddNegative).
+    Qed.
+
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+\end{document}

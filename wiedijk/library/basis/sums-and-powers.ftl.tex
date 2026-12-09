@@ -1,0 +1,759 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Finite Sums, Products and Powers}
+\author{Basis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Finite sums $f(0) + f(1) + \dots + f(n-1)$, finite products
+$f(0) \cdot f(1) \cdots f(n-1)$ and powers $x^n = x \cdot x \cdots x$ are
+the first notions of the library that are defined by recursion on the
+natural numbers:
+\[ \sum_{i<0} f(i) = 0, \qquad \sum_{i<n+1} f(i) = \sum_{i<n} f(i) + f(n); \]
+\[ \prod_{i<0} f(i) = 1, \qquad \prod_{i<n+1} f(i) = \prod_{i<n} f(i) \cdot f(n); \]
+\[ x^0 = 1, \qquad x^{n+1} = x^n \cdot x. \]
+By the recursion theorem of the library such equations have exactly one
+solution. In each of the three cases we proceed in the same way: we name
+the maps that satisfy the recursion equations, show with the recursion
+theorem that such a map exists and that there is only one, and then
+define the operation as the value of that map. The recursion equations
+are then lemmas.
+
+One step of this procedure is not checked by \Naproche. A definition of
+the form ``$\sigma_f$ is a map $S$ such that \dots'' is accepted without
+a proof that such a map exists. The existence lemma that stands
+immediately before each such definition is what justifies it, and the
+uniqueness lemma shows that the definition is unambiguous.
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/recursion.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Sequences and finite sums}
+
+A sequence of real numbers is a map that assigns a real number $f(n)$ to
+every natural number $n$. A \emph{summation} of $f$ is a map $S$ on
+$\mathbb{N}$ with $S(0) = 0$ and $S(n+1) = S(n) + f(n)$.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[RealSequence]
+    A real sequence is a map $f$ such that for every natural number $n$ we
+    have $n \in \dom(f)$ and $f(n)$ is a real number.
+  \end{definition}
+
+  \begin{definition}[Summation]
+    Let $f$ be a real sequence.
+    A summation of $f$ is a map $S$ such that $\dom(S) = \mathbb{N}$ and
+    $S(0) = 0$ and for all natural numbers $n$ we have
+    $S(n) \in \mathbb{R}$ and $S(n + 1) = S(n) + f(n)$.
+  \end{definition}
+
+  \begin{lemma}[SummationExists]
+    Let $f$ be a real sequence.
+    Then there exists a summation of $f$.
+  \end{lemma}
+  \begin{proof}
+    Define $h(n,y) = y + f(n)$ for $(n,y)$ in $\mathbb{N} \times \mathbb{R}$.
+
+    (1) $h$ is a step map on $\mathbb{R}$.
+
+    Proof.
+    Let us show that for all $n \in \mathbb{N}$ and all $y \in \mathbb{R}$ we have $(n,y) \in \dom(h)$ and $h(n,y) \in \mathbb{R}$.
+
+    Let $n \in \mathbb{N}$ and $y \in \mathbb{R}$.
+    Then $(n,y) \in \dom(h)$.
+    $h(n,y) = y + f(n)$.
+    End. Qed.
+
+    $0 \in \mathbb{R}$.
+    Take a recursion $S$ from $0$ via $h$ in $\mathbb{R}$ (by RecursionExistence, RealsSet, 1).
+
+    Let us show that $S$ is a summation of $f$.
+
+    $\dom(S) = \mathbb{N}$ and $S(0) = 0$ (by Recursion, 1).
+
+    Let us show that for all natural numbers $n$ we have $S(n) \in \mathbb{R}$ and $S(n + 1) = S(n) + f(n)$.
+
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $S(n) \in \mathbb{R}$ and $S(n + 1) = h(n,S(n))$ (by Recursion, 1).
+    $h(n,S(n)) = S(n) + f(n)$.
+    End. End.
+  \end{proof}
+
+  \begin{lemma}[SummationUnique]
+    Let $f$ be a real sequence.
+    Let $S,T$ be summations of $f$.
+    Then $S = T$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{k \in \mathbb{N} \mid S(k) = T(k)\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $S(0) = 0$ and $T(0) = 0$ (by Summation).
+    Qed.
+
+    (2) For all $k \in A$ we have $k + 1 \in A$.
+
+    Proof.
+    Let $k \in A$.
+    Then $S(k) = T(k)$.
+    $S(k + 1) = S(k) + f(k)$ (by Summation).
+    $T(k + 1) = T(k) + f(k)$ (by Summation).
+    $k + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$.
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+    $\dom(S) = \mathbb{N}$ and $\dom(T) = \mathbb{N}$ (by Summation).
+    Hence $S(x) = T(x)$ for all $x \in \dom(S)$.
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+\end{forthel}
+
+By the two lemmas every real sequence $f$ has exactly one summation. We
+call it $\sigma_f$ and write $\sum_{i<n} f(i)$ for its value at $n$, the
+sum of the first $n$ terms $f(0),\dots,f(n-1)$.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[PartialSums]
+    Let $f$ be a real sequence.
+    $\partialsums{f}$ is a map $S$ such that $S$ is a summation of $f$.
+  \end{definition}
+
+  \begin{definition}[Sum]
+    Let $f$ be a real sequence.
+    $\Sum{f}{n}$ is a real number $s$ such that $s = \partialsums{f}(n)$.
+  \end{definition}
+
+  \begin{lemma}[SumZero]
+    Let $f$ be a real sequence.
+    Then $\Sum{f}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\partialsums{f}$ is a summation of $f$ (by PartialSums).
+    Hence $\partialsums{f}(0) = 0$ (by Summation).
+    Hence the thesis (by Sum, ZeroNatural).
+  \end{proof}
+
+  \begin{lemma}[SumSuccessor]
+    Let $f$ be a real sequence.
+    Then $\Sum{f}{n + 1} = \Sum{f}{n} + f(n)$.
+  \end{lemma}
+  \begin{proof}
+    $\partialsums{f}$ is a summation of $f$ (by PartialSums).
+    Hence $\partialsums{f}(n + 1) = \partialsums{f}(n) + f(n)$ (by Summation).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by Sum).
+  \end{proof}
+
+  \begin{lemma}[SumOne]
+    Let $f$ be a real sequence.
+    Then $\Sum{f}{1} = f(0)$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{f}{0 + 1} = \Sum{f}{0} + f(0)$ (by SumSuccessor, ZeroNatural).
+    $\Sum{f}{0} = 0$ (by SumZero).
+    $f(0)$ is a real number (by RealSequence, ZeroNatural).
+    $0 + f(0) = f(0)$ (by ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+
+\section{Finite products}
+
+Finite products are treated exactly like finite sums. A \emph{product
+sequence} of $f$ is a map $S$ on $\mathbb{N}$ with $S(0) = 1$ and
+$S(n+1) = S(n) \cdot f(n)$.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[ProductSequence]
+    Let $f$ be a real sequence.
+    A product sequence of $f$ is a map $S$ such that $\dom(S) = \mathbb{N}$ and
+    $S(0) = 1$ and for all natural numbers $n$ we have
+    $S(n) \in \mathbb{R}$ and $S(n + 1) = S(n) * f(n)$.
+  \end{definition}
+
+  \begin{lemma}[ProductSequenceExists]
+    Let $f$ be a real sequence.
+    Then there exists a product sequence of $f$.
+  \end{lemma}
+  \begin{proof}
+    Define $h(n,y) = y * f(n)$ for $(n,y)$ in $\mathbb{N} \times \mathbb{R}$.
+
+    (1) $h$ is a step map on $\mathbb{R}$.
+
+    Proof.
+    Let us show that for all $n \in \mathbb{N}$ and all $y \in \mathbb{R}$ we have $(n,y) \in \dom(h)$ and $h(n,y) \in \mathbb{R}$.
+
+    Let $n \in \mathbb{N}$ and $y \in \mathbb{R}$.
+    Then $(n,y) \in \dom(h)$.
+    $h(n,y) = y * f(n)$.
+    End. Qed.
+
+    $1 \in \mathbb{R}$.
+    Take a recursion $S$ from $1$ via $h$ in $\mathbb{R}$ (by RecursionExistence, RealsSet, 1).
+
+    Let us show that $S$ is a product sequence of $f$.
+
+    $\dom(S) = \mathbb{N}$ and $S(0) = 1$ (by Recursion, 1).
+
+    Let us show that for all natural numbers $n$ we have $S(n) \in \mathbb{R}$ and $S(n + 1) = S(n) * f(n)$.
+
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $S(n) \in \mathbb{R}$ and $S(n + 1) = h(n,S(n))$ (by Recursion, 1).
+    $h(n,S(n)) = S(n) * f(n)$.
+    End. End.
+  \end{proof}
+
+  \begin{lemma}[ProductSequenceUnique]
+    Let $f$ be a real sequence.
+    Let $S,T$ be product sequences of $f$.
+    Then $S = T$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{k \in \mathbb{N} \mid S(k) = T(k)\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $S(0) = 1$ and $T(0) = 1$ (by ProductSequence).
+    Qed.
+
+    (2) For all $k \in A$ we have $k + 1 \in A$.
+
+    Proof.
+    Let $k \in A$.
+    Then $S(k) = T(k)$.
+    $S(k + 1) = S(k) * f(k)$ (by ProductSequence).
+    $T(k + 1) = T(k) * f(k)$ (by ProductSequence).
+    $k + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$.
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+    $\dom(S) = \mathbb{N}$ and $\dom(T) = \mathbb{N}$ (by ProductSequence).
+    Hence $S(x) = T(x)$ for all $x \in \dom(S)$.
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+\end{forthel}
+
+By the two lemmas every real sequence $f$ has exactly one product
+sequence. We call it $\varpi_f$ and write $\prod_{i<n} f(i)$ for its
+value at $n$, the product of the first $n$ terms $f(0),\dots,f(n-1)$.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[PartialProducts]
+    Let $f$ be a real sequence.
+    $\partialproducts{f}$ is a map $S$ such that $S$ is a product sequence of $f$.
+  \end{definition}
+
+  \begin{definition}[Prod]
+    Let $f$ be a real sequence.
+    $\Prod{f}{n}$ is a real number $s$ such that $s = \partialproducts{f}(n)$.
+  \end{definition}
+
+  \begin{lemma}[ProdZero]
+    Let $f$ be a real sequence.
+    Then $\Prod{f}{0} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\partialproducts{f}$ is a product sequence of $f$ (by PartialProducts).
+    Hence $\partialproducts{f}(0) = 1$ (by ProductSequence).
+    Hence the thesis (by Prod, ZeroNatural).
+  \end{proof}
+
+  \begin{lemma}[ProdSuccessor]
+    Let $f$ be a real sequence.
+    Then $\Prod{f}{n + 1} = \Prod{f}{n} * f(n)$.
+  \end{lemma}
+  \begin{proof}
+    $\partialproducts{f}$ is a product sequence of $f$ (by PartialProducts).
+    Hence $\partialproducts{f}(n + 1) = \partialproducts{f}(n) * f(n)$ (by ProductSequence).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by Prod).
+  \end{proof}
+
+  \begin{lemma}[ProdOne]
+    Let $f$ be a real sequence.
+    Then $\Prod{f}{1} = f(0)$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Prod{f}{0 + 1} = \Prod{f}{0} * f(0)$ (by ProdSuccessor, ZeroNatural).
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    $f(0)$ is a real number (by RealSequence, ZeroNatural).
+    $1 * f(0) = f(0)$ (by OneMul).
+  \end{proof}
+\end{forthel}
+
+The product of the first $n$ terms depends only on these terms.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[ProdCongruence]
+    Let $f,g$ be real sequences.
+    For all natural numbers $n$ if $f(k) = g(k)$ for all natural numbers
+    $k$ such that $k < n$ then $\Prod{f}{n} = \Prod{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f(k) = g(k)$ for all natural numbers $k$ such that $k < n$.
+
+    Case $n = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    $\Prod{g}{0} = 1$ (by ProdZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+
+    (1) $f(k) = g(k)$ for all natural numbers $k$ such that $k < m$.
+
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    Then $k < n$ (by LessTransitive).
+    Qed.
+
+    Hence $\Prod{f}{m} = \Prod{g}{m}$ (by 1).
+    $f(m) = g(m)$.
+    $\Prod{f}{m + 1} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+    $\Prod{g}{m + 1} = \Prod{g}{m} * g(m)$ (by ProdSuccessor).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums and products of natural numbers, and an estimate}
+
+If the first $n$ terms of a sequence are natural numbers then so are
+their sum and their product.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[NaturalTerms]
+    Let $f$ be a real sequence.
+    $f$ has natural terms below $n$ iff $f(k)$ is a natural number for
+    all natural numbers $k$ such that $k < n$.
+  \end{definition}
+
+  \begin{lemma}[NaturalTermsShorter]
+    Let $f$ be a real sequence.
+    Assume that $f$ has natural terms below $n + 1$.
+    Then $f$ has natural terms below $n$ and $f(n)$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $n < n + 1$ (by LessSuccessor).
+
+    Let us show that $f(k)$ is a natural number for all natural numbers $k$ such that $k < n$.
+
+    Let $k$ be a natural number such that $k < n$.
+    Then $k < n + 1$ (by LessTransitive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[NaturalProd]
+    Let $f$ be a real sequence.
+    For all natural numbers $n$ if $f$ has natural terms below $n$ then
+    $\Prod{f}{n}$ is a natural number.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f$ has natural terms below $n$.
+
+    Case $n = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    Hence the thesis (by OneNatural).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $f$ has natural terms below $m$ and $f(m)$ is a natural number (by NaturalTermsShorter).
+    Hence $\Prod{f}{m}$ is a natural number.
+    $\Prod{f}{m + 1} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+    Hence the thesis (by ProductNatural).
+    End.
+  \end{proof}
+
+
+  \begin{lemma}[NaturalSum]
+    Let $f$ be a real sequence.
+    For all natural numbers $n$ if $f$ has natural terms below $n$ then
+    $\Sum{f}{n}$ is a natural number.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f$ has natural terms below $n$.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    Hence the thesis (by ZeroNatural).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $f$ has natural terms below $m$ and $f(m)$ is a natural number (by NaturalTermsShorter).
+    Hence $\Sum{f}{m}$ is a natural number.
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    Hence the thesis (by SumNatural).
+    End.
+  \end{proof}
+\end{forthel}
+
+If all terms of a sequence below $N$ are at least $c$, then every block of
+$k$ consecutive terms below $N$ contributes at least $k \cdot c$ to the
+sum.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[SumLowerBound]
+    Let $f$ be a real sequence and $c$ be a real number.
+    Let $N,m$ be natural numbers.
+    Assume that $c \leq f(i)$ for all natural numbers $i$ such that
+    $i < N$.
+    For all natural numbers $k$ if $m + k \leq N$ then
+    $\Sum{f}{m} + (k * c) \leq \Sum{f}{m + k}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number such that $m + k \leq N$.
+
+    Case $k = 0$.
+    $0 * c = 0$ (by MulZero).
+    $\Sum{f}{m} + 0 = \Sum{f}{m}$ (by AddZero).
+    $m + 0 = m$ (by AddZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    Then $k = l + 1$ (by SubAdd).
+    Hence $l < k$ (by LessSuccessor).
+    Hence $l \prec k$ (by InductionOrder).
+    $m + l$ is a natural number (by SumNatural).
+    $m + k = (m + l) + 1$ (by AddAssociative).
+
+    (1) $m + l < N$.
+
+    Proof.
+    $m + l < (m + l) + 1$ (by LessSuccessor).
+    Hence the thesis (by LessLessEq).
+    Qed.
+
+    Hence $m + l \leq N$ (by LessEq).
+    Hence $\Sum{f}{m} + (l * c) \leq \Sum{f}{m + l}$.
+    $c \leq f(m + l)$ (by 1).
+    $f(m + l)$ is a real number (by RealSequence).
+    Hence $(\Sum{f}{m} + (l * c)) + c \leq \Sum{f}{m + l} + f(m + l)$ (by LessEqAddBoth).
+    $\Sum{f}{(m + l) + 1} = \Sum{f}{m + l} + f(m + l)$ (by SumSuccessor).
+
+    (2) $(\Sum{f}{m} + (l * c)) + c = \Sum{f}{m} + (k * c)$.
+
+    Proof.
+    $(\Sum{f}{m} + (l * c)) + c = \Sum{f}{m} + ((l * c) + c)$ (by AddAssociative).
+    $(l + 1) * c = (l * c) + (1 * c)$ (by DistributiveRight).
+    $1 * c = c$ (by OneMul).
+    Qed.
+
+    Hence the thesis (by 2).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Powers}
+
+A \emph{power sequence} of a real number $x$ is a map $P$ on $\mathbb{N}$
+with $P(0) = 1$ and $P(n+1) = P(n) \cdot x$.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[PowerSequence]
+    A power sequence of $x$ is a map $P$ such that $\dom(P) = \mathbb{N}$
+    and $P(0) = 1$ and for all natural numbers $n$ we have
+    $P(n) \in \mathbb{R}$ and $P(n + 1) = P(n) * x$.
+  \end{definition}
+
+  \begin{lemma}[PowerSequenceExists]
+    There exists a power sequence of $x$.
+  \end{lemma}
+  \begin{proof}
+    Define $h(n,y) = y * x$ for $(n,y)$ in $\mathbb{N} \times \mathbb{R}$.
+
+    (1) $h$ is a step map on $\mathbb{R}$.
+
+    Proof.
+    Let us show that for all $n \in \mathbb{N}$ and all $y \in \mathbb{R}$ we have $(n,y) \in \dom(h)$ and $h(n,y) \in \mathbb{R}$.
+
+    Let $n \in \mathbb{N}$ and $y \in \mathbb{R}$.
+    Then $(n,y) \in \dom(h)$.
+    $h(n,y) = y * x$.
+    End. Qed.
+
+    $1 \in \mathbb{R}$.
+    Take a recursion $P$ from $1$ via $h$ in $\mathbb{R}$ (by RecursionExistence, RealsSet, 1).
+
+    Let us show that $P$ is a power sequence of $x$.
+
+    $\dom(P) = \mathbb{N}$ and $P(0) = 1$ (by Recursion, 1).
+
+    Let us show that for all natural numbers $n$ we have $P(n) \in \mathbb{R}$ and $P(n + 1) = P(n) * x$.
+
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $P(n) \in \mathbb{R}$ and $P(n + 1) = h(n,P(n))$ (by Recursion, 1).
+    $h(n,P(n)) = P(n) * x$.
+    End. End.
+  \end{proof}
+
+  \begin{lemma}[PowerSequenceUnique]
+    Let $P,Q$ be power sequences of $x$.
+    Then $P = Q$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{k \in \mathbb{N} \mid P(k) = Q(k)\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $P(0) = 1$ and $Q(0) = 1$ (by PowerSequence).
+    Qed.
+
+    (2) For all $k \in A$ we have $k + 1 \in A$.
+
+    Proof.
+    Let $k \in A$.
+    Then $P(k) = Q(k)$.
+    $P(k + 1) = P(k) * x$ (by PowerSequence).
+    $Q(k + 1) = Q(k) * x$ (by PowerSequence).
+    $k + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$.
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+    $\dom(P) = \mathbb{N}$ and $\dom(Q) = \mathbb{N}$ (by PowerSequence).
+    Hence $P(u) = Q(u)$ for all $u \in \dom(P)$.
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+
+  \begin{definition}[Powers]
+    $\powers{x}$ is a map $P$ such that $P$ is a power sequence of $x$.
+  \end{definition}
+
+  \begin{definition}[Power]
+    $x^{n}$ is a real number $p$ such that $p = \powers{x}(n)$.
+  \end{definition}
+
+  \begin{lemma}[PowerZero]
+    $x^{0} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\powers{x}$ is a power sequence of $x$ (by Powers).
+    Hence $\powers{x}(0) = 1$ (by PowerSequence).
+    Hence the thesis (by Power, ZeroNatural).
+  \end{proof}
+
+  \begin{lemma}[PowerSuccessor]
+    $x^{n + 1} = x^{n} * x$.
+  \end{lemma}
+  \begin{proof}
+    $\powers{x}$ is a power sequence of $x$ (by Powers).
+    Hence $\powers{x}(n + 1) = \powers{x}(n) * x$ (by PowerSequence).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by Power).
+  \end{proof}
+
+  \begin{lemma}[PowerOne]
+    $x^{1} = x$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 1 = 1$ (by ZeroAdd).
+    $x^{0 + 1} = x^{0} * x$ (by PowerSuccessor, ZeroNatural).
+    $x^{0} = 1$ (by PowerZero).
+    $1 * x = x$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[PowerNatural]
+    For all natural numbers $n$ if $x$ is a natural number then $x^{n}$ is a natural number.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $x$ is a natural number.
+
+    Case $n = 0$.
+    Then $x^{n} = 1$ (by PowerZero).
+    $1$ is a natural number (by OneNatural).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $x^{m}$ is a natural number.
+    $x^{m + 1} = x^{m} * x$ (by PowerSuccessor).
+    Hence the thesis (by ProductNatural).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums of sums, multiples and differences}
+
+Finite sums are linear: the sum of the sequence of the $f(i) + g(i)$ is
+the sum of the sums, and correspondingly for multiples $x \cdot f(i)$ and
+differences $f(i) - g(i)$. A sum of nonnegative terms is nonnegative.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[SumAdd]
+    Let $f,g,h$ be real sequences.
+    Assume that $h(i) = f(i) + g(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{h}{n} = \Sum{f}{n} + \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{h}{0} = 0$ and $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    $0 + 0 = 0$ (by AddZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Sum{h}{m} = \Sum{f}{m} + \Sum{g}{m}$.
+    $f(m)$ is a real number and $g(m)$ is a real number (by RealSequence).
+    $\Sum{h}{m + 1} = \Sum{h}{m} + h(m)$ (by SumSuccessor).
+    $h(m) = f(m) + g(m)$.
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    $(\Sum{f}{m} + \Sum{g}{m}) + (f(m) + g(m)) = (\Sum{f}{m} + f(m)) + (\Sum{g}{m} + g(m))$ (by AddShuffle).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SumScale]
+    Let $f,h$ be real sequences.
+    Assume that $h(i) = x * f(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{h}{n} = x * \Sum{f}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{h}{0} = 0$ and $\Sum{f}{0} = 0$ (by SumZero).
+    $x * 0 = 0$ (by MulZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Sum{h}{m} = x * \Sum{f}{m}$.
+    $f(m)$ is a real number (by RealSequence).
+    $\Sum{h}{m + 1} = \Sum{h}{m} + h(m)$ (by SumSuccessor).
+    $h(m) = x * f(m)$.
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    $x * (\Sum{f}{m} + f(m)) = (x * \Sum{f}{m}) + (x * f(m))$ (by Distributive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SumSub]
+    Let $f,g,h$ be real sequences.
+    Assume that $h(i) = f(i) - g(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{h}{n} = \Sum{f}{n} - \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{h}{0} = 0$ and $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    $0 - 0 = 0$ (by SubSelf).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Sum{h}{m} = \Sum{f}{m} - \Sum{g}{m}$.
+    $f(m)$ is a real number and $g(m)$ is a real number (by RealSequence).
+    $\Sum{h}{m + 1} = \Sum{h}{m} + h(m)$ (by SumSuccessor).
+    $h(m) = f(m) - g(m)$.
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    $(\Sum{f}{m} + (-\Sum{g}{m})) + (f(m) + (-g(m))) = (\Sum{f}{m} + f(m)) + ((-\Sum{g}{m}) + (-g(m)))$ (by AddShuffle).
+    $-(\Sum{g}{m} + g(m)) = (-\Sum{g}{m}) + (-g(m))$ (by NegAdd).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SumNonnegative]
+    Let $f$ be a real sequence.
+    Assume that $0 \leq f(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $0 \leq \Sum{f}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $0 \leq \Sum{f}{m}$.
+    $f(m)$ is a real number (by RealSequence).
+    $0 \leq f(m)$.
+    Hence $0 + 0 \leq \Sum{f}{m} + f(m)$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by AddZero).
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

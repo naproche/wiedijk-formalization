@@ -1,0 +1,356 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 51:\\ Wilson's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 51 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Wilson's theorem. Hardy and
+Wright (\emph{An Introduction to the Theory of Numbers}, \S 6.5, Theorem
+80) state it as
+
+\begin{plan}
+  If $p$ is a prime, then $(p - 1)! \equiv -1 \pmod p$.
+\end{plan}
+
+\noindent
+The theorem was published without proof by E.~Waring in his
+\emph{Meditationes Algebraicae} (1770), who attributed it to his student
+J.~Wilson; the first proof was given by J.-L.~Lagrange (1771). The
+statement is already found in the work of Ibn al-Haytham (around 1000).
+The proof by pairing each residue with its inverse, which is formalized
+here, is due to Gauss (\emph{Disquisitiones Arithmeticae}, 1801, articles
+77 and 78). The converse is also true and also proved below, so that
+$(n - 1)! \equiv -1 \pmod n$ characterizes the primes among the numbers
+$n > 1$.
+
+
+\section*{The statement}
+
+The library works with natural numbers and has no congruences with
+negative numbers. The congruence $(p - 1)! \equiv -1 \pmod p$ is
+expressed in the equivalent form
+\[ p \text{ divides } (p - 1)! + 1. \]
+The two theorems are:
+\begin{itemize}
+\item \emph{Wilson's theorem.} If $p$ is a prime number then $p$ divides
+  $(p - 1)! + 1$.
+\item \emph{Converse.} If $1 < n$ and $n$ divides $(n - 1)! + 1$ then $n$
+  is prime.
+\end{itemize}
+
+
+\section*{Proof plan}
+
+Let $p$ be prime, $z = p - 1$ and $m = p - 2$.
+\begin{enumerate}
+\item Consider the sequence $f(i) = i + 1$, so that
+  $f(0) \cdots f(m - 1) = 1 \cdot 2 \cdots (p - 2) = m!$.
+\item Every $x$ with $1 < x < p - 1$ has an inverse $y < p$ modulo $p$,
+  i.e., $x \cdot y$ has remainder $1$ modulo $p$ (library). The inverse
+  $y$ is not $0$, not $1$ (because $x \neq 1$), not $p - 1$ and not $x$
+  itself (library). So $1 < y < p - 1$ and $y \neq x$: among the factors
+  $2, \dots, p - 2$ of $m!$ every factor has a partner. Different factors
+  have different partners, since inverses are unique.
+\item By the library theorem on products of paired factors $m!$ has
+  remainder $1$ modulo $p$: $m! = p \cdot c + 1$.
+\item Then $(p - 1)! + 1 = (p \cdot c + 1) \cdot (p - 1) + 1
+  = p \cdot (c \cdot (p - 1) + 1)$.
+\end{enumerate}
+For the converse let $d$ be a divisor of $n$ with $d \neq n$. Then
+$d \leq n - 1$, so $d$ divides $(n - 1)!$. Since $d$ also divides
+$(n - 1)! + 1$, it divides $1$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/paired-products.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{Remainder}, \emph{InverseExists}, \emph{InverseCancel},
+  \emph{NotSelfInverse}, \emph{NotInverseOfPredecessor},
+  \emph{RemainderOneSmall}, \emph{RemainderOneNonzero} (remainders and
+  inverses modulo a prime);
+\item \emph{Linked}, \emph{PartnersExist}, \emph{PartnersUnique},
+  \emph{PairedProduct} (products of paired factors);
+\item \emph{FactorialZero}, \emph{FactorialSuccessor},
+  \emph{FactorialNatural} (binomial coefficients);
+\item \emph{ProdZero}, \emph{ProdSuccessor}, \emph{NaturalTerms} (sums and
+  powers);
+\item \emph{Prime}, \emph{Divides}, \emph{DividesMultiple},
+  \emph{DividesProduct}, \emph{DividesTransitive}, \emph{DividesSummand},
+  \emph{DividesOne}, \emph{DivisorLessEq}, \emph{ZeroDivides} (primes,
+  divisibility);
+\item rules of arithmetic and induction (real numbers, natural numbers).
+\end{itemize}
+Through the existence of inverses the proof depends on division with
+remainder and on Euclid's lemma (and hence on B\'ezout's theorem, Wiedijk
+\#60).
+
+
+\section*{Factorials as products}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[FactorialAsProduct]
+    Let $f$ be a real sequence such that $f(i) = i + 1$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Prod{f}{n} = \fac{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    $\fac{0} = 1$ (by FactorialZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Prod{f}{m} = \fac{m}$.
+    $\Prod{f}{m + 1} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+    $f(m) = m + 1$.
+    $\fac{(m + 1)} = \fac{m} * (m + 1)$ (by FactorialSuccessor).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DividesFactorial]
+    For all natural numbers $n$ if $k \neq 0$ and $k \leq n$ then $k$ divides $\fac{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $k \neq 0$ and $k \leq n$.
+    $0 < k$ (by NonzeroPositive).
+    Hence $n \neq 0$ (by NotLessEq).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $\fac{m}$ is a natural number (by FactorialNatural).
+    $\fac{(m + 1)} = \fac{m} * (m + 1)$ (by FactorialSuccessor).
+
+    Case $k = n$.
+    Then $k$ divides $\fac{m} * k$ (by DividesMultiple).
+    End.
+
+    Case $k < n$.
+    Then $k \leq m$ (by LessSuccessorLessEq).
+    Hence $k$ divides $\fac{m}$.
+    Hence $k$ divides $\fac{m} * (m + 1)$ (by DividesProduct, SuccessorNatural).
+    End.
+
+    Hence the thesis (by LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Wilson's theorem}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[PrimePredecessor]
+    Let $p$ be a prime number.
+    Then $p - 1$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $1 < p$ (by Prime).
+    Hence $1 \leq p$ (by LessEq).
+    Hence the thesis (by DifferenceNatural, OneNatural).
+  \end{proof}
+
+  \begin{theorem}[Wilson]
+    Let $p$ be a prime number.
+    Then $p$ divides $\fac{(p - 1)} + 1$.
+  \end{theorem}
+  \begin{proof}
+    $1 < p$ (by Prime).
+    Take a natural number $z$ such that $z = p - 1$ (by PrimePredecessor).
+    Then $z + 1 = p$ (by SubAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    Hence $z \neq 0$.
+    Take a natural number $m$ such that $m = z - 1$ (by Predecessor).
+    Then $m + 1 = z$ (by SubAdd).
+    $z < p$ (by LessSuccessor).
+
+    Define $f(i) = i + 1$ for $i$ in $\mathbb{N}$.
+
+    $f$ is a real sequence.
+
+    (1) For all natural numbers $i$ we have $f(i) = i + 1$ and $f(i)$ is a natural number.
+
+    Proof.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    Qed.
+
+    (2) For all natural numbers $i$ if $i < m$ then $f(i) + 1 < p$ and $f(i) < p$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $i < m$.
+    $f(i) = i + 1$ and $f(i)$ is a natural number (by 1).
+    $i + 1 < m + 1$ (by LessAdd).
+    Hence $f(i) < z$.
+    Hence $f(i) + 1 < z + 1$ (by LessAdd).
+    $f(i) < p$ (by LessTransitive).
+    Qed.
+
+    (3) $f$ has natural terms below $m$ (by 1, NaturalTerms).
+
+    (4) $f$ has partners below $m$ modulo $p$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ if $i < m$ and $f(i) \neq 1$ then there exists a natural number $l$ such that $l < m$ and $i$ is linked to $l$ under $f$ modulo $p$.
+
+    Let $i$ be a natural number.
+    Assume $i < m$ and $f(i) \neq 1$.
+    Take a natural number $x$ such that $x = f(i)$ (by 1).
+    Then $x = i + 1$ (by 1).
+    $x + 1 < p$ and $x < p$ (by 2).
+    $x \neq 0$ (by SuccessorNonzero).
+    $1 \leq x$ (by NonzeroPositive).
+    Hence $1 < x$ (by LessEq).
+    Take a natural number $y$ such that $y < p$ and $x * y$ has remainder $1$ modulo $p$ (by InverseExists).
+
+    (a) $y \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    $x * 0 = 0$ (by MulZero).
+    Contradiction (by RemainderOneNonzero).
+    Qed.
+
+    (b) $y \neq 1$.
+
+    Proof.
+    Assume the contrary.
+    $x * 1 = x$ (by MulOne).
+    Hence $x$ has remainder $1$ modulo $p$.
+    Hence $x = 1$ (by RemainderOneSmall).
+    Contradiction.
+    Qed.
+
+    (c) $y \neq z$ (by NotInverseOfPredecessor).
+
+    (d) $y \neq x$ (by NotSelfInverse).
+
+    Take a natural number $l$ such that $l = y - 1$ (by a, Predecessor).
+    Then $l + 1 = y$ (by SubAdd).
+    Hence $f(l) = y$ (by 1).
+    $y \leq z$ (by LessSuccessorLessEq).
+    Hence $l + 1 < m + 1$ (by c, LessEq).
+    $l < l + 1$ (by LessSuccessor).
+    Hence $l < m + 1$ (by LessTransitive).
+    Hence $l \leq m$ (by LessSuccessorLessEq).
+    $l \neq m$ (by LessIrreflexive).
+    Hence $l < m$ (by LessEq).
+    $i \neq l$ (by d).
+    $f(l) \neq 1$ (by b).
+    $f(i) * f(l)$ has remainder $1$ modulo $p$.
+    Hence $i$ is linked to $l$ under $f$ modulo $p$ (by Linked).
+    End.
+
+    Hence the thesis (by PartnersExist).
+    Qed.
+
+    (5) $f$ has unique partners below $m$ modulo $p$.
+
+    Proof.
+    Let us show that for all natural numbers $i,k,l$ if $i < m$ and $k < m$ and $l < m$ and $i$ is linked to $l$ under $f$ modulo $p$ and $k$ is linked to $l$ under $f$ modulo $p$ then $i = k$.
+
+    Let $i,k,l$ be natural numbers.
+    Assume $i < m$ and $k < m$ and $l < m$ and $i$ is linked to $l$ under $f$ modulo $p$ and $k$ is linked to $l$ under $f$ modulo $p$.
+    Then $f(i) * f(l)$ has remainder $1$ modulo $p$ and $f(k) * f(l)$ has remainder $1$ modulo $p$ (by Linked).
+    $f(i)$ is a natural number and $f(k)$ is a natural number and $f(l)$ is a natural number (by 1).
+    $f(i) < p$ and $f(k) < p$ (by 2).
+    Hence $f(i) = f(k)$ (by InverseCancel).
+    $f(i) = i + 1$ and $f(k) = k + 1$ (by 1).
+    Hence $i = k$ (by SuccessorInjective).
+    End.
+
+    Hence the thesis (by PartnersUnique).
+    Qed.
+
+    $\Prod{f}{m}$ has remainder $1$ modulo $p$ (by 3, 4, 5, PairedProduct).
+    $\Prod{f}{m} = \fac{m}$ (by 1, FactorialAsProduct).
+    Take a natural number $c$ such that $\fac{m} = (p * c) + 1$ (by Remainder).
+    $\fac{(m + 1)} = \fac{m} * (m + 1)$ (by FactorialSuccessor).
+    Hence $\fac{z} = ((p * c) + 1) * z$.
+    Take a natural number $e$ such that $e = (c * z) + 1$ (by ProductNatural, SuccessorNatural).
+
+    (6) $\fac{z} + 1 = p * e$.
+
+    Proof.
+    $((p * c) + 1) * z = ((p * c) * z) + (1 * z)$ (by DistributiveRight).
+    $(p * c) * z = p * (c * z)$ (by MulAssociative).
+    $1 * z = z$ (by OneMul).
+    $((p * (c * z)) + z) + 1 = (p * (c * z)) + (z + 1)$ (by AddAssociative).
+    $p * ((c * z) + 1) = (p * (c * z)) + (p * 1)$ (by Distributive).
+    $p * 1 = p$ (by MulOne).
+    Qed.
+
+    $\fac{z}$ is a natural number (by FactorialNatural).
+    $\fac{z} + 1$ is a natural number (by SuccessorNatural).
+    Hence $p$ divides $\fac{z} + 1$ (by 6, Divides).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The converse}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{theorem}[WilsonConverse]
+    Assume $1 < n$.
+    Assume that $n$ divides $\fac{(n - 1)} + 1$.
+    Then $n$ is prime.
+  \end{theorem}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    Hence $n \neq 0$ (by LessTransitive, LessIrreflexive).
+    Take a natural number $z$ such that $z = n - 1$ (by Predecessor).
+    Then $z + 1 = n$ (by SubAdd).
+    $\fac{z}$ is a natural number (by FactorialNatural).
+    $\fac{z} + 1$ is a natural number (by SuccessorNatural).
+
+    Let us show that for every divisor $d$ of $n$ we have $d = 1$ or $d = n$.
+
+    Let $d$ be a divisor of $n$.
+    Assume $d \neq n$.
+    $d \neq 0$ (by ZeroDivides).
+    $d \leq n$ (by DivisorLessEq).
+    Hence $d < z + 1$ (by LessEq).
+    Hence $d \leq z$ (by LessSuccessorLessEq).
+    Hence $d$ divides $\fac{z}$ (by DividesFactorial).
+    $d$ divides $\fac{z} + 1$ (by DividesTransitive).
+    $1$ is a natural number (by OneNatural).
+    Hence $d$ divides $1$ (by DividesSummand).
+    Hence $d = 1$ (by DividesOne).
+    End.
+
+    Hence the thesis (by Prime).
+  \end{proof}
+\end{forthel}
+\end{document}

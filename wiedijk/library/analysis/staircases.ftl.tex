@@ -1,0 +1,891 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Staircase Maps}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $g$ be a map with values in $[0,\infty]$ and $h > 0$. The numbers
+$j \cdot h$ with $g(x) > j \cdot h$ are the \emph{rungs} below $g(x)$.
+The staircase map $\stair{g}{h}{n}$ sends $x$ to the highest rung
+$j \cdot h$ with $j \leq n$, and $\ustair{g}{h}$ sends $x$ to the
+supremum of all rungs. The step from $\stair{g}{h}{n}$ to
+$\stair{g}{h}{n+1}$ adds the constant $h$ on the level set
+$\{g > (n+1) \cdot h\}$. The maps $\stair{g}{h}{n}$ increase to
+$\ustair{g}{h}$, and the maps $\ustair{g}{\dy{k}}$ increase to $g$.
+Staircase maps are the simple functions of this library. The file
+belongs to the measure library.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/measurable-sums.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/constant-shifts.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Rungs}
+
+\noindent
+The class $\rungs{g}{h}{n}{x}$ consists of the rungs $j \cdot h$ below
+$g(x)$ with $j \leq n$. All its elements are at most $g(x)$ and at
+most $n \cdot h$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Marks]
+    Let $h$ be a positive real number. Let $i$ be a natural number. Let $y$ be an object.
+    $i$ marks $y$ under $v$ with $h$ iff $y = i * h$ and it is wrong that $v \eleq i * h$.
+  \end{definition}
+
+  \begin{definition}[Rungs]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    $\rungs{g}{h}{n}{x} = \{u \mid$ there exists a natural number $i$ such that $i \leq n$ and $i$ marks $u$ under $g(x)$ with $h \}$.
+  \end{definition}
+
+  \begin{lemma}[RungNumber]
+    Let $h$ be a positive real number.
+    Then $j * h$ is a real number and $0 \leq j * h$ and $j * h$ is an extended number and (if $j \leq n$ then $j * h \eleq n * h$).
+  \end{lemma}
+  \begin{proof}
+    (1) $j * h$ is a real number and $0 \leq j * h$ and $n * h$ is a real number and $0 \leq n * h$ (by GridProduct).
+    (2) $j * h$ is an extended number (by 1, ExtendedIntro).
+
+    (3) If $j \leq n$ then $j * h \eleq n * h$.
+
+    Proof.
+    Assume $j \leq n$.
+    (a) $0 \leq h$ (by PositiveFacts).
+    (b) $h * j \leq h * n$ (by a, LessEqMul).
+    (c) $j * h \leq n * h$ (by b, MulCommutative).
+    Hence the thesis (by 1, c, ExtendedRealOrder).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[RungsClass]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Then $\rungs{g}{h}{n}{x}$ is an extended class and $n * h$ is an extended number and for all $u \in \rungs{g}{h}{n}{x}$ ($u \eleq g(x)$ and $u \eleq n * h$).
+  \end{lemma}
+  \begin{proof}
+    (0) $g(x)$ is an extended number (by ExtendedMap).
+
+    (1) For all $u \in \rungs{g}{h}{n}{x}$ ($u$ is an extended number and $u \eleq g(x)$ and $u \eleq n * h$).
+
+    Proof.
+    Let $u \in \rungs{g}{h}{n}{x}$.
+    Take a natural number $i$ such that $i \leq n$ and $i$ marks $u$ under $g(x)$ with $h$ (by Rungs).
+    (mk) $u = i * h$ and it is wrong that $g(x) \eleq i * h$ (by ExtendedMap, Marks).
+    (a) $i * h$ is an extended number and $i * h \eleq n * h$ (by RungNumber).
+    (b) $i * h \eleq g(x)$ (by 0, a, ExtendedTotal).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) $\rungs{g}{h}{n}{x}$ is an extended class (by 1, ExtendedClass).
+    Hence the thesis (by 1, 2, RungNumber).
+  \end{proof}
+
+  \begin{lemma}[RungMember]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Assume that $j \leq n$ and it is wrong that $g(x) \eleq j * h$.
+    Then $j * h \in \rungs{g}{h}{n}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $j * h$ is an object and $g(x)$ is an extended number (by RungNumber, ExtendedNumber, ExtendedMap).
+    (2) $j$ marks $j * h$ under $g(x)$ with $h$ (by 1, Marks).
+    Hence the thesis (by 1, 2, Rungs).
+  \end{proof}
+\end{forthel}
+
+
+\section{Staircase maps}
+
+\noindent
+The value of $\stair{g}{h}{n}$ at $x$ is the supremum of
+$\rungs{g}{h}{n}{x}$, which is $0$ if there is no rung.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[StairExists]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    Then there exists a map $T$ such that $\dom(T) = \dom(g)$ and for all $x \in \dom(g)$ $T(x) = \esup{\rungs{g}{h}{n}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \dom(g)$ $\rungs{g}{h}{n}{x}$ is an extended class (by RungsClass).
+    Define $T(x) = \esup{\rungs{g}{h}{n}{x}}$ for $x \in \dom(g)$.
+  \end{proof}
+
+  \begin{definition}[Stair]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    $\stair{g}{h}{n}$ is a map $T$ such that $\dom(T) = \dom(g)$ and for all $x \in \dom(g)$ $T(x) = \esup{\rungs{g}{h}{n}{x}}$.
+  \end{definition}
+
+  \begin{lemma}[StairValue]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    Then $\stair{g}{h}{n}$ is an extended map and $\dom(\stair{g}{h}{n}) = \dom(g)$ and for all $x \in \dom(g)$ ($\stair{g}{h}{n}(x) = \esup{\rungs{g}{h}{n}{x}}$ and $\stair{g}{h}{n}(x) \eleq g(x)$ and $\stair{g}{h}{n}(x) \eleq n * h$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $T$ such that $T = \stair{g}{h}{n}$.
+    (1) $\dom(T) = \dom(g)$ and for all $x \in \dom(g)$ $T(x) = \esup{\rungs{g}{h}{n}{x}}$ (by Stair).
+
+    (2) For all $x \in \dom(g)$ ($T(x)$ is an extended number and $T(x) \eleq g(x)$ and $T(x) \eleq n * h$).
+
+    Proof.
+    Let $x \in \dom(g)$.
+    (a) $\rungs{g}{h}{n}{x}$ is an extended class and $n * h$ is an extended number and for all $u \in \rungs{g}{h}{n}{x}$ ($u \eleq g(x)$ and $u \eleq n * h$) (by RungsClass).
+    (b) $g(x)$ is an extended number (by ExtendedMap).
+    (c) $\esup{\rungs{g}{h}{n}{x}} \eleq g(x)$ (by a, b, SupremumLeast).
+    (d) $\esup{\rungs{g}{h}{n}{x}} \eleq n * h$ (by a, SupremumLeast).
+    (e) $\esup{\rungs{g}{h}{n}{x}}$ is an extended number (by a, ExtendedSupremum).
+    Hence the thesis (by 1, c, d, e).
+    Qed.
+
+    (3) $T$ is an extended map (by 1, 2, ExtendedMap).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[StairTop]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Assume that it is wrong that $g(x) \eleq n * h$.
+    Then $\stair{g}{h}{n}(x) = n * h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rungs{g}{h}{n}{x}$ is an extended class and $n * h$ is an extended number (by RungsClass).
+    (2) $n \leq n$ (by LessEqReflexive).
+    (3) $n * h \in \rungs{g}{h}{n}{x}$ (by 2, RungMember).
+    (4) $n * h \eleq \esup{\rungs{g}{h}{n}{x}}$ (by 1, 3, SupremumUpper).
+    (5) $\stair{g}{h}{n}(x) = \esup{\rungs{g}{h}{n}{x}}$ and $\stair{g}{h}{n}(x) \eleq n * h$ (by StairValue).
+    (6) $\esup{\rungs{g}{h}{n}{x}}$ is an extended number (by 1, ExtendedSupremum).
+    Hence the thesis (by 1, 4, 5, 6, ExtendedAntisymmetric).
+  \end{proof}
+
+  \begin{lemma}[StairSame]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Assume $g(x) \eleq (n + 1) * h$.
+    Then $\stair{g}{h}{n + 1}(x) = \stair{g}{h}{n}(x)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $\rungs{g}{h}{n + 1}{x} \subseteq \rungs{g}{h}{n}{x}$.
+
+    Proof.
+    Let $u \in \rungs{g}{h}{n + 1}{x}$.
+    Take a natural number $i$ such that $i \leq n + 1$ and $i$ marks $u$ under $g(x)$ with $h$ (by 0, Rungs).
+    (mk) $u = i * h$ and it is wrong that $g(x) \eleq i * h$ (by ExtendedMap, Marks).
+    (a) $i \neq n + 1$.
+    (b) $i < n + 1$ (by a, LessEq).
+    (c) $i \leq n$ (by b, LessSuccessorLessEq).
+    Hence the thesis (by c, RungMember).
+    Qed.
+
+    (2) $\rungs{g}{h}{n}{x} \subseteq \rungs{g}{h}{n + 1}{x}$.
+
+    Proof.
+    Let $u \in \rungs{g}{h}{n}{x}$.
+    Take a natural number $i$ such that $i \leq n$ and $i$ marks $u$ under $g(x)$ with $h$ (by Rungs).
+    (mk) $u = i * h$ and it is wrong that $g(x) \eleq i * h$ (by ExtendedMap, Marks).
+    (a) $n < n + 1$ (by LessSuccessor).
+    (b) $i < n + 1$ (by a, LessEqLess).
+    (c) $i \leq n + 1$ (by b, LessEq).
+    Hence the thesis (by 0, c, RungMember).
+    Qed.
+
+    (3) $\rungs{g}{h}{n + 1}{x} = \rungs{g}{h}{n}{x}$ (by 1, 2, Extensionality).
+    (4) $\stair{g}{h}{n + 1}(x) = \esup{\rungs{g}{h}{n + 1}{x}}$ (by 0, StairValue).
+    (5) $\stair{g}{h}{n}(x) = \esup{\rungs{g}{h}{n}{x}}$ (by StairValue).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{theorem}[StairStep]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    Then $(n + 1) * h$ is an extended number and $\stair{g}{h}{n + 1}$ raises $\stair{g}{h}{n}$ by $h$ on $\lev{g}{(n + 1) * h}$ and $\stair{g}{h}{n + 1}$ matches $\stair{g}{h}{n}$ off $\lev{g}{(n + 1) * h}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    Take an extended number $t$ such that $t = (n + 1) * h$ (by 0, RungNumber).
+    Take an extended map $P$ such that $P = \stair{g}{h}{n + 1}$ and $\dom(P) = \dom(g)$ (by 0, StairValue).
+    Take an extended map $Q$ such that $Q = \stair{g}{h}{n}$ and $\dom(Q) = \dom(g)$ (by StairValue).
+    (1) $n * h$ is a real number and $0 \leq n * h$ and $n * h \leq (n + 1) * h$ (by GridProduct).
+    (2) $(n + 1) * h = (n * h) + (1 * h)$ (by DistributiveRight).
+    (3) $1 * h = h$ (by OneMul).
+    (4) $0 \leq h$ (by PositiveFacts).
+    (5) $\eplus{n * h}{h} = (n * h) + h$ (by 1, 4, SumOfReals).
+
+    (6) For all $x \in \lev{g}{t}$ ($x \in \dom(Q)$ and $x \in \dom(P)$ and $P(x) = \eplus{Q(x)}{h}$).
+
+    Proof.
+    Let $x \in \lev{g}{t}$.
+    (a) $x \in \dom(g)$ and $g(x)$ is an extended number and it is wrong that $g(x) \eleq t$ (by LevelDomain).
+    (b) $\stair{g}{h}{n + 1}(x) = (n + 1) * h$ (by 0, a, StairTop).
+    (c) $n * h$ is an extended number and $n * h \eleq t$ (by 1, RungNumber, ExtendedRealOrder).
+    (d) It is wrong that $g(x) \eleq n * h$ (by a, c, ExtendedTransitive).
+    (e) $\stair{g}{h}{n}(x) = n * h$ (by a, d, StairTop).
+    Hence the thesis (by a, b, e, 2, 3, 5).
+    Qed.
+
+    (7) $P$ raises $Q$ by $h$ on $\lev{g}{t}$ (by 6, Raises).
+
+    (8) For all $x \in \dom(Q)$ if $x \notin \lev{g}{t}$ then $P(x) = Q(x)$.
+
+    Proof.
+    Let $x \in \dom(Q)$. Assume $x \notin \lev{g}{t}$.
+    (a) $x \in \dom(g)$.
+    (b) $g(x) \eleq (n + 1) * h$ (by a, LevelElement).
+    Hence the thesis (by a, b, StairSame).
+    Qed.
+
+    (9) $P$ matches $Q$ off $\lev{g}{t}$ (by 8, Matches).
+    Hence the thesis (by 7, 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{Staircase maps are measurable}
+
+\noindent
+If $\psi$ arises from a measurable map $\varphi$ by adding a constant
+$d$ on a measurable set $D$, then $\psi$ is measurable: on $D$ its
+level sets are $D$ or level sets of $\varphi$, and outside of $D$ they
+agree with the level sets of $\varphi$. Since $\stair{g}{h}{0}$ is the
+zero map, all staircase maps of a measurable map are measurable.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[StepLevelInside]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $f,p$ be extended maps such that $f$ is measurable over $S$.
+    Let $D \in S$. Let $d$ be a positive real number. Assume that $p$ raises $f$ by $d$ on $D$.
+    Let $t$ be an extended number.
+    Then $\lev{p}{t} \cap D \in S$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\lev{\crop{p}{D}}{t} = \lev{p}{t} \cap D$ (by CropLevel).
+
+    Case $t = \oo$.
+    (1) $\lev{p}{t} \cap D \subseteq \emptyset$.
+
+    Proof.
+    Let $x \in \lev{p}{t} \cap D$.
+    (a) $x \in \lev{p}{t}$.
+    (b) $p(x)$ is an extended number and it is wrong that $p(x) \eleq t$ (by a, LevelDomain).
+    Contradiction (by b, ExtendedTop).
+    Qed.
+
+    (2) $\emptyset \subseteq \lev{p}{t} \cap D$.
+    (3) $\lev{p}{t} \cap D = \emptyset$ (by 1, 2, Extensionality).
+    Hence the thesis (by 3, SigmaEmpty).
+    End.
+
+    Case $t \neq \oo$.
+    (1) $t$ is a real number and $0 \leq t$ (by ExtendedCases).
+
+    (2) If $t < d$ then $\lev{p}{t} \cap D \in S$.
+
+    Proof.
+    Assume $t < d$.
+    (a) $\lev{\crop{p}{D}}{t} = D$ (by 1, RaisedLevelLow).
+    Hence the thesis (by 0, a).
+    Qed.
+
+    (3) If $d \leq t$ then $\lev{p}{t} \cap D \in S$.
+
+    Proof.
+    Assume $d \leq t$.
+    Take a real number $s$ such that $s = t - d$.
+    (a) $0 \leq s$ (by LessEqSub).
+    (b) $s + d = t$ (by SubAdd).
+
+    (c) $s$ is an extended number and $\lev{\crop{p}{D}}{s + d} = \lev{\crop{f}{D}}{s}$ (by a, RaisedLevelHigh).
+    (d) $\lev{\crop{f}{D}}{s} = \lev{f}{s} \cap D$ (by c, CropLevel).
+    (e) $\lev{f}{s} \in S$ (by c, MeasurableMap).
+    (f) $\lev{f}{s} \cap D \in S$ (by e, SigmaIntersection).
+    Hence the thesis (by 0, b, c, d, f).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, LessEqTotal).
+    End.
+  \end{proof}
+
+  \begin{theorem}[StepMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $f,p$ be extended maps such that $f$ is measurable over $S$.
+    Let $D \in S$. Let $d$ be a positive real number.
+    Assume that $p$ raises $f$ by $d$ on $D$ and $p$ matches $f$ off $D$.
+    Then $p$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dom(p) = \dom(f)$ and for all $x \in \dom(f)$ if $x \notin D$ then $p(x) = f(x)$ (by Matches).
+
+    (1) For all extended numbers $t$ $\lev{p}{t} \in S$.
+
+    Proof.
+    Let $t$ be an extended number.
+    Take a set $A$ such that $A = \lev{p}{t} \cap D$ and $A \in S$ (by StepLevelInside, SigmaElement).
+    (a) $\lev{f}{t} \in S$ (by MeasurableMap).
+    Take a set $B$ such that $B = \lev{f}{t} \setminus D$ and $B \in S$ (by a, SigmaIntersection, SigmaElement).
+    (b) $A \cup B \in S$ (by SigmaUnion).
+
+    (c) $\lev{p}{t} \subseteq A \cup B$.
+
+    Proof.
+    Let $x \in \lev{p}{t}$.
+    (c1) $x \in \dom(p)$ and it is wrong that $p(x) \eleq t$ (by LevelDomain).
+
+    Case $x \in D$.
+    $x \in \lev{p}{t} \cap D$.
+    End.
+
+    Case $x \notin D$.
+    (c2) $x \in \dom(f)$ and $p(x) = f(x)$ (by 0, c1).
+    (c3) $x \in \lev{f}{t}$ (by c1, c2, LevelElement).
+    $x \in B$ (by c3).
+    End.
+    Qed.
+
+    (d) $A \cup B \subseteq \lev{p}{t}$.
+
+    Proof.
+    Let $x \in A \cup B$.
+
+    Case $x \in A$.
+    End.
+
+    Case $x \in B$.
+    (d1) $x \in \lev{f}{t}$ and $x \notin D$.
+    (d2) $x \in \dom(f)$ and it is wrong that $f(x) \eleq t$ (by d1, LevelDomain).
+    (d3) $x \in \dom(p)$ and $p(x) = f(x)$ (by 0, d1, d2).
+    Hence the thesis (by d2, d3, LevelElement).
+    End.
+    Qed.
+
+    (e) $\lev{p}{t} = A \cup B$ (by c, d, Extensionality).
+    Hence the thesis (by b, e).
+    Qed.
+
+    Hence the thesis (by 1, MeasurableMap).
+  \end{proof}
+
+  \begin{lemma}[StairZero]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $t$ be an extended number.
+    Then $\lev{\stair{g}{h}{0}}{t} = \emptyset$ and for all $x \in \dom(g)$ $\stair{g}{h}{0}(x) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take an extended map $T$ such that $T = \stair{g}{h}{0}$ and $\dom(T) = \dom(g)$ (by ZeroNatural, StairValue).
+    (1) $0 * h = 0$ (by MulZero).
+
+    (2) For all $x \in \dom(g)$ $T(x) = 0$.
+
+    Proof.
+    Let $x \in \dom(g)$.
+    (a) $\stair{g}{h}{0}(x) \eleq 0 * h$ (by ZeroNatural, StairValue).
+    (b) $T(x)$ is an extended number (by ExtendedMap).
+    Hence the thesis (by 1, a, b, ExtendedIntro, ExtendedZero, ExtendedAntisymmetric).
+    Qed.
+
+    (3) $\lev{T}{t} \subseteq \emptyset$.
+
+    Proof.
+    Let $x \in \lev{T}{t}$.
+    (a) $x \in \dom(T)$ and it is wrong that $T(x) \eleq t$ (by LevelDomain).
+    (b) $T(x) = 0$ (by 2, a).
+    Contradiction (by a, b, ExtendedZero).
+    Qed.
+
+    (4) $\emptyset \subseteq \lev{T}{t}$.
+    (5) $\lev{T}{t} = \emptyset$ (by 3, 4, Extensionality).
+    Hence the thesis (by 2, 5).
+  \end{proof}
+
+  \begin{theorem}[StairMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $g$ be an extended map that is measurable over $S$. Let $h$ be a positive real number.
+    For all natural numbers $n$ $\stair{g}{h}{n}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    (1) $\stair{g}{h}{0}$ is an extended map (by ZeroNatural, StairValue).
+    (2) For all extended numbers $t$ $\lev{\stair{g}{h}{0}}{t} \in S$ (by StairZero, SigmaEmpty).
+    Hence the thesis (by 1, 2, MeasurableMap).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (c1) $n = i + 1$ (by SubAdd).
+    (c2) $i < n$ (by c1, LessSuccessor).
+    (c3) $i \prec n$ (by c2, InductionOrder).
+    Take an extended map $Q$ such that $Q = \stair{g}{h}{i}$ (by StairValue).
+    (1) $Q$ is measurable over $S$ (by c3).
+
+    Take an extended map $P$ such that $P = \stair{g}{h}{i + 1}$ (by SuccessorNatural, StairValue).
+    Take an extended number $t$ such that $t = (i + 1) * h$ (by SuccessorNatural, RungNumber).
+    (2) $\stair{g}{h}{i + 1}$ raises $\stair{g}{h}{i}$ by $h$ on $\lev{g}{(i + 1) * h}$ and $\stair{g}{h}{i + 1}$ matches $\stair{g}{h}{i}$ off $\lev{g}{(i + 1) * h}$ (by StairStep).
+    (3) $\lev{g}{t} \in S$ (by MeasurableMap).
+    (4) $P$ is measurable over $S$ (by 1, 2, 3, StepMeasurable).
+    Hence the thesis (by c1, 4).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The train of staircase maps}
+
+\noindent
+For fixed $g$ and $h$ the maps $\stair{g}{h}{n}$ form a train
+$\stairs{g}{h}$ which increases pointwise.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[StairsExist]
+    Let $g$ be an extended map such that $\dom(g)$ is a set. Let $h$ be a positive real number.
+    Then there exists a map $F$ such that $\dom(F) = \mathbb{N}$ and for all natural numbers $n$ $F(n) = \stair{g}{h}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $n \in \mathbb{N}$ $\stair{g}{h}{n}$ is a map and $\dom(\stair{g}{h}{n}) = \dom(g)$ (by StairValue, ExtendedMap).
+    (1a) For all $n \in \mathbb{N}$ $\stair{g}{h}{n}$ is a function (by 1, FunctionExistence).
+    Define $F(n) = \stair{g}{h}{n}$ for $n \in \mathbb{N}$.
+    (2) For all natural numbers $n$ $n \in \mathbb{N}$.
+    (3) For all natural numbers $n$ $F(n) = \stair{g}{h}{n}$ (by 2).
+  \end{proof}
+
+  \begin{definition}[Stairs]
+    Let $g$ be an extended map such that $\dom(g)$ is a set. Let $h$ be a positive real number.
+    $\stairs{g}{h}$ is a map $F$ such that $\dom(F) = \mathbb{N}$ and for all natural numbers $n$ $F(n) = \stair{g}{h}{n}$.
+  \end{definition}
+
+  \begin{lemma}[StairIncreases]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Then $\stair{g}{h}{n}(x) \eleq \stair{g}{h}{n + 1}(x)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    Take an extended number $t$ such that $t = (n + 1) * h$ (by 0, RungNumber).
+    Take an extended number $a$ such that $a = \stair{g}{h}{n}(x)$ and $a \eleq n * h$ (by StairValue, ExtendedMap).
+    (1) $g(x)$ is an extended number (by ExtendedMap).
+
+    Case $g(x) \eleq t$.
+    (2) $\stair{g}{h}{n + 1}(x) = \stair{g}{h}{n}(x)$ (by StairSame).
+    Hence the thesis (by 2, ExtendedReflexive).
+    End.
+
+    Case it is wrong that $g(x) \eleq t$.
+    (2) $\stair{g}{h}{n + 1}(x) = (n + 1) * h$ (by 0, StairTop).
+    (3) $n \leq n + 1$ (by LessSuccessor, LessEq).
+    (4) $n * h$ is an extended number and $n * h \eleq (n + 1) * h$ (by 0, 3, RungNumber).
+    Hence the thesis (by 2, 4, ExtendedTransitive).
+    End.
+  \end{proof}
+
+  \begin{theorem}[StairsTrain]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $g$ be an extended map that is measurable over $S$. Assume that $\dom(g)$ is a set. Let $h$ be a positive real number.
+    Then $\stairs{g}{h}$ is a train and $\stairs{g}{h}$ runs over $S$ and $\stairs{g}{h}$ lives on $\dom(g)$ and $\stairs{g}{h}$ increases on $\dom(g)$ and $\stairs{g}{h}(n) = \stair{g}{h}{n}$.
+  \end{theorem}
+  \begin{proof}
+    Take a map $F$ such that $F = \stairs{g}{h}$.
+    (1) $\dom(F) = \mathbb{N}$ and for all natural numbers $i$ $F(i) = \stair{g}{h}{i}$ (by Stairs).
+    (2) For all natural numbers $i$ $i \in \dom(F)$ and $F(i)$ is an extended map and $\dom(F(i)) = \dom(g)$ (by 1, StairValue).
+    (3) $F$ is a train (by 2, Train).
+    (4) For all natural numbers $i$ $F(i)$ is measurable over $S$ (by 1, StairMeasurable).
+    (5) $F$ runs over $S$ (by 3, 4, RunsOver).
+    (6) $F$ lives on $\dom(g)$ (by 2, 3, LivesOn).
+
+    (7) For all natural numbers $i$ and all $x \in \dom(g)$ $F(i)(x) \eleq F(i + 1)(x)$.
+
+    Proof.
+    Let $i$ be a natural number. Let $x \in \dom(g)$.
+    (a) $\stair{g}{h}{i}(x) \eleq \stair{g}{h}{i + 1}(x)$ (by StairIncreases).
+    (b) $F(i) = \stair{g}{h}{i}$ and $F(i + 1) = \stair{g}{h}{i + 1}$ (by 1, SuccessorNatural).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (8) $F$ increases on $\dom(g)$ (by 3, 6, 7, IncreasesOn).
+    Hence the thesis (by 1, 3, 5, 6, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{The full staircase}
+
+\noindent
+The map $\ustair{g}{h}$ sends $x$ to the supremum of all rungs
+$j \cdot h$ below $g(x)$. It is the pointwise supremum of the maps
+$\stair{g}{h}{n}$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[AllRungs]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    $\arungs{g}{h}{x} = \{u \mid$ there exists a natural number $i$ such that $i$ marks $u$ under $g(x)$ with $h \}$.
+  \end{definition}
+
+  \begin{lemma}[AllRungsClass]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Then $\arungs{g}{h}{x}$ is an extended class and (for all $u \in \arungs{g}{h}{x}$ $u \eleq g(x)$) and for all natural numbers $i$ if it is wrong that $g(x) \eleq i * h$ then $i * h \in \arungs{g}{h}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $g(x)$ is an extended number (by ExtendedMap).
+
+    (1) For all $u \in \arungs{g}{h}{x}$ ($u$ is an extended number and $u \eleq g(x)$).
+
+    Proof.
+    Let $u \in \arungs{g}{h}{x}$.
+    Take a natural number $i$ such that $i$ marks $u$ under $g(x)$ with $h$ (by AllRungs).
+    (mk) $u = i * h$ and it is wrong that $g(x) \eleq i * h$ (by ExtendedMap, Marks).
+    (a) $i * h$ is an extended number (by RungNumber).
+    (b) $i * h \eleq g(x)$ (by 0, a, ExtendedTotal).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) $\arungs{g}{h}{x}$ is an extended class (by 1, ExtendedClass).
+
+    (3) For all natural numbers $i$ if it is wrong that $g(x) \eleq i * h$ then $i * h \in \arungs{g}{h}{x}$.
+
+    Proof.
+    Let $i$ be a natural number. Assume that it is wrong that $g(x) \eleq i * h$.
+    (a) $i * h$ is an object (by RungNumber, ExtendedNumber).
+    (a1) $i$ marks $i * h$ under $g(x)$ with $h$ (by 0, a, Marks).
+    Hence the thesis (by a, a1, AllRungs).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[FullStairExists]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    Then there exists a map $U$ such that $\dom(U) = \dom(g)$ and for all $x \in \dom(g)$ $U(x) = \esup{\arungs{g}{h}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \dom(g)$ $\arungs{g}{h}{x}$ is an extended class (by AllRungsClass).
+    Define $U(x) = \esup{\arungs{g}{h}{x}}$ for $x \in \dom(g)$.
+  \end{proof}
+
+  \begin{definition}[FullStair]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    $\ustair{g}{h}$ is a map $U$ such that $\dom(U) = \dom(g)$ and for all $x \in \dom(g)$ $U(x) = \esup{\arungs{g}{h}{x}}$.
+  \end{definition}
+
+  \begin{lemma}[FullStairValue]
+    Let $g$ be an extended map. Let $h$ be a positive real number.
+    Then $\ustair{g}{h}$ is an extended map and $\dom(\ustair{g}{h}) = \dom(g)$ and for all $x \in \dom(g)$ ($\ustair{g}{h}(x) = \esup{\arungs{g}{h}{x}}$ and $\ustair{g}{h}(x)$ is an extended number and $\ustair{g}{h}(x) \eleq g(x)$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $U$ such that $U = \ustair{g}{h}$.
+    (1) $\dom(U) = \dom(g)$ and for all $x \in \dom(g)$ $U(x) = \esup{\arungs{g}{h}{x}}$ (by FullStair).
+
+    (2) For all $x \in \dom(g)$ ($U(x)$ is an extended number and $U(x) \eleq g(x)$).
+
+    Proof.
+    Let $x \in \dom(g)$.
+    (a) $\arungs{g}{h}{x}$ is an extended class and for all $u \in \arungs{g}{h}{x}$ $u \eleq g(x)$ (by AllRungsClass).
+    (b) $g(x)$ is an extended number (by ExtendedMap).
+    (c) $\esup{\arungs{g}{h}{x}} \eleq g(x)$ (by a, b, SupremumLeast).
+    (d) $\esup{\arungs{g}{h}{x}}$ is an extended number (by a, ExtendedSupremum).
+    Hence the thesis (by 1, c, d).
+    Qed.
+
+    (3) $U$ is an extended map (by 1, 2, ExtendedMap).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[RungBelowFullStair]
+    Let $g$ be an extended map. Let $h$ be a positive real number. Let $x \in \dom(g)$.
+    Assume that it is wrong that $g(x) \eleq j * h$.
+    Then $j * h \eleq \ustair{g}{h}(x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\arungs{g}{h}{x}$ is an extended class and $j * h \in \arungs{g}{h}{x}$ (by AllRungsClass).
+    (2) $j * h \eleq \esup{\arungs{g}{h}{x}}$ (by 1, SupremumUpper).
+    Hence the thesis (by 2, FullStairValue).
+  \end{proof}
+
+  \begin{theorem}[FullStairEnvelops]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $g$ be an extended map that is measurable over $S$. Assume that $\dom(g)$ is a set. Let $h$ be a positive real number.
+    Then $\ustair{g}{h}$ is an extended map and $\dom(\ustair{g}{h}) = \dom(g)$ and $\stairs{g}{h}$ is a train that lives on $\dom(\ustair{g}{h})$ and $\ustair{g}{h}$ envelops $\stairs{g}{h}$.
+  \end{theorem}
+  \begin{proof}
+    Take an extended map $U$ such that $U = \ustair{g}{h}$ and $\dom(U) = \dom(g)$ (by FullStairValue).
+    Take a train $F$ such that $F = \stairs{g}{h}$ and $F$ lives on $\dom(g)$ (by StairsTrain).
+    (0) For all natural numbers $i$ $F(i) = \stair{g}{h}{i}$ (by StairsTrain).
+    (0a) $F$ lives on $\dom(U)$.
+
+    (1) For all $x \in \dom(U)$ and all natural numbers $i$ $F(i)(x) \eleq U(x)$.
+
+    Proof.
+    Let $x \in \dom(U)$. Let $i$ be a natural number.
+    (a) $x \in \dom(g)$.
+    (b) $U(x)$ is an extended number (by a, FullStairValue).
+    (d1) $\rungs{g}{h}{i}{x}$ is an extended class (by a, RungsClass).
+
+    (d2) For all $u \in \rungs{g}{h}{i}{x}$ $u \eleq U(x)$.
+
+    Proof.
+    Let $u \in \rungs{g}{h}{i}{x}$.
+    Take a natural number $l$ such that $l \leq i$ and $l$ marks $u$ under $g(x)$ with $h$ (by a, Rungs).
+    (mk) $u = l * h$ and it is wrong that $g(x) \eleq l * h$ (by ExtendedMap, Marks).
+    Hence the thesis (by a, RungBelowFullStair).
+    Qed.
+
+    (d3) $\esup{\rungs{g}{h}{i}{x}} \eleq U(x)$ (by b, d1, d2, SupremumLeast).
+    (d4) $\stair{g}{h}{i}(x) = \esup{\rungs{g}{h}{i}{x}}$ (by a, StairValue).
+    Hence the thesis (by 0, d3, d4).
+    Qed.
+
+    (1a) For all $x \in \dom(U)$ $U(x)$ caps $F$ at $x$ on $U$.
+
+    Proof.
+    Let $x \in \dom(U)$.
+    (a) $U(x)$ is an extended number (by ExtendedMap).
+    (b) For all natural numbers $i$ $F(i)(x) \eleq U(x)$ (by 1).
+    Hence the thesis (by 0a, a, b, UpperEnvelope).
+    Qed.
+
+    (1b) For all $x \in \dom(U)$ and all extended numbers $b$ if $b$ caps $F$ at $x$ on $U$ then $U(x) \eleq b$.
+
+    Proof.
+    Let $x \in \dom(U)$. Let $b$ be an extended number. Assume that $b$ caps $F$ at $x$ on $U$.
+    (a) $x \in \dom(g)$.
+    (b) $U(x) = \esup{\arungs{g}{h}{x}}$ (by a, FullStairValue).
+    (c) $\arungs{g}{h}{x}$ is an extended class (by a, AllRungsClass).
+    (f1) For all natural numbers $i$ $F(i)(x) \eleq b$ (by 0a, UpperEnvelope).
+
+    (f2) For all $u \in \arungs{g}{h}{x}$ $u \eleq b$.
+
+    Proof.
+    Let $u \in \arungs{g}{h}{x}$.
+    Take a natural number $i$ such that $i$ marks $u$ under $g(x)$ with $h$ (by a, AllRungs).
+    (mk) $u = i * h$ and it is wrong that $g(x) \eleq i * h$ (by ExtendedMap, Marks).
+    (g1) $i \leq i$ (by LessEqReflexive).
+    (g2) $i * h \in \rungs{g}{h}{i}{x}$ (by a, g1, RungMember).
+
+    (g3) $\rungs{g}{h}{i}{x}$ is an extended class (by a, RungsClass).
+    (g4) $i * h \eleq \esup{\rungs{g}{h}{i}{x}}$ (by g2, g3, SupremumUpper).
+    (g5) $\stair{g}{h}{i}(x) = \esup{\rungs{g}{h}{i}{x}}$ (by a, StairValue).
+    (g6) $F(i)(x) \eleq b$ (by f1).
+    (g7) $i * h$ is an extended number and $\esup{\rungs{g}{h}{i}{x}}$ is an extended number (by g3, RungNumber, ExtendedSupremum).
+    Hence the thesis (by 0, g4, g5, g6, g7, ExtendedTransitive).
+    Qed.
+
+    Hence the thesis (by b, c, f2, SupremumLeast).
+    Qed.
+
+    (2) $U$ envelops $F$ (by 0a, 1a, 1b, PointwiseSupremum).
+    Hence the thesis (by 0a, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Refining the mesh}
+
+\noindent
+The full staircases $\ustair{g}{\dy{k}}$ form a train $\ustairs{g}$.
+It increases pointwise, since every rung for the mesh $\dy{k}$ is a
+rung for the mesh $\dy{k+1}$, and its pointwise supremum is $g$,
+since below every value $g(x)$ there are rungs arbitrarily close to
+$g(x)$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[FullStairsExist]
+    Let $g$ be an extended map such that $\dom(g)$ is a set.
+    Then there exists a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $k$ $G(k) = \ustair{g}{\dy{k}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $k \in \mathbb{N}$ $\dy{k}$ is a positive real number (by DyadicFacts).
+    (1) For all $k \in \mathbb{N}$ $\ustair{g}{\dy{k}}$ is a map and $\dom(\ustair{g}{\dy{k}}) = \dom(g)$ (by 0, FullStairValue, ExtendedMap).
+    (1a) For all $k \in \mathbb{N}$ $\ustair{g}{\dy{k}}$ is a function (by 1, FunctionExistence).
+    Define $G(k) = \ustair{g}{\dy{k}}$ for $k \in \mathbb{N}$.
+    (2) For all natural numbers $k$ $k \in \mathbb{N}$.
+    (3) For all natural numbers $k$ $G(k) = \ustair{g}{\dy{k}}$ (by 2).
+  \end{proof}
+
+  \begin{definition}[FullStairs]
+    Let $g$ be an extended map such that $\dom(g)$ is a set.
+    $\ustairs{g}$ is a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $k$ $G(k) = \ustair{g}{\dy{k}}$.
+  \end{definition}
+
+  \begin{lemma}[FinerRung]
+    Then $j * \dy{k} = (j + j) * \dy{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a positive real number $h$ such that $h = \dy{k + 1}$ (by SuccessorNatural, DyadicFacts).
+    (1) $h + h = \dy{k}$ (by DyadicFacts).
+    (2) $j * (h + h) = (j * h) + (j * h)$ (by Distributive).
+    (3) $(j + j) * h = (j * h) + (j * h)$ (by DistributiveRight).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[FullStairRefines]
+    Let $g$ be an extended map. Let $x \in \dom(g)$.
+    Then $\ustair{g}{\dy{k}}(x) \eleq \ustair{g}{\dy{k + 1}}(x)$.
+  \end{lemma}
+  \begin{proof}
+    Take a positive real number $h$ such that $h = \dy{k}$ (by DyadicFacts).
+    Take a positive real number $e$ such that $e = \dy{k + 1}$ (by SuccessorNatural, DyadicFacts).
+    (1) $\arungs{g}{h}{x}$ is an extended class (by AllRungsClass).
+    (2) $\ustair{g}{h}(x) = \esup{\arungs{g}{h}{x}}$ (by FullStairValue).
+    (3) $\ustair{g}{e}(x)$ is an extended number (by FullStairValue).
+
+    (4) For all $u \in \arungs{g}{h}{x}$ $u \eleq \ustair{g}{e}(x)$.
+
+    Proof.
+    Let $u \in \arungs{g}{h}{x}$.
+    Take a natural number $i$ such that $i$ marks $u$ under $g(x)$ with $h$ (by AllRungs).
+    (mk) $u = i * h$ and it is wrong that $g(x) \eleq i * h$ (by ExtendedMap, Marks).
+    Take a natural number $l$ such that $l = i + i$ (by SumNatural).
+
+    (a) $i * \dy{k} = (i + i) * \dy{k + 1}$ (by FinerRung).
+    (b) It is wrong that $g(x) \eleq l * e$ (by a).
+    (c) $l * e \eleq \ustair{g}{e}(x)$ (by b, RungBelowFullStair).
+    Hence the thesis (by a, c).
+    Qed.
+
+    (5) $\esup{\arungs{g}{h}{x}} \eleq \ustair{g}{e}(x)$ (by 1, 3, 4, SupremumLeast).
+    Hence the thesis (by 2, 5).
+  \end{proof}
+
+  \begin{definition}[Wedges]
+    Let $a,r$ be real numbers such that $0 \leq r$.
+    $r$ wedges $a$ under $u$ iff $a < r$ and it is wrong that $u \eleq r$.
+  \end{definition}
+
+  \begin{lemma}[RungAbove]
+    Let $a$ be a real number such that $0 \leq a$. Assume that it is wrong that $u \eleq a$.
+    Then there exists a natural number $i$ such that there exists a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ wedges $a$ under $u$.
+  \end{lemma}
+  \begin{proof}
+    Case $u = \oo$.
+    Take a natural number $l$ such that $l = 0$ (by ZeroNatural).
+    Take a positive real number $h$ such that $h = \dy{l}$ (by DyadicFacts).
+    Take a natural number $i$ such that $a < i * h$ (by MultipleAbove).
+    (1) $i * h$ is a real number and $i * h$ is an extended number (by RungNumber).
+
+    (2) It is wrong that $\oo \eleq i * h$ (by 1, ExtendedAboveInfinity, InfinityNotReal).
+    (3) $0 \leq i * h$ (by RungNumber).
+    (4) $i * h$ wedges $a$ under $u$ (by 1, 2, 3, Wedges).
+    Hence the thesis (by 3, 4).
+    End.
+
+    Case $u \neq \oo$.
+    (1) $u$ is a real number and $0 \leq u$ (by ExtendedCases).
+    (2) It is wrong that $u \leq a$ (by 1, ExtendedRealOrder).
+    (3) $a < u$ (by 1, 2, LessEqTotal).
+    Take a natural number $i$ such that there exists a natural number $l$ such that $a < i * \dy{l}$ and $i * \dy{l} < u$ (by 1, 3, DyadicBetween).
+    Take a natural number $l$ such that $a < i * \dy{l}$ and $i * \dy{l} < u$.
+    Take a real number $r$ such that $r = i * \dy{l}$ and $0 \leq r$ (by DyadicGrid).
+
+    (4) It is wrong that $u \eleq r$.
+
+    Proof.
+    Assume $u \eleq r$.
+    (a) $u \leq r$ (by 1, ExtendedRealOrder).
+    Contradiction (by a, NotLessEq).
+    Qed.
+
+    (5) $r$ wedges $a$ under $u$ (by 4, Wedges).
+    Hence the thesis (by 5).
+    End.
+  \end{proof}
+
+  \begin{theorem}[FullStairsTrain]
+    Let $g$ be an extended map such that $\dom(g)$ is a set.
+    Then $\ustairs{g}$ is a train and $\ustairs{g}$ lives on $\dom(g)$ and $\ustairs{g}$ increases on $\dom(g)$ and $g$ envelops $\ustairs{g}$ and $\ustairs{g}(k) = \ustair{g}{\dy{k}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a map $G$ such that $G = \ustairs{g}$.
+    (1) $\dom(G) = \mathbb{N}$ and for all natural numbers $i$ $G(i) = \ustair{g}{\dy{i}}$ (by FullStairs).
+    (1a) For all natural numbers $i$ $\dy{i}$ is a positive real number (by DyadicFacts).
+    (2) For all natural numbers $i$ $i \in \dom(G)$ and $G(i)$ is an extended map and $\dom(G(i)) = \dom(g)$ (by 1, 1a, FullStairValue).
+    (3) $G$ is a train (by 2, Train).
+    (4) $G$ lives on $\dom(g)$ (by 2, 3, LivesOn).
+
+    (5) For all natural numbers $i$ and all $x \in \dom(g)$ $G(i)(x) \eleq G(i + 1)(x)$.
+
+    Proof.
+    Let $i$ be a natural number. Let $x \in \dom(g)$.
+    (a) $\ustair{g}{\dy{i}}(x) \eleq \ustair{g}{\dy{i + 1}}(x)$ (by FullStairRefines).
+    (b) $G(i) = \ustair{g}{\dy{i}}$ and $G(i + 1) = \ustair{g}{\dy{i + 1}}$ (by 1, SuccessorNatural).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (6) $G$ increases on $\dom(g)$ (by 3, 4, 5, IncreasesOn).
+
+    (7) For all $x \in \dom(g)$ and all natural numbers $i$ $G(i)(x) \eleq g(x)$.
+
+    Proof.
+    Let $x \in \dom(g)$. Let $i$ be a natural number.
+    (a) $\ustair{g}{\dy{i}}(x) \eleq g(x)$ (by 1a, FullStairValue).
+    Hence the thesis (by 1, a).
+    Qed.
+
+    (8) For all $x \in \dom(g)$ $g(x)$ caps $G$ at $x$ on $g$.
+
+    Proof.
+    Let $x \in \dom(g)$.
+    (a) $g(x)$ is an extended number (by ExtendedMap).
+    (b) For all natural numbers $i$ $G(i)(x) \eleq g(x)$ (by 7).
+    Hence the thesis (by 4, a, b, UpperEnvelope).
+    Qed.
+
+    (9) For all $x \in \dom(g)$ and all extended numbers $b$ if $b$ caps $G$ at $x$ on $g$ then $g(x) \eleq b$.
+
+    Proof.
+    Let $x \in \dom(g)$. Let $b$ be an extended number. Assume that $b$ caps $G$ at $x$ on $g$.
+    (a) For all natural numbers $i$ $G(i)(x) \eleq b$ (by 4, UpperEnvelope).
+    (b) $g(x)$ is an extended number (by ExtendedMap).
+
+    (c) $g(x) \eleq b$.
+
+    Proof.
+    Assume the contrary.
+    (c1) $b \neq \oo$ (by b, ExtendedTop).
+    (c2) $b$ is a real number and $0 \leq b$ (by c1, ExtendedCases).
+    Take a natural number $i$ such that there exists a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ wedges $b$ under $g(x)$ (by b, c2, RungAbove).
+    Take a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ wedges $b$ under $g(x)$.
+    (c2a) $b < i * \dy{l}$ and it is wrong that $g(x) \eleq i * \dy{l}$ (by b, c2, DyadicGrid, Wedges).
+    Take a positive real number $h$ such that $h = \dy{l}$ (by DyadicFacts).
+
+    (c3) $i * h \eleq \ustair{g}{h}(x)$ (by RungBelowFullStair).
+    (c4) $G(l)(x) \eleq b$ (by a).
+    (c5) $i * h$ is a real number and $0 \leq i * h$ and $i * h$ is an extended number (by RungNumber).
+    (c6) $\ustair{g}{h}(x)$ is an extended number (by FullStairValue).
+    (c7) $i * h \eleq b$ (by 1, c3, c4, c5, c6, ExtendedTransitive).
+    (c8) $i * h \leq b$ (by c2, c5, c7, ExtendedRealOrder).
+    Contradiction (by c8, NotLessEq).
+    Qed.
+
+    Hence the thesis (by c).
+    Qed.
+
+    (10) $g$ envelops $G$ (by 4, 8, 9, PointwiseSupremum).
+    Hence the thesis (by 1, 3, 4, 6, 10).
+  \end{proof}
+\end{forthel}
+
+\end{document}

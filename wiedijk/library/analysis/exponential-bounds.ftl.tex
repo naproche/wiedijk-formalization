@@ -1,0 +1,705 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Bounds for the Exponential Function}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file contains the estimates of the exponential function that
+are used for Stirling's formula (theorem file~90). For $0 \leq y \leq 1$
+the first terms of the exponential series and the tail estimate
+\emph{ExpTail} give
+\[ (2 - y) \, e^{y} \leq 2 + y \leq (2 - y) \, e^{y + y^3}
+   \qquad\text{and}\qquad (1 - y) \, e^{y} \leq 1 \]
+(\emph{StepLower}, \emph{StepUpper}, \emph{ExpReciprocalBound}).
+
+\noindent
+For a natural number $k \geq 1$ let $c = 2k + 1$ and $y = 2/c$. Then
+$c (2 - y) = 4k$ and $c (2 + y) = 4(k + 1)$, and the $c$-th powers of
+the two step inequalities are
+\[ e^2 k^{c} \leq (k+1)^{c} \qquad\text{and}\qquad
+   (k+1)^{c} e^{2/(k+1)} \leq e^2 k^{c} e^{2/k} \]
+(\emph{StepPowerLower}, \emph{StepPowerUpper}). In the language of
+logarithms they say $1 \leq (k + \frac12) \log(1 + \frac1k) \leq
+1 + \frac{1}{4k(k+1)}$, but no logarithm is needed.
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/exponential-function.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+
+\section{Powers and the first terms of the series}
+
+\noindent
+$\exp(x)^n = \exp(n x)$ by induction. The terms of the exponential
+series at $y$ are $1$, $y$, $y^2/2$, $y^3/6, \ldots$; they are written
+as $2 v_2 = y^2$ and $3 v_3 = y \, v_2$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{theorem}[ExpPower]
+    For all natural numbers $n$ we have $\exp(x)^{n} = \exp(n * x)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $0 * x = 0$ (by MulZero).
+    $\exp(0) = 1$ (by ValuesAtZero).
+    $\exp(x)^{0} = 1$ (by PowerZero, ExpValue).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+
+    $l \prec n$.
+    (1) $\exp(x)^{l} = \exp(l * x)$.
+    $\exp(x)$ is a real number (by ExpValue).
+    (2) $\exp(x)^{l + 1} = \exp(x)^{l} * \exp(x)$ (by PowerSuccessor).
+    $(l + 1) * x = (l * x) + (1 * x)$ (by DistributiveRight).
+    $1 * x = x$ (by OneMul).
+    (3) $\exp((l * x) + x) = \exp(l * x) * \exp(x)$ (by ExpAdd).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UnitSeriesStart]
+    Let $v$ be a series of $\unitpat$ at $y$.
+    Then $v(0) = 1$ and $v(1) = y$ and $2 * v(2) = y * y$ and $3 * v(3) = y * v(2)$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number and $1$ is a natural number (by ZeroNatural, OneNatural).
+    $2 = 1 + 1$ and $3 = 2 + 1$ (by Two, Three).
+    $2$ is a natural number and $3$ is a natural number (by SuccessorNatural).
+    (1) $v(0) = \expterm{0}{y}$ and $v(1) = \expterm{1}{y}$ and $v(2) = \expterm{2}{y}$ and $v(3) = \expterm{3}{y}$ (by UnitSeries).
+    $\expterm{0}{y} = 1$ (by ExpTermZero).
+
+    $0 + 1 = 1$.
+    $\expterm{0 + 1}{y} = y$ (by ExpTermOne).
+    (2) $(1 + 1) * \expterm{1 + 1}{y} = y * \expterm{1}{y}$ (by ExpTermSuccessor).
+    (3) $(2 + 1) * \expterm{2 + 1}{y} = y * \expterm{2}{y}$ (by ExpTermSuccessor).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[UnitSeriesSums]
+    Let $v$ be a series of $\unitpat$ at $y$.
+    Then $\Sum{v}{2} = 1 + y$ and $\Sum{v}{3} = (1 + y) + v(2)$.
+  \end{lemma}
+  \begin{proof}
+    $v$ is a real sequence (by UnitSeries).
+    $1$ is a natural number and $2$ is a natural number (by OneNatural, Two, SuccessorNatural).
+    $\Sum{v}{1} = v(0)$ (by SumOne).
+    $\Sum{v}{1 + 1} = \Sum{v}{1} + v(1)$ (by SumSuccessor).
+    $\Sum{v}{2 + 1} = \Sum{v}{2} + v(2)$ (by SumSuccessor).
+    $v(0) = 1$ and $v(1) = y$ (by UnitSeriesStart).
+    $2 = 1 + 1$ and $3 = 2 + 1$ (by Two, Three).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Quadratic bounds}
+
+\noindent
+For $y \geq 0$ the partial sums of the series are lower bounds:
+$1 + y \leq e^y$ and $2 + 2y + y^2 \leq 2 e^y$. The tail after three
+terms is at most $\frac{y^3}{6} e^y$ (\emph{ExpTail}), so
+$e^y (6 - y^3) \leq 3 (2 + 2y + y^2)$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ExpLowerLinear]
+    Assume $0 \leq y$.
+    Then $1 + y \leq \exp(y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\unitpat$ is a unit pattern and $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a series $v$ of $\unitpat$ at $y$ (by 1, SeriesExists).
+    $2$ is a natural number (by OneNatural, Two, SuccessorNatural).
+    (2) $\Sum{v}{2} \leq \ser{\unitpat}{y}$ (by 1, UnitSeriesBound).
+    (3) $\Sum{v}{2} = 1 + y$ (by UnitSeriesSums).
+    $\exp(y) = \ser{\unitpat}{y}$ (by ExpValue).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ExpLowerQuadratic]
+    Assume $0 \leq y$.
+    Then $(2 + (2 * y)) + (y * y) \leq 2 * \exp(y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\unitpat$ is a unit pattern and $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a series $v$ of $\unitpat$ at $y$ (by 1, SeriesExists).
+    $3$ is a natural number (by OneNatural, Two, Three, SuccessorNatural).
+    (2) $\Sum{v}{3} \leq \ser{\unitpat}{y}$ (by 1, UnitSeriesBound).
+    $v$ is a real sequence (by UnitSeries).
+    Take a real number $a$ such that $a = v(2)$.
+    (3) $\Sum{v}{3} = (1 + y) + a$ (by UnitSeriesSums).
+    (4) $2 * a = y * y$ (by UnitSeriesStart).
+
+    $\exp(y) = \ser{\unitpat}{y}$ (by ExpValue).
+    (5) $(1 + y) + a \leq \exp(y)$ (by 2, 3).
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $2 * ((1 + y) + a) \leq 2 * \exp(y)$ (by 5, LessEqMul).
+    $2 * ((1 + y) + a) = (2 * (1 + y)) + (2 * a)$ (by Distributive).
+    $2 * (1 + y) = (2 * 1) + (2 * y)$ (by Distributive).
+    $2 * 1 = 2$ (by MulOne).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{lemma}[ExpUpperQuadratic]
+    Assume $0 \leq y$.
+    Then $\exp(y) * ((2 * 3) - (y * (y * y))) \leq 3 * ((2 + (2 * y)) + (y * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\unitpat$ is a unit pattern and $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a series $v$ of $\unitpat$ at $y$ (by 1, SeriesExists).
+    $3$ is a natural number (by OneNatural, Two, Three, SuccessorNatural).
+    (2) $\abs{\exp(y) - \Sum{v}{3}} \leq \expterm{3}{\abs{y}} * \exp(\abs{y})$ (by ExpTail).
+    $\abs{y} = y$ (by AbsNonnegativeArgument).
+    (3) $v(3) = \expterm{3}{y}$ (by UnitSeries).
+    Take real numbers $E,S,a,b$ such that $E = \exp(y)$ and $S = \Sum{v}{3}$ and $a = v(2)$ and $b = v(3)$.
+
+    $E - S \leq \abs{E - S}$ (by AbsUpperBound).
+    (4) $E - S \leq b * E$ (by 2, 3, LessEqTransitive).
+    (5) $S = (1 + y) + a$ (by UnitSeriesSums).
+    (6) $2 * a = y * y$ and $3 * b = y * a$ (by UnitSeriesStart).
+    $0 \leq (b * E) - (E - S)$ (by 4, LessEqSub).
+    $(b * E) - (E - S) = S - (E - (b * E))$.
+    (7) $E - (b * E) \leq S$ (by SubLessEq).
+
+    $0 < 2$ and $0 < 3$ (by TwoPositive, Three, LessSuccessor, LessTransitive).
+    $0 \leq 2 * 3$ (by PositiveProduct, LessEq).
+    (8) $(2 * 3) * (E - (b * E)) \leq (2 * 3) * S$ (by 7, LessEqMul).
+    $(2 * 3) * b = 2 * (3 * b)$ (by MulAssociative).
+    $2 * (y * a) = y * (2 * a)$.
+    (9) $(2 * 3) * b = y * (y * y)$ (by 6).
+    $(2 * 3) * (E - (b * E)) = ((2 * 3) * E) - (((2 * 3) * b) * E)$.
+
+    $((2 * 3) * b) * E = (y * (y * y)) * E$ (by 9).
+    $((2 * 3) * E) - ((y * (y * y)) * E) = ((2 * 3) - (y * (y * y))) * E$ (by SubDistributiveRight).
+    (10) $(2 * 3) * (E - (b * E)) = E * ((2 * 3) - (y * (y * y)))$ (by MulCommutative).
+    $2 * S = (2 * (1 + y)) + (2 * a)$ (by 5, Distributive).
+    $2 * (1 + y) = 2 + (2 * y)$ (by Distributive, MulOne).
+    (11) $(2 * 3) * S = 3 * ((2 + (2 * y)) + (y * y))$ (by 6, MulAssociative, MulCommutative).
+    Hence the thesis (by 8, 10, 11).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The step inequalities}
+
+\noindent
+Let $0 \leq y \leq 1$, $P = 2 + 2y + y^2$ and $r = y^3 \leq 1$. Then
+$(2 - y) P = 2(2 + y) - r$ (\emph{StepIdentity}). Multiplying the upper
+bound $e^y (6 - r) \leq 3P$ by $2 - y$ gives
+$(6 - r)(2 - y) e^y \leq 6(2 + y) - 3r \leq (6 - r)(2 + y)$,
+because $(2 + y) r \leq 3r$; this is \emph{StepLower}.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[SmallNumerals]
+    $0 < 2$ and $1 < 2$ and $2 < 3$ and $0 < 3$ and $1 < 3$ and $0 < 2 * 3$ and $3 < 2 * 3$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 2$ and $1 < 2$ (by TwoPositive).
+    $2 < 2 + 1$ (by LessSuccessor).
+    Hence $2 < 3$ (by Three).
+    $0 < 3$ and $1 < 3$ (by LessTransitive).
+    $0 + 3 < 3 + 3$ (by LessAdd).
+    $0 + 3 = 3$ (by ZeroAdd).
+    $2 * 3 = 3 + 3$ (by Double).
+    Hence $3 < 2 * 3$.
+    Hence $0 < 2 * 3$ (by LessTransitive).
+  \end{proof}
+
+  \begin{lemma}[AdditiveCancel]
+    Let $f,a,b,r$ be real numbers.
+    Then $((f + (a + a)) + b) - ((a + b) + r) = (f + a) - r$.
+  \end{lemma}
+  \begin{proof}
+    $(f + (a + a)) + b = ((f + a) + (a + b))$ (by AddAssociative, AddCommutative).
+    $(((f + a) + (a + b)) - (a + b)) - r = ((f + a) + (a + b)) - ((a + b) + r)$ (by SubSub).
+    $((f + a) + (a + b)) - (a + b) = f + a$ (by AddSub).
+  \end{proof}
+
+  \begin{lemma}[SubAntitone]
+    Let $u,v$ be real numbers.
+    If $u \leq v$ then $x - v \leq x - u$.
+  \end{lemma}
+  \begin{proof}
+    Assume $u \leq v$.
+    $-v \leq -u$ (by NegLessEq).
+    $(-v) + x \leq (-u) + x$ (by LessEqAdd).
+    Hence the thesis (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[StepIdentity]
+    $(2 - y) * ((2 + (2 * y)) + (y * y)) = (2 * (2 + y)) - (y * (y * y))$.
+  \end{lemma}
+  \begin{proof}
+    $2 * ((2 + (2 * y)) + (y * y)) = (2 * (2 + (2 * y))) + (2 * (y * y))$ (by Distributive).
+    $y * ((2 + (2 * y)) + (y * y)) = (y * (2 + (2 * y))) + (y * (y * y))$ (by Distributive).
+    Take real numbers $a,b,r$ such that $a = 2 * y$ and $b = y * y$ and $r = y * (y * y)$.
+    Take real numbers $F,B,P$ such that $F = 2 * 2$ and $B = 2 * b$ and $P = (2 + a) + b$.
+    (1) $(2 - y) * P = (2 * P) - (y * P)$ (by SubDistributiveRight).
+    $2 * (2 + a) = F + (2 * a)$ (by Distributive).
+    (2) $2 * P = (F + (a + a)) + B$ (by Double).
+
+    $y * (2 + a) = (y * 2) + (y * a)$ (by Distributive).
+    $y * 2 = a$ (by MulCommutative).
+    $y * a = B$ (by MulAssociative, MulCommutative).
+    (3) $y * P = (a + B) + r$.
+    (4) $2 * (2 + y) = F + a$ (by Distributive).
+    (5) $((F + (a + a)) + B) - ((a + B) + r) = (F + a) - r$ (by AdditiveCancel).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[CubeAtMostOne]
+    Assume $0 \leq y$ and $y \leq 1$.
+    Then $0 \leq y * (y * y)$ and $y * (y * y) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq y * y$ (by SquareNonnegative).
+    $0 \leq y * (y * y)$ (by ProductNonnegative).
+    $y * y \leq y * 1$ (by LessEqMul).
+    $y * 1 = y$ (by MulOne).
+    Hence $y * y \leq 1$ (by LessEqTransitive).
+    $y * (y * y) \leq y * 1$ (by LessEqMul).
+    Hence the thesis (by MulOne, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[StepLower]
+    Assume $0 \leq y$ and $y \leq 1$.
+    Then $(2 - y) * \exp(y) \leq 2 + y$.
+  \end{lemma}
+  \begin{proof}
+    (a1) $((2 * 3) - (y * (y * y))) * (2 + y) = ((2 * 3) * (2 + y)) - ((y * (y * y)) * (2 + y))$ (by SubDistributiveRight).
+    Take real numbers $E,P,r$ such that $E = \exp(y)$ and $P = (2 + (2 * y)) + (y * y)$ and $r = y * (y * y)$.
+    (1) $E * ((2 * 3) - r) \leq 3 * P$ (by ExpUpperQuadratic).
+    (2) $(2 - y) * P = (2 * (2 + y)) - r$ (by StepIdentity).
+    (3) $0 \leq r$ and $r \leq 1$ (by CubeAtMostOne).
+    (4) $0 < 2$ and $1 < 2$ and $2 < 3$ and $0 < 3$ and $1 < 3$ and $3 < 2 * 3$ (by SmallNumerals).
+    $y < 2$ (by 4, LessEqLess).
+
+    (5) $0 \leq 2 - y$ (by LessEqSub, LessEq).
+    $r < 2 * 3$ (by 3, 4, LessEqLess, LessTransitive).
+    (6) $0 < (2 * 3) - r$ (by LessSub).
+    (7) $(2 - y) * (E * ((2 * 3) - r)) \leq (2 - y) * (3 * P)$ (by 1, 5, LessEqMul).
+    $(2 - y) * (3 * P) = 3 * ((2 - y) * P)$ (by MulAssociative, MulCommutative).
+    $3 * ((2 * (2 + y)) - r) = (3 * (2 * (2 + y))) - (3 * r)$ (by SubDistributive).
+    Take a real number $w$ such that $w = 2 + y$.
+    $(3 * 2) * w = 3 * (2 * w)$ (by MulAssociative).
+
+    $3 * 2 = 2 * 3$ (by MulCommutative).
+    $3 * (2 * (2 + y)) = (2 * 3) * (2 + y)$.
+    (8) $(2 - y) * (3 * P) = ((2 * 3) * (2 + y)) - (3 * r)$ (by 2).
+    $2 + y \leq 2 + 1$ (by LessEqAdd, AddCommutative).
+    $2 + y \leq 3$ (by Three).
+    (9) $w * r \leq 3 * r$ (by 3, LessEqMulRight).
+    $((2 * 3) - r) * w = ((2 * 3) * w) - (r * w)$ (by a1).
+
+    $r * w = w * r$ (by MulCommutative).
+    $((2 * 3) * w) - (3 * r) \leq ((2 * 3) * w) - (w * r)$ (by 9, SubAntitone).
+    (10) $((2 * 3) * (2 + y)) - (3 * r) \leq ((2 * 3) - r) * (2 + y)$.
+    Take real numbers $D,Q$ such that $D = 2 - y$ and $Q = (2 * 3) - r$.
+    $D * (E * Q) = (D * E) * Q$ (by MulAssociative).
+    $(D * E) * Q = Q * (D * E)$ (by MulCommutative).
+    (11) $((2 * 3) - r) * ((2 - y) * E) \leq ((2 * 3) - r) * (2 + y)$ (by 7, 8, 10, LessEqTransitive).
+    Hence the thesis (by 6, LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+For \emph{StepUpper} let $A = 2(2 + y)$. The lower bounds give
+$2 (2 - y) e^{y} e^{r} \geq (2 - y) P (1 + r) = (A - r)(1 + r)
+= A + r (A - 1 - r) \geq A$, since $A \geq 2 \geq 1 + r$.
+\emph{ExpReciprocalBound} follows from \emph{StepLower} and
+$1 + y \leq e^y$: $(1 - y) e^y = (2 - y) e^y - e^y \leq (2 + y) - (1 + y)$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[AdditiveSwap]
+    Let $u,r,p,q$ be real numbers.
+    Then $(u - r) + (p - q) = u + ((p - r) - q)$.
+  \end{lemma}
+  \begin{proof}
+    $(u - r) + (p - q) = u + ((-r) + (p - q))$ (by AddAssociative).
+    $(p - r) - q = ((-r) + p) - q$ (by AddCommutative).
+    $((-r) + p) - q = (-r) + (p - q)$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[ProductExpansion]
+    Let $u,r$ be real numbers.
+    Then $(u - r) * (1 + r) = u + (r * ((u - 1) - r))$.
+  \end{lemma}
+  \begin{proof}
+    $(u - r) * (1 + r) = ((u - r) * 1) + ((u - r) * r)$ (by Distributive).
+    $(u - r) * 1 = u - r$ (by MulOne).
+    $(u - r) * r = (u * r) - (r * r)$ (by SubDistributiveRight).
+    $r * ((u - 1) - r) = (r * (u - 1)) - (r * r)$ (by SubDistributive).
+    $r * (u - 1) = (r * u) - (r * 1)$ (by SubDistributive).
+    $r * 1 = r$ (by MulOne).
+    $r * u = u * r$ (by MulCommutative).
+    Take real numbers $p,q$ such that $p = u * r$ and $q = r * r$.
+    $(u - r) + (p - q) = u + ((p - r) - q)$ (by AdditiveSwap).
+  \end{proof}
+
+  \begin{lemma}[StepUpper]
+    Assume $0 \leq y$ and $y \leq 1$.
+    Then $2 + y \leq (2 - y) * \exp(y + (y * (y * y)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $r,E,F,P,D,A$ such that $r = y * (y * y)$ and $E = \exp(y)$ and $F = \exp(r)$ and $P = (2 + (2 * y)) + (y * y)$ and $D = 2 - y$ and $A = 2 * (2 + y)$.
+    (1) $P \leq 2 * E$ (by ExpLowerQuadratic).
+    (2) $0 \leq r$ and $r \leq 1$ (by CubeAtMostOne).
+    (3) $1 + r \leq F$ (by 2, ExpLowerLinear).
+    (4) $D * P = A - r$ (by StepIdentity).
+
+    (5) $0 < 2$ and $1 < 2$ (by SmallNumerals).
+    $y < 2$ (by 5, LessEqLess).
+    (6) $0 \leq D$ (by LessEqSub, LessEq).
+    $0 \leq 2 * y$ and $0 \leq y * y$ (by 5, LessEq, ProductNonnegative, SquareNonnegative).
+    $0 \leq 2 + (2 * y)$ (by 5, LessEq, SumNonnegativeReals).
+    $0 \leq P$ (by SumNonnegativeReals).
+
+    (7) $0 \leq D * P$ (by 6, ProductNonnegative).
+    (8) $(D * P) * (1 + r) \leq (D * P) * F$ (by 3, 7, LessEqMul).
+    (9) $D * P \leq D * (2 * E)$ (by 1, 6, LessEqMul).
+    $0 + 1 \leq r + 1$ (by 2, LessEqAdd).
+    $0 + 1 = 1$ and $r + 1 = 1 + r$ (by ZeroAdd, AddCommutative).
+
+    $0 < 1 + r$ (by ZeroLessOne, LessLessEq).
+    $0 \leq F$ (by 3, LessLessEq, LessEq).
+    (10) $(D * P) * F \leq (D * (2 * E)) * F$ (by 9, LessEqMulRight).
+    (11) $(D * P) * (1 + r) = A + (r * ((A - 1) - r))$ (by 4, ProductExpansion).
+    $0 + 2 \leq y + 2$ (by LessEqAdd).
+    $0 + 2 = 2$ and $y + 2 = 2 + y$ (by ZeroAdd, AddCommutative).
+
+    $1 < 2 + y$ (by 5, LessLessEq).
+    $1 \leq 2 + y$ (by LessEq).
+    $2 * 1 \leq 2 * (2 + y)$ (by 5, LessEq, LessEqMul).
+    $2 \leq A$ (by MulOne).
+    $1 + r \leq 1 + 1$ (by 2, LessEqAdd, AddCommutative).
+
+    $1 + r \leq A$ (by Two, LessEqTransitive).
+    $0 \leq A - (1 + r)$ (by LessEqSub).
+    $0 \leq (A - 1) - r$ (by SubSub).
+    Take a real number $t$ such that $t = r * ((A - 1) - r)$.
+    $0 \leq t$ (by 2, ProductNonnegative).
+    $0 + A \leq t + A$ (by LessEqAdd).
+
+    $0 + A = A$ and $t + A = A + t$ (by ZeroAdd, AddCommutative).
+    (12) $A \leq (D * P) * (1 + r)$ (by 11).
+    (13) $A \leq (D * (2 * E)) * F$ (by 8, 10, 12, LessEqTransitive).
+    $(D * (2 * E)) * F = D * ((2 * E) * F)$ (by MulAssociative).
+    $(2 * E) * F = 2 * (E * F)$ (by MulAssociative).
+    Take a real number $G$ such that $G = E * F$.
+
+    $(D * 2) * G = D * (2 * G)$ (by MulAssociative).
+    $D * 2 = 2 * D$ (by MulCommutative).
+    $(2 * D) * G = 2 * (D * G)$ (by MulAssociative).
+    $G = \exp(y + r)$ (by ExpAdd).
+    (14) $2 * (2 + y) \leq 2 * (D * \exp(y + r))$ (by 13).
+    Hence the thesis (by 5, LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[ExpReciprocalBound]
+    Assume $0 \leq y$ and $y \leq 1$.
+    Then $(1 - y) * \exp(y) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $E$ such that $E = \exp(y)$.
+    (1) $(2 - y) * E \leq 2 + y$ (by StepLower).
+    (2) $1 + y \leq E$ (by ExpLowerLinear).
+    $(2 - y) - 1 = 1 - y$ (by Two, AddAssociative, AddCommutative, AddSub).
+    $((2 - y) - 1) * E = ((2 - y) * E) - (1 * E)$ (by SubDistributiveRight).
+
+    (3) $(1 - y) * E = ((2 - y) * E) - E$ (by OneMul).
+    (4) $((2 - y) * E) - E \leq (2 + y) - E$ (by 1, LessEqAdd).
+    (5) $(2 + y) - E \leq (2 + y) - (1 + y)$ (by 2, SubAntitone).
+    $2 + y = (1 + y) + 1$ (by Two, AddAssociative, AddCommutative).
+    (6) $(2 + y) - (1 + y) = 1$ (by AddSubLeft).
+    Hence the thesis (by 3, 4, 5, 6, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The step from $k$ to $k + 1$}
+
+\noindent
+Let $k \geq 1$, $c = 2k + 1$ and $y = 2/c$, so $0 \leq y \leq 1$ and
+$c y = 2$ (\emph{StepSetup}). Multiplying \emph{StepLower} by $c$ gives
+$4k e^y \leq 4(k + 1)$, so $k e^y \leq k + 1$; the $c$-th power is
+$e^2 k^c \leq (k + 1)^c$, because $(e^y)^c = e^{cy} = e^2$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[OddSquare]
+    Let $k$ be a real number.
+    Then $((k + k) + 1) * ((k + k) + 1) = ((2 * 2) * (k * (k + 1))) + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $(2 * k) * (2 * k) = (2 * 2) * (k * k)$ (by MulShuffle).
+    Take a real number $a$ such that $a = k + k$.
+    $(a + 1) * (a + 1) = (a * (a + 1)) + (1 * (a + 1))$ (by DistributiveRight).
+    $a * (a + 1) = (a * a) + (a * 1)$ (by Distributive).
+    $a * 1 = a$ and $1 * (a + 1) = a + 1$ (by MulOne, OneMul).
+    $((a * a) + a) + (a + 1) = (a * a) + (a + (a + 1))$ (by AddAssociative).
+    $a + (a + 1) = (a + a) + 1$ (by AddAssociative).
+    $(a * a) + ((a + a) + 1) = ((a * a) + (a + a)) + 1$ (by AddAssociative).
+
+    (1) $(a + 1) * (a + 1) = ((a * a) + (a + a)) + 1$.
+    $a = 2 * k$ (by Double).
+    (2) $a * a = (2 * 2) * (k * k)$ (by 0).
+    $a + a = 2 * a$ (by Double).
+    (3) $a + a = (2 * 2) * k$ (by MulAssociative).
+    $k * (k + 1) = (k * k) + k$ (by Distributive, MulOne).
+    Take real numbers $F,p$ such that $F = 2 * 2$ and $p = k * k$.
+    (4) $F * (p + k) = (F * p) + (F * k)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[StepSetup]
+    Let $k$ be a natural number such that $k \neq 0$.
+    Let $c$ be a natural number such that $c = (k + k) + 1$.
+    Let $y$ be a real number such that $y = 2 * (1/c)$.
+    Then $0 < c$ and $0 \leq y$ and $y \leq 1$ and $c * y = 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < k$ and $1 \leq k$ (by NonzeroPositive).
+    (2) $0 < 2$ and $1 < 2$ (by SmallNumerals).
+    $0 \leq k + k$ (by 1, LessEq, SumNonnegativeReals).
+    $k + k < (k + k) + 1$ (by LessSuccessor).
+    (3) $0 < c$ (by LessEqLess).
+    $c \neq 0$ (by 3, LessIrreflexive).
+    (4) $c * y = 2$ (by MulReciprocalCancel).
+
+    $1/c$ is positive (by 3, ReciprocalPositive).
+    (5) $0 \leq y$ (by 2, LessEq, ProductNonnegative).
+    $1 + 1 \leq k + k$ (by 1, LessEqAddBoth).
+    $2 \leq k + k$ (by Two).
+    $2 < c$ (by LessEqLess, LessSuccessor).
+    $c * y \leq c * 1$ (by 4, MulOne, LessEq).
+    (6) $y \leq 1$ (by 3, LessEqCancel).
+    Hence the thesis (by 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[StepProducts]
+    Let $k$ be a natural number such that $k \neq 0$.
+    Let $c$ be a natural number such that $c = (k + k) + 1$.
+    Let $y$ be a real number such that $y = 2 * (1/c)$.
+    Then $c * (2 - y) = (2 * 2) * k$ and $c * (2 + y) = (2 * 2) * (k + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (a1) $((2 * (k + k)) + 2) + 2 = (2 * (k + k)) + (2 + 2)$ (by AddAssociative).
+    (a2) $(2 * 2) * (k + 1) = ((2 * 2) * k) + ((2 * 2) * 1)$ (by Distributive).
+    (4) $c * y = 2$ (by StepSetup).
+    $c * 2 = 2 * c$ (by MulCommutative).
+    $2 * ((k + k) + 1) = (2 * (k + k)) + (2 * 1)$ (by Distributive).
+    (7) $c * 2 = (2 * (k + k)) + 2$ (by MulOne).
+    $2 * (k + k) = 2 * (2 * k)$ (by Double).
+
+    (8) $2 * (k + k) = (2 * 2) * k$ (by MulAssociative).
+    $c * (2 - y) = (c * 2) - (c * y)$ (by SubDistributive).
+    (9) $c * (2 - y) = (2 * 2) * k$ (by 4, 7, 8, AddSub).
+    $c * (2 + y) = (c * 2) + (c * y)$ (by Distributive).
+    $2 + 2 = 2 * 2$ (by Double).
+    (10) $c * (2 + y) = (2 * 2) * (k + 1)$ (by 4, 7, 8, a1, a2, MulOne).
+    Hence the thesis (by 9, 10).
+  \end{proof}
+
+  \begin{lemma}[StepPowerLower]
+    Let $k$ be a natural number such that $k \neq 0$.
+    Then $\exp(2) * k^{(k + k) + 1} \leq (k + 1)^{(k + k) + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (k + k) + 1$ (by SumNatural, SuccessorNatural).
+    Take a real number $y$ such that $y = 2 * (1/c)$.
+    Take a real number $E$ such that $E = \exp(y)$ (by ExpValue).
+    (1) $0 < c$ and $0 \leq y$ and $y \leq 1$ and $c * y = 2$ (by StepSetup).
+    (2) $(2 - y) * E \leq 2 + y$ (by 1, StepLower).
+
+    $0 \leq c$ (by 1, LessEq).
+    (3) $c * ((2 - y) * E) \leq c * (2 + y)$ (by 2, LessEqMul).
+    (a1) $c * ((2 - y) * E) = (c * (2 - y)) * E$ (by MulAssociative).
+    (1b) $c * (2 - y) = (2 * 2) * k$ and $c * (2 + y) = (2 * 2) * (k + 1)$ (by StepProducts).
+    $((2 * 2) * k) * E = (2 * 2) * (k * E)$ (by MulAssociative).
+    (4) $(2 * 2) * (k * E) \leq (2 * 2) * (k + 1)$ (by 1b, 3, a1).
+
+    $0 < 2$ (by SmallNumerals).
+    $0 < 2 * 2$ (by PositiveProduct).
+    (5) $k * E \leq k + 1$ (by 4, LessEqCancel).
+    $0 \leq k$ (by NaturalNonnegative).
+    $0 < E$ (by 1, ExpAtLeastOne).
+    (6) $0 \leq k * E$ (by LessEq, ProductNonnegative).
+
+    $k + 1$ is a natural number (by SuccessorNatural).
+    (7) $(k * E)^{c} \leq (k + 1)^{c}$ (by 5, 6, PowerMonotone).
+    (8) $(k * E)^{c} = k^{c} * E^{c}$ (by PowerOfProduct).
+    (9) $E^{c} = \exp(c * y)$ (by ExpPower).
+    $k^{c} * \exp(2) = \exp(2) * k^{c}$ (by MulCommutative).
+    Hence the thesis (by 1, 7, 8, 9).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+In the same way \emph{StepUpper} gives $(k + 1)^c \leq k^c e^{c(y + y^3)}
+= e^2 k^c e^{c y^3}$. Here $c y^3 = 2 y^2 = 8/c^2$ and
+$c^2 = 4k(k + 1) + 1$ (\emph{OddSquare}), so
+$c y^3 \leq \frac{2}{k(k+1)} = \frac2k - \frac2{k+1}$ (\emph{StepGap}).
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ReciprocalStep]
+    Let $k$ be a natural number such that $k \neq 0$.
+    Then $k + 1 \neq 0$ and $0 < k * (k + 1)$ and $1/k = ((1/k) * (1/(k + 1))) + (1/(k + 1))$ and $(k * (k + 1)) * ((1/k) * (1/(k + 1))) = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < k$ (by NonzeroPositive).
+    $k + 1$ is a natural number and $k + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    (2) $0 < k + 1$ (by NonzeroPositive).
+    (3) $0 < k * (k + 1)$ (by 1, 2, PositiveProduct).
+    Take real numbers $u,v$ such that $u = 1/k$ and $v = 1/(k + 1)$.
+    (4) $k * u = 1$ and $(k + 1) * v = 1$ (by MulReciprocal).
+    (5) $(k * (k + 1)) * (u * v) = (k * u) * ((k + 1) * v)$ (by MulShuffle).
+
+    $u * ((k + 1) * v) = (u * (k + 1)) * v$ (by MulAssociative).
+    $u * (k + 1) = (u * k) + (u * 1)$ (by Distributive).
+    $u * k = 1$ and $u * 1 = u$ (by 4, MulCommutative, MulOne).
+    $(1 + u) * v = (1 * v) + (u * v)$ (by DistributiveRight).
+    $1 * v = v$ (by OneMul).
+    (6) $u = (u * v) + v$ (by 4, MulOne, AddCommutative).
+    Hence the thesis (by 3, 4, 5, 6, OneMul).
+  \end{proof}
+
+  \begin{lemma}[StepGap]
+    Let $k$ be a natural number such that $k \neq 0$.
+    Let $c$ be a natural number such that $c = (k + k) + 1$.
+    Let $y$ be a real number such that $y = 2 * (1/c)$.
+    Then $(c * (y * (y * y))) + (2 * (1/(k + 1))) \leq 2 * (1/k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < c$ and $c * y = 2$ (by StepSetup).
+    (2) $k + 1 \neq 0$ and $0 < k * (k + 1)$ and $1/k = ((1/k) * (1/(k + 1))) + (1/(k + 1))$ and $(k * (k + 1)) * ((1/k) * (1/(k + 1))) = 1$ (by ReciprocalStep).
+    Take real numbers $u,v,m,F,b$ such that $u = 1/k$ and $v = 1/(k + 1)$ and $m = k * (k + 1)$ and $F = 2 * 2$ and $b = y * y$.
+    $c * (y * b) = (c * y) * b$ (by MulAssociative).
+    (3) $c * (y * b) = 2 * b$ (by 1).
+    $(c * c) * (y * y) = (c * y) * (c * y)$ (by MulShuffle).
+
+    (4) $(c * c) * b = 2 * 2$ (by 1).
+    (5) $c * c = (F * m) + 1$ (by OddSquare).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $0 + (F * m) \leq 1 + (F * m)$ (by LessEqAdd).
+    $0 + (F * m) = (F * m) + 0$ and $1 + (F * m) = (F * m) + 1$ (by AddCommutative).
+    (6) $F * m \leq c * c$ (by 5, AddZero).
+    $0 \leq b$ (by SquareNonnegative).
+
+    (7) $(F * m) * b \leq (c * c) * b$ (by 6, LessEqMulRight).
+    $(F * m) * b = F * (m * b)$ (by MulAssociative).
+    $F * 1 = F$ (by MulOne).
+    (8) $F * (m * b) \leq F * 1$ (by 4, 7).
+    $0 < 2$ (by SmallNumerals).
+    $0 < F$ (by PositiveProduct).
+    (9) $m * b \leq m * (u * v)$ (by 2, 8, LessEqCancel).
+
+    (10) $b \leq u * v$ (by 2, 9, LessEqCancel).
+    $b + v \leq (u * v) + v$ (by 10, LessEqAdd).
+    (11) $b + v \leq u$ (by 2).
+    $0 \leq 2$ (by LessEq).
+    (12) $2 * (b + v) \leq 2 * u$ (by 11, LessEqMul).
+    $2 * (b + v) = (2 * b) + (2 * v)$ (by Distributive).
+    Hence the thesis (by 3, 12).
+  \end{proof}
+
+  \begin{lemma}[FourProductRearrangement]
+    Let $K,X,T,V$ be real numbers.
+    Then $(K * (X * T)) * V = (X * K) * (T * V)$.
+  \end{lemma}
+  \begin{proof}
+    $K * (X * T) = (X * K) * T$ (by MulAssociative, MulCommutative).
+    $((X * K) * T) * V = (X * K) * (T * V)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[StepPowerUpper]
+    Let $k$ be a natural number such that $k \neq 0$.
+    Then $(k + 1)^{(k + k) + 1} * \exp(2 * (1/(k + 1))) \leq (\exp(2) * k^{(k + k) + 1}) * \exp(2 * (1/k))$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (k + k) + 1$ (by SumNatural, SuccessorNatural).
+    Take a real number $y$ such that $y = 2 * (1/c)$.
+    Take real numbers $r,E$ such that $r = y * (y * y)$ and $E = \exp(y + r)$ (by ExpValue).
+    (1) $0 < c$ and $0 \leq y$ and $y \leq 1$ and $c * y = 2$ (by StepSetup).
+    (2) $2 + y \leq (2 - y) * E$ (by 1, StepUpper).
+
+    $0 \leq c$ (by 1, LessEq).
+    (3) $c * (2 + y) \leq c * ((2 - y) * E)$ (by 2, LessEqMul).
+    (a1) $c * ((2 - y) * E) = (c * (2 - y)) * E$ (by MulAssociative).
+    (1b) $c * (2 - y) = (2 * 2) * k$ and $c * (2 + y) = (2 * 2) * (k + 1)$ (by StepProducts).
+    Take a real number $F$ such that $F = 2 * 2$.
+    $(F * k) * E = F * (k * E)$ (by MulAssociative).
+
+    (4) $F * (k + 1) \leq F * (k * E)$ (by 1b, 3, a1).
+    $0 < 2$ (by SmallNumerals).
+    $0 < F$ (by PositiveProduct).
+    (5) $k + 1 \leq k * E$ (by 4, LessEqCancel).
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $0 \leq k + 1$ (by NaturalNonnegative).
+
+    (6) $(k + 1)^{c} \leq (k * E)^{c}$ (by 5, PowerMonotone).
+    (7) $(k * E)^{c} = k^{c} * E^{c}$ (by PowerOfProduct).
+    (8) $E^{c} = \exp(c * (y + r))$ (by ExpPower).
+    $c * (y + r) = (c * y) + (c * r)$ (by Distributive).
+    Take a real number $t$ such that $t = c * r$.
+    (9) $\exp(c * (y + r)) = \exp(2) * \exp(t)$ (by 1, ExpAdd).
+
+    Take real numbers $u,v$ such that $u = 2 * (1/k)$ and $v = 2 * (1/(k + 1))$.
+    (10) $t + v \leq u$ (by StepGap).
+    $0 \leq y * (y * y)$ (by 1, CubeAtMostOne).
+    $0 \leq t$ (by 1, LessEq, ProductNonnegative).
+    $k + 1 \neq 0$ (by SuccessorNonzero).
+
+    $0 < k + 1$ (by NonzeroPositive).
+    $1/(k + 1)$ is positive (by ReciprocalPositive).
+    $0 \leq 1/(k + 1)$ (by LessEq).
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $0 \leq v$ (by ProductNonnegative).
+    $0 \leq t + v$ (by SumNonnegativeReals).
+
+    (11) $\exp(t + v) \leq \exp(u)$ (by 10, ExpMonotone).
+    (12) $\exp(t + v) = \exp(t) * \exp(v)$ (by ExpAdd).
+    Take real numbers $K,X,T,V$ such that $K = k^{c}$ and $X = \exp(2)$ and $T = \exp(t)$ and $V = \exp(v)$.
+    $0 < V$ (by ExpAtLeastOne).
+    (13) $(k + 1)^{c} * V \leq (K * E^{c}) * V$ (by 6, 7, LessEq, LessEqMulRight).
+    (14) $(K * (X * T)) * V = (X * K) * (T * V)$ (by FourProductRearrangement).
+
+    $0 \leq k$ (by NaturalNonnegative).
+    $0 \leq K$ (by PowerNonnegative).
+    $0 < X$ (by ExpAtLeastOne, TwoPositive, LessEq).
+    (15) $0 \leq X * K$ (by LessEq, ProductNonnegative).
+    (16) $(X * K) * (T * V) \leq (X * K) * \exp(u)$ (by 11, 12, 15, LessEqMul).
+    Hence the thesis (by 8, 9, 13, 14, 16, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\end{document}

@@ -1,0 +1,2359 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 83:\\ The Friendship Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 83 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the friendship theorem of
+P.~Erd\H{o}s, A.~R\'enyi and V.~T.~S\'os (1966):
+
+\begin{plan}
+  Suppose that in a finite set of people any two different people have
+  exactly one common friend. Then there is a person who is a friend of
+  everybody else.
+\end{plan}
+
+\noindent
+Friendship is a symmetric and irreflexive relation $E$ on the finite
+class $V$ of the people: $(x,y) \in E$ means that $x$ and $y$ are
+friends. A \emph{friendship on $V$} is such a relation in which any two
+different elements of $V$ have exactly one common friend in $V$, and a
+\emph{hub} is an element of $V$ that is a friend of all the others.
+
+The original proof uses eigenvalues of the adjacency matrix. The proof
+formalized here follows C.~Huneke (\emph{The friendship theorem},
+Amer.\ Math.\ Monthly 109, 2002): the combinatorial first part is the
+usual one, and the second part counts closed walks modulo a prime.
+
+
+\section*{Proof plan}
+
+Assume that there is no hub. Write $\Nb{E}{V}{x}$ for the class of the
+friends of $x$.
+\begin{enumerate}
+\item \emph{Regularity.} If $x \neq y$ are not friends, then mapping
+  $u \in \Nb{E}{V}{x}$ to the common friend of $u$ and $y$ is a
+  bijection onto $\Nb{E}{V}{y}$ (\emph{StrangersEqualDegrees}). If two
+  elements had different numbers of friends, one of them would be a
+  hub (\emph{TriangleHub}). So all elements have the same number $k$ of
+  friends (\emph{Regular}).
+\item \emph{Counting $V$.} For $x \in V$ every $y \neq x$ has exactly
+  one common friend with $x$; this sorts $V \setminus \{x\}$ over the
+  $k$ friends $u$ of $x$ into classes $\Nb{E}{V}{u} \setminus \{x\}$
+  of $k - 1$ elements. Hence $|V| = k (k - 1) + 1$, and $k - 1 > 1$
+  since there is no hub (\emph{NoHubCount}).
+\item \emph{Walks.} A walk with $m$ places is a map
+  $w : \{0, \dots, m-1\} \to V$ with $(w(i), w(i+1)) \in E$. There are
+  $|V| \cdot k^m$ walks with $m + 1$ places (\emph{WalkCount}). A
+  \emph{round} is a walk $w$ with $m + 2$ places whose last place is a
+  friend of $w(0)$, that is a closed walk of length $m + 2$. A walk $h$
+  with $m + 1$ places can be closed to a round in exactly one way if
+  $h(m) \neq h(0)$, and in $k$ ways if $h(m) = h(0)$. So if
+  $k \equiv 1$ modulo $p$, the number of rounds is congruent to the
+  number of walks with $m + 1$ places (\emph{RoundCount}).
+\item \emph{Rotations.} Let $q = m + 2$ be a prime. A round can be
+  rotated: $u(i) = w((i + j) \bmod q)$. A round is not fixed by a
+  rotation with $0 < j < q$, since otherwise it would be fixed by the
+  rotation by $1$ and $w(0) = w(1)$ would be its own friend
+  (\emph{NoProperPeriod}). So the rounds fall into classes of exactly
+  $q$ rotations (\emph{FreeOrbit}), and $q$ divides the number of
+  rounds (\emph{RoundsDivisible}).
+\item \emph{Contradiction.} Let $q$ be a prime divisor of $k - 1$ and
+  $q = m + 2$. Then $k \equiv 1$ and $|V| \equiv 1$ modulo $q$, so the
+  number of rounds is congruent to $|V| \cdot k^m \equiv 1$ and also
+  to $0$ modulo $q$.
+\end{enumerate}
+The library provides the counting of maps with the multiplication
+principle (restriction to a smaller domain, classes of extensions) and
+congruences.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/congruences.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/counting-maps.ftl.tex}]
+
+  [synonym return/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Friendships}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{definition}[Friendship]
+    A friendship on $V$ is a class $E$ such that (for all $x \in V$ we have $(x,x) \notin E$)
+    and (for all $x,y \in V$ if $(x,y) \in E$ then $(y,x) \in E$)
+    and (for all $x,y \in V$ if $x \neq y$ then there exists $z \in V$ such that $(z,x) \in E$ and $(z,y) \in E$)
+    and for all $x,y,u,w \in V$ if $x \neq y$ and $(u,x) \in E$ and $(u,y) \in E$ and $(w,x) \in E$ and $(w,y) \in E$ then $u = w$.
+  \end{definition}
+
+  \begin{lemma}[FriendshipFacts]
+    Assume that $E$ is a friendship on $V$.
+    Let $x,y \in V$.
+    Then $(x,x) \notin E$ and (if $(x,y) \in E$ then $(y,x) \in E$) and (if $(x,y) \in E$ then $x \neq y$).
+  \end{lemma}
+  \begin{proof}
+    (1) $(x,x) \notin E$ (by Friendship).
+    (2) If $(x,y) \in E$ then $(y,x) \in E$ (by Friendship).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CommonFriend]
+    Assume that $E$ is a friendship on $V$.
+    Let $x,y \in V$. Assume $x \neq y$.
+    Then there exists $z \in V$ such that $(z,x) \in E$ and $(z,y) \in E$.
+  \end{lemma}
+  \begin{proof}
+    For all $a,b \in V$ if $a \neq b$ then there exists $z \in V$ such that $(z,a) \in E$ and $(z,b) \in E$ (by Friendship).
+  \end{proof}
+
+  \begin{lemma}[CommonFriendUnique]
+    Assume that $E$ is a friendship on $V$.
+    Let $x,y \in V$. Assume $x \neq y$.
+    Let $u,w \in V$. Assume $(u,x) \in E$ and $(u,y) \in E$ and $(w,x) \in E$ and $(w,y) \in E$.
+    Then $u = w$.
+  \end{lemma}
+  \begin{proof}
+    For all $a,b,c,d \in V$ if $a \neq b$ and $(c,a) \in E$ and $(c,b) \in E$ and $(d,a) \in E$ and $(d,b) \in E$ then $c = d$ (by Friendship).
+  \end{proof}
+\end{forthel}
+
+
+\section{Friends of an element}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{definition}[Neighbours]
+    Let $x$ be an object.
+    $\Nb{E}{V}{x} = \{ y \in V \mid (y,x) \in E \}$.
+  \end{definition}
+
+  \begin{lemma}[NeighboursFinite]
+    Assume that $V$ is finite. Let $x$ be an object.
+    Then $\Nb{E}{V}{x}$ is a subclass of $V$ and $\Nb{E}{V}{x}$ is finite and $\card{\Nb{E}{V}{x}}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Nb{E}{V}{x}$ is a subclass of $V$ (by Neighbours, Subclass).
+    (2) $\Nb{E}{V}{x}$ is finite (by 1, SubclassFinite).
+    Hence the thesis (by 1, 2, CardinalitySegment).
+  \end{proof}
+
+  \begin{lemma}[NeighbourFacts]
+    Assume that $E$ is a friendship on $V$.
+    Let $x,y \in V$.
+    Then ($y \in \Nb{E}{V}{x}$ iff $(y,x) \in E$) and ($y \in \Nb{E}{V}{x}$ iff $(x,y) \in E$) and ($y \in \Nb{E}{V}{x}$ iff $x \in \Nb{E}{V}{y}$).
+  \end{lemma}
+  \begin{proof}
+    (1) $y \in \Nb{E}{V}{x}$ iff $(y,x) \in E$ (by Neighbours).
+    (2) $x \in \Nb{E}{V}{y}$ iff $(x,y) \in E$ (by Neighbours).
+    (3) $(y,x) \in E$ iff $(x,y) \in E$ (by FriendshipFacts).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{Strangers have equally many friends}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{theorem}[StrangersEqualDegrees]
+    Assume that $E$ is a friendship on $V$.
+    Let $x,y \in V$. Assume $x \neq y$ and $(x,y) \notin E$.
+    Then $\Nb{E}{V}{x}$ is equinumerous to $\Nb{E}{V}{y}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $A$ such that $A = \Nb{E}{V}{x}$.
+    Take a class $B$ such that $B = \Nb{E}{V}{y}$.
+    (0) For all $u \in A$ we have $u \in V$ and $(u,x) \in E$ and $(x,u) \in E$ and $u \neq y$ (by Neighbours, FriendshipFacts).
+
+    (1) For all $u \in A$ there exists $z \in V$ such that $(z,u) \in E$ and $(z,y) \in E$.
+
+    Proof.
+    Let $u \in A$.
+    $u \in V$ and $u \neq y$ (by 0).
+    Hence the thesis (by CommonFriend).
+    Qed.
+
+    Define $f(u) =$ choose $z \in V$ such that $(z,u) \in E$ and $(z,y) \in E$ in $z$ for $u$ in $A$.
+
+    (2) For all $u \in A$ we have $f(u) \in V$ and $(f(u),u) \in E$ and $(f(u),y) \in E$ and $f(u) \in B$ and $f(u) \neq x$.
+
+    Proof.
+    Let $u \in A$.
+    (21) $f(u) \in V$ and $(f(u),u) \in E$ and $(f(u),y) \in E$.
+    (22) $f(u) \in B$ (by 21, Neighbours).
+    (23) $(y,x) \notin E$ (by FriendshipFacts).
+    (24) $f(u) \neq x$ (by 21, 23, FriendshipFacts).
+    Hence the thesis (by 21, 22, 24).
+    Qed.
+
+    Let us show that $f : A \rightarrow B$.
+    $\dom(f) = A$.
+    For all $u \in A$ we have $f(u) \in B$ (by 2).
+    End.
+
+    (3) $f : A \rightarrow B$.
+
+    (4) $f$ is injective.
+
+    Proof.
+    Let us show that for all $u,v \in \dom(f)$ if $f(u) = f(v)$ then $u = v$.
+    Let $u,v \in \dom(f)$. Assume $f(u) = f(v)$.
+    $u,v \in A$.
+    Take $w \in V$ such that $w = f(u)$ (by 2).
+
+    (41) $u \in V$ and $(u,x) \in E$ and $v \in V$ and $(v,x) \in E$ (by 0).
+    (42) $(w,u) \in E$ and $(w,v) \in E$ and $w \neq x$ (by 2).
+    (43) $(u,w) \in E$ and $(v,w) \in E$ (by 41, 42, FriendshipFacts).
+    Hence $u = v$ (by 41, 42, 43, CommonFriendUnique).
+    End.
+    Qed.
+
+    (5) $f$ is surjective onto $B$.
+
+    Proof.
+    Let us show that for every $w \in B$ there exists $u \in \dom(f)$ such that $f(u) = w$.
+    Let $w \in B$.
+    (51) $w \in V$ and $(w,y) \in E$ (by Neighbours).
+    (52) $w \neq x$.
+    Take $u \in V$ such that $(u,w) \in E$ and $(u,x) \in E$ (by 51, 52, CommonFriend).
+
+    (53) $u \in A$ (by Neighbours).
+    (54) $u \neq y$ and $f(u) \in V$ and $(f(u),u) \in E$ and $(f(u),y) \in E$ (by 0, 2, 53).
+    (55) $(w,u) \in E$ (by 51, FriendshipFacts).
+    $f(u) = w$ (by 51, 54, 55, CommonFriendUnique).
+    Hence the thesis (by 53).
+    End.
+    Qed.
+
+    $f$ is a bijection between $A$ and $B$ (by 3, 4, 5, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section{Without a hub all degrees are equal}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{definition}[Hub]
+    A hub of $E$ on $V$ is an element $p$ of $V$ such that $(p,y) \in E$ for all $y \in V$ such that $y \neq p$.
+  \end{definition}
+
+  \begin{lemma}[DifferentDegrees]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $x,y \in V$. Assume $\card{\Nb{E}{V}{x}} \neq \card{\Nb{E}{V}{y}}$.
+    Then $x \neq y$ and $(x,y) \in E$ and $(y,x) \in E$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \neq y$.
+    (2) $\Nb{E}{V}{x}$ is finite (by NeighboursFinite).
+
+    (3) $(x,y) \in E$.
+
+    Proof.
+    Assume the contrary.
+    $\Nb{E}{V}{x}$ is equinumerous to $\Nb{E}{V}{y}$ (by 1, StrangersEqualDegrees).
+    $\card{\Nb{E}{V}{y}} = \card{\Nb{E}{V}{x}}$ (by 2, CardinalityEquinumerous).
+    Contradiction.
+    Qed.
+
+    Hence the thesis (by 1, 3, FriendshipFacts).
+  \end{proof}
+
+  \begin{lemma}[TriangleHub]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $x,y,z \in V$. Assume $(x,y) \in E$ and $(x,z) \in E$ and $y \neq z$.
+    Assume $\card{\Nb{E}{V}{x}} \neq \card{\Nb{E}{V}{y}}$ and $\card{\Nb{E}{V}{x}} \neq \card{\Nb{E}{V}{z}}$.
+    Then $x$ is a hub of $E$ on $V$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that $(x,w) \in E$ for all $w \in V$ such that $w \neq x$.
+
+    Let $w \in V$. Assume $w \neq x$.
+    Assume $(x,w) \notin E$.
+    (1) $\Nb{E}{V}{x}$ is finite (by NeighboursFinite).
+    (2) $\Nb{E}{V}{x}$ is equinumerous to $\Nb{E}{V}{w}$ (by StrangersEqualDegrees).
+    (3) $\card{\Nb{E}{V}{w}} = \card{\Nb{E}{V}{x}}$ (by 1, 2, CardinalityEquinumerous).
+
+    (4) $\card{\Nb{E}{V}{w}} \neq \card{\Nb{E}{V}{y}}$ and $\card{\Nb{E}{V}{w}} \neq \card{\Nb{E}{V}{z}}$ (by 3).
+    (5) $(w,y) \in E$ and $(w,z) \in E$ (by 4, DifferentDegrees).
+    $w = x$ (by 5, CommonFriendUnique).
+    Contradiction.
+    End.
+
+    Hence the thesis (by Hub).
+  \end{proof}
+
+  \begin{theorem}[Regular]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Assume that there is no hub of $E$ on $V$.
+    Let $x,y \in V$.
+    Then $\card{\Nb{E}{V}{x}} = \card{\Nb{E}{V}{y}}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $x \neq y$ and $(x,y) \in E$ and $(y,x) \in E$ (by DifferentDegrees).
+    Take $z \in V$ such that $(z,x) \in E$ and $(z,y) \in E$ (by 1, CommonFriend).
+    (2) $(x,z) \in E$ and $(y,z) \in E$ and $z \neq x$ and $z \neq y$ (by FriendshipFacts).
+
+    Case $\card{\Nb{E}{V}{z}} \neq \card{\Nb{E}{V}{x}}$.
+    $x$ is a hub of $E$ on $V$ (by 1, 2, TriangleHub).
+    Contradiction.
+    End.
+
+    Case $\card{\Nb{E}{V}{z}} = \card{\Nb{E}{V}{x}}$.
+    (3) $\card{\Nb{E}{V}{y}} \neq \card{\Nb{E}{V}{x}}$ and $\card{\Nb{E}{V}{y}} \neq \card{\Nb{E}{V}{z}}$.
+    $y$ is a hub of $E$ on $V$ (by 1, 2, 3, TriangleHub).
+    Contradiction.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of people}
+
+The relation $E$ \emph{has degree $k$ on $V$} if every element of $V$
+has exactly $k$ friends.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{definition}[Degree]
+    Assume that $V$ is finite. Let $k$ be a natural number.
+    $E$ has degree $k$ on $V$ iff $\card{\Nb{E}{V}{u}} = k$ for all $u \in V$.
+  \end{definition}
+
+  \begin{theorem}[VertexCount]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Let $x \in V$. Assume that $V \setminus \sing{x}$ has an element.
+    Then $k \neq 0$ and $k - 1$ is a natural number and $V \setminus \sing{x}$ is finite and $\card{V \setminus \sing{x}} = k * (k - 1)$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $X$ such that $X = V \setminus \sing{x}$.
+    Take a class $B$ such that $B = \Nb{E}{V}{x}$.
+    (0) For all $y \in X$ we have $y \in V$ and $y \neq x$.
+
+    (1) For all $y \in X$ there exists $z \in V$ such that $(z,x) \in E$ and $(z,y) \in E$.
+
+    Proof.
+    Let $y \in X$.
+    $y \in V$ and $x \neq y$ (by 0).
+    Hence the thesis (by CommonFriend).
+    Qed.
+
+    Define $g(y) =$ choose $z \in V$ such that $(z,x) \in E$ and $(z,y) \in E$ in $z$ for $y$ in $X$.
+
+    (2) For all $y \in X$ we have $g(y) \in V$ and $(g(y),x) \in E$ and $(g(y),y) \in E$ and $g(y) \in B$.
+
+    Proof.
+    Let $y \in X$.
+    (21) $g(y) \in V$ and $(g(y),x) \in E$ and $(g(y),y) \in E$.
+    Hence the thesis (by 21, Neighbours).
+    Qed.
+
+    (3) $X \subseteq \dom(g)$.
+
+    Take an element $t$ of $X$.
+    (31) $g(t) \in B$ (by 2).
+    (32) $B$ is finite and $\card{B} = k$ (by NeighboursFinite, Degree).
+    (33) $k \neq 0$ (by 31, 32, CardinalityZero).
+    Take a natural number $m$ such that $m = k - 1$ (by 33, Predecessor).
+    (34) $m + 1 = k$ (by SubAdd).
+
+    (4) For all $u \in B$ we have $\fib{g}{X}{u} = \Nb{E}{V}{u} \setminus \sing{x}$.
+
+    Proof.
+    Let $u \in B$.
+    (41) $u \in V$ and $(u,x) \in E$ (by Neighbours).
+
+    (42) $\fib{g}{X}{u} \subseteq \Nb{E}{V}{u} \setminus \sing{x}$.
+
+    Proof.
+    Let $y \in \fib{g}{X}{u}$.
+    (421) $y \in X$ and $g(y) = u$ (by 3, Fiber).
+    (422) $y \in V$ and $y \neq x$ and $(u,y) \in E$ (by 0, 2, 421).
+    (423) $(y,u) \in E$ (by 41, 422, FriendshipFacts).
+    $y \in \Nb{E}{V}{u}$ (by 422, 423, Neighbours).
+    Hence the thesis (by 422).
+    Qed.
+
+    (43) $\Nb{E}{V}{u} \setminus \sing{x} \subseteq \fib{g}{X}{u}$.
+
+    Proof.
+    Let $y \in \Nb{E}{V}{u} \setminus \sing{x}$.
+    (431) $y \in \Nb{E}{V}{u}$ and $y \neq x$.
+    (432) $y \in V$ and $(y,u) \in E$ (by 431, Neighbours).
+    (4330) $y \notin \sing{x}$ (by 431, Singleton).
+    (4331) $y \in V \setminus \sing{x}$ (by 432, 4330, Difference).
+
+    (433) $y \in X$ (by 4331).
+    (434) $(u,y) \in E$ (by 41, 432, FriendshipFacts).
+    (435) $g(y) \in V$ and $(g(y),x) \in E$ and $(g(y),y) \in E$ (by 2, 433).
+    (436) $g(y) = u$ (by 41, 431, 432, 434, 435, CommonFriendUnique).
+    Hence the thesis (by 3, 433, 436, Fiber).
+    Qed.
+
+    Hence the thesis (by 42, 43, Extensionality).
+    Qed.
+
+    (5) For all $u \in B$ $\fib{g}{X}{u}$ is finite and $\card{\fib{g}{X}{u}} = m$.
+
+    Proof.
+    Let $u \in B$.
+    (51) $u \in V$ and $(u,x) \in E$ (by Neighbours).
+    (52) $(x,u) \in E$ (by 51, FriendshipFacts).
+    (53) $x \in \Nb{E}{V}{u}$ (by 52, Neighbours).
+
+    (54) $\Nb{E}{V}{u}$ is finite and $\card{\Nb{E}{V}{u}} = k$ (by 51, NeighboursFinite, Degree).
+    (55) $\Nb{E}{V}{u} \setminus \sing{x}$ is finite and $\card{\Nb{E}{V}{u} \setminus \sing{x}} + 1 = k$ (by 53, 54, CardinalityRemove).
+    (56) $\card{\Nb{E}{V}{u} \setminus \sing{x}}$ is a natural number (by 55, CardinalitySegment).
+    (57) $\card{\Nb{E}{V}{u} \setminus \sing{x}} = m$ (by 34, 55, 56, AddCancel).
+    Hence the thesis (by 4, 55, 57).
+    Qed.
+
+    (6) For all $y \in X$ we have $g(y) \in B$ (by 2).
+    (7) $g$ sorts $X$ over $B$ by $m$ (by 3, 5, 6, Sorts).
+    (8) $X$ is finite and $\card{X} = k * m$ (by 7, 32, MultiplicationPrinciple).
+    Hence the thesis (by 8, 33).
+  \end{proof}
+\end{forthel}
+
+
+\section{The degree is at least three}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{theorem}[NoHubCount]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Assume that there is no hub of $E$ on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Assume that $V$ has an element.
+    Then $k - 1$ is a natural number and $1 < k - 1$ and $\card{V} = (k * (k - 1)) + 1$.
+  \end{theorem}
+  \begin{proof}
+    Take an element $x$ of $V$.
+    Take a class $X$ such that $X = V \setminus \sing{x}$.
+    Take a class $B$ such that $B = \Nb{E}{V}{x}$.
+
+    (1) There exists $y \in V$ such that $y \neq x$ and $(x,y) \notin E$.
+
+    Proof.
+    Assume the contrary.
+    $(x,y) \in E$ for all $y \in V$ such that $y \neq x$.
+    $x$ is a hub of $E$ on $V$ (by Hub).
+    Contradiction.
+    Qed.
+
+    Take $y \in V$ such that $y \neq x$ and $(x,y) \notin E$ (by 1).
+    (2) $y \in X$.
+    (30) $k \neq 0$ and $k - 1$ is a natural number and $V \setminus \sing{x}$ is finite and $\card{V \setminus \sing{x}} = k * (k - 1)$ (by 2, VertexCount).
+    (3) $k \neq 0$ and $k - 1$ is a natural number and $X$ is finite and $\card{X} = k * (k - 1)$ (by 30).
+    Take a natural number $m$ such that $m = k - 1$ (by 3).
+    (4) $m + 1 = k$ (by SubAdd).
+    (5) $\card{X} = k * m$ (by 3).
+
+    (6) $m \neq 0$.
+
+    Proof.
+    Assume $m = 0$.
+    $k * 0 = 0$ (by MulZero).
+    $\card{X} = 0$ (by 5).
+    $X$ has no element (by 3, CardinalityZero).
+    Contradiction (by 2).
+    Qed.
+
+    (7) $m \neq 1$.
+
+    Proof.
+    Assume $m = 1$.
+    (71) $k * 1 = k$ (by MulOne).
+    (72) $\card{X} = k$ (by 5, 71).
+    (73) $B$ is a subclass of $V$ and $B$ is finite and $\card{B} = k$ (by NeighboursFinite, Degree).
+    (74) $x \notin B$ (by Neighbours, FriendshipFacts).
+    (75) $B$ is a subclass of $X$ (by 73, 74, Subclass).
+    (76) $X \setminus B$ is finite and $\card{B} + \card{X \setminus B} = \card{X}$ (by 3, 75, DifferenceCount).
+
+    (77) $\card{X \setminus B}$ is a natural number (by 76, CardinalitySegment).
+    $k + 0 = k$ (by AddZero).
+    (78) $\card{X \setminus B} = 0$ (by 72, 73, 76, 77, AddCancelLeft).
+    (79) $X \setminus B$ has no element (by 76, 78, CardinalityZero).
+    $(y,x) \notin E$ (by FriendshipFacts).
+    $y \notin B$ (by Neighbours).
+    $y \in X \setminus B$ (by 2).
+    Contradiction (by 79).
+    Qed.
+
+    (8) $1 < m$.
+
+    Proof.
+    $0 \leq m$ (by NaturalNonnegative).
+    $0 < m$ (by 6, LessEq).
+    $0 + 1 \leq m$ (by ZeroNatural, Discrete).
+    $1 \leq m$ (by ZeroAdd).
+    Hence the thesis (by 7, LessEq).
+    Qed.
+
+    (9) $\card{X} + 1 = \card{V}$ (by CardinalityRemove).
+    Hence the thesis (by 3, 8, 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{Index sets}
+
+$\Bel{m}$ is the set $\{0, \dots, m - 1\}$.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{definition}[Below]
+    $\Bel{m} = \{ i \in \mathbb{N} \mid i < m \}$.
+  \end{definition}
+
+  \begin{lemma}[BelowFacts]
+    $\Bel{m}$ is a set and $m \notin \Bel{m}$ and $\Bel{m + 1} = \Bel{m} \cup \sing{m}$
+    and for all natural numbers $i$ ($i \in \Bel{m}$ iff $i < m$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\Bel{m}$ is a subclass of $\mathbb{N}$ (by Below, Subclass).
+    (2) $\Bel{m}$ is a set (by 1, NaturalsSet, Separation).
+    (3) For all natural numbers $i$ ($i \in \Bel{m}$ iff $i < m$) (by Below, NaturalNumber).
+    (4) $m \notin \Bel{m}$ (by Below, LessIrreflexive).
+    (5) $m + 1$ is a natural number (by SuccessorNatural).
+
+    (6) $\Bel{m + 1} \subseteq \Bel{m} \cup \sing{m}$.
+
+    Proof.
+    Let $i \in \Bel{m + 1}$.
+    $i \in \mathbb{N}$ and $i < m + 1$ (by 5, Below).
+    $i$ is a natural number.
+    $i < m$ or $i = m$ or $m < i$ (by LessTotal).
+    If $m < i$ then $m + 1 \leq i$ (by Discrete).
+    Hence $i < m$ or $i = m$ (by 5, NotLessEq).
+    Hence $i \in \Bel{m}$ or $i \in \sing{m}$ (by 3).
+    Qed.
+
+    (7) $\Bel{m} \cup \sing{m} \subseteq \Bel{m + 1}$.
+
+    Proof.
+    Let $i \in \Bel{m} \cup \sing{m}$.
+    $i \in \Bel{m}$ or $i = m$.
+    $m < m + 1$ (by LessSuccessor).
+    (71) $i$ is a natural number and $i < m + 1$ (by 3, 5, LessTransitive, Below).
+    $i \in \mathbb{N}$ (by 71).
+    Hence $i \in \Bel{m + 1}$ (by 5, 71, Below).
+    Qed.
+
+    $\Bel{m + 1} = \Bel{m} \cup \sing{m}$ (by 6, 7, Extensionality).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[BelowCount]
+    For all natural numbers $m$ $\Bel{m}$ is finite and $\card{\Bel{m}} = m$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    For all natural numbers $i$ ($i \in \Bel{0}$ iff $i < 0$) (by BelowFacts, ZeroNatural).
+    For all natural numbers $i$ it is wrong that $i < 0$ (by NaturalNonnegative, NotLessEq).
+    $\Bel{0}$ has no element (by Below).
+    Hence the thesis (by CardinalityEmpty).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $j$ such that $j = m - 1$ (by Predecessor).
+    $m = j + 1$ (by SubAdd).
+    $j < m$ (by LessSuccessor).
+    $j \prec m$ (by InductionOrder).
+    (1) $\Bel{j}$ is finite and $\card{\Bel{j}} = j$.
+    (2) $j \notin \Bel{j}$ and $\Bel{j + 1} = \Bel{j} \cup \sing{j}$ (by BelowFacts).
+    $\Bel{j} \cup \sing{j}$ is finite and $\card{\Bel{j} \cup \sing{j}} = \card{\Bel{j}} + 1$ (by 1, 2, CardinalityAdd).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Walks}
+
+$\Wk{E}{V}{m}$ is the class of the walks with $m$ places.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{definition}[Walk]
+    A walk on $V$ under $E$ up to $m$ is a function $w$ such that $w : \Bel{m} \rightarrow V$
+    and for all natural numbers $i$ such that $i + 1 < m$ we have $(w(i),w(i + 1)) \in E$.
+  \end{definition}
+
+  \begin{definition}[Walks]
+    $\Wk{E}{V}{m} = \{ w \mid w$ is a walk on $V$ under $E$ up to $m \}$.
+  \end{definition}
+
+  \begin{lemma}[WalkFacts]
+    Let $w \in \Wk{E}{V}{m}$.
+    Then $w$ is a function and $\dom(w) = \Bel{m}$ and $w \in \Maps{\Bel{m}}{V}$
+    and (for all natural numbers $i$ such that $i < m$ we have $i \in \dom(w)$ and $w(i) \in V$)
+    and for all natural numbers $i$ such that $i + 1 < m$ we have $(w(i),w(i + 1)) \in E$.
+  \end{lemma}
+  \begin{proof}
+    (1) $w$ is a walk on $V$ under $E$ up to $m$ (by Walks).
+    (2) $w$ is a function and $w : \Bel{m} \rightarrow V$ (by 1, Walk).
+    (3) $\dom(w) = \Bel{m}$ and for all $i \in \Bel{m}$ we have $w(i) \in V$ (by 2, MapFromTo).
+    (4) $\Bel{m}$ is a set and for all natural numbers $i$ ($i \in \Bel{m}$ iff $i < m$) (by BelowFacts).
+    (5) $w \in \Maps{\Bel{m}}{V}$ (by 2, 4, MapsIntro).
+    (6) For all natural numbers $i$ such that $i < m$ we have $i \in \dom(w)$ and $w(i) \in V$ (by 3, 4).
+    (7) For all natural numbers $i$ such that $i + 1 < m$ we have $(w(i),w(i + 1)) \in E$ (by 1, Walk).
+    Hence the thesis (by 2, 3, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[WalkStep]
+    Let $w \in \Wk{E}{V}{m}$.
+    Let $i$ be a natural number such that $i + 1 < m$.
+    Then $w$ is a function and $i \in \dom(w)$ and $i + 1 \in \dom(w)$ and $(w(i),w(i + 1)) \in E$.
+  \end{lemma}
+  \begin{proof}
+    (1) $i + 1$ is a natural number and $i < i + 1$ (by SuccessorNatural, LessSuccessor).
+    (2) $i < m$ (by 1, LessTransitive).
+    (3) $w$ is a function and $i \in \dom(w)$ and $i + 1 \in \dom(w)$ (by 1, 2, WalkFacts).
+    (4) $(w(i),w(i + 1)) \in E$ (by WalkFacts).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[WalkIntro]
+    Let $w \in \Maps{\Bel{m}}{V}$.
+    Assume that for all natural numbers $i$ such that $i + 1 < m$ we have $(w(i),w(i + 1)) \in E$.
+    Then $w \in \Wk{E}{V}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $w$ is a function and $w : \Bel{m} \rightarrow V$ (by MapsElim).
+    (2) $w$ is a walk on $V$ under $E$ up to $m$ (by 1, Walk).
+    Hence the thesis (by 2, Walks).
+  \end{proof}
+\end{forthel}
+
+
+\section{Shortening and prolonging a walk}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{lemma}[IndexFacts]
+    $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number and $\Bel{m + 1}$ is a set
+    and $m + 1 \notin \Bel{m + 1}$ and $\Bel{(m + 1) + 1} = \Bel{m + 1} \cup \sing{m + 1}$
+    and $m \in \Bel{m + 1}$ and $m < m + 1$ and $m + 1 < (m + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number (by SuccessorNatural).
+    (2) $\Bel{m + 1}$ is a set and $m + 1 \notin \Bel{m + 1}$ and $\Bel{(m + 1) + 1} = \Bel{m + 1} \cup \sing{m + 1}$ (by 1, BelowFacts).
+    (3) $m < m + 1$ and $m + 1 < (m + 1) + 1$ (by 1, LessSuccessor).
+    (4) $m \in \Bel{m + 1}$ (by 1, 3, BelowFacts).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[WalkEnds]
+    Let $w \in \Wk{E}{V}{m + 1}$.
+    Then $m \in \dom(w)$ and $0 \in \dom(w)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m + 1$ is a natural number and $m < m + 1$ (by IndexFacts).
+    (2) $0$ is a natural number and $0 \leq m$ (by ZeroNatural, NaturalNonnegative).
+    (3) $0 < m + 1$ (by 1, 2, LessEqLess).
+    Hence the thesis (by 1, 2, 3, WalkFacts).
+  \end{proof}
+
+  \begin{lemma}[WalkLastTwo]
+    Let $w \in \Wk{E}{V}{(m + 1) + 1}$.
+    Then $m \in \dom(w)$ and $m + 1 \in \dom(w)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number and $m < m + 1$ and $m + 1 < (m + 1) + 1$ (by IndexFacts).
+    (2) $m < (m + 1) + 1$ (by 1, LessTransitive).
+    Hence the thesis (by 1, 2, WalkFacts).
+  \end{proof}
+
+  \begin{lemma}[WalkRestriction]
+    Let $w \in \Wk{E}{V}{(m + 1) + 1}$.
+    Then $\Bel{m + 1} \subseteq \dom(w)$ and $\restr{w}{\Bel{m + 1}} \in \Wk{E}{V}{m + 1}$ and $w(m + 1) \in V$ and $(w(m),w(m + 1)) \in E$
+    and $w \in \dom(\cut{\Bel{m + 1}})$ and $\cut{\Bel{m + 1}}(w) = \restr{w}{\Bel{m + 1}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a set $A$ such that $A = \Bel{m + 1}$ (by IndexFacts).
+    (1) $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number and $m + 1 \notin A$ and $\Bel{(m + 1) + 1} = A \cup \sing{m + 1}$ (by IndexFacts).
+    (2) $w$ is a function and $w \in \Maps{\Bel{(m + 1) + 1}}{V}$ (by 1, WalkFacts).
+    (3) $w \in \Maps{A \cup \sing{m + 1}}{V}$ (by 1, 2).
+    (4) $A \subseteq \dom(w)$ and $\restr{w}{A} \in \Maps{A}{V}$ and $w(m + 1) \in V$ (by 1, 3, MapsRestriction).
+    Take a map $r$ such that $r = \restr{w}{A}$ (by 4, RestrictionProperty).
+    (5) For all $x \in A$ we have $r(x) = w(x)$ (by 4, RestrictionProperty).
+    (6) $\dom(r) = A$ (by 4, RestrictionProperty).
+
+    (7) For all natural numbers $i$ such that $i + 1 < m + 1$ we have $i \in \dom(r)$ and $i + 1 \in \dom(r)$ and $(r(i),r(i + 1)) \in E$.
+
+    Proof.
+    Let $i$ be a natural number. Assume $i + 1 < m + 1$.
+    (71) $i + 1$ is a natural number and $i < i + 1$ (by SuccessorNatural, LessSuccessor).
+    (72) $i < m + 1$ (by 1, 71, LessTransitive).
+    (73) $i \in A$ and $i + 1 \in A$ (by 1, 71, 72, BelowFacts).
+
+    (74) $m + 1 < (m + 1) + 1$ (by IndexFacts).
+    (75) $i + 1 < (m + 1) + 1$ (by 1, 71, 74, LessTransitive).
+    (76) $i \in \dom(w)$ and $i + 1 \in \dom(w)$ (by 4, 73).
+    (77) $(w(i),w(i + 1)) \in E$ (by 1, 75, WalkFacts).
+    Hence the thesis (by 5, 6, 73, 77).
+    Qed.
+
+    (8) $r \in \Wk{E}{V}{m + 1}$ (by 1, 4, 7, WalkIntro).
+    (9) $m + 1 < (m + 1) + 1$ (by IndexFacts).
+    (10) $(w(m),w(m + 1)) \in E$ (by 1, 9, WalkFacts).
+    (11) $w \in \dom(\cut{A})$ and $\cut{A}(w) = \restr{w}{A}$ (by 2, 4, CutProperty).
+    Hence the thesis (by 4, 8, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[WalkExtension]
+    Let $h \in \Wk{E}{V}{m + 1}$.
+    Let $y \in V$. Assume $(h(m),y) \in E$.
+    Then $m + 1 \notin \dom(h)$ and $\ext{h}{m + 1}{y} \in \Wk{E}{V}{(m + 1) + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a set $A$ such that $A = \Bel{m + 1}$ (by IndexFacts).
+    (1) $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number and $m + 1 \notin A$ and $\Bel{(m + 1) + 1} = A \cup \sing{m + 1}$ (by IndexFacts).
+    (2) $h$ is a function and $\dom(h) = A$ and $h \in \Maps{A}{V}$ (by 1, WalkFacts).
+    (3) $m + 1 \notin \dom(h)$ and $\ext{h}{m + 1}{y} \in \Maps{A \cup \sing{m + 1}}{V}$ (by 1, 2, MapsExtension).
+    Take a map $e$ such that $e = \ext{h}{m + 1}{y}$ (by 3, ExtensionProperty).
+    (4) $e(m + 1) = y$ and for all $x \in \dom(h)$ we have $e(x) = h(x)$ (by 3, ExtensionProperty).
+    (5) $\dom(e) = A \cup \sing{m + 1}$ (by 2, 3, ExtensionProperty).
+
+    (6) For all natural numbers $i$ such that $i + 1 < (m + 1) + 1$ we have $i \in \dom(e)$ and $i + 1 \in \dom(e)$ and $(e(i),e(i + 1)) \in E$.
+
+    Proof.
+    Let $i$ be a natural number. Assume $i + 1 < (m + 1) + 1$.
+    (61) $i + 1$ is a natural number and $i < i + 1$ (by SuccessorNatural, LessSuccessor).
+    (62) $i + 1 < m + 1$ or $i + 1 = m + 1$ or $m + 1 < i + 1$ (by 1, 61, LessTotal).
+    (63) If $m + 1 < i + 1$ then $(m + 1) + 1 \leq i + 1$ (by 1, 61, Discrete).
+    (64) $i + 1 < m + 1$ or $i + 1 = m + 1$ (by 1, 61, 62, 63, NotLessEq).
+
+    Case $i + 1 < m + 1$.
+    (65) $i < m + 1$ (by 1, 61, LessTransitive).
+    (66) $i \in A$ and $i + 1 \in A$ (by 1, 61, 65, BelowFacts).
+    (67) $i \in \dom(h)$ and $i + 1 \in \dom(h)$ (by 2, 66).
+    (68) $(h(i),h(i + 1)) \in E$ (by 1, WalkFacts).
+    (69) $e(i) = h(i)$ and $e(i + 1) = h(i + 1)$ (by 4, 67).
+    Hence the thesis (by 5, 66, 68, 69).
+    End.
+
+    Case $i + 1 = m + 1$.
+    (70) $i = m$ (by AddCancel).
+    (71) $m \in A$ (by IndexFacts).
+    (72) $m \in \dom(h)$ (by 2, 71).
+    (73) $e(m) = h(m)$ (by 4, 72).
+    (74) $m \in \dom(e)$ and $m + 1 \in \dom(e)$ (by 5, 71).
+    Hence the thesis (by 4, 70, 73, 74).
+    End.
+
+    Hence the thesis (by 64).
+    Qed.
+
+    (7) $e \in \Maps{\Bel{(m + 1) + 1}}{V}$ (by 1, 3).
+    $e \in \Wk{E}{V}{(m + 1) + 1}$ (by 1, 6, 7, WalkIntro).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of walks}
+
+The restriction map $\cut{\Bel{m+1}}$ sorts the walks with $m + 2$
+places over the walks with $m + 1$ places; the walks over $h$ are the
+extensions of $h$ by a friend of $h(m)$.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{lemma}[WalkFibre]
+    Assume that $E$ is a friendship on $V$.
+    Let $h \in \Wk{E}{V}{m + 1}$.
+    Then $\Wk{E}{V}{(m + 1) + 1} \subseteq \dom(\cut{\Bel{m + 1}})$ and $m + 1 \notin \dom(h)$ and $m \in \dom(h)$ and $h(m) \in V$
+    and $\fib{\cut{\Bel{m + 1}}}{\Wk{E}{V}{(m + 1) + 1}}{h} = \Exts{h}{m + 1}{\Nb{E}{V}{h(m)}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a set $A$ such that $A = \Bel{m + 1}$ (by IndexFacts).
+    Take a class $X$ such that $X = \Wk{E}{V}{(m + 1) + 1}$.
+    (1) $m + 1$ is a natural number and $m + 1 \notin A$ and $\Bel{(m + 1) + 1} = A \cup \sing{m + 1}$ and $m \in A$ and $m < m + 1$ (by IndexFacts).
+    (2) $h$ is a function and $\dom(h) = A$ (by 1, WalkFacts).
+    (3) $m \in \dom(h)$ and $h(m) \in V$ (by 1, WalkFacts).
+
+    (4) $m + 1 \notin \dom(h)$ (by 1, 2).
+    Take a class $Y$ such that $Y = \Nb{E}{V}{h(m)}$.
+    Take a map $g$ such that $g = \cut{A}$ (by 2, CutProperty).
+    (5) For all $x \in X$ we have $x \in \dom(g)$ and $g(x) = \restr{x}{A}$ (by WalkRestriction).
+    (6) $X \subseteq \dom(g)$ (by 5, Subclass).
+
+    (7) $\fib{g}{X}{h} \subseteq \Exts{h}{m + 1}{Y}$.
+
+    Proof.
+    Let $x \in \fib{g}{X}{h}$.
+    (71) $x \in X$ and $g(x) = h$ (by 6, Fiber).
+    (72) $A \subseteq \dom(x)$ and $x(m + 1) \in V$ and $(x(m),x(m + 1)) \in E$ and $g(x) = \restr{x}{A}$ (by 71, WalkRestriction).
+    (73) $\restr{x}{A}(m) = x(m)$ (by 1, 72, RestrictionProperty).
+    (74) $x(m) = h(m)$ (by 71, 72, 73).
+
+    (75) $(x(m + 1),h(m)) \in E$ (by 3, 72, 74, FriendshipFacts).
+    (76) $x(m + 1) \in Y$ (by 72, 75, Neighbours).
+    (77) $x$ is a function and $\dom(x) = A \cup \sing{m + 1}$ (by 1, 71, WalkFacts, SuccessorNatural).
+    (78) $\ext{\restr{x}{A}}{m + 1}{x(m + 1)} = x$ (by 1, 77, ExtensionOfRestriction).
+    (79) $x = \ext{h}{m + 1}{x(m + 1)}$ (by 71, 72, 78).
+    Hence $x \in \Exts{h}{m + 1}{Y}$ (by 4, 76, 79, Extensions).
+    Qed.
+
+    (8) $\Exts{h}{m + 1}{Y} \subseteq \fib{g}{X}{h}$.
+
+    Proof.
+    Let $e \in \Exts{h}{m + 1}{Y}$.
+    Take $y \in Y$ such that $e = \ext{h}{m + 1}{y}$ (by 4, Extensions).
+    (81) $y \in V$ and $(y,h(m)) \in E$ (by Neighbours).
+    (82) $(h(m),y) \in E$ (by 3, 81, FriendshipFacts).
+    (830) $\ext{h}{m + 1}{y} \in \Wk{E}{V}{(m + 1) + 1}$ (by 81, 82, WalkExtension).
+
+    (83) $e \in X$ (by 830).
+    (84) $g(e) = \restr{e}{A}$ (by 5, 83).
+    (85) $\restr{\ext{h}{m + 1}{y}}{\dom(h)} = h$ (by 4, RestrictionOfExtension).
+    (86) $g(e) = h$ (by 2, 84, 85).
+    Hence $e \in \fib{g}{X}{h}$ (by 6, 83, 86, Fiber).
+    Qed.
+
+    $\fib{g}{X}{h} = \Exts{h}{m + 1}{Y}$ (by 7, 8, Extensionality).
+    Hence the thesis (by 3, 4, 6).
+  \end{proof}
+
+  \begin{lemma}[WalkSorted]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Then $\cut{\Bel{m + 1}}$ sorts $\Wk{E}{V}{(m + 1) + 1}$ over $\Wk{E}{V}{m + 1}$ by $k$.
+  \end{lemma}
+  \begin{proof}
+    Take a set $A$ such that $A = \Bel{m + 1}$ (by IndexFacts).
+    Take a class $X$ such that $X = \Wk{E}{V}{(m + 1) + 1}$.
+    Take a class $B$ such that $B = \Wk{E}{V}{m + 1}$.
+    Take a map $g$ such that $g = \cut{A}$ (by Cut).
+
+    (2) For all $x \in X$ we have $x \in \dom(g)$ and $g(x) \in B$.
+
+    Proof.
+    Let $x \in X$.
+    (21) $x \in \Wk{E}{V}{(m + 1) + 1}$.
+    (22) $x \in \dom(\cut{\Bel{m + 1}})$ and $\cut{\Bel{m + 1}}(x) = \restr{x}{\Bel{m + 1}}$ and $\restr{x}{\Bel{m + 1}} \in \Wk{E}{V}{m + 1}$ (by 21, WalkRestriction).
+    Hence the thesis (by 22).
+    Qed.
+
+    (3) $X \subseteq \dom(g)$ (by 2, Subclass).
+
+    (4) For all $h \in B$ $\fib{g}{X}{h}$ is finite and $\card{\fib{g}{X}{h}} = k$.
+
+    Proof.
+    Let $h \in B$.
+    (40) $h \in \Wk{E}{V}{m + 1}$.
+    (400) $h$ is a function (by 40, IndexFacts, WalkFacts).
+    $h$ is a map (by 400).
+    (401) $m \in \dom(h)$ (by 40, WalkEnds).
+    (41) $m + 1 \notin \dom(h)$ and $m \in \dom(h)$ and $h(m) \in V$ and $\fib{\cut{\Bel{m + 1}}}{\Wk{E}{V}{(m + 1) + 1}}{h} = \Exts{h}{m + 1}{\Nb{E}{V}{h(m)}}$ (by 40, WalkFibre).
+
+    Take a class $Y$ such that $Y = \Nb{E}{V}{h(m)}$.
+    (42) $Y$ is finite and $\card{Y} = k$ (by 41, NeighboursFinite, Degree).
+    (43) $h$ is a function (by 400).
+    (44) $Y$ is equinumerous to $\Exts{h}{m + 1}{Y}$ (by 41, 43, ExtensionsCount).
+    (45) $\Exts{h}{m + 1}{Y}$ is finite and $\card{\Exts{h}{m + 1}{Y}} = k$ (by 42, 44, CardinalityEquinumerous).
+    Hence the thesis (by 41, 45).
+    Qed.
+
+    Hence $g$ sorts $X$ over $B$ by $k$ (by 2, 3, 4, Sorts).
+  \end{proof}
+
+  \begin{theorem}[WalkCount]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    For all natural numbers $m$ $\Wk{E}{V}{m + 1}$ is finite and $\card{\Wk{E}{V}{m + 1}} = \card{V} * k^{m}$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Take a natural number $n$ such that $n = \card{V}$ (by CardinalitySegment).
+
+    Case $m = 0$.
+    (1) $0 + 1 = 1$ and $1$ is a natural number (by ZeroAdd, OneNatural).
+    (2) $\Bel{1}$ is a set and $\Bel{1}$ is finite and $\card{\Bel{1}} = 1$ (by 1, BelowFacts, BelowCount).
+    (30) $\Maps{\Bel{1}}{V}$ is finite and $\card{\Maps{\Bel{1}}{V}} = \card{V}^{1}$ (by 1, 2, NumberOfMaps).
+    (3) $\Maps{\Bel{1}}{V}$ is finite and $\card{\Maps{\Bel{1}}{V}} = n^{1}$ (by 30).
+    (4) $\Wk{E}{V}{1} \subseteq \Maps{\Bel{1}}{V}$ (by 1, WalkFacts, Subclass).
+
+    (5) $\Maps{\Bel{1}}{V} \subseteq \Wk{E}{V}{1}$.
+
+    Proof.
+    Let $w \in \Maps{\Bel{1}}{V}$.
+    (51) For all natural numbers $i$ it is wrong that $i + 1 < 1$.
+    Proof.
+    Let $i$ be a natural number.
+    $0 \leq i$ (by NaturalNonnegative).
+
+    $0 + 1 \leq i + 1$ (by LessEqAdd).
+    $1 \leq i + 1$ (by ZeroAdd).
+    Hence the thesis (by 1, SuccessorNatural, NotLessEq).
+    Qed.
+    Hence $w \in \Wk{E}{V}{1}$ (by 1, 51, WalkIntro).
+    Qed.
+
+    (6) $\Wk{E}{V}{1} = \Maps{\Bel{1}}{V}$ (by 4, 5, Extensionality).
+    $n^{1} = n$ (by PowerOne).
+    $k^{0} = 1$ (by PowerZero).
+    $n * 1 = n$ (by MulOne).
+    Hence the thesis (by 1, 3, 6).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $j$ such that $j = m - 1$ (by Predecessor).
+    (7) $m = j + 1$ (by SubAdd).
+    $j < m$ (by LessSuccessor).
+    $j \prec m$ (by InductionOrder).
+    (8) $\Wk{E}{V}{j + 1}$ is finite and $\card{\Wk{E}{V}{j + 1}} = n * k^{j}$.
+    (9) $\cut{\Bel{j + 1}}$ sorts $\Wk{E}{V}{(j + 1) + 1}$ over $\Wk{E}{V}{j + 1}$ by $k$ (by WalkSorted).
+    Take a natural number $b$ such that $b = \card{\Wk{E}{V}{j + 1}}$ (by 8, CardinalitySegment).
+    (10) $\Wk{E}{V}{j + 1}$ is finite and $\card{\Wk{E}{V}{j + 1}} = b$ (by 8).
+    (90) $\cut{\Bel{j + 1}}$ is a map (by IndexFacts, Cut).
+    (110) $\Wk{E}{V}{(j + 1) + 1}$ is finite and $\card{\Wk{E}{V}{(j + 1) + 1}} = b * k$ (by 9, 10, 90, MultiplicationPrinciple).
+    (11) $\Wk{E}{V}{(j + 1) + 1}$ is finite and $\card{\Wk{E}{V}{(j + 1) + 1}} = (n * k^{j}) * k$ (by 8, 110).
+    $k^{j}$ is a real number.
+    (12) $(n * k^{j}) * k = n * (k^{j} * k)$ (by MulAssociative).
+    (13) $k^{j + 1} = k^{j} * k$ (by PowerSuccessor).
+    Hence the thesis (by 7, 11, 12, 13).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Rounds}
+
+$\Rd{E}{V}{m}$ is the class of the rounds: walks $w$ with $m + 2$
+places such that $w(m+1)$ is a friend of $w(0)$.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{definition}[Round]
+    A round on $V$ under $E$ up to $m$ is an element $w$ of $\Wk{E}{V}{(m + 1) + 1}$ such that $(w(m + 1),w(0)) \in E$.
+  \end{definition}
+
+  \begin{definition}[Rounds]
+    $\Rd{E}{V}{m} = \{ w \mid w$ is a round on $V$ under $E$ up to $m \}$.
+  \end{definition}
+
+  \begin{lemma}[RoundFacts]
+    Let $w$ be an object.
+    Then $w \in \Rd{E}{V}{m}$ iff ($w \in \Wk{E}{V}{(m + 1) + 1}$ and $(w(m + 1),w(0)) \in E$).
+  \end{lemma}
+  \begin{proof}
+    (1) $w \in \Rd{E}{V}{m}$ iff $w$ is a round on $V$ under $E$ up to $m$ (by Rounds).
+    Hence the thesis (by 1, Round).
+  \end{proof}
+\end{forthel}
+
+
+\section{Rounds over a walk}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{lemma}[CommonNeighbours]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Let $a,b \in V$.
+    Then $\Nb{E}{V}{a} \cap \Nb{E}{V}{b}$ is finite and (if $a = b$ then $\card{\Nb{E}{V}{a} \cap \Nb{E}{V}{b}} = k$)
+    and (if $a \neq b$ then $\card{\Nb{E}{V}{a} \cap \Nb{E}{V}{b}} = 1$).
+  \end{lemma}
+  \begin{proof}
+    Take a class $Y$ such that $Y = \Nb{E}{V}{a} \cap \Nb{E}{V}{b}$.
+    (1) $\Nb{E}{V}{a}$ is finite and $\card{\Nb{E}{V}{a}} = k$ (by NeighboursFinite, Degree).
+
+    Case $a = b$.
+    $Y \subseteq \Nb{E}{V}{a}$ and $\Nb{E}{V}{a} \subseteq Y$.
+    $Y = \Nb{E}{V}{a}$ (by Extensionality).
+    Hence the thesis (by 1).
+    End.
+
+    Case $a \neq b$.
+    Take $z \in V$ such that $(z,a) \in E$ and $(z,b) \in E$ (by CommonFriend).
+    (2) $z \in Y$ (by Neighbours).
+
+    (3) $Y \subseteq \sing{z}$.
+
+    Proof.
+    Let $u \in Y$.
+    $u \in \Nb{E}{V}{a}$ and $u \in \Nb{E}{V}{b}$.
+    (31) $u \in V$ and $(u,a) \in E$ and $(u,b) \in E$ (by Neighbours).
+    $u = z$ (by 31, CommonFriendUnique).
+    Qed.
+
+    (4) $\sing{z} \subseteq Y$ (by 2).
+    $Y = \sing{z}$ (by 3, 4, Extensionality).
+    Hence the thesis (by CardinalitySingleton).
+    End.
+  \end{proof}
+
+  \begin{lemma}[RoundFibre]
+    Assume that $E$ is a friendship on $V$.
+    Let $h \in \Wk{E}{V}{m + 1}$.
+    Then $\Rd{E}{V}{m} \subseteq \dom(\cut{\Bel{m + 1}})$ and $m + 1 \notin \dom(h)$ and $m \in \dom(h)$ and $0 \in \dom(h)$
+    and $h(m) \in V$ and $h(0) \in V$
+    and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h} = \Exts{h}{m + 1}{\Nb{E}{V}{h(m)} \cap \Nb{E}{V}{h(0)}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $W$ such that $W = \Wk{E}{V}{(m + 1) + 1}$.
+    Take a class $X$ such that $X = \Rd{E}{V}{m}$.
+    (1) $W \subseteq \dom(\cut{\Bel{m + 1}})$ and $m + 1 \notin \dom(h)$ and $m \in \dom(h)$ and $h(m) \in V$
+    and $\fib{\cut{\Bel{m + 1}}}{\Wk{E}{V}{(m + 1) + 1}}{h} = \Exts{h}{m + 1}{\Nb{E}{V}{h(m)}}$ (by WalkFibre).
+    Take a map $g$ such that $g = \cut{\Bel{m + 1}}$ (by IndexFacts, Cut).
+    (2) $0 \in \dom(h)$ (by WalkEnds).
+
+    (3) $m + 1$ is a natural number and $0$ is a natural number and $0 < m + 1$ (by IndexFacts, ZeroNatural, NaturalNonnegative, LessEqLess).
+    (4) $h(0) \in V$ (by 3, WalkFacts).
+    (5) $X \subseteq W$ (by RoundFacts, Subclass).
+    (6) $X \subseteq \dom(g)$ (by 1, 5, SubclassTransitive).
+    Take a class $Y$ such that $Y = \Nb{E}{V}{h(m)} \cap \Nb{E}{V}{h(0)}$.
+    (7) $\fib{g}{W}{h} = \Exts{h}{m + 1}{\Nb{E}{V}{h(m)}}$ (by 1).
+
+    (8) $\fib{g}{X}{h} \subseteq \Exts{h}{m + 1}{Y}$.
+
+    Proof.
+    Let $x \in \fib{g}{X}{h}$.
+    (81) $x \in X$ and $g(x) = h$ (by 6, Fiber).
+    (82) $x \in W$ (by 5, 81).
+    (83) $x \in \fib{g}{W}{h}$ (by 1, 81, 82, Fiber).
+    Take $y \in \Nb{E}{V}{h(m)}$ such that $x = \ext{h}{m + 1}{y}$ (by 1, 7, 83, Extensions).
+    (84) $\ext{h}{m + 1}{y}(m + 1) = y$ and $\ext{h}{m + 1}{y}(0) = h(0)$ (by 1, 2, ExtensionProperty).
+
+    (850) $x \in \Rd{E}{V}{m}$ (by 81).
+    (85) $(x(m + 1),x(0)) \in E$ (by 850, RoundFacts).
+    (86) $(y,h(0)) \in E$ (by 84, 85).
+    (87) $y \in V$ (by Neighbours).
+    (88) $y \in \Nb{E}{V}{h(0)}$ (by 86, 87, Neighbours).
+    (89) $y \in Y$ (by 88).
+    Hence $x \in \Exts{h}{m + 1}{Y}$ (by 1, 89, Extensions).
+    Qed.
+
+    (9) $\Exts{h}{m + 1}{Y} \subseteq \fib{g}{X}{h}$.
+
+    Proof.
+    Let $e \in \Exts{h}{m + 1}{Y}$.
+    Take $y \in Y$ such that $e = \ext{h}{m + 1}{y}$ (by 1, Extensions).
+    (91) $y \in \Nb{E}{V}{h(m)}$ and $y \in \Nb{E}{V}{h(0)}$.
+    (92) $e \in \Exts{h}{m + 1}{\Nb{E}{V}{h(m)}}$ (by 1, 91, Extensions).
+    (93) $e \in \fib{g}{W}{h}$ (by 7, 92).
+    (94) $e \in W$ and $g(e) = h$ (by 1, 93, Fiber).
+
+    (95) $\ext{h}{m + 1}{y}(m + 1) = y$ and $\ext{h}{m + 1}{y}(0) = h(0)$ (by 1, 2, ExtensionProperty).
+    (96) $(y,h(0)) \in E$ (by 91, Neighbours).
+    (97) $(e(m + 1),e(0)) \in E$ (by 95, 96).
+    (970) $e \in \Wk{E}{V}{(m + 1) + 1}$ (by 94).
+    (980) $e \in \Rd{E}{V}{m}$ (by 970, 97, RoundFacts).
+    (98) $e \in X$ (by 980).
+    Hence $e \in \fib{g}{X}{h}$ (by 6, 94, 98, Fiber).
+    Qed.
+
+    $\fib{g}{X}{h} = \Exts{h}{m + 1}{Y}$ (by 8, 9, Extensionality).
+    Hence the thesis (by 1, 2, 4, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of rounds modulo $p$}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m$ denote a natural number.
+
+  \begin{lemma}[RoundFibreCount]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Let $h \in \Wk{E}{V}{m + 1}$.
+    Then $m \in \dom(h)$ and $0 \in \dom(h)$ and $\Rd{E}{V}{m} \subseteq \dom(\cut{\Bel{m + 1}})$
+    and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite
+    and (if $h(m) = h(0)$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$)
+    and (if $h(m) \neq h(0)$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\Rd{E}{V}{m} \subseteq \dom(\cut{\Bel{m + 1}})$ and $m + 1 \notin \dom(h)$ and $m \in \dom(h)$ and $0 \in \dom(h)$
+    and $h(m) \in V$ and $h(0) \in V$
+    and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h} = \Exts{h}{m + 1}{\Nb{E}{V}{h(m)} \cap \Nb{E}{V}{h(0)}}$ (by RoundFibre).
+    Take a class $Y$ such that $Y = \Nb{E}{V}{h(m)} \cap \Nb{E}{V}{h(0)}$.
+    (2) $Y$ is finite and (if $h(m) = h(0)$ then $\card{Y} = k$) and (if $h(m) \neq h(0)$ then $\card{Y} = 1$) (by 1, CommonNeighbours).
+    (3) $h$ is a function (by IndexFacts, WalkFacts).
+    (4) $Y$ is equinumerous to $\Exts{h}{m + 1}{Y}$ (by 1, 3, ExtensionsCount).
+
+    (5) $\Exts{h}{m + 1}{Y}$ is finite and $\card{\Exts{h}{m + 1}{Y}} = \card{Y}$ (by 2, 4, CardinalityEquinumerous).
+    (6) $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h} = \Exts{h}{m + 1}{Y}$ (by 1).
+    (7) $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = \card{Y}$ (by 5, 6).
+    (8) If $h(m) = h(0)$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$ (by 2, 7).
+    (9) If $h(m) \neq h(0)$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$ (by 2, 7).
+    (10) $m \in \dom(h)$ and $0 \in \dom(h)$ and $\Rd{E}{V}{m} \subseteq \dom(\cut{\Bel{m + 1}})$ (by 1).
+    Hence the thesis (by 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{definition}[Returns]
+    Let $h$ be a map such that $m \in \dom(h)$ and $0 \in \dom(h)$.
+    $h$ returns at $m$ iff $h(m) = h(0)$.
+  \end{definition}
+
+  \begin{lemma}[RoundFibreReturning]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Let $h$ be a map such that $h \in \Wk{E}{V}{m + 1}$.
+    Then $m \in \dom(h)$ and $0 \in \dom(h)$ and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite
+    and (if $h$ returns at $m$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$) and (if $h$ does not return at $m$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$).
+  \end{lemma}
+  \begin{proof}
+    (1) $m \in \dom(h)$ and $0 \in \dom(h)$ and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite
+    and (if $h(m) = h(0)$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$)
+    and (if $h(m) \neq h(0)$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$) (by RoundFibreCount).
+    (2) $h$ returns at $m$ iff $h(m) = h(0)$ (by 1, Returns).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[RoundCount]
+    Assume that $V$ is finite and $E$ is a friendship on $V$.
+    Let $k$ be a natural number such that $E$ has degree $k$ on $V$.
+    Let $p$ be a natural number such that $k$ is congruent to $1$ modulo $p$.
+    Then $\Rd{E}{V}{m}$ is finite and $\Wk{E}{V}{m + 1}$ is finite
+    and $\card{\Rd{E}{V}{m}}$ is congruent to $\card{\Wk{E}{V}{m + 1}}$ modulo $p$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cut{\Bel{m + 1}}$ is a map (by IndexFacts, Cut).
+    (1) $\Wk{E}{V}{m + 1}$ is finite (by WalkCount).
+    (2) For all $h \in \Wk{E}{V}{m + 1}$ we have $m \in \dom(h)$ and $0 \in \dom(h)$ (by WalkEnds).
+    Define $S = \{ h \in \Wk{E}{V}{m + 1} \mid h(m) = h(0) \}$.
+    Take a class $D$ such that $D = \Wk{E}{V}{m + 1} \setminus S$.
+    (3) $S$ is a subclass of $\Wk{E}{V}{m + 1}$.
+    (4) $S$ is finite and $D$ is finite and $\card{S} + \card{D} = \card{\Wk{E}{V}{m + 1}}$ (by 1, 3, DifferenceCount).
+
+    (5) For all $x \in \Rd{E}{V}{m}$ we have $x \in \dom(\cut{\Bel{m + 1}})$ and $\cut{\Bel{m + 1}}(x) \in \Wk{E}{V}{m + 1}$.
+
+    Proof.
+    Let $x \in \Rd{E}{V}{m}$.
+    (51) $x \in \Wk{E}{V}{(m + 1) + 1}$ (by RoundFacts).
+    (52) $x \in \dom(\cut{\Bel{m + 1}})$ and $\cut{\Bel{m + 1}}(x) = \restr{x}{\Bel{m + 1}}$ and $\restr{x}{\Bel{m + 1}} \in \Wk{E}{V}{m + 1}$ (by 51, WalkRestriction).
+    Hence the thesis (by 52).
+    Qed.
+
+    (6) $\Rd{E}{V}{m} \subseteq \dom(\cut{\Bel{m + 1}})$ (by 5, Subclass).
+    Define $P = \{ x \in \Rd{E}{V}{m} \mid \cut{\Bel{m + 1}}(x) \in S \}$.
+    Define $Q = \{ x \in \Rd{E}{V}{m} \mid \cut{\Bel{m + 1}}(x) \in D \}$.
+    (7) $P \subseteq \dom(\cut{\Bel{m + 1}})$ and $Q \subseteq \dom(\cut{\Bel{m + 1}})$ (by 6, Subclass).
+
+    (8) For all $h \in S$ $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$.
+
+    Proof.
+    Let $h \in S$.
+    (81) $h \in \Wk{E}{V}{m + 1}$.
+    (810) $h(m) = h(0)$.
+    (82) $h$ is a function (by 81, IndexFacts, WalkFacts).
+
+    (820) $h$ is a map (by 82).
+    (83) $m \in \dom(h)$ and $0 \in \dom(h)$ and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite
+    and (if $h$ returns at $m$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$) (by 81, 820, RoundFibreReturning).
+    (84) $h$ returns at $m$ (by 810, 820, 83, Returns).
+    Hence the thesis (by 83, 84).
+    Qed.
+
+    (80) For all $h \in D$ $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$.
+
+    Proof.
+    Let $h \in D$.
+    (85) $h \in \Wk{E}{V}{m + 1}$ and $h \notin S$ (by Difference).
+    (86) $h(m) \neq h(0)$ (by 2, 85).
+    (87) $h$ is a function (by 85, IndexFacts, WalkFacts).
+
+    (870) $h$ is a map (by 87).
+    (88) $m \in \dom(h)$ and $0 \in \dom(h)$ and $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite
+    and (if $h$ does not return at $m$ then $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$) (by 85, 870, RoundFibreReturning).
+    (89) $h$ does not return at $m$ (by 86, 870, 88, Returns).
+    Hence the thesis (by 88, 89).
+    Qed.
+
+    (9) For all $h \in S$ we have $\fib{\cut{\Bel{m + 1}}}{P}{h} = \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$.
+
+    Proof.
+    Let $h \in S$.
+    (91) $\fib{\cut{\Bel{m + 1}}}{P}{h} \subseteq \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$.
+    Proof.
+    Let $x \in \fib{\cut{\Bel{m + 1}}}{P}{h}$.
+    $x \in P$ and $\cut{\Bel{m + 1}}(x) = h$ (by 7, Fiber).
+    $x \in \Rd{E}{V}{m}$.
+    Hence $x \in \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ (by 6, Fiber).
+    Qed.
+
+    (92) $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h} \subseteq \fib{\cut{\Bel{m + 1}}}{P}{h}$.
+    Proof.
+    Let $x \in \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$.
+    $x \in \Rd{E}{V}{m}$ and $\cut{\Bel{m + 1}}(x) = h$ (by 6, Fiber).
+    $x \in P$.
+    Hence $x \in \fib{\cut{\Bel{m + 1}}}{P}{h}$ (by 7, Fiber).
+    Qed.
+    Hence the thesis (by 91, 92, Extensionality).
+    Qed.
+
+    (10) For all $h \in D$ we have $\fib{\cut{\Bel{m + 1}}}{Q}{h} = \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$.
+
+    Proof.
+    Let $h \in D$.
+    (101) $\fib{\cut{\Bel{m + 1}}}{Q}{h} \subseteq \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$.
+    Proof.
+    Let $x \in \fib{\cut{\Bel{m + 1}}}{Q}{h}$.
+    $x \in Q$ and $\cut{\Bel{m + 1}}(x) = h$ (by 7, Fiber).
+    $x \in \Rd{E}{V}{m}$.
+    Hence $x \in \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ (by 6, Fiber).
+    Qed.
+
+    (102) $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h} \subseteq \fib{\cut{\Bel{m + 1}}}{Q}{h}$.
+    Proof.
+    Let $x \in \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$.
+    $x \in \Rd{E}{V}{m}$ and $\cut{\Bel{m + 1}}(x) = h$ (by 6, Fiber).
+    $x \in Q$.
+    Hence $x \in \fib{\cut{\Bel{m + 1}}}{Q}{h}$ (by 7, Fiber).
+    Qed.
+    Hence the thesis (by 101, 102, Extensionality).
+    Qed.
+
+    (11) For all $h \in S$ $\fib{\cut{\Bel{m + 1}}}{P}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{P}{h}} = k$.
+
+    Proof.
+    Let $h \in S$.
+    (111) $\fib{\cut{\Bel{m + 1}}}{P}{h} = \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ (by 9).
+    (112) $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = k$ (by 8).
+    Hence the thesis (by 111, 112).
+    Qed.
+
+    (12) For all $h \in D$ $\fib{\cut{\Bel{m + 1}}}{Q}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{Q}{h}} = 1$.
+
+    Proof.
+    Let $h \in D$.
+    (121) $\fib{\cut{\Bel{m + 1}}}{Q}{h} = \fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ (by 10).
+    (122) $\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}$ is finite and $\card{\fib{\cut{\Bel{m + 1}}}{\Rd{E}{V}{m}}{h}} = 1$ (by 80).
+    Hence the thesis (by 121, 122).
+    Qed.
+
+    (13) For all $x \in P$ we have $\cut{\Bel{m + 1}}(x) \in S$.
+    (14) For all $x \in Q$ we have $\cut{\Bel{m + 1}}(x) \in D$.
+    (15) $\cut{\Bel{m + 1}}$ sorts $P$ over $S$ by $k$ (by 7, 11, 13, Sorts).
+    (16) $1$ is a natural number (by OneNatural).
+    (17) $\cut{\Bel{m + 1}}$ sorts $Q$ over $D$ by $1$ (by 7, 12, 14, 16, Sorts).
+    Take a natural number $s$ such that $s = \card{S}$ (by 4, CardinalitySegment).
+    Take a natural number $d$ such that $d = \card{D}$ (by 4, CardinalitySegment).
+
+    (180) $S$ is finite and $\card{S} = s$ (by 4).
+    (18) $P$ is finite and $\card{P} = s * k$ (by 15, 180, MultiplicationPrinciple).
+    (190) $D$ is finite and $\card{D} = d$ (by 4).
+    (19) $Q$ is finite and $\card{Q} = d * 1$ (by 16, 17, 190, MultiplicationPrinciple).
+    (20) $d * 1 = d$ (by MulOne).
+    (21) $P$ is disjoint from $Q$.
+    (22) $\Rd{E}{V}{m} = P \cup Q$.
+
+    Proof.
+    $P \cup Q \subseteq \Rd{E}{V}{m}$.
+    Let us show that $\Rd{E}{V}{m} \subseteq P \cup Q$.
+    Let $x \in \Rd{E}{V}{m}$.
+    $\cut{\Bel{m + 1}}(x) \in \Wk{E}{V}{m + 1}$ (by 5).
+
+    $\cut{\Bel{m + 1}}(x) \in S$ or $\cut{\Bel{m + 1}}(x) \in D$.
+    Hence $x \in P$ or $x \in Q$.
+    End.
+    Hence the thesis (by Extensionality).
+    Qed.
+
+    (23) $P \cup Q$ is finite and $\card{P \cup Q} = \card{P} + \card{Q}$ (by 18, 19, 21, CardinalityUnion).
+    (24) $\Rd{E}{V}{m}$ is finite and $\card{\Rd{E}{V}{m}} = (s * k) + d$ (by 18, 19, 20, 22, 23).
+    (25) $s$ is an integer and $k$ is an integer.
+    (26) $s$ is congruent to $s$ modulo $p$ and $d$ is congruent to $d$ modulo $p$ (by CongruentReflexive).
+    (27) $s * k$ is congruent to $s * 1$ modulo $p$ (by 25, 26, CongruentMul).
+    (28) $s * 1 = s$ (by MulOne).
+    (29) $(s * k) + d$ is congruent to $s + d$ modulo $p$ (by 26, 27, 28, CongruentAdd).
+    Hence the thesis (by 1, 4, 24, 29).
+  \end{proof}
+\end{forthel}
+
+
+\section{Remainders}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l$ denote natural numbers.
+
+  \begin{lemma}[RemCongruent]
+    Assume $q \neq 0$. Let $a,b$ be natural numbers such that $a$ is congruent to $b$ modulo $q$.
+    Then $\rem{a}{q} = \rem{b}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rem{a}{q}$ is a natural number and $\rem{a}{q} < q$ and $\rem{b}{q}$ is a natural number and $\rem{b}{q} < q$ (by RemProperty).
+    (2) $\rem{a}{q}$ is congruent to $a$ modulo $q$ and $b$ is congruent to $\rem{b}{q}$ modulo $q$ (by CongruentRem).
+    (3) $\rem{a}{q}$ is congruent to $b$ modulo $q$ (by 1, 2, CongruentTransitive).
+    (4) $\rem{a}{q}$ is congruent to $\rem{b}{q}$ modulo $q$ (by 1, 2, 3, CongruentTransitive).
+    Hence the thesis (by 1, 4, CongruentSmall).
+  \end{proof}
+
+  \begin{lemma}[RemShift]
+    Assume $q \neq 0$. Let $a,b$ be natural numbers.
+    Then $a + b$ is a natural number and $\rem{a}{q}$ is a natural number and $\rem{a}{q} < q$ and $\rem{a}{q} + b$ is a natural number
+    and $\rem{\rem{a}{q} + b}{q} = \rem{a + b}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rem{a}{q}$ is a natural number and $\rem{a}{q} < q$ (by RemProperty).
+    (2) $a + b$ is a natural number and $\rem{a}{q} + b$ is a natural number (by 1, SumNatural).
+    (3) $\rem{a}{q}$ is congruent to $a$ modulo $q$ (by CongruentRem).
+    (4) $b$ is congruent to $b$ modulo $q$ (by CongruentReflexive).
+    (5) $\rem{a}{q} + b$ is congruent to $a + b$ modulo $q$ (by 1, 3, 4, CongruentAdd).
+    (6) $\rem{\rem{a}{q} + b}{q} = \rem{a + b}{q}$ (by 2, 5, RemCongruent).
+    Hence the thesis (by 1, 2, 6).
+  \end{proof}
+
+  \begin{lemma}[ModulusCongruentZero]
+    $q$ is congruent to $0$ modulo $q$ and $q + j$ is congruent to $j$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1$ is an integer (by IntegerFacts).
+    (2) $q - 0 = q * 1$ (by SubZero, MulOne).
+    (3) $q$ is congruent to $0$ modulo $q$ (by 1, 2, Congruent).
+    (4) $j$ is congruent to $j$ modulo $q$ (by CongruentReflexive).
+    (5) $q + j$ is congruent to $0 + j$ modulo $q$ (by 3, 4, CongruentAdd).
+    (6) $0 + j = j$ (by ZeroAdd).
+    Hence the thesis (by 3, 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Steps of a round modulo its length}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l$ denote natural numbers.
+
+  \begin{lemma}[RoundStep]
+    Let $w \in \Rd{E}{V}{m}$.
+    Let $i,k$ be natural numbers such that $i < (m + 1) + 1$ and $k < (m + 1) + 1$.
+    Assume that $k$ is congruent to $i + 1$ modulo $(m + 1) + 1$.
+    Then $w$ is a function and $i \in \dom(w)$ and $k \in \dom(w)$ and $(w(i),w(k)) \in E$.
+  \end{lemma}
+  \begin{proof}
+    (0) $(m + 1) + 1$ is a natural number and $m + 1$ is a natural number (by IndexFacts).
+    (1) $w \in \Wk{E}{V}{(m + 1) + 1}$ (by RoundFacts).
+    (2) $w$ is a function and $i \in \dom(w)$ and $k \in \dom(w)$ (by 0, 1, WalkFacts).
+    $w$ is a map (by 2).
+    (20) $m + 1 \in \dom(w)$ and $0 \in \dom(w)$ (by 0, 1, WalkEnds).
+    (21) $(w(m + 1),w(0)) \in E$ (by RoundFacts).
+    (3) $i + 1$ is a natural number (by SuccessorNatural).
+    (4) $i + 1 \leq (m + 1) + 1$ (by 0, Discrete).
+
+    Case $i + 1 < (m + 1) + 1$.
+    (5) $k = i + 1$ (by 0, 3, CongruentSmall).
+    (50) $i + 1 \in \dom(w)$ (by 2, 5).
+    (6) $(w(i),w(i + 1)) \in E$ (by 0, 1, WalkStep).
+    Hence the thesis (by 2, 5, 6).
+    End.
+
+    Case $i + 1 = (m + 1) + 1$.
+    (7) $i = m + 1$ (by 0, AddCancel).
+    (8) $(m + 1) + 1$ is congruent to $0$ modulo $(m + 1) + 1$ (by 0, ModulusCongruentZero).
+    (9) $k$ is congruent to $0$ modulo $(m + 1) + 1$ (by 8, CongruentTransitive).
+    (10) $0$ is a natural number and $0 \leq k$ (by ZeroNatural, NaturalNonnegative).
+    (11) $0 < (m + 1) + 1$ (by 0, 10, LessEqLess).
+    (12) $k = 0$ (by 0, 9, 10, 11, CongruentSmall).
+    Hence the thesis (by 2, 7, 12, 21).
+    End.
+
+    Hence the thesis (by 0, 3, 4, LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Cyclic shifts}
+
+The map $u$ \emph{shifts $w$ by $j$ below $q$} if both are defined on
+$\Bel{q}$ and $u(i) = w((i + j) \bmod q)$.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l$ denote natural numbers.
+
+  \begin{definition}[Shifts]
+    Assume $q \neq 0$. Let $u,w$ be maps.
+    $u$ shifts $w$ by $j$ below $q$ iff $\dom(u) = \Bel{q}$ and $\dom(w) = \Bel{q}$
+    and for all natural numbers $i$ such that $i < q$ we have $u(i) = w(\rem{i + j}{q})$.
+  \end{definition}
+\end{forthel}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l$ denote natural numbers.
+
+  \begin{lemma}[ShiftIndex]
+    Assume $q \neq 0$. Let $i$ be a natural number.
+    Then $i + j$ is a natural number and $\rem{i + j}{q}$ is a natural number and $\rem{i + j}{q} < q$ and $\rem{i + j}{q} \in \Bel{q}$
+    and ($i \in \Bel{q}$ iff $i < q$).
+  \end{lemma}
+  \begin{proof}
+    (1) $i + j$ is a natural number (by SumNatural).
+    (2) $\rem{i + j}{q}$ is a natural number and $\rem{i + j}{q} < q$ (by 1, RemProperty).
+    Hence the thesis (by 1, 2, BelowFacts).
+  \end{proof}
+
+  \begin{lemma}[ShiftFacts]
+    Assume $q \neq 0$. Let $u,w$ be maps such that $u$ shifts $w$ by $j$ below $q$.
+    Let $i$ be a natural number such that $i < q$.
+    Then $\dom(u) = \Bel{q}$ and $\dom(w) = \Bel{q}$ and $i \in \dom(u)$ and $\rem{i + j}{q} \in \dom(w)$ and $u(i) = w(\rem{i + j}{q})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(u) = \Bel{q}$ and $\dom(w) = \Bel{q}$ (by Shifts).
+    (2) $i \in \Bel{q}$ and $\rem{i + j}{q} \in \Bel{q}$ (by ShiftIndex).
+    (3) $u(i) = w(\rem{i + j}{q})$ (by Shifts).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ShiftExists]
+    Assume $q \neq 0$. Let $w$ be a function such that $w : \Bel{q} \rightarrow V$.
+    Then there exists a map $u$ such that $\dom(u) = \Bel{q}$
+    and for all natural numbers $i$ such that $i < q$ we have $\rem{i + j}{q} \in \dom(w)$ and $u(i) = w(\rem{i + j}{q})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(w) = \Bel{q}$ (by MapFromTo).
+    (2) For all $i \in \Bel{q}$ we have $i \in \mathbb{N}$ and $\rem{i + j}{q} \in \dom(w)$.
+
+    Proof.
+    Let $i \in \Bel{q}$.
+    $i \in \mathbb{N}$ (by Below).
+    $i$ is a natural number.
+    $\rem{i + j}{q} \in \Bel{q}$ (by ShiftIndex).
+    Hence the thesis (by 1).
+    Qed.
+
+    Define $u(i) = w(\rem{i + j}{q})$ for $i$ in $\Bel{q}$.
+    (3) $\dom(u) = \Bel{q}$.
+    (7) For all natural numbers $i$ such that $i < q$ we have $i \in \Bel{q}$ (by ShiftIndex).
+    (8) For all natural numbers $i$ such that $i < q$ we have $\rem{i + j}{q} \in \dom(w)$ and $u(i) = w(\rem{i + j}{q})$ (by 2, 7).
+    Hence the thesis (by 3, 8).
+  \end{proof}
+
+  \begin{lemma}[ShiftIntro]
+    Assume $q \neq 0$. Let $w$ be a function such that $w : \Bel{q} \rightarrow V$.
+    Let $u$ be a map such that $\dom(u) = \Bel{q}$.
+    Assume that for all natural numbers $i$ such that $i < q$ we have $\rem{i + j}{q} \in \dom(w)$ and $u(i) = w(\rem{i + j}{q})$.
+    Then $u$ is a function and $u : \Bel{q} \rightarrow V$ and $u$ shifts $w$ by $j$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(w) = \Bel{q}$ and for all $x \in \Bel{q}$ we have $w(x) \in V$ (by MapFromTo).
+    (2) $\Bel{q}$ is a set (by BelowFacts).
+    (3) $u$ is a function (by 2, FunctionExistence).
+
+    (4) For all $x \in \Bel{q}$ we have $u(x) \in V$.
+
+    Proof.
+    Let $x \in \Bel{q}$.
+    $x \in \mathbb{N}$ and $x < q$ (by Below).
+    $x$ is a natural number.
+    (41) $\rem{x + j}{q} \in \Bel{q}$ (by ShiftIndex).
+    (42) $u(x) = w(\rem{x + j}{q})$.
+    Hence the thesis (by 1, 41, 42).
+    Qed.
+
+    (5) $u : \Bel{q} \rightarrow V$ (by 4, MapFromTo).
+    (6) For all natural numbers $i$ such that $i < q$ we have $u(i) = w(\rem{i + j}{q})$.
+    (7) $u$ shifts $w$ by $j$ below $q$ (by 1, 6, Shifts).
+    Hence the thesis (by 3, 5, 7).
+  \end{proof}
+
+  \begin{lemma}[ShiftUnique]
+    Assume $q \neq 0$. Let $u,t,w$ be maps such that $u$ shifts $w$ by $j$ below $q$ and $t$ shifts $w$ by $j$ below $q$.
+    Then $u = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(u) = \Bel{q}$ and $\dom(t) = \Bel{q}$ (by Shifts).
+
+    (2) For all $x \in \dom(u)$ we have $u(x) = t(x)$.
+
+    Proof.
+    Let $x \in \dom(u)$.
+    $x \in \mathbb{N}$ and $x < q$ (by 1, Below).
+    $x$ is a natural number.
+    $u(x) = w(\rem{x + j}{q})$ and $t(x) = w(\rem{x + j}{q})$ (by ShiftFacts).
+    Qed.
+
+    Hence the thesis (by 1, 2, MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[ShiftZero]
+    Assume $q \neq 0$. Let $w$ be a map such that $\dom(w) = \Bel{q}$.
+    Then $w$ shifts $w$ by $0$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0$ is a natural number (by ZeroNatural).
+
+    (2) For all natural numbers $i$ such that $i < q$ we have $w(i) = w(\rem{i + 0}{q})$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < q$.
+    $i + 0 = i$ (by AddZero).
+    $\rem{i}{q} = i$ (by RemSmall).
+    Qed.
+
+    Hence the thesis (by 1, 2, Shifts).
+  \end{proof}
+
+  \begin{lemma}[ShiftCongruent]
+    Assume $q \neq 0$. Let $u,w$ be maps such that $u$ shifts $w$ by $j$ below $q$.
+    Assume that $j$ is congruent to $l$ modulo $q$.
+    Then $u$ shifts $w$ by $l$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(u) = \Bel{q}$ and $\dom(w) = \Bel{q}$ (by Shifts).
+
+    (2) For all natural numbers $i$ such that $i < q$ we have $u(i) = w(\rem{i + l}{q})$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < q$.
+    (21) $u(i) = w(\rem{i + j}{q})$ (by ShiftFacts).
+    (22) $i$ is congruent to $i$ modulo $q$ (by CongruentReflexive).
+    (23) $i + j$ is congruent to $i + l$ modulo $q$ (by 22, CongruentAdd).
+    (24) $i + j$ is a natural number and $i + l$ is a natural number (by SumNatural).
+    (25) $\rem{i + j}{q} = \rem{i + l}{q}$ (by 23, 24, RemCongruent).
+    Hence the thesis (by 21, 25).
+    Qed.
+
+    Hence the thesis (by 1, 2, Shifts).
+  \end{proof}
+
+  \begin{lemma}[ShiftCompose]
+    Assume $q \neq 0$. Let $u,t,w$ be maps such that $u$ shifts $w$ by $j$ below $q$ and $t$ shifts $u$ by $l$ below $q$.
+    Then $t$ shifts $w$ by $j + l$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(t) = \Bel{q}$ and $\dom(w) = \Bel{q}$ (by Shifts).
+    (2) $j + l$ is a natural number (by SumNatural).
+
+    (3) For all natural numbers $i$ such that $i < q$ we have $t(i) = w(\rem{i + (j + l)}{q})$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < q$.
+    (31) $t(i) = u(\rem{i + l}{q})$ (by ShiftFacts).
+    (32) $i + l$ is a natural number and $\rem{i + l}{q}$ is a natural number and $\rem{i + l}{q} < q$ (by ShiftIndex).
+    (33) $u(\rem{i + l}{q}) = w(\rem{\rem{i + l}{q} + j}{q})$ (by 32, ShiftFacts).
+
+    (34) $\rem{\rem{i + l}{q} + j}{q} = \rem{(i + l) + j}{q}$ (by 32, RemShift).
+    (35) $(i + l) + j = i + (l + j)$ (by AddAssociative).
+    (36) $l + j = j + l$ (by AddCommutative).
+    Hence the thesis (by 31, 33, 34, 35, 36).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, Shifts).
+  \end{proof}
+\end{forthel}
+
+
+\section{A shift of a round is a round}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l$ denote natural numbers.
+
+  \begin{lemma}[SuccessorRem]
+    Assume $q \neq 0$. Let $a,b$ be natural numbers such that $b$ is congruent to $a + 1$ modulo $q$.
+    Then $\rem{a}{q}$ is a natural number and $\rem{b}{q}$ is a natural number and $\rem{a}{q} < q$ and $\rem{b}{q} < q$
+    and $\rem{b}{q}$ is congruent to $\rem{a}{q} + 1$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rem{a}{q}$ is a natural number and $\rem{a}{q} < q$ and $\rem{b}{q}$ is a natural number and $\rem{b}{q} < q$ (by RemProperty).
+    (2) $\rem{b}{q}$ is congruent to $b$ modulo $q$ and $a$ is congruent to $\rem{a}{q}$ modulo $q$ (by CongruentRem).
+    (3) $1$ is congruent to $1$ modulo $q$ (by CongruentReflexive).
+    (4) $a + 1$ is congruent to $\rem{a}{q} + 1$ modulo $q$ (by 1, 2, 3, CongruentAdd).
+    (5) $\rem{b}{q}$ is congruent to $a + 1$ modulo $q$ (by 1, 2, CongruentTransitive).
+    (6) $\rem{b}{q}$ is congruent to $\rem{a}{q} + 1$ modulo $q$ (by 1, 4, 5, CongruentTransitive).
+    Hence the thesis (by 1, 6).
+  \end{proof}
+
+  \begin{theorem}[ShiftRound]
+    Let $w$ be a map such that $w \in \Rd{E}{V}{m}$.
+    Let $u$ be a map such that $u$ shifts $w$ by $j$ below $(m + 1) + 1$.
+    Then $u \in \Rd{E}{V}{m}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $(m + 1) + 1$ is a natural number (by IndexFacts).
+    (1) $(m + 1) + 1 \neq 0$ and $m + 1$ is a natural number and $m + 1 < (m + 1) + 1$ (by IndexFacts, SuccessorNonzero).
+    (2) $w \in \Wk{E}{V}{(m + 1) + 1}$ (by RoundFacts).
+    (3) $w$ is a function and $\dom(w) = \Bel{(m + 1) + 1}$ and for all natural numbers $i$ such that $i < (m + 1) + 1$ we have $w(i) \in V$ (by 2, WalkFacts).
+    (4) $u$ shifts $w$ by $j$ below $(m + 1) + 1$.
+    (5) $\dom(u) = \Bel{(m + 1) + 1}$ (by 1, 3, 4, Shifts).
+    (6) $\Bel{(m + 1) + 1}$ is a set (by BelowFacts).
+    (7) $u$ is a function (by 5, 6, FunctionExistence).
+
+    (8) For all $x \in \Bel{(m + 1) + 1}$ we have $u(x) \in V$.
+
+    Proof.
+    Let $x \in \Bel{(m + 1) + 1}$.
+    $x \in \mathbb{N}$ and $x < (m + 1) + 1$ (by Below).
+    $x$ is a natural number.
+    (81) $\rem{x + j}{(m + 1) + 1}$ is a natural number and $\rem{x + j}{(m + 1) + 1} < (m + 1) + 1$ (by 1, ShiftIndex).
+    (82) $u(x) = w(\rem{x + j}{(m + 1) + 1})$ (by 1, 3, 4, ShiftFacts).
+    Hence the thesis (by 3, 81, 82).
+    Qed.
+
+    (9) $u : \Bel{(m + 1) + 1} \rightarrow V$ (by 5, 8, MapFromTo).
+
+    (10) $u \in \Maps{\Bel{(m + 1) + 1}}{V}$ (by 6, 7, 9, MapsIntro).
+
+    (11) For all natural numbers $i$ such that $i + 1 < (m + 1) + 1$ we have $i \in \dom(u)$ and $i + 1 \in \dom(u)$ and $(u(i),u(i + 1)) \in E$.
+
+    Proof.
+    Let $i$ be a natural number such that $i + 1 < (m + 1) + 1$.
+    (111) $i + 1$ is a natural number and $i < i + 1$ (by SuccessorNatural, LessSuccessor).
+    (112) $i < (m + 1) + 1$ (by 111, LessTransitive).
+    (113) $i + j$ is a natural number and $(i + 1) + j$ is a natural number (by 111, SumNatural).
+    (1130) $(i + 1) + j = (i + j) + 1$ (by AddAssociative, AddCommutative).
+    (114) $(i + 1) + j$ is congruent to $(i + j) + 1$ modulo $(m + 1) + 1$ (by 1130, CongruentReflexive).
+    (115) $\rem{i + j}{(m + 1) + 1}$ is a natural number and $\rem{(i + 1) + j}{(m + 1) + 1}$ is a natural number
+
+    and $\rem{i + j}{(m + 1) + 1} < (m + 1) + 1$ and $\rem{(i + 1) + j}{(m + 1) + 1} < (m + 1) + 1$
+    and $\rem{(i + 1) + j}{(m + 1) + 1}$ is congruent to $\rem{i + j}{(m + 1) + 1} + 1$ modulo $(m + 1) + 1$ (by 1, 113, 114, SuccessorRem).
+    (1150) $\rem{i + j}{(m + 1) + 1} \in \dom(w)$ and $\rem{(i + 1) + j}{(m + 1) + 1} \in \dom(w)$ (by 0, 3, 115, BelowFacts).
+    (116) $(w(\rem{i + j}{(m + 1) + 1}),w(\rem{(i + 1) + j}{(m + 1) + 1})) \in E$ (by 115, RoundStep).
+    (117) $u(i) = w(\rem{i + j}{(m + 1) + 1})$ (by 1, 3, 4, 112, ShiftFacts).
+    (118) $u(i + 1) = w(\rem{(i + 1) + j}{(m + 1) + 1})$ (by 1, 3, 4, 111, ShiftFacts).
+    (119) $i \in \dom(u)$ and $i + 1 \in \dom(u)$ (by 0, 5, 111, 112, BelowFacts).
+    Hence the thesis (by 116, 117, 118, 119).
+    Qed.
+
+    (12) $u \in \Wk{E}{V}{(m + 1) + 1}$ (by 10, 11, WalkIntro).
+
+    (13) $(u(m + 1),u(0)) \in E$.
+
+    Proof.
+    (131) $0$ is a natural number and $0 \leq m + 1$ (by 1, ZeroNatural, NaturalNonnegative).
+    (132) $0 < (m + 1) + 1$ (by 1, 131, LessEqLess).
+    (133) $(m + 1) + j$ is a natural number and $0 + j$ is a natural number (by 1, 131, SumNatural).
+    (1330) $((m + 1) + j) + 1 = ((m + 1) + 1) + j$ (by 1, AddAssociative, AddCommutative).
+    (134) $((m + 1) + 1) + j$ is congruent to $j$ modulo $(m + 1) + 1$ (by ModulusCongruentZero).
+    (135) $0 + j = j$ (by ZeroAdd).
+    (136) $0 + j$ is congruent to $((m + 1) + j) + 1$ modulo $(m + 1) + 1$ (by 1330, 134, 135, CongruentSymmetric).
+
+    (137) $\rem{(m + 1) + j}{(m + 1) + 1}$ is a natural number and $\rem{0 + j}{(m + 1) + 1}$ is a natural number
+    and $\rem{(m + 1) + j}{(m + 1) + 1} < (m + 1) + 1$ and $\rem{0 + j}{(m + 1) + 1} < (m + 1) + 1$
+    and $\rem{0 + j}{(m + 1) + 1}$ is congruent to $\rem{(m + 1) + j}{(m + 1) + 1} + 1$ modulo $(m + 1) + 1$ (by 1, 133, 136, SuccessorRem).
+    (1370) $\rem{(m + 1) + j}{(m + 1) + 1} \in \dom(w)$ and $\rem{0 + j}{(m + 1) + 1} \in \dom(w)$ (by 0, 3, 137, BelowFacts).
+    (138) $(w(\rem{(m + 1) + j}{(m + 1) + 1}),w(\rem{0 + j}{(m + 1) + 1})) \in E$ (by 137, RoundStep).
+    (139) $u(m + 1) = w(\rem{(m + 1) + j}{(m + 1) + 1})$ (by 1, 3, 4, ShiftFacts).
+    (140) $u(0) = w(\rem{0 + j}{(m + 1) + 1})$ (by 1, 3, 4, 131, 132, ShiftFacts).
+    Hence the thesis (by 138, 139, 140).
+    Qed.
+
+    Hence the thesis (by 12, 13, RoundFacts).
+  \end{proof}
+\end{forthel}
+
+
+\section{Rounds of prime length have no period}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l,d$ denote natural numbers.
+
+  \begin{lemma}[PeriodMultiples]
+    Assume $q \neq 0$. Let $w$ be a map such that $w$ shifts $w$ by $d$ below $q$.
+    For all natural numbers $c$ $w$ shifts $w$ by $c * d$ below $q$.
+  \end{lemma}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    (1) $\dom(w) = \Bel{q}$ (by Shifts).
+
+    Case $c = 0$.
+    $0 * d = 0$ (by MulZero).
+    Hence the thesis (by 1, ShiftZero).
+    End.
+
+    Case $c \neq 0$.
+    Take a natural number $i$ such that $i = c - 1$ (by Predecessor).
+    (2) $c = i + 1$ (by SubAdd).
+    $i < c$ (by LessSuccessor).
+    $i \prec c$ (by InductionOrder).
+    (3) $w$ shifts $w$ by $i * d$ below $q$.
+    (4) $i * d$ is a natural number (by ProductNatural).
+    (5) $w$ shifts $w$ by $(i * d) + d$ below $q$ (by 3, 4, ShiftCompose).
+    (6) $(i + 1) * d = (i * d) + (1 * d)$ (by DistributiveRight).
+    (7) $1 * d = d$ (by OneMul).
+    Hence the thesis (by 2, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[WalkStart]
+    Let $w \in \Wk{E}{V}{(m + 1) + 1}$.
+    Then $w$ is a function and $0 \in \dom(w)$ and $1 \in \dom(w)$ and $w(0) \in V$ and $(w(0),w(1)) \in E$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(m + 1) + 1$ is a natural number and $m + 1$ is a natural number and $m + 1 < (m + 1) + 1$ (by IndexFacts).
+    (2) $0$ is a natural number and $1$ is a natural number and $0 + 1 = 1$ (by ZeroNatural, OneNatural, ZeroAdd).
+    (3) $0 \leq m$ (by NaturalNonnegative).
+    (4) $0 + 1 \leq m + 1$ (by 2, 3, LessEqAdd).
+    (5) $0 + 1 < (m + 1) + 1$ (by 1, 2, 4, LessEqLess).
+
+    (6) $0 < 0 + 1$ (by 2, LessSuccessor).
+    (7) $0 < (m + 1) + 1$ (by 1, 2, 5, 6, LessTransitive).
+    (8) $w$ is a function and $0 \in \dom(w)$ and $0 + 1 \in \dom(w)$ and $w(0) \in V$ (by 1, 2, 5, 7, WalkFacts).
+    (9) $(w(0),w(0 + 1)) \in E$ (by 1, 2, 5, WalkStep).
+    Hence the thesis (by 2, 8, 9).
+  \end{proof}
+
+  \begin{theorem}[NoProperPeriod]
+    Assume that $E$ is a friendship on $V$.
+    Assume that $(m + 1) + 1$ is prime.
+    Let $w$ be a map such that $w \in \Rd{E}{V}{m}$.
+    Assume $d \neq 0$ and $d < (m + 1) + 1$.
+    Then it is wrong that $w$ shifts $w$ by $d$ below $(m + 1) + 1$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (0) $w$ shifts $w$ by $d$ below $(m + 1) + 1$.
+    (1) $(m + 1) + 1$ is a natural number and $m + 1$ is a natural number (by IndexFacts).
+    (2) $(m + 1) + 1$ is a prime number.
+    (3) $1 < (m + 1) + 1$ and $(m + 1) + 1 \neq 0$ and $0 < (m + 1) + 1$ (by 2, PrimeBasics).
+
+    (4) $(m + 1) + 1$ does not divide $d$.
+
+    Proof.
+    Assume that $(m + 1) + 1$ divides $d$.
+    $(m + 1) + 1 \leq d$ (by 1, DivisorLessEq).
+    Contradiction (by 1, NotLessEq).
+    Qed.
+
+    Take a natural number $c$ such that $c * d$ is congruent to $1$ modulo $(m + 1) + 1$ (by 2, 4, InverseCongruent).
+    (5) $c * d$ is a natural number and $1$ is a natural number (by ProductNatural, OneNatural).
+    (6) $w$ shifts $w$ by $c * d$ below $(m + 1) + 1$ (by 0, 3, PeriodMultiples).
+    (7) $w$ shifts $w$ by $1$ below $(m + 1) + 1$ (by 3, 5, 6, ShiftCongruent).
+    (8) $0$ is a natural number (by ZeroNatural).
+    (9) $w(0) = w(\rem{0 + 1}{(m + 1) + 1})$ (by 3, 5, 7, 8, ShiftFacts).
+    (10) $0 + 1 = 1$ (by ZeroAdd).
+    (11) $\rem{1}{(m + 1) + 1} = 1$ (by 1, 3, 5, RemSmall).
+    (12) $w \in \Wk{E}{V}{(m + 1) + 1}$ (by RoundFacts).
+    (13) $0 \in \dom(w)$ and $1 \in \dom(w)$ and $w(0) \in V$ and $(w(0),w(1)) \in E$ (by 12, WalkStart).
+    (16) $(w(0),w(0)) \in E$ (by 9, 10, 11, 13).
+    Contradiction (by 13, 16, FriendshipFacts).
+  \end{proof}
+\end{forthel}
+
+
+\section{Shifting back}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l,d$ denote natural numbers.
+
+  \begin{lemma}[ShiftBack]
+    Assume $q \neq 0$. Let $u,w$ be maps such that $u$ shifts $w$ by $j$ below $q$.
+    Then $q - 1$ is a natural number and $j * (q - 1)$ is a natural number and $w$ shifts $u$ by $j * (q - 1)$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = q - 1$ (by Predecessor).
+    (1) $c + 1 = q$ (by SubAdd).
+    Take a natural number $b$ such that $b = j * c$ (by ProductNatural).
+    (2) $\dom(u) = \Bel{q}$ and $\dom(w) = \Bel{q}$ (by Shifts).
+    (3) $(j * c) + j = j * q$.
+
+    Proof.
+    $j * (c + 1) = (j * c) + (j * 1)$ (by Distributive).
+    $j * 1 = j$ (by MulOne).
+    Hence the thesis (by 1).
+    Qed.
+
+    (4) For all natural numbers $i$ such that $i < q$ we have $w(i) = u(\rem{i + b}{q})$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < q$.
+    (41) $i + b$ is a natural number and $\rem{i + b}{q}$ is a natural number and $\rem{i + b}{q} < q$ (by ShiftIndex).
+    (42) $u(\rem{i + b}{q}) = w(\rem{\rem{i + b}{q} + j}{q})$ (by 41, ShiftFacts).
+    (43) $\rem{\rem{i + b}{q} + j}{q} = \rem{(i + b) + j}{q}$ (by 41, RemShift).
+    (44) $(i + b) + j = i + (b + j)$ (by AddAssociative).
+    (45) $(i + (q * j)) - i = q * j$ (by ProductNatural, AddSubLeft).
+    (46) $j$ is an integer (by NaturalInteger).
+
+    (47) $q * j = j * q$ (by MulCommutative).
+    (48) $i + (q * j)$ is a natural number (by ProductNatural, SumNatural).
+    (49) $i + (q * j)$ is congruent to $i$ modulo $q$ (by 45, 46, Congruent).
+    (50) $\rem{i + (q * j)}{q} = \rem{i}{q}$ (by 48, 49, RemCongruent).
+    (51) $\rem{i}{q} = i$ (by RemSmall).
+    (52) $(i + b) + j = i + (q * j)$ (by 3, 44, 47).
+    Hence the thesis (by 42, 43, 50, 51, 52).
+    Qed.
+
+    $w$ shifts $u$ by $b$ below $q$ (by 2, 4, Shifts).
+  \end{proof}
+\end{forthel}
+
+
+\section{Turns and orbits}
+
+A \emph{turn of $w$ below $q$} is a shift of $w$ by some $j$, and
+$\Orb{w}{q}$ is the class of the turns of $w$.
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l,d$ denote natural numbers.
+
+  \begin{definition}[Turn]
+    Assume $q \neq 0$. Let $w$ be a map.
+    A turn of $w$ below $q$ is a map $u$ such that there exists a natural number $j$ such that $u$ shifts $w$ by $j$ below $q$.
+  \end{definition}
+
+  \begin{lemma}[TurnReflexive]
+    Assume $q \neq 0$. Let $w$ be a map such that $\dom(w) = \Bel{q}$.
+    Then $w$ is a turn of $w$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $w$ shifts $w$ by $0$ below $q$ (by ShiftZero).
+    Hence the thesis (by Turn).
+  \end{proof}
+
+  \begin{lemma}[TurnSymmetric]
+    Assume $q \neq 0$. Let $w$ be a map. Let $u$ be a turn of $w$ below $q$.
+    Then $w$ is a turn of $u$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $i$ such that $u$ shifts $w$ by $i$ below $q$ (by Turn).
+    $u$ is a map (by Turn).
+    $q - 1$ is a natural number and $i * (q - 1)$ is a natural number and $w$ shifts $u$ by $i * (q - 1)$ below $q$ (by ShiftBack).
+    Hence the thesis (by Turn).
+  \end{proof}
+
+  \begin{lemma}[TurnTransitive]
+    Assume $q \neq 0$. Let $w$ be a map. Let $u$ be a turn of $w$ below $q$. Let $t$ be a turn of $u$ below $q$.
+    Then $t$ is a turn of $w$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u$ is a map and $t$ is a map (by Turn).
+    Take a natural number $i$ such that $u$ shifts $w$ by $i$ below $q$ (by Turn).
+    Take a natural number $k$ such that $t$ shifts $u$ by $k$ below $q$ (by 1, Turn).
+    (2) $i + k$ is a natural number (by SumNatural).
+    (3) $t$ shifts $w$ by $i + k$ below $q$ (by 1, ShiftCompose).
+    Hence the thesis (by 1, 2, 3, Turn).
+  \end{proof}
+
+  \begin{definition}[Orbit]
+    Assume $q \neq 0$. Let $w$ be a map.
+    $\Orb{w}{q} = \{ u \mid u$ is a turn of $w$ below $q \}$.
+  \end{definition}
+
+  \begin{lemma}[OrbitInRounds]
+    Let $w$ be a map such that $w \in \Rd{E}{V}{m}$.
+    Then $(m + 1) + 1 \neq 0$ and $\Orb{w}{(m + 1) + 1} \subseteq \Rd{E}{V}{m}$ and $w \in \Orb{w}{(m + 1) + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(m + 1) + 1$ is a natural number and $(m + 1) + 1 \neq 0$ (by IndexFacts, SuccessorNonzero).
+
+    (2) $\Orb{w}{(m + 1) + 1} \subseteq \Rd{E}{V}{m}$.
+
+    Proof.
+    Let $u \in \Orb{w}{(m + 1) + 1}$.
+    (21) $u$ is a turn of $w$ below $(m + 1) + 1$ (by 1, Orbit).
+    (22) $u$ is a map (by 1, 21, Turn).
+    Take a natural number $i$ such that $u$ shifts $w$ by $i$ below $(m + 1) + 1$ (by 1, 21, Turn).
+    Hence $u \in \Rd{E}{V}{m}$ (by 22, ShiftRound).
+    Qed.
+
+    (3) $w \in \Wk{E}{V}{(m + 1) + 1}$ (by RoundFacts).
+    (4) $\dom(w) = \Bel{(m + 1) + 1}$ (by 1, 3, WalkFacts).
+    (5) $w$ is a turn of $w$ below $(m + 1) + 1$ (by 1, 4, TurnReflexive).
+    (6) $w \in \Orb{w}{(m + 1) + 1}$ (by 1, 5, Orbit).
+    Hence the thesis (by 1, 2, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Shifted maps}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l,d$ denote natural numbers.
+
+  \begin{lemma}[ShiftedMapExists]
+    Assume $q \neq 0$. Let $w$ be a map such that $\dom(w) = \Bel{q}$.
+    Then there exists a map $u$ such that $u$ shifts $w$ by $j$ below $q$.
+  \end{lemma}
+  \begin{proof}
+    (2) For all $i \in \Bel{q}$ we have $i \in \mathbb{N}$ and $\rem{i + j}{q} \in \dom(w)$.
+
+    Proof.
+    Let $i \in \Bel{q}$.
+    $i \in \mathbb{N}$ (by Below).
+    $i$ is a natural number.
+    $\rem{i + j}{q} \in \Bel{q}$ (by ShiftIndex).
+    Qed.
+
+    Define $u(i) = w(\rem{i + j}{q})$ for $i$ in $\Bel{q}$.
+    (3) $\dom(u) = \Bel{q}$.
+    (4) For all natural numbers $i$ such that $i < q$ we have $i \in \Bel{q}$ (by ShiftIndex).
+    (5) For all natural numbers $i$ such that $i < q$ we have $u(i) = w(\rem{i + j}{q})$ (by 4).
+    $u$ shifts $w$ by $j$ below $q$ (by 3, 5, Shifts).
+  \end{proof}
+
+  \begin{definition}[ShiftedMap]
+    Assume $q \neq 0$. Let $w$ be a map such that $\dom(w) = \Bel{q}$.
+    $\shf{w}{j}{q}$ is a map $u$ such that $u$ shifts $w$ by $j$ below $q$.
+  \end{definition}
+
+  \begin{lemma}[ShiftedMapProperty]
+    Assume $q \neq 0$. Let $w$ be a map such that $\dom(w) = \Bel{q}$.
+    Then $\shf{w}{j}{q}$ is a function and $\shf{w}{j}{q}$ shifts $w$ by $j$ below $q$ and $\shf{w}{j}{q}$ is a turn of $w$ below $q$
+    and $\shf{w}{j}{q} \in \Orb{w}{q}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $u$ such that $u = \shf{w}{j}{q}$ (by ShiftedMap).
+    (1) $u$ shifts $w$ by $j$ below $q$ (by ShiftedMap).
+    (2) $\dom(u) = \Bel{q}$ (by 1, Shifts).
+    (3) $\Bel{q}$ is a set (by BelowFacts).
+    (4) $u$ is a function (by 2, 3, FunctionExistence).
+    (5) $u$ is a turn of $w$ below $q$ (by 1, Turn).
+    (6) $u \in \Orb{w}{q}$ (by 4, 5, Orbit).
+    Hence the thesis (by 1, 4, 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Aperiodic maps}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l,d$ denote natural numbers.
+
+  \begin{definition}[Aperiodic]
+    Assume $q \neq 0$. Let $w$ be a map.
+    $w$ is aperiodic below $q$ iff for all natural numbers $d$ such that $d \neq 0$ and $d < q$ it is wrong that $w$ shifts $w$ by $d$ below $q$.
+  \end{definition}
+
+  \begin{lemma}[SameShift]
+    Assume $q \neq 0$. Let $w$ be a map such that $w$ is aperiodic below $q$.
+    Let $u$ be a map such that $u$ shifts $w$ by $j$ below $q$ and $u$ shifts $w$ by $l$ below $q$.
+    Assume $j < l$ and $l - j < q$.
+    Then contradiction.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = l - j$ (by LessEq, DifferenceNatural).
+    (1) $c + j = l$ (by SubAdd).
+    (2) $c \neq 0$.
+    Proof.
+    Assume $c = 0$.
+    $0 + j = j$ (by ZeroAdd).
+
+    Contradiction (by 1, LessIrreflexive).
+    Qed.
+    (3) $q - 1$ is a natural number and $j * (q - 1)$ is a natural number and $w$ shifts $u$ by $j * (q - 1)$ below $q$ (by ShiftBack).
+    Take a natural number $b$ such that $b = j * (q - 1)$ (by 3).
+    (4) $w$ shifts $w$ by $l + b$ below $q$ (by 3, ShiftCompose).
+    (5) $j + b = j * q$.
+    Proof.
+
+    $(q - 1) + 1 = q$ (by SubAdd).
+    $j * ((q - 1) + 1) = (j * (q - 1)) + (j * 1)$ (by 3, Distributive).
+    $j * 1 = j$ (by MulOne).
+    Hence the thesis (by 3, AddCommutative).
+    Qed.
+    (6) $l + b = c + (j + b)$ (by 1, AddAssociative).
+    (7) $(c + (q * j)) - c = q * j$ (by ProductNatural, AddSubLeft).
+
+    (8) $j$ is an integer (by NaturalInteger).
+    (9) $c + (q * j)$ is congruent to $c$ modulo $q$ (by 7, 8, Congruent).
+    (10) $q * j = j * q$ (by MulCommutative).
+    (11) $l + b$ is congruent to $c$ modulo $q$ (by 5, 6, 9, 10).
+    (12) $l + b$ is a natural number (by SumNatural).
+    (13) $w$ shifts $w$ by $c$ below $q$ (by 4, 11, 12, ShiftCongruent).
+    Contradiction (by 2, 13, Aperiodic).
+  \end{proof}
+
+  \begin{theorem}[RoundAperiodic]
+    Assume that $E$ is a friendship on $V$.
+    Assume that $(m + 1) + 1$ is prime.
+    Let $w$ be a map such that $w \in \Rd{E}{V}{m}$.
+    Then $(m + 1) + 1 \neq 0$ and $\dom(w) = \Bel{(m + 1) + 1}$ and $w$ is aperiodic below $(m + 1) + 1$.
+  \end{theorem}
+  \begin{proof}
+    (1) $(m + 1) + 1$ is a natural number and $(m + 1) + 1 \neq 0$ (by IndexFacts, SuccessorNonzero).
+    (2) For all natural numbers $d$ such that $d \neq 0$ and $d < (m + 1) + 1$ it is wrong that $w$ shifts $w$ by $d$ below $(m + 1) + 1$ (by NoProperPeriod).
+    (3) $w$ is aperiodic below $(m + 1) + 1$ (by 1, 2, Aperiodic).
+    (4) $w \in \Wk{E}{V}{(m + 1) + 1}$ (by RoundFacts).
+    (5) $\dom(w) = \Bel{(m + 1) + 1}$ (by 1, 4, WalkFacts).
+    Hence the thesis (by 1, 3, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{An aperiodic map has exactly $q$ turns}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+  Let $m,q,j,l,d$ denote natural numbers.
+
+  \begin{theorem}[FreeOrbit]
+    Assume $q \neq 0$. Let $w$ be a map such that $\dom(w) = \Bel{q}$ and $w$ is aperiodic below $q$.
+    Then $\Orb{w}{q}$ is finite and $\card{\Orb{w}{q}} = q$.
+  \end{theorem}
+  \begin{proof}
+    (1) $1$ is a natural number and $0 < 1$ (by OneNatural, ZeroLessOne).
+    (2) For all $i \in \Seq{1}{q}$ we have $i \in \mathbb{N}$ and $1 \leq i$ and $i \leq q$ (by 1, Segment).
+    (20) Every element of $\Seq{1}{q}$ is a natural number (by 2, NaturalNumber, NaturalsSet, Subset, Subclass).
+
+    (21) For all $i \in \Seq{1}{q}$ $\shf{w}{i}{q}$ is a function.
+
+    Proof.
+    Let $i \in \Seq{1}{q}$.
+    $i$ is a natural number (by 20).
+    Hence the thesis (by ShiftedMapProperty).
+    Qed.
+
+    Define $G(i) = \shf{w}{i}{q}$ for $i$ in $\Seq{1}{q}$.
+
+    (3) For all $i \in \Seq{1}{q}$ ($G(i)$ is a map and $G(i) \in \Orb{w}{q}$ and $G(i)$ shifts $w$ by $i$ below $q$).
+
+    Proof.
+    Let $i \in \Seq{1}{q}$.
+    $i \in \mathbb{N}$ (by 2).
+    $i$ is a natural number.
+    $\shf{w}{i}{q}$ is a function and $\shf{w}{i}{q}$ shifts $w$ by $i$ below $q$ and $\shf{w}{i}{q} \in \Orb{w}{q}$ (by ShiftedMapProperty).
+    Qed.
+
+    (4) $G : \Seq{1}{q} \rightarrow \Orb{w}{q}$ (by 3, MapFromTo).
+
+    (5) For all $i,k \in \Seq{1}{q}$ if $i < k$ then $G(i) \neq G(k)$.
+
+    Proof.
+    Let $i,k \in \Seq{1}{q}$. Assume $i < k$.
+    Assume $G(i) = G(k)$.
+    (51) $i \in \mathbb{N}$ and $1 \leq i$ and $k \in \mathbb{N}$ and $k \leq q$ (by 2).
+    $i,k$ are natural numbers (by 51).
+    (52) $0 < i$ (by 1, 51, LessLessEq).
+
+    (53) $k - i < k$ (by 52, SubPositive).
+    (54) $k - i < q$ (by 51, 53, LessLessEq).
+    Take a map $u$ such that $u = G(i)$ (by 3).
+    (55) $u$ shifts $w$ by $i$ below $q$ and $u$ shifts $w$ by $k$ below $q$ (by 3).
+    Contradiction (by 54, 55, SameShift).
+    Qed.
+
+    (6) $G$ is injective.
+
+    Proof.
+    Let us show that for all $i,k \in \dom(G)$ if $G(i) = G(k)$ then $i = k$.
+    Let $i,k \in \dom(G)$. Assume $G(i) = G(k)$.
+    $i,k \in \Seq{1}{q}$.
+    $i \in \mathbb{N}$ and $k \in \mathbb{N}$ (by 2).
+
+    $i,k$ are natural numbers.
+    $i < k$ or $i = k$ or $k < i$ (by LessTotal).
+    Hence $i = k$ (by 5).
+    End.
+    Qed.
+
+    (7) $G$ is surjective onto $\Orb{w}{q}$.
+
+    Proof.
+    Let us show that for every $u \in \Orb{w}{q}$ there exists $i \in \dom(G)$ such that $G(i) = u$.
+    Let $u \in \Orb{w}{q}$.
+    (71) $u$ is a turn of $w$ below $q$ (by Orbit).
+    (72) $u$ is a map (by 71, Turn).
+    Take a natural number $c$ such that $u$ shifts $w$ by $c$ below $q$ (by 71, Turn).
+    Take a natural number $r$ such that $r = \rem{c}{q}$ (by RemProperty).
+    (73) $r < q$ and $c$ is congruent to $r$ modulo $q$ (by RemProperty, CongruentRem).
+
+    Case $r \neq 0$.
+    (74) $1 \leq r$ and $r \leq q$ (by 73, NonzeroPositive, LessEq).
+    (75) $r \in \Seq{1}{q}$ (by 1, 74, Segment, NaturalNumber).
+    (76) $u$ shifts $w$ by $r$ below $q$ (by 72, 73, ShiftCongruent).
+    (77) $G(r)$ is a map and $G(r)$ shifts $w$ by $r$ below $q$ (by 3, 75).
+    $G(r) = u$ (by 72, 76, 77, ShiftUnique).
+    Hence the thesis (by 75).
+    End.
+
+    Case $r = 0$.
+    (78) $q$ is congruent to $0$ modulo $q$ (by ModulusCongruentZero).
+    (79) $c$ is congruent to $q$ modulo $q$ (by 73, 78, CongruentSymmetric, CongruentTransitive, ZeroNatural).
+    (80) $1 \leq q$ and $q \leq q$ (by NonzeroPositive, LessEqReflexive).
+    (81) $q \in \Seq{1}{q}$ (by 1, 80, Segment, NaturalNumber).
+    (82) $u$ shifts $w$ by $q$ below $q$ (by 72, 79, ShiftCongruent).
+
+    (83) $G(q)$ is a map and $G(q)$ shifts $w$ by $q$ below $q$ (by 3, 81).
+    $G(q) = u$ (by 72, 82, 83, ShiftUnique).
+    Hence the thesis (by 81).
+    End.
+    End.
+    Qed.
+
+    $G$ is a bijection between $\Seq{1}{q}$ and $\Orb{w}{q}$ (by 4, 6, 7, Bijection).
+    $\Seq{1}{q}$ is equinumerous to $\Orb{w}{q}$ (by Equinumerous).
+    Hence the thesis (by CardinalityCount).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of rounds is divisible by a prime length}
+
+A class $S$ \emph{is stable below $q$} if it contains all turns of its
+elements. A finite stable class of rounds is exhausted by removing
+orbits of $q$ elements.
+
+\begin{forthel}
+  Let $V,E,S$ denote classes.
+  Let $m,q$ denote natural numbers.
+
+  \begin{definition}[Stable]
+    Assume $q \neq 0$.
+    $S$ is stable below $q$ iff for all maps $w$ such that $w \in S$ every turn of $w$ below $q$ is an element of $S$.
+  \end{definition}
+
+  \begin{lemma}[OrbitRemoved]
+    Assume $q \neq 0$. Assume that $S$ is stable below $q$.
+    Let $w$ be a map such that $w \in S$.
+    Then $\Orb{w}{q}$ is a subclass of $S$ and $S \setminus \Orb{w}{q}$ is stable below $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Orb{w}{q}$ is a subclass of $S$.
+
+    Proof.
+    Let $u \in \Orb{w}{q}$.
+    $u$ is a turn of $w$ below $q$ (by Orbit).
+    Hence $u \in S$ (by Stable).
+    Qed.
+
+    Take a class $T$ such that $T = S \setminus \Orb{w}{q}$.
+
+    (2) For all maps $v$ such that $v \in T$ every turn of $v$ below $q$ is an element of $T$.
+
+    Proof.
+    Let $v$ be a map such that $v \in T$.
+    Let $u$ be a turn of $v$ below $q$.
+    (21) $v \in S$ and $v \notin \Orb{w}{q}$.
+    (22) $u \in S$ (by 21, Stable).
+    (23) $u$ is a map (by Turn).
+
+    (24) $u \notin \Orb{w}{q}$.
+
+    Proof.
+    Assume $u \in \Orb{w}{q}$.
+    (241) $u$ is a turn of $w$ below $q$ (by Orbit).
+    (242) $v$ is a turn of $u$ below $q$ (by TurnSymmetric).
+    (243) $v$ is a turn of $w$ below $q$ (by 241, 242, TurnTransitive).
+    $v \in \Orb{w}{q}$ (by 21, 243, Orbit).
+    Contradiction (by 21).
+    Qed.
+
+    Hence $u \in T$ (by 22, 24).
+    Qed.
+
+    $T$ is stable below $q$ (by 2, Stable).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[Necklace]
+    Assume that $E$ is a friendship on $V$.
+    Assume that $(m + 1) + 1$ is prime.
+    For all natural numbers $n$ and all classes $S$ if $S \subseteq \Rd{E}{V}{m}$ and $S$ is finite and $\card{S} = n$
+    and $S$ is stable below $(m + 1) + 1$ then $(m + 1) + 1$ divides $n$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $S$ be a class.
+    Assume that $S \subseteq \Rd{E}{V}{m}$ and $S$ is finite and $\card{S} = n$ and $S$ is stable below $(m + 1) + 1$.
+    (1) $(m + 1) + 1$ is a natural number and $(m + 1) + 1 \neq 0$ (by IndexFacts, SuccessorNonzero).
+
+    Case $S$ has no element.
+    $\card{S} = 0$ (by CardinalityEmpty).
+    $0 = ((m + 1) + 1) * 0$ (by 1, MulZero).
+    $0$ is a natural number (by ZeroNatural).
+    Hence the thesis (by 1, Divides).
+    End.
+
+    Case $S$ has an element.
+    Take an element $w$ of $S$.
+    (2) $w \in \Rd{E}{V}{m}$.
+    (3) $w \in \Wk{E}{V}{(m + 1) + 1}$ (by 2, RoundFacts).
+    (4) $w$ is a function (by 1, 3, WalkFacts).
+    $w$ is a map (by 4).
+    (5) $\dom(w) = \Bel{(m + 1) + 1}$ and $w$ is aperiodic below $(m + 1) + 1$ (by 2, RoundAperiodic).
+    (6) $\Orb{w}{(m + 1) + 1}$ is finite and $\card{\Orb{w}{(m + 1) + 1}} = (m + 1) + 1$ (by 1, 5, FreeOrbit).
+    (7) $\Orb{w}{(m + 1) + 1}$ is a subclass of $S$ and $S \setminus \Orb{w}{(m + 1) + 1}$ is stable below $(m + 1) + 1$ (by 1, OrbitRemoved).
+    Take a class $T$ such that $T = S \setminus \Orb{w}{(m + 1) + 1}$.
+    (8) $T$ is finite and $\card{\Orb{w}{(m + 1) + 1}} + \card{T} = \card{S}$ (by 7, DifferenceCount).
+    Take a natural number $t$ such that $t = \card{T}$ (by 8, CardinalitySegment).
+    (9) $((m + 1) + 1) + t = n$ (by 6, 8).
+    (10) $0 < (m + 1) + 1$ (by 1, NonzeroPositive).
+    $0 + t < ((m + 1) + 1) + t$ (by 1, 10, LessAdd).
+    (11) $t < n$ (by 9, ZeroAdd).
+    (12) $t \prec n$ (by 11, InductionOrder).
+    (13) $T \subseteq \Rd{E}{V}{m}$.
+    (14) $T$ is stable below $(m + 1) + 1$ (by 7).
+    (15) $(m + 1) + 1$ divides $t$ (by 8, 12, 13, 14).
+    (16) $(m + 1) + 1$ divides $(m + 1) + 1$ (by 1, DividesReflexive).
+    $(m + 1) + 1$ divides $((m + 1) + 1) + t$ (by 1, 15, 16, DividesSum).
+    Hence the thesis (by 9).
+    End.
+  \end{proof}
+
+  \begin{theorem}[RoundsDivisible]
+    Assume that $E$ is a friendship on $V$.
+    Assume that $(m + 1) + 1$ is prime.
+    Assume that $\Rd{E}{V}{m}$ is finite.
+    Then $(m + 1) + 1$ divides $\card{\Rd{E}{V}{m}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $R$ such that $R = \Rd{E}{V}{m}$.
+    (1) $(m + 1) + 1$ is a natural number and $(m + 1) + 1 \neq 0$ (by IndexFacts, SuccessorNonzero).
+
+    (2) For all maps $w$ such that $w \in R$ every turn of $w$ below $(m + 1) + 1$ is an element of $R$.
+
+    Proof.
+    Let $w$ be a map such that $w \in R$.
+    Let $u$ be a turn of $w$ below $(m + 1) + 1$.
+    (20) $w \in \Rd{E}{V}{m}$.
+    (21) $u$ is a map (by 1, Turn).
+    Take a natural number $i$ such that $u$ shifts $w$ by $i$ below $(m + 1) + 1$ (by 1, Turn).
+    (22) $u$ shifts $w$ by $i$ below $(m + 1) + 1$.
+    Hence $u \in \Rd{E}{V}{m}$ (by 20, 21, 22, ShiftRound).
+    Qed.
+
+    (3) $R$ is stable below $(m + 1) + 1$ (by 1, 2, Stable).
+    (4) $R \subseteq \Rd{E}{V}{m}$ (by SubclassReflexive).
+    (5) $\card{R}$ is a natural number (by CardinalitySegment).
+    Hence the thesis (by 3, 4, 5, Necklace).
+  \end{proof}
+\end{forthel}
+
+
+\section{Two computations}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{lemma}[PrimeShape]
+    Let $q$ be a prime number.
+    Then there exists a natural number $m$ such that $(m + 1) + 1 = q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ (by PrimeBasics).
+    Take a natural number $a$ such that $a = q - 1$ (by 1, Predecessor).
+    (2) $a + 1 = q$ (by 1, SubAdd).
+    (3) $a \neq 0$.
+    Proof.
+    Assume $a = 0$.
+
+    $0 + 1 = 1$ (by ZeroAdd).
+    Contradiction (by 1, 2, LessIrreflexive).
+    Qed.
+    Take a natural number $m$ such that $m = a - 1$ (by 3, Predecessor).
+    (4) $m + 1 = a$ (by SubAdd).
+    Hence $(m + 1) + 1 = q$ (by 2, 4).
+  \end{proof}
+
+  \begin{lemma}[CountsModulo]
+    Let $c,q,m$ be natural numbers such that $q$ divides $c$.
+    Then $c + 1$ is congruent to $1$ modulo $q$ and $(((c + 1) * c) + 1) * (c + 1)^{m}$ is congruent to $1$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k = c + 1$ (by SuccessorNatural).
+    Take a natural number $n$ such that $n = (k * c) + 1$ (by ProductNatural, SuccessorNatural).
+    (1) $c$ is congruent to $0$ modulo $q$ (by CongruentDivides).
+    (2) $1$ is congruent to $1$ modulo $q$ (by CongruentReflexive).
+    (3) $c + 1$ is congruent to $0 + 1$ modulo $q$ (by 1, 2, CongruentAdd).
+    (4) $0 + 1 = 1$ (by ZeroAdd).
+    (5) $k$ is congruent to $1$ modulo $q$ (by 3, 4).
+    (6) $1$ is an integer and $0$ is an integer and $k$ is an integer and $c$ is an integer (by IntegerFacts, NaturalInteger).
+    (7) $k * c$ is congruent to $1 * 0$ modulo $q$ (by 1, 5, 6, CongruentMul).
+
+    (8) $1 * 0 = 0$ (by MulZero).
+    (90) $(k * c) + 1$ is congruent to $(1 * 0) + 1$ modulo $q$ (by 2, 7, CongruentAdd).
+    (9) $(k * c) + 1$ is congruent to $0 + 1$ modulo $q$ (by 8, 90).
+    (10) $n$ is congruent to $1$ modulo $q$ (by 4, 9).
+    (11) $k^{m}$ is congruent to $1^{m}$ modulo $q$ (by 5, 6, CongruentPower).
+
+    (12) $1^{m} = 1$ (by PowerOfOne).
+    (13) $k^{m}$ is an integer (by 6, IntegerPower).
+    (14) $n * k^{m}$ is congruent to $1 * 1$ modulo $q$ (by 6, 10, 11, 12, 13, CongruentMul).
+    (15) $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by 5, 14, 15).
+  \end{proof}
+\end{forthel}
+
+
+\section{The friendship theorem}
+
+\begin{forthel}
+  Let $V,E$ denote classes.
+
+  \begin{theorem}[FriendshipTheorem]
+    Let $V$ be a finite class that has an element.
+    Let $E$ be a friendship on $V$.
+    Then there exists a hub of $E$ on $V$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (0) There is no hub of $E$ on $V$.
+    Take an element $x$ of $V$.
+    Take a natural number $k$ such that $k = \card{\Nb{E}{V}{x}}$ (by NeighboursFinite).
+    (1) For all $u \in V$ we have $\card{\Nb{E}{V}{u}} = k$ (by 0, Regular).
+    (2) $E$ has degree $k$ on $V$ (by 1, Degree).
+    (3) $k - 1$ is a natural number and $1 < k - 1$ and $\card{V} = (k * (k - 1)) + 1$ (by 0, 2, NoHubCount).
+    Take a natural number $c$ such that $c = k - 1$ (by 3).
+
+    (4) $c + 1 = k$ (by SubAdd).
+    (5) $1 < c$ (by 3).
+    Take a prime divisor $q$ of $c$ (by 5, PrimeDivisor).
+    (6) $q$ is a prime number and $q$ divides $c$.
+    (7) $q$ is a natural number and $1 < q$ and $0 < q$ (by 6, PrimeBasics).
+    Take a natural number $m$ such that $(m + 1) + 1 = q$ (by 6, PrimeShape).
+    (8) $(m + 1) + 1$ is prime (by 6).
+    Take a natural number $n$ such that $n = \card{V}$ (by CardinalitySegment).
+
+    (9) $n = (k * c) + 1$ (by 3).
+    (100) $c + 1$ is congruent to $1$ modulo $q$ and $(((c + 1) * c) + 1) * (c + 1)^{m}$ is congruent to $1$ modulo $q$ (by 6, 7, CountsModulo).
+    (10) $k$ is congruent to $1$ modulo $q$ and $n * k^{m}$ is congruent to $1$ modulo $q$ (by 4, 9, 100).
+    (11) $\Wk{E}{V}{m + 1}$ is finite and $\card{\Wk{E}{V}{m + 1}} = \card{V} * k^{m}$ (by 2, WalkCount).
+    (12) $\Rd{E}{V}{m}$ is finite and $\card{\Rd{E}{V}{m}}$ is congruent to $\card{\Wk{E}{V}{m + 1}}$ modulo $q$ (by 2, 7, 10, RoundCount).
+    Take a natural number $r$ such that $r = \card{\Rd{E}{V}{m}}$ (by 12, CardinalitySegment).
+    (13) $(m + 1) + 1$ divides $\card{\Rd{E}{V}{m}}$ (by 8, 12, RoundsDivisible).
+    (14) $q$ divides $r$ (by 13).
+
+    (15) $r$ is congruent to $0$ modulo $q$ (by 7, 14, CongruentDivides).
+    (16) $r$ is congruent to $n * k^{m}$ modulo $q$ (by 11, 12).
+    (17) $0$ is congruent to $r$ modulo $q$ (by 15, CongruentSymmetric).
+    (18) $0$ is congruent to $n * k^{m}$ modulo $q$ (by 16, 17, CongruentTransitive).
+    (19) $0$ is congruent to $1$ modulo $q$ (by 10, 18, CongruentTransitive).
+    (20) $0$ is a natural number and $1$ is a natural number (by ZeroNatural, OneNatural).
+    (21) $0 = 1$ (by 7, 19, 20, CongruentSmall).
+    Contradiction (by 21, ZeroNotOne).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,214 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 17:\\ De Moivre's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 17 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is De Moivre's theorem. Abraham
+de Moivre used formulas of this kind from 1707 on (\emph{Philosophical
+Transactions} 25) and in the \emph{Miscellanea analytica} (1730); the
+modern form is due to Euler (\emph{Introductio in analysin infinitorum},
+1748, \S 133).
+
+\begin{plan}
+  For every real number $x$ and every natural number $n$:
+  \[ (\cos x + i \sin x)^n = \cos(n x) + i \sin(n x). \]
+\end{plan}
+
+
+\section*{The statement}
+
+The complex numbers of the library are pairs of real numbers, with the
+operations $\oplus$ and $\odot$ and powers $\cpow{z}{n}$. We write
+\[ \cis{x} = (\cos(x), \sin(x)), \]
+where $\cos$ and $\sin$ are the functions of the library (defined by
+their power series). Then:
+\begin{itemize}
+\item \emph{CisAsSum}:
+  $\cis{x} = \cadd{(\cos(x),0)}{\cmul{\ci}{(\sin(x),0)}}$, that is
+  $\cis{x} = \cos x + i \sin x$;
+\item \emph{DeMoivre}: $\cpow{\cis{x}}{n} = \cis{n \cdot x}$ for all
+  natural numbers $n$;
+\item \emph{DeMoivreExplicit}:
+  $\cpow{(\cos(x),\sin(x))}{n} = (\cos(n \cdot x), \sin(n \cdot x))$;
+\item \emph{DoubleAngle}:
+  \[ \cos(2x) = \cos(x)^2 - \sin(x)^2 \quad \text{and} \quad \sin(2x) = 2 \sin(x) \cos(x) . \]
+\end{itemize}
+Not formalized: negative integer exponents (the library has no inverses
+of complex numbers yet) and roots of unity.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item By the definition of the product and the addition theorems,
+  $\cmul{\cis{x}}{\cis{y}} = \cis{x + y}$.
+\item $\cis{0} = (1,0) = \cone$.
+\item Induction on $n$: $\cpow{\cis{x}}{0} = \cone = \cis{0 \cdot x}$, and
+  $\cpow{\cis{x}}{n+1} = \cmul{\cpow{\cis{x}}{n}}{\cis{x}}
+   = \cmul{\cis{n x}}{\cis{x}} = \cis{n x + x}$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/trigonometric-identities.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/complex-numbers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the file on identities for sine and cosine the proof uses the
+\emph{AdditionTheorems} and \emph{ValuesAtZero}; from the file on complex
+numbers \emph{ProductOfPairs}, \emph{SumOfPairs}, \emph{ComplexOne},
+\emph{ImaginaryUnit} and \emph{ComplexPowerRules}.
+
+
+\section*{The numbers $\cos x + i \sin x$}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+  Let $n$ denote a natural number.
+
+  \begin{definition}[Cis]
+    $\cis{x} = (\cos(x),\sin(x))$.
+  \end{definition}
+
+  \begin{lemma}[CisComplex]
+    $\cos(x)$ is a real number and $\sin(x)$ is a real number and $\cis{x}$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    $\cos(x)$ is a real number (by CosValue).
+    $\sin(x)$ is a real number (by SinValue).
+    $(\cos(x),\sin(x))$ is a complex number (by ComplexIntro).
+    Hence the thesis (by Cis).
+  \end{proof}
+
+  \begin{lemma}[CisAsSum]
+    $\cis{x} = \cadd{(\cos(x),0)}{\cmul{\ci}{(\sin(x),0)}}$.
+  \end{lemma}
+  \begin{proof}
+    $\cos(x)$ is a real number and $\sin(x)$ is a real number (by CisComplex).
+    $\ci = (0,1)$ (by ImaginaryUnit).
+    $\cmul{(0,1)}{(\sin(x),0)} = ((0 * \sin(x)) - (1 * 0),(0 * 0) + (1 * \sin(x)))$ (by ProductOfPairs).
+    $0 * \sin(x) = 0$ and $1 * 0 = 0$ and $0 * 0 = 0$ (by MulZero).
+    $1 * \sin(x) = \sin(x)$ (by OneMul).
+    $0 - 0 = 0$ (by SubSelf).
+    $0 + \sin(x) = \sin(x)$ (by ZeroAdd).
+    Hence $\cmul{\ci}{(\sin(x),0)} = (0,\sin(x))$.
+    $\cadd{(\cos(x),0)}{(0,\sin(x))} = (\cos(x) + 0,0 + \sin(x))$ (by SumOfPairs).
+    $\cos(x) + 0 = \cos(x)$ (by AddZero).
+    $\cis{x} = (\cos(x),\sin(x))$ (by Cis).
+  \end{proof}
+
+  \begin{lemma}[CisProduct]
+    $\cis{x}$ is a complex number and $\cis{y}$ is a complex number and $\cmul{\cis{x}}{\cis{y}} = \cis{x + y}$.
+  \end{lemma}
+  \begin{proof}
+    $\cos(x)$ is a real number and $\sin(x)$ is a real number and $\cis{x}$ is a complex number (by CisComplex).
+    $\cos(y)$ is a real number and $\sin(y)$ is a real number and $\cis{y}$ is a complex number (by CisComplex).
+    $\cis{x} = (\cos(x),\sin(x))$ (by Cis).
+    $\cis{y} = (\cos(y),\sin(y))$ (by Cis).
+    $\cis{x + y} = (\cos(x + y),\sin(x + y))$ (by Cis).
+    $\cmul{(\cos(x),\sin(x))}{(\cos(y),\sin(y))}
+      = ((\cos(x) * \cos(y)) - (\sin(x) * \sin(y)),(\cos(x) * \sin(y)) + (\sin(x) * \cos(y)))$ (by ProductOfPairs).
+    $\cos(x + y) = (\cos(x) * \cos(y)) - (\sin(x) * \sin(y))$ (by AdditionTheorems).
+    $\sin(x + y) = (\sin(x) * \cos(y)) + (\cos(x) * \sin(y))$ (by AdditionTheorems).
+    $(\sin(x) * \cos(y)) + (\cos(x) * \sin(y)) = (\cos(x) * \sin(y)) + (\sin(x) * \cos(y))$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[CisZero]
+    $\cis{0} = \cone$.
+  \end{lemma}
+  \begin{proof}
+    $\cis{0} = (\cos(0),\sin(0))$ (by Cis).
+    $\cos(0) = 1$ and $\sin(0) = 0$ (by ValuesAtZero).
+    $\cone = (1,0)$ (by ComplexOne).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+  Let $n$ denote a natural number.
+
+  \begin{theorem}[DeMoivre]
+    For all natural numbers $n$ we have $\cpow{\cis{x}}{n} = \cis{n * x}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $\cis{x}$ is a complex number (by CisComplex).
+
+    Case $n = 0$.
+    $\cpow{\cis{x}}{0} = \cone$ (by ComplexPowerRules).
+    $0 * x = 0$ (by MulZero).
+    $\cis{0} = \cone$ (by CisZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Hence $\cpow{\cis{x}}{l} = \cis{l * x}$.
+    $\cpow{\cis{x}}{l + 1} = \cmul{\cpow{\cis{x}}{l}}{\cis{x}}$ (by ComplexPowerRules).
+    $\cmul{\cis{l * x}}{\cis{x}} = \cis{(l * x) + x}$ (by CisProduct).
+    $(l + 1) * x = (l * x) + (1 * x)$ (by DistributiveRight).
+    $1 * x = x$ (by OneMul).
+    End.
+  \end{proof}
+
+  \begin{corollary}[DeMoivreExplicit]
+    $(\cos(x),\sin(x))$ is a complex number
+    and $\cpow{(\cos(x),\sin(x))}{n} = (\cos(n * x),\sin(n * x))$.
+  \end{corollary}
+  \begin{proof}
+    $\cis{x}$ is a complex number (by CisComplex).
+
+    $\cis{x} = (\cos(x),\sin(x))$ (by Cis).
+
+    $\cis{n * x} = (\cos(n * x),\sin(n * x))$ (by Cis).
+
+    $\cpow{\cis{x}}{n} = \cis{n * x}$ (by DeMoivre).
+  \end{proof}
+
+  \begin{corollary}[DoubleAngle]
+    $\cos(2 * x) = (\cos(x) * \cos(x)) - (\sin(x) * \sin(x))$
+    and $\sin(2 * x) = 2 * (\sin(x) * \cos(x))$.
+  \end{corollary}
+  \begin{proof}
+    $\cos(x)$ is a real number and $\sin(x)$ is a real number (by CisComplex).
+    $2 * x = x + x$ (by Double).
+    $\cos(x + x) = (\cos(x) * \cos(x)) - (\sin(x) * \sin(x))$ (by AdditionTheorems).
+    $\sin(x + x) = (\sin(x) * \cos(x)) + (\cos(x) * \sin(x))$ (by AdditionTheorems).
+    $\cos(x) * \sin(x) = \sin(x) * \cos(x)$ (by MulCommutative).
+    $2 * (\sin(x) * \cos(x)) = (\sin(x) * \cos(x)) + (\sin(x) * \cos(x))$ (by Double).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item A.~de Moivre: \emph{Miscellanea analytica de seriebus et
+  quadraturis}, London 1730.
+\item L.~Euler: \emph{Introductio in analysin infinitorum}, Lausanne
+  1748, vol.~I, chapter~VIII.
+\item W.~Rudin: \emph{Principles of Mathematical Analysis}, chapter~8.
+\end{itemize}
+
+\end{document}

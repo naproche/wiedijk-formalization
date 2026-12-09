@@ -1,0 +1,1058 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 88:\\ Derangements Formula}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 88 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the formula for the number of
+derangements, which goes back to P.~R.~de Montmort (1708) and
+N.~Bernoulli:
+
+\begin{plan}
+  The number of permutations of $n$ objects without a fixed point is
+  \[ n! \sum_{j = 0}^{n} \frac{(-1)^j}{j!} . \]
+\end{plan}
+
+
+\section*{The statement}
+
+A \emph{derangement} of a finite set $A$ is an injective map
+$f : A \rightarrow A$ with $f(x) \neq x$ for all $x \in A$. (An injective
+map of a finite set into itself is a permutation; this is not needed and
+not proved here.) The derangements of $A$ form the class $\Der{A}$. The
+terms of the sum form the \emph{alternating factorial sequence}
+$s(j) = (-1)^j \cdot \frac{1}{j!}$, and $\subf{s}{n}$ stands for
+$n! \cdot \sum_{j < n + 1} s(j)$. The theorem has two forms:
+\begin{itemize}
+\item \emph{NumberOfDerangements}: if $A$ has $n$ elements, then
+  $\card{\Der{A}} = \subf{s}{n}$;
+\item \emph{DerangementsFormula}: the same with the sum written out,
+  $\card{\Der{A}} = \fac{n} \cdot \Sum{s}{n + 1}$.
+\end{itemize}
+Not formalized: that this number is the integer nearest to $n!/e$.
+
+
+\section*{Proof plan}
+
+Let $t_n$ be the number on the right hand side. From
+$t_{n+1} = (n + 1) t_n + (-1)^{n+1}$ one gets $t_0 = 1$, $t_1 = 0$ and
+Euler's recurrence
+\[ t_{n+2} = (n + 1)(t_{n+1} + t_n) . \]
+The number of derangements satisfies the same recurrence. Let $D$ be a
+set with $n + 1$ elements and $a \notin D$.
+\begin{enumerate}
+\item A derangement $f$ of $D \cup \{a\}$ has a value $f(a) = b \in D$.
+  It is enough to show that for every $b \in D$ there are
+  $t_{n+1} + t_n$ derangements with this value (multiplication
+  principle, library file on counting maps).
+\item Exchange the values $a$ and $b$ of $f$ on $D$: the map
+  $h = \swp{f}{a}{b}$, restricted to $D$, is an injective map from $D$ to
+  $D$ without fixed points \emph{except possibly} $b$, and $f$ can be
+  recovered from $h$.
+\item Such a map $h$ either has no fixed point at all (a derangement of
+  $D$: $t_{n+1}$ possibilities) or it fixes $b$ and is a derangement of
+  $D \setminus \{b\}$ ($t_n$ possibilities).
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/counting-maps.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the file on counting maps the proofs use the classes $\Maps{A}{B}$
+and $\Inj{A}{B}$, restriction $\restr{f}{A}$ and extension
+$\ext{f}{a}{y}$ with their lemmas, the fibre $\fib{g}{X}{y}$ and the
+\emph{MultiplicationPrinciple}; from the file on cardinality
+\emph{CardinalityUnion}, \emph{CardinalityEquinumerous},
+\emph{CardinalityRemove}; from the file on binomial coefficients the
+factorial $\fac{n}$.
+
+
+\section*{Exchanging two values}
+
+\noindent
+For a map $r$ the map $\swp{r}{a}{b}$ has the value $b$ where $r$ has
+the value $a$, the value $a$ where $r$ has the value $b$, and the same
+value as $r$ elsewhere. Exchanging twice gives $r$ again, and an
+injective map stays injective.
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h,r$ denote maps.
+  Let $a,b$ denote objects.
+
+  \begin{definition}[Swap]
+    $\swp{r}{a}{b}$ is a map $h$ such that $\dom(h) = \dom(r)$ and for all $x \in \dom(r)$ (if $r(x) = a$ then $h(x) = b$) and (if $r(x) = b$ then $h(x) = a$) and (if $r(x) \neq a$ and $r(x) \neq b$ then $h(x) = r(x)$).
+  \end{definition}
+
+  \begin{lemma}[SwapProperty]
+    $\swp{r}{a}{b}$ is a map and $\dom(\swp{r}{a}{b}) = \dom(r)$ and for all $x \in \dom(r)$ (if $r(x) = a$ then $\swp{r}{a}{b}(x) = b$) and (if $r(x) = b$ then $\swp{r}{a}{b}(x) = a$) and (if $r(x) \neq a$ and $r(x) \neq b$ then $\swp{r}{a}{b}(x) = r(x)$).
+  \end{lemma}
+  \begin{proof}
+    Define \[ h(x) = \begin{cases} b & : r(x) = a \\ a & : r(x) \neq a \wedge r(x) = b \\ r(x) & : r(x) \neq a \wedge r(x) \neq b \end{cases} \] for $x \in \dom(r)$.
+
+    (1) For all $x \in \dom(r)$ (if $r(x) = a$ then $h(x) = b$) and (if $r(x) = b$ then $h(x) = a$) and (if $r(x) \neq a$ and $r(x) \neq b$ then $h(x) = r(x)$).
+
+    Proof.
+    Let $x \in \dom(r)$.
+
+    Case $r(x) = a$.
+    Then $h(x) = b$.
+    End.
+
+    Case $r(x) \neq a$.
+    End.
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[SwapInvolution]
+    $\swp{\swp{r}{a}{b}}{a}{b} = r$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $s$ such that $s = \swp{r}{a}{b}$ (by SwapProperty).
+    Take a map $t$ such that $t = \swp{s}{a}{b}$ (by SwapProperty).
+    $\dom(s) = \dom(r)$ and $\dom(t) = \dom(s)$ (by SwapProperty).
+
+    (1) For all $x \in \dom(t)$ we have $t(x) = r(x)$.
+
+    Proof.
+    Let $x \in \dom(t)$.
+    Then $x \in \dom(r)$ and $x \in \dom(s)$.
+
+    Case $r(x) = a$.
+    Then $s(x) = b$ (by SwapProperty).
+    Hence $t(x) = a$ (by SwapProperty).
+    End.
+
+    Case $r(x) = b$.
+    Then $s(x) = a$ (by SwapProperty).
+    Hence $t(x) = b$ (by SwapProperty).
+    End.
+
+    Case $r(x) \neq a$ and $r(x) \neq b$.
+    Then $s(x) = r(x)$ (by SwapProperty).
+    Hence $t(x) = s(x)$ (by SwapProperty).
+    End.
+    Qed.
+
+    Hence $t = r$ (by 1, MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[SwapInjective]
+    Assume that $r$ is injective.
+    Then $\swp{r}{a}{b}$ is injective.
+  \end{lemma}
+  \begin{proof}
+    Take a map $s$ such that $s = \swp{r}{a}{b}$ (by SwapProperty).
+    $\dom(s) = \dom(r)$ (by SwapProperty).
+    $\swp{s}{a}{b} = r$ (by SwapInvolution).
+
+    Let us show that for all $x,y \in \dom(s)$ if $s(x) = s(y)$ then $x = y$.
+
+    Let $x,y \in \dom(s)$.
+    Assume $s(x) = s(y)$.
+    Then $x,y \in \dom(r)$.
+
+    (1) $r(x) = r(y)$.
+
+    Proof.
+    Case $s(x) = a$.
+    Then $r(x) = b$ and $r(y) = b$ (by SwapProperty).
+    End.
+
+    Case $s(x) = b$.
+    Then $r(x) = a$ and $r(y) = a$ (by SwapProperty).
+    End.
+
+    Case $s(x) \neq a$ and $s(x) \neq b$.
+    Then $r(x) = s(x)$ and $r(y) = s(y)$ (by SwapProperty).
+    End.
+    Qed.
+
+    Hence $x = y$ (by Injective).
+    End.
+
+    Hence the thesis (by Injective).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Maps without fixed points}
+
+\noindent
+$\NoFix{A}{S}$ is the class of the injective maps from $A$ to $A$ that
+have no fixed point in $S$. The derangements are $\Der{A} = \NoFix{A}{A}$,
+and $\Fix{A}{b}$ consists of the maps whose only fixed point is $b$.
+
+\begin{forthel}
+  Let $A,S$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,b$ denote objects.
+
+  \begin{definition}[Moves]
+    $f$ moves $S$ iff $S \subseteq \dom(f)$ and $f(x) \neq x$ for all $x \in S$.
+  \end{definition}
+
+  \begin{definition}[NoFix]
+    $\NoFix{A}{S} = \{f \in \Inj{A}{A} \mid$ $f$ moves $S \}$.
+  \end{definition}
+
+  \begin{definition}[Derangements]
+    $\Der{A} = \NoFix{A}{A}$.
+  \end{definition}
+
+  \begin{lemma}[NoFixElim]
+    Let $x \in \NoFix{A}{S}$.
+    Then $x \in \Inj{A}{A}$ and $x$ is a function and $\dom(x) = A$ and $x$ is injective and $x$ moves $S$ and $x : A \rightarrow A$.
+  \end{lemma}
+  \begin{proof}
+    $x \in \Inj{A}{A}$ (by NoFix).
+    Hence $x$ is a function and $\dom(x) = A$ and $x$ is injective (by InjectionsElim).
+    $x$ moves $S$ (by NoFix).
+    $x \in \Maps{A}{A}$ (by InjectionsElim).
+    Hence $x : A \rightarrow A$ (by MapsElim).
+  \end{proof}
+
+  \begin{definition}[OneFixed]
+    Assume $b \in A$.
+    $\Fix{A}{b} = \{f \in \NoFix{A}{A \setminus \sing{b}} \mid f(b) = b \}$.
+  \end{definition}
+
+  \begin{lemma}[NoFixIntro]
+    Let $A$ be a set.
+    Assume $f : A \rightarrow A$.
+    Assume that $f$ is injective and $f$ moves $S$.
+    Then $f \in \NoFix{A}{S}$.
+  \end{lemma}
+  \begin{proof}
+    $f \in \Maps{A}{A}$ (by MapsIntro).
+    Hence $f \in \Inj{A}{A}$ (by Injections).
+    Hence the thesis (by NoFix).
+  \end{proof}
+
+  \begin{lemma}[OneFixedSplit]
+    Assume $b \in A$.
+    Then $\NoFix{A}{A \setminus \sing{b}} = \Der{A} \cup \Fix{A}{b}$ and $\Der{A}$ is disjoint from $\Fix{A}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $U$ such that $U = \NoFix{A}{A \setminus \sing{b}}$.
+    $\Der{A} = \NoFix{A}{A}$ (by Derangements).
+
+    (1) $U \subseteq \Der{A} \cup \Fix{A}{b}$.
+
+    Proof.
+    Let $x \in U$.
+    Then $x \in \Inj{A}{A}$ and $x$ is a function and $\dom(x) = A$ and $x$ moves $A \setminus \sing{b}$ (by NoFixElim).
+
+    Case $x(b) = b$.
+    Then $x \in \Fix{A}{b}$ (by OneFixed).
+    Hence the thesis (by Union).
+    End.
+
+    Case $x(b) \neq b$.
+    $A \subseteq \dom(x)$ (by SubclassReflexive).
+
+    Let us show that $x(u) \neq u$ for all $u \in A$.
+
+    Let $u \in A$.
+    Case $u = b$. End.
+    Case $u \neq b$.
+    Then $u \in A \setminus \sing{b}$ (by Difference, Singleton).
+    Hence $x(u) \neq u$ (by Moves).
+    End.
+    End.
+
+    Hence $x$ moves $A$ (by Moves).
+    Hence $x \in \NoFix{A}{A}$ (by NoFix).
+    Hence the thesis (by Union).
+    End.
+    Qed.
+
+    (2) $\Der{A} \cup \Fix{A}{b} \subseteq U$.
+
+    Proof.
+    Let $x \in \Der{A} \cup \Fix{A}{b}$.
+    Then $x \in \Der{A}$ or $x \in \Fix{A}{b}$ (by Union).
+
+    Case $x \in \Fix{A}{b}$.
+    Then $x \in U$ (by OneFixed).
+    End.
+
+    Case $x \in \Der{A}$.
+    Then $x \in \Inj{A}{A}$ and $x$ is a function and $x$ moves $A$ (by NoFixElim).
+    $A \setminus \sing{b} \subseteq A$ (by Difference, Subclass).
+    Hence $x$ moves $A \setminus \sing{b}$ (by Moves, Subclass, SubclassTransitive).
+    Hence $x \in U$ (by NoFix).
+    End.
+    Qed.
+
+    (3) $\Der{A}$ is disjoint from $\Fix{A}{b}$.
+
+    Proof.
+    Assume the contrary.
+    Take an element $x$ of $\Der{A}$ such that $x \in \Fix{A}{b}$ (by Disjoint).
+    Then $x$ is a function and $x$ moves $A$ (by NoFixElim).
+    $x(b) = b$ (by OneFixed).
+    Contradiction (by Moves).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Maps with exactly one fixed point}
+
+\noindent
+A map in $\Fix{A}{b}$ is a derangement of $A \setminus \{b\}$, extended
+by $b \mapsto b$.
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,b$ denote objects.
+
+  \begin{lemma}[LargerCodomain]
+    Let $A$ be a set.
+    Assume $A \subseteq B$.
+    Let $x \in \Inj{A}{A}$.
+    Then $x \in \Inj{A}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a function and $x$ is injective and $x \in \Maps{A}{A}$ (by InjectionsElim).
+    $x : A \rightarrow A$ (by MapsElim).
+    Hence $x : A \rightarrow B$ (by MapFromTo, Subclass).
+    Hence $x \in \Maps{A}{B}$ (by MapsIntro).
+    Hence the thesis (by Injections).
+  \end{proof}
+
+  \begin{lemma}[OneFixedExtension]
+    Let $A$ be a set.
+    Assume $b \in A$.
+    Let $g \in \Der{A \setminus \sing{b}}$.
+    Then $b \notin \dom(g)$ and $\ext{g}{b}{b} \in \Fix{A}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $D$ such that $D = A \setminus \sing{b}$.
+    $D \subseteq A$ (by Difference, Subclass).
+    $D$ is a set (by Separation).
+    $A = D \cup \sing{b}$ and $b \notin D$ (by DifferenceUnion).
+    $g \in \NoFix{D}{D}$ (by Derangements).
+    $g \in \Inj{D}{D}$ and $g$ is a function and $\dom(g) = D$ and $g$ moves $D$ and $g : D \rightarrow D$ (by NoFixElim).
+    $g \in \Inj{D}{A}$ (by LargerCodomain).
+
+    (1) $b \notin g[D]$.
+
+    Proof.
+    Assume the contrary.
+    $D \subseteq \dom(g)$ (by SubclassReflexive).
+    Take $u \in D$ such that $g(u) = b$ (by ImageWitness).
+    $g(u) \in D$ (by MapFromTo).
+    Contradiction.
+    Qed.
+
+    Take a map $e$ such that $e = \ext{g}{b}{b}$ (by ExtensionProperty).
+    $e \in \Inj{D \cup \sing{b}}{A}$ (by 1, InjectionsExtension).
+    $\dom(e) = D \cup \sing{b}$ and $e(b) = b$ and $e(x) = g(x)$ for all $x \in D$ (by ExtensionProperty).
+    $D \subseteq \dom(e)$ (by Union, Subclass).
+    $e(x) \neq x$ for all $x \in D$ (by Moves).
+    Hence $e$ moves $D$ (by Moves).
+
+    Hence $e \in \NoFix{A}{D}$ (by NoFix).
+    Hence $e \in \Fix{A}{b}$ (by OneFixed).
+  \end{proof}
+
+  \begin{lemma}[OneFixedRestriction]
+    Let $A$ be a set.
+    Assume $b \in A$.
+    Let $f \in \Fix{A}{b}$.
+    Then $A \setminus \sing{b} \subseteq \dom(f)$ and $\restr{f}{A \setminus \sing{b}} \in \Der{A \setminus \sing{b}}$ and $b \notin \dom(\restr{f}{A \setminus \sing{b}})$ and $\ext{\restr{f}{A \setminus \sing{b}}}{b}{b} = f$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $D$ such that $D = A \setminus \sing{b}$.
+    $D \subseteq A$ (by Difference, Subclass).
+    $D$ is a set (by Separation).
+    $A = D \cup \sing{b}$ and $b \notin D$ (by DifferenceUnion).
+    $f \in \NoFix{A}{D}$ and $f(b) = b$ (by OneFixed).
+    $f \in \Inj{A}{A}$ and $\dom(f) = A$ and $f$ is injective and $f$ moves $D$ (by NoFixElim).
+
+    $f \in \Inj{D \cup \sing{b}}{A}$.
+    $D \subseteq \dom(f)$ and $\restr{f}{D} \in \Inj{D}{A}$ and $f(b) \notin \restr{f}{D}[D]$ (by InjectionsRestriction).
+    Take a map $r$ such that $r = \restr{f}{D}$ (by RestrictionProperty).
+    $r$ is a function and $\dom(r) = D$ and $r$ is injective and $r \in \Maps{D}{A}$ (by InjectionsElim).
+    $r : D \rightarrow A$ (by MapsElim).
+    $r(x) = f(x)$ for all $x \in D$ (by RestrictionProperty).
+    $D \subseteq \dom(r)$ (by SubclassReflexive).
+
+    (1) For all $x \in D$ we have $r(x) \in D$ and $r(x) \neq x$.
+
+    Proof.
+    Let $x \in D$.
+    Then $r(x) \in A$ (by MapFromTo).
+    $r(x) \in r[D]$ (by ImageElement).
+    Hence $r(x) \neq b$.
+    Hence $r(x) \in D$ (by Difference, Singleton).
+    $f(x) \neq x$ (by Moves).
+    Qed.
+
+    Hence $r : D \rightarrow D$ (by 1, MapFromTo).
+    $r$ moves $D$ (by 1, Moves).
+    Hence $r \in \NoFix{D}{D}$ (by NoFixIntro).
+    Hence $r \in \Der{D}$ (by Derangements).
+    $\ext{\restr{f}{D}}{b}{f(b)} = f$ (by ExtensionOfRestriction).
+  \end{proof}
+
+  \begin{lemma}[OneFixedCount]
+    Let $A$ be a set.
+    Assume $b \in A$.
+    Then $\Der{A \setminus \sing{b}}$ is equinumerous to $\Fix{A}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $D$ such that $D = A \setminus \sing{b}$.
+    (1) For all $g \in \Der{D}$ $b \notin \dom(g)$ and $\ext{g}{b}{b} \in \Fix{A}{b}$ (by OneFixedExtension).
+    (2) For all $g \in \Der{D}$ $g$ is a function and $\dom(g) = D$ (by Derangements, NoFixElim).
+    For all $g \in \Der{D}$ $\ext{g}{b}{b}$ is a function (by 1, 2, ExtensionFunction).
+    Define $E(g) = \ext{g}{b}{b}$ for $g \in \Der{D}$.
+    $E : \Der{D} \rightarrow \Fix{A}{b}$ (by 1, MapFromTo).
+
+    (3) $E$ is injective.
+
+    Proof.
+    Let $u,v \in \dom(E)$.
+    Assume $E(u) = E(v)$.
+    $u,v \in \Der{D}$.
+    $u,v$ are functions and $b \notin \dom(u)$ and $b \notin \dom(v)$ (by 1, 2).
+
+    $\restr{\ext{u}{b}{b}}{\dom(u)} = u$ (by RestrictionOfExtension).
+    $\restr{\ext{v}{b}{b}}{\dom(v)} = v$ (by RestrictionOfExtension).
+    $\dom(u) = D$ and $\dom(v) = D$ (by 2).
+    Hence $u = v$.
+    Qed.
+
+    (4) $E$ is surjective onto $\Fix{A}{b}$.
+
+    Proof.
+    Let $f \in \Fix{A}{b}$.
+    $f$ is a function (by OneFixed, NoFixElim).
+    Take a map $r$ such that $r = \restr{f}{D}$ (by OneFixedRestriction, RestrictionProperty).
+    $r \in \Der{D}$ and $\ext{r}{b}{b} = f$ (by OneFixedRestriction).
+    Then $r \in \dom(E)$ and $E(r) = f$.
+    Qed.
+
+    Hence $E$ is a bijection between $\Der{D}$ and $\Fix{A}{b}$ (by 3, 4, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Derangements with a given value}
+
+\noindent
+$\DerAt{A}{a}{b}$ is the class of the derangements $f$ of $A \cup \{a\}$
+with $f(a) = b$. It corresponds to $\NoFix{A}{A \setminus \{b\}}$ by
+step 2 of the proof plan.
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,b$ denote objects.
+
+  \begin{definition}[DerangementsAt]
+    Assume $a \notin A$.
+    $\DerAt{A}{a}{b} = \{f \in \Der{A \cup \sing{a}} \mid f(a) = b \}$.
+  \end{definition}
+
+  \begin{lemma}[DerangementFromSwap]
+    Let $A$ be a set.
+    Assume $a \notin A$ and $b \in A$.
+    Let $h \in \NoFix{A}{A \setminus \sing{b}}$.
+    Then $a \notin \dom(\swp{h}{a}{b})$ and $\ext{\swp{h}{a}{b}}{a}{b} \in \DerAt{A}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $C$ such that $C = A \cup \sing{a}$.
+    $\sing{a}$ is a set (by SingletonSet).
+    $C$ is a set (by UnionSet).
+    $A \subseteq C$ and $a \in C$ and $b \in C$ (by Union, Singleton, Subclass).
+    $h$ is a function and $\dom(h) = A$ and $h$ is injective and $h$ moves $A \setminus \sing{b}$ and $h : A \rightarrow A$ (by NoFixElim).
+    Take a map $s$ such that $s = \swp{h}{a}{b}$ (by SwapProperty).
+    $\dom(s) = A$ (by SwapProperty).
+
+    (1) For all $x \in A$ $h(x) \in A$ and $h(x) \neq a$ and (if $h(x) = b$ then $s(x) = a$) and (if $h(x) \neq b$ then $s(x) = h(x)$).
+
+    Proof.
+    Let $x \in A$.
+    Then $h(x) \in A$ (by MapFromTo).
+    Hence $h(x) \neq a$.
+    Hence the thesis (by SwapProperty).
+    Qed.
+
+    (2) For all $x \in A$ $s(x) \in C$ and $s(x) \neq b$ and $s(x) \neq x$.
+
+    Proof.
+    Let $x \in A$.
+    $h(x) \in A$ and $h(x) \neq a$ (by 1).
+
+    Case $h(x) = b$.
+    Then $s(x) = a$ (by 1).
+    End.
+
+    Case $h(x) \neq b$.
+    Then $s(x) = h(x)$ (by 1).
+    $s(x) \in C$ (by Subclass).
+
+    Let us show that $h(x) \neq x$.
+    Assume $h(x) = x$.
+    Then $x \neq b$.
+    Hence $x \in A \setminus \sing{b}$ (by Difference, Singleton).
+    Contradiction (by Moves).
+    End.
+    End.
+    Qed.
+
+    $s$ is a function (by FunctionExistence).
+    $s : A \rightarrow C$ (by 2, MapFromTo).
+    $s$ is injective (by SwapInjective).
+    $s \in \Maps{A}{C}$ (by MapsIntro).
+    (3) $s \in \Inj{A}{C}$ (by Injections).
+
+    (4) $b \notin s[A]$.
+
+    Proof.
+    Assume the contrary.
+    $A \subseteq \dom(s)$ (by SubclassReflexive).
+    Take $u \in A$ such that $s(u) = b$ (by ImageWitness).
+    Contradiction (by 2).
+    Qed.
+
+    Take a map $e$ such that $e = \ext{s}{a}{b}$ (by ExtensionProperty).
+    $e \in \Inj{A \cup \sing{a}}{C}$ (by 3, 4, InjectionsExtension).
+    $\dom(e) = A \cup \sing{a}$ and $e(a) = b$ and $e(x) = s(x)$ for all $x \in A$ (by ExtensionProperty).
+    $C \subseteq \dom(e)$ (by SubclassReflexive).
+
+    (5) For all $x \in C$ we have $e(x) \neq x$.
+
+    Proof.
+    Let $x \in C$.
+    Then $x \in A$ or $x = a$ (by Union, Singleton).
+    Case $x = a$. End.
+    Case $x \in A$.
+    Then $e(x) = s(x)$.
+    Hence $e(x) \neq x$ (by 2).
+    End.
+    Qed.
+
+    Hence $e$ moves $C$ (by 5, Moves).
+    Hence $e \in \NoFix{C}{C}$ (by NoFix).
+    Hence $e \in \Der{C}$ (by Derangements).
+    Hence $e \in \DerAt{A}{a}{b}$ (by DerangementsAt).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,b$ denote objects.
+
+  \begin{lemma}[SwapFromDerangement]
+    Let $A$ be a set.
+    Assume $a \notin A$ and $b \in A$.
+    Let $f \in \DerAt{A}{a}{b}$.
+    Then $A \subseteq \dom(f)$ and $\swp{\restr{f}{A}}{a}{b} \in \NoFix{A}{A \setminus \sing{b}}$ and $a \notin \dom(\restr{f}{A})$ and $\ext{\restr{f}{A}}{a}{b} = f$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $C$ such that $C = A \cup \sing{a}$.
+    $f \in \Der{C}$ and $f(a) = b$ (by DerangementsAt).
+    $f \in \NoFix{C}{C}$ (by Derangements).
+    $f \in \Inj{C}{C}$ and $\dom(f) = C$ and $f$ moves $C$ (by NoFixElim).
+    $A \subseteq C$ (by Union, Subclass).
+
+    $f \in \Inj{A \cup \sing{a}}{C}$.
+    $A \subseteq \dom(f)$ and $\restr{f}{A} \in \Inj{A}{C}$ and $f(a) \notin \restr{f}{A}[A]$ (by InjectionsRestriction).
+    Take a map $r$ such that $r = \restr{f}{A}$ (by RestrictionProperty).
+    $r$ is a function and $\dom(r) = A$ and $r$ is injective and $r \in \Maps{A}{C}$ (by InjectionsElim).
+    $r : A \rightarrow C$ (by MapsElim).
+    $r(x) = f(x)$ for all $x \in A$ (by RestrictionProperty).
+    $A \subseteq \dom(r)$ (by SubclassReflexive).
+
+    Take a map $h$ such that $h = \swp{r}{a}{b}$ (by SwapProperty).
+    $\dom(h) = A$ (by SwapProperty).
+
+    (1) For all $x \in A$ $r(x) \in C$ and $r(x) \neq b$ and $r(x) \neq x$.
+
+    Proof.
+    Let $x \in A$.
+    Then $r(x) \in C$ (by MapFromTo).
+    $r(x) \in r[A]$ (by ImageElement).
+    $x \in C$.
+    $f(x) \neq x$ (by Moves).
+    Qed.
+
+    (2) For all $x \in A$ $h(x) \in A$ and (if $x \neq b$ then $h(x) \neq x$).
+
+    Proof.
+    Let $x \in A$.
+    $r(x) \in C$ and $r(x) \neq b$ and $r(x) \neq x$ (by 1).
+
+    Case $r(x) = a$.
+    Then $h(x) = b$ (by SwapProperty).
+    End.
+
+    Case $r(x) \neq a$.
+    Then $h(x) = r(x)$ (by SwapProperty).
+    $r(x) \in A$ or $r(x) \in \sing{a}$ (by Union).
+    Hence $r(x) \in A$ (by Singleton).
+    End.
+    Qed.
+
+    $h : A \rightarrow A$ (by 2, MapFromTo).
+    $h$ is injective (by SwapInjective).
+    $A \setminus \sing{b} \subseteq \dom(h)$ (by Difference, Subclass).
+    For all $x \in A \setminus \sing{b}$ we have $h(x) \neq x$ (by 2, Difference, Singleton).
+    Hence $h$ moves $A \setminus \sing{b}$ (by Moves).
+    Hence $h \in \NoFix{A}{A \setminus \sing{b}}$ (by NoFixIntro).
+    $\ext{\restr{f}{A}}{a}{f(a)} = f$ (by ExtensionOfRestriction).
+  \end{proof}
+
+  \begin{lemma}[DerangementsAtCount]
+    Let $A$ be a set.
+    Assume $a \notin A$ and $b \in A$.
+    Then $\NoFix{A}{A \setminus \sing{b}}$ is equinumerous to $\DerAt{A}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $U$ such that $U = \NoFix{A}{A \setminus \sing{b}}$.
+    (1) For all $h \in U$ $a \notin \dom(\swp{h}{a}{b})$ and $\ext{\swp{h}{a}{b}}{a}{b} \in \DerAt{A}{a}{b}$ (by DerangementFromSwap).
+    (2) For all $h \in U$ $\swp{h}{a}{b}$ is a function and $\dom(\swp{h}{a}{b}) = A$.
+
+    Proof.
+    Let $h \in U$.
+    $\dom(h) = A$ (by NoFixElim).
+    $\swp{h}{a}{b}$ is a map and $\dom(\swp{h}{a}{b}) = \dom(h)$ (by SwapProperty).
+    Hence the thesis (by FunctionExistence).
+    Qed.
+
+    For all $h \in U$ $\ext{\swp{h}{a}{b}}{a}{b}$ is a function (by 1, 2, ExtensionFunction).
+    Define $E(h) = \ext{\swp{h}{a}{b}}{a}{b}$ for $h \in U$.
+    $E : U \rightarrow \DerAt{A}{a}{b}$ (by 1, MapFromTo).
+
+    (3) $E$ is injective.
+
+    Proof.
+    Let $u,v \in \dom(E)$.
+    Assume $E(u) = E(v)$.
+    $u,v \in U$.
+    $u,v$ are functions (by NoFixElim).
+    Take maps $s,t$ such that $s = \swp{u}{a}{b}$ and $t = \swp{v}{a}{b}$ (by SwapProperty).
+    $a \notin \dom(s)$ and $a \notin \dom(t)$ (by 1).
+    $\dom(s) = A$ and $\dom(t) = A$ (by 2).
+
+    $\restr{\ext{s}{a}{b}}{\dom(s)} = s$ (by RestrictionOfExtension).
+    $\restr{\ext{t}{a}{b}}{\dom(t)} = t$ (by RestrictionOfExtension).
+    Hence $s = t$.
+    $\swp{s}{a}{b} = u$ and $\swp{t}{a}{b} = v$ (by SwapInvolution).
+    Hence $u = v$.
+    Qed.
+
+    (4) $E$ is surjective onto $\DerAt{A}{a}{b}$.
+
+    Proof.
+    Let $f \in \DerAt{A}{a}{b}$.
+    Take a map $r$ such that $r = \restr{f}{A}$ (by SwapFromDerangement, RestrictionProperty).
+    Take a map $h$ such that $h = \swp{r}{a}{b}$ (by SwapProperty).
+    $h \in U$ and $\ext{r}{a}{b} = f$ (by SwapFromDerangement).
+    $\swp{h}{a}{b} = r$ (by SwapInvolution).
+    Then $h \in \dom(E)$ and $E(h) = f$.
+    Qed.
+
+    Hence $E$ is a bijection between $U$ and $\DerAt{A}{a}{b}$ (by 3, 4, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The numbers}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[ReciprocalCancel]
+    Assume that $z$ is nonzero.
+    Then $z * (x * (1/z)) = x$.
+  \end{lemma}
+  \begin{proof}
+    $z * (x * (1/z)) = (z * x) * (1/z)$ (by MulAssociative).
+    $z * x = x * z$ (by MulCommutative).
+    $(x * z) * (1/z) = x * (z * (1/z))$ (by MulAssociative).
+    $z * (1/z) = 1$ (by MulReciprocal).
+    $x * 1 = x$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[MinusOnePowers]
+    $-1$ is a real number and $(-1)^{0} = 1$ and $(-1)^{n + 1} = -((-1)^{n})$.
+  \end{lemma}
+  \begin{proof}
+    $(-1)^{0} = 1$ (by PowerZero).
+    $(-1)^{n + 1} = (-1)^{n} * (-1)$ (by PowerSuccessor).
+    $(-1)^{n} * (-1) = -((-1)^{n} * 1)$ (by MulNegative).
+    $(-1)^{n} * 1 = (-1)^{n}$ (by MulOne).
+  \end{proof}
+
+  \begin{definition}[AlternatingSequence]
+    An alternating factorial sequence is a real sequence $s$ such that for all natural numbers $j$ $\fac{j}$ is nonzero and $s(j) = (-1)^{j} * (1/\fac{j})$.
+  \end{definition}
+
+  \begin{lemma}[AlternatingSequenceExists]
+    There exists an alternating factorial sequence.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $j$ $\fac{j}$ is a real number that is nonzero (by FactorialNatural).
+    Define $s(j) = (-1)^{j} * (1/\fac{j})$ for $j$ in $\mathbb{N}$.
+    For every natural number $j$ we have $j \in \dom(s)$ and $s(j)$ is a real number (by 1).
+    Hence $s$ is a real sequence (by RealSequence).
+    Hence $s$ is an alternating factorial sequence (by 1, AlternatingSequence).
+  \end{proof}
+
+  \begin{definition}[Subfactorial]
+    Let $s$ be a real sequence.
+    $\subf{s}{n}$ is a real number $t$ such that $t = \fac{n} * \Sum{s}{n + 1}$.
+  \end{definition}
+
+  \begin{lemma}[SubfactorialStep]
+    Let $s$ be an alternating factorial sequence.
+    Then $\subf{s}{n + 1} = ((n + 1) * \subf{s}{n}) + (-1)^{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a real sequence (by AlternatingSequence).
+    (1) $\fac{(n + 1)}$ is nonzero and $s(n + 1) = (-1)^{n + 1} * (1/\fac{(n + 1)})$ (by AlternatingSequence).
+    Take real numbers $F,S$ such that $F = \fac{n}$ and $S = \Sum{s}{n + 1}$ (by FactorialNatural).
+    Take a real number $G$ such that $G = \fac{(n + 1)}$ (by FactorialNatural).
+    Take a real number $e$ such that $e = (-1)^{n + 1}$ (by MinusOnePowers).
+    $\subf{s}{n} = F * S$ (by Subfactorial).
+    $\subf{s}{n + 1} = G * \Sum{s}{(n + 1) + 1}$ (by Subfactorial).
+    $\Sum{s}{(n + 1) + 1} = S + s(n + 1)$ (by SumSuccessor).
+
+    $G$ is nonzero and $s(n + 1) = e * (1/G)$ (by 1).
+    $G * (S + (e * (1/G))) = (G * S) + (G * (e * (1/G)))$ (by Distributive).
+    $G * (e * (1/G)) = e$ (by ReciprocalCancel).
+    $G = F * (n + 1)$ (by FactorialSuccessor).
+    $(F * (n + 1)) * S = (n + 1) * (F * S)$ (by MulAssociative, MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[SubfactorialValues]
+    Let $s$ be an alternating factorial sequence.
+    Then $\subf{s}{0} = 1$ and $\subf{s}{1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a real sequence (by AlternatingSequence).
+    $\subf{s}{0} = \fac{0} * \Sum{s}{0 + 1}$ (by Subfactorial, ZeroNatural).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{s}{1} = s(0)$ (by SumOne).
+    $\fac{0} = 1$ (by FactorialZero).
+    $1$ is nonzero and $s(0) = (-1)^{0} * (1/1)$ (by AlternatingSequence, ZeroNatural).
+    $(-1)^{0} = 1$ (by MinusOnePowers).
+    $1 * (1 * (1/1)) = 1$ (by ReciprocalCancel).
+    (1) $\subf{s}{0} = 1$.
+
+    $\subf{s}{0 + 1} = ((0 + 1) * \subf{s}{0}) + (-1)^{0 + 1}$ (by SubfactorialStep, ZeroNatural).
+    $(-1)^{0 + 1} = -((-1)^{0})$ (by MinusOnePowers, ZeroNatural).
+    $1 * 1 = 1$ (by MulOne).
+    $1 + (-1) = 0$ (by AddNegative).
+    Hence $\subf{s}{1} = 0$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[SubfactorialRecurrence]
+    Let $s$ be an alternating factorial sequence.
+    Then $\subf{s}{(n + 1) + 1} = (n + 1) * (\subf{s}{n + 1} + \subf{s}{n})$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a real sequence (by AlternatingSequence).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    (3) $\subf{s}{n + 1} = ((n + 1) * \subf{s}{n}) + (-1)^{n + 1}$ (by SubfactorialStep).
+    (4) $\subf{s}{(n + 1) + 1} = (((n + 1) + 1) * \subf{s}{n + 1}) + (-1)^{(n + 1) + 1}$ (by SubfactorialStep).
+    (5) $(-1)^{(n + 1) + 1} = -((-1)^{n + 1})$ (by MinusOnePowers).
+
+    Take a natural number $m$ such that $m = n + 1$.
+    Take real numbers $t,u,v$ such that $t = \subf{s}{n}$ and $u = \subf{s}{m}$ and $v = \subf{s}{m + 1}$.
+    Take a real number $e$ such that $e = (-1)^{m}$ (by MinusOnePowers).
+    (1) $u = (m * t) + e$ (by 3).
+    $v = ((m + 1) * u) + (-e)$ (by 4, 5).
+    $(m + 1) * u = (m * u) + (1 * u)$ (by DistributiveRight).
+    $1 * u = u$ (by OneMul).
+    (2) $v = ((m * u) + u) + (-e)$.
+
+    $((m * u) + u) + (-e) = (m * u) + (u - e)$ (by AddAssociative).
+    $((m * t) + e) - e = m * t$ (by AddSub).
+    Hence $v = (m * u) + (m * t)$ (by 1, 2).
+    $m * (u + t) = (m * u) + (m * t)$ (by Distributive).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The value at one point}
+
+\noindent
+The map $\ev{a}$ sends a function $f$ to its value $f(a)$. Its fibres on
+$\Der{D \cup \{a\}}$ are the classes of the last section.
+
+\begin{forthel}
+  Let $A,B,D$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,b$ denote objects.
+
+  \begin{definition}[Evaluation]
+    $\ev{a}$ is a map $g$ such that $\dom(g) = \{f \mid f$ is a function such that $a \in \dom(f) \}$ and $g(f) = f(a)$ for all functions $f$ such that $a \in \dom(f)$.
+  \end{definition}
+
+  \begin{lemma}[EvaluationProperty]
+    Let $f$ be a function such that $a \in \dom(f)$.
+    Then $\ev{a}$ is a map and $f \in \dom(\ev{a})$ and $\ev{a}(f) = f(a)$.
+  \end{lemma}
+  \begin{proof}
+    Define $E = \{t \mid t$ is a function such that $a \in \dom(t) \}$.
+    Define $g(t) = t(a)$ for $t \in E$.
+  \end{proof}
+
+  \begin{lemma}[EvaluationValue]
+    Let $D$ be a set.
+    Assume $a \notin D$.
+    Let $x \in \Der{D \cup \sing{a}}$.
+    Then $x$ is a function and $a \in \dom(x)$ and $x \in \dom(\ev{a})$ and $\ev{a}(x) = x(a)$ and $x(a) \in D$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $C$ such that $C = D \cup \sing{a}$.
+    $x \in \NoFix{C}{C}$ (by Derangements).
+    $x$ is a function and $\dom(x) = C$ and $x$ moves $C$ and $x : C \rightarrow C$ (by NoFixElim).
+    $a \in C$ (by Union, Singleton).
+    $x \in \dom(\ev{a})$ and $\ev{a}(x) = x(a)$ (by EvaluationProperty).
+
+    $x(a) \in C$ (by MapFromTo).
+    $x(a) \neq a$ (by Moves).
+    $x(a) \in D$ or $x(a) \in \sing{a}$ (by Union).
+    Hence $x(a) \in D$ (by Singleton).
+  \end{proof}
+
+  \begin{lemma}[EvaluationFibre]
+    Let $D$ be a set.
+    Assume $a \notin D$.
+    Then $\Der{D \cup \sing{a}} \subseteq \dom(\ev{a})$ and $\fib{\ev{a}}{\Der{D \cup \sing{a}}}{b} = \DerAt{D}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $X$ such that $X = \Der{D \cup \sing{a}}$.
+    Take a map $g$ such that $g = \ev{a}$ (by Evaluation).
+    $X \subseteq \dom(g)$ (by EvaluationValue, Subclass).
+
+    (1) $\fib{g}{X}{b} \subseteq \DerAt{D}{a}{b}$.
+
+    Proof.
+    Let $x \in \fib{g}{X}{b}$.
+    Then $x \in X$ and $g(x) = b$ (by Fiber).
+    $x$ is a function and $g(x) = x(a)$ (by EvaluationValue).
+    Hence $x \in \DerAt{D}{a}{b}$ (by DerangementsAt).
+    Qed.
+
+    (2) $\DerAt{D}{a}{b} \subseteq \fib{g}{X}{b}$.
+
+    Proof.
+    Let $x \in \DerAt{D}{a}{b}$.
+    Then $x \in X$ and $x(a) = b$ (by DerangementsAt).
+    $x$ is a function and $g(x) = x(a)$ (by EvaluationValue).
+    Hence $x \in \fib{g}{X}{b}$ (by Fiber).
+    Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[OneValueCount]
+    Let $D$ be a set.
+    Assume $a \notin D$ and $b \in D$.
+    Assume that $\Der{D}$ is finite and $\Der{D \setminus \sing{b}}$ is finite.
+    Then $\DerAt{D}{a}{b}$ is finite and $\card{\DerAt{D}{a}{b}} = \card{\Der{D}} + \card{\Der{D \setminus \sing{b}}}$.
+  \end{lemma}
+  \begin{proof}
+    $\Der{D \setminus \sing{b}}$ is equinumerous to $\Fix{D}{b}$ (by OneFixedCount).
+    (1) $\Fix{D}{b}$ is finite and $\card{\Fix{D}{b}} = \card{\Der{D \setminus \sing{b}}}$ (by CardinalityEquinumerous).
+    Take a class $U$ such that $U = \NoFix{D}{D \setminus \sing{b}}$.
+    $U = \Der{D} \cup \Fix{D}{b}$ and $\Der{D}$ is disjoint from $\Fix{D}{b}$ (by OneFixedSplit).
+    (2) $U$ is finite and $\card{U} = \card{\Der{D}} + \card{\Fix{D}{b}}$ (by 1, CardinalityUnion).
+
+    $U$ is equinumerous to $\DerAt{D}{a}{b}$ (by DerangementsAtCount).
+    Hence the thesis (by 1, 2, CardinalityEquinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $a,b$ denote objects.
+
+  \begin{lemma}[DerangementsOfEmpty]
+    Let $A$ be a set that has no element.
+    Then $\Der{A}$ is finite and $\card{\Der{A}} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\Inj{A}{A}$ is finite and $\card{\Inj{A}{A}} = 1$ (by MapsOfEmpty).
+
+    $\Der{A} = \NoFix{A}{A}$ (by Derangements).
+    $\NoFix{A}{A} \subseteq \Inj{A}{A}$ (by NoFix, Subclass).
+
+    (1) $\Inj{A}{A} \subseteq \NoFix{A}{A}$.
+
+    Proof.
+    Let $x \in \Inj{A}{A}$.
+    Then $x$ is a function and $\dom(x) = A$ (by InjectionsElim).
+    $A \subseteq \dom(x)$ (by SubclassReflexive).
+    $x$ moves $A$ (by Moves).
+    Hence $x \in \NoFix{A}{A}$ (by NoFix).
+    Qed.
+
+    Hence $\NoFix{A}{A} = \Inj{A}{A}$ (by 1, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[DerangementsOfSingleton]
+    Let $D$ be a set that has no element.
+    Then $\Der{D \cup \sing{a}}$ is finite and $\card{\Der{D \cup \sing{a}}} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $a \notin D$.
+    Assume that $\Der{D \cup \sing{a}}$ has an element.
+    Take $x \in \Der{D \cup \sing{a}}$.
+    Then $x(a) \in D$ (by EvaluationValue).
+    Contradiction.
+    Hence the thesis (by CardinalityEmpty).
+  \end{proof}
+
+  \begin{theorem}[NumberOfDerangements]
+    Let $s$ be an alternating factorial sequence.
+    For all natural numbers $n$ and all sets $A$ if $A$ is finite and $\card{A} = n$ then $\Der{A}$ is finite and $\card{\Der{A}} = \subf{s}{n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $A$ be a set.
+    Assume that $A$ is finite and $\card{A} = n$.
+    $s$ is a real sequence (by AlternatingSequence).
+
+    Case $n = 0$.
+    Then $A$ has no element (by CardinalityZero).
+    Hence $\Der{A}$ is finite and $\card{\Der{A}} = 1$ (by DerangementsOfEmpty).
+    $\subf{s}{0} = 1$ (by SubfactorialValues).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+    $A$ has an element (by CardinalityEmpty).
+    Take $a \in A$.
+
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    Then $D \subseteq A$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D$ is finite and $\card{D} + 1 = n$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = k$ (by SuccessorInjective).
+    $A = D \cup \sing{a}$ and $a \notin D$ (by DifferenceUnion).
+
+    Case $k = 0$.
+    Then $D$ has no element (by CardinalityZero).
+    Hence $\Der{D \cup \sing{a}}$ is finite and $\card{\Der{D \cup \sing{a}}} = 0$ (by DerangementsOfSingleton).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\subf{s}{1} = 0$ (by SubfactorialValues).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    Then $k = j + 1$ (by SubAdd).
+    Hence $j < k$ (by LessSuccessor).
+    Hence $j < n$ (by LessTransitive).
+    Hence $j \prec n$ (by InductionOrder).
+
+    (1) $\Der{D}$ is finite and $\card{\Der{D}} = \subf{s}{k}$.
+
+    (2) For all $b \in D$ $\Der{D \setminus \sing{b}}$ is finite and $\card{\Der{D \setminus \sing{b}}} = \subf{s}{j}$.
+
+    Proof.
+    Let $b \in D$.
+    Take a class $H$ such that $H = D \setminus \sing{b}$.
+    Then $H \subseteq D$ (by Difference, Subclass).
+    Hence $H$ is a set (by Separation).
+
+    $H$ is finite and $\card{H} + 1 = k$ (by CardinalityRemove).
+    $\card{H}$ is a natural number (by CardinalitySegment).
+    Hence $\card{H} = j$ (by SuccessorInjective).
+    Hence $\Der{H}$ is finite and $\card{\Der{H}} = \subf{s}{j}$.
+    Qed.
+
+    Take a class $X$ such that $X = \Der{D \cup \sing{a}}$.
+    Take a map $g$ such that $g = \ev{a}$ (by Evaluation).
+    Take a real number $M$ such that $M = \subf{s}{k} + \subf{s}{j}$.
+
+    (3) For all $b \in D$ $\fib{g}{X}{b}$ is finite and $\card{\fib{g}{X}{b}} = M$.
+
+    Proof.
+    Let $b \in D$.
+    $\Der{D \setminus \sing{b}}$ is finite and $\card{\Der{D \setminus \sing{b}}} = \subf{s}{j}$ (by 2).
+    $\DerAt{D}{a}{b}$ is finite and $\card{\DerAt{D}{a}{b}} = \card{\Der{D}} + \card{\Der{D \setminus \sing{b}}}$ (by 1, OneValueCount).
+    $\fib{\ev{a}}{\Der{D \cup \sing{a}}}{b} = \DerAt{D}{a}{b}$ (by EvaluationFibre).
+    Hence the thesis (by 1).
+    Qed.
+
+    $D$ has an element (by CardinalityEmpty).
+    Take $c \in D$.
+    $\card{\fib{g}{X}{c}} = M$ and $\fib{g}{X}{c}$ is finite (by 3).
+    Hence $M$ is a natural number (by CardinalitySegment).
+
+    $X \subseteq \dom(g)$ (by EvaluationFibre).
+    (4) For all $x \in X$ we have $g(x) \in D$ (by EvaluationValue).
+    Hence $g$ sorts $X$ over $D$ by $M$ (by 3, 4, Sorts).
+    Hence $X$ is finite and $\card{X} = k * M$ (by MultiplicationPrinciple).
+
+    $\subf{s}{(j + 1) + 1} = (j + 1) * (\subf{s}{j + 1} + \subf{s}{j})$ (by SubfactorialRecurrence).
+    Hence $\card{X} = \subf{s}{n}$.
+    End.
+    End.
+  \end{proof}
+
+  \begin{theorem}[DerangementsFormula]
+    Let $s$ be an alternating factorial sequence.
+    Let $A$ be a finite set.
+    Then $\Der{A}$ is finite and $\card{A}$ is a natural number and $\card{\Der{A}} = \fac{\card{A}} * \Sum{s}{\card{A} + 1}$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $n$ such that $n = \card{A}$ (by CardinalitySegment).
+    $s$ is a real sequence (by AlternatingSequence).
+    $\Der{A}$ is finite and $\card{\Der{A}} = \subf{s}{n}$ (by NumberOfDerangements).
+    $\subf{s}{n} = \fac{n} * \Sum{s}{n + 1}$ (by Subfactorial).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item P. R. de Montmort: \emph{Essay d'analyse sur les jeux de hazard}
+  (1708; second edition 1713 with N. Bernoulli's solution).
+\item L. Euler: \emph{Solutio quaestionis curiosae ex doctrina
+  combinationum}, written in 1779; this is the source of the recurrence.
+\item R. P. Stanley: \emph{Enumerative Combinatorics}, Volume 1,
+  Section 2.2.
+\end{itemize}
+
+\end{document}

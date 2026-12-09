@@ -1,0 +1,635 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 23:\\ The Formula for Pythagorean Triples}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 23 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the formula for Pythagorean
+triples. A \emph{Pythagorean triple} consists of natural numbers $a$,
+$b$, $c$ with $a^2 + b^2 = c^2$, like $3, 4, 5$ or $5, 12, 13$.
+
+\begin{plan}
+  For natural numbers $m \geq n$ the numbers
+  \[ a = m^2 - n^2, \qquad b = 2mn, \qquad c = m^2 + n^2 \]
+  form a Pythagorean triple, and every Pythagorean triple in which $a$
+  and $b$ have no common prime factor and $b$ is even arises in this way.
+\end{plan}
+
+\noindent
+The formula is in Euclid's \emph{Elements} (Book X, Lemma 1 before
+Proposition 29); that it gives all such triples is proved in Hardy and
+Wright, \emph{An Introduction to the Theory of Numbers}, Theorem 225. A
+triple whose members have no common factor is called \emph{primitive}.
+
+
+\section*{The statement}
+
+Two theorems are proved.
+\begin{itemize}
+\item \emph{The formula gives triples}: for all real numbers $m$, $n$,
+  $(m^2 - n^2)^2 + (2mn)^2 = (m^2 + n^2)^2$.
+\item \emph{Every primitive triple with even $b$ is given by the
+  formula}: if $a$, $b$, $c$ are natural numbers with
+  $a^2 + b^2 = c^2$, $a$ is coprime to $b$ and $b$ is even, then there
+  are natural numbers $m$, $n$ with $a = m^2 - n^2$, $b = 2mn$ and
+  $c = m^2 + n^2$.
+\end{itemize}
+``$a$ is coprime to $b$'' is defined as: no prime number divides both.
+Not formalized: that in a primitive triple exactly one of $a$, $b$ is
+even (so that the assumption on $b$ is no restriction up to exchanging
+$a$ and $b$), that $m$ and $n$ are coprime and of different parity, and
+the passage from primitive to arbitrary triples by a common factor.
+
+
+\section*{Proof plan}
+
+The first theorem is an identity. For the second:
+
+\begin{enumerate}
+\item \emph{Parity.} $a$ is odd, since no prime divides both $a$ and
+  $b$. Then $c$ is odd: if $2 \mid c$ then $2 \mid c^2 - b^2 = a^2$.
+\item \emph{Two new numbers.} Write $a = 2j + 1$, $c = 2k + 1$. From
+  $a^2 \leq c^2$ we get $a \leq c$ and $j \leq k$. Let $u = k - j$ and
+  $v = k + j + 1$. Then $u + v = c$ and $a + u = v$, hence
+  $c = a + 2u$.
+\item \emph{A product that is a square.} Let $b = 2w$. Then
+  $c^2 = (a + 2u)^2 = a^2 + (2a + 2u) \cdot 2u = a^2 + 4uv$, so
+  $4w^2 = b^2 = 4uv$ and $w^2 = uv$.
+\item \emph{$u$ is coprime to $v$.} A prime $p$ that divides $u$ and $v$
+  divides $c = u + v$ and $a$ (as $a + u = v$), hence $b^2 = c^2 - a^2$
+  and, by Euclid's lemma, $b$.
+\item \emph{Coprime factors of a square are squares.} If $uv = w^2$ and
+  $u$ is coprime to $v$ then $u = s^2$ and $v = t^2$. Induction on $w$:
+  a prime $p$ that divides $w$ divides $u$ or $v$, say $u$, and not $v$;
+  then $p^2$ divides $u$, and $\frac{u}{p^2} \cdot v =
+  \bigl(\frac{w}{p}\bigr)^2$.
+\item With $m = t$, $n = s$: $c = u + v = m^2 + n^2$,
+  $a = v - u = m^2 - n^2$, and $w^2 = (st)^2$ gives $w = st$,
+  $b = 2mn$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/euclids-lemma.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{EuclidsLemma} (Euclid's lemma): a prime that divides a
+  product divides one of the factors;
+\item \emph{PrimeDivisor} (primes): every natural number $n > 1$ has a
+  prime divisor;
+\item \emph{EvenOrOdd}, \emph{EvenSquare} (parity);
+\item \emph{DividesSum}, \emph{DividesSummand}, \emph{DividesProduct},
+  \emph{DividesMultiple}, \emph{DividesOne}, \emph{DividesTransitive}
+  (divisibility);
+\item \emph{SquareOfSum}, \emph{SquareOfDifference},
+  \emph{SquareIncreasing}, \emph{LessEqCancel}, \emph{LessMulRight},
+  \emph{AddSubCancel} (signs and absolute value) and the field laws.
+\end{itemize}
+
+
+\section*{The formula gives triples}
+
+\begin{forthel}
+  \begin{theorem}[TripleFormula]
+    Let $m,n$ be real numbers.
+    Then $(((m * m) - (n * n)) * ((m * m) - (n * n))) + ((2 * (m * n)) * (2 * (m * n))) = ((m * m) + (n * n)) * ((m * m) + (n * n))$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $x$ such that $x = m * m$.
+    Take a real number $y$ such that $y = n * n$.
+    Take a real number $S$ such that $S = (x * x) + (y * y)$.
+    Take a real number $t$ such that $t = 2 * (x * y)$.
+
+    (1) $(x - y) * (x - y) = S - t$ (by SquareOfDifference).
+
+    (2) $(x + y) * (x + y) = S + t$.
+
+    Proof.
+    $(x + y) * (x + y) = (x * x) + (((2 * x) + y) * y)$ (by SquareOfSum).
+    $((2 * x) + y) * y = ((2 * x) * y) + (y * y)$ (by DistributiveRight).
+    $(2 * x) * y = 2 * (x * y)$ (by MulAssociative).
+    $t + (y * y) = (y * y) + t$ (by AddCommutative).
+    $(x * x) + ((y * y) + t) = ((x * x) + (y * y)) + t$ (by AddAssociative).
+    Qed.
+
+    (3) $(2 * (m * n)) * (2 * (m * n)) = t + t$.
+
+    Proof.
+    $(2 * (m * n)) * (2 * (m * n)) = (2 * 2) * ((m * n) * (m * n))$ (by MulShuffle).
+    $(m * n) * (m * n) = (m * m) * (n * n)$ (by MulShuffle).
+    $(2 * 2) * (x * y) = 2 * (2 * (x * y))$ (by MulAssociative).
+    $2 * t = t + t$ (by Double).
+    Qed.
+
+    (4) $(S - t) + (t + t) = S + t$.
+
+    Proof.
+    $(S + (-t)) + (t + t) = (S + t) + ((-t) + t)$ (by AddShuffle).
+    $(-t) + t = t + (-t)$ (by AddCommutative).
+    $t + (-t) = 0$ (by AddNegative).
+    $(S + t) + 0 = S + t$ (by AddZero).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Coprime numbers}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Coprime]
+    $m$ is coprime to $n$ iff there is no prime number $p$ such that $p$ divides $m$ and $p$ divides $n$.
+  \end{definition}
+
+  \begin{lemma}[CoprimeSymmetric]
+    If $m$ is coprime to $n$ then $n$ is coprime to $m$.
+  \end{lemma}
+
+  \begin{lemma}[PrimeFacts]
+    Let $p$ be a prime number.
+    Then $1 < p$ and $0 < p$ and $p$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $1 < p$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < p$ (by LessTransitive).
+    Hence the thesis (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[SomePrimeDivisor]
+    If $n \neq 1$ then there exists a prime number $p$ such that $p$ divides $n$.
+  \end{lemma}
+  \begin{proof}
+    Assume $n \neq 1$.
+
+    Case $n = 0$.
+    $2$ is a natural number (by TwoNatural).
+    $1 < 2$ (by TwoPositive).
+    Take a prime divisor $p$ of $2$ (by PrimeDivisor).
+    $p * 0 = 0$ (by MulZero).
+    Hence $p$ divides $0$ (by Divides, ZeroNatural).
+    End.
+
+    Case $n \neq 0$.
+    Then $1 \leq n$ (by NonzeroPositive).
+    Hence $1 < n$ (by LessEq).
+    Take a prime divisor $p$ of $n$ (by PrimeDivisor).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CoprimeToZero]
+    If $0$ is coprime to $n$ then $n = 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $0$ is coprime to $n$.
+    Assume $n \neq 1$.
+    Take a prime number $p$ such that $p$ divides $n$ (by SomePrimeDivisor).
+    $p * 0 = 0$ (by MulZero).
+    Hence $p$ divides $0$ (by Divides, ZeroNatural).
+    Contradiction (by Coprime, ZeroNatural).
+  \end{proof}
+
+  \begin{lemma}[SquareRootUnique]
+    If $m * m = n * n$ then $m = n$.
+  \end{lemma}
+  \begin{proof}
+    Assume $m * m = n * n$.
+    $0 \leq m$ and $0 \leq n$ (by NaturalNonnegative).
+
+    (1) It is wrong that $m < n$.
+
+    Proof.
+    Assume the contrary.
+    Then $m * m < n * n$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (2) It is wrong that $n < m$.
+
+    Proof.
+    Assume the contrary.
+    Then $n * n < m * m$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Hence the thesis (by 1, 2, LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Coprime factors of a square are squares}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SquareStep]
+    Let $p$ be a prime number.
+    Let $u,v,w$ be natural numbers.
+    Assume that $p$ divides $u$ and $p$ does not divide $v$.
+    Assume $u * v = (p * w) * (p * w)$.
+    Then there exists a natural number $z$ such that $u = (p * p) * z$ and $z * v = w * w$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is nonzero (by PrimeFacts).
+    Take a natural number $x$ such that $u = p * x$ (by Divides).
+
+    (1) $p * (x * v) = p * (p * (w * w))$.
+
+    Proof.
+    $(p * x) * v = p * (x * v)$ (by MulAssociative).
+    $(p * w) * (p * w) = (p * p) * (w * w)$ (by MulShuffle).
+    $(p * p) * (w * w) = p * (p * (w * w))$ (by MulAssociative).
+    Qed.
+
+    $x * v$ is a natural number and $w * w$ is a natural number (by ProductNatural).
+    $p * (w * w)$ is a natural number (by ProductNatural).
+    Hence $x * v = p * (w * w)$ (by 1, MulCancel).
+    Hence $p$ divides $x * v$ (by Divides).
+    Hence $p$ divides $x$ (by EuclidsLemma).
+    Take a natural number $z$ such that $x = p * z$ (by Divides).
+
+    (2) $p * (z * v) = p * (w * w)$.
+
+    Proof.
+    $(p * z) * v = p * (z * v)$ (by MulAssociative).
+    Qed.
+
+    $z * v$ is a natural number (by ProductNatural).
+    Hence $z * v = w * w$ (by 2, MulCancel).
+    $p * (p * z) = (p * p) * z$ (by MulAssociative).
+    Hence $u = (p * p) * z$.
+  \end{proof}
+
+  \begin{theorem}[CoprimeSquares]
+    For all natural numbers $w$ and all natural numbers $u,v$ if $u * v = w * w$ and $u$ is coprime to $v$ then there exist natural numbers $s,t$ such that $u = s * s$ and $v = t * t$.
+  \end{theorem}
+  \begin{proof}[by induction on $w$]
+    Let $w$ be a natural number.
+    Let $u,v$ be natural numbers.
+    Assume that $u * v = w * w$ and $u$ is coprime to $v$.
+    $0 * 0 = 0$ (by MulZero).
+    $1 * 1 = 1$ (by MulOne).
+    $0$ is a natural number and $1$ is a natural number (by ZeroNatural, OneNatural).
+
+    Case $w = 0$.
+    Then $u * v = 0$.
+    Hence $u = 0$ or $v = 0$ (by ProductNonzero).
+
+    Case $u = 0$.
+    Then $v = 1$ (by CoprimeToZero).
+    End.
+
+    Case $v = 0$.
+    $v$ is coprime to $u$ (by CoprimeSymmetric).
+    Hence $u = 1$ (by CoprimeToZero).
+    End. End.
+
+    Case $w = 1$.
+    Then $u * v = 1$.
+    $u$ divides $u * v$ and $v$ divides $u * v$ (by DividesMultiple).
+    Hence $u = 1$ and $v = 1$ (by DividesOne).
+    End.
+
+    Case $w \neq 0$ and $w \neq 1$.
+    Take a prime number $p$ such that $p$ divides $w$ (by SomePrimeDivisor).
+    Take a natural number $x$ such that $w = p * x$ (by Divides).
+    $1 < p$ and $0 < p$ (by PrimeFacts).
+
+    (1) $x < w$.
+
+    Proof.
+    $x \neq 0$ (by MulZero).
+    Hence $0 < x$ (by NonzeroPositive).
+    Hence $1 * x < p * x$ (by LessMulRight).
+    $1 * x = x$ (by OneMul).
+    Qed.
+
+    $x \prec w$ (by 1, InductionOrder).
+
+    (2) For all natural numbers $y,z$ if $y * z = x * x$ and $y$ is coprime to $z$ then there exist natural numbers $s,t$ such that $y = s * s$ and $z = t * t$ (by 1).
+
+    $w * w$ is a natural number (by ProductNatural).
+    $p$ divides $w * w$ (by DividesProduct).
+    Hence $p$ divides $u * v$.
+    Hence $p$ divides $u$ or $p$ divides $v$ (by EuclidsLemma).
+
+    Case $p$ divides $u$.
+    Then $p$ does not divide $v$ (by Coprime).
+    $u * v = (p * x) * (p * x)$.
+    Take a natural number $z$ such that $u = (p * p) * z$ and $z * v = x * x$ (by SquareStep).
+
+    (3) $z$ is coprime to $v$.
+
+    Proof.
+    Assume the contrary.
+    Take a prime number $q$ such that $q$ divides $z$ and $q$ divides $v$ (by Coprime).
+    $p * p$ is a natural number (by ProductNatural).
+    $z$ divides $(p * p) * z$ (by DividesMultiple).
+    Hence $q$ divides $u$ (by DividesTransitive).
+    Contradiction (by Coprime).
+    Qed.
+
+    Take natural numbers $s,t$ such that $z = s * s$ and $v = t * t$ (by 2, 3).
+    $(p * p) * (s * s) = (p * s) * (p * s)$ (by MulShuffle).
+    $p * s$ is a natural number (by ProductNatural).
+    Hence $u = (p * s) * (p * s)$.
+    End.
+
+    Case $p$ divides $v$.
+    Then $p$ does not divide $u$ (by Coprime).
+    $v * u = u * v$ (by MulCommutative).
+    Hence $v * u = (p * x) * (p * x)$.
+    Take a natural number $z$ such that $v = (p * p) * z$ and $z * u = x * x$ (by SquareStep).
+    $u * z = z * u$ (by MulCommutative).
+
+    (4) $u$ is coprime to $z$.
+
+    Proof.
+    Assume the contrary.
+    Take a prime number $q$ such that $q$ divides $u$ and $q$ divides $z$ (by Coprime).
+    $p * p$ is a natural number (by ProductNatural).
+    $z$ divides $(p * p) * z$ (by DividesMultiple).
+    Hence $q$ divides $v$ (by DividesTransitive).
+    Contradiction (by Coprime).
+    Qed.
+
+    Take natural numbers $s,t$ such that $u = s * s$ and $z = t * t$ (by 2, 4).
+    $(p * p) * (t * t) = (p * t) * (p * t)$ (by MulShuffle).
+    $p * t$ is a natural number (by ProductNatural).
+    Hence $v = (p * t) * (p * t)$.
+    End. End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Odd numbers}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[TwoFacts]
+    $2$ is a natural number and $0 < 2$ and $1 < 2$ and $2$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $0 < 2$ and $1 < 2$ (by TwoPositive).
+    Hence the thesis (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[OddForm]
+    If $n$ is not even then there exists a natural number $k$ such that $n = (2 * k) + 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $n$ is not even.
+    $2$ is a natural number (by TwoFacts).
+    Take a natural number $k$ such that $n = 2 * k$ or $n = (2 * k) + 1$ (by EvenOrOdd).
+
+    (1) $n \neq 2 * k$.
+
+    Proof.
+    Assume the contrary.
+    Then $2$ divides $n$ (by Divides).
+    Contradiction (by Even).
+    Qed.
+
+    Hence $n = (2 * k) + 1$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[EvenCoprime]
+    Assume that $m$ is even and $n$ is even.
+    Then $m$ is not coprime to $n$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number and $1 < 2$ (by TwoFacts).
+    Take a prime divisor $p$ of $2$ (by PrimeDivisor).
+    $2$ divides $m$ and $2$ divides $n$ (by Even).
+    Hence $p$ divides $m$ and $p$ divides $n$ (by DividesTransitive).
+    Hence the thesis (by Coprime).
+  \end{proof}
+
+  \begin{lemma}[OddHalves]
+    Let $j,k$ be natural numbers such that $(2 * j) + 1 \leq (2 * k) + 1$.
+    Then $j \leq k$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number and $0 < 2$ (by TwoFacts).
+    $((2 * j) + 1) + (-1) \leq ((2 * k) + 1) + (-1)$ (by LessEqAdd).
+    $((2 * j) + 1) - 1 = 2 * j$ and $((2 * k) + 1) - 1 = 2 * k$ (by AddSub).
+    Hence $2 * j \leq 2 * k$.
+    Hence the thesis (by LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Every primitive triple is given by the formula}
+
+\begin{forthel}
+  \begin{lemma}[TripleParity]
+    Let $a,b,c$ be natural numbers such that $(a * a) + (b * b) = c * c$.
+    Assume that $a$ is coprime to $b$ and $b$ is even.
+    Then $a$ is not even and $c$ is not even and $a \leq c$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoFacts).
+    $a * a$ is a natural number and $b * b$ is a natural number and $c * c$ is a natural number (by ProductNatural).
+
+    (1) $a$ is not even (by EvenCoprime).
+
+    (2) $c$ is not even.
+
+    Proof.
+    Assume the contrary.
+    Then $2$ divides $c$ and $2$ divides $b$ (by Even).
+    Hence $2$ divides $c * c$ and $2$ divides $b * b$ (by DividesProduct).
+    $(b * b) + (a * a) = c * c$ (by AddCommutative).
+    Hence $2$ divides $(b * b) + (a * a)$.
+    Hence $2$ divides $a * a$ (by DividesSummand).
+    Hence $a * a$ is even (by Even).
+    Hence $a$ is even (by EvenSquare).
+    Contradiction (by 1).
+    Qed.
+
+    (3) $a \leq c$.
+
+    Proof.
+    Assume the contrary.
+    Then $c < a$ (by LessEqTotal).
+    $0 \leq c$ (by NaturalNonnegative).
+    Hence $c * c < a * a$ (by SquareIncreasing).
+    $0 \leq b * b$ (by NaturalNonnegative).
+    $a * a \leq a * a$ (by LessEqReflexive).
+    Hence $(a * a) + 0 \leq (a * a) + (b * b)$ (by LessEqAddBoth).
+    $(a * a) + 0 = a * a$ (by AddZero).
+    Hence $a * a \leq c * c$.
+    Contradiction (by NotLessEq).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[HalfSumAndDifference]
+    Let $j,k$ be natural numbers such that $j \leq k$.
+    Then there exist natural numbers $u,v$ such that $u + v = (2 * k) + 1$ and $((2 * j) + 1) + u = v$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoFacts).
+    Take a natural number $a$ such that $a = (2 * j) + 1$ (by ProductNatural, SuccessorNatural).
+    Take a natural number $c$ such that $c = (2 * k) + 1$ (by ProductNatural, SuccessorNatural).
+    Take a natural number $u$ such that $u = k - j$ (by DifferenceNatural).
+    Take a natural number $v$ such that $v = (k + j) + 1$ (by SumNatural, SuccessorNatural).
+    $j + u = k$ (by AddSubCancel).
+    $2 * j = j + j$ and $2 * k = k + k$ (by Double).
+
+    (1) $a + u = v$.
+
+    Proof.
+    $((j + j) + 1) + u = (j + j) + (1 + u)$ (by AddAssociative).
+    $1 + u = u + 1$ (by AddCommutative).
+    $(j + j) + (u + 1) = (j + u) + (j + 1)$ (by AddShuffle).
+    $k + (j + 1) = (k + j) + 1$ (by AddAssociative).
+    Qed.
+
+    (2) $u + v = c$.
+
+    Proof.
+    $u + ((k + j) + 1) = (u + (k + j)) + 1$ (by AddAssociative).
+    $k + j = j + k$ (by AddCommutative).
+    $u + (j + k) = (u + j) + k$ (by AddAssociative).
+    $u + j = j + u$ (by AddCommutative).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[OddPair]
+    Let $a,c$ be natural numbers such that $a$ is not even and $c$ is not even and $a \leq c$.
+    Then there exist natural numbers $u,v$ such that $u + v = c$ and $a + u = v$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $j$ such that $a = (2 * j) + 1$ (by OddForm).
+    Take a natural number $k$ such that $c = (2 * k) + 1$ (by OddForm).
+    $j \leq k$ (by OddHalves).
+    Take natural numbers $u,v$ such that $u + v = (2 * k) + 1$ and $((2 * j) + 1) + u = v$ (by HalfSumAndDifference).
+    Then $u + v = c$ and $a + u = v$.
+  \end{proof}
+
+  \begin{lemma}[TripleProduct]
+    Let $a,u,w$ be natural numbers.
+    Assume $(a * a) + ((2 * w) * (2 * w)) = (u + (a + u)) * (u + (a + u))$.
+    Then $w * w = u * (a + u)$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number and $2$ is nonzero (by TwoFacts).
+    Take a natural number $v$ such that $v = a + u$ (by SumNatural).
+    Take a natural number $c$ such that $c = u + v$ (by SumNatural).
+    Take a natural number $b$ such that $b = 2 * w$ (by ProductNatural).
+    $(a * a) + (b * b) = c * c$.
+    Take a real number $f$ such that $f = 2 * 2$.
+
+    (1) $c = a + (2 * u)$.
+
+    Proof.
+    $u + (a + u) = (a + u) + u$ (by AddCommutative).
+    $(a + u) + u = a + (u + u)$ (by AddAssociative).
+    $2 * u = u + u$ (by Double).
+    Qed.
+
+    (2) $c * c = (a * a) + (f * (v * u))$.
+
+    Proof.
+    $(a + (2 * u)) * (a + (2 * u)) = (a * a) + (((2 * a) + (2 * u)) * (2 * u))$ (by SquareOfSum).
+    $2 * (a + u) = (2 * a) + (2 * u)$ (by Distributive).
+    $(2 * v) * (2 * u) = (2 * 2) * (v * u)$ (by MulShuffle).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) $b * b = f * (w * w)$.
+
+    Proof.
+    $(2 * w) * (2 * w) = (2 * 2) * (w * w)$ (by MulShuffle).
+    Qed.
+
+    $(a * a) + (f * (w * w)) = (a * a) + (f * (v * u))$ (by 2, 3).
+    Hence $f * (w * w) = f * (v * u)$ (by AddCancelLeft).
+    $f \neq 0$ (by ProductNonzero).
+    Hence $w * w = v * u$ (by MulCancel).
+    $v * u = u * v$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[TripleCoprime]
+    Let $a,b,c,u,v$ be natural numbers.
+    Assume $(a * a) + (b * b) = c * c$ and $u + v = c$ and $a + u = v$.
+    Assume that $a$ is coprime to $b$.
+    Then $u$ is coprime to $v$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take a prime number $p$ such that $p$ divides $u$ and $p$ divides $v$ (by Coprime).
+    $a * a$ is a natural number and $b * b$ is a natural number and $c * c$ is a natural number (by ProductNatural).
+    $p$ divides $c$ (by DividesSum).
+    $u + a = a + u$ (by AddCommutative).
+    Hence $p$ divides $u + a$.
+    Hence $p$ divides $a$ (by DividesSummand).
+    $p$ divides $a * a$ and $p$ divides $c * c$ (by DividesProduct).
+    Hence $p$ divides $(a * a) + (b * b)$.
+    Hence $p$ divides $b * b$ (by DividesSummand).
+    Hence $p$ divides $b$ (by EuclidsLemma).
+    Contradiction (by Coprime).
+  \end{proof}
+
+  \begin{theorem}[PrimitiveTriples]
+    Let $a,b,c$ be natural numbers such that $(a * a) + (b * b) = c * c$.
+    Assume that $a$ is coprime to $b$ and $b$ is even.
+    Then there exist natural numbers $m,n$ such that $a = (m * m) - (n * n)$ and $b = 2 * (m * n)$ and $c = (m * m) + (n * n)$.
+  \end{theorem}
+  \begin{proof}
+    $2$ is a natural number (by TwoFacts).
+    $a$ is not even and $c$ is not even and $a \leq c$ (by TripleParity).
+    Take natural numbers $u,v$ such that $u + v = c$ and $a + u = v$ (by OddPair).
+    Take a natural number $w$ such that $b = 2 * w$ (by Even, Divides).
+    $(a * a) + ((2 * w) * (2 * w)) = (u + (a + u)) * (u + (a + u))$.
+    Hence $w * w = u * (a + u)$ (by TripleProduct).
+    Hence $w * w = u * v$.
+    $u$ is coprime to $v$ (by TripleCoprime).
+    Take natural numbers $s,t$ such that $u = s * s$ and $v = t * t$ (by CoprimeSquares).
+
+    (1) $w = t * s$.
+
+    Proof.
+    $(s * s) * (t * t) = (s * t) * (s * t)$ (by MulShuffle).
+    $s * t$ is a natural number (by ProductNatural).
+    Hence $w = s * t$ (by SquareRootUnique).
+    $s * t = t * s$ (by MulCommutative).
+    Qed.
+
+    (2) $a = (t * t) - (s * s)$.
+
+    Proof.
+    $(a + u) - u = a$ (by AddSub).
+    Qed.
+
+    (3) $c = (t * t) + (s * s)$ (by AddCommutative).
+
+    Hence $a = (t * t) - (s * s)$ and $b = 2 * (t * s)$ and $c = (t * t) + (s * s)$ (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+\end{document}

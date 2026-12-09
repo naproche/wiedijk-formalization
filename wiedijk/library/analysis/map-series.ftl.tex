@@ -1,0 +1,676 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Series of Measurable Maps}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $H(0), H(1), \dots$ be measurable maps on a set $X$ with values in
+$[0,\infty]$. This file defines the map $\mser{H}{X}$ with the values
+$H(0)(x) + H(1)(x) + \cdots$ and proves the theorem of Beppo Levi:
+\[ \int \mser{H}{X} \, d\mu \;=\; \sum_{i} \int H(i) \, d\mu . \]
+The partial sums are built from accumulations: a sequence $c$
+\emph{accumulates} a sequence $a$ in $[0,\infty]$ if $c(0) = 0$ and
+$c(n+1) = c(n) + a(n)$. Every sequence has an accumulation $\macc{a}$, by
+recursion, and its supremum is the sum of the series. Applied to the rows
+$\hrow{H}{X}{x} = (H(i)(x))_i$ this gives the partial sum maps
+$\psmap{H}{X}{n}$. They are measurable, they increase with $n$, and
+integrals are additive, so the integrals of the partial sum maps
+accumulate the integrals of the maps $H(i)$. The theorem of monotone
+convergence finishes the proof.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/fatou.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/integral-scaling.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/integral-sigma-additivity.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/class-recursion.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Accumulations}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[AccumulationStepExists]
+    Let $a$ be an extended sequence. Let $i,y$ be objects.
+    Then there exists an extended number $s$ such that (if ($i$ is a natural number and $y$ is an extended number) then for all natural numbers $l$ and all extended numbers $z$ if $l = i$ and $z = y$ then $s = \eplus{z}{a(l)}$) and (if it is wrong that ($i$ is a natural number and $y$ is an extended number) then $s = 0$).
+  \end{lemma}
+  \begin{proof}
+    Case $i$ is a natural number and $y$ is an extended number.
+    Take a natural number $l$ such that $l = i$.
+    Take an extended number $z$ such that $z = y$.
+    (1) $a(l)$ is an extended number (by ExtendedSequenceTerm).
+    Take an extended number $s$ such that $s = \eplus{z}{a(l)}$ (by 1, ExtendedSum).
+    Hence the thesis.
+    End.
+
+    Case it is wrong that ($i$ is a natural number and $y$ is an extended number).
+    (2) $0$ is an extended number (by ExtendedIntro).
+    Hence the thesis (by 2).
+    End.
+  \end{proof}
+
+  \begin{definition}[AccumulationStep]
+    Let $a$ be an extended sequence. Let $i,y$ be objects.
+    $\astep{a}{i}{y}$ is an extended number $s$ such that (if ($i$ is a natural number and $y$ is an extended number) then for all natural numbers $l$ and all extended numbers $z$ if $l = i$ and $z = y$ then $s = \eplus{z}{a(l)}$) and (if it is wrong that ($i$ is a natural number and $y$ is an extended number) then $s = 0$).
+  \end{definition}
+
+  \begin{lemma}[AccumulationStepValue]
+    Let $a$ be an extended sequence. Let $y$ be an extended number.
+    Then $\astep{a}{n}{y}$ is an extended number and $\astep{a}{n}{y} = \eplus{y}{a(n)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n$ is an object and $y$ is an object.
+    Take an extended number $s$ such that $s = \astep{a}{n}{y}$ (by 1, AccumulationStep).
+    (2) For all natural numbers $l$ and all extended numbers $z$ if $l = n$ and $z = y$ then $s = \eplus{z}{a(l)}$ (by 1, AccumulationStep).
+    (3) $s = \eplus{y}{a(n)}$ (by 2).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[AccumulationExists]
+    Let $a$ be an extended sequence.
+    Then there exists an extended sequence $c$ such that $\dom(c) = \mathbb{N}$ and $c$ accumulates $a$.
+  \end{lemma}
+  \begin{proof}
+    Define $h(i,y) = \astep{a}{i}{y}$ for $(i,y)$ in $\mathbb{N} \times \eR$.
+
+    (2) $h$ is a step map on $\eR$.
+
+    Proof.
+    Let us show that for all $i \in \mathbb{N}$ and all $y \in \eR$ we have $(i,y) \in \dom(h)$ and $h(i,y) \in \eR$.
+
+    Let $i \in \mathbb{N}$ and $y \in \eR$.
+    Then $(i,y) \in \mathbb{N} \times \eR$ (by ProductElements).
+    Hence $(i,y) \in \dom(h)$.
+    $h(i,y) = \astep{a}{i}{y}$.
+    $y$ is an extended number (by ExtendedNumbers).
+    $\astep{a}{i}{y}$ is an extended number (by AccumulationStepValue).
+    Hence $h(i,y) \in \eR$ (by ExtendedNumbers).
+    End. Qed.
+
+    (3) $0 \in \eR$ (by ExtendedIntro, ExtendedNumbers).
+    Take a recursion $F$ from $0$ via $h$ in $\eR$ (by ClassRecursion, 2, 3).
+    (4) $\dom(F) = \mathbb{N}$ and $F(0) = 0$ (by Recursion, 2, 3).
+
+    (5) For all natural numbers $i$ ($i \in \dom(F)$ and $F(i)$ is an extended number and $F(i + 1) = \eplus{F(i)}{a(i)}$).
+
+    Proof.
+    Let $i$ be a natural number.
+    (a1) $i \in \mathbb{N}$.
+    (a2) $F(i) \in \eR$ and $F(i + 1) = h(i,F(i))$ (by Recursion, 2, 3, a1).
+    (a4) $F(i)$ is an extended number (by a2, ExtendedNumbers).
+
+    (a5) $(i,F(i)) \in \mathbb{N} \times \eR$ (by a1, a2, ProductElements).
+    (a6) $h(i,F(i)) = \astep{a}{i}{F(i)}$ (by a5).
+    (a3) $h(i,F(i)) = \eplus{F(i)}{a(i)}$ (by a4, a6, AccumulationStepValue).
+    Hence the thesis (by 4, a1, a2, a3, a4).
+    Qed.
+
+    (6) $F$ is an extended sequence (by 5, ExtendedSequence).
+    (7) $F$ accumulates $a$ (by 4, 5, 6, Accumulates).
+    Hence the thesis (by 4, 6, 7).
+  \end{proof}
+
+  \begin{definition}[Accumulation]
+    Let $a$ be an extended sequence.
+    $\macc{a}$ is an extended sequence $c$ such that $\dom(c) = \mathbb{N}$ and $c$ accumulates $a$.
+  \end{definition}
+
+  \begin{lemma}[AccumulationFacts]
+    Let $a$ be an extended sequence.
+    Then $\macc{a}$ is an extended sequence and $\macc{a}(0) = 0$ and $\macc{a}(n)$ is an extended number and $\macc{a}(n + 1) = \eplus{\macc{a}(n)}{a(n)}$ and $\macc{a}(n) \eleq \macc{a}(n + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Take an extended sequence $c$ such that $c = \macc{a}$ and $c$ accumulates $a$ (by Accumulation).
+    (1) $c(0) = 0$ and $c(n + 1) = \eplus{c(n)}{a(n)}$ (by Accumulates).
+    (2) $c(n)$ is an extended number and $a(n)$ is an extended number (by ExtendedSequenceTerm).
+    (3) $c(n) \eleq \eplus{c(n)}{a(n)}$ (by 2, ExtendedSumUpper).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[AccumulationSupremum]
+    Let $a$ be an extended sequence.
+    Then $\terms{\macc{a}}$ is an extended class and $\esup{\terms{\macc{a}}} = \esum{a}$.
+  \end{lemma}
+  \begin{proof}
+    Take an extended sequence $c$ such that $c = \macc{a}$ and $c$ accumulates $a$ (by Accumulation).
+    (1) $\terms{c}$ is an extended class and $\esup{\terms{c}} = \esum{a}$ (by AccumulatedSeries).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Partial sum maps}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[TrainRowExists]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$. Let $x \in X$.
+    Then there exists a map $a$ such that $\dom(a) = \mathbb{N}$ and for all natural numbers $i$ $a(i) = H(i)(x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ ($H(i)$ is an extended map and $x \in \dom(H(i))$) (by TrainValue).
+    Define $a(i) = H(i)(x)$ for $i \in \mathbb{N}$.
+    (2) $\dom(a) = \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (4) For all natural numbers $i$ $a(i) = H(i)(x)$ (by 3).
+  \end{proof}
+
+  \begin{definition}[ExtendedRow]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$. Let $x \in X$.
+    $\hrow{H}{X}{x}$ is a map $a$ such that $\dom(a) = \mathbb{N}$ and for all natural numbers $i$ $a(i) = H(i)(x)$.
+  \end{definition}
+
+  \begin{lemma}[ExtendedRowFacts]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$. Let $x \in X$.
+    Then $\hrow{H}{X}{x}$ is an extended sequence and $\hrow{H}{X}{x}(n) = H(n)(x)$ and $H(n)(x)$ is an extended number.
+  \end{lemma}
+  \begin{proof}
+    Take a map $a$ such that $a = \hrow{H}{X}{x}$ (by ExtendedRow).
+    (1) $\dom(a) = \mathbb{N}$ and for all natural numbers $i$ $a(i) = H(i)(x)$ (by ExtendedRow).
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+
+    (3) For every natural number $i$ we have $i \in \dom(a)$ and $a(i)$ is an extended number.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a1) $i \in \dom(a)$ (by 1, 2).
+    (a2) $H(i)(x)$ is an extended number (by TrainValue).
+    Hence the thesis (by 1, a1, a2).
+    Qed.
+
+    (4) $a$ is an extended sequence (by 3, ExtendedSequence).
+    (5) $H(n)(x)$ is an extended number (by TrainValue).
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[PartialSumMapExists]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    Then there exists a map $p$ such that $\dom(p) = X$ and for all $x \in X$ $p(x) = \macc{\hrow{H}{X}{x}}(n)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in X$ $\hrow{H}{X}{x}$ is an extended sequence (by ExtendedRowFacts).
+    (2) For all $x \in X$ $\macc{\hrow{H}{X}{x}}$ is an extended sequence (by 1, AccumulationFacts).
+    (3) For all $x \in X$ $n \in \dom(\macc{\hrow{H}{X}{x}})$ (by 2, ExtendedSequenceTerm).
+    Define $p(x) = \macc{\hrow{H}{X}{x}}(n)$ for $x \in X$.
+    (4) $\dom(p) = X$.
+    (5) For all $x \in X$ $p(x) = \macc{\hrow{H}{X}{x}}(n)$.
+  \end{proof}
+
+  \begin{definition}[PartialSumMap]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    $\psmap{H}{X}{n}$ is a map $p$ such that $\dom(p) = X$ and for all $x \in X$ $p(x) = \macc{\hrow{H}{X}{x}}(n)$.
+  \end{definition}
+
+  \begin{lemma}[PartialSumMapFacts]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    Then $\psmap{H}{X}{n}$ is an extended map and $\dom(\psmap{H}{X}{n}) = X$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $p$ such that $p = \psmap{H}{X}{n}$ (by PartialSumMap).
+    (1) $\dom(p) = X$ and for all $x \in X$ $p(x) = \macc{\hrow{H}{X}{x}}(n)$ (by PartialSumMap).
+
+    (2) For all $x \in \dom(p)$ $p(x)$ is an extended number.
+
+    Proof.
+    Let $x \in \dom(p)$.
+    (a1) $x \in X$ (by 1).
+    (a2) $\hrow{H}{X}{x}$ is an extended sequence (by a1, ExtendedRowFacts).
+    (a3) $\macc{\hrow{H}{X}{x}}(n)$ is an extended number (by a2, AccumulationFacts).
+    Hence the thesis (by 1, a1, a3).
+    Qed.
+
+    (3) $p$ is an extended map (by 2, ExtendedMap).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+
+  \begin{lemma}[PartialSumMapValue]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$. Let $x \in X$.
+    Then $\psmap{H}{X}{n}(x)$ is an extended number and $\psmap{H}{X}{0}(x) = 0$ and $\psmap{H}{X}{n + 1}(x) = \eplus{\psmap{H}{X}{n}(x)}{H(n)(x)}$ and $\psmap{H}{X}{n}(x) = \macc{\hrow{H}{X}{x}}(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $0$ is a natural number (by SuccessorNatural, ZeroNatural).
+    Take an extended sequence $a$ such that $a = \hrow{H}{X}{x}$ (by ExtendedRowFacts).
+    (1) $a(n) = H(n)(x)$ (by ExtendedRowFacts).
+    (2) $\psmap{H}{X}{n}(x) = \macc{a}(n)$ (by PartialSumMap).
+    (3) $\psmap{H}{X}{0}(x) = \macc{a}(0)$ (by 0, PartialSumMap).
+    (4) $\psmap{H}{X}{n + 1}(x) = \macc{a}(n + 1)$ (by 0, PartialSumMap).
+    (5) $\macc{a}(0) = 0$ and $\macc{a}(n)$ is an extended number and $\macc{a}(n + 1) = \eplus{\macc{a}(n)}{a(n)}$ (by AccumulationFacts).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[PartialSumMapStep]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    Then $\psmap{H}{X}{n}$ is an extended map and $H(n)$ is an extended map and $\dom(H(n)) = \dom(\psmap{H}{X}{n})$ and $\psmap{H}{X}{n + 1} = \msum{\psmap{H}{X}{n}}{H(n)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    Take an extended map $p$ such that $p = \psmap{H}{X}{n}$ and $\dom(p) = X$ (by PartialSumMapFacts).
+    Take an extended map $q$ such that $q = \psmap{H}{X}{n + 1}$ and $\dom(q) = X$ (by 0, PartialSumMapFacts).
+    Take an extended map $g$ such that $g = H(n)$ and $\dom(g) = X$ (by Train, LivesOn).
+    (1) $\dom(g) = \dom(p)$.
+    Take an extended map $r$ such that $r = \msum{p}{g}$ and $\dom(r) = \dom(p)$ (by 1, MapSumValue).
+    (2) For all $x \in \dom(p)$ $r(x) = \eplus{p(x)}{g(x)}$ (by 1, MapSumValue).
+
+    (3) For all $x \in \dom(q)$ $q(x) = r(x)$.
+
+    Proof.
+    Let $x \in \dom(q)$.
+    (a1) $x \in X$.
+    (a2) $\psmap{H}{X}{n + 1}(x) = \eplus{\psmap{H}{X}{n}(x)}{H(n)(x)}$ (by a1, PartialSumMapValue).
+    (a3) $r(x) = \eplus{p(x)}{g(x)}$ (by 2, a1).
+    Hence the thesis (by a2, a3).
+    Qed.
+
+    (4) $\dom(q) = \dom(r)$.
+    (5) $q = r$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 3, 4, MapExtensionality).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by 1, 5).
+  \end{proof}
+
+  \begin{lemma}[PartialSumTrainExists]
+    Let $X$ be a set. Let $H$ be a train that lives on $X$.
+    Then there exists a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $i$ $G(i) = \psmap{H}{X}{i}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ ($\psmap{H}{X}{i}$ is a map and $\dom(\psmap{H}{X}{i}) = X$) (by PartialSumMapFacts, ExtendedMap).
+    (2) For all $i \in \mathbb{N}$ $\psmap{H}{X}{i}$ is a function (by 1, FunctionExistence).
+    Define $G(i) = \psmap{H}{X}{i}$ for $i \in \mathbb{N}$.
+    (3) $\dom(G) = \mathbb{N}$.
+    (4) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (5) For all natural numbers $i$ $G(i) = \psmap{H}{X}{i}$ (by 4).
+  \end{proof}
+
+  \begin{definition}[PartialSumTrain]
+    Let $X$ be a set. Let $H$ be a train that lives on $X$.
+    $\pstrain{H}{X}$ is a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $i$ $G(i) = \psmap{H}{X}{i}$.
+  \end{definition}
+
+  \begin{lemma}[PartialSumTrainFacts]
+    Let $X$ be a set. Let $H$ be a train that lives on $X$.
+    Then $\pstrain{H}{X}$ is a train and $\pstrain{H}{X}$ lives on $X$ and $\pstrain{H}{X}(n) = \psmap{H}{X}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $G$ such that $G = \pstrain{H}{X}$ (by PartialSumTrain).
+    (1) $\dom(G) = \mathbb{N}$ and for all natural numbers $i$ $G(i) = \psmap{H}{X}{i}$ (by PartialSumTrain).
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+
+    (3) For every natural number $i$ we have $i \in \dom(G)$ and $G(i)$ is an extended map.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a1) $i \in \dom(G)$ (by 1, 2).
+    (a2) $\psmap{H}{X}{i}$ is an extended map (by PartialSumMapFacts).
+    Hence the thesis (by 1, a1, a2).
+    Qed.
+
+    (4) $G$ is a train (by 3, Train).
+
+    (5) For all natural numbers $i$ $\dom(G(i)) = X$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (b1) $\dom(\psmap{H}{X}{i}) = X$ (by PartialSumMapFacts).
+    Hence the thesis (by 1, b1).
+    Qed.
+
+    (6) $G$ lives on $X$ (by 4, 5, LivesOn).
+    Hence the thesis (by 1, 4, 6).
+  \end{proof}
+
+  \begin{lemma}[PartialSumsIncrease]
+    Let $X$ be a set. Let $H$ be a train that lives on $X$.
+    Then $\pstrain{H}{X}$ is a train and $\pstrain{H}{X}$ lives on $X$ and $\pstrain{H}{X}$ increases on $X$.
+  \end{lemma}
+  \begin{proof}
+    Take a train $G$ such that $G = \pstrain{H}{X}$ and $G$ lives on $X$ (by PartialSumTrainFacts).
+
+    (1) $G$ increases on $X$.
+
+    Proof.
+    Let $i$ be a natural number. Let $x \in X$.
+    (a0) $i + 1$ is a natural number (by SuccessorNatural).
+    (a1) $G(i) = \psmap{H}{X}{i}$ and $G(i + 1) = \psmap{H}{X}{i + 1}$ (by a0, PartialSumTrainFacts).
+    (a2) $\psmap{H}{X}{i}(x)$ is an extended number and $\psmap{H}{X}{i + 1}(x) = \eplus{\psmap{H}{X}{i}(x)}{H(i)(x)}$ (by PartialSumMapValue).
+    (a3) $H(i)(x)$ is an extended number (by TrainValue).
+    (a4) $\psmap{H}{X}{i}(x) \eleq \eplus{\psmap{H}{X}{i}(x)}{H(i)(x)}$ (by a2, a3, ExtendedSumUpper).
+    Hence $G(i)(x) \eleq G(i + 1)(x)$ (by a1, a2, a4).
+    Qed.
+
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Measurability and integrals of the partial sums}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[PartialSumZero]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    Then $\mu$ is a charge and $\psmap{H}{X}{0}$ is an extended map and $\psmap{H}{X}{0}$ is measurable over $S$ and $\psmap{H}{X}{0}$ is measurable over $\dom(\mu)$ and $\lint{\mu}{\psmap{H}{X}{0}} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number (by ZeroNatural).
+    (0a) $H(0)$ is an extended map and $\dom(H(0)) = X$ and $H(0)$ is measurable over $S$ (by 0, Train, LivesOn, RunsOver).
+    (0b) $\dy{0}$ is a positive real number (by 0, DyadicFacts).
+    (0c) $0$ is an extended number (by ExtendedIntro).
+    (1) $\stair{H(0)}{\dy{0}}{0}$ is an extended map and $\dom(\stair{H(0)}{\dy{0}}{0}) = \dom(H(0))$ (by 0, 0a, 0b, StairValue).
+
+    (2) $\stair{H(0)}{\dy{0}}{0}$ is measurable over $S$ and $\lint{\mu}{\stair{H(0)}{\dy{0}}{0}} = 0$ (by 0a, 0b, ZeroIntegral).
+    (3) For all $x \in \dom(H(0))$ $\stair{H(0)}{\dy{0}}{0}(x) = 0$ (by 0a, 0b, 0c, StairZero).
+    Take an extended map $Z$ such that $Z = \stair{H(0)}{\dy{0}}{0}$ (by 1).
+    (3b) $\dom(Z) = X$ (by 0a, 1).
+    Take an extended map $p$ such that $p = \psmap{H}{X}{0}$ and $\dom(p) = X$ (by 0, PartialSumMapFacts).
+
+    (4) For all $x \in \dom(p)$ $p(x) = Z(x)$.
+
+    Proof.
+    Let $x \in \dom(p)$.
+    (a1) $x \in X$.
+    (a2) $\psmap{H}{X}{0}(x) = 0$ (by a1, PartialSumMapValue).
+    (a3) $Z(x) = 0$ (by 0a, 3, a1).
+    Hence the thesis (by a2, a3).
+    Qed.
+
+    (5) $\dom(p) = \dom(Z)$ (by 3b).
+
+    (6) $p = Z$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 4, 5, MapExtensionality).
+    [prover vampire]
+    Qed.
+
+    (7) $\mu$ is a charge and $\dom(\mu) = S$ (by MeasureCharge).
+    (8) $Z$ is measurable over $\dom(\mu)$ (by 2, 7).
+    Hence the thesis (by 2, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[PartialSumsMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    For all natural numbers $n$ $\psmap{H}{X}{n}$ is measurable over $S$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Hence the thesis (by PartialSumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (c1) $n = i + 1$ (by SubAdd).
+    (c2) $i < n$ (by c1, LessSuccessor).
+    (c3) $i \prec n$ (by c2, InductionOrder).
+    (1) $\psmap{H}{X}{i}$ is measurable over $S$ (by c3).
+    (2) $\psmap{H}{X}{i}$ is an extended map and $H(i)$ is an extended map and $\dom(H(i)) = \dom(\psmap{H}{X}{i})$ and $\psmap{H}{X}{i + 1} = \msum{\psmap{H}{X}{i}}{H(i)}$ (by PartialSumMapStep).
+
+    (3) $H(i)$ is measurable over $S$ (by RunsOver).
+    (4) $\msum{\psmap{H}{X}{i}}{H(i)}$ is measurable over $S$ (by 1, 2, 3, SumMeasurable).
+    Hence the thesis (by c1, 2, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PartialSumIntegralStep]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    Then $\mu$ is a charge and $\psmap{H}{X}{n + 1}$ is an extended map and $\psmap{H}{X}{n + 1}$ is measurable over $\dom(\mu)$ and $\psmap{H}{X}{n}$ is an extended map and $\psmap{H}{X}{n}$ is measurable over $\dom(\mu)$ and $H(n)$ is an extended map and $H(n)$ is measurable over $\dom(\mu)$ and $\lint{\mu}{\psmap{H}{X}{n + 1}} = \eplus{\lint{\mu}{\psmap{H}{X}{n}}}{\lint{\mu}{H(n)}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $\psmap{H}{X}{n}$ is an extended map and $H(n)$ is an extended map and $\dom(H(n)) = \dom(\psmap{H}{X}{n})$ and $\psmap{H}{X}{n + 1} = \msum{\psmap{H}{X}{n}}{H(n)}$ (by PartialSumMapStep).
+    (2) $\psmap{H}{X}{n}$ is measurable over $S$ (by PartialSumsMeasurable).
+    (3) $H(n)$ is measurable over $S$ and $\dom(H(n)) = X$ (by RunsOver, LivesOn).
+    (4) $H(n)$ is additive under $\mu$ (by 1, 3, MeasurableAdditive).
+    (7) $\mu$ is a charge and $\dom(\mu) = S$ (by MeasureCharge).
+
+    (4a) $\msum{\psmap{H}{X}{n}}{H(n)}$ is an extended map and $\msum{\psmap{H}{X}{n}}{H(n)}$ is measurable over $S$ (by 1, 2, 3, SumMeasurable).
+    (4b) $\msum{\psmap{H}{X}{n}}{H(n)}$ is measurable over $\dom(\mu)$ and $\psmap{H}{X}{n}$ is measurable over $\dom(\mu)$ and $H(n)$ is measurable over $\dom(\mu)$ (by 2, 3, 4a, 7).
+    (5) $\lint{\mu}{\msum{\psmap{H}{X}{n}}{H(n)}} = \eplus{\lint{\mu}{\psmap{H}{X}{n}}}{\lint{\mu}{H(n)}}$ (by 1, 2, 3, 4, AdditiveUse).
+    (6) $\psmap{H}{X}{n + 1}$ is an extended map and $\psmap{H}{X}{n + 1}$ is measurable over $S$ (by 0, PartialSumMapFacts, PartialSumsMeasurable).
+    (8) $\psmap{H}{X}{n + 1}$ is measurable over $\dom(\mu)$ (by 6, 7).
+    Hence the thesis (by 1, 4b, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[PartialSumTrainRuns]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    Then $\pstrain{H}{X}$ is a train and $\pstrain{H}{X}$ runs over $S$.
+  \end{lemma}
+  \begin{proof}
+    Take a train $G$ such that $G = \pstrain{H}{X}$ (by PartialSumTrainFacts).
+
+    (1) For all natural numbers $i$ $G(i)$ is measurable over $S$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a1) $G(i) = \psmap{H}{X}{i}$ (by PartialSumTrainFacts).
+    (a2) $\psmap{H}{X}{i}$ is measurable over $S$ (by PartialSumsMeasurable).
+    Hence the thesis (by a1, a2).
+    Qed.
+
+    (2) $G$ runs over $S$ (by 1, RunsOver).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{theorem}[IntegralsAccumulate]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    Then $\mu$ is a charge and $H$ runs over $\dom(\mu)$ and $\pstrain{H}{X}$ is a train and $\pstrain{H}{X}$ runs over $\dom(\mu)$ and $\iseq{\mu}{\pstrain{H}{X}}$ is an extended sequence and $\iseq{\mu}{H}$ is an extended sequence and $\iseq{\mu}{\pstrain{H}{X}}$ accumulates $\iseq{\mu}{H}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\mu$ is a charge and $\dom(\mu) = S$ (by MeasureCharge).
+    Take a train $G$ such that $G = \pstrain{H}{X}$ and $G$ runs over $S$ (by PartialSumTrainRuns).
+    (1) $H$ runs over $\dom(\mu)$ and $G$ runs over $\dom(\mu)$ (by 0).
+    Take an extended sequence $I$ such that $I = \iseq{\mu}{G}$ (by 0, 1, IntegralSequenceTerms).
+    Take an extended sequence $J$ such that $J = \iseq{\mu}{H}$ (by 0, 1, IntegralSequenceTerms).
+
+    (2) For all natural numbers $i$ $I(i) = \lint{\mu}{G(i)}$ (by 0, 1, IntegralSequenceTerms).
+    (3) For all natural numbers $i$ $J(i) = \lint{\mu}{H(i)}$ (by 0, 1, IntegralSequenceTerms).
+    (4) For all natural numbers $i$ $G(i) = \psmap{H}{X}{i}$ (by PartialSumTrainFacts).
+    (5) $0$ is a natural number (by ZeroNatural).
+    (6) $\lint{\mu}{\psmap{H}{X}{0}} = 0$ (by PartialSumZero).
+    (7) $I(0) = 0$ (by 2, 4, 5, 6).
+
+    (8) For all natural numbers $i$ $I(i + 1) = \eplus{I(i)}{J(i)}$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a0) $i + 1$ is a natural number (by SuccessorNatural).
+    (a1) $\lint{\mu}{\psmap{H}{X}{i + 1}} = \eplus{\lint{\mu}{\psmap{H}{X}{i}}}{\lint{\mu}{H(i)}}$ (by PartialSumIntegralStep).
+    (a2) $I(i + 1) = \lint{\mu}{\psmap{H}{X}{i + 1}}$ (by 2, 4, a0).
+    (a3) $I(i) = \lint{\mu}{\psmap{H}{X}{i}}$ (by 2, 4).
+    (a4) $J(i) = \lint{\mu}{H(i)}$ (by 3).
+    Hence the thesis (by a1, a2, a3, a4).
+    Qed.
+
+    (9) $I$ accumulates $J$ (by 7, 8, Accumulates).
+    Hence the thesis (by 0, 1, 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{The series map and its integral}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[MapSeriesExists]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    Then there exists a map $p$ such that $\dom(p) = X$ and for all $x \in X$ $p(x) = \esum{\hrow{H}{X}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in X$ $\hrow{H}{X}{x}$ is an extended sequence (by ExtendedRowFacts).
+    Define $p(x) = \esum{\hrow{H}{X}{x}}$ for $x \in X$.
+    (2) $\dom(p) = X$.
+    (3) For all $x \in X$ $p(x) = \esum{\hrow{H}{X}{x}}$.
+  \end{proof}
+
+  \begin{definition}[MapSeries]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    $\mser{H}{X}$ is a map $p$ such that $\dom(p) = X$ and for all $x \in X$ $p(x) = \esum{\hrow{H}{X}{x}}$.
+  \end{definition}
+
+  \begin{lemma}[MapSeriesValue]
+    Let $X$ be a class. Let $H$ be a train that lives on $X$.
+    Then $\mser{H}{X}$ is an extended map and $\dom(\mser{H}{X}) = X$ and for all $x \in X$ ($\hrow{H}{X}{x}$ is an extended sequence and $\mser{H}{X}(x) = \esum{\hrow{H}{X}{x}}$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $p$ such that $p = \mser{H}{X}$ (by MapSeries).
+    (1) $\dom(p) = X$ and for all $x \in X$ $p(x) = \esum{\hrow{H}{X}{x}}$ (by MapSeries).
+    (2) For all $x \in X$ $\hrow{H}{X}{x}$ is an extended sequence (by ExtendedRowFacts).
+
+    (3) For all $x \in \dom(p)$ $p(x)$ is an extended number.
+
+    Proof.
+    Let $x \in \dom(p)$.
+    (a1) $x \in X$ (by 1).
+    (a2) $\hrow{H}{X}{x}$ is an extended sequence (by 2, a1).
+    (a3) $\esum{\hrow{H}{X}{x}}$ is an extended number (by a2, ExtendedSeries).
+    Hence the thesis (by 1, a1, a3).
+    Qed.
+
+    (4) $p$ is an extended map (by 3, ExtendedMap).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+
+  \begin{lemma}[MapSeriesEnvelops]
+    Let $X$ be a set. Let $H$ be a train that lives on $X$.
+    Let $p$ be an extended map such that $p = \mser{H}{X}$. Let $G$ be a train such that $G = \pstrain{H}{X}$.
+    Then $G$ lives on $\dom(p)$ and $G$ increases on $\dom(p)$ and $p$ envelops $G$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(p) = X$ (by MapSeriesValue).
+    (1) $G$ lives on $X$ and $G$ increases on $X$ (by PartialSumsIncrease).
+    (2) $G$ lives on $\dom(p)$ and $G$ increases on $\dom(p)$ (by 0, 1).
+
+    (3) $p$ envelops $G$.
+
+    Proof.
+    Let $x \in \dom(p)$.
+    (a1) $x \in X$ (by 0).
+    Take an extended sequence $a$ such that $a = \hrow{H}{X}{x}$ (by a1, ExtendedRowFacts).
+    (a2) $p(x) = \esum{a}$ (by a1, MapSeriesValue).
+    (a3) $\terms{\macc{a}}$ is an extended class and $\esup{\terms{\macc{a}}} = \esum{a}$ (by AccumulationSupremum).
+    (a4) $\macc{a}$ is an extended sequence (by AccumulationFacts).
+    (a5) For all natural numbers $i$ $G(i)(x) = \macc{a}(i)$ (by a1, PartialSumTrainFacts, PartialSumMapValue).
+
+    (a6) $p(x)$ caps $G$ at $x$ on $p$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (b1) $\macc{a}(i) \in \terms{\macc{a}}$ (by a4, TermsClass).
+    (b2) $\macc{a}(i) \eleq \esup{\terms{\macc{a}}}$ (by a3, b1, SupremumUpper).
+    Hence $G(i)(x) \eleq p(x)$ (by a2, a3, a5, b2).
+    Qed.
+
+    (a7) For all extended numbers $b$ if $b$ caps $G$ at $x$ on $p$ then $p(x) \eleq b$.
+
+    Proof.
+    Let $b$ be an extended number. Assume $b$ caps $G$ at $x$ on $p$.
+    (c1) For all natural numbers $i$ $G(i)(x) \eleq b$ (by 2, UpperEnvelope).
+
+    (c2) For all $u \in \terms{\macc{a}}$ $u \eleq b$.
+
+    Proof.
+    Let $u \in \terms{\macc{a}}$.
+    Take a natural number $i$ such that $u = \macc{a}(i)$ (by a4, Terms).
+    Hence the thesis (by a5, c1).
+    Qed.
+
+    (c3) $\esup{\terms{\macc{a}}} \eleq b$ (by a3, c2, SupremumLeast).
+    Hence the thesis (by a2, a3, c3).
+    Qed.
+
+    Hence $p(x)$ caps $G$ at $x$ on $p$ and for all extended numbers $b$ if $b$ caps $G$ at $x$ on $p$ then $p(x) \eleq b$ (by a6, a7).
+    Qed.
+
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{theorem}[SeriesMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    Then $\mser{H}{X}$ is an extended map and $\dom(\mser{H}{X}) = X$ and $\mser{H}{X}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    Take an extended map $p$ such that $p = \mser{H}{X}$ and $\dom(p) = X$ (by MapSeriesValue).
+    Take a train $G$ such that $G = \pstrain{H}{X}$ and $G$ runs over $S$ (by PartialSumTrainRuns).
+    (1) $G$ lives on $\dom(p)$ and $G$ increases on $\dom(p)$ and $p$ envelops $G$ (by MapSeriesEnvelops).
+    (2) $G$ rises to $p$ (by 1, PointwiseRise).
+    (3) $p$ is measurable over $S$ (by 2, LimitMeasurable).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{theorem}[SeriesIntegral]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $\mu$ be a measure on $S$.
+    Let $H$ be a train such that $H$ lives on $X$ and $H$ runs over $S$.
+    Then $\mu$ is a charge and $H$ runs over $\dom(\mu)$ and $\mser{H}{X}$ is an extended map and $\mser{H}{X}$ is measurable over $S$ and $\iseq{\mu}{H}$ is an extended sequence and $\lint{\mu}{\mser{H}{X}} = \esum{\iseq{\mu}{H}}$.
+  \end{theorem}
+  \begin{proof}
+    Take an extended map $p$ such that $p = \mser{H}{X}$ and $p$ is measurable over $S$ (by SeriesMeasurable).
+    Take a train $G$ such that $G = \pstrain{H}{X}$ and $G$ runs over $S$ (by PartialSumTrainRuns).
+    (1) $G$ lives on $\dom(p)$ and $G$ increases on $\dom(p)$ and $p$ envelops $G$ (by MapSeriesEnvelops).
+    (2) $\lint{\mu}{p} = \esup{\ints{\mu}{G}}$ (by 1, MonotoneConvergencePointwise).
+
+    (3) $\mu$ is a charge and $H$ runs over $\dom(\mu)$ and $G$ runs over $\dom(\mu)$ and $\iseq{\mu}{G}$ is an extended sequence and $\iseq{\mu}{H}$ is an extended sequence and $\iseq{\mu}{G}$ accumulates $\iseq{\mu}{H}$ (by IntegralsAccumulate).
+    Take an extended sequence $I$ such that $I = \iseq{\mu}{G}$ (by 3).
+    (4) $\terms{I}$ is an extended class and $\esup{\terms{I}} = \esum{\iseq{\mu}{H}}$ (by 3, AccumulatedSeries).
+    (5) For all natural numbers $i$ $I(i) = \lint{\mu}{G(i)}$ (by 3, IntegralSequenceTerms).
+
+    (6) $\ints{\mu}{G} \subseteq \terms{I}$.
+
+    Proof.
+    Let $u \in \ints{\mu}{G}$.
+    Take a natural number $i$ such that $u = \lint{\mu}{G(i)}$ (by 3, Integrals).
+    (a1) $u = I(i)$ (by 5).
+    (a2) $I(i) \in \terms{I}$ (by TermsClass).
+    Hence the thesis (by a1, a2).
+    Qed.
+
+    (7) $\terms{I} \subseteq \ints{\mu}{G}$.
+
+    Proof.
+    Let $u \in \terms{I}$.
+    Take a natural number $i$ such that $u = I(i)$ (by Terms).
+    (b1) $u = \lint{\mu}{G(i)}$ (by 5).
+    (b2) $\lint{\mu}{G(i)} \in \ints{\mu}{G}$ (by IntegralsClass).
+    Hence the thesis (by b1, b2).
+    Qed.
+
+    (8) $\ints{\mu}{G} = \terms{I}$ (by 6, 7, Extensionality).
+    Hence the thesis (by 2, 3, 4, 8).
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,959 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Series of Exponential Type}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file constructs the functions that are given by series of the form
+\[ \ser{s}{x} \;=\; \sum_{k} s(k) \cdot \frac{x^k}{k!}, \qquad
+   |s(k)| \leq 1 \text{ for all } k. \]
+We call such a sequence $s$ a \emph{sign pattern}. The exponential
+function ($s = 1, 1, 1, \dots$), the cosine ($s = 1, 0, -1, 0, \dots$)
+and the sine ($s = 0, 1, 0, -1, \dots$) are of this form; they are
+defined in the file on elementary functions. Here we prove:
+\begin{itemize}
+\item the series converges for every real $x$ (comparison with a
+  geometric series);
+\item if $r$ is the shifted pattern $r(k) = s(k+1)$ and $|x| \leq \rho$,
+  $|x + h| \leq \rho$, then
+  \[ \bigl| \ser{s}{x + h} - \ser{s}{x} - h \cdot \ser{r}{x} \bigr|
+     \;\leq\; h^2 \cdot \ser{u}{\rho + 1}, \]
+  where $u$ is the pattern $1, 1, 1, \dots$. This says that $E_r$ is the
+  derivative of $E_s$, with an explicit error bound.
+\end{itemize}
+The estimate is proved term by term: for
+$d_k = \frac{(x+h)^{k+1}}{(k+1)!} - \frac{x^{k+1}}{(k+1)!} - h \cdot \frac{x^k}{k!}$
+we have $d_0 = 0$ and
+$(k + 2) \cdot d_{k+1} = (x + h) \cdot d_k + h^2 \cdot \frac{x^k}{k!}$,
+which gives $|d_k| \leq h^2 \cdot \frac{(\rho+1)^k}{k!}$ by induction.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/series.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/powers.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [read \path{wiedijk/theorems/066-geometric-series.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [synonym pattern/-s]
+\end{forthel}
+
+
+\section{The terms $x^k / k!$}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[FactorialPositive]
+    $\fac{k}$ is a natural number and $0 < \fac{k}$ and $\fac{k}$ is nonzero and $0 < 1/\fac{k}$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{k} \in \mathbb{N}$ and $\fac{k} \neq 0$ (by FactorialNatural).
+    Hence $\fac{k}$ is a natural number.
+    Hence $0 < \fac{k}$ (by NonzeroPositive).
+    Hence the thesis (by ReciprocalPositive).
+  \end{proof}
+
+  \begin{definition}[ExpTerm]
+    $\expterm{k}{x} = x^{k} * (1/\fac{k})$.
+  \end{definition}
+
+  \begin{lemma}[ExpTermMul]
+    $\expterm{k}{x}$ is a real number and $\fac{k} * \expterm{k}{x} = x^{k}$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{k}$ is nonzero (by FactorialPositive).
+    $\expterm{k}{x} = x^{k} * (1/\fac{k})$ (by ExpTerm).
+    $\fac{k} * (x^{k} * (1/\fac{k})) = x^{k}$ (by MulReciprocalCancel).
+  \end{proof}
+
+  \begin{lemma}[ExpTermZero]
+    $\expterm{0}{x} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $\fac{0} * \expterm{0}{x} = x^{0}$ (by ExpTermMul).
+    $\fac{0} = 1$ (by FactorialZero).
+    $x^{0} = 1$ (by PowerZero).
+    $\expterm{0}{x}$ is a real number (by ExpTermMul).
+    $1 * \expterm{0}{x} = \expterm{0}{x}$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[ExpTermSuccessor]
+    $(k + 1) * \expterm{k + 1}{x} = x * \expterm{k}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $\fac{k}$ is a natural number and $\fac{k}$ is nonzero (by FactorialPositive).
+    $\expterm{k}{x}$ is a real number and $\fac{k} * \expterm{k}{x} = x^{k}$ (by ExpTermMul).
+    $\expterm{k + 1}{x}$ is a real number and $\fac{(k + 1)} * \expterm{k + 1}{x} = x^{k + 1}$ (by ExpTermMul).
+    $\fac{(k + 1)} = \fac{k} * (k + 1)$ (by FactorialSuccessor).
+    $x^{k + 1} = x^{k} * x$ (by PowerSuccessor).
+    $(\fac{k} * (k + 1)) * \expterm{k + 1}{x} = \fac{k} * ((k + 1) * \expterm{k + 1}{x})$ (by MulAssociative).
+    $(\fac{k} * \expterm{k}{x}) * x = \fac{k} * (\expterm{k}{x} * x)$ (by MulAssociative).
+    $\expterm{k}{x} * x = x * \expterm{k}{x}$ (by MulCommutative).
+    Hence $\fac{k} * ((k + 1) * \expterm{k + 1}{x}) = \fac{k} * (x * \expterm{k}{x})$.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[ExpTermOne]
+    $\expterm{0 + 1}{x} = x$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $(0 + 1) * \expterm{0 + 1}{x} = x * \expterm{0}{x}$ (by ExpTermSuccessor).
+    $\expterm{0}{x} = 1$ (by ExpTermZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1$ is a natural number (by OneNatural).
+    $\expterm{1}{x}$ is a real number (by ExpTermMul).
+    $1 * \expterm{1}{x} = \expterm{1}{x}$ (by OneMul).
+    $x * 1 = x$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[ExpTermAtZero]
+    $\expterm{k + 1}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $\fac{(k + 1)}$ is a natural number and $\fac{(k + 1)}$ is nonzero (by FactorialPositive).
+    $\expterm{k + 1}{0}$ is a real number and $\fac{(k + 1)} * \expterm{k + 1}{0} = 0^{k + 1}$ (by ExpTermMul).
+    $0^{k + 1} = 0$ (by PowerOfZero).
+    $\fac{(k + 1)} * 0 = 0$ (by MulZero).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[ExpTermNonnegative]
+    Assume $0 \leq x$.
+    Then $0 \leq \expterm{k}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x^{k}$ (by PowerNonnegative).
+    $0 < 1/\fac{k}$ and $\fac{k}$ is nonzero (by FactorialPositive).
+    Hence $0 \leq 1/\fac{k}$ (by LessEq).
+    Hence $0 \leq x^{k} * (1/\fac{k})$ (by ProductNonnegative).
+    Hence the thesis (by ExpTerm).
+  \end{proof}
+
+  \begin{lemma}[ExpTermAbs]
+    $\abs{\expterm{k}{x}} = \expterm{k}{\abs{x}}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1/\fac{k}$ and $\fac{k}$ is nonzero (by FactorialPositive).
+    Hence $0 \leq 1/\fac{k}$ (by LessEq).
+    Hence $\abs{1/\fac{k}} = 1/\fac{k}$ (by AbsNonnegativeArgument).
+    $\abs{x^{k} * (1/\fac{k})} = \abs{x^{k}} * \abs{1/\fac{k}}$ (by AbsMul).
+    $\abs{x^{k}} = \abs{x}^{k}$ (by AbsOfPower).
+    $\expterm{k}{x} = x^{k} * (1/\fac{k})$ (by ExpTerm).
+    $\expterm{k}{\abs{x}} = \abs{x}^{k} * (1/\fac{k})$ (by ExpTerm).
+  \end{proof}
+
+  \begin{lemma}[ExpTermMonotone]
+    Assume $0 \leq x$ and $x \leq y$.
+    Then $\expterm{k}{x} \leq \expterm{k}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $x^{k} \leq y^{k}$ (by PowerMonotone).
+    $0 < 1/\fac{k}$ and $\fac{k}$ is nonzero (by FactorialPositive).
+    Hence $0 \leq 1/\fac{k}$ (by LessEq).
+    Hence $x^{k} * (1/\fac{k}) \leq y^{k} * (1/\fac{k})$ (by LessEqMulRight).
+    $\expterm{k}{x} = x^{k} * (1/\fac{k})$ (by ExpTerm).
+    $\expterm{k}{y} = y^{k} * (1/\fac{k})$ (by ExpTerm).
+  \end{proof}
+\end{forthel}
+
+
+\section{A geometric bound for the terms}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[HalfFacts]
+    $2$ is nonzero and $0 < 1/2$ and $1/2 < 1$ and $(1/2) * 2 = 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 2$ (by TwoPositive).
+    Hence $2$ is nonzero and $0 < 1/2$ (by ReciprocalPositive).
+    $2 * (1/2) = 1$ (by MulReciprocal).
+    $(1/2) * 2 = 2 * (1/2)$ (by MulCommutative).
+    $0 < 1$ (by ZeroLessOne).
+    $1 * (1/2) < 1$ (by HalfLess).
+    $1 * (1/2) = 1/2$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[ExpTermHalf]
+    $\expterm{k}{x} = \expterm{k}{2 * x} * (1/2)^{k}$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero and $(1/2) * 2 = 1$ (by HalfFacts).
+    $\fac{k}$ is nonzero (by FactorialPositive).
+    $(2 * x)^{k} = 2^{k} * x^{k}$ (by PowerOfProduct).
+    $((1/2) * 2)^{k} = (1/2)^{k} * 2^{k}$ (by PowerOfProduct).
+    $1^{k} = 1$ (by PowerOfOne).
+    Hence $(1/2)^{k} * 2^{k} = 1$.
+    $\expterm{k}{2 * x} = (2 * x)^{k} * (1/\fac{k})$ (by ExpTerm).
+    $\expterm{k}{x} = x^{k} * (1/\fac{k})$ (by ExpTerm).
+    $(2^{k} * x^{k}) * (1/\fac{k}) = 2^{k} * (x^{k} * (1/\fac{k}))$ (by MulAssociative).
+    $(2^{k} * \expterm{k}{x}) * (1/2)^{k} = (1/2)^{k} * (2^{k} * \expterm{k}{x})$ (by MulCommutative).
+    $(1/2)^{k} * (2^{k} * \expterm{k}{x}) = ((1/2)^{k} * 2^{k}) * \expterm{k}{x}$ (by MulAssociative).
+    $1 * \expterm{k}{x} = \expterm{k}{x}$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[ExpTermStep]
+    Assume $0 \leq x$ and $x \leq k + 1$.
+    Then $\expterm{k + 1}{x} \leq \expterm{k}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $0 < k + 1$ (by SuccessorReciprocal).
+    $\expterm{k}{x}$ is a real number and $\expterm{k + 1}{x}$ is a real number (by ExpTermMul).
+    $0 \leq \expterm{k}{x}$ (by ExpTermNonnegative).
+    $(k + 1) * \expterm{k + 1}{x} = x * \expterm{k}{x}$ (by ExpTermSuccessor).
+    $x * \expterm{k}{x} \leq (k + 1) * \expterm{k}{x}$ (by LessEqMulRight).
+    Hence $(k + 1) * \expterm{k + 1}{x} \leq (k + 1) * \expterm{k}{x}$.
+    Hence the thesis (by LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[ExpTermDecreasing]
+    Assume $0 \leq x$ and $x \leq m$.
+    For all natural numbers $j$ we have $\expterm{m + j}{x} \leq \expterm{m}{x}$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    $\expterm{m}{x}$ is a real number (by ExpTermMul).
+
+    Case $j = 0$.
+    $m + 0 = m$ (by AddZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    Hence $l < j$ (by LessSuccessor).
+    Hence $l \prec j$ (by InductionOrder).
+    Hence $\expterm{m + l}{x} \leq \expterm{m}{x}$.
+    Take a natural number $n$ such that $n = m + l$ (by SumNatural).
+    $m + (l + 1) = n + 1$ (by AddAssociative).
+    $m \leq n$ (by LessEqSum).
+    $n < n + 1$ (by LessSuccessor).
+    Hence $x \leq n + 1$ (by LessEqTransitive, LessEq).
+    Hence $\expterm{n + 1}{x} \leq \expterm{n}{x}$ (by ExpTermStep).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\expterm{n + 1}{x}$ is a real number and $\expterm{n}{x}$ is a real number (by ExpTermMul).
+    Hence $\expterm{n + 1}{x} \leq \expterm{m}{x}$ (by LessEqTransitive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FiniteBound]
+    Let $f$ be a real sequence.
+    For all natural numbers $n$ there exists a real number $C$ such that
+    $f(k) \leq C$ for all natural numbers $k$ such that $k \leq n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $f(0)$ is a real number (by RealSequence, ZeroNatural).
+
+    Let us show that $f(k) \leq f(0)$ for all natural numbers $k$ such that $k \leq 0$.
+
+    Let $k$ be a natural number such that $k \leq 0$.
+    $0 \leq k$ (by NaturalNonnegative).
+    Hence $k = 0$ (by LessEqAntisymmetric).
+    Hence $f(k) \leq f(0)$ (by LessEqReflexive).
+    End.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Take a real number $B$ such that $f(k) \leq B$ for all natural numbers $k$ such that $k \leq l$.
+    $f(n)$ is a real number (by RealSequence).
+    Take a real number $C$ such that $C = \abs{B} + \abs{f(n)}$.
+    $0 \leq \abs{B}$ and $0 \leq \abs{f(n)}$ (by AbsNonnegative).
+    $B \leq \abs{B}$ and $f(n) \leq \abs{f(n)}$ (by AbsUpperBound).
+    $\abs{B} + 0 \leq \abs{B} + \abs{f(n)}$ (by LessEqAddBoth, LessEqReflexive).
+    $0 + \abs{f(n)} \leq \abs{B} + \abs{f(n)}$ (by LessEqAdd).
+    $\abs{B} + 0 = \abs{B}$ (by AddZero).
+    $0 + \abs{f(n)} = \abs{f(n)}$ (by ZeroAdd).
+    (1) $B \leq C$ and $f(n) \leq C$ (by LessEqTransitive).
+
+    Let us show that $f(k) \leq C$ for all natural numbers $k$ such that $k \leq n$.
+
+    Let $k$ be a natural number such that $k \leq n$.
+    $f(k)$ is a real number (by RealSequence).
+
+    Case $k = n$.
+    Then $f(k) \leq C$ (by 1).
+    End.
+
+    Case $k \neq n$.
+    Then $k < l + 1$ (by LessEq).
+    Hence $k \leq l$ (by LessSuccessorLessEq).
+    Hence $f(k) \leq B$.
+    Hence $f(k) \leq C$ (by LessEqTransitive, 1).
+    End.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[ExpTermBounded]
+    Assume $0 \leq x$.
+    Then there exists a real number $C$ such that $\expterm{k}{x} \leq C$ for all natural numbers $k$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $m$ such that $x < m$ (by Archimedean).
+    Then $x \leq m$ (by LessEq).
+    (1) For all natural numbers $k$ we have $\expterm{k}{x} \in \mathbb{R}$ (by ExpTermMul, Reals).
+    Define $f(k) = \expterm{k}{x}$ for $k$ in $\mathbb{N}$.
+    $f$ is a real sequence (by RealSequence, 1).
+    Take a real number $C$ such that $f(k) \leq C$ for all natural numbers $k$ such that $k \leq m$ (by FiniteBound).
+    $m \leq m$ (by LessEqReflexive).
+    Hence $f(m) \leq C$.
+    Hence $\expterm{m}{x} \leq C$.
+
+    Let us show that $\expterm{k}{x} \leq C$ for all natural numbers $k$.
+
+    Let $k$ be a natural number.
+
+    Case $k \leq m$.
+    Then $f(k) \leq C$.
+    End.
+
+    Case $m < k$.
+    Then $m \leq k$ (by LessEq).
+    Take a natural number $j$ such that $j = k - m$ (by DifferenceNatural).
+    $m + (k - m) = k$ (by AddSubCancel).
+    $\expterm{m + j}{x} \leq \expterm{m}{x}$ (by ExpTermDecreasing).
+    $\expterm{k}{x}$ is a real number and $\expterm{m}{x}$ is a real number (by ExpTermMul).
+    Hence $\expterm{k}{x} \leq C$ (by LessEqTransitive).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[ExpTermGeometric]
+    Assume $0 \leq x$.
+    Then there exists a real number $C$ such that $\expterm{k}{x} \leq C * (1/2)^{k}$ for all natural numbers $k$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $0 \leq 2 * x$ (by ProductNonnegative).
+    Take a real number $C$ such that $\expterm{k}{2 * x} \leq C$ for all natural numbers $k$ (by ExpTermBounded).
+    $2$ is nonzero and $0 < 1/2$ (by HalfFacts).
+    $0 \leq 1/2$ (by LessEq).
+
+    Let us show that $\expterm{k}{x} \leq C * (1/2)^{k}$ for all natural numbers $k$.
+
+    Let $k$ be a natural number.
+    $\expterm{k}{2 * x}$ is a real number (by ExpTermMul).
+    $\expterm{k}{2 * x} \leq C$.
+    $0 \leq (1/2)^{k}$ (by PowerNonnegative).
+    Hence $\expterm{k}{2 * x} * (1/2)^{k} \leq C * (1/2)^{k}$ (by LessEqMulRight).
+    $\expterm{k}{x} = \expterm{k}{2 * x} * (1/2)^{k}$ (by ExpTermHalf).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Sign patterns and their series}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[SignPattern]
+    A sign pattern is a real sequence $s$ such that $\abs{s(k)} \leq 1$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{definition}[Series]
+    Let $s$ be a sign pattern.
+    A series of $s$ at $x$ is a real sequence $t$ such that $t(k) = s(k) * \expterm{k}{x}$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[SeriesExists]
+    Let $s$ be a sign pattern.
+    Then there exists a series of $s$ at $x$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a real sequence (by SignPattern).
+
+    (1) For all natural numbers $k$ we have $s(k) * \expterm{k}{x} \in \mathbb{R}$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $s(k)$ is a real number (by RealSequence).
+    $\expterm{k}{x}$ is a real number (by ExpTermMul).
+    Hence $s(k) * \expterm{k}{x}$ is a real number.
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $t(k) = s(k) * \expterm{k}{x}$ for $k$ in $\mathbb{N}$.
+    $t$ is a real sequence (by RealSequence, 1).
+    Hence $t$ is a series of $s$ at $x$ (by Series).
+  \end{proof}
+
+  \begin{lemma}[SeriesTermBound]
+    Let $s$ be a sign pattern.
+    Let $t$ be a series of $s$ at $x$.
+    Then $\abs{t(k)} \leq \expterm{k}{\abs{x}}$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a real sequence (by SignPattern).
+    $s(k)$ is a real number (by RealSequence).
+    $\expterm{k}{x}$ is a real number (by ExpTermMul).
+    $t(k) = s(k) * \expterm{k}{x}$ (by Series).
+    $\abs{s(k) * \expterm{k}{x}} = \abs{s(k)} * \abs{\expterm{k}{x}}$ (by AbsMul).
+    $\abs{\expterm{k}{x}} = \expterm{k}{\abs{x}}$ (by ExpTermAbs).
+    $\abs{s(k)} \leq 1$ (by SignPattern).
+    $0 \leq \abs{\expterm{k}{x}}$ (by AbsNonnegative).
+    $\abs{s(k)} * \abs{\expterm{k}{x}} \leq 1 * \abs{\expterm{k}{x}}$ (by LessEqMulRight).
+    $1 * \abs{\expterm{k}{x}} = \abs{\expterm{k}{x}}$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[SeriesConverges]
+    Let $s$ be a sign pattern.
+    Let $t$ be a series of $s$ at $x$.
+    Then there exists an infinite sum of $t$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+    Take a real number $C$ such that $\expterm{k}{\abs{x}} \leq C * (1/2)^{k}$ for all natural numbers $k$ (by ExpTermGeometric).
+    (0) $2$ is nonzero and $0 < 1/2$ and $1/2 < 1$ (by HalfFacts).
+
+    (1) For all natural numbers $k$ we have $C * (1/2)^{k} \in \mathbb{R}$ (by Reals).
+    Define $g(k) = C * (1/2)^{k}$ for $k$ in $\mathbb{N}$.
+    $g$ is a real sequence (by RealSequence, 1).
+    Hence $g$ is a geometric sequence from $C$ with ratio $1/2$ (by GeometricSequence).
+    $0 \leq 1/2$ (by LessEq, 0).
+    Hence $\abs{1/2} = 1/2$ (by AbsNonnegativeArgument).
+    Hence $\abs{1/2} < 1$ (by 0).
+    Hence $1 - (1/2)$ is nonzero and $\frac{C}{1 - (1/2)}$ is an infinite sum of $g$ (by InfiniteGeometricSeries).
+    Take an infinite sum $M$ of $g$.
+    $t$ is a real sequence (by Series).
+
+    (2) For all natural numbers $k$ we have $\abs{t(k)} \leq g(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $\abs{t(k)} \leq \expterm{k}{\abs{x}}$ (by SeriesTermBound).
+    $\expterm{k}{\abs{x}} \leq C * (1/2)^{k}$.
+    $t(k)$ is a real number (by RealSequence).
+    $\expterm{k}{\abs{x}}$ is a real number (by ExpTermMul).
+    Hence $\abs{t(k)} \leq C * (1/2)^{k}$ (by LessEqTransitive).
+    Qed.
+
+    Hence the thesis (by ComparisonTest, 2).
+  \end{proof}
+
+  \begin{lemma}[SumAgree]
+    Let $f,g$ be real sequences.
+    Assume that $f(i) = g(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{f}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Hence $\Sum{f}{l} = \Sum{g}{l}$.
+    $f(l) = g(l)$.
+    $\Sum{f}{l + 1} = \Sum{f}{l} + f(l)$ (by SumSuccessor).
+    $\Sum{g}{l + 1} = \Sum{g}{l} + g(l)$ (by SumSuccessor).
+    End.
+  \end{proof}
+
+  \begin{lemma}[InfiniteSumAgree]
+    Let $f,g$ be real sequences.
+    Assume that $f(i) = g(i)$ for all natural numbers $i$.
+    Let $L$ be an infinite sum of $f$.
+    Then $L$ is an infinite sum of $g$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $\Sum{f}{n} = \Sum{g}{n}$ (by SumAgree).
+
+    Let us show that for every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{g}{n} - L} < e$.
+
+    Let $e$ be a positive real number.
+    Take a natural number $N$ such that for all natural numbers $n$
+    if $N \leq n$ then $\abs{\Sum{f}{n} - L} < e$ (by InfiniteSumProperty).
+
+    Let us show that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{g}{n} - L} < e$.
+
+    Let $n$ be a natural number such that $N \leq n$.
+    Then $\abs{\Sum{f}{n} - L} < e$.
+    Hence $\abs{\Sum{g}{n} - L} < e$ (by 1).
+    End.
+    End.
+
+    Hence the thesis (by InfiniteSumCriterion).
+  \end{proof}
+
+  \begin{lemma}[SeriesSumExists]
+    Let $s$ be a sign pattern.
+    Then there exists a real number $L$ such that $L$ is an infinite sum of every series of $s$ at $x$.
+  \end{lemma}
+  \begin{proof}
+    Take a series $t$ of $s$ at $x$ (by SeriesExists).
+    Take an infinite sum $L$ of $t$ (by SeriesConverges).
+
+    Let us show that $L$ is an infinite sum of every series of $s$ at $x$.
+
+    Let $r$ be a series of $s$ at $x$.
+    $t$ is a real sequence and $r$ is a real sequence (by Series).
+
+    (1) For all natural numbers $k$ we have $t(k) = r(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $t(k) = s(k) * \expterm{k}{x}$ (by Series).
+    $r(k) = s(k) * \expterm{k}{x}$ (by Series).
+    Qed.
+
+    Hence $L$ is an infinite sum of $r$ (by InfiniteSumAgree).
+    End.
+  \end{proof}
+
+  \begin{definition}[Ser]
+    Let $s$ be a sign pattern.
+    $\ser{s}{x}$ is a real number $L$ such that $L$ is an infinite sum of every series of $s$ at $x$.
+  \end{definition}
+
+  \begin{lemma}[SerSum]
+    Let $s$ be a sign pattern.
+    Let $t$ be a series of $s$ at $x$.
+    Then $\ser{s}{x}$ is a real number and $\ser{s}{x}$ is an infinite sum of $t$.
+  \end{lemma}
+
+  \begin{lemma}[SerUnique]
+    Let $s$ be a sign pattern.
+    Let $t$ be a series of $s$ at $x$.
+    Let $L$ be an infinite sum of $t$.
+    Then $\ser{s}{x} = L$.
+  \end{lemma}
+  \begin{proof}
+    $t$ is a real sequence (by Series).
+    $\ser{s}{x}$ is an infinite sum of $t$ (by SerSum).
+    Hence the thesis (by InfiniteSumUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{The difference of consecutive terms}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[LeftFactorSwap]
+    $x * (y * z) = y * (x * z)$.
+  \end{lemma}
+  \begin{proof}
+    $x * (y * z) = (x * y) * z$ (by MulAssociative).
+    $x * y = y * x$ (by MulCommutative).
+    $(y * x) * z = y * (x * z)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[FiveTerms]
+    Let $P,Q,R,S,T$ be real numbers.
+    Then $((P - (Q + R)) - (S + T)) + T = (P - Q) - (S + R)$.
+  \end{lemma}
+  \begin{proof}
+    $(P - (Q + R)) - (S + T) = P - ((Q + R) + (S + T))$ (by SubSub).
+    $(Q + R) + (S + T) = ((Q + R) + S) + T$ (by AddAssociative).
+    $(Q + R) + S = Q + (R + S)$ (by AddAssociative).
+    $R + S = S + R$ (by AddCommutative).
+    $P - ((Q + (S + R)) + T) = (P - (Q + (S + R))) - T$ (by SubSub).
+    $((P - (Q + (S + R))) - T) + T = P - (Q + (S + R))$ (by SubAdd).
+    $P - (Q + (S + R)) = (P - Q) - (S + R)$ (by SubSub).
+  \end{proof}
+
+  \begin{lemma}[DifferenceRecursion]
+    Let $A,B,E$ be real numbers.
+    Assume $z * B = x * E$.
+    Then $(((x + h) * A) - (x * B)) - (((z + 1) * h) * B) = ((x + h) * ((A - B) - (h * E))) + ((h * h) * E)$.
+  \end{lemma}
+  \begin{proof}
+    $(x + h) * ((A - B) - (h * E)) = ((x + h) * (A - B)) - ((x + h) * (h * E))$ (by SubDistributive).
+    $(x + h) * (A - B) = ((x + h) * A) - ((x + h) * B)$ (by SubDistributive).
+    $(x + h) * B = (x * B) + (h * B)$ (by DistributiveRight).
+    $(x + h) * (h * E) = (x * (h * E)) + (h * (h * E))$ (by DistributiveRight).
+    $x * (h * E) = h * (x * E)$ (by LeftFactorSwap).
+    $h * (z * B) = (h * z) * B$ (by MulAssociative).
+    $h * z = z * h$ (by MulCommutative).
+    $h * (h * E) = (h * h) * E$ (by MulAssociative).
+    (1) $(x + h) * ((A - B) - (h * E))
+      = (((x + h) * A) - ((x * B) + (h * B))) - (((z * h) * B) + ((h * h) * E))$.
+    $(z + 1) * h = (z * h) + (1 * h)$ (by DistributiveRight).
+    $1 * h = h$ (by OneMul).
+    $((z * h) + h) * B = ((z * h) * B) + (h * B)$ (by DistributiveRight).
+    (2) $((z + 1) * h) * B = ((z * h) * B) + (h * B)$.
+    $((((x + h) * A) - ((x * B) + (h * B))) - (((z * h) * B) + ((h * h) * E))) + ((h * h) * E)
+      = (((x + h) * A) - (x * B)) - (((z * h) * B) + (h * B))$ (by FiveTerms).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[StepEstimate]
+    Let $A,B,E,P,Q,G,H,r$ be real numbers.
+    Assume $(n + 1) * P = (x + h) * A$ and $(n + 1) * Q = x * B$ and $n * B = x * E$ and $n * H = (r + 1) * G$.
+    Assume $\abs{x + h} \leq r$ and $\abs{E} \leq G$ and $0 \leq H$.
+    Assume $\abs{(A - B) - (h * E)} \leq (h * h) * G$.
+    Then $\abs{(P - Q) - (h * B)} \leq (h * h) * H$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $0 < n + 1$ (by SuccessorReciprocal).
+    $0 \leq n + 1$ (by LessEq).
+    $0 \leq h * h$ (by SquareNonnegative).
+    Take a real number $D$ such that $D = (A - B) - (h * E)$.
+    Take a real number $X$ such that $X = (P - Q) - (h * B)$.
+    $(n + 1) * ((P - Q) - (h * B)) = ((n + 1) * (P - Q)) - ((n + 1) * (h * B))$ (by SubDistributive).
+    $(n + 1) * (P - Q) = ((n + 1) * P) - ((n + 1) * Q)$ (by SubDistributive).
+    $(n + 1) * (h * B) = ((n + 1) * h) * B$ (by MulAssociative).
+    $(((x + h) * A) - (x * B)) - (((n + 1) * h) * B) = ((x + h) * ((A - B) - (h * E))) + ((h * h) * E)$ (by DifferenceRecursion).
+    (1) $(n + 1) * X = ((x + h) * D) + ((h * h) * E)$.
+    $\abs{((x + h) * D) + ((h * h) * E)} \leq \abs{(x + h) * D} + \abs{(h * h) * E}$ (by TriangleInequality).
+    $\abs{(x + h) * D} = \abs{x + h} * \abs{D}$ (by AbsMul).
+    $\abs{(h * h) * E} = \abs{h * h} * \abs{E}$ (by AbsMul).
+    $\abs{h * h} = h * h$ (by AbsNonnegativeArgument).
+    $0 \leq \abs{x + h}$ and $0 \leq \abs{D}$ and $0 \leq \abs{E}$ (by AbsNonnegative).
+    $\abs{D} \leq (h * h) * G$.
+    $\abs{x + h} * \abs{D} \leq r * ((h * h) * G)$ (by ProductMonotone).
+    $(h * h) * \abs{E} \leq (h * h) * G$ (by LessEqMul).
+    $(\abs{x + h} * \abs{D}) + ((h * h) * \abs{E}) \leq (r * ((h * h) * G)) + ((h * h) * G)$ (by LessEqAddBoth).
+    (2) $\abs{(n + 1) * X} \leq (r * ((h * h) * G)) + ((h * h) * G)$ (by LessEqTransitive, 1).
+    $(r + 1) * ((h * h) * G) = (r * ((h * h) * G)) + (1 * ((h * h) * G))$ (by DistributiveRight).
+    $1 * ((h * h) * G) = (h * h) * G$ (by OneMul).
+    $(r + 1) * ((h * h) * G) = (h * h) * ((r + 1) * G)$ (by LeftFactorSwap).
+    (3) $(r * ((h * h) * G)) + ((h * h) * G) = (h * h) * (n * H)$.
+    $n < n + 1$ (by LessSuccessor).
+    $n \leq n + 1$ (by LessEq).
+    $n * H \leq (n + 1) * H$ (by LessEqMulRight).
+    $(h * h) * (n * H) \leq (h * h) * ((n + 1) * H)$ (by LessEqMul).
+    $(h * h) * ((n + 1) * H) = (n + 1) * ((h * h) * H)$ (by LeftFactorSwap).
+    (4) $\abs{(n + 1) * X} \leq (n + 1) * ((h * h) * H)$ (by LessEqTransitive, 2, 3).
+    $\abs{(n + 1) * X} = \abs{n + 1} * \abs{X}$ (by AbsMul).
+    $\abs{n + 1} = n + 1$ (by AbsNonnegativeArgument).
+    Hence $(n + 1) * \abs{X} \leq (n + 1) * ((h * h) * H)$ (by 4).
+    Hence $\abs{X} \leq (h * h) * H$ (by LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[TermDifferenceStep]
+    Let $r$ be a real number such that $\abs{x} \leq r$ and $\abs{x + h} \leq r$.
+    Assume $\abs{(\expterm{l + 1}{x + h} - \expterm{l + 1}{x}) - (h * \expterm{l}{x})} \leq (h * h) * \expterm{l}{r + 1}$.
+    Then $\abs{(\expterm{(l + 1) + 1}{x + h} - \expterm{(l + 1) + 1}{x}) - (h * \expterm{l + 1}{x})} \leq (h * h) * \expterm{l + 1}{r + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $(l + 1) + 1$ is a natural number (by SuccessorNatural).
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+    $0 \leq r$ (by LessEqTransitive).
+    $r < r + 1$ (by LessSuccessor).
+    $r \leq r + 1$ (by LessEq).
+    $0 \leq r + 1$ (by LessEqTransitive).
+    $\expterm{l}{x}$ is a real number and $\expterm{l + 1}{x}$ is a real number (by ExpTermMul).
+    $\expterm{l + 1}{x + h}$ is a real number and $\expterm{(l + 1) + 1}{x + h}$ is a real number (by ExpTermMul).
+    $\expterm{(l + 1) + 1}{x}$ is a real number (by ExpTermMul).
+    $\expterm{l}{r + 1}$ is a real number and $\expterm{l + 1}{r + 1}$ is a real number (by ExpTermMul).
+    $\expterm{l}{\abs{x}}$ is a real number and $\expterm{l}{r}$ is a real number (by ExpTermMul).
+    (1) $((l + 1) + 1) * \expterm{(l + 1) + 1}{x + h} = (x + h) * \expterm{l + 1}{x + h}$ (by ExpTermSuccessor).
+    (2) $((l + 1) + 1) * \expterm{(l + 1) + 1}{x} = x * \expterm{l + 1}{x}$ (by ExpTermSuccessor).
+    (3) $(l + 1) * \expterm{l + 1}{x} = x * \expterm{l}{x}$ (by ExpTermSuccessor).
+    (4) $(l + 1) * \expterm{l + 1}{r + 1} = (r + 1) * \expterm{l}{r + 1}$ (by ExpTermSuccessor).
+    $\abs{\expterm{l}{x}} = \expterm{l}{\abs{x}}$ (by ExpTermAbs).
+    $\expterm{l}{\abs{x}} \leq \expterm{l}{r}$ (by ExpTermMonotone).
+    $\expterm{l}{r} \leq \expterm{l}{r + 1}$ (by ExpTermMonotone).
+    (5) $\abs{\expterm{l}{x}} \leq \expterm{l}{r + 1}$ (by LessEqTransitive).
+    (6) $0 \leq \expterm{l + 1}{r + 1}$ (by ExpTermNonnegative).
+    Hence the thesis (by StepEstimate, 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[TermDifference]
+    Let $r$ be a real number such that $\abs{x} \leq r$ and $\abs{x + h} \leq r$.
+    For all natural numbers $k$ we have
+    $\abs{(\expterm{k + 1}{x + h} - \expterm{k + 1}{x}) - (h * \expterm{k}{x})} \leq (h * h) * \expterm{k}{r + 1}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    $\expterm{0 + 1}{x + h} = x + h$ (by ExpTermOne).
+    $\expterm{0 + 1}{x} = x$ (by ExpTermOne).
+    $\expterm{0}{x} = 1$ (by ExpTermZero).
+    $\expterm{0}{r + 1} = 1$ (by ExpTermZero).
+    $(x + h) - x = h$ (by AddSubLeft).
+    $h * 1 = h$ (by MulOne).
+    $h - h = 0$ (by SubSelf).
+    $\abs{0} = 0$ (by AbsZero).
+    $0 \leq h * h$ (by SquareNonnegative).
+    $(h * h) * 1 = h * h$ (by MulOne).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    Then $k = l + 1$ (by SubAdd).
+    Hence $l < k$ (by LessSuccessor).
+    Hence $l \prec k$ (by InductionOrder).
+    Hence $\abs{(\expterm{l + 1}{x + h} - \expterm{l + 1}{x}) - (h * \expterm{l}{x})} \leq (h * h) * \expterm{l}{r + 1}$.
+    Hence $\abs{(\expterm{(l + 1) + 1}{x + h} - \expterm{(l + 1) + 1}{x}) - (h * \expterm{l + 1}{x})} \leq (h * h) * \expterm{l + 1}{r + 1}$ (by TermDifferenceStep).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The derivative estimate}
+
+\begin{forthel}
+  Let $x,y,z,h$ denote real numbers.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[UnitPattern]
+    A unit pattern is a sign pattern $u$ such that $u(k) = 1$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{definition}[Shift]
+    Let $s$ be a sign pattern.
+    A shift of $s$ is a sign pattern $r$ such that $r(k) = s(k + 1)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[UnitPatternExists]
+    There exists a unit pattern.
+  \end{lemma}
+  \begin{proof}
+    $1 \in \mathbb{R}$ (by Reals).
+    Define $u(k) = 1$ for $k$ in $\mathbb{N}$.
+    $u$ is a real sequence (by RealSequence).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $\abs{1} = 1$ (by AbsNonnegativeArgument).
+    $1 \leq 1$ (by LessEqReflexive).
+    Hence $\abs{u(k)} \leq 1$ for all natural numbers $k$.
+    Hence $u$ is a sign pattern (by SignPattern).
+    Hence $u$ is a unit pattern (by UnitPattern).
+  \end{proof}
+
+  \begin{lemma}[ShiftExists]
+    Let $s$ be a sign pattern.
+    Then there exists a shift of $s$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a real sequence (by SignPattern).
+
+    (1) For all natural numbers $k$ we have $s(k + 1) \in \mathbb{R}$ and $\abs{s(k + 1)} \leq 1$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $s(k + 1)$ is a real number (by RealSequence).
+    $\abs{s(k + 1)} \leq 1$ (by SignPattern).
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $r(k) = s(k + 1)$ for $k$ in $\mathbb{N}$.
+    $r$ is a real sequence (by RealSequence, 1).
+    $\abs{r(k)} \leq 1$ for all natural numbers $k$ (by 1).
+    Hence $r$ is a sign pattern (by SignPattern).
+    Hence $r$ is a shift of $s$ (by Shift).
+  \end{proof}
+
+  \begin{lemma}[UnitSeriesBound]
+    Let $u$ be a unit pattern.
+    Assume $0 \leq y$.
+    Let $v$ be a series of $u$ at $y$.
+    Then $v(k) = \expterm{k}{y}$ and $0 \leq v(k)$ and $\Sum{v}{n} \leq \ser{u}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $u$ is a sign pattern (by UnitPattern).
+    $v$ is a real sequence (by Series).
+
+    (1) For all natural numbers $i$ we have $v(i) = \expterm{i}{y}$ and $0 \leq v(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $v(i) = u(i) * \expterm{i}{y}$ (by Series).
+    $u(i) = 1$ (by UnitPattern).
+    $\expterm{i}{y}$ is a real number (by ExpTermMul).
+    $1 * \expterm{i}{y} = \expterm{i}{y}$ (by OneMul).
+    $0 \leq \expterm{i}{y}$ (by ExpTermNonnegative).
+    Qed.
+
+    $\ser{u}{y}$ is an infinite sum of $v$ (by SerSum).
+    Hence $\Sum{v}{n} \leq \ser{u}{y}$ (by SumBelowInfiniteSum, 1).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CommonFactor]
+    Let $A,B,E$ be real numbers.
+    Then $((z * A) - (z * B)) - (h * (z * E)) = z * ((A - B) - (h * E))$.
+  \end{lemma}
+  \begin{proof}
+    $z * ((A - B) - (h * E)) = (z * (A - B)) - (z * (h * E))$ (by SubDistributive).
+    $z * (A - B) = (z * A) - (z * B)$ (by SubDistributive).
+    $z * (h * E) = h * (z * E)$ (by LeftFactorSwap).
+  \end{proof}
+
+  \begin{theorem}[SerEstimate]
+    Let $s$ be a sign pattern.
+    Let $r$ be a shift of $s$.
+    Let $u$ be a unit pattern.
+    Let $b$ be a real number such that $\abs{x} \leq b$ and $\abs{x + h} \leq b$.
+    Then $\abs{(\ser{s}{x + h} - \ser{s}{x}) - (h * \ser{r}{x})} \leq (h * h) * \ser{u}{b + 1}$.
+  \end{theorem}
+  \begin{proof}
+    $r$ is a sign pattern (by Shift).
+    $u$ is a sign pattern (by UnitPattern).
+    $s$ is a real sequence (by SignPattern).
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+    $0 \leq b$ (by LessEqTransitive).
+    $b < b + 1$ (by LessSuccessor).
+    $0 \leq b + 1$ (by LessEqTransitive, LessEq).
+    $0 \leq h * h$ (by SquareNonnegative).
+    Take a series $p$ of $s$ at $x + h$ (by SeriesExists).
+    Take a series $q$ of $s$ at $x$ (by SeriesExists).
+    Take a series $t$ of $r$ at $x$ (by SeriesExists).
+    Take a series $v$ of $u$ at $b + 1$ (by SeriesExists).
+    $p$ is a real sequence and $q$ is a real sequence (by Series).
+    $t$ is a real sequence and $v$ is a real sequence (by Series).
+    (1) $\ser{s}{x + h}$ is a real number and $\ser{s}{x + h}$ is an infinite sum of $p$ (by SerSum).
+    (2) $\ser{s}{x}$ is a real number and $\ser{s}{x}$ is an infinite sum of $q$ (by SerSum).
+    (3) $\ser{r}{x}$ is a real number and $\ser{r}{x}$ is an infinite sum of $t$ (by SerSum).
+    (4) $\ser{u}{b + 1}$ is a real number (by SerSum).
+
+    (5) For all natural numbers $k$ we have $p(k + 1) \in \mathbb{R}$ and $q(k + 1) \in \mathbb{R}$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $p(k + 1)$ is a real number and $q(k + 1)$ is a real number (by RealSequence).
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $A(k) = p(k + 1)$ for $k$ in $\mathbb{N}$.
+    $A$ is a real sequence (by RealSequence, 5).
+    Define $B(k) = q(k + 1)$ for $k$ in $\mathbb{N}$.
+    $B$ is a real sequence (by RealSequence, 5).
+    (6) For all natural numbers $k$ we have $A(k) = p(k + 1)$.
+    (21) For all natural numbers $k$ we have $B(k) = q(k + 1)$.
+    $0$ is a natural number (by ZeroNatural).
+    $p(0)$ is a real number and $q(0)$ is a real number (by RealSequence).
+    (7) $\ser{s}{x + h} - p(0)$ is an infinite sum of $A$ (by InfiniteSumShift, 1, 6).
+    (8) $\ser{s}{x} - q(0)$ is an infinite sum of $B$ (by InfiniteSumShift, 2, 21).
+    $p(0) = s(0) * \expterm{0}{x + h}$ (by Series).
+    $q(0) = s(0) * \expterm{0}{x}$ (by Series).
+    $\expterm{0}{x + h} = 1$ and $\expterm{0}{x} = 1$ (by ExpTermZero).
+    Hence $p(0) = q(0)$.
+
+    (9) For all natural numbers $k$ we have $A(k) - B(k) \in \mathbb{R}$ and $h * t(k) \in \mathbb{R}$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $A(k)$ is a real number and $B(k)$ is a real number and $t(k)$ is a real number (by RealSequence).
+    Hence $A(k) - B(k)$ is a real number and $h * t(k)$ is a real number.
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $c(k) = A(k) - B(k)$ for $k$ in $\mathbb{N}$.
+    $c$ is a real sequence (by RealSequence, 9).
+    Define $g(k) = h * t(k)$ for $k$ in $\mathbb{N}$.
+    $g$ is a real sequence (by RealSequence, 9).
+    (10) For all natural numbers $k$ we have $c(k) = A(k) - B(k)$.
+    (22) For all natural numbers $k$ we have $g(k) = h * t(k)$.
+    Take a real number $L$ such that $L = \ser{s}{x + h} - p(0)$.
+    Take a real number $N$ such that $N = \ser{s}{x} - q(0)$.
+    $L$ is an infinite sum of $A$ and $N$ is an infinite sum of $B$ (by 7, 8).
+    Hence $L - N$ is an infinite sum of $c$ (by InfiniteSumDifference, 10).
+    (11) $(\ser{s}{x + h} - p(0)) - (\ser{s}{x} - q(0))$ is an infinite sum of $c$.
+    $-(\ser{s}{x} - p(0)) = p(0) - \ser{s}{x}$ (by NegSub).
+    $(\ser{s}{x + h} - p(0)) + (p(0) - \ser{s}{x}) = \ser{s}{x + h} - \ser{s}{x}$ (by Telescope).
+    (12) $\ser{s}{x + h} - \ser{s}{x}$ is an infinite sum of $c$ (by 11).
+    (13) $h * \ser{r}{x}$ is an infinite sum of $g$ (by InfiniteSumMultiple, 3, 22).
+
+    (14) For all natural numbers $k$ we have $c(k) - g(k) \in \mathbb{R}$ and $(h * h) * v(k) \in \mathbb{R}$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $c(k)$ is a real number and $g(k)$ is a real number and $v(k)$ is a real number (by RealSequence).
+    Hence $c(k) - g(k)$ is a real number and $(h * h) * v(k)$ is a real number.
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $w(k) = c(k) - g(k)$ for $k$ in $\mathbb{N}$.
+    $w$ is a real sequence (by RealSequence, 14).
+    Define $M(k) = (h * h) * v(k)$ for $k$ in $\mathbb{N}$.
+    $M$ is a real sequence (by RealSequence, 14).
+    (15) For all natural numbers $k$ we have $w(k) = c(k) - g(k)$.
+    (23) For all natural numbers $k$ we have $M(k) = (h * h) * v(k)$.
+    Take a real number $V$ such that $V = \ser{s}{x + h} - \ser{s}{x}$.
+    Take a real number $W$ such that $W = h * \ser{r}{x}$.
+    $V$ is an infinite sum of $c$ and $W$ is an infinite sum of $g$ (by 12, 13).
+    Hence $V - W$ is an infinite sum of $w$ (by InfiniteSumDifference, 15).
+    (16) $(\ser{s}{x + h} - \ser{s}{x}) - (h * \ser{r}{x})$ is an infinite sum of $w$.
+
+    (17) For all natural numbers $k$ we have $\abs{w(k)} \leq M(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $s(k + 1)$ is a real number (by RealSequence).
+    $\expterm{k + 1}{x + h}$ is a real number and $\expterm{k + 1}{x}$ is a real number (by ExpTermMul).
+    $\expterm{k}{x}$ is a real number and $\expterm{k}{b + 1}$ is a real number (by ExpTermMul).
+    $p(k + 1) = s(k + 1) * \expterm{k + 1}{x + h}$ (by Series).
+    $q(k + 1) = s(k + 1) * \expterm{k + 1}{x}$ (by Series).
+    $t(k) = r(k) * \expterm{k}{x}$ (by Series).
+    $r(k) = s(k + 1)$ (by Shift).
+    $w(k) = (A(k) - B(k)) - (h * t(k))$ (by 10, 15, 22).
+    Hence $w(k) = ((s(k + 1) * \expterm{k + 1}{x + h}) - (s(k + 1) * \expterm{k + 1}{x})) - (h * (s(k + 1) * \expterm{k}{x}))$ (by 6, 21).
+    $((s(k + 1) * \expterm{k + 1}{x + h}) - (s(k + 1) * \expterm{k + 1}{x})) - (h * (s(k + 1) * \expterm{k}{x}))
+      = s(k + 1) * ((\expterm{k + 1}{x + h} - \expterm{k + 1}{x}) - (h * \expterm{k}{x}))$ (by CommonFactor).
+    $\abs{(\expterm{k + 1}{x + h} - \expterm{k + 1}{x}) - (h * \expterm{k}{x})} \leq (h * h) * \expterm{k}{b + 1}$ (by TermDifference).
+    Take a real number $D$ such that $D = (\expterm{k + 1}{x + h} - \expterm{k + 1}{x}) - (h * \expterm{k}{x})$.
+    Then $w(k) = s(k + 1) * D$.
+    $\abs{s(k + 1) * D} = \abs{s(k + 1)} * \abs{D}$ (by AbsMul).
+    $\abs{s(k + 1)} \leq 1$ (by SignPattern).
+    $0 \leq \abs{D}$ (by AbsNonnegative).
+    $\abs{s(k + 1)} * \abs{D} \leq 1 * \abs{D}$ (by LessEqMulRight).
+    $1 * \abs{D} = \abs{D}$ (by OneMul).
+    $\abs{D} \leq (h * h) * \expterm{k}{b + 1}$.
+    $v(k) = \expterm{k}{b + 1}$ (by UnitSeriesBound).
+    $M(k) = (h * h) * v(k)$ (by 23).
+    Hence $\abs{w(k)} \leq M(k)$ (by LessEqTransitive).
+    Qed.
+
+    (18) For all natural numbers $n$ we have $\abs{\Sum{w}{n}} \leq \Sum{M}{n}$ (by AbsSumCompare, 17).
+    (19) For all natural numbers $n$ we have $\Sum{M}{n} = (h * h) * \Sum{v}{n}$ (by SumScale, 23).
+
+    (20) For all natural numbers $n$ we have $\abs{\Sum{w}{n}} \leq (h * h) * \ser{u}{b + 1}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    $\Sum{v}{n} \leq \ser{u}{b + 1}$ (by UnitSeriesBound).
+    Hence $(h * h) * \Sum{v}{n} \leq (h * h) * \ser{u}{b + 1}$ (by LessEqMul, 4).
+    $\abs{\Sum{w}{n}} \leq \Sum{M}{n}$ (by 18).
+    Hence the thesis (by LessEqTransitive, 19, 4).
+    Qed.
+
+    Hence the thesis (by InfiniteSumAbsBound, 16, 20).
+  \end{proof}
+\end{forthel}
+
+\end{document}

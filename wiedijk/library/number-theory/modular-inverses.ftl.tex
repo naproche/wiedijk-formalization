@@ -1,0 +1,407 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Remainders and Inverses Modulo a Prime}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file treats remainders modulo a natural number $p$ without leaving
+the natural numbers: $w$ \emph{has remainder $r$ modulo $p$} if
+$w = p \cdot c + r$ for some natural number $c$. Remainders below $p$ are
+unique. The main result is that modulo a prime $p$ every $x$ with
+$0 < x < p$ has an inverse: a natural number $y < p$ such that
+$x \cdot y$ has remainder $1$ modulo $p$. The file also contains the
+facts about inverses that are needed for Wilson's theorem: inverses are
+unique, and $x$ is not its own inverse and $p - 1$ is not an inverse of
+$x$ if $1 < x < p - 1$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/euclids-lemma.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Uniqueness of remainders}
+
+\begin{forthel}
+  Let $a,b,p,r,s,A,B$ denote natural numbers.
+
+  \begin{lemma}[RemainderLess]
+    Assume $A < B$ and $r < p$.
+    Then $(p * A) + r < (p * B) + s$.
+  \end{lemma}
+  \begin{proof}
+    $A + 1$ is a natural number (by SuccessorNatural).
+    $A + 1 \leq B$ (by Discrete).
+    $0 \leq p$ (by NaturalNonnegative).
+    Hence $p * (A + 1) \leq p * B$ (by LessEqMul).
+    $p * (A + 1) = (p * A) + (p * 1)$ (by Distributive).
+    $p * 1 = p$ (by MulOne).
+    $r + (p * A) < p + (p * A)$ (by LessAdd).
+    $r + (p * A) = (p * A) + r$ and $p + (p * A) = (p * A) + p$ (by AddCommutative).
+    Hence $(p * A) + r < p * (A + 1)$.
+    Hence $(p * A) + r < p * B$ (by LessLessEq).
+
+    $0 \leq s$ (by NaturalNonnegative).
+    Hence $0 + (p * B) \leq s + (p * B)$ (by LessEqAdd).
+    $0 + (p * B) = p * B$ (by ZeroAdd).
+    $s + (p * B) = (p * B) + s$ (by AddCommutative).
+    Hence $p * B \leq (p * B) + s$.
+    Hence the thesis (by LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[RemainderUnique]
+    Assume $r < p$ and $s < p$.
+    Assume $(p * A) + r = (p * B) + s$.
+    Then $r = s$.
+  \end{lemma}
+  \begin{proof}
+    (1) It is wrong that $A < B$.
+
+    Proof.
+    Assume the contrary.
+    Then $(p * A) + r < (p * B) + s$ (by RemainderLess).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (2) It is wrong that $B < A$.
+
+    Proof.
+    Assume the contrary.
+    Then $(p * B) + s < (p * A) + r$ (by RemainderLess).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $A = B$ (by 1, 2, LessTotal).
+    Hence $(p * A) + r = (p * A) + s$.
+    Hence the thesis (by AddCancelLeft).
+  \end{proof}
+\end{forthel}
+
+
+\section{Remainders}
+
+\begin{forthel}
+  Let $a,b,p,r,s$ denote natural numbers.
+
+  \begin{definition}[Remainder]
+    Let $w$ be a real number.
+    $w$ has remainder $r$ modulo $p$ iff there exists a natural number $c$ such that $w = (p * c) + r$.
+  \end{definition}
+
+  \begin{lemma}[RemainderNatural]
+    Let $w$ be a real number that has remainder $r$ modulo $p$.
+    Then $w$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $w = (p * c) + r$ (by Remainder).
+    $p * c$ is a natural number (by ProductNatural).
+    Hence the thesis (by SumNatural).
+  \end{proof}
+
+  \begin{lemma}[MulLeftCommute]
+    Let $x,y,z$ be real numbers.
+    Then $x * (y * z) = y * (x * z)$.
+  \end{lemma}
+  \begin{proof}
+    $x * (y * z) = (x * y) * z$ (by MulAssociative).
+    $x * y = y * x$ (by MulCommutative).
+    $(y * x) * z = y * (x * z)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[RemainderOneSmall]
+    Assume $1 < p$ and $a < p$.
+    Assume that $a$ has remainder $1$ modulo $p$.
+    Then $a = 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $a = (p * c) + 1$ (by Remainder).
+    Take a natural number $z$ such that $z = 0$ (by ZeroNatural).
+    $p * z = 0$ (by MulZero).
+    $0 + a = a$ (by ZeroAdd).
+    Hence $(p * z) + a = (p * c) + 1$.
+    $1$ is a natural number (by OneNatural).
+    Hence the thesis (by RemainderUnique).
+  \end{proof}
+
+  \begin{lemma}[RemainderOneNonzero]
+    Let $w$ be a real number that has remainder $1$ modulo $p$.
+    Then $w \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $w = (p * c) + 1$ (by Remainder).
+    $p * c$ is a natural number (by ProductNatural).
+    Hence the thesis (by SuccessorNonzero).
+  \end{proof}
+
+  \begin{lemma}[RemainderOneProduct]
+    Assume that $a$ has remainder $1$ modulo $p$ and $b$ has remainder $1$ modulo $p$.
+    Then $a * b$ has remainder $1$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $a = (p * c) + 1$ (by Remainder).
+    Take a natural number $d$ such that $b = (p * d) + 1$ (by Remainder).
+    Take a natural number $e$ such that $e = (c * b) + d$ (by ProductNatural, SumNatural).
+    $((p * c) + 1) * b = ((p * c) * b) + (1 * b)$ (by DistributiveRight).
+    $(p * c) * b = p * (c * b)$ (by MulAssociative).
+    $1 * b = b$ (by OneMul).
+    Hence $a * b = (p * (c * b)) + ((p * d) + 1)$.
+    $(p * (c * b)) + ((p * d) + 1) = ((p * (c * b)) + (p * d)) + 1$ (by AddAssociative).
+    $p * ((c * b) + d) = (p * (c * b)) + (p * d)$ (by Distributive).
+    Hence $a * b = (p * e) + 1$.
+    Hence the thesis (by Remainder).
+  \end{proof}
+\end{forthel}
+
+
+\section{Existence of inverses}
+
+Let $p$ be prime and $0 < x < p$. Consider the nonzero remainders of
+multiples of $x$, and let $t$ be the least of them, say
+$x \cdot k = p \cdot c + t$. Then $t \leq x < p$. Divide $p = t \cdot q + s$
+with $s < t$. If $s \neq 0$ then
+$x \cdot k \cdot (q + 1) = p \cdot (c \cdot (q + 1) + 1) + (t - s)$, so
+that $t - s$ is a smaller nonzero remainder. Hence $s = 0$, $t$ divides
+the prime $p$, and $t = 1$.
+
+\begin{forthel}
+  Let $a,b,p,r,s,x,y$ denote natural numbers.
+
+  \begin{lemma}[UnitMultiple]
+    Let $p$ be a prime number.
+    Assume $x \neq 0$ and $x < p$.
+    Then there exists a natural number $k$ such that $x * k$ has remainder $1$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Define $M = \{t \in \mathbb{N} \mid t \neq 0$ and there exists a natural number $k$ such that $x * k$ has remainder $t$ modulo $p \}$.
+
+    (1) $x \in M$.
+
+    Proof.
+    Take a natural number $z$ such that $z = 0$ (by ZeroNatural).
+    $p * z = 0$ (by MulZero).
+    $0 + x = x$ (by ZeroAdd).
+    $x * 1 = x$ (by MulOne).
+    Hence $x * 1 = (p * z) + x$.
+    Hence $x * 1$ has remainder $x$ modulo $p$ (by Remainder).
+    $1$ is a natural number (by OneNatural).
+    Qed.
+
+    $M$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $t$ of $M$ (by LeastElementPrinciple).
+    Then $t \in M$ and $t \leq x$ (by 1, LeastElement).
+    $t$ is a natural number and $t \neq 0$.
+    $t < p$ (by LessEqLess).
+    Take a natural number $k$ such that $x * k$ has remainder $t$ modulo $p$.
+    Take a natural number $c$ such that $x * k = (p * c) + t$ (by Remainder).
+    Take natural numbers $q,s$ such that $p = (t * q) + s$ and $s < t$ (by DivisionWithRemainder).
+
+    (2) $s = 0$.
+
+    Proof.
+    Assume the contrary.
+    $0 < s$ (by NonzeroPositive).
+    $s \leq t$ (by LessEq).
+    Take a natural number $u$ such that $u = t - s$ (by DifferenceNatural).
+    $u$ is positive (by LessSub).
+    Hence $u \neq 0$ (by LessIrreflexive).
+    $u + s = t$ (by SubAdd).
+    $s + u = u + s$ (by AddCommutative).
+    $0 + u < s + u$ (by LessAdd).
+    $0 + u = u$ (by ZeroAdd).
+    Hence $u < t$.
+    Take a natural number $v$ such that $v = q + 1$ (by SuccessorNatural).
+
+    (3) $t * v = p + u$.
+
+    Proof.
+    $t * (q + 1) = (t * q) + (t * 1)$ (by Distributive).
+    $t * 1 = t$ (by MulOne).
+    $(t * q) + (s + u) = ((t * q) + s) + u$ (by AddAssociative).
+    Qed.
+
+    Take a natural number $w$ such that $w = c * v$ (by ProductNatural).
+
+    (4) $x * (k * v) = (p * (w + 1)) + u$.
+
+    Proof.
+    $x * (k * v) = (x * k) * v$ (by MulAssociative).
+    $((p * c) + t) * v = ((p * c) * v) + (t * v)$ (by DistributiveRight).
+    $(p * c) * v = p * (c * v)$ (by MulAssociative).
+    Hence $x * (k * v) = (p * w) + (p + u)$ (by 3).
+    $(p * w) + (p + u) = ((p * w) + p) + u$ (by AddAssociative).
+    $p * (w + 1) = (p * w) + (p * 1)$ (by Distributive).
+    $p * 1 = p$ (by MulOne).
+    Qed.
+
+    $k * v$ is a natural number (by ProductNatural).
+    $w + 1$ is a natural number (by SuccessorNatural).
+    Hence $x * (k * v)$ has remainder $u$ modulo $p$ (by 4, Remainder).
+    Hence $u \in M$.
+    Hence $t \leq u$ (by LeastElement).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $(t * q) + 0 = t * q$ (by AddZero).
+    Hence $p = t * q$ (by 2).
+    Hence $t$ divides $p$ (by Divides).
+    Hence $t = 1$ or $t = p$ (by Prime).
+    $t \neq p$ (by LessIrreflexive).
+    Hence $t = 1$.
+  \end{proof}
+
+  \begin{theorem}[InverseExists]
+    Let $p$ be a prime number.
+    Assume $x \neq 0$ and $x < p$.
+    Then there exists a natural number $y$ such that $y < p$ and $x * y$ has remainder $1$ modulo $p$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $k$ such that $x * k$ has remainder $1$ modulo $p$ (by UnitMultiple).
+    Take a natural number $c$ such that $x * k = (p * c) + 1$ (by Remainder).
+    $1 < p$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $p \neq 0$ (by LessTransitive, LessIrreflexive).
+    Take natural numbers $q,y$ such that $k = (p * q) + y$ and $y < p$ (by DivisionWithRemainder).
+    $x * y$ is a natural number (by ProductNatural).
+    Take natural numbers $d,r$ such that $x * y = (p * d) + r$ and $r < p$ (by DivisionWithRemainder).
+    Take a natural number $e$ such that $e = x * q$ (by ProductNatural).
+    $e + d$ is a natural number (by SumNatural).
+
+    (1) $x * k = (p * (e + d)) + r$.
+
+    Proof.
+    $x * ((p * q) + y) = (x * (p * q)) + (x * y)$ (by Distributive).
+    $x * (p * q) = p * (x * q)$ (by MulLeftCommute).
+    Hence $x * k = (p * e) + ((p * d) + r)$.
+    $(p * e) + ((p * d) + r) = ((p * e) + (p * d)) + r$ (by AddAssociative).
+    $p * (e + d) = (p * e) + (p * d)$ (by Distributive).
+    Qed.
+
+    $(p * (e + d)) + r = (p * c) + 1$ (by 1).
+    $1$ is a natural number (by OneNatural).
+    Hence $r = 1$ (by RemainderUnique).
+    Hence $x * y$ has remainder $1$ modulo $p$ (by Remainder).
+  \end{proof}
+\end{forthel}
+
+
+\section{Properties of inverses}
+
+\begin{forthel}
+  Let $a,b,p,r,s,x,y$ denote natural numbers.
+
+  \begin{lemma}[InverseCancel]
+    Assume $a < p$ and $b < p$.
+    Assume that $a * y$ has remainder $1$ modulo $p$ and $b * y$ has remainder $1$ modulo $p$.
+    Then $a = b$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $a * y = (p * c) + 1$ (by Remainder).
+    Take a natural number $d$ such that $b * y = (p * d) + 1$ (by Remainder).
+    $b * c$ is a natural number and $a * d$ is a natural number (by ProductNatural).
+
+    (1) $b * (a * y) = (p * (b * c)) + b$.
+
+    Proof.
+    $b * ((p * c) + 1) = (b * (p * c)) + (b * 1)$ (by Distributive).
+    $b * (p * c) = p * (b * c)$ (by MulLeftCommute).
+    $b * 1 = b$ (by MulOne).
+    Qed.
+
+    (2) $a * (b * y) = (p * (a * d)) + a$.
+
+    Proof.
+    $a * ((p * d) + 1) = (a * (p * d)) + (a * 1)$ (by Distributive).
+    $a * (p * d) = p * (a * d)$ (by MulLeftCommute).
+    $a * 1 = a$ (by MulOne).
+    Qed.
+
+    $b * (a * y) = a * (b * y)$ (by MulLeftCommute).
+    Hence $(p * (a * d)) + a = (p * (b * c)) + b$ (by 1, 2).
+    Hence the thesis (by RemainderUnique).
+  \end{proof}
+
+  \begin{lemma}[NotSelfInverse]
+    Let $p$ be a prime number.
+    Assume $1 < x$ and $x + 1 < p$.
+    Then it is wrong that $x * x$ has remainder $1$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take a natural number $c$ such that $x * x = (p * c) + 1$ (by Remainder).
+    $1 \leq x$ (by LessEq).
+    Take a natural number $u$ such that $u = x - 1$ (by DifferenceNatural, OneNatural).
+    Then $u + 1 = x$ (by SubAdd).
+    $u$ is positive (by LessSub).
+    Hence $u \neq 0$ (by LessIrreflexive).
+    $u < x$ (by LessSuccessor).
+    $x < x + 1$ (by LessSuccessor).
+    Hence $x < p$ and $u < p$ (by LessTransitive).
+    $x + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $u * (x + 1) = p * c$.
+
+    Proof.
+    $(u + 1) * x = (u * x) + (1 * x)$ (by DistributiveRight).
+    $1 * x = x$ (by OneMul).
+    Hence $x * x = (u * x) + (u + 1)$.
+    $(u * x) + (u + 1) = ((u * x) + u) + 1$ (by AddAssociative).
+    Hence $((u * x) + u) + 1 = (p * c) + 1$.
+    Hence $(u * x) + u = p * c$ (by AddCancel).
+    $u * (x + 1) = (u * x) + (u * 1)$ (by Distributive).
+    $u * 1 = u$ (by MulOne).
+    Qed.
+
+    Hence $p$ divides $u * (x + 1)$ (by Divides).
+    Hence $p$ divides $u$ or $p$ divides $x + 1$ (by EuclidsLemma).
+
+    Case $p$ divides $u$.
+    Then $p \leq u$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+    End.
+
+    Case $p$ divides $x + 1$.
+    $x + 1 \neq 0$ (by SuccessorNonzero).
+    Then $p \leq x + 1$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[NotInverseOfPredecessor]
+    Assume $x + 1 < p$.
+    Let $z$ be a natural number such that $z + 1 = p$.
+    Then it is wrong that $x * z$ has remainder $1$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take a natural number $c$ such that $x * z = (p * c) + 1$ (by Remainder).
+    $x + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $p * x = (p * c) + (x + 1)$.
+
+    Proof.
+    $x * (z + 1) = (x * z) + (x * 1)$ (by Distributive).
+    $x * 1 = x$ (by MulOne).
+    $((p * c) + 1) + x = (p * c) + (1 + x)$ (by AddAssociative).
+    $1 + x = x + 1$ (by AddCommutative).
+    $x * p = p * x$ (by MulCommutative).
+    Qed.
+
+    Take a natural number $n$ such that $n = 0$ (by ZeroNatural).
+    $(p * x) + n = p * x$ (by AddZero).
+    Hence $(p * x) + n = (p * c) + (x + 1)$ (by 1).
+    $0 \leq x + 1$ (by NaturalNonnegative).
+    Hence $n < p$ (by LessEqLess).
+    Hence $n = x + 1$ (by RemainderUnique).
+    Contradiction (by SuccessorNonzero).
+  \end{proof}
+\end{forthel}
+\end{document}

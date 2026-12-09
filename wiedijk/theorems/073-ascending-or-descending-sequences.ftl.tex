@@ -1,0 +1,675 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 73:\\ Ascending or Descending Sequences}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 73 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is a theorem of P.~Erd\H{o}s and
+G.~Szekeres (\emph{A combinatorial problem in geometry}, Compositio
+Mathematica 2, 1935):
+
+\begin{plan}
+  Every sequence of $n \cdot m + 1$ distinct real numbers contains an
+  ascending subsequence of length $n + 1$ or a descending subsequence of
+  length $m + 1$.
+\end{plan}
+
+\noindent
+The proof formalized here is the one by A.~Seidenberg (1959): label every
+term with the length of the longest ascending subsequence ending there,
+and count.
+
+
+\section*{The statement}
+
+A sequence of real numbers is a \emph{real sequence} $x$ of the library
+(a map defined on all natural numbers); only the terms
+$x(1), \dots, x(N)$ with $N = n \cdot m + 1$ are considered. A
+subsequence is given by its class $C$ of indices:
+\begin{itemize}
+\item $C$ is \emph{ascending under $x$} if $C \subseteq \mathbb{N}$ and
+  $x(i) < x(j)$ for all $i < j$ in $C$; it is \emph{descending under $x$}
+  if $x(j) < x(i)$ for all $i < j$ in $C$.
+\item The length of the subsequence is the number of elements $\card{C}$.
+\end{itemize}
+The theorem says: if $x(i) \neq x(j)$ for all $i \neq j$ in
+$\Seq{1}{N}$, then there is a finite class $C \subseteq \Seq{1}{N}$ such
+that $C$ is ascending under $x$ and $\card{C} = n + 1$, or $C$ is
+descending under $x$ and $\card{C} = m + 1$.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item An \emph{ascent of $x$ ending at $i$} is a finite ascending class
+  $C \subseteq \Seq{1}{i}$ with $i \in C$. The \emph{rank} of $i$ is the
+  greatest number of elements of such an ascent; it exists because
+  $\sing{i}$ is an ascent and every ascent has at most $i$ elements.
+\item If $i < j$ and $x(i) < x(j)$ then the rank of $i$ is smaller than
+  the rank of $j$: add $j$ to a largest ascent ending at $i$.
+\item Hence a class of indices of the same rank is descending.
+\item Assume that there is neither an ascending class with $n + 1$
+  elements nor a descending class with $m + 1$ elements. Then all ranks
+  are between $1$ and $n$, and every class of indices of the same rank
+  has at most $m$ elements. By induction on $n$, a class of indices with
+  ranks at most $n$ has at most $n \cdot m$ elements. But $\Seq{1}{N}$
+  has $n \cdot m + 1$ elements.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [synonym ascent/-s]
+
+  [synonym rank/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use \emph{Segment} (finite sets),
+\emph{CardinalityCount}, \emph{SubclassFinite}, \emph{CardinalityAdd},
+\emph{CardinalityRemove}, \emph{CardinalityEmpty},
+\emph{CardinalitySingleton}, \emph{CardinalityUnion} (cardinality),
+\emph{GreatestElementPrinciple} (natural numbers),
+\emph{RealSequence} (sums and powers), \emph{Extensionality} and the
+definitions of union, difference and singletons (sets), and the rules for
+the order of the real numbers.
+
+
+\section*{Segments and subclasses of a given size}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SegmentMember]
+    Let $a$ be an object.
+    Then $a \in \Seq{1}{k}$ iff ($a$ is a natural number and $1 \leq a$ and $a \leq k$).
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    If $a \in \Seq{1}{k}$ then $a \in \mathbb{N}$ and $1 \leq a$ and $a \leq k$ (by Segment).
+    If $a \in \mathbb{N}$ and $1 \leq a$ and $a \leq k$ then $a \in \Seq{1}{k}$ (by Segment).
+  \end{proof}
+
+  \begin{lemma}[SegmentCount]
+    $\Seq{1}{k}$ is finite and $\card{\Seq{1}{k}} = k$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\Seq{1}{k}$ is equinumerous to $\Seq{1}{k}$ (by EquinumerousReflexive).
+    Hence the thesis (by CardinalityCount).
+  \end{proof}
+
+  \begin{lemma}[SegmentSubclass]
+    Let $C$ be a subclass of $\Seq{1}{k}$.
+    Then $C$ is finite and $\card{C} \leq k$ and $\card{C}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $\Seq{1}{k}$ is finite and $\card{\Seq{1}{k}} = k$ (by SegmentCount).
+    $C$ is finite and $\card{C} \leq \card{\Seq{1}{k}}$ (by SubclassFinite).
+    $\card{C}$ is a natural number (by CardinalitySegment).
+  \end{proof}
+
+  \begin{lemma}[SegmentMonotone]
+    Assume $k \leq l$.
+    Then $\Seq{1}{k} \subseteq \Seq{1}{l}$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that every element of $\Seq{1}{k}$ is an element of $\Seq{1}{l}$.
+
+    Let $a \in \Seq{1}{k}$.
+    $a$ is a natural number and $1 \leq a$ and $a \leq k$ (by SegmentMember).
+    $a \leq l$ (by LessEqTransitive).
+    Hence $a \in \Seq{1}{l}$ (by SegmentMember).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SubclassOfSize]
+    For all natural numbers $n$ and all finite classes $A$ if $\card{A} = n$ and $k \leq n$ then there exists a finite class $B$ such that $B \subseteq A$ and $\card{B} = k$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $A$ be a finite class.
+    Assume $\card{A} = n$ and $k \leq n$.
+
+    Case $k = n$.
+    $A \subseteq A$ (by SubclassReflexive).
+    End.
+
+    Case $k \neq n$.
+    $k < n$ (by LessEq).
+    $0 \leq k$ (by NaturalNonnegative).
+    Hence $n \neq 0$ (by NotLessEq).
+    Take a natural number $p$ such that $p = n - 1$ (by Predecessor).
+    Then $n = p + 1$ (by SubAdd).
+    Hence $p < n$ (by LessSuccessor).
+    Hence $p \prec n$ (by InductionOrder).
+    $k \leq p$ (by LessSuccessorLessEq).
+    $A$ has an element (by CardinalityEmpty).
+    Take $a \in A$.
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    $D$ is finite and $\card{D} + 1 = n$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = p$ (by SuccessorInjective).
+    Take a finite class $B$ such that $B \subseteq D$ and $\card{B} = k$.
+    $D \subseteq A$ (by Difference).
+    Hence $B \subseteq A$ (by SubclassTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Ascending and descending classes}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Ascending]
+    Let $x$ be a real sequence.
+    Let $C$ be a class.
+    $C$ is ascending under $x$ iff $C \subseteq \mathbb{N}$ and for all natural numbers $i,j$ if $i \in C$ and $j \in C$ and $i < j$ then $x(i) < x(j)$.
+  \end{definition}
+
+  \begin{definition}[Descending]
+    Let $x$ be a real sequence.
+    Let $C$ be a class.
+    $C$ is descending under $x$ iff $C \subseteq \mathbb{N}$ and for all natural numbers $i,j$ if $i \in C$ and $j \in C$ and $i < j$ then $x(j) < x(i)$.
+  \end{definition}
+
+  \begin{lemma}[AscendingSubclass]
+    Let $x$ be a real sequence.
+    Let $C$ be a class that is ascending under $x$.
+    Let $B$ be a subclass of $C$.
+    Then $B$ is ascending under $x$.
+  \end{lemma}
+  \begin{proof}
+    $C \subseteq \mathbb{N}$ (by Ascending).
+    $B \subseteq \mathbb{N}$ (by SubclassTransitive).
+
+    Let us show that for all natural numbers $i,j$ if $i \in B$ and $j \in B$ and $i < j$ then $x(i) < x(j)$.
+
+    Let $i,j$ be natural numbers.
+    Assume $i \in B$ and $j \in B$ and $i < j$.
+    Then $i \in C$ and $j \in C$.
+    Hence $x(i) < x(j)$ (by Ascending).
+    End.
+
+    Hence the thesis (by Ascending).
+  \end{proof}
+
+  \begin{lemma}[DescendingSubclass]
+    Let $x$ be a real sequence.
+    Let $C$ be a class that is descending under $x$.
+    Let $B$ be a subclass of $C$.
+    Then $B$ is descending under $x$.
+  \end{lemma}
+  \begin{proof}
+    $C \subseteq \mathbb{N}$ (by Descending).
+    $B \subseteq \mathbb{N}$ (by SubclassTransitive).
+
+    Let us show that for all natural numbers $i,j$ if $i \in B$ and $j \in B$ and $i < j$ then $x(j) < x(i)$.
+
+    Let $i,j$ be natural numbers.
+    Assume $i \in B$ and $j \in B$ and $i < j$.
+    Then $i \in C$ and $j \in C$.
+    Hence $x(j) < x(i)$ (by Descending).
+    End.
+
+    Hence the thesis (by Descending).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Ascents and ranks}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Ascent]
+    Let $x$ be a real sequence.
+    An ascent of $x$ ending at $k$ is a finite class $C$ such that $C \subseteq \Seq{1}{k}$ and $k \in C$ and $C$ is ascending under $x$.
+  \end{definition}
+
+  \begin{definition}[Rank]
+    Let $x$ be a real sequence.
+    A rank of $k$ under $x$ is a natural number $l$ such that (there exists an ascent $C$ of $x$ ending at $k$ such that $\card{C} = l$) and for every ascent $C$ of $x$ ending at $k$ we have $\card{C} \leq l$.
+  \end{definition}
+
+  \begin{lemma}[SingletonAscent]
+    Let $x$ be a real sequence.
+    Assume $1 \leq k$.
+    Then $\sing{k}$ is an ascent of $x$ ending at $k$ and $\card{\sing{k}} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{k}$ is finite and $\card{\sing{k}} = 1$ (by CardinalitySingleton).
+    $k \leq k$ (by LessEqReflexive).
+    $k \in \Seq{1}{k}$ (by SegmentMember).
+    $k \in \sing{k}$ (by Singleton).
+
+    (1) For all objects $a$ if $a \in \sing{k}$ then $a = k$ (by Singleton).
+
+    $\sing{k} \subseteq \Seq{1}{k}$ (by 1).
+    $\sing{k} \subseteq \mathbb{N}$ (by 1).
+
+    Let us show that for all natural numbers $i,j$ if $i \in \sing{k}$ and $j \in \sing{k}$ and $i < j$ then $x(i) < x(j)$.
+
+    Let $i,j$ be natural numbers.
+    Assume $i \in \sing{k}$ and $j \in \sing{k}$ and $i < j$.
+    Then $i = k$ and $j = k$ (by 1).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Hence $\sing{k}$ is ascending under $x$ (by Ascending).
+    Hence the thesis (by Ascent).
+  \end{proof}
+
+  \begin{lemma}[RankExists]
+    Let $x$ be a real sequence.
+    Assume $1 \leq k$.
+    Then there exists a rank $l$ of $k$ under $x$ such that $1 \leq l$.
+  \end{lemma}
+  \begin{proof}
+    Define $M = \{l \in \mathbb{N} \mid$ there exists an ascent $C$ of $x$ ending at $k$ such that $\card{C} = l \}$.
+
+    (1) For every ascent $C$ of $x$ ending at $k$ we have $\card{C} \in M$ and $\card{C} \leq k$.
+
+    Proof.
+    Let $C$ be an ascent of $x$ ending at $k$.
+    $C \subseteq \Seq{1}{k}$ (by Ascent).
+    $\card{C} \leq k$ and $\card{C}$ is a natural number (by SegmentSubclass).
+    $\card{C} \in \mathbb{N}$.
+    Qed.
+
+    $\sing{k}$ is an ascent of $x$ ending at $k$ and $\card{\sing{k}} = 1$ (by SingletonAscent).
+    Hence $1 \in M$ (by 1).
+
+    (2) $l \leq k$ for all $l \in M$.
+
+    Proof.
+    Let $l \in M$.
+    Take an ascent $C$ of $x$ ending at $k$ such that $\card{C} = l$.
+    Hence the thesis (by 1).
+    Qed.
+
+    $M$ is a nonempty subclass of $\mathbb{N}$.
+    Take a greatest element $g$ of $M$ (by 2, GreatestElementPrinciple).
+    $g \in M$ and $1 \leq g$ (by GreatestElement).
+    $g$ is a natural number.
+    There exists an ascent $C$ of $x$ ending at $k$ such that $\card{C} = g$.
+
+    (3) For every ascent $C$ of $x$ ending at $k$ we have $\card{C} \leq g$.
+
+    Proof.
+    Let $C$ be an ascent of $x$ ending at $k$.
+    $\card{C} \in M$ (by 1).
+    Hence the thesis (by GreatestElement).
+    Qed.
+
+    Hence $g$ is a rank of $k$ under $x$ (by 3, Rank).
+  \end{proof}
+
+  \begin{lemma}[RankIncreases]
+    Let $x$ be a real sequence.
+    Let $i,j$ be natural numbers such that $1 \leq i$ and $i < j$ and $x(i) < x(j)$.
+    Let $p$ be a rank of $i$ under $x$.
+    Let $q$ be a rank of $j$ under $x$.
+    Then $p < q$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a natural number and $q$ is a natural number (by Rank).
+    Take an ascent $C$ of $x$ ending at $i$ such that $\card{C} = p$ (by Rank).
+    $C$ is finite and $C \subseteq \Seq{1}{i}$ and $i \in C$ and $C$ is ascending under $x$ (by Ascent).
+    $i \leq j$ (by LessEq).
+    $1 \leq j$ (by LessEqTransitive).
+    $\Seq{1}{i} \subseteq \Seq{1}{j}$ (by SegmentMonotone).
+    $x(i)$ is a real number and $x(j)$ is a real number (by RealSequence).
+
+    (1) For all $a \in C$ we have $a \in \Seq{1}{j}$ and $a$ is a natural number and $a \leq i$ and $a < j$.
+
+    Proof.
+    Let $a \in C$.
+    $a \in \Seq{1}{i}$.
+    $a$ is a natural number and $a \leq i$ (by SegmentMember).
+    $a < j$ (by LessEqLess).
+    Qed.
+
+    (2) For all $a \in C$ we have $x(a) < x(j)$.
+
+    Proof.
+    Let $a \in C$.
+    $a$ is a natural number and $a \leq i$ (by 1).
+    $x(a)$ is a real number (by RealSequence).
+
+    Case $a = i$.
+    End.
+
+    Case $a \neq i$.
+    $a < i$ (by LessEq).
+    $x(a) < x(i)$ (by Ascending).
+    Hence the thesis (by LessTransitive).
+    End.
+    Qed.
+
+    $j \notin C$ (by 1, LessIrreflexive).
+    Take a class $D$ such that $D = C \cup \sing{j}$.
+    $D$ is finite and $\card{D} = p + 1$ (by CardinalityAdd).
+
+    (3) For all objects $a$ we have $a \in D$ iff ($a \in C$ or $a = j$).
+
+    Proof.
+    Let $a$ be an object.
+    $a \in D$ iff ($a \in C$ or $a \in \sing{j}$) (by Union).
+    $a \in \sing{j}$ iff $a = j$ (by Singleton).
+    Qed.
+
+    $j \leq j$ (by LessEqReflexive).
+    $j \in \Seq{1}{j}$ (by SegmentMember).
+    $D \subseteq \Seq{1}{j}$ (by 1, 3).
+    $j \in D$ (by 3).
+    $C \subseteq \mathbb{N}$ (by Ascending).
+    $D \subseteq \mathbb{N}$ (by 3).
+
+    Let us show that for all natural numbers $a,b$ if $a \in D$ and $b \in D$ and $a < b$ then $x(a) < x(b)$.
+
+    Let $a,b$ be natural numbers.
+    Assume $a \in D$ and $b \in D$ and $a < b$.
+
+    Case $b \in C$.
+    Then $b < j$ (by 1).
+    Hence $a \neq j$ (by LessTransitive, LessIrreflexive).
+    Hence $a \in C$ (by 3).
+    Hence $x(a) < x(b)$ (by Ascending).
+    End.
+
+    Case $b \notin C$.
+    Then $b = j$ (by 3).
+    $a \neq j$ (by LessIrreflexive).
+    Hence $a \in C$ (by 3).
+    Hence $x(a) < x(b)$ (by 2).
+    End.
+    End.
+
+    Hence $D$ is ascending under $x$ (by Ascending).
+    Hence $D$ is an ascent of $x$ ending at $j$ (by Ascent).
+    Hence $p + 1 \leq q$ (by Rank).
+    $p < p + 1$ (by LessSuccessor).
+    Hence the thesis (by LessLessEq).
+  \end{proof}
+\end{forthel}
+
+\section*{Levels}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[RankPositive]
+    Let $x$ be a real sequence.
+    Assume $1 \leq k$.
+    Let $l$ be a rank of $k$ under $x$.
+    Then $1 \leq l$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{k}$ is an ascent of $x$ ending at $k$ and $\card{\sing{k}} = 1$ (by SingletonAscent).
+    Hence the thesis (by Rank).
+  \end{proof}
+
+  \begin{definition}[Distinct]
+    Let $x$ be a real sequence.
+    $x$ is distinct up to $k$ iff for all natural numbers $i,j$ if $i \in \Seq{1}{k}$ and $j \in \Seq{1}{k}$ and $i \neq j$ then $x(i) \neq x(j)$.
+  \end{definition}
+
+  \begin{definition}[Level]
+    Let $x$ be a real sequence.
+    A level of $x$ at $l$ is a subclass $B$ of $\mathbb{N}$ such that for all natural numbers $i$ if $i \in B$ then $l$ is a rank of $i$ under $x$.
+  \end{definition}
+
+  \begin{lemma}[LevelDescending]
+    Let $x$ be a real sequence that is distinct up to $k$.
+    Let $B$ be a level of $x$ at $l$.
+    Assume $B \subseteq \Seq{1}{k}$.
+    Then $B$ is descending under $x$.
+  \end{lemma}
+  \begin{proof}
+    $B \subseteq \mathbb{N}$ (by Level).
+
+    Let us show that for all natural numbers $i,j$ if $i \in B$ and $j \in B$ and $i < j$ then $x(j) < x(i)$.
+
+    Let $i,j$ be natural numbers.
+    Assume $i \in B$ and $j \in B$ and $i < j$.
+    $i \in \Seq{1}{k}$ and $j \in \Seq{1}{k}$.
+    $1 \leq i$ (by SegmentMember).
+    $i \neq j$ (by LessIrreflexive).
+    Hence $x(i) \neq x(j)$ (by Distinct).
+    $x(i)$ is a real number and $x(j)$ is a real number (by RealSequence).
+    $l$ is a rank of $i$ under $x$ and $l$ is a rank of $j$ under $x$ (by Level).
+    $l$ is a natural number (by Rank).
+
+    (1) It is wrong that $x(i) < x(j)$.
+
+    Proof.
+    Assume the contrary.
+    Then $l < l$ (by RankIncreases).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Hence $x(j) < x(i)$ (by 1, LessTotal).
+    End.
+
+    Hence the thesis (by Descending).
+  \end{proof}
+
+  \begin{definition}[LevelBounded]
+    Let $x$ be a real sequence.
+    $x$ has levels bounded by $m$ within $k$ iff for all natural numbers $l$ and all finite classes $B$ if $B \subseteq \Seq{1}{k}$ and $B$ is a level of $x$ at $l$ then $\card{B} \leq m$.
+  \end{definition}
+
+  \begin{definition}[RankedUpTo]
+    Let $x$ be a real sequence.
+    Let $I$ be a class.
+    $I$ is ranked up to $n$ under $x$ iff $I \subseteq \mathbb{N}$ and for all natural numbers $i$ if $i \in I$ then there exists a rank $l$ of $i$ under $x$ such that $l \leq n$.
+  \end{definition}
+
+  \begin{lemma}[RankCount]
+    Let $x$ be a real sequence that has levels bounded by $m$ within $k$.
+    For all natural numbers $n$ and all classes $I$ if $I \subseteq \Seq{1}{k}$ and $I$ is ranked up to $n$ under $x$ then $I$ is finite and $\card{I} \leq n * m$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $I$ be a class.
+    Assume that $I \subseteq \Seq{1}{k}$ and $I$ is ranked up to $n$ under $x$.
+    $I$ is finite and $\card{I}$ is a natural number (by SegmentSubclass).
+    $I \subseteq \mathbb{N}$ (by RankedUpTo).
+
+    (1) For all natural numbers $i$ if $i \in I$ then $1 \leq i$ and there exists a rank $l$ of $i$ under $x$ such that $l \leq n$ and $1 \leq l$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $i \in I$.
+    $i \in \Seq{1}{k}$.
+    $1 \leq i$ (by SegmentMember).
+    Take a rank $l$ of $i$ under $x$ such that $l \leq n$ (by RankedUpTo).
+    $1 \leq l$ (by RankPositive).
+    Qed.
+
+    Case $n = 0$.
+    (2) $I$ has no element.
+
+    Proof.
+    Assume the contrary.
+    Take $i \in I$.
+    $i$ is a natural number.
+    Take a rank $l$ of $i$ under $x$ such that $l \leq n$ and $1 \leq l$ (by 1).
+    $l$ is a natural number (by Rank).
+    $1 \leq 0$ (by LessEqTransitive).
+    $0 < 1$ (by ZeroLessOne).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $\card{I} = 0$ (by 2, CardinalityEmpty).
+    $0 * m = 0$ (by MulZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $p$ such that $p = n - 1$ (by Predecessor).
+    Then $n = p + 1$ (by SubAdd).
+    Hence $p < n$ (by LessSuccessor).
+    Hence $p \prec n$ (by InductionOrder).
+
+    Define $A = \{i \in I \mid n \text{ is a rank of } i \text{ under } x\}$.
+    Define $J = \{i \in I \mid i \notin A\}$.
+
+    $A \subseteq I$ and $J \subseteq I$.
+    $A \subseteq \Seq{1}{k}$ and $J \subseteq \Seq{1}{k}$ (by SubclassTransitive).
+    $A$ is finite and $\card{A}$ is a natural number (by SegmentSubclass).
+    $J$ is finite and $\card{J}$ is a natural number (by SegmentSubclass).
+    $A \subseteq \mathbb{N}$ and $J \subseteq \mathbb{N}$ (by SubclassTransitive).
+
+    (3) $A$ is a level of $x$ at $n$ (by Level).
+
+    $\card{A} \leq m$ (by 3, LevelBounded).
+
+    (4) $J$ is ranked up to $p$ under $x$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ if $i \in J$ then there exists a rank $l$ of $i$ under $x$ such that $l \leq p$.
+
+    Let $i$ be a natural number.
+    Assume $i \in J$.
+    Then $i \in I$ and $i \notin A$.
+    Take a rank $l$ of $i$ under $x$ such that $l \leq n$ and $1 \leq l$ (by 1).
+    $l$ is a natural number (by Rank).
+    $l \neq n$.
+    Hence $l < p + 1$ (by LessEq).
+    Hence $l \leq p$ (by LessSuccessorLessEq).
+    End.
+
+    Hence the thesis (by RankedUpTo).
+    Qed.
+
+    $\card{J} \leq p * m$ (by 4).
+
+    (5) $I = J \cup A$.
+
+    Proof.
+    $J \cup A \subseteq I$ (by Union).
+    $I \subseteq J \cup A$ (by Union).
+    Hence the thesis (by Extensionality).
+    Qed.
+
+    $J$ is disjoint from $A$ (by Disjoint).
+    $\card{J \cup A} = \card{J} + \card{A}$ (by CardinalityUnion).
+    $p * m$ is a natural number (by ProductNatural).
+    $\card{J} + \card{A} \leq (p * m) + m$ (by LessEqAddBoth).
+    $(p + 1) * m = (p * m) + (1 * m)$ (by DistributiveRight).
+    $1 * m = m$ (by OneMul).
+    Hence $\card{I} \leq n * m$ (by 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem of Erd\H{o}s and Szekeres}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[ErdosSzekeres]
+    Let $x$ be a real sequence.
+    Let $N$ be a natural number such that $N = (n * m) + 1$.
+    Assume that $x$ is distinct up to $N$.
+    Then there exists a finite class $C$ such that $C \subseteq \Seq{1}{N}$ and (($C$ is ascending under $x$ and $\card{C} = n + 1$) or ($C$ is descending under $x$ and $\card{C} = m + 1$)).
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    $n + 1$ is a natural number and $m + 1$ is a natural number (by SuccessorNatural).
+
+    (1) For all finite classes $C$ if $C \subseteq \Seq{1}{N}$ and $C$ is ascending under $x$ then $\card{C} \leq n$.
+
+    Proof.
+    Let $C$ be a finite class.
+    Assume that $C \subseteq \Seq{1}{N}$ and $C$ is ascending under $x$.
+    $\card{C}$ is a natural number (by CardinalitySegment).
+    Assume that it is wrong that $\card{C} \leq n$.
+    Then $n < \card{C}$ (by LessEqTotal).
+    Hence $n + 1 \leq \card{C}$ (by Discrete).
+    Take a finite class $B$ such that $B \subseteq C$ and $\card{B} = n + 1$ (by SubclassOfSize).
+    $B$ is ascending under $x$ (by AscendingSubclass).
+    $B \subseteq \Seq{1}{N}$ (by SubclassTransitive).
+    Contradiction.
+    Qed.
+
+    (2) For all finite classes $C$ if $C \subseteq \Seq{1}{N}$ and $C$ is descending under $x$ then $\card{C} \leq m$.
+
+    Proof.
+    Let $C$ be a finite class.
+    Assume that $C \subseteq \Seq{1}{N}$ and $C$ is descending under $x$.
+    $\card{C}$ is a natural number (by CardinalitySegment).
+    Assume that it is wrong that $\card{C} \leq m$.
+    Then $m < \card{C}$ (by LessEqTotal).
+    Hence $m + 1 \leq \card{C}$ (by Discrete).
+    Take a finite class $B$ such that $B \subseteq C$ and $\card{B} = m + 1$ (by SubclassOfSize).
+    $B$ is descending under $x$ (by DescendingSubclass).
+    $B \subseteq \Seq{1}{N}$ (by SubclassTransitive).
+    Contradiction.
+    Qed.
+
+    (3) $x$ has levels bounded by $m$ within $N$.
+
+    Proof.
+    Let us show that for all natural numbers $l$ and all finite classes $B$ if $B \subseteq \Seq{1}{N}$ and $B$ is a level of $x$ at $l$ then $\card{B} \leq m$.
+
+    Let $l$ be a natural number.
+    Let $B$ be a finite class.
+    Assume that $B \subseteq \Seq{1}{N}$ and $B$ is a level of $x$ at $l$.
+    Then $B$ is descending under $x$ (by LevelDescending).
+    Hence $\card{B} \leq m$ (by 2).
+    End.
+
+    Hence the thesis (by LevelBounded).
+    Qed.
+
+    (4) $\Seq{1}{N}$ is ranked up to $n$ under $x$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ if $i \in \Seq{1}{N}$ then there exists a rank $l$ of $i$ under $x$ such that $l \leq n$.
+
+    Let $i$ be a natural number.
+    Assume $i \in \Seq{1}{N}$.
+    $1 \leq i$ and $i \leq N$ (by SegmentMember).
+    Take a rank $l$ of $i$ under $x$ such that $1 \leq l$ (by RankExists).
+    Take an ascent $C$ of $x$ ending at $i$ such that $\card{C} = l$ (by Rank).
+    $C$ is finite and $C \subseteq \Seq{1}{i}$ and $C$ is ascending under $x$ (by Ascent).
+    $\Seq{1}{i} \subseteq \Seq{1}{N}$ (by SegmentMonotone).
+    $C \subseteq \Seq{1}{N}$ (by SubclassTransitive).
+    Hence $l \leq n$ (by 1).
+    End.
+
+    $\Seq{1}{N} \subseteq \mathbb{N}$ (by Segment).
+    Hence the thesis (by RankedUpTo).
+    Qed.
+
+    $\Seq{1}{N} \subseteq \Seq{1}{N}$ (by SubclassReflexive).
+    $\card{\Seq{1}{N}} \leq n * m$ (by 3, 4, RankCount).
+    $\card{\Seq{1}{N}} = N$ (by SegmentCount).
+    $n * m$ is a natural number (by ProductNatural).
+    $n * m < (n * m) + 1$ (by LessSuccessor).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+\end{document}

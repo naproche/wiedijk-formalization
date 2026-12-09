@@ -1,0 +1,622 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Sigma-Algebras}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A $\sigma$-algebra on a set $X$ is a class of subsets of $X$ that contains
+$X$ and is closed under complements and under unions of sequences. This
+file defines sequences of sets and their unions, proves the further
+closure properties of $\sigma$-algebras (finite unions, intersections,
+differences), and shows that the union of a sequence of sets in a
+$\sigma$-algebra is also the union of a sequence of pairwise disjoint
+sets in it. The file belongs to the measure library (for theorem
+file~86).
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/natural-numbers.ftl.tex}]
+
+  [synonym algebra/-s]
+  [synonym sequence/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Sequences of sets}
+
+\noindent
+For a sequence $A$ of sets, $\sunion{A}$ is the union of all $A(n)$ and
+$\below{A}{n}$ the union of the $A(k)$ with $k < n$.
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[SetSequence]
+    A sequence of sets is a map $A$ such that for every natural number $n$ we have $n \in \dom(A)$ and $A(n)$ is a set.
+  \end{definition}
+
+  \begin{lemma}[SetSequenceTerm]
+    Let $A$ be a sequence of sets.
+    Then $n \in \dom(A)$ and $A(n)$ is a set.
+  \end{lemma}
+
+  \begin{definition}[SequenceUnion]
+    Let $A$ be a sequence of sets.
+    $\sunion{A} = \{x \mid$ there exists a natural number $n$ such that $x \in A(n) \}$.
+  \end{definition}
+
+  \begin{definition}[UnionBelow]
+    Let $A$ be a sequence of sets.
+    $\below{A}{n} = \{x \mid$ there exists a natural number $k$ such that $k < n$ and $x \in A(k) \}$.
+  \end{definition}
+
+  \begin{lemma}[SequenceUnionMember]
+    Let $A$ be a sequence of sets.
+    Then $A(n) \subseteq \sunion{A}$ and $\below{A}{n} \subseteq \sunion{A}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $A(n)$ is a set (by SetSequenceTerm).
+    (2) For all $x \in A(n)$ $x \in \sunion{A}$ (by SequenceUnion).
+    (3) For all $x \in \below{A}{n}$ $x \in \sunion{A}$ (by UnionBelow, SequenceUnion).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[UnionBelowZero]
+    Let $A$ be a sequence of sets.
+    Then $\below{A}{0} = \emptyset$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\below{A}{0}$ has no element.
+
+    Proof.
+    Assume that $x \in \below{A}{0}$.
+    Take a natural number $k$ such that $k < 0$ and $x \in A(k)$ (by UnionBelow).
+    $0 \leq k$ (by NaturalNonnegative).
+    Contradiction (by LessEqLess, LessIrreflexive).
+    Qed.
+
+    (2) $\below{A}{0} \subseteq \emptyset$ (by 1).
+    (3) $\emptyset \subseteq \below{A}{0}$ (by EmptySubclass).
+    Hence the thesis (by 2, 3, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[UnionBelowSuccessor]
+    Let $A$ be a sequence of sets.
+    Then $\below{A}{n + 1} = \below{A}{n} \cup A(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $n < n + 1$ and $A(n)$ is a set (by SuccessorNatural, LessSuccessor, SetSequenceTerm).
+
+    (1) $\below{A}{n + 1} \subseteq \below{A}{n} \cup A(n)$.
+
+    Proof.
+    Let $x \in \below{A}{n + 1}$.
+    Take a natural number $k$ such that $k < n + 1$ and $x \in A(k)$ (by 0, UnionBelow).
+    (a) $k \leq n$ (by LessSuccessorLessEq).
+    Case $k = n$.
+    Hence $x \in \below{A}{n} \cup A(n)$ (by Union).
+    End.
+
+    Case $k \neq n$.
+    $k < n$ (by a, LessEq).
+    $x \in \below{A}{n}$ (by UnionBelow).
+    Hence $x \in \below{A}{n} \cup A(n)$ (by Union).
+    End.
+    Qed.
+
+    (2) $\below{A}{n} \cup A(n) \subseteq \below{A}{n + 1}$.
+
+    Proof.
+    Let $x \in \below{A}{n} \cup A(n)$.
+    (b) $x \in \below{A}{n}$ or $x \in A(n)$ (by Union).
+    Case $x \in A(n)$.
+    Hence $x \in \below{A}{n + 1}$ (by 0, UnionBelow).
+    End.
+
+    Case $x \in \below{A}{n}$.
+    Take a natural number $k$ such that $k < n$ and $x \in A(k)$ (by UnionBelow).
+    $k < n + 1$ (by 0, LessTransitive).
+    Hence $x \in \below{A}{n + 1}$ (by 0, UnionBelow).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+\end{forthel}
+\section{Sigma-algebras}
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[SequenceIn]
+    Let $S$ be a class.
+    A sequence in $S$ is a sequence of sets $A$ such that $A(n) \in S$ for all natural numbers $n$.
+  \end{definition}
+
+  \begin{definition}[SigmaAlgebra]
+    Let $X$ be a set.
+    A sigma algebra on $X$ is a class $S$ such that (every element of $S$ is a subset of $X$) and $X \in S$ and (for all subsets $E$ of $X$ if $E \in S$ then $X \setminus E \in S$) and for all sequences $A$ in $S$ $\sunion{A} \in S$.
+  \end{definition}
+
+  \begin{lemma}[SigmaElement]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $E \in S$.
+    Then $E$ is a set and $E \subseteq X$ and $X \setminus E \in S$ and $X \in S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $E$ is a subset of $X$ (by SigmaAlgebra).
+    (2) $E$ is a set and $E \subseteq X$ (by 1, Subset).
+    (3) For all subsets $F$ of $X$ if $F \in S$ then $X \setminus F \in S$ (by SigmaAlgebra).
+    (4) $X \setminus E \in S$ (by 1, 3).
+    (5) $X \in S$ (by SigmaAlgebra).
+    Hence the thesis (by 2, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SigmaSequenceUnion]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $A$ be a sequence in $S$.
+    Then $\sunion{A} \in S$.
+  \end{lemma}
+  \begin{proof}
+    For all sequences $B$ in $S$ $\sunion{B} \in S$ (by SigmaAlgebra).
+  \end{proof}
+
+  \begin{lemma}[SigmaEmpty]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Then $\emptyset \in S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $X \in S$ and $X \setminus X \in S$ (by SigmaAlgebra, SigmaElement).
+    (2) $X \setminus X$ has no element (by Difference).
+    (3) $X \setminus X \subseteq \emptyset$ (by 2).
+    (4) $\emptyset \subseteq X \setminus X$ (by EmptySubclass).
+    (5) $X \setminus X = \emptyset$ (by 3, 4, Extensionality).
+    Hence the thesis (by 1, 5).
+  \end{proof}
+
+  \begin{lemma}[PairSequence]
+    Let $E,F$ be sets.
+    Then there exists a sequence of sets $A$ such that $A(0) = E$ and (for all natural numbers $n$ if $n \neq 0$ then $A(n) = F$) and $\sunion{A} = E \cup F$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ A(i) = \begin{cases} E & : i = 0 \\ F & : i \neq 0 \end{cases} \] for $i \in \mathbb{N}$.
+    (0) $0 \in \mathbb{N}$ and $1 \in \mathbb{N}$ and $1 \neq 0$ (by ZeroNatural, OneNatural, ZeroLessOne, LessIrreflexive).
+    (1) $A(0) = E$ (by 0).
+    (2) For all natural numbers $n$ if $n \neq 0$ then $A(n) = F$.
+
+    (3) For every natural number $n$ we have $n \in \dom(A)$ and $A(n)$ is a set.
+
+    Proof.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $A(n) = E$ or $A(n) = F$ (by 1, 2).
+    Qed.
+
+    (4) $A$ is a sequence of sets (by 3, SetSequence).
+
+    (5) $\sunion{A} \subseteq E \cup F$.
+
+    Proof.
+    Let $x \in \sunion{A}$.
+    Take a natural number $n$ such that $x \in A(n)$ (by 4, SequenceUnion).
+    $A(n) = E$ or $A(n) = F$ (by 1, 2).
+    Hence $x \in E \cup F$ (by Union).
+    Qed.
+
+    (6) $E \cup F \subseteq \sunion{A}$.
+
+    Proof.
+    Let $x \in E \cup F$.
+    (a) $x \in E$ or $x \in F$ (by Union).
+    (b) $A(1) = F$ (by 0, 2).
+    (c) $x \in A(0)$ or $x \in A(1)$ (by 1, a, b).
+    Hence $x \in \sunion{A}$ (by 0, 4, c, SequenceUnion).
+    Qed.
+
+    (7) $\sunion{A} = E \cup F$ (by 5, 6, Extensionality).
+    Hence the thesis (by 1, 2, 4, 7).
+  \end{proof}
+
+  \begin{lemma}[SigmaUnion]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $E,F \in S$.
+    Then $E \cup F \in S$.
+  \end{lemma}
+  \begin{proof}
+    (0) $E$ is a set and $F$ is a set (by SigmaElement).
+    Take a sequence of sets $A$ such that $A(0) = E$ and (for all natural numbers $n$ if $n \neq 0$ then $A(n) = F$) and $\sunion{A} = E \cup F$ (by 0, PairSequence).
+
+    (1) For all natural numbers $n$ $A(n) \in S$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Case $n = 0$. End.
+    Case $n \neq 0$. End.
+    Qed.
+
+    (2) $A$ is a sequence in $S$ (by 1, SequenceIn).
+    Hence the thesis (by 2, SigmaSequenceUnion).
+  \end{proof}
+
+  \begin{lemma}[SigmaIntersection]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $E,F \in S$.
+    Then $E \cap F \in S$ and $E \setminus F \in S$.
+  \end{lemma}
+  \begin{proof}
+    (0) $E$ is a set and $F$ is a set and $E \subseteq X$ and $F \subseteq X$ (by SigmaElement).
+    Take sets $P,Q$ such that $P = X \setminus E$ and $Q = X \setminus F$ (by SigmaElement).
+    (1) $P \in S$ and $Q \in S$ (by SigmaElement).
+    (2) $P \cup Q \in S$ (by 1, SigmaUnion).
+    (3) $X \setminus (P \cup Q) \in S$ (by 2, SigmaElement).
+
+    (4) $X \setminus (P \cup Q) = E \cap F$.
+
+    Proof.
+    (a) $X \setminus (P \cup Q) \subseteq E \cap F$.
+
+    Proof.
+    Let $x \in X \setminus (P \cup Q)$.
+    $x \in X$ and $x \notin P \cup Q$ (by Difference).
+    $x \notin P$ and $x \notin Q$ (by Union).
+    $x \in E$ and $x \in F$ (by Difference).
+    Hence $x \in E \cap F$ (by Intersection).
+    Qed.
+
+    (b) $E \cap F \subseteq X \setminus (P \cup Q)$.
+
+    Proof.
+    Let $x \in E \cap F$.
+    $x \in E$ and $x \in F$ (by Intersection).
+    $x \in X$ (by 0).
+    $x \notin P$ and $x \notin Q$ (by Difference).
+    $x \notin P \cup Q$ (by Union).
+    Hence $x \in X \setminus (P \cup Q)$ (by Difference).
+    Qed.
+
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (5) $E \cap F \in S$ (by 3, 4).
+    (6) $E \cup Q \in S$ and $X \setminus (P \cup F) \in S$ (by 1, SigmaUnion, SigmaElement).
+
+    (7) $X \setminus (P \cup F) = E \setminus F$.
+
+    Proof.
+    (a) $X \setminus (P \cup F) \subseteq E \setminus F$.
+
+    Proof.
+    Let $x \in X \setminus (P \cup F)$.
+    $x \in X$ and $x \notin P \cup F$ (by Difference).
+    $x \notin P$ and $x \notin F$ (by Union).
+    $x \in E$ (by Difference).
+    Hence $x \in E \setminus F$ (by Difference).
+    Qed.
+
+    (b) $E \setminus F \subseteq X \setminus (P \cup F)$.
+
+    Proof.
+    Let $x \in E \setminus F$.
+    $x \in E$ and $x \notin F$ (by Difference).
+    $x \in X$ (by 0).
+    $x \notin P$ (by Difference).
+    $x \notin P \cup F$ (by Union).
+    Hence $x \in X \setminus (P \cup F)$ (by Difference).
+    Qed.
+
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    Hence the thesis (by 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[SigmaBelow]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $A$ be a sequence in $S$.
+    For all natural numbers $n$ $\below{A}{n} \in S$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $A$ is a sequence of sets (by SequenceIn).
+    Case $n = 0$.
+    $\below{A}{0} = \emptyset$ (by 0, UnionBelowZero).
+    Hence the thesis (by SigmaEmpty).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (c1) $n = m + 1$ (by SubAdd).
+    (c2) $m < n$ (by c1, LessSuccessor).
+
+    (c3) $m \prec n$ (by c2, InductionOrder).
+    (1) $\below{A}{m} \in S$ (by c3).
+    (2) $A(m) \in S$ (by SequenceIn).
+    (3) $\below{A}{m + 1} = \below{A}{m} \cup A(m)$ (by 0, UnionBelowSuccessor).
+
+    (4) $\below{A}{m} \cup A(m) \in S$ (by 1, 2, SigmaUnion).
+    Hence the thesis (by c1, 3, 4).
+    End.
+  \end{proof}
+\end{forthel}
+\section{Disjoint and increasing sequences}
+
+\noindent
+From a sequence $A$ of sets one obtains the sequence $\dis{A}$ with the
+terms $A(n) \setminus \below{A}{n}$: each point is kept only in the first
+set that contains it. Its terms are pairwise disjoint and it has the same
+unions as $A$.
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[PairwiseDisjoint]
+    Let $A$ be a sequence of sets.
+    $A$ is pairwise disjoint iff for all natural numbers $m,n$ if $m \neq n$ then $A(m)$ is disjoint from $A(n)$.
+  \end{definition}
+
+  \begin{lemma}[FirstDifferencesExist]
+    Let $A$ be a sequence of sets.
+    Then there exists a map $B$ such that $\dom(B) = \mathbb{N}$ and for all natural numbers $n$ $B(n) = A(n) \setminus \below{A}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ $A(n)$ is a set (by SetSequenceTerm).
+    (2) For all natural numbers $n$ $A(n) \setminus \below{A}{n}$ is a subclass of $A(n)$ (by 1, Difference).
+    (3) For all $n \in \mathbb{N}$ $A(n) \setminus \below{A}{n}$ is a set (by 1, 2, Separation).
+    Define $B(n) = A(n) \setminus \below{A}{n}$ for $n \in \mathbb{N}$.
+    (4) $\dom(B) = \mathbb{N}$.
+    (5) For all natural numbers $n$ $n \in \mathbb{N}$.
+    (6) For all natural numbers $n$ $B(n) = A(n) \setminus \below{A}{n}$ (by 5).
+  \end{proof}
+
+  \begin{lemma}[NaturalMapsEqual]
+    Let $f,g$ be maps such that $\dom(f) = \mathbb{N}$ and $\dom(g) = \mathbb{N}$.
+    Assume that for all natural numbers $n$ $f(n) = g(n)$.
+    Then $f = g$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(f) = \dom(g)$.
+
+    (2) For all $x \in \dom(f)$ $f(x) = g(x)$.
+
+    Proof.
+    Let $x \in \dom(f)$.
+    $x$ is a natural number.
+    Qed.
+
+    Hence the thesis (by 1, 2, MapExtensionality).
+  \end{proof}
+
+  \begin{definition}[FirstDifferences]
+    Let $A$ be a sequence of sets.
+    $\dis{A}$ is a map $B$ such that $\dom(B) = \mathbb{N}$ and for all natural numbers $n$ $B(n) = A(n) \setminus \below{A}{n}$.
+  \end{definition}
+
+  \begin{lemma}[FirstDifferenceTerm]
+    Let $A$ be a sequence of sets.
+    Then $\dis{A}$ is a sequence of sets and $\dis{A}(n) = A(n) \setminus \below{A}{n}$ and $\dis{A}(n) \subseteq A(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(\dis{A}) = \mathbb{N}$ (by FirstDifferences).
+    (2) For all natural numbers $i$ $\dis{A}(i) = A(i) \setminus \below{A}{i}$ (by FirstDifferences).
+
+    (1a) For every natural number $i$ we have $i \in \dom(\dis{A})$ and $\dis{A}(i)$ is a set.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $i \in \mathbb{N}$.
+    (b) $A(i)$ is a set (by SetSequenceTerm).
+    (c) $A(i) \setminus \below{A}{i}$ is a subclass of $A(i)$ (by Difference).
+    (d) $A(i) \setminus \below{A}{i}$ is a set (by b, c, Separation).
+    Hence the thesis (by 0, 2, a, d).
+    Qed.
+
+    (1) $\dis{A}$ is a sequence of sets (by 1a, SetSequence).
+    (3) $A(n)$ is a set (by SetSequenceTerm).
+    (4) $A(n) \setminus \below{A}{n} \subseteq A(n)$ (by 3, Difference).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+
+  \begin{theorem}[FirstDifferencesDisjoint]
+    Let $A$ be a sequence of sets.
+    Then $\dis{A}$ is pairwise disjoint.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dis{A}$ is a sequence of sets (by FirstDifferenceTerm).
+
+    (1) For all natural numbers $m,n$ if $m < n$ then $\dis{A}(m)$ is disjoint from $\dis{A}(n)$.
+
+    Proof.
+    Let $m,n$ be natural numbers. Assume $m < n$.
+    (a) $\dis{A}(m) = A(m) \setminus \below{A}{m}$ and $\dis{A}(n) = A(n) \setminus \below{A}{n}$ (by FirstDifferenceTerm).
+    (a1) $A(m)$ is a set and $A(n)$ is a set (by SetSequenceTerm).
+
+    (b) There is no element of $\dis{A}(m)$ that is an element of $\dis{A}(n)$.
+
+    Proof.
+    Assume the contrary.
+    Take an object $x$ such that $x \in \dis{A}(m)$ and $x \in \dis{A}(n)$.
+    $x \in A(m)$ (by a, a1, Difference).
+    $x \in \below{A}{n}$ (by UnionBelow).
+    $x \notin \below{A}{n}$ (by a, a1, Difference).
+    Contradiction.
+    Qed.
+
+    $\dis{A}(m)$ is a set and $\dis{A}(n)$ is a set (by 0, SetSequenceTerm).
+    Hence the thesis (by b, Disjoint).
+    Qed.
+
+    (2) For all natural numbers $m,n$ if $m \neq n$ then $\dis{A}(m)$ is disjoint from $\dis{A}(n)$.
+
+    Proof.
+    Let $m,n$ be natural numbers. Assume $m \neq n$.
+    (c) $\dis{A}(m)$ is a set and $\dis{A}(n)$ is a set (by 0, SetSequenceTerm).
+    (d) $m < n$ or $n < m$ (by LessTotal).
+    Case $m < n$.
+    Hence the thesis (by 1).
+    End.
+
+    Case $n < m$.
+    $\dis{A}(n)$ is disjoint from $\dis{A}(m)$ (by 1).
+    Hence the thesis (by c, Disjoint).
+    End.
+    Qed.
+
+    Hence the thesis (by 0, 2, PairwiseDisjoint).
+  \end{proof}
+
+  \begin{theorem}[FirstDifferencesBelow]
+    Let $A$ be a sequence of sets.
+    For all natural numbers $n$ $\below{\dis{A}}{n} = \below{A}{n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\dis{A}$ is a sequence of sets (by FirstDifferenceTerm).
+    Case $n = 0$.
+    $\below{\dis{A}}{0} = \emptyset$ and $\below{A}{0} = \emptyset$ (by 0, UnionBelowZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (c1) $n = m + 1$ (by SubAdd).
+
+    (c2) $m < n$ (by c1, LessSuccessor).
+    (c3) $m \prec n$ (by c2, InductionOrder).
+    Take a class $P$ such that $P = \below{A}{m}$.
+    Take a set $Q$ such that $Q = A(m)$ (by SetSequenceTerm).
+    (1) $\below{\dis{A}}{m} = P$ (by c3).
+    (2) $\dis{A}(m) = Q \setminus P$ (by FirstDifferenceTerm).
+    (3) $\below{\dis{A}}{m + 1} = P \cup (Q \setminus P)$ (by 0, 1, 2, UnionBelowSuccessor).
+    (4) $\below{A}{m + 1} = P \cup Q$ (by UnionBelowSuccessor).
+
+    (5) $P \cup (Q \setminus P) = P \cup Q$.
+
+    Proof.
+    (a) $P \cup (Q \setminus P) \subseteq P \cup Q$.
+
+    Proof.
+    Let $x \in P \cup (Q \setminus P)$.
+    $x \in P$ or $x \in Q \setminus P$ (by Union).
+    $x \in P$ or $x \in Q$ (by Difference).
+    Hence $x \in P \cup Q$ (by Union).
+    Qed.
+
+    (b) $P \cup Q \subseteq P \cup (Q \setminus P)$.
+
+    Proof.
+    Let $x \in P \cup Q$.
+    $x \in P$ or $x \in Q$ (by Union).
+    $x \in P$ or $x \in Q \setminus P$ (by Difference).
+    Hence $x \in P \cup (Q \setminus P)$ (by Union).
+    Qed.
+
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    Hence the thesis (by c1, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{theorem}[FirstDifferencesUnion]
+    Let $A$ be a sequence of sets.
+    Then $\sunion{\dis{A}} = \sunion{A}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dis{A}$ is a sequence of sets (by FirstDifferenceTerm).
+
+    (1) $\sunion{\dis{A}} \subseteq \sunion{A}$.
+
+    Proof.
+    Let $x \in \sunion{\dis{A}}$.
+    Take a natural number $n$ such that $x \in \dis{A}(n)$ (by 0, SequenceUnion).
+    $\dis{A}(n) \subseteq A(n)$ (by FirstDifferenceTerm).
+    $x \in A(n)$.
+    Hence $x \in \sunion{A}$ (by SequenceUnion).
+    Qed.
+
+    (2) $\sunion{A} \subseteq \sunion{\dis{A}}$.
+
+    Proof.
+    Let $x \in \sunion{A}$.
+    Take a natural number $n$ such that $x \in A(n)$ (by SequenceUnion).
+    (a) $n + 1$ is a natural number and $n < n + 1$ (by SuccessorNatural, LessSuccessor).
+    (b) $x \in \below{A}{n + 1}$ (by a, UnionBelow).
+    (c) $\below{A}{n + 1} = \below{\dis{A}}{n + 1}$ (by a, FirstDifferencesBelow).
+    (d) $\below{\dis{A}}{n + 1} \subseteq \sunion{\dis{A}}$ (by 0, a, SequenceUnionMember).
+    Hence $x \in \sunion{\dis{A}}$ (by b, c, d).
+    Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[FirstDifferencesIn]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $A$ be a sequence in $S$.
+    Then $\dis{A}$ is a sequence in $S$.
+  \end{lemma}
+  \begin{proof}
+    (0) $A$ is a sequence of sets (by SequenceIn).
+    (1) $\dis{A}$ is a sequence of sets (by 0, FirstDifferenceTerm).
+
+    (2) For all natural numbers $n$ $\dis{A}(n) \in S$.
+
+    Proof.
+    Let $n$ be a natural number.
+    (a) $A(n) \in S$ (by SequenceIn).
+    (b) $\below{A}{n} \in S$ (by SigmaBelow).
+    (c) $A(n) \setminus \below{A}{n} \in S$ (by a, b, SigmaIntersection).
+    Hence the thesis (by 0, c, FirstDifferenceTerm).
+    Qed.
+
+    Hence the thesis (by 1, 2, SequenceIn).
+  \end{proof}
+
+  \begin{definition}[Increasing]
+    Let $A$ be a sequence of sets.
+    $A$ is increasing iff for all natural numbers $n$ $A(n) \subseteq A(n + 1)$.
+  \end{definition}
+
+  \begin{lemma}[IncreasingBelow]
+    Let $A$ be a sequence of sets that is increasing.
+    For all natural numbers $n$ $\below{A}{n + 1} = A(n)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $A(n)$ is a set and $n + 1$ is a natural number (by SetSequenceTerm, SuccessorNatural).
+    (1) $\below{A}{n + 1} = \below{A}{n} \cup A(n)$ (by UnionBelowSuccessor).
+
+    (2) $\below{A}{n} \subseteq A(n)$.
+
+    Proof.
+    Case $n = 0$.
+    $\below{A}{0} = \emptyset$ (by UnionBelowZero).
+    Hence the thesis (by EmptySubclass).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+
+    (c1) $n = m + 1$ (by SubAdd).
+    (c2) $m < n$ (by c1, LessSuccessor).
+    (c3) $m \prec n$ (by c2, InductionOrder).
+    (a) $\below{A}{m + 1} = A(m)$ (by c3).
+    (b) $A(m) \subseteq A(m + 1)$ (by Increasing).
+    Hence the thesis (by c1, a, b).
+    End.
+    Qed.
+
+    (3) $\below{A}{n} \cup A(n) \subseteq A(n)$ (by 2, Union).
+    (4) $A(n) \subseteq \below{A}{n} \cup A(n)$ (by 0, Union).
+    Hence the thesis (by 1, 3, 4, Extensionality).
+  \end{proof}
+\end{forthel}
+
+\end{document}

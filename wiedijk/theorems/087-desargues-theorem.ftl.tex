@@ -1,0 +1,418 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 87:\\ Desargues's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 87 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of G.~Desargues
+(published by A.~Bosse in 1648):
+
+\begin{plan}
+  If two triangles $ABC$ and $A'B'C'$ are in perspective from a point $O$
+  (the lines $AA'$, $BB'$, $CC'$ meet in $O$), then the three points in
+  which corresponding sides meet,
+  \[ P = AB \cap A'B', \qquad Q = AC \cap A'C', \qquad R = BC \cap B'C', \]
+  lie on a line.
+\end{plan}
+
+
+\section*{The statement}
+
+The theorem is stated in the coordinate plane of the library. Points on a
+line through $X$ and $Y$ are weighted means $sX + tY$ with $s + t = 1$
+(library file on points on a line), and three points $X,Y,Z$ are on a
+line iff their determinant $\crs{X}{Y}{Z}$ is $0$.
+
+\begin{itemize}
+\item $A'$ is on the line $OA$: $A' = a_0 O + a A$ with $a_0 + a = 1$;
+  in the same way $B' = b_0 O + b B$ and $C' = c_0 O + c C$.
+\item $P$ is on the line $AB$: $P = sA + tB$, and $P$ is on the line
+  $A'B'$: $\crs{A'}{B'}{P} = 0$. In the same way $Q = uA + vC$ with
+  $\crs{A'}{C'}{Q} = 0$ and $R = wB + zC$ with $\crs{B'}{C'}{R} = 0$.
+\item The three lines through $O$ are different:
+  $\crs{O}{A}{B}$, $\crs{O}{A}{C}$, $\crs{O}{B}{C}$ are not $0$.
+\item No vertex of the second triangle is $O$ or the corresponding
+  vertex of the first triangle: the six numbers $a_0,a,b_0,b,c_0,c$ are
+  not $0$.
+\end{itemize}
+
+\noindent
+The conclusion is $\crs{P}{Q}{R} = 0$. The triangle $ABC$ itself may be
+degenerate. That corresponding sides are not parallel is not assumed
+separately: it is contained in the assumption that $P$, $Q$, $R$ are
+given.
+
+
+\section*{Proof plan}
+
+Let $D = \crs{O}{A}{B}$. The determinant is linear in each argument with
+respect to weighted means, and it is $0$ if two arguments are equal.
+Expanding $\crs{A'}{B'}{P}$ in all three arguments leaves two terms:
+\[ 0 = \crs{A'}{B'}{P} = -(s \cdot a_0 b + t \cdot a b_0) \cdot D . \]
+Since $D \neq 0$, this gives the first of the equations
+\[ s \cdot a_0 b = -(t \cdot a b_0), \qquad
+   v \cdot a c_0 = -(u \cdot a_0 c), \qquad
+   w \cdot b_0 c = -(z \cdot b c_0) ; \]
+the other two are obtained in the same way. The product of the three
+equations is $svw \cdot k = -(tuz \cdot k)$ with
+$k = a a_0 b b_0 c c_0 \neq 0$, hence $svw + tuz = 0$.
+
+Expanding $\crs{P}{Q}{R}$ in the same way, with $E = \crs{A}{B}{C}$,
+\[ \crs{P}{Q}{R} = -(svw + tuz) \cdot E = 0 . \]
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/lines.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the file on points on a line the proofs use \emph{DeterminantOfMean},
+\emph{DeterminantCyclic} and \emph{DeterminantSwap}; from the file on real
+numbers the laws of the field, \emph{MulShuffle} and \emph{MulCancel}.
+
+
+\section*{The determinant and weighted means}
+
+\begin{forthel}
+  Let $A,B,C,X,Y$ denote points.
+  Let $s,t$ denote real numbers.
+
+  \begin{lemma}[DeterminantRepeated]
+    $\crs{A}{A}{C} = 0$ and $\crs{A}{C}{A} = 0$ and $\crs{C}{A}{A} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $x$ such that $x = \crs{A}{A}{C}$.
+    $x = -x$ (by DeterminantSwap).
+    Hence $x + x = 0$ (by AddNegative).
+    $2 * x = x + x$ (by Double).
+    $2 * 0 = 0$ (by MulZero).
+    $2$ is nonzero (by TwoPositive, LessIrreflexive).
+    Hence $x = 0$ (by MulCancel).
+
+    $\crs{A}{C}{A} = \crs{A}{A}{C}$ (by DeterminantCyclic).
+    $\crs{C}{A}{A} = \crs{A}{C}{A}$ (by DeterminantCyclic).
+  \end{proof}
+
+  \begin{lemma}[DeterminantOfMeanSecond]
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\crs{X}{P}{C} = (s * \crs{X}{A}{C}) + (t * \crs{X}{B}{C})$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{X}{P}{C} = -\crs{P}{X}{C}$ (by DeterminantSwap).
+    $\crs{P}{X}{C} = (s * \crs{A}{X}{C}) + (t * \crs{B}{X}{C})$ (by DeterminantOfMean).
+    $\crs{A}{X}{C} = -\crs{X}{A}{C}$ (by DeterminantSwap).
+    $\crs{B}{X}{C} = -\crs{X}{B}{C}$ (by DeterminantSwap).
+
+    Take real numbers $g,h$ such that $g = \crs{X}{A}{C}$ and $h = \crs{X}{B}{C}$.
+    $s * (-g) = -(s * g)$ and $t * (-h) = -(t * h)$ (by MulNegative).
+    $-((s * g) + (t * h)) = (-(s * g)) + (-(t * h))$ (by NegAdd).
+    Hence $\crs{P}{X}{C} = -((s * g) + (t * h))$.
+    Hence the thesis (by NegNeg).
+  \end{proof}
+
+  \begin{lemma}[DeterminantOfMeanThird]
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Then $\crs{X}{Y}{P} = (s * \crs{X}{Y}{A}) + (t * \crs{X}{Y}{B})$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{P}{X}{Y} = (s * \crs{A}{X}{Y}) + (t * \crs{B}{X}{Y})$ (by DeterminantOfMean).
+    $\crs{X}{Y}{P} = \crs{P}{X}{Y}$ (by DeterminantCyclic).
+    $\crs{X}{Y}{A} = \crs{A}{X}{Y}$ (by DeterminantCyclic).
+    $\crs{X}{Y}{B} = \crs{B}{X}{Y}$ (by DeterminantCyclic).
+  \end{proof}
+\end{forthel}
+
+
+\section*{A point on two corresponding sides}
+
+\noindent
+In the next lemma $U = A'$ and $V = B'$.
+
+\begin{forthel}
+  Let $O,A,B,U,V$ denote points.
+  Let $a,b,p,q,s,t$ denote real numbers.
+
+  \begin{lemma}[TwoTermsLeft]
+    Let $g$ be a real number.
+    Then $(p * ((q * 0) + (b * g))) + (a * ((q * 0) + (b * 0))) = (p * b) * g$.
+  \end{lemma}
+  \begin{proof}
+    $q * 0 = 0$ and $b * 0 = 0$ (by MulZero).
+    $0 + (b * g) = b * g$ (by ZeroAdd).
+    $0 + 0 = 0$ (by AddZero).
+    $a * 0 = 0$ (by MulZero).
+    $(p * (b * g)) + 0 = p * (b * g)$ (by AddZero).
+    $p * (b * g) = (p * b) * g$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[TwoTermsRight]
+    Let $g$ be a real number.
+    Then $(p * ((q * 0) + (b * 0))) + (a * ((q * g) + (b * 0))) = (a * q) * g$.
+  \end{lemma}
+  \begin{proof}
+    $q * 0 = 0$ and $b * 0 = 0$ (by MulZero).
+    $0 + 0 = 0$ (by AddZero).
+    $p * 0 = 0$ (by MulZero).
+    $(q * g) + 0 = q * g$ (by AddZero).
+    $0 + (a * (q * g)) = a * (q * g)$ (by ZeroAdd).
+    $a * (q * g) = (a * q) * g$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[SideEquation]
+    Let $U$ be a weighted mean of $O$ and $A$ by $p$ and $a$.
+    Let $V$ be a weighted mean of $O$ and $B$ by $q$ and $b$.
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Assume $\crs{U}{V}{P} = 0$.
+    Assume that $\crs{O}{A}{B}$ is nonzero.
+    Then $s * (p * b) = -(t * (a * q))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = \crs{O}{A}{B}$.
+    $\crs{B}{O}{A} = d$ (by DeterminantCyclic).
+    (1) $\crs{O}{B}{A} = -d$ (by DeterminantSwap).
+    (2) $\crs{A}{O}{B} = -d$ (by DeterminantSwap).
+    (3) $\crs{O}{O}{A} = 0$ and $\crs{A}{O}{A} = 0$ and $\crs{A}{B}{A} = 0$ (by DeterminantRepeated).
+    (4) $\crs{O}{O}{B} = 0$ and $\crs{O}{B}{B} = 0$ and $\crs{A}{B}{B} = 0$ (by DeterminantRepeated).
+
+    $\crs{U}{V}{A} = (p * \crs{O}{V}{A}) + (a * \crs{A}{V}{A})$ (by DeterminantOfMean).
+    $\crs{O}{V}{A} = (q * \crs{O}{O}{A}) + (b * \crs{O}{B}{A})$ (by DeterminantOfMeanSecond).
+    $\crs{A}{V}{A} = (q * \crs{A}{O}{A}) + (b * \crs{A}{B}{A})$ (by DeterminantOfMeanSecond).
+    Hence $\crs{U}{V}{A} = (p * ((q * 0) + (b * (-d)))) + (a * ((q * 0) + (b * 0)))$ (by 1, 3).
+    (5) Hence $\crs{U}{V}{A} = (p * b) * (-d)$ (by TwoTermsLeft).
+
+    $\crs{U}{V}{B} = (p * \crs{O}{V}{B}) + (a * \crs{A}{V}{B})$ (by DeterminantOfMean).
+    $\crs{O}{V}{B} = (q * \crs{O}{O}{B}) + (b * \crs{O}{B}{B})$ (by DeterminantOfMeanSecond).
+    $\crs{A}{V}{B} = (q * \crs{A}{O}{B}) + (b * \crs{A}{B}{B})$ (by DeterminantOfMeanSecond).
+    Hence $\crs{U}{V}{B} = (p * ((q * 0) + (b * 0))) + (a * ((q * (-d)) + (b * 0)))$ (by 2, 4).
+    (6) Hence $\crs{U}{V}{B} = (a * q) * (-d)$ (by TwoTermsRight).
+
+    $\crs{U}{V}{P} = (s * \crs{U}{V}{A}) + (t * \crs{U}{V}{B})$ (by DeterminantOfMeanThird).
+    Take real numbers $x,y$ such that $x = p * b$ and $y = a * q$.
+    (7) $(s * (x * (-d))) + (t * (y * (-d))) = 0$ (by 5, 6).
+
+    $s * (x * (-d)) = (s * x) * (-d)$ (by MulAssociative).
+    $t * (y * (-d)) = (t * y) * (-d)$ (by MulAssociative).
+    $((s * x) + (t * y)) * (-d) = ((s * x) * (-d)) + ((t * y) * (-d))$ (by DistributiveRight).
+    Hence $((s * x) + (t * y)) * (-d) = 0$ (by 7).
+    $((s * x) + (t * y)) * (-d) = -(((s * x) + (t * y)) * d)$ (by MulNegative).
+    Hence $((s * x) + (t * y)) * d = 0$ (by NegNeg, AddNegative, ZeroAdd).
+
+    $d * ((s * x) + (t * y)) = 0$ (by MulCommutative).
+    $d * 0 = 0$ (by MulZero).
+    Hence $(s * x) + (t * y) = 0$ (by MulCancel).
+    Hence $((s * x) + (t * y)) - (t * y) = 0 - (t * y)$.
+    $0 - (t * y) = -(t * y)$ (by ZeroAdd).
+    Hence $s * x = -(t * y)$ (by AddSub).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The product of the three equations}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[NonzeroProducts]
+    Assume that $x$ is nonzero and $y$ is nonzero.
+    Then $x * y$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x * y = 0$.
+    $x * 0 = 0$ (by MulZero).
+    Hence $x * y = x * 0$.
+    Hence $y = 0$ (by MulCancel).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[ThreeFactors]
+    Let $u,v,w$ be real numbers.
+    Then $((x * u) * (y * v)) * (z * w) = ((x * y) * z) * ((u * v) * w)$.
+  \end{lemma}
+  \begin{proof}
+    $(x * u) * (y * v) = (x * y) * (u * v)$ (by MulShuffle).
+    $((x * y) * (u * v)) * (z * w) = ((x * y) * z) * ((u * v) * w)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[SixFactors]
+    Let $a,b,c,p,q,r$ be real numbers.
+    Then $((p * b) * (a * r)) * (q * c) = ((a * q) * (p * c)) * (b * r)$.
+  \end{lemma}
+  \begin{proof}
+    $(p * b) * (a * r) = (p * a) * (b * r)$ (by MulShuffle).
+    $((p * a) * (b * r)) * (q * c) = ((p * a) * (q * c)) * (b * r)$ (by MulAssociative, MulCommutative).
+    $p * a = a * p$ (by MulCommutative).
+    $(a * p) * (q * c) = (a * q) * (p * c)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[ThreeNegatives]
+    $((-x) * (-y)) * (-z) = -((x * y) * z)$.
+  \end{lemma}
+  \begin{proof}
+    $(-x) * (-y) = x * y$ (by MulNegNeg).
+    $(x * y) * (-z) = -((x * y) * z)$ (by MulNegative).
+  \end{proof}
+
+  \begin{lemma}[ProductOfEquations]
+    Let $s,t,u,v,w,z$ be real numbers.
+    Let $e,f,g,h,i,j$ be real numbers.
+    Assume $s * e = -(t * f)$ and $v * g = -(u * h)$ and $w * i = -(z * j)$.
+    Assume $(e * g) * i = (f * h) * j$.
+    Assume that $(e * g) * i$ is nonzero.
+    Then $((s * v) * w) + ((t * u) * z) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $k$ such that $k = (e * g) * i$.
+    $((s * e) * (v * g)) * (w * i) = ((s * v) * w) * k$ (by ThreeFactors).
+    $((t * f) * (u * h)) * (z * j) = ((t * u) * z) * k$ (by ThreeFactors).
+    $((-(t * f)) * (-(u * h))) * (-(z * j)) = -(((t * f) * (u * h)) * (z * j))$ (by ThreeNegatives).
+    Hence $((s * v) * w) * k = -(((t * u) * z) * k)$.
+
+    Take real numbers $m,n$ such that $m = (s * v) * w$ and $n = (t * u) * z$.
+    $(m * k) + (n * k) = 0$ (by AddCommutative, AddNegative).
+    $(m + n) * k = (m * k) + (n * k)$ (by DistributiveRight).
+    Hence $k * (m + n) = 0$ (by MulCommutative).
+    $k * 0 = 0$ (by MulZero).
+    Hence $m + n = 0$ (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The determinant of the three points}
+
+\begin{forthel}
+  Let $A,B,C$ denote points.
+
+  \begin{lemma}[TwoSurvivors]
+    Let $s,t,u,v,w,z,g$ be real numbers.
+    Then $(s * ((u * 0) + (v * ((w * (-g)) + (z * 0))))) + (t * ((u * ((w * 0) + (z * (-g)))) + (v * 0))) = -((((s * v) * w) + ((t * u) * z)) * g)$.
+  \end{lemma}
+  \begin{proof}
+    $u * 0 = 0$ and $z * 0 = 0$ and $w * 0 = 0$ and $v * 0 = 0$ (by MulZero).
+    $(w * (-g)) + 0 = w * (-g)$ (by AddZero).
+    $0 + (v * (w * (-g))) = v * (w * (-g))$ (by ZeroAdd).
+    $0 + (z * (-g)) = z * (-g)$ (by ZeroAdd).
+    $(u * (z * (-g))) + 0 = u * (z * (-g))$ (by AddZero).
+
+    $s * (v * (w * (-g))) = ((s * v) * w) * (-g)$ (by MulAssociative).
+    $t * (u * (z * (-g))) = ((t * u) * z) * (-g)$ (by MulAssociative).
+    Take real numbers $m,n$ such that $m = (s * v) * w$ and $n = (t * u) * z$.
+    $(m * (-g)) + (n * (-g)) = (m + n) * (-g)$ (by DistributiveRight).
+    $(m + n) * (-g) = -((m + n) * g)$ (by MulNegative).
+  \end{proof}
+
+  \begin{lemma}[ThreePointsOnSides]
+    Let $s,t,u,v,w,z$ be real numbers.
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$.
+    Let $Q$ be a weighted mean of $A$ and $C$ by $u$ and $v$.
+    Let $R$ be a weighted mean of $B$ and $C$ by $w$ and $z$.
+    Then $\crs{P}{Q}{R} = -((((s * v) * w) + ((t * u) * z)) * \crs{A}{B}{C})$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $g$ such that $g = \crs{A}{B}{C}$.
+    $\crs{C}{A}{B} = \crs{B}{C}{A}$ (by DeterminantCyclic).
+    $\crs{B}{C}{A} = g$ (by DeterminantCyclic).
+    (1) $\crs{A}{C}{B} = -g$ (by DeterminantSwap).
+    (2) $\crs{B}{A}{C} = -g$ (by DeterminantSwap).
+    (3) $\crs{A}{A}{R} = 0$ and $\crs{A}{C}{C} = 0$ (by DeterminantRepeated).
+    (4) $\crs{B}{A}{B} = 0$ and $\crs{B}{C}{R} = \crs{R}{B}{C}$ (by DeterminantRepeated, DeterminantCyclic).
+
+    $\crs{R}{B}{C} = (w * \crs{B}{B}{C}) + (z * \crs{C}{B}{C})$ (by DeterminantOfMean).
+    $\crs{B}{B}{C} = 0$ and $\crs{C}{B}{C} = 0$ (by DeterminantRepeated).
+    $w * 0 = 0$ and $z * 0 = 0$ (by MulZero).
+    (5) Hence $\crs{B}{C}{R} = 0$ (by 4, AddZero).
+
+    $\crs{P}{Q}{R} = (s * \crs{A}{Q}{R}) + (t * \crs{B}{Q}{R})$ (by DeterminantOfMean).
+    $\crs{A}{Q}{R} = (u * \crs{A}{A}{R}) + (v * \crs{A}{C}{R})$ (by DeterminantOfMeanSecond).
+    $\crs{A}{C}{R} = (w * \crs{A}{C}{B}) + (z * \crs{A}{C}{C})$ (by DeterminantOfMeanThird).
+    (6) Hence $\crs{A}{Q}{R} = (u * 0) + (v * ((w * (-g)) + (z * 0)))$ (by 1, 3).
+
+    $\crs{B}{Q}{R} = (u * \crs{B}{A}{R}) + (v * \crs{B}{C}{R})$ (by DeterminantOfMeanSecond).
+    $\crs{B}{A}{R} = (w * \crs{B}{A}{B}) + (z * \crs{B}{A}{C})$ (by DeterminantOfMeanThird).
+    (7) Hence $\crs{B}{Q}{R} = (u * ((w * 0) + (z * (-g)))) + (v * 0)$ (by 2, 4, 5).
+
+    (8) $(s * ((u * 0) + (v * ((w * (-g)) + (z * 0))))) + (t * ((u * ((w * 0) + (z * (-g)))) + (v * 0))) = -((((s * v) * w) + ((t * u) * z)) * g)$ (by TwoSurvivors).
+    $\crs{P}{Q}{R} = (s * ((u * 0) + (v * ((w * (-g)) + (z * 0))))) + (t * ((u * ((w * 0) + (z * (-g)))) + (v * 0)))$ (by 6, 7).
+    Hence $\crs{P}{Q}{R} = -((((s * v) * w) + ((t * u) * z)) * g)$ (by 8).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\noindent
+In the theorem $U$, $V$, $W$ stand for the vertices $A'$, $B'$, $C'$ of
+the second triangle, and $p$, $q$, $r$ for $a_0$, $b_0$, $c_0$.
+
+\begin{forthel}
+  Let $O,A,B,C,U,V,W$ denote points.
+
+  \begin{theorem}[Desargues]
+    Let $a,b,c,p,q,r$ be real numbers.
+    Let $U$ be a weighted mean of $O$ and $A$ by $p$ and $a$.
+    Let $V$ be a weighted mean of $O$ and $B$ by $q$ and $b$.
+    Let $W$ be a weighted mean of $O$ and $C$ by $r$ and $c$.
+    Assume that $\crs{O}{A}{B}$ is nonzero and $\crs{O}{A}{C}$ is nonzero and $\crs{O}{B}{C}$ is nonzero.
+    Assume that $a$ is nonzero and $b$ is nonzero and $c$ is nonzero.
+    Assume that $p$ is nonzero and $q$ is nonzero and $r$ is nonzero.
+    Let $s,t,u,v,w,z$ be real numbers.
+    Let $P$ be a weighted mean of $A$ and $B$ by $s$ and $t$ such that $\crs{U}{V}{P} = 0$.
+    Let $Q$ be a weighted mean of $A$ and $C$ by $u$ and $v$ such that $\crs{U}{W}{Q} = 0$.
+    Let $R$ be a weighted mean of $B$ and $C$ by $w$ and $z$ such that $\crs{V}{W}{R} = 0$.
+    Then $\crs{P}{Q}{R} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (1) $s * (p * b) = -(t * (a * q))$ (by SideEquation).
+    (2) $u * (p * c) = -(v * (a * r))$ (by SideEquation).
+    (3) $w * (q * c) = -(z * (b * r))$ (by SideEquation).
+
+    $(u * (p * c)) + (v * (a * r)) = 0$ (by 2, AddCommutative, AddNegative).
+    Hence $((v * (a * r)) + (u * (p * c))) - (u * (p * c)) = 0 - (u * (p * c))$ (by AddCommutative).
+    $0 - (u * (p * c)) = -(u * (p * c))$ (by ZeroAdd).
+    (4) Hence $v * (a * r) = -(u * (p * c))$ (by AddSub).
+
+    Take a real number $k$ such that $k = ((p * b) * (a * r)) * (q * c)$.
+    (5) $k = ((a * q) * (p * c)) * (b * r)$ (by SixFactors).
+    $p * b$ is nonzero and $a * r$ is nonzero and $q * c$ is nonzero (by NonzeroProducts).
+    Hence $(p * b) * (a * r)$ is nonzero (by NonzeroProducts).
+    Hence $k$ is nonzero (by NonzeroProducts).
+
+    (6) $((s * v) * w) + ((t * u) * z) = 0$ (by 1, 4, 3, 5, ProductOfEquations).
+    $\crs{P}{Q}{R} = -((((s * v) * w) + ((t * u) * z)) * \crs{A}{B}{C})$ (by ThreePointsOnSides).
+    $0 * \crs{A}{B}{C} = 0$ (by MulZero).
+    $-0 = 0$ (by AddNegative, ZeroAdd).
+    Hence the thesis (by 6).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: the converse of the theorem, the case of parallel
+corresponding sides (points at infinity), and the cases in which a vertex
+of the second triangle is $O$ or the corresponding vertex of the first
+triangle; in these cases the theorem is also true, but the proof above
+does not apply.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item A. Bosse: \emph{Mani\`ere universelle de M. Desargues pour
+  pratiquer la perspective} (1648), where the theorem of Desargues
+  appeared.
+\item H. S. M. Coxeter: \emph{Introduction to Geometry}, §14.3.
+\end{itemize}
+
+\end{document}

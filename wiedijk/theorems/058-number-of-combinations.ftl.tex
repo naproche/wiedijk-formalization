@@ -1,0 +1,546 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 58:\\ Formula for the Number of Combinations}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 58 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the formula for the number of
+combinations:
+
+\begin{plan}
+  A set with $n$ elements has exactly
+  \[ \binom{n}{k} = \frac{n!}{k! \cdot (n-k)!} \]
+  subsets with $k$ elements.
+\end{plan}
+
+\noindent
+A subset with $k$ elements is a \emph{combination} of $k$ of the $n$
+elements, a selection in which the order does not matter. The formula is
+ancient; it is stated in general by Bh\=askara II (\emph{L\={\i}l\=avat\={\i}},
+about 1150) and proved by Levi ben Gerson (\emph{Maaseh Hoshev}, 1321).
+B.~Pascal's \emph{Trait\'e du triangle arithm\'etique} (1654) connects it
+with the triangle of the binomial coefficients, and this connection is
+the proof below.
+
+
+\section*{The statement}
+
+For a set $A$ and a natural number $k$ let $\Comb{A}{k}$ be the class of
+all finite subsets of $A$ with $k$ elements. The library writes binomial
+coefficients with the two arguments $k$ and $l = n - k$:
+$\binom{k+l}{k} = \frac{(k+l)!}{k! \cdot l!}$. The theorem reads: if $A$
+is a finite set and $k + l = \card{A}$ then $\Comb{A}{k}$ is finite and
+\[ \card{\Comb{A}{k}} = \binom{k+l}{k}. \]
+As a corollary, the binomial coefficients, which are defined as fractions
+of real numbers, are natural numbers.
+
+
+\section*{Proof plan}
+
+By induction on $n = \card{A}$, for all $k$, $l$ with $k + l = n$.
+
+\begin{enumerate}
+\item \emph{$k = 0$.} The only subset with $0$ elements is the empty set,
+  and $\binom{l}{0} = 1$.
+\item \emph{$l = 0$.} The only subset of $A$ with $\card{A}$ elements is
+  $A$ itself: a subset $X$ that misses some $a \in A$ is a subset of
+  $A \setminus \{a\}$ and has at most $\card{A} - 1$ elements. And
+  $\binom{k}{k} = 1$.
+\item \emph{$k = p + 1$, $l = q + 1$.} Choose $a \in A$ and let
+  $D = A \setminus \{a\}$, a set with $n - 1 = k + q = p + l$ elements. A
+  $k$-element subset of $A$ either does not contain $a$, then it is a
+  $k$-element subset of $D$, or it contains $a$. So $\Comb{A}{k}$ is the
+  disjoint union of $\Comb{D}{k}$ and the class $\CombWith{A}{k}{a}$ of
+  the $k$-element subsets of $A$ that contain $a$.
+\item The map $X \mapsto X \cup \{a\}$ is a bijection between
+  $\Comb{D}{p}$ and $\CombWith{A}{p+1}{a}$.
+\item By the induction hypothesis and Pascal's rule,
+  \[ \card{\Comb{A}{k}} = \binom{k+q}{k} + \binom{p+l}{p}
+     = \binom{k+l}{k}. \]
+\end{enumerate}
+
+\noindent
+This is the argument of theorem 52 (the number of all subsets), refined
+by the number of elements.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{Pascal}, \emph{BinomialZero} (binomial coefficients):
+  $\binom{k+l+2}{k+1} = \binom{k+l+1}{k} + \binom{k+l+1}{k+1}$ in the
+  two-argument notation, and $\binom{k}{k} = \binom{l}{0} = 1$;
+\item \emph{CardinalityAdd}, \emph{CardinalityRemove},
+  \emph{CardinalityEmpty}, \emph{CardinalityZero},
+  \emph{CardinalitySingleton}, \emph{CardinalityEquinumerous},
+  \emph{CardinalityUnion}, \emph{SubclassFinite},
+  \emph{CardinalityCount} (cardinality): the rules of counting;
+\item \emph{DifferenceUnion}, \emph{EquinumerousSymmetric},
+  \emph{EquinumerousReflexive} (equinumerosity);
+\item the set existence axioms \emph{Separation}, \emph{UnionSet},
+  \emph{SingletonSet}, \emph{EmptySet} and \emph{Extensionality} (sets).
+\end{itemize}
+
+
+\section*{Subsets with $k$ elements}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $A,B$ denote sets.
+  Let $a$ denote an object.
+
+  \begin{definition}[Combinations]
+    $\Comb{A}{k} = \{X \in \Pow{A} \mid$ $X$ is finite and $\card{X} = k \}$.
+  \end{definition}
+
+  \begin{lemma}[CombinationIntro]
+    Let $X$ be a finite subset of $A$ such that $\card{X} = k$.
+    Then $X \in \Comb{A}{k}$.
+  \end{lemma}
+  \begin{proof}
+    $X \in \Pow{A}$ (by PowerClass).
+    Hence the thesis (by Combinations).
+  \end{proof}
+
+  \begin{lemma}[CombinationElim]
+    Let $X \in \Comb{A}{k}$.
+    Then $X$ is a subset of $A$ and $X$ is finite and $\card{X} = k$.
+  \end{lemma}
+  \begin{proof}
+    $X \in \Pow{A}$ and $X$ is finite and $\card{X} = k$ (by Combinations).
+    Hence the thesis (by PowerClass).
+  \end{proof}
+
+  \begin{definition}[CombinationsWith]
+    $\CombWith{B}{k}{a} = \{X \in \Comb{B}{k} \mid a \in X\}$.
+  \end{definition}
+
+  \begin{lemma}[CombinationsZero]
+    $\Comb{A}{0} = \sing{\emptyset}$.
+  \end{lemma}
+  \begin{proof}
+    $\emptyset$ is a set (by EmptySet).
+    $\emptyset$ has no element (by EmptyClass).
+
+    (1) $\Comb{A}{0} \subseteq \sing{\emptyset}$.
+
+    Proof.
+    Let us show that every element of $\Comb{A}{0}$ is an element of $\sing{\emptyset}$.
+
+    Let $X \in \Comb{A}{0}$.
+    Then $X$ is a subset of $A$ and $X$ is finite and $\card{X} = 0$ (by CombinationElim, ZeroNatural).
+    Hence $X$ has no element (by CardinalityZero).
+    Hence $X \subseteq \emptyset$ and $\emptyset \subseteq X$ (by Subclass, Subset).
+    Hence $X = \emptyset$ (by Extensionality, Subset).
+    Hence $X \in \sing{\emptyset}$ (by Singleton).
+    End. Qed.
+
+    (2) $\sing{\emptyset} \subseteq \Comb{A}{0}$.
+
+    Proof.
+    Let us show that every element of $\sing{\emptyset}$ is an element of $\Comb{A}{0}$.
+
+    Let $X \in \sing{\emptyset}$.
+    Then $X = \emptyset$ (by Singleton).
+    $\emptyset \subseteq A$ (by EmptySubclass).
+    Hence $\emptyset$ is a subset of $A$ (by Subset).
+    $\emptyset$ is finite and $\card{\emptyset} = 0$ (by CardinalityEmpty).
+    Hence $\emptyset \in \Comb{A}{0}$ (by CombinationIntro, ZeroNatural).
+    End. Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[FullSubset]
+    Let $A$ be a finite set.
+    Let $X$ be a finite subset of $A$ such that $\card{X} = \card{A}$.
+    Then $X = A$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $X \subseteq A$ (by Subset).
+
+    (1) There exists $a \in A$ such that $a \notin X$.
+
+    Proof.
+    Assume the contrary.
+    Then every element of $A$ is an element of $X$.
+    Hence $A \subseteq X$ (by Subclass).
+    Hence $X = A$ (by Extensionality).
+    Contradiction.
+    Qed.
+
+    Take $a \in A$ such that $a \notin X$ (by 1).
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    Then $D$ is finite and $\card{D} + 1 = \card{A}$ (by CardinalityRemove).
+
+    (2) $X \subseteq D$.
+
+    Proof.
+    Let us show that every element of $X$ is an element of $D$.
+
+    Let $x \in X$.
+    Then $x \in A$ (by Subclass).
+    $x \neq a$.
+    Hence $x \notin \sing{a}$ (by Singleton).
+    Hence $x \in D$ (by Difference).
+    End. Qed.
+
+    $\card{X} \leq \card{D}$ (by 2, SubclassFinite).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    $\card{D} < \card{D} + 1$ (by LessSuccessor).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[CombinationsFull]
+    Let $A$ be a finite set such that $\card{A} = n$.
+    Then $\Comb{A}{n} = \sing{A}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Comb{A}{n} \subseteq \sing{A}$.
+
+    Proof.
+    Let us show that every element of $\Comb{A}{n}$ is an element of $\sing{A}$.
+
+    Let $X \in \Comb{A}{n}$.
+    Then $X$ is a subset of $A$ and $X$ is finite and $\card{X} = n$ (by CombinationElim).
+    Hence $X = A$ (by FullSubset).
+    Hence $X \in \sing{A}$ (by Singleton).
+    End. Qed.
+
+    (2) $\sing{A} \subseteq \Comb{A}{n}$.
+
+    Proof.
+    Let us show that every element of $\sing{A}$ is an element of $\Comb{A}{n}$.
+
+    Let $X \in \sing{A}$.
+    Then $X = A$ (by Singleton).
+    $A \subseteq A$ (by SubclassReflexive).
+    Hence $A$ is a subset of $A$ (by Subset).
+    Hence $A \in \Comb{A}{n}$ (by CombinationIntro).
+    End. Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Subsets with and without a given element}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $A,B$ denote sets.
+  Let $a$ denote an object.
+
+  \begin{lemma}[CombinationsSplit]
+    Assume $a \notin A$ and $B = A \cup \sing{a}$.
+    Then $\Comb{B}{k} = \Comb{A}{k} \cup \CombWith{B}{k}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Comb{B}{k} \subseteq \Comb{A}{k} \cup \CombWith{B}{k}{a}$.
+
+    Proof.
+    Let us show that every element of $\Comb{B}{k}$ is an element of $\Comb{A}{k} \cup \CombWith{B}{k}{a}$.
+
+    Let $X \in \Comb{B}{k}$.
+    Then $X$ is a subset of $B$ and $X$ is finite and $\card{X} = k$ (by CombinationElim).
+
+    Case $a \in X$.
+    Then $X \in \CombWith{B}{k}{a}$ (by CombinationsWith).
+    Hence the thesis (by Union).
+    End.
+
+    Case $a \notin X$.
+
+    Let us show that every element of $X$ is an element of $A$.
+
+    Let $x \in X$.
+    Then $x \in B$ (by Subset, Subclass).
+    Hence $x \in A$ or $x \in \sing{a}$ (by Union).
+    $x \neq a$.
+    Hence $x \in A$ (by Singleton).
+    End.
+
+    Hence $X$ is a subset of $A$ (by Subclass, Subset).
+    Hence $X \in \Comb{A}{k}$ (by CombinationIntro).
+    Hence the thesis (by Union).
+    End. End. Qed.
+
+    (2) $\Comb{A}{k} \cup \CombWith{B}{k}{a} \subseteq \Comb{B}{k}$.
+
+    Proof.
+    Let us show that every element of $\Comb{A}{k} \cup \CombWith{B}{k}{a}$ is an element of $\Comb{B}{k}$.
+
+    Let $X \in \Comb{A}{k} \cup \CombWith{B}{k}{a}$.
+    Then $X \in \Comb{A}{k}$ or $X \in \CombWith{B}{k}{a}$ (by Union).
+
+    Case $X \in \CombWith{B}{k}{a}$.
+    Then $X \in \Comb{B}{k}$ (by CombinationsWith).
+    End.
+
+    Case $X \in \Comb{A}{k}$.
+    Then $X$ is a subset of $A$ and $X$ is finite and $\card{X} = k$ (by CombinationElim).
+    $A \subseteq B$ (by Union, Subclass).
+    Hence $X \subseteq B$ (by Subset, SubclassTransitive).
+    Hence $X$ is a subset of $B$ (by Subset).
+    Hence $X \in \Comb{B}{k}$ (by CombinationIntro).
+    End. End. Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[CombinationsDisjoint]
+    Assume $a \notin A$.
+    Then $\Comb{A}{k}$ is disjoint from $\CombWith{B}{l}{a}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take an element $X$ of $\Comb{A}{k}$ such that $X \in \CombWith{B}{l}{a}$ (by Disjoint).
+    Then $X$ is a subset of $A$ (by CombinationElim).
+    $a \in X$ (by CombinationsWith).
+    Hence $a \in A$ (by Subset, Subclass).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $A,B$ denote sets.
+  Let $a$ denote an object.
+
+  \begin{lemma}[CombinationsShift]
+    Assume $a \notin A$ and $B = A \cup \sing{a}$.
+    Then $\Comb{A}{k}$ is equinumerous to $\CombWith{B}{k + 1}{a}$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{a}$ is a set (by SingletonSet).
+    $a \in \sing{a}$ (by Singleton).
+    $k + 1$ is a natural number (by SuccessorNatural).
+
+    (1) For all $X \in \Comb{A}{k}$ $X$ is a subset of $A$ and $a \notin X$ and $X \cup \sing{a} \in \CombWith{B}{k + 1}{a}$.
+
+    Proof.
+    Let $X \in \Comb{A}{k}$.
+    Then $X$ is a subset of $A$ and $X$ is finite and $\card{X} = k$ (by CombinationElim).
+    Hence $a \notin X$ (by Subset, Subclass).
+    Take a set $Y$ such that $Y = X \cup \sing{a}$ (by UnionSet).
+    Then $Y$ is finite and $\card{Y} = k + 1$ (by CardinalityAdd).
+
+    Let us show that every element of $Y$ is an element of $B$.
+
+    Let $y \in Y$.
+    Then $y \in X$ or $y \in \sing{a}$ (by Union).
+    Hence $y \in A$ or $y \in \sing{a}$ (by Subset, Subclass).
+    Hence $y \in B$ (by Union).
+    End.
+
+    Hence $Y$ is a subset of $B$ (by Subclass, Subset).
+    Hence $Y \in \Comb{B}{k + 1}$ (by CombinationIntro).
+    $a \in Y$ (by Union).
+    Hence $Y \in \CombWith{B}{k + 1}{a}$ (by CombinationsWith).
+    Qed.
+
+    Define $s(X) = X \cup \sing{a}$ for $X \in \Comb{A}{k}$.
+
+    (2) $s : \Comb{A}{k} \rightarrow \CombWith{B}{k + 1}{a}$ (by 1, MapFromTo).
+
+    (3) For all $X,Y \in \Comb{A}{k}$ if $X \cup \sing{a} = Y \cup \sing{a}$ then $X \subseteq Y$.
+
+    Proof.
+    Let $X,Y \in \Comb{A}{k}$.
+    Assume $X \cup \sing{a} = Y \cup \sing{a}$.
+
+    Let us show that every element of $X$ is an element of $Y$.
+
+    Let $x \in X$.
+    Then $x \in X \cup \sing{a}$ (by Union).
+    Hence $x \in Y$ or $x \in \sing{a}$ (by Union).
+    $a \notin X$ (by 1).
+    Hence $x \neq a$.
+    Hence $x \in Y$ (by Singleton).
+    End.
+
+    $X,Y$ are classes (by 1).
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (4) $s$ is injective.
+
+    Proof.
+    Let us show that for all $X,Y \in \dom(s)$ if $s(X) = s(Y)$ then $X = Y$.
+
+    Let $X,Y \in \dom(s)$.
+    Assume $s(X) = s(Y)$.
+    Then $X,Y \in \Comb{A}{k}$.
+    $X \cup \sing{a} = Y \cup \sing{a}$.
+    Hence $X \subseteq Y$ and $Y \subseteq X$ (by 3).
+    $X,Y$ are classes (by 1).
+    Hence $X = Y$ (by Extensionality).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    (5) $s$ is surjective onto $\CombWith{B}{k + 1}{a}$.
+
+    Proof.
+    Let us show that for every $Y \in \CombWith{B}{k + 1}{a}$ there exists $X \in \dom(s)$ such that $s(X) = Y$.
+
+    Let $Y \in \CombWith{B}{k + 1}{a}$.
+    Then $Y \in \Comb{B}{k + 1}$ and $a \in Y$ (by CombinationsWith).
+    Hence $Y$ is a subset of $B$ and $Y$ is finite and $\card{Y} = k + 1$ (by CombinationElim).
+    Take a class $X$ such that $X = Y \setminus \sing{a}$.
+    Then $X \cup \sing{a} = Y$ (by DifferenceUnion).
+    $X \subseteq Y$ (by Difference, Subclass).
+    Hence $X$ is a set (by Separation).
+    $X$ is finite and $\card{X} + 1 = k + 1$ (by CardinalityRemove).
+    $\card{X}$ is a natural number (by CardinalitySegment).
+    Hence $\card{X} = k$ (by SuccessorInjective).
+
+    Let us show that every element of $X$ is an element of $A$.
+
+    Let $x \in X$.
+    Then $x \in Y$ and $x \notin \sing{a}$ (by Difference).
+    Hence $x \in B$ (by Subset, Subclass).
+    Hence $x \in A$ or $x \in \sing{a}$ (by Union).
+    End.
+
+    Hence $X$ is a subset of $A$ (by Subclass, Subset).
+    Hence $X \in \Comb{A}{k}$ (by CombinationIntro).
+    Hence $s(X) = Y$.
+    End.
+
+    Hence the thesis (by Surjective).
+    Qed.
+
+    $s$ is a bijection between $\Comb{A}{k}$ and $\CombWith{B}{k + 1}{a}$ (by 2, 4, 5, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Counting the combinations}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[CombinationsCount]
+    For all natural numbers $n$ and all sets $A$ and all natural numbers $k,l$ if $A$ is finite and $\card{A} = n$ and $k + l = n$ then $\Comb{A}{k}$ is finite and $\card{\Comb{A}{k}} = \Binom{k}{l}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $A$ be a set.
+    Let $k,l$ be natural numbers.
+    Assume that $A$ is finite and $\card{A} = n$ and $k + l = n$.
+
+    Case $k = 0$.
+    Then $\Comb{A}{k} = \sing{\emptyset}$ (by CombinationsZero).
+    $\emptyset$ is a set (by EmptySet).
+    Hence $\sing{\emptyset}$ is finite and $\card{\sing{\emptyset}} = 1$ (by CardinalitySingleton).
+    $\Binom{0}{l} = 1$ (by BinomialZero).
+    End.
+
+    Case $l = 0$.
+    Then $k = n$ (by AddZero).
+    Hence $\Comb{A}{k} = \sing{A}$ (by CombinationsFull).
+    $\sing{A}$ is finite and $\card{\sing{A}} = 1$ (by CardinalitySingleton).
+    $\Binom{k}{0} = 1$ (by BinomialZero).
+    End.
+
+    Case $k \neq 0$ and $l \neq 0$.
+    Take a natural number $p$ such that $p = k - 1$ (by Predecessor).
+    Take a natural number $q$ such that $q = l - 1$ (by Predecessor).
+    Then $k = p + 1$ and $l = q + 1$ (by SubAdd).
+    Take a natural number $m$ such that $m = k + q$ (by SumNatural).
+
+    (1) $n = m + 1$ and $m = p + l$.
+
+    Proof.
+    $k + (q + 1) = (k + q) + 1$ (by AddAssociative).
+    Hence $n = m + 1$.
+    $(p + 1) + q = p + (1 + q)$ (by AddAssociative).
+    $1 + q = q + 1$ (by AddCommutative).
+    Qed.
+
+    $m < n$ (by 1, LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+
+    (2) For all sets $E$ and all natural numbers $i,j$ if $E$ is finite and $\card{E} = m$ and $i + j = m$ then $\Comb{E}{i}$ is finite and $\card{\Comb{E}{i}} = \Binom{i}{j}$.
+
+    $n \neq 0$ (by 1, SuccessorNonzero).
+    Hence $A$ has an element (by CardinalityEmpty).
+    Take $a \in A$.
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    Then $D \subseteq A$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D$ is finite and $\card{D} + 1 = n$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = m$ (by 1, SuccessorInjective).
+    $A = D \cup \sing{a}$ and $a \notin D$ (by DifferenceUnion).
+
+    (3) $\Comb{D}{k}$ is finite and $\card{\Comb{D}{k}} = \Binom{k}{q}$ (by 2).
+
+    (4) $\Comb{D}{p}$ is finite and $\card{\Comb{D}{p}} = \Binom{p}{l}$ (by 1, 2).
+
+    (5) $\CombWith{A}{k}{a}$ is finite and $\card{\CombWith{A}{k}{a}} = \Binom{p}{l}$.
+
+    Proof.
+    $\Comb{D}{p}$ is equinumerous to $\CombWith{A}{p + 1}{a}$ (by CombinationsShift).
+    Hence the thesis (by 4, CardinalityEquinumerous).
+    Qed.
+
+    $\Comb{D}{k}$ is disjoint from $\CombWith{A}{k}{a}$ (by CombinationsDisjoint).
+    Hence $\Comb{D}{k} \cup \CombWith{A}{k}{a}$ is finite and $\card{\Comb{D}{k} \cup \CombWith{A}{k}{a}} = \Binom{k}{q} + \Binom{p}{l}$ (by 3, 5, CardinalityUnion).
+    $\Comb{A}{k} = \Comb{D}{k} \cup \CombWith{A}{k}{a}$ (by CombinationsSplit).
+    Hence $\Comb{A}{k}$ is finite and $\card{\Comb{A}{k}} = \Binom{k}{q} + \Binom{p}{l}$.
+    $\Binom{p + 1}{q + 1} = \Binom{p}{q + 1} + \Binom{p + 1}{q}$ (by Pascal).
+    $\Binom{k}{q}$ is a real number and $\Binom{p}{l}$ is a real number (by BinomialMul).
+    $\Binom{k}{q} + \Binom{p}{l} = \Binom{p}{l} + \Binom{k}{q}$ (by AddCommutative).
+    Hence $\card{\Comb{A}{k}} = \Binom{k}{l}$.
+    End.
+  \end{proof}
+
+  \begin{theorem}[NumberOfCombinations]
+    Let $A$ be a finite set.
+    Assume $k + l = \card{A}$.
+    Then $\Comb{A}{k}$ is finite and $\card{\Comb{A}{k}} = \Binom{k}{l}$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $n$ such that $n = \card{A}$ (by CardinalitySegment).
+    Hence the thesis (by CombinationsCount).
+  \end{proof}
+
+  \begin{corollary}[BinomialNatural]
+    $\Binom{k}{l}$ is a natural number.
+  \end{corollary}
+  \begin{proof}
+    Take a natural number $n$ such that $n = k + l$ (by SumNatural).
+    $1$ is a natural number (by OneNatural).
+    Hence $\Seq{1}{n}$ is a set (by SegmentSet).
+    Take a set $A$ such that $A = \Seq{1}{n}$.
+    $\Seq{1}{n}$ is equinumerous to $A$ (by EquinumerousReflexive).
+    Hence $A$ is finite and $\card{A} = n$ (by CardinalityCount).
+    Hence $\Comb{A}{k}$ is finite and $\card{\Comb{A}{k}} = \Binom{k}{l}$ (by NumberOfCombinations).
+    $\card{\Comb{A}{k}}$ is a natural number (by CardinalitySegment).
+  \end{proof}
+\end{forthel}
+\end{document}

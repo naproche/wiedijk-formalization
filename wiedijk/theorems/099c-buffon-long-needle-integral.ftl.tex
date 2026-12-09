@@ -1,0 +1,526 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 99, fourth part:\\ The Integral for the Long Needle}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 99 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Buffon's needle problem; see
+the first file of \#99 (\texttt{099-buffon-needle-problem}) for the model.
+This file computes the integral of the capped crossing bound
+$m(t) = \min(\frac{l}{2} \sin t, \frac{d}{2})$ over $[0,\pi]$ for a long
+needle, $l \geq d$ (\emph{CappedIntegral}), and the quotient of it by the
+area $\pi \frac{d}{2}$ of the rectangle (\emph{LongAlgebra}); the fourth
+file turns this into the probability of a crossing. The file needs the
+arcsine and the square root, which the first file does not read.
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/099-buffon-needle-problem.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/arc-functions.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [synonym antiderivative/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The long needle}
+
+Let $\alpha = \arcsin \frac{d}{l} \in [0, \frac{\pi}{2}]$. Then
+$\sin t \leq \frac{d}{l}$ on $[0,\alpha]$ and on $[\pi - \alpha, \pi]$,
+where $m(t) = \frac{l}{2} \sin t$, and $\sin t \geq \frac{d}{l}$ on
+$[\alpha, \pi - \alpha]$, where $m(t) = \frac{d}{2}$. So
+\[ \int_0^\pi m = 2 \cdot \tfrac{l}{2} (1 - \cos\alpha)
+   + (\pi - 2\alpha) \tfrac{d}{2}, \qquad l \cos\alpha = \sqrt{l^2 - d^2} \]
+(\emph{CappedIntegral}, \emph{NeedleAngle}).
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[SubAntitone]
+    Let $z$ be a real number. Assume $x \leq y$.
+    Then $z - y \leq z - x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x + (z - y) \leq y + (z - y)$ (by LessEqAdd).
+    (2) $y + (z - y) = z$ (by SubAdd, AddCommutative).
+    (3) $(x + (z - y)) - x \leq z - x$ (by 1, 2, LessEqAdd).
+    (4) $(x + (z - y)) - x = z - y$ (by AddSubLeft).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SinRising]
+    Assume $0 \leq x$ and $x \leq y$ and $y \leq \hpi$.
+    Then $\sin(x) \leq \sin(y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hpi$ is early (by HalfPiProperties).
+    (2) $y$ is early (by 1, EarlyDown).
+    $\sin(x)$ is a real number and $\sin(y)$ is a real number (by SinValue).
+    Case $x = y$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $x < y$.
+    (3) $\sin(x) < \sin(y)$ (by 2, EarlySinIncreasing).
+    Hence the thesis (by 3, LessEq).
+    End.
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[SinMirror]
+    $\sin(\pi - t) = \sin(t)$ and $\cos(\pi - t) = -\cos(t)$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    (1) $\pi - t = (-t) + \pi$ (by AddCommutative).
+    (2) $\sin((-t) + \pi) = -\sin(-t)$ and $\cos((-t) + \pi) = -\cos(-t)$ (by ShiftByPi).
+    (3) $\sin(-t) = -\sin(t)$ and $\cos(-t) = \cos(t)$ (by NegativeArguments).
+    (4) $\sin(t)$ is a real number (by SinValue).
+    (5) $-(-\sin(t)) = \sin(t)$ (by 4, NegNeg).
+    Hence the thesis (by 1, 2, 3, 5).
+  \end{proof}
+
+  \begin{lemma}[NeedleRatio]
+    Assume $0 < d$ and $d \leq l$.
+    Then $l$ is nonzero and $\frac{d}{l}$ is a real number and $0 < \frac{d}{l}$ and $\frac{d}{l} \leq 1$ and $-1 \leq \frac{d}{l}$ and $l * \frac{d}{l} = d$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < l$ (by LessLessEq, LessTransitive, LessEqLess).
+    (2) $l$ is positive and $l$ is nonzero (by 1, LessIrreflexive).
+    (3) $1/l$ is positive (by 2, ReciprocalPositive).
+    (4) $\frac{d}{l} = d * (1/l)$ (by 2, Fraction).
+    (5) $d * (1/l)$ is positive (by 3, PositiveProduct).
+
+    (6) $d * (1/l) \leq l * (1/l)$ (by 3, LessEqMulRight).
+    (7) $l * (1/l) = 1$ (by 2, MulReciprocal).
+    (8) $l * \frac{d}{l} = d$ (by 2, FractionMul).
+    (9) $-1 \leq 0$ (by ZeroLessOne, NegLess, NegZero, LessEq).
+    Hence the thesis (by 4, 5, 6, 7, 8, 9, LessEqTransitive, LessEq).
+  \end{proof}
+
+  \begin{lemma}[NeedleAngle]
+    Assume $0 < d$ and $d \leq l$.
+    Then $\asin{\frac{d}{l}}$ is a real number and $0 \leq \asin{\frac{d}{l}}$ and $\asin{\frac{d}{l}} \leq \hpi$ and $\sin(\asin{\frac{d}{l}}) = \frac{d}{l}$ and $0 \leq (l * l) - (d * d)$ and $l * \cos(\asin{\frac{d}{l}}) = \sqroot{(l * l) - (d * d)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $l$ is nonzero and $\frac{d}{l}$ is a real number and $0 < \frac{d}{l}$ and $\frac{d}{l} \leq 1$ and $-1 \leq \frac{d}{l}$ and $l * \frac{d}{l} = d$ (by NeedleRatio).
+    Take a real number $a$ such that $a = \asin{\frac{d}{l}}$ (by 1, ArcsinProperty).
+    (2) $-\hpi \leq a$ and $a \leq \hpi$ and $\sin(a) = \frac{d}{l}$ (by 1, ArcsinProperty).
+    (3) $\hpi$ is a real number and $0 < \hpi$ and $\cos(\hpi) = 0$ (by HalfPiProperties).
+    (3a) $\hpi < \pi$ (by PiPositive).
+
+    (4) $0 \leq a$.
+
+    Proof.
+    Assume the contrary.
+    (a1) $a < 0$ (by LessEqTotal).
+    (a2) $0 < -a$ and $-a \leq \hpi$ (by 2, a1, NegLess, NegLessEq, NegZero, NegNeg).
+    (a3) $-a < \pi$ (by 3a, a2, LessEqLess).
+
+    (a4) $0 < \sin(-a)$ (by a2, a3, SinPositive).
+    (a5) $\sin(-a) = -\sin(a)$ (by NegativeArguments).
+    (a6) $\sin(a) < 0$ (by a4, a5, NegLess, NegZero, NegNeg).
+    Hence a contradiction (by 1, 2, a6, LessTransitive, LessIrreflexive).
+    Qed.
+
+    (5) $0 \leq \cos(a)$.
+
+    Proof.
+    Case $a < \hpi$.
+    Hence the thesis (by 4, CosPositiveBeforeHalfPi, LessEq).
+    End.
+    Case $a = \hpi$.
+    Hence the thesis (by 3, LessEqReflexive).
+    End.
+    Hence the thesis (by 2, LessEq).
+    Qed.
+
+    (6) $(\sin(a) * \sin(a)) + (\cos(a) * \cos(a)) = 1$ (by Pythagoras).
+    (7) $l * \sin(a) = d$ (by 1, 2).
+    (8) $(l * \cos(a)) * (l * \cos(a)) = (l * l) - (d * d)$.
+
+    Proof.
+    (b1) $\sin(a)$ is a real number and $\cos(a)$ is a real number (by SinValue, CosValue).
+    (b2) $(l * \cos(a)) * (l * \cos(a)) = (l * l) * (\cos(a) * \cos(a))$ (by b1, MulShuffle).
+    (b3) $(l * \sin(a)) * (l * \sin(a)) = (l * l) * (\sin(a) * \sin(a))$ (by b1, MulShuffle).
+    (b4) $\cos(a) * \cos(a) = 1 - (\sin(a) * \sin(a))$ (by b1, 6, AddSubLeft).
+
+    (b5a) $(l * l) * (1 - (\sin(a) * \sin(a))) = ((l * l) * 1) - ((l * l) * (\sin(a) * \sin(a)))$ (by b1, SubDistributive).
+    (b5b) $(l * l) * 1 = l * l$ (by MulOne).
+    (b5) $(l * l) * (1 - (\sin(a) * \sin(a))) = (l * l) - ((l * l) * (\sin(a) * \sin(a)))$ (by b5a, b5b).
+    Hence the thesis (by 7, b2, b3, b4, b5).
+    Qed.
+
+    (9) $0 \leq l * \cos(a)$ (by 1, 5, LessLessEq, LessEq, ProductNonnegative, NeedleRatio).
+    (10) $0 \leq (l * l) - (d * d)$ (by 8, 9, ProductNonnegative).
+    (11) $\sqroot{(l * \cos(a)) * (l * \cos(a))} = l * \cos(a)$ (by 9, SquareRootUnique).
+    Hence the thesis (by 2, 4, 8, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[AngleOrder]
+    Assume $0 \leq x$ and $x \leq \hpi$.
+    Then $x \leq \pi - x$ and $\pi - x \leq \pi$ and $\hpi \leq \pi - x$ and $0 \leq \pi - x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pi$ is a real number and $\pi = 2 * \hpi$ and $\pi - \hpi = \hpi$ and $0 < \hpi$ (by PiPositive, HalfPiProperties).
+    (2) $\pi - \hpi \leq \pi - x$ (by SubAntitone).
+    (3) $\pi - x \leq \pi - 0$ (by SubAntitone).
+    (4) $\pi - 0 = \pi$ (by SubZero).
+    Hence the thesis (by 1, 2, 3, 4, LessEqTransitive, LessEq).
+  \end{proof}
+
+  \begin{lemma}[SinOutside]
+    Assume $0 < d$ and $d \leq l$.
+    Let $t$ be a real number such that ($0 \leq t$ and $t \leq \asin{\frac{d}{l}}$) or ($\pi - \asin{\frac{d}{l}} \leq t$ and $t \leq \pi$).
+    Then $\sin(t) \leq \frac{d}{l}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $a$ such that $a = \asin{\frac{d}{l}}$ (by NeedleAngle).
+    (1) $0 \leq a$ and $a \leq \hpi$ and $\sin(a) = \frac{d}{l}$ (by NeedleAngle).
+    $\pi$ is a real number (by PiPositive).
+
+    Case $0 \leq t$ and $t \leq a$.
+    Hence the thesis (by 1, SinRising, LessEqTransitive).
+    End.
+
+    Case $\pi - a \leq t$ and $t \leq \pi$.
+    (2) $0 \leq \pi - t$ (by LessEqSub).
+    (3) $\pi - t \leq \pi - (\pi - a)$ (by SubAntitone).
+    (4) $\pi - (\pi - a) = a$ (by 1, NegSub, AddSubCancel).
+    (5) $\sin(\pi - t) \leq \sin(a)$ (by 1, 2, 3, 4, SinRising).
+    (6) $\sin(\pi - t) = \sin(t)$ (by SinMirror).
+    Hence the thesis (by 1, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SinInside]
+    Assume $0 < d$ and $d \leq l$.
+    Let $t$ be a real number such that $\asin{\frac{d}{l}} \leq t$ and $t \leq \pi - \asin{\frac{d}{l}}$.
+    Then $\frac{d}{l} \leq \sin(t)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $a$ such that $a = \asin{\frac{d}{l}}$ (by NeedleAngle).
+    (1) $0 \leq a$ and $a \leq \hpi$ and $\sin(a) = \frac{d}{l}$ (by NeedleAngle).
+    (2) $\pi$ is a real number and $\pi - \hpi = \hpi$ (by PiPositive).
+
+    Case $t \leq \hpi$.
+    Hence the thesis (by 1, SinRising).
+    End.
+
+    Case $\hpi < t$.
+    (3) $a \leq \pi - t$.
+
+    Proof.
+    (b1) $\pi - (\pi - a) \leq \pi - t$ (by SubAntitone).
+    (b2) $\pi - (\pi - a) = a$ (by NegSub, AddSubCancel).
+    Hence the thesis (by b1, b2).
+    Qed.
+
+    (4) $\pi - t \leq \hpi$ (by 2, LessEq, SubAntitone).
+    (5) $\sin(a) \leq \sin(\pi - t)$ (by 1, 3, 4, SinRising, LessEqTransitive).
+    (6) $\sin(\pi - t) = \sin(t)$ (by SinMirror).
+    Hence the thesis (by 1, 5, 6).
+    End.
+
+    Hence the thesis (by LessEqTotal, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[CappedLong]
+    Assume $0 < d$ and $d \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Let $t \in \Icc{0}{\pi}$.
+    Then (if ($t \leq \asin{\frac{d}{l}}$ or $\pi - \asin{\frac{d}{l}} \leq t$) then $m(t) = (l * (1/2)) * \sin(t)$) and (if $\asin{\frac{d}{l}} \leq t$ and $t \leq \pi - \asin{\frac{d}{l}}$ then $m(t) = d * (1/2)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $t$ is a real number and $0 \leq t$ and $t \leq \pi$ (by IntervalBounds, AngleInterval).
+    (2) $m(t) = \rmin{(l * (1/2)) * \sin(t)}{d * (1/2)}$ (by CappedBound).
+    (3) $l * \frac{d}{l} = d$ and $\frac{d}{l}$ is a real number (by NeedleRatio).
+    (4) $0 < l$ (by LessLessEq, LessTransitive, LessEqLess).
+    (5) $0 \leq l * (1/2)$ (by 4, HalfFacts, LessEq, ProductNonnegative).
+    (6) $(l * (1/2)) * \frac{d}{l} = d * (1/2)$ (by 3, MulShuffle, MulCommutative, MulAssociative).
+    (7) $\sin(t)$ is a real number (by SinValue).
+
+    (8) If $\sin(t) \leq \frac{d}{l}$ then $m(t) = (l * (1/2)) * \sin(t)$.
+
+    Proof.
+    Assume $\sin(t) \leq \frac{d}{l}$.
+    (a1) $(l * (1/2)) * \sin(t) \leq (l * (1/2)) * \frac{d}{l}$ (by 5, LessEqMul).
+    Hence the thesis (by 2, 6, a1, MinimumFacts).
+    Qed.
+
+    (9) If $\frac{d}{l} \leq \sin(t)$ then $m(t) = d * (1/2)$.
+
+    Proof.
+    Assume $\frac{d}{l} \leq \sin(t)$.
+    (b1) $(l * (1/2)) * \frac{d}{l} \leq (l * (1/2)) * \sin(t)$ (by 5, LessEqMul).
+    Hence the thesis (by 2, 6, b1, MinimumFacts).
+    Qed.
+
+    (10) If $t \leq \asin{\frac{d}{l}}$ or $\pi - \asin{\frac{d}{l}} \leq t$ then $\sin(t) \leq \frac{d}{l}$ (by 1, SinOutside).
+    (11) If $\asin{\frac{d}{l}} \leq t$ and $t \leq \pi - \asin{\frac{d}{l}}$ then $\frac{d}{l} \leq \sin(t)$ (by 1, SinInside).
+    Hence the thesis (by 8, 9, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[CrossingPiece]
+    Let $h$ be a crossing bound of $l$. Let $p,q$ be real numbers such that $0 \leq p$ and $p \leq q$ and $q \leq \pi$.
+    Then $\Int{h}{p}{q} = (l * (1/2)) * (\cos(p) - \cos(q))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pi$ is a real number and $0 \leq \pi$ (by AngleInterval).
+    (2) $\sin$ is continuous and $\Icc{0}{\pi} \subseteq \dom(\sin)$ (by IntegralOfSine).
+    Take a real map $F$ such that $F$ is a cosine primitive (by CosinePrimitive, CosinePrimitiveExists).
+    (3) $F$ is an antiderivative of $\sin$ from $0$ to $\pi$ (by PrimitiveOfSine).
+    (4) $\Icc{p}{q} \subseteq \dom(\sin)$ and $\Int{\sin}{p}{q} = F(q) - F(p)$ (by 2, 3, IntegralOnSubinterval).
+    (5) $p \in \Icc{0}{\pi}$ and $q \in \Icc{0}{\pi}$ (by IntervalElement, LessEqTransitive).
+    (6) $F(q) = (-1) * \cos(q)$ and $F(p) = (-1) * \cos(p)$ (by 5, CosinePrimitive).
+
+    (7) $\cos(p)$ is a real number and $\cos(q)$ is a real number (by CosValue).
+    (8a) $(-1) * \cos(q) = -\cos(q)$ and $(-1) * \cos(p) = -\cos(p)$ (by 7, NegMul, OneMul).
+    (8b) $(-\cos(q)) - (-\cos(p)) = (-\cos(q)) + \cos(p)$ (by 7, NegNeg).
+    (8c) $(-\cos(q)) + \cos(p) = \cos(p) - \cos(q)$ (by 7, AddCommutative).
+    (8) $((-1) * \cos(q)) - ((-1) * \cos(p)) = \cos(p) - \cos(q)$ (by 8a, 8b, 8c).
+    (9) $\Int{\sin}{p}{q} = \cos(p) - \cos(q)$ (by 4, 6, 8).
+    (10) $h$ is a scaling of $\sin$ by $l * (1/2)$.
+
+    Proof.
+    (c1) $\dom(h) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ $h(u) = (l * (1/2)) * \sin(u)$ (by CrossingBound).
+    (c2) $h$ is a real map and $\dom(h) \subseteq \dom(\sin)$ (by c1, 2, CrossingBound).
+    Hence the thesis (by c1, c2, Scaling).
+    Qed.
+
+    (11) $\Icc{p}{q} \subseteq \dom(h)$.
+
+    Proof.
+    Let $u \in \Icc{p}{q}$.
+    (d1) $u$ is a real number and $p \leq u$ and $u \leq q$ (by IntervalBounds).
+    (d2) $u \in \Icc{0}{\pi}$ (by d1, IntervalElement, LessEqTransitive).
+    Hence the thesis (by d2, CrossingBound).
+    Qed.
+
+    (12) $\Int{h}{p}{q} = (l * (1/2)) * \Int{\sin}{p}{q}$ (by 2, 10, 11, IntegralScaling).
+    Hence the thesis (by 9, 12).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[SplitAlgebra]
+    Let $i,p,q,r,k$ be real numbers.
+    Assume $p + q = i$ and $r + k = q$ and $k = p$.
+    Then $i = (p + p) + r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q = r + p$.
+    (2) $i = p + (r + p)$ (by 1).
+    (3) $r + p = p + r$ (by AddCommutative).
+    (4) $p + (p + r) = (p + p) + r$ (by AddAssociative).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[HalfDouble]
+    Let $p,c,s$ be real numbers.
+    Assume $p = (l * (1/2)) * (1 - c)$ and $l * c = s$.
+    Then $p + p = l - s$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    (0) $1/2$ is a real number and $l * (1/2)$ is a real number and $1 - c$ is a real number (by Half).
+    (1) $(l * (1/2)) + (l * (1/2)) = l$ (by Half).
+    (2a) $p + p = ((l * (1/2)) * (1 - c)) + ((l * (1/2)) * (1 - c))$.
+    (2) $p + p = ((l * (1/2)) + (l * (1/2))) * (1 - c)$ (by 0, 2a, DistributiveRight).
+    (3a) $l * (1 - c) = (l * 1) - (l * c)$ (by SubDistributive).
+    (3b) $l * 1 = l$ (by MulOne).
+    (3) $l * (1 - c) = l - (l * c)$ (by 3a, 3b).
+    (4) $p + p = l * (1 - c)$ (by 1, 2).
+    Hence the thesis (by 3, 4).
+    [prover vampire]
+  \end{proof}
+
+  \begin{theorem}[CappedIntegral]
+    Assume $0 < d$ and $d \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Then $\Int{m}{0}{\pi} = (l - \sqroot{(l * l) - (d * d)}) + ((\pi - (\asin{\frac{d}{l}} + \asin{\frac{d}{l}})) * (d * (1/2)))$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $a$ such that $a = \asin{\frac{d}{l}}$ (by NeedleAngle).
+    (0) $0 \leq a$ and $a \leq \hpi$ and $l * \cos(a) = \sqroot{(l * l) - (d * d)}$ (by NeedleAngle).
+    (0a) $a \leq \pi - a$ and $\pi - a \leq \pi$ and $0 \leq \pi - a$ (by 0, AngleOrder).
+    (0b) $\pi$ is a real number and $0 \leq \pi$ (by AngleInterval).
+    (0c) $m$ is continuous and $\dom(m) = \Icc{0}{\pi}$ (by CappedBound).
+    (0d) $\Icc{0}{\pi} \subseteq \dom(m)$ (by 0c, SubclassReflexive).
+    Take a real map $h$ such that $h$ is a crossing bound of $l$ (by CrossingBound, CrossingBoundExists).
+    (0e) $h$ is continuous and $\dom(h) = \Icc{0}{\pi}$ (by CrossingArea, CrossingBound).
+
+    (0f) $a \leq \pi$ (by 0a, LessEqTransitive).
+    (1) $\Icc{0}{a} \subseteq \dom(m)$ and $\Icc{a}{\pi} \subseteq \dom(m)$ and $\Int{m}{0}{a} + \Int{m}{a}{\pi} = \Int{m}{0}{\pi}$ (by 0, 0c, 0d, 0f, IntegralAdditive).
+    (2) $\Icc{a}{\pi} \subseteq \dom(m)$ and $\Int{m}{a}{\pi - a} + \Int{m}{\pi - a}{\pi} = \Int{m}{a}{\pi}$ (by 0a, 0c, 0d, IntegralAdditive).
+
+    (3) $\Int{m}{0}{a} = (l * (1/2)) * (\cos(0) - \cos(a))$.
+
+    Proof.
+    (a1) $\Icc{0}{a} \subseteq \Icc{0}{\pi}$ (by 0a, IntervalBounds, IntervalElement, LessEqTransitive).
+    (a2) For all $u \in \Icc{0}{a}$ $m(u) = h(u)$.
+
+    Proof.
+    Let $u \in \Icc{0}{a}$.
+    (b1) $u \in \Icc{0}{\pi}$ and $u \leq a$ (by a1, IntervalBounds).
+    (b2) $m(u) = (l * (1/2)) * \sin(u)$ (by b1, CappedLong).
+    (b3) $h(u) = (l * (1/2)) * \sin(u)$ (by b1, CrossingBound).
+    Hence the thesis (by b2, b3).
+    Qed.
+
+    (a3) $\Int{m}{0}{a} = \Int{h}{0}{a}$ (by 0, 0c, 0e, a1, a2, IntegralAgrees).
+    (a4) $\Int{h}{0}{a} = (l * (1/2)) * (\cos(0) - \cos(a))$ (by 0, 0a, CrossingPiece, LessEqTransitive).
+    Hence the thesis (by a3, a4).
+    Qed.
+
+    (4) $\Int{m}{\pi - a}{\pi} = (l * (1/2)) * (\cos(\pi - a) - \cos(\pi))$.
+
+    Proof.
+    (c1) $\Icc{\pi - a}{\pi} \subseteq \Icc{0}{\pi}$ (by 0a, IntervalBounds, IntervalElement, LessEqTransitive).
+    (c2) For all $u \in \Icc{\pi - a}{\pi}$ $m(u) = h(u)$.
+
+    Proof.
+    Let $u \in \Icc{\pi - a}{\pi}$.
+    (d1) $u \in \Icc{0}{\pi}$ and $\pi - a \leq u$ (by c1, IntervalBounds).
+    (d1b) $\pi - \asin{\frac{d}{l}} \leq u$ (by d1).
+    (d2) $m(u) = (l * (1/2)) * \sin(u)$ (by d1, d1b, CappedLong).
+    (d3) $h(u) = (l * (1/2)) * \sin(u)$ (by d1, CrossingBound).
+    Hence the thesis (by d2, d3).
+    Qed.
+
+    (c3) $\Int{m}{\pi - a}{\pi} = \Int{h}{\pi - a}{\pi}$ (by 0a, 0c, 0e, c1, c2, IntegralAgrees).
+    (c4) $\Int{h}{\pi - a}{\pi} = (l * (1/2)) * (\cos(\pi - a) - \cos(\pi))$ (by 0a, 0b, CrossingPiece, LessEqReflexive).
+    Hence the thesis (by c3, c4).
+    Qed.
+
+    (5) $\Int{m}{a}{\pi - a} = (d * (1/2)) * ((\pi - a) - a)$.
+
+    Proof.
+    (e1) $\Icc{a}{\pi - a} \subseteq \Icc{0}{\pi}$ (by 0, 0a, IntervalBounds, IntervalElement, LessEqTransitive).
+    (e2) For all $u \in \Icc{a}{\pi - a}$ $m(u) = d * (1/2)$.
+
+    Proof.
+    Let $u \in \Icc{a}{\pi - a}$.
+    (f1) $u \in \Icc{0}{\pi}$ and $a \leq u$ and $u \leq \pi - a$ (by e1, IntervalBounds).
+    (f2) $\asin{\frac{d}{l}} \leq u$ and $u \leq \pi - \asin{\frac{d}{l}}$ (by f1).
+    (f3) (if $\asin{\frac{d}{l}} \leq u$ and $u \leq \pi - \asin{\frac{d}{l}}$ then $m(u) = d * (1/2)$) (by f1, CappedLong).
+    Hence the thesis (by f2, f3).
+    Qed.
+
+    (e3) $\Icc{a}{\pi - a} \subseteq \dom(m)$ (by 0d, e1, SubclassTransitive).
+
+    (e4) $m$ is constant from $a$ to $\pi - a$ with $d * (1/2)$.
+
+    Proof.
+    $m$ is continuous (by 0c).
+    $\Icc{a}{\pi - a} \subseteq \dom(m)$ (by e3).
+    For all $u \in \Icc{a}{\pi - a}$ $m(u) = d * (1/2)$ (by e2).
+    Hence the thesis (by ConstantOn).
+    Qed.
+
+    (e5) $\Int{m}{a}{\pi - a} = (d * (1/2)) * ((\pi - a) - a)$ (by 0a, e4, ConstantIntegral).
+    Hence the thesis (by e5).
+    Qed.
+
+    (6) $\cos(0) = 1$ and $\cos(\pi) = -1$ and $\cos(\pi - a) = -\cos(a)$ (by ValuesAtZero, ValuesAtPi, SinMirror).
+    (7) $\cos(a)$ is a real number (by CosValue).
+    (8) $\Int{m}{0}{a} = (l * (1/2)) * (1 - \cos(a))$ (by 3, 6).
+    (9) $\Int{m}{\pi - a}{\pi} = (l * (1/2)) * ((-\cos(a)) - (-1))$ (by 4, 6).
+    (10) $l * \cos(a) = \sqroot{(l * l) - (d * d)}$ (by 0).
+    (11) $\Int{m}{0}{a} + \Int{m}{a}{\pi} = \Int{m}{0}{\pi}$ and $\Int{m}{a}{\pi - a} + \Int{m}{\pi - a}{\pi} = \Int{m}{a}{\pi}$ (by 1, 2).
+    (12) $\Int{m}{a}{\pi}$ is a real number and $\Int{m}{0}{\pi}$ is a real number (by 0b, 0c, 0d, 0f, 1, IntegralReal).
+    (13) $(-\cos(a)) - (-1) = 1 - \cos(a)$ (by 7, NegNeg, AddCommutative).
+
+    (14) $\Int{m}{\pi - a}{\pi} = \Int{m}{0}{a}$ (by 8, 9, 13).
+    (15) $\Int{m}{0}{a} + \Int{m}{0}{a} = l - \sqroot{(l * l) - (d * d)}$ (by 7, 8, 10, HalfDouble).
+    (16) $(\pi - a) - a = \pi - (a + a)$ (by 0b, SubSub).
+    [prover eprover]
+    (17) $\Int{m}{a}{\pi - a} = (\pi - (a + a)) * (d * (1/2))$ (by 5, 16, Half, MulCommutative).
+    [prover vampire]
+    (18) $\Int{m}{0}{\pi} = (\Int{m}{0}{a} + \Int{m}{0}{a}) + \Int{m}{a}{\pi - a}$ (by 11, 12, 14, SplitAlgebra).
+    Hence the thesis (by 15, 17, 18).
+  \end{proof}
+\end{forthel}
+
+
+\section{The quotient}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[LongAlgebra]
+    Let $p,s,a,i$ be real numbers.
+    Assume $0 < p$ and $0 < d$ and $i = (l - s) + ((p - (a + a)) * (d * (1/2)))$.
+    Then $p * (d * (1/2))$ is nonzero and $p * d$ is nonzero and $\frac{i}{p * (d * (1/2))} = (\frac{2 * l}{p * d} - ((\frac{2}{p * d}) * (s + (d * a)))) + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p * (d * (1/2))$ is nonzero and $p * d$ is nonzero and $(p * (d * (1/2))) * \frac{2 * l}{p * d} = l$ (by ProbabilityAlgebra).
+    (2) $(p * (d * (1/2))) * \frac{2 * 1}{p * d} = 1$ (by ProbabilityAlgebra).
+    (3) $2 * 1 = 2$ (by MulOne).
+    Take real numbers $Y,T$ such that $Y = p * (d * (1/2))$ and $T = (\frac{2 * l}{p * d} - ((\frac{2}{p * d}) * (s + (d * a)))) + 1$.
+    (4) $Y * ((\frac{2}{p * d}) * (s + (d * a))) = (Y * \frac{2}{p * d}) * (s + (d * a))$ (by MulAssociative).
+    (5) $Y * ((\frac{2}{p * d}) * (s + (d * a))) = s + (d * a)$ (by 2, 3, 4, OneMul).
+
+    (6a) $Y * T = (Y * (\frac{2 * l}{p * d} - ((\frac{2}{p * d}) * (s + (d * a))))) + (Y * 1)$ (by 1, Distributive).
+    (6b) $Y * (\frac{2 * l}{p * d} - ((\frac{2}{p * d}) * (s + (d * a)))) = (Y * \frac{2 * l}{p * d}) - (Y * ((\frac{2}{p * d}) * (s + (d * a))))$ (by 1, SubDistributive).
+    (6) $Y * T = ((Y * \frac{2 * l}{p * d}) - (Y * ((\frac{2}{p * d}) * (s + (d * a))))) + (Y * 1)$ (by 6a, 6b).
+    (7) $Y * T = (l - (s + (d * a))) + Y$ (by 1, 5, 6, MulOne).
+    (8a) $(a + a) * (d * (1/2)) = (a * (d * (1/2))) + (a * (d * (1/2)))$ (by Half, DistributiveRight).
+    (8b) $a * (d * (1/2)) = (a * d) * (1/2)$ (by Half, MulAssociative).
+
+    (8c) $((a * d) * (1/2)) + ((a * d) * (1/2)) = a * d$ (by Half).
+    (8) $(a + a) * (d * (1/2)) = d * a$ (by 8a, 8b, 8c, MulCommutative).
+    (9a) $(p - (a + a)) * (d * (1/2)) = (p * (d * (1/2))) - ((a + a) * (d * (1/2)))$ (by Half, SubDistributiveRight).
+    (9) $(p - (a + a)) * (d * (1/2)) = Y - (d * a)$ (by 8, 9a).
+    (10) $i = (l - s) + (Y - (d * a))$ (by 9).
+    (11a) $(l - s) + (Y - (d * a)) = Y + ((l - s) - (d * a))$ (by AddSubSwap).
+
+    (11b) $(l - s) - (d * a) = l - (s + (d * a))$ (by SubSub).
+    (11c) $Y + (l - (s + (d * a))) = (l - (s + (d * a))) + Y$ (by AddCommutative).
+    (11) $(l - s) + (Y - (d * a)) = (l - (s + (d * a))) + Y$ (by 11a, 11b, 11c).
+    (12) $Y * T = i$ (by 7, 10, 11).
+    (13) $T = \frac{i}{Y}$ (by 1, 12, FractionUnique).
+    Hence the thesis (by 1, 13).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+For the fourth file the quotient is stated for the capped crossing bound
+directly (\emph{LongQuotient}).
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{theorem}[LongQuotient]
+    Assume $0 < d$ and $d \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Then $\pi * (d * (1/2))$ is nonzero and $\pi * d$ is nonzero and $(1/(\pi * (d * (1/2)))) * \Int{m}{0}{\pi} = (\frac{2 * l}{\pi * d} - ((\frac{2}{\pi * d}) * (\sqroot{(l * l) - (d * d)} + (d * \asin{\frac{d}{l}})))) + 1$.
+  \end{theorem}
+  \begin{proof}
+    (2) $\Int{m}{0}{\pi} = (l - \sqroot{(l * l) - (d * d)}) + ((\pi - (\asin{\frac{d}{l}} + \asin{\frac{d}{l}})) * (d * (1/2)))$ (by CappedIntegral).
+    (3) $\pi$ is a real number and $0 < \pi$ (by AngleInterval).
+    (4) $\sqroot{(l * l) - (d * d)}$ is a real number and $\asin{\frac{d}{l}}$ is a real number (by NeedleAngle, SquareRootProperty).
+
+    (5) $\pi * (d * (1/2))$ is nonzero and $\pi * d$ is nonzero and $\frac{\Int{m}{0}{\pi}}{\pi * (d * (1/2))} = (\frac{2 * l}{\pi * d} - ((\frac{2}{\pi * d}) * (\sqroot{(l * l) - (d * d)} + (d * \asin{\frac{d}{l}})))) + 1$ (by 2, 3, 4, LongAlgebra).
+    (6) $\frac{\Int{m}{0}{\pi}}{\pi * (d * (1/2))} = \Int{m}{0}{\pi} * (1/(\pi * (d * (1/2))))$ (by 5, Fraction).
+    (7) $(1/(\pi * (d * (1/2)))) * \Int{m}{0}{\pi} = \Int{m}{0}{\pi} * (1/(\pi * (d * (1/2))))$ (by MulCommutative).
+    Hence the thesis (by 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,374 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 75:\\ The Mean Value Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 75 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the mean value theorem of
+differential calculus:
+
+\begin{plan}
+  Let $f$ be continuous on $[a,b]$ and differentiable on $(a,b)$, where
+  $a < b$. Then there is a point $c$ with $a < c < b$ and
+  \[ f'(c) = \frac{f(b) - f(a)}{b - a}. \]
+\end{plan}
+
+\noindent
+The theorem is due to J.-L.~Lagrange (\emph{Th\'eorie des fonctions
+analytiques}, 1797) and A.-L.~Cauchy (1823); the modern proof, by
+reduction to the theorem of M.~Rolle (1691), is due to O.~Bonnet and
+appears in J.-A.~Serret's \emph{Cours de calcul diff\'erentiel et
+int\'egral} (1868).
+
+
+\section*{The statement}
+
+Let $a < b$, and let $f$ be a continuous real map with domain
+$\Icc{a}{b}$ that has a derivative at every $c$ with $a < c < b$, in the
+sense of the library file on derivatives; the formal text says that $f$
+is \emph{differentiable from $a$ to $b$}. Then there are $c$ with
+$a < c < b$ and a derivative $d$ of $f$ at $c$ such that
+\[ f(b) - f(a) = d \cdot (b - a). \]
+The equation is written without division. Since uniqueness of derivatives
+is not proved in the library, the theorem speaks of ``a derivative $d$ of
+$f$ at $c$'' and not of $f'(c)$. Rolle's theorem is proved first: if in
+addition $f(a) = f(b)$ then $0$ is a derivative of $f$ at some $c$ with
+$a < c < b$.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Rolle's theorem.} $f$ has a greatest value at some $p$ and a
+  least value at some $q$ (library file on continuous functions on closed
+  intervals). If $p$ or $q$ lies strictly between $a$ and $b$, every
+  derivative of $f$ there is $0$ by Fermat's theorem on interior extrema.
+  Otherwise $p, q \in \{a, b\}$, so the greatest and the least value are
+  both $f(a) = f(b)$, $f$ is constant, and every point between $a$ and
+  $b$ is a point with greatest value.
+\item \emph{Mean value theorem.} Let
+  $s = \frac{f(b) - f(a)}{b - a}$ and $g(u) = f(u) - s \cdot (u - a)$.
+  Then $g$ is continuous, $g(a) = f(a) = g(b)$, and $d - s$ is a
+  derivative of $g$ at $c$ whenever $d$ is a derivative of $f$ at $c$. By
+  Rolle's theorem $0$ is a derivative of $g$ at some $c$. Since
+  $f(u) = g(u) - (-s) \cdot (u - a)$, the number $0 - (-s) = s$ is a
+  derivative of $f$ at $c$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/extreme-values.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/differentiation.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{MaximumAttained}, \emph{MinimumAttained}, \emph{PointAbove}
+  (continuous functions on closed intervals);
+\item \emph{Derivative}, \emph{MaximumPoint}, \emph{MinimumPoint},
+  \emph{InnerRadius}, \emph{FermatMaximum}, \emph{FermatMinimum},
+  \emph{Tilt}, \emph{TiltContinuous}, \emph{TiltDerivative}, \emph{SmallerPositive}
+  (derivatives);
+\item \emph{RealMap}, \emph{Continuous}, \emph{ClosedInterval}
+  (continuity);
+\item \emph{MulReciprocalCancel} and rules for the order (signs and
+  absolute value, real numbers).
+\end{itemize}
+Through the extreme value theorem the proof depends on the completeness
+axiom.
+
+
+\section*{Interior points}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{lemma}[InteriorRadius]
+    Let $c$ be a real number such that $a < c$ and $c < b$.
+    Then there exists a positive real number $s$ such that for all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \Icc{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < c - a$ and $0 < b - c$ (by LessSub).
+    Take a positive real number $s$ such that $s < c - a$ and $s < b - c$ (by SmallerPositive).
+
+    (1) $a < c - s$.
+
+    Proof.
+    $s + (a - s) < (c - a) + (a - s)$ (by LessAdd).
+    $s + (a - s) = a$ (by AddSubCancel).
+    $(c - a) + (a - s) = c - s$ (by Telescope).
+    Qed.
+
+    (2) $c + s < b$.
+
+    Proof.
+    $s + c < (b - c) + c$ (by LessAdd).
+    $(b - c) + c = b$ (by SubAdd).
+    $s + c = c + s$ (by AddCommutative).
+    Qed.
+
+    Let us show that for all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \Icc{a}{b}$.
+
+    Let $u$ be a real number.
+    Assume $c - s < u$ and $u < c + s$.
+    Then $a < u$ and $u < b$ (by 1, 2, LessTransitive).
+    Hence $a \leq u$ and $u \leq b$ (by LessEq).
+    Hence $u \in \Icc{a}{b}$ (by IntervalElement).
+    End.
+  \end{proof}
+
+  \begin{lemma}[InteriorPoint]
+    Assume $a < b$.
+    Then there exists $m \in \Icc{a}{b}$ such that $a < m$ and $m < b$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $w$ such that $w = b - a$.
+    Then $0 < w$ (by LessSub).
+    $a \leq a$ (by LessEqReflexive).
+    Take $m \in \Icc{a}{b}$ such that $a < m$ and $m < a + w$ (by PointAbove).
+    $a + (b - a) = b$ (by AddSubCancel).
+    Hence $m < b$.
+  \end{proof}
+
+  \begin{definition}[DifferentiableFromTo]
+    Let $f$ be a real map.
+    $f$ is differentiable from $a$ to $b$ iff for all $c \in \dom(f)$ if $a < c$ and $c < b$ then there exists a derivative of $f$ at $c$.
+  \end{definition}
+
+  \begin{lemma}[EndpointOrInterior]
+    Let $p \in \Icc{a}{b}$.
+    Then $p = a$ or $p = b$ or ($a < p$ and $p < b$).
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real number and $a \leq p$ and $p \leq b$ (by IntervalBounds).
+    Hence the thesis (by LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Rolle's theorem}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{theorem}[Rolle]
+    Assume $a < b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Assume that $f$ is differentiable from $a$ to $b$.
+    Assume $f(a) = f(b)$.
+    Then there exists $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and $0$ is a derivative of $f$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    $a \leq b$ (by LessEq).
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+
+    (1) For all $x \in \Icc{a}{b}$ we have $x \in \dom(f)$ and $x$ is a real number and $f(x)$ is a real number (by RealMapValue).
+
+    (2) For all $c \in \Icc{a}{b}$ if $a < c$ and $c < b$ then there exists an inner radius of $f$ at $c$.
+
+    Proof.
+    Let $c \in \Icc{a}{b}$.
+    Assume $a < c$ and $c < b$.
+    $c$ is a real number (by 1).
+    Take a positive real number $s$ such that for all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \Icc{a}{b}$ (by InteriorRadius).
+    Then for all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \dom(f)$.
+    Hence $s$ is an inner radius of $f$ at $c$ (by InnerRadius).
+    Qed.
+
+    (3) For all maximum points $c$ of $f$ if $a < c$ and $c < b$ then $0$ is a derivative of $f$ at $c$.
+
+    Proof.
+    Let $c$ be a maximum point of $f$.
+    Assume $a < c$ and $c < b$.
+    $c \in \dom(f)$ (by MaximumPoint).
+    Hence $c \in \Icc{a}{b}$.
+    Take a derivative $d$ of $f$ at $c$ (by DifferentiableFromTo).
+    Take an inner radius $s$ of $f$ at $c$ (by 2).
+    Then $d = 0$ (by FermatMaximum).
+    Qed.
+
+    (4) For all minimum points $c$ of $f$ if $a < c$ and $c < b$ then $0$ is a derivative of $f$ at $c$.
+
+    Proof.
+    Let $c$ be a minimum point of $f$.
+    Assume $a < c$ and $c < b$.
+    $c \in \dom(f)$ (by MinimumPoint).
+    Hence $c \in \Icc{a}{b}$.
+    Take a derivative $d$ of $f$ at $c$ (by DifferentiableFromTo).
+    Take an inner radius $s$ of $f$ at $c$ (by 2).
+    Then $d = 0$ (by FermatMinimum).
+    Qed.
+
+    Take $p \in \Icc{a}{b}$ such that $f(x) \leq f(p)$ for all $x \in \Icc{a}{b}$ (by MaximumAttained).
+    Then $p \in \dom(f)$ and $f(x) \leq f(p)$ for all $x \in \dom(f)$.
+    Hence $p$ is a maximum point of $f$ (by MaximumPoint).
+
+    Take $q \in \Icc{a}{b}$ such that $f(q) \leq f(x)$ for all $x \in \Icc{a}{b}$ (by MinimumAttained).
+    Then $q \in \dom(f)$ and $f(q) \leq f(x)$ for all $x \in \dom(f)$.
+    Hence $q$ is a minimum point of $f$ (by MinimumPoint).
+
+    Case $a < p$ and $p < b$.
+    Then $0$ is a derivative of $f$ at $p$ (by 3).
+    End.
+
+    Case $a < q$ and $q < b$.
+    Then $0$ is a derivative of $f$ at $q$ (by 4).
+    End.
+
+    Case ($p = a$ or $p = b$) and ($q = a$ or $q = b$).
+    Then $f(p) = f(a)$ and $f(q) = f(a)$.
+    Take $m \in \Icc{a}{b}$ such that $a < m$ and $m < b$ (by InteriorPoint).
+    $m \in \dom(f)$.
+
+    (5) For all $u \in \dom(f)$ we have $f(u) \leq f(m)$.
+
+    Proof.
+    Let $u \in \dom(f)$.
+    Then $u \in \Icc{a}{b}$.
+    $f(u)$ is a real number and $f(m)$ is a real number and $f(a)$ is a real number (by 1).
+    $f(u) \leq f(p)$.
+    $f(q) \leq f(m)$.
+    Hence $f(u) \leq f(a)$ and $f(a) \leq f(m)$.
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    Hence $m$ is a maximum point of $f$ (by 5, MaximumPoint).
+    Hence $0$ is a derivative of $f$ at $m$ (by 3).
+    End.
+
+    Hence the thesis (by EndpointOrInterior).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The mean value theorem}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{theorem}[MeanValueTheorem]
+    Assume $a < b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Assume that $f$ is differentiable from $a$ to $b$.
+    Then there exists $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and there exists a derivative $d$ of $f$ at $c$ such that $f(b) - f(a) = d * (b - a)$.
+  \end{theorem}
+  \begin{proof}
+    $a \leq b$ (by LessEq).
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+
+    (1) For all $x \in \Icc{a}{b}$ we have $x \in \dom(f)$ and $x$ is a real number and $f(x)$ is a real number (by RealMapValue).
+
+    Take a real number $w$ such that $w = b - a$.
+    Then $0 < w$ (by LessSub).
+    $w$ is nonzero (by LessIrreflexive).
+    $f(a)$ is a real number and $f(b)$ is a real number (by 1).
+    Take a real number $s$ such that $s = (f(b) - f(a)) * (1/w)$.
+
+    (2) $s * w = f(b) - f(a)$.
+
+    Proof.
+    $w * ((f(b) - f(a)) * (1/w)) = f(b) - f(a)$ (by MulReciprocalCancel).
+    $w * s = s * w$ (by MulCommutative).
+    Qed.
+
+    Define $g(u) = f(u) - (s * (u - a))$ for $u \in \Icc{a}{b}$.
+
+    (3) $g$ is a real map.
+
+    Proof.
+    $\dom(g) = \dom(f)$.
+    $\dom(f) \subseteq \mathbb{R}$ (by RealMap).
+
+    Let us show that $g(u)$ is a real number for all $u \in \dom(g)$.
+
+    Let $u \in \dom(g)$.
+    Then $u \in \Icc{a}{b}$.
+    $u$ is a real number and $f(u)$ is a real number (by 1).
+    $g(u) = f(u) - (s * (u - a))$.
+    End.
+
+    Hence the thesis (by RealMap).
+    Qed.
+
+    (4) $\dom(g) = \dom(f)$ and $g(u) = f(u) - (s * (u - a))$ for all $u \in \dom(f)$.
+
+    Hence $g$ is a tilt of $f$ by $s$ from $a$ (by 3, Tilt).
+
+    (5) $g$ is continuous (by TiltContinuous).
+
+    (6) $g(a) = g(b)$.
+
+    Proof.
+    $g(a) = f(a) - (s * (a - a))$.
+    $a - a = 0$ (by SubSelf).
+    $s * 0 = 0$ (by MulZero).
+    $f(a) - 0 = f(a)$ (by SubZero).
+    $g(b) = f(b) - (s * (b - a))$.
+    $f(b) - (f(b) - f(a)) = f(a)$ (by SubSubCancel).
+    Hence the thesis (by 2).
+    Qed.
+
+    (7) $g$ is differentiable from $a$ to $b$.
+
+    Proof.
+    Let us show that for all $c \in \dom(g)$ if $a < c$ and $c < b$ then there exists a derivative of $g$ at $c$.
+
+    Let $c \in \dom(g)$.
+    Assume $a < c$ and $c < b$.
+    $c \in \dom(f)$.
+    Take a derivative $d$ of $f$ at $c$ (by DifferentiableFromTo).
+    Then $d - s$ is a derivative of $g$ at $c$ (by TiltDerivative).
+    End.
+
+    Hence the thesis (by 3, DifferentiableFromTo).
+    Qed.
+
+    $\dom(g) = \Icc{a}{b}$.
+    Take $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and $0$ is a derivative of $g$ at $c$ (by 3, 5, 6, 7, Rolle).
+    $c \in \dom(g)$ and $c \in \dom(f)$.
+
+    (8) $\dom(f) = \dom(g)$ and $f(u) = g(u) - ((-s) * (u - a))$ for all $u \in \dom(g)$.
+
+    Proof.
+    Let us show that $f(u) = g(u) - ((-s) * (u - a))$ for all $u \in \dom(g)$.
+
+    Let $u \in \dom(g)$.
+    Then $u \in \Icc{a}{b}$.
+    $u$ is a real number and $f(u)$ is a real number (by 1).
+    Take a real number $t$ such that $t = s * (u - a)$.
+    $g(u) = f(u) - t$.
+    $(-s) * (u - a) = -t$ (by NegMul).
+    $-(-t) = t$ (by NegNeg).
+    $(f(u) - t) + t = f(u)$ (by SubAdd).
+    End.
+    Qed.
+
+    $-s$ is a real number.
+    Hence $f$ is a tilt of $g$ by $-s$ from $a$ (by 3, 8, Tilt).
+    Hence $0 - (-s)$ is a derivative of $f$ at $c$ (by 3, TiltDerivative).
+    $-(-s) = s$ (by NegNeg).
+    $0 + s = s$ (by ZeroAdd).
+    Hence $s$ is a derivative of $f$ at $c$.
+    $f(b) - f(a) = s * (b - a)$ (by 2).
+  \end{proof}
+\end{forthel}
+\end{document}

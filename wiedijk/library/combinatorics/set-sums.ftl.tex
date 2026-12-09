@@ -1,0 +1,1123 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Sums over Finite Sets}
+\author{Combinatorics}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The library has sums $\Sum{f}{n}$ of the first $n$ terms of a sequence.
+This file adds sums $\ssum{S}{g}$ of the values of a map $g$ over the
+elements of a finite set $S$, in any order. They are needed for the
+general principle of inclusion and exclusion (theorem file 96), which is
+a sum over all subsets of $\Seq{1}{n}$.
+
+The sum is defined through \emph{adding tables}: an adding table of $g$
+over $S$ is a map $T$ on the subsets of $S$ with
+\[ T(\emptyset) = 0, \qquad T(X \cup \{x\}) = T(X) + g(x)
+   \quad \text{for } X \subseteq S,\ x \in S \setminus X . \]
+For a finite set $S$ an adding table exists (induction on the number of
+elements, \emph{TableExists}), and two adding tables agree on all
+subsets (\emph{TableUnique}); $\ssum{S}{g}$ is the value $T(S)$. So
+$T(X)$ is the sum over $X$, and the order of the summation does not
+matter. The rules are then proved by constructing new tables from old
+ones, without further inductions:
+\begin{itemize}
+\item $\ssum{\emptyset}{g} = 0$ and
+  $\sum_{x \in X \cup \{a\}} g(x) = \ssum{X}{g} + g(a)$ for
+  $a \notin X$ (\emph{SumEmpty}, \emph{SumAddOne}, \emph{SumSingleton});
+\item $\sum_{x \in X \cup Y} g(x) = \ssum{X}{g} + \ssum{Y}{g}$ for
+  disjoint $X$, $Y$ (\emph{SumUnion}; the table $Z \mapsto T(X \cup Z) - T(X)$);
+\item $\ssum{S}{h} = -\ssum{S}{g}$ if $h(x) = -g(x)$ on $S$
+  (\emph{SumNegate}; the table $-T$);
+\item $\ssum{S}{g} = -\sum_{y \in S'} h(y)$ if $\varphi$ is a bijection
+  between $S'$ and $S$ and $g(\varphi(y)) = -h(y)$ on $S'$
+  (\emph{SumReindexNegate}; the table $Y \mapsto -T(\varphi[Y])$).
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [synonym table/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Weights}
+
+\noindent
+One rule for real numbers: $-0 = 0$.
+
+\begin{forthel}
+  \begin{lemma}[NegZeroValue]
+    $-0 = 0$.
+  \end{lemma}
+  \begin{proof}
+    $0 + (-0) = 0$ (by AddNegative).
+    $0 + (-0) = -0$ (by ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A map $g$ \emph{weighs} a class $S$ if it has a real value at every
+element of $S$.
+
+\begin{forthel}
+  Let $S,X,Y$ denote classes.
+  Let $g,h$ denote maps.
+
+  \begin{definition}[Weighs]
+    $g$ weighs $S$ iff for all objects $x$ if $x \in S$ then $x \in \dom(g)$ and $g(x)$ is a real number.
+  \end{definition}
+
+  \begin{lemma}[WeighsValue]
+    Let $g$ be a map.
+    Let $S$ be a class.
+    Let $x$ be an object.
+    Assume $g$ weighs $S$ and $x \in S$.
+    Then $x \in \dom(g)$ and $g(x)$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Weighs).
+  \end{proof}
+
+  \begin{lemma}[WeighsSubclass]
+    Let $g$ be a map.
+    Let $S,X$ be classes.
+    Assume $g$ weighs $S$ and $X \subseteq S$.
+    Then $g$ weighs $X$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for all objects $x$ if $x \in X$ then $x \in \dom(g)$ and $g(x)$ is a real number.
+    Let $x$ be an object.
+    Assume $x \in X$.
+    Then $x \in S$ (by Subclass).
+    Hence the thesis (by WeighsValue).
+    End.
+    Hence the thesis (by Weighs).
+  \end{proof}
+\end{forthel}
+
+
+\section{Subsets}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $a,x$ denote objects.
+
+  \begin{lemma}[PowerMember]
+    $X \in \Pow{S}$ iff $X \subseteq S$.
+  \end{lemma}
+  \begin{proof}
+    If $X \subseteq S$ then $X$ is a subset of $S$ (by Subset).
+    If $X$ is a subset of $S$ then $X \subseteq S$ (by Subset).
+    Hence the thesis (by PowerClass).
+  \end{proof}
+
+  \begin{lemma}[PowerEmpty]
+    $\emptyset$ is a set and $\emptyset \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $\emptyset$ is a set (by EmptySet).
+    $\emptyset \subseteq S$ (by EmptySubclass).
+    Hence the thesis (by PowerMember).
+  \end{proof}
+
+  \begin{lemma}[PowerWhole]
+    $S \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $S \subseteq S$ (by SubclassReflexive).
+    Hence the thesis (by PowerMember).
+  \end{proof}
+
+  \begin{lemma}[PowerSub]
+    Let $X,Y$ be sets.
+    Assume $X \in \Pow{S}$ and $Y \subseteq X$.
+    Then $Y \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $X \subseteq S$ (by PowerMember).
+    Hence $Y \subseteq S$ (by SubclassTransitive).
+    Hence the thesis (by PowerMember).
+  \end{proof}
+
+  \begin{lemma}[PowerAdd]
+    Let $X$ be a set.
+    Let $x$ be an object.
+    Assume $X \in \Pow{S}$ and $x \in S$.
+    Then $X \cup \sing{x}$ is a set and $X \cup \sing{x} \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{x}$ is a set (by SingletonSet).
+    (1) $X \cup \sing{x}$ is a set (by UnionSet).
+    $X \subseteq S$ (by PowerMember).
+
+    (2) $X \cup \sing{x} \subseteq S$.
+    proof.
+    Let us show that every element of $X \cup \sing{x}$ is an element of $S$.
+    Let $y \in X \cup \sing{x}$.
+    Then $y \in X$ or $y = x$ (by Union, Singleton).
+    Hence $y \in S$ (by Subclass).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    Hence the thesis (by 1, 2, PowerMember).
+  \end{proof}
+
+  \begin{lemma}[PowerRemove]
+    Let $X$ be a set.
+    Let $a$ be an object.
+    Assume $X \in \Pow{S \cup \sing{a}}$.
+    Then $X \setminus \sing{a}$ is a set and $X \setminus \sing{a} \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $X \setminus \sing{a} \subseteq X$ (by Difference, Subclass).
+    (1) $X \setminus \sing{a}$ is a set (by Separation).
+    $X \subseteq S \cup \sing{a}$ (by PowerMember).
+
+    (2) $X \setminus \sing{a} \subseteq S$.
+    proof.
+    Let us show that every element of $X \setminus \sing{a}$ is an element of $S$.
+    Let $y \in X \setminus \sing{a}$.
+    Then $y \in X$ and $y \neq a$ (by Difference, Singleton).
+    Hence $y \in S \cup \sing{a}$ (by Subclass).
+    Hence $y \in S$ (by Union, Singleton).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    Hence the thesis (by 1, 2, PowerMember).
+  \end{proof}
+
+  \begin{lemma}[PowerWithout]
+    Let $X$ be a set.
+    Let $a$ be an object.
+    Assume $X \in \Pow{S \cup \sing{a}}$ and $a \notin X$.
+    Then $X \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $X \subseteq S \cup \sing{a}$ (by PowerMember).
+
+    (1) $X \subseteq S$.
+    proof.
+    Let us show that every element of $X$ is an element of $S$.
+    Let $y \in X$.
+    Then $y \in S \cup \sing{a}$ (by Subclass).
+    $y \neq a$.
+    Hence $y \in S$ (by Union, Singleton).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    Hence the thesis (by 1, PowerMember).
+  \end{proof}
+
+  \begin{lemma}[PowerOfSubset]
+    Let $X,Y$ be sets.
+    Assume $X \subseteq S$ and $Y \in \Pow{X}$.
+    Then $Y \in \Pow{S}$.
+  \end{lemma}
+  \begin{proof}
+    $Y \subseteq X$ (by PowerMember).
+    Hence $Y \subseteq S$ (by SubclassTransitive).
+    Hence the thesis (by PowerMember).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Two identities for adding and removing an element.
+
+\begin{forthel}
+  Let $X$ denote a class.
+  Let $a,x$ denote objects.
+
+  \begin{lemma}[RemoveAdded]
+    Let $X$ be a class.
+    Let $a$ be an object.
+    Assume $a \notin X$.
+    Then $(X \cup \sing{a}) \setminus \sing{a} = X$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(X \cup \sing{a}) \setminus \sing{a} \subseteq X$.
+    proof.
+    Let us show that every element of $(X \cup \sing{a}) \setminus \sing{a}$ is an element of $X$.
+    Let $y \in (X \cup \sing{a}) \setminus \sing{a}$.
+    Then $y \in X \cup \sing{a}$ and $y \neq a$ (by Difference, Singleton).
+    Hence $y \in X$ (by Union, Singleton).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+
+    (2) $X \subseteq (X \cup \sing{a}) \setminus \sing{a}$.
+    proof.
+    Let us show that every element of $X$ is an element of $(X \cup \sing{a}) \setminus \sing{a}$.
+    Let $y \in X$.
+    Then $y \in X \cup \sing{a}$ (by Union).
+    $y \neq a$.
+    Hence $y \notin \sing{a}$ (by Singleton).
+    Hence the thesis (by Difference).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[RemoveOther]
+    Let $X$ be a class.
+    Let $a,x$ be objects.
+    Assume $x \neq a$.
+    Then $(X \cup \sing{x}) \setminus \sing{a} = (X \setminus \sing{a}) \cup \sing{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(X \cup \sing{x}) \setminus \sing{a} \subseteq (X \setminus \sing{a}) \cup \sing{x}$.
+    proof.
+    Let us show that every element of $(X \cup \sing{x}) \setminus \sing{a}$ is an element of $(X \setminus \sing{a}) \cup \sing{x}$.
+    Let $y \in (X \cup \sing{x}) \setminus \sing{a}$.
+
+    Then $y \in X \cup \sing{x}$ and $y \neq a$ (by Difference, Singleton).
+    Hence $y \in X \setminus \sing{a}$ or $y \in \sing{x}$ (by Union, Difference, Singleton).
+    Hence the thesis (by Union).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+
+    (2) $(X \setminus \sing{a}) \cup \sing{x} \subseteq (X \cup \sing{x}) \setminus \sing{a}$.
+    proof.
+    Let us show that every element of $(X \setminus \sing{a}) \cup \sing{x}$ is an element of $(X \cup \sing{x}) \setminus \sing{a}$.
+    Let $y \in (X \setminus \sing{a}) \cup \sing{x}$.
+    Then $y \in X \setminus \sing{a}$ or $y = x$ (by Union, Singleton).
+    Hence $y \in X \cup \sing{x}$ and $y \neq a$ (by Union, Difference, Singleton).
+    Hence the thesis (by Difference, Singleton).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{Adding tables}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $a,x$ denote objects.
+  Let $g,h,T$ denote maps.
+
+  \begin{definition}[AddingTable]
+    Let $S$ be a set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    An adding table of $g$ over $S$ is a map $T$ such that $\dom(T) = \Pow{S}$ and (for all objects $X$ if $X \in \Pow{S}$ then $T(X)$ is a real number) and $T(\emptyset) = 0$ and (for all objects $X,x$ if $X \in \Pow{S}$ and $x \in S \setminus X$ then $T(X \cup \sing{x}) = T(X) + g(x)$).
+  \end{definition}
+
+  \begin{lemma}[TableValue]
+    Let $S$ be a set.
+    Let $g$ be a map.
+    Assume $g$ weighs $S$.
+    Let $T$ be an adding table of $g$ over $S$.
+    Let $X \in \Pow{S}$.
+    Then $T(X)$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by AddingTable).
+  \end{proof}
+
+  \begin{lemma}[TableEmpty]
+    Let $S$ be a set.
+    Let $g$ be a map.
+    Assume $g$ weighs $S$.
+    Let $T$ be an adding table of $g$ over $S$.
+    Then $T(\emptyset) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by AddingTable).
+  \end{proof}
+
+  \begin{lemma}[TableStep]
+    Let $S$ be a set.
+    Let $g$ be a map.
+    Assume $g$ weighs $S$.
+    Let $T$ be an adding table of $g$ over $S$.
+    Let $X \in \Pow{S}$.
+    Let $x$ be an element of $S$ such that $x \notin X$.
+    Then $X \cup \sing{x} \in \Pow{S}$ and $T(X \cup \sing{x}) = T(X) + g(x)$.
+  \end{lemma}
+  \begin{proof}
+    $X \cup \sing{x} \in \Pow{S}$ (by PowerAdd).
+    $x \in S \setminus X$ (by Difference).
+    Hence the thesis (by AddingTable).
+  \end{proof}
+\end{forthel}
+
+
+\section{Existence and uniqueness of adding tables}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $a,x$ denote objects.
+  Let $g,h,T$ denote maps.
+
+  \begin{lemma}[TableOfEmpty]
+    Let $S$ be a set.
+    Let $g$ be a map.
+    Assume that $S$ has no element.
+    Assume $g$ weighs $S$.
+    Then there exists an adding table of $g$ over $S$.
+  \end{lemma}
+  \begin{proof}
+    Define $T(X) = 0$ for $X$ in $\Pow{S}$.
+    (1) For all objects $X$ if $X \in \Pow{S}$ then $T(X)$ is a real number.
+    (2) $T(\emptyset) = 0$ (by PowerEmpty).
+    (3) For all objects $X,x$ if $X \in \Pow{S}$ and $x \in S \setminus X$ then $T(X \cup \sing{x}) = T(X) + g(x)$ (by Difference).
+    (T0) $T$ is an adding table of $g$ over $S$.
+
+    proof.
+    [prover eprover]
+    Hence the thesis (by 1, 2, 3).
+    [prover vampire]
+    end.
+  \end{proof}
+
+  \begin{lemma}[TableExtension]
+    Let $S$ be a set.
+    Let $g$ be a map.
+    Let $a$ be an object such that $a \notin S$.
+    Assume $g$ weighs $S \cup \sing{a}$ and $g$ weighs $S$.
+    Let $T$ be an adding table of $g$ over $S$.
+    Then there exists an adding table of $g$ over $S \cup \sing{a}$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{a}$ is a set (by SingletonSet).
+    Take a set $B$ such that $B = S \cup \sing{a}$ (by UnionSet).
+    $a \in B$ (by Union, Singleton).
+    (0) $a \in \dom(g)$ and $g(a)$ is a real number (by WeighsValue).
+
+    (1) For all objects $Y$ if $Y \in \Pow{B}$ then $Y \setminus \sing{a} \in \Pow{S}$ and $T(Y \setminus \sing{a})$ is a real number.
+    proof.
+    Let $Y \in \Pow{B}$.
+    Then $Y \setminus \sing{a}$ is a set and $Y \setminus \sing{a} \in \Pow{S}$ (by PowerRemove).
+    Hence the thesis (by TableValue).
+    end.
+
+    (2) For all objects $Y$ if $Y \in \Pow{B}$ and $a \notin Y$ then $Y \in \Pow{S}$ and $T(Y)$ is a real number.
+    proof.
+    Let $Y \in \Pow{B}$.
+    Assume $a \notin Y$.
+    Then $Y \in \Pow{S}$ (by PowerWithout).
+    Hence the thesis (by TableValue).
+    end.
+
+    Define \[ U(Y) = \begin{cases} T(Y \setminus \sing{a}) + g(a) & : a \in Y \\ T(Y) & : a \notin Y \end{cases} \] for $Y$ in $\Pow{B}$.
+
+    (3) For all objects $Y$ if $Y \in \Pow{B}$ then $U(Y)$ is a real number.
+    proof.
+    Let $Y \in \Pow{B}$.
+    Case $a \in Y$. Then $U(Y) = T(Y \setminus \sing{a}) + g(a)$. Hence the thesis (by 0, 1). End.
+    Case $a \notin Y$. Then $U(Y) = T(Y)$. Hence the thesis (by 2). End.
+    end.
+
+    (4) $U(\emptyset) = 0$.
+    proof.
+    $\emptyset \in \Pow{B}$ and $\emptyset \in \Pow{S}$ (by PowerEmpty).
+    $a \notin \emptyset$.
+    Hence $U(\emptyset) = T(\emptyset)$.
+    Hence the thesis (by TableEmpty).
+    end.
+
+    (5) For all objects $Y,x$ if $Y \in \Pow{B}$ and $x \in B \setminus Y$ then $U(Y \cup \sing{x}) = U(Y) + g(x)$.
+    proof.
+    Let $Y \in \Pow{B}$.
+    Let $x \in B \setminus Y$.
+    Then $x \in B$ and $x \notin Y$ (by Difference).
+    $Y \cup \sing{x} \in \Pow{B}$ (by PowerAdd).
+    $x \in \dom(g)$ and $g(x)$ is a real number (by WeighsValue).
+
+    Case $x = a$.
+    Then $a \in Y \cup \sing{x}$ (by Union, Singleton).
+    Hence $U(Y \cup \sing{x}) = T((Y \cup \sing{a}) \setminus \sing{a}) + g(a)$.
+    $(Y \cup \sing{a}) \setminus \sing{a} = Y$ (by RemoveAdded).
+    $U(Y) = T(Y)$.
+    Hence the thesis.
+    End.
+
+    Case $x \neq a$.
+    Then $x \in S$ (by Union, Singleton).
+
+    Case $a \in Y$.
+    Then $a \in Y \cup \sing{x}$ (by Union).
+    (5a) $U(Y \cup \sing{x}) = T((Y \cup \sing{x}) \setminus \sing{a}) + g(a)$.
+    (5b) $(Y \cup \sing{x}) \setminus \sing{a} = (Y \setminus \sing{a}) \cup \sing{x}$ (by RemoveOther).
+    $Y \setminus \sing{a} \in \Pow{S}$ (by 1).
+    $x \notin Y \setminus \sing{a}$ (by Difference).
+
+    (5c) $T((Y \setminus \sing{a}) \cup \sing{x}) = T(Y \setminus \sing{a}) + g(x)$ (by TableStep).
+    (5d) $U(Y) = T(Y \setminus \sing{a}) + g(a)$.
+    $T(Y \setminus \sing{a})$ is a real number (by 1).
+    $(T(Y \setminus \sing{a}) + g(x)) + g(a) = (T(Y \setminus \sing{a}) + g(a)) + g(x)$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 5a, 5b, 5c, 5d).
+    End.
+
+    Case $a \notin Y$.
+    Then $a \notin Y \cup \sing{x}$ (by Union, Singleton).
+    $Y \in \Pow{S}$ (by PowerWithout).
+    (5e) $T(Y \cup \sing{x}) = T(Y) + g(x)$ (by TableStep).
+    $U(Y \cup \sing{x}) = T(Y \cup \sing{x})$ and $U(Y) = T(Y)$.
+    Hence the thesis (by 5e).
+    End.
+    End.
+    end.
+    (T0) $U$ is an adding table of $g$ over $B$.
+    proof.
+    [prover eprover]
+    Hence the thesis (by 3, 4, 5).
+    [prover vampire]
+    end.
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $g,h,T,U$ denote maps.
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[TableCount]
+    Let $g$ be a map.
+    For all natural numbers $n$ and all sets $S$ if $\Seq{1}{n}$ is equinumerous to $S$ and $g$ weighs $S$ then there exists an adding table of $g$ over $S$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $S$ be a set.
+    Assume that $\Seq{1}{n}$ is equinumerous to $S$ and $g$ weighs $S$.
+    $S$ is finite and $\card{S} = n$ (by CardinalityCount).
+
+    Case $n = 0$.
+    Then $S$ has no element (by CardinalityZero).
+    Hence the thesis (by TableOfEmpty).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+    $S$ has an element (by CardinalityEmpty).
+    Take $b \in S$.
+    Take a class $D$ such that $D = S \setminus \sing{b}$.
+    $D \subseteq S$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D$ is finite and $\card{D} + 1 = n$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = k$ (by SuccessorInjective).
+    Hence $\Seq{1}{k}$ is equinumerous to $D$ (by CardinalitySegment).
+    $g$ weighs $D$ (by WeighsSubclass).
+    Take a map $T$ such that $T$ is an adding table of $g$ over $D$.
+    $D \cup \sing{b} = S$ and $b \notin D$ (by DifferenceUnion).
+    Hence the thesis (by TableExtension).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TableExists]
+    Let $S$ be a finite set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Then there exists an adding table of $g$ over $S$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = \card{S}$ (by CardinalitySegment).
+    Then $\Seq{1}{n}$ is equinumerous to $S$ (by CardinalitySegment).
+    Hence the thesis (by TableCount).
+  \end{proof}
+
+  \begin{lemma}[TableAgree]
+    Let $S$ be a set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Let $T,U$ be adding tables of $g$ over $S$.
+    For all natural numbers $n$ and all sets $X$ if $X \in \Pow{S}$ and $\Seq{1}{n}$ is equinumerous to $X$ then $T(X) = U(X)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $X$ be a set.
+    Assume that $X \in \Pow{S}$ and $\Seq{1}{n}$ is equinumerous to $X$.
+    $X$ is finite and $\card{X} = n$ (by CardinalityCount).
+
+    Case $n = 0$.
+    Then $X$ has no element (by CardinalityZero).
+    Hence $X = \emptyset$ (by EmptyClass, Extensionality).
+    $T(\emptyset) = 0$ and $U(\emptyset) = 0$ (by TableEmpty).
+    Hence the thesis.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+    $X$ has an element (by CardinalityEmpty).
+    Take $b \in X$.
+    Take a class $D$ such that $D = X \setminus \sing{b}$.
+    $D \subseteq X$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D \in \Pow{S}$ (by PowerSub).
+    $D$ is finite and $\card{D} + 1 = n$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = k$ (by SuccessorInjective).
+    Hence $\Seq{1}{k}$ is equinumerous to $D$ (by CardinalitySegment).
+    (1) $T(D) = U(D)$.
+    $D \cup \sing{b} = X$ and $b \notin D$ (by DifferenceUnion).
+    $X \subseteq S$ (by PowerMember).
+    $b \in S$ (by Subclass).
+    (2) $T(D \cup \sing{b}) = T(D) + g(b)$ (by TableStep).
+    (3) $U(D \cup \sing{b}) = U(D) + g(b)$ (by TableStep).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TableUnique]
+    Let $S$ be a finite set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Let $T,U$ be adding tables of $g$ over $S$.
+    Let $X \in \Pow{S}$.
+    Then $T(X) = U(X)$.
+  \end{lemma}
+  \begin{proof}
+    $X \subseteq S$ (by PowerMember).
+    $X$ is finite (by SubclassFinite).
+    Take a natural number $n$ such that $n = \card{X}$ (by CardinalitySegment).
+    Then $\Seq{1}{n}$ is equinumerous to $X$ (by CardinalitySegment).
+    Hence the thesis (by TableAgree).
+  \end{proof}
+\end{forthel}
+
+
+\section{The sum}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $g,h,T$ denote maps.
+
+  \begin{lemma}[SumExists]
+    Let $S$ be a finite set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Then there exists a real number $s$ such that for all adding tables $T$ of $g$ over $S$ we have $s = T(S)$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $U$ such that $U$ is an adding table of $g$ over $S$ (by TableExists).
+    $S \in \Pow{S}$ (by PowerWhole).
+    Take a real number $s$ such that $s = U(S)$ (by TableValue).
+    For all adding tables $T$ of $g$ over $S$ we have $s = T(S)$ (by TableUnique).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[SetSum]
+    Let $S$ be a finite set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    $\ssum{S}{g}$ is a real number $s$ such that for all adding tables $T$ of $g$ over $S$ we have $s = T(S)$.
+  \end{definition}
+
+  \begin{lemma}[SumByTable]
+    Let $S$ be a finite set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Let $T$ be an adding table of $g$ over $S$.
+    Then $\ssum{S}{g} = T(S)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SetSum).
+  \end{proof}
+
+  \begin{lemma}[SumOfSubset]
+    Let $S$ be a finite set.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Let $T$ be an adding table of $g$ over $S$.
+    Let $X \in \Pow{S}$.
+    Then $X$ is a finite set and $g$ weighs $X$ and $\ssum{X}{g} = T(X)$.
+  \end{lemma}
+  \begin{proof}
+    $X \subseteq S$ (by PowerMember).
+    (0) $X$ is finite (by SubclassFinite).
+    (1) $g$ weighs $X$ (by WeighsSubclass).
+    (2) For all objects $Y$ if $Y \in \Pow{X}$ then $Y \in \Pow{S}$ and $T(Y)$ is a real number.
+    proof.
+
+    Let $Y \in \Pow{X}$.
+    Then $Y \in \Pow{S}$ (by PowerOfSubset).
+    Hence the thesis (by TableValue).
+    end.
+    Define $R(Y) = T(Y)$ for $Y$ in $\Pow{X}$.
+
+    (3) For all objects $Y$ if $Y \in \Pow{X}$ then $R(Y)$ is a real number (by 2).
+    (4) $R(\emptyset) = 0$.
+    proof.
+    $\emptyset \in \Pow{X}$ (by PowerEmpty).
+    Hence $R(\emptyset) = T(\emptyset)$.
+    Hence the thesis (by TableEmpty).
+    end.
+
+    (5) For all objects $Y,x$ if $Y \in \Pow{X}$ and $x \in X \setminus Y$ then $R(Y \cup \sing{x}) = R(Y) + g(x)$.
+    proof.
+    Let $Y \in \Pow{X}$.
+    Let $x \in X \setminus Y$.
+    Then $x \in X$ and $x \notin Y$ (by Difference).
+    $Y \cup \sing{x} \in \Pow{X}$ (by PowerAdd).
+    $Y \in \Pow{S}$ (by 2).
+    $x \in S$ (by Subclass).
+    (5a) $T(Y \cup \sing{x}) = T(Y) + g(x)$ (by TableStep).
+    $R(Y \cup \sing{x}) = T(Y \cup \sing{x})$ and $R(Y) = T(Y)$.
+    Hence the thesis (by 5a).
+    end.
+    (T0) $R$ is an adding table of $g$ over $X$.
+    proof.
+    [prover eprover]
+    Hence the thesis (by 1, 3, 4, 5).
+    [prover vampire]
+    end.
+    $\ssum{X}{g} = R(X)$ (by 0, 1, SumByTable).
+    $X \in \Pow{X}$ (by PowerWhole).
+    Hence $\ssum{X}{g} = T(X)$.
+    Hence the thesis (by 0, 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Rules}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $a,x,y$ denote objects.
+  Let $g,h,T$ denote maps.
+
+  \begin{lemma}[SumEmpty]
+    Let $g$ be a map.
+    Then $\emptyset$ is a finite set and $g$ weighs $\emptyset$ and $\ssum{\emptyset}{g} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\emptyset$ is a set and $\emptyset$ has no element (by EmptySet, EmptyClass).
+    (2) $\emptyset$ is finite (by 1, CardinalityEmpty).
+    (3) $g$ weighs $\emptyset$ (by 1, Weighs).
+    Take a map $T$ such that $T$ is an adding table of $g$ over $\emptyset$ (by 1, 3, TableOfEmpty).
+    $\ssum{\emptyset}{g} = T(\emptyset)$ (by 2, 3, SumByTable).
+    $T(\emptyset) = 0$ (by 3, TableEmpty).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[SumAddOne]
+    Let $X$ be a finite set.
+    Let $a$ be an object such that $a \notin X$.
+    Let $g$ be a map such that $g$ weighs $X \cup \sing{a}$.
+    Then $X \cup \sing{a}$ is a finite set and $g$ weighs $X$ and $\ssum{X \cup \sing{a}}{g} = \ssum{X}{g} + g(a)$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{a}$ is a set (by SingletonSet).
+    Take a set $B$ such that $B = X \cup \sing{a}$ (by UnionSet).
+    (1) $B$ is finite (by CardinalityAdd).
+    $X \subseteq B$ (by Union, Subclass).
+    (2) $g$ weighs $X$ (by WeighsSubclass).
+    Take a map $T$ such that $T$ is an adding table of $g$ over $B$ (by 1, TableExists).
+
+    (3) $\ssum{B}{g} = T(B)$ (by 1, SumByTable).
+    $X \in \Pow{B}$ (by PowerMember).
+    (4) $\ssum{X}{g} = T(X)$ (by 1, SumOfSubset).
+    $a \in B$ (by Union, Singleton).
+    (5) $T(X \cup \sing{a}) = T(X) + g(a)$ (by TableStep).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SumSingleton]
+    Let $a$ be an object.
+    Let $g$ be a map such that $a \in \dom(g)$ and $g(a)$ is a real number.
+    Then $\sing{a}$ is a finite set and $g$ weighs $\sing{a}$ and $\ssum{\sing{a}}{g} = g(a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sing{a}$ is a set (by SingletonSet).
+    (2) $\sing{a}$ is finite (by CardinalitySingleton).
+    (3) $g$ weighs $\sing{a}$.
+    proof.
+    Let us show that for all objects $x$ if $x \in \sing{a}$ then $x \in \dom(g)$ and $g(x)$ is a real number.
+
+    Let $x$ be an object.
+    Assume $x \in \sing{a}$.
+    Then $x = a$ (by Singleton).
+    Hence the thesis.
+    End.
+    Hence the thesis (by Weighs).
+
+    end.
+    (4) $\emptyset \cup \sing{a} = \sing{a}$.
+    proof.
+    $\emptyset \cup \sing{a} \subseteq \sing{a}$ (by Union, EmptyClass, Subclass).
+    $\sing{a} \subseteq \emptyset \cup \sing{a}$ (by Union, Subclass).
+    Hence the thesis (by Extensionality).
+
+    end.
+    $\emptyset$ is a finite set and $\ssum{\emptyset}{g} = 0$ (by SumEmpty).
+    $a \notin \emptyset$ (by EmptyClass).
+    Hence $\ssum{\emptyset \cup \sing{a}}{g} = \ssum{\emptyset}{g} + g(a)$ (by 3, 4, SumAddOne).
+    $0 + g(a) = g(a)$ (by ZeroAdd).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+\noindent
+\emph{SumUnion}: if $T$ is an adding table of $g$ over $X \cup Y$, then
+$Z \mapsto T(X \cup Z) - T(X)$ is an adding table of $g$ over $Y$.
+
+\begin{forthel}
+  Let $S,X,Y,Z$ denote sets.
+  Let $a,x,y$ denote objects.
+  Let $g,h,T$ denote maps.
+
+  \begin{lemma}[UnionAddOne]
+    Let $X,Z$ be sets.
+    Let $y$ be an object.
+    Then $X \cup (Z \cup \sing{y}) = (X \cup Z) \cup \sing{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $X \cup (Z \cup \sing{y}) \subseteq (X \cup Z) \cup \sing{y}$ (by Union, Subclass).
+    (2) $(X \cup Z) \cup \sing{y} \subseteq X \cup (Z \cup \sing{y})$ (by Union, Subclass).
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[UnionEmpty]
+    Let $X$ be a set.
+    Then $X \cup \emptyset = X$.
+  \end{lemma}
+  \begin{proof}
+    (1) $X \cup \emptyset \subseteq X$ (by Union, EmptyClass, Subclass).
+    (2) $X \subseteq X \cup \emptyset$ (by Union, Subclass).
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[SumUnion]
+    Let $X,Y$ be finite sets.
+    Assume $X$ is disjoint from $Y$.
+    Let $g$ be a map such that $g$ weighs $X \cup Y$.
+    Then $X \cup Y$ is a finite set and $g$ weighs $X$ and $g$ weighs $Y$ and $\ssum{X \cup Y}{g} = \ssum{X}{g} + \ssum{Y}{g}$.
+  \end{lemma}
+  \begin{proof}
+    Take a set $B$ such that $B = X \cup Y$ (by UnionSet).
+    (1) $B$ is finite (by CardinalityUnion).
+    $X \subseteq B$ and $Y \subseteq B$ (by Union, Subclass).
+    (2) $g$ weighs $X$ and $g$ weighs $Y$ (by WeighsSubclass).
+    Take a map $T$ such that $T$ is an adding table of $g$ over $B$ (by 1, TableExists).
+    (3) $\ssum{B}{g} = T(B)$ (by 1, SumByTable).
+    $X \in \Pow{B}$ (by PowerMember).
+    (4) $\ssum{X}{g} = T(X)$ (by 1, SumOfSubset).
+    (5) $T(X)$ is a real number (by TableValue).
+
+    (6) For all objects $Z$ if $Z \in \Pow{Y}$ then $X \cup Z$ is a set and $X \cup Z \in \Pow{B}$ and $T(X \cup Z)$ is a real number.
+    proof.
+    Let $Z \in \Pow{Y}$.
+    Then $Z \subseteq Y$ (by PowerMember).
+    $X \cup Z$ is a set (by UnionSet).
+
+    $X \cup Z \subseteq B$ (by Union, Subclass).
+    Hence $X \cup Z \in \Pow{B}$ (by PowerMember).
+    Hence the thesis (by TableValue).
+    end.
+    Define $R(Z) = T(X \cup Z) - T(X)$ for $Z$ in $\Pow{Y}$.
+
+    (7) For all objects $Z$ if $Z \in \Pow{Y}$ then $R(Z)$ is a real number (by 5, 6).
+    (8) $R(\emptyset) = 0$.
+    proof.
+    $\emptyset \in \Pow{Y}$ (by PowerEmpty).
+    $X \cup \emptyset = X$ (by UnionEmpty).
+    Hence $R(\emptyset) = T(X) - T(X)$.
+    Hence the thesis (by 5, SubSelf).
+    end.
+
+    (9) For all objects $Z,y$ if $Z \in \Pow{Y}$ and $y \in Y \setminus Z$ then $R(Z \cup \sing{y}) = R(Z) + g(y)$.
+    proof.
+    Let $Z \in \Pow{Y}$.
+    Let $y \in Y \setminus Z$.
+    Then $y \in Y$ and $y \notin Z$ (by Difference).
+    $Z \cup \sing{y} \in \Pow{Y}$ (by PowerAdd).
+    $X \cup Z \in \Pow{B}$ and $T(X \cup Z)$ is a real number (by 6).
+    $y \notin X$ (by Disjoint).
+    Hence $y \notin X \cup Z$ (by Union).
+    $y \in B$ (by Subclass).
+    (9a) $T((X \cup Z) \cup \sing{y}) = T(X \cup Z) + g(y)$ (by TableStep).
+    (9b) $X \cup (Z \cup \sing{y}) = (X \cup Z) \cup \sing{y}$ (by UnionAddOne).
+    (9c) $R(Z \cup \sing{y}) = T(X \cup (Z \cup \sing{y})) - T(X)$.
+    (9d) $R(Z) = T(X \cup Z) - T(X)$.
+    $g(y)$ is a real number (by 2, WeighsValue).
+    $(T(X \cup Z) + g(y)) - T(X) = (T(X \cup Z) - T(X)) + g(y)$ (by AddCommutative, AddAssociative).
+    Hence the thesis (by 9a, 9b, 9c, 9d).
+    end.
+    (T0) $R$ is an adding table of $g$ over $Y$.
+    proof.
+    [prover eprover]
+    Hence the thesis (by 2, 7, 8, 9).
+    [prover vampire]
+    end.
+    (10) $\ssum{Y}{g} = R(Y)$ (by 2, SumByTable).
+    $Y \in \Pow{Y}$ (by PowerWhole).
+    (11) $R(Y) = T(B) - T(X)$.
+    $(T(B) - T(X)) + T(X) = T(B)$ (by SubAdd).
+    Hence $\ssum{B}{g} = \ssum{X}{g} + \ssum{Y}{g}$ (by 3, 4, 10, 11, AddCommutative).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\noindent
+\emph{SumNegate} and \emph{SumReindexNegate}: the tables $-T$ and
+$Y \mapsto -T(\varphi[Y])$.
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $x,y$ denote objects.
+  Let $g,h,T$ denote maps.
+
+  \begin{definition}[NegatesOn]
+    $h$ negates $g$ on $S$ iff for all objects $x$ if $x \in S$ then $x \in \dom(g)$ and $x \in \dom(h)$ and $g(x)$ is a real number and $h(x) = -g(x)$.
+  \end{definition}
+
+  \begin{lemma}[NegatesWeighs]
+    Let $S$ be a set.
+    Let $g,h$ be maps.
+    Assume $h$ negates $g$ on $S$.
+    Then $g$ weighs $S$ and $h$ weighs $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all objects $x$ if $x \in S$ then $x \in \dom(g)$ and $g(x)$ is a real number (by NegatesOn).
+    (2) For all objects $x$ if $x \in S$ then $x \in \dom(h)$ and $h(x)$ is a real number (by NegatesOn).
+    Hence the thesis (by 1, 2, Weighs).
+  \end{proof}
+
+  \begin{lemma}[SumNegate]
+    Let $S$ be a finite set.
+    Let $g,h$ be maps.
+    Assume $h$ negates $g$ on $S$.
+    Then $g$ weighs $S$ and $h$ weighs $S$ and $\ssum{S}{h} = -\ssum{S}{g}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g$ weighs $S$ and $h$ weighs $S$ (by NegatesWeighs).
+    Take a map $T$ such that $T$ is an adding table of $g$ over $S$ (by 1, TableExists).
+    (2) For all objects $X$ if $X \in \Pow{S}$ then $T(X)$ is a real number (by TableValue).
+    Define $R(X) = -T(X)$ for $X$ in $\Pow{S}$.
+
+    (3) For all objects $X$ if $X \in \Pow{S}$ then $R(X)$ is a real number (by 2).
+    (4) $R(\emptyset) = 0$.
+    proof.
+    $\emptyset \in \Pow{S}$ (by PowerEmpty).
+    $T(\emptyset) = 0$ (by TableEmpty).
+    $-0 = 0$ (by NegZeroValue).
+    end.
+
+    (5) For all objects $X,x$ if $X \in \Pow{S}$ and $x \in S \setminus X$ then $R(X \cup \sing{x}) = R(X) + h(x)$.
+    proof.
+    Let $X \in \Pow{S}$.
+    Let $x \in S \setminus X$.
+    Then $x \in S$ and $x \notin X$ (by Difference).
+    $X \cup \sing{x} \in \Pow{S}$ (by PowerAdd).
+    (5a) $T(X \cup \sing{x}) = T(X) + g(x)$ (by TableStep).
+    (5b) $h(x) = -g(x)$ and $g(x)$ is a real number (by NegatesOn).
+    $T(X)$ is a real number (by 2).
+    (5c) $-(T(X) + g(x)) = (-T(X)) + (-g(x))$ (by NegAdd).
+    Hence the thesis (by 5a, 5b, 5c).
+    end.
+    (T0) $R$ is an adding table of $h$ over $S$.
+    proof.
+    [prover eprover]
+    Hence the thesis (by 1, 3, 4, 5).
+    [prover vampire]
+    end.
+    (6) $\ssum{S}{h} = R(S)$ (by 1, SumByTable).
+    (7) $\ssum{S}{g} = T(S)$ (by 1, SumByTable).
+    $S \in \Pow{S}$ (by PowerWhole).
+    Hence the thesis (by 1, 6, 7).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $S,X,Y$ denote sets.
+  Let $x,y,z$ denote objects.
+  Let $g,h,T,f$ denote maps.
+
+  \begin{lemma}[ImageOfEmpty]
+    Let $f$ be a map.
+    Then $f[\emptyset] = \emptyset$.
+  \end{lemma}
+  \begin{proof}
+    $\emptyset \subseteq \dom(f)$ (by EmptySubclass).
+    (1) $f[\emptyset] \subseteq \emptyset$.
+    proof.
+    Let us show that every element of $f[\emptyset]$ is an element of $\emptyset$.
+    Let $y \in f[\emptyset]$.
+    Take $x \in \emptyset$ such that $f(x) = y$ (by ImageWitness).
+
+    Contradiction (by EmptyClass).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    $\emptyset \subseteq f[\emptyset]$ (by EmptySubclass).
+    Hence the thesis (by 1, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[ImageAddOne]
+    Let $f$ be a map.
+    Let $Y$ be a class.
+    Let $y$ be an object.
+    Assume $Y \subseteq \dom(f)$ and $y \in \dom(f)$.
+    Then $Y \cup \sing{y} \subseteq \dom(f)$ and $f[Y \cup \sing{y}] = f[Y] \cup \sing{f(y)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $Y \cup \sing{y} \subseteq \dom(f)$ (by Union, Singleton, Subclass).
+
+    (1) $f[Y \cup \sing{y}] \subseteq f[Y] \cup \sing{f(y)}$.
+    proof.
+    Let us show that every element of $f[Y \cup \sing{y}]$ is an element of $f[Y] \cup \sing{f(y)}$.
+    Let $w \in f[Y \cup \sing{y}]$.
+    Take $x \in Y \cup \sing{y}$ such that $f(x) = w$ (by 0, ImageWitness).
+
+    Then $x \in Y$ or $x = y$ (by Union, Singleton).
+    Hence $w \in f[Y]$ or $w = f(y)$ (by ImageElement).
+    Hence the thesis (by Union, Singleton).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+
+    (2) $f[Y] \cup \sing{f(y)} \subseteq f[Y \cup \sing{y}]$.
+    proof.
+    Let us show that every element of $f[Y] \cup \sing{f(y)}$ is an element of $f[Y \cup \sing{y}]$.
+    Let $w \in f[Y] \cup \sing{f(y)}$.
+    Then $w \in f[Y]$ or $w = f(y)$ (by Union, Singleton).
+    $f[Y] \subseteq f[Y \cup \sing{y}]$ (by 0, Union, Subclass, ImageMonotone).
+    $y \in Y \cup \sing{y}$ (by Union, Singleton).
+    $f(y) \in f[Y \cup \sing{y}]$ (by 0, ImageElement).
+    Hence the thesis (by Subclass).
+    End.
+    Hence the thesis (by Subclass).
+    end.
+    Hence the thesis (by 0, 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{definition}[FlipsAlong]
+    Let $f$ be a map.
+    $g$ flips $h$ along $f$ on $S$ iff for all objects $y$ if $y \in S$ then $y \in \dom(f)$ and $y \in \dom(h)$ and $f(y) \in \dom(g)$ and $h(y)$ is a real number and $g(f(y)) = -h(y)$.
+  \end{definition}
+
+  \begin{lemma}[SumReindexNegate]
+    Let $S,X$ be finite sets.
+    Let $f$ be a bijection between $X$ and $S$.
+    Let $g$ be a map such that $g$ weighs $S$.
+    Let $h$ be a map.
+    Assume $g$ flips $h$ along $f$ on $X$.
+    Then $h$ weighs $X$ and $\ssum{S}{g} = -\ssum{X}{h}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(f) = X$ and $f(y) \in S$ for all $y \in X$ (by Bijection, MapFromTo).
+    (1) $h$ weighs $X$.
+    proof.
+    Let us show that for all objects $y$ if $y \in X$ then $y \in \dom(h)$ and $h(y)$ is a real number.
+    Let $y$ be an object.
+
+    Assume $y \in X$.
+    Hence the thesis (by FlipsAlong).
+    End.
+    Hence the thesis (by Weighs).
+    end.
+    Take a map $T$ such that $T$ is an adding table of $g$ over $S$ (by TableExists).
+
+    (2) For all objects $Y$ if $Y \in \Pow{X}$ then $Y \subseteq \dom(f)$ and $f[Y]$ is a set and $f[Y] \in \Pow{S}$ and $T(f[Y])$ is a real number.
+    proof.
+    Let $Y \in \Pow{X}$.
+    Then $Y \subseteq X$ (by PowerMember).
+    Hence $Y \subseteq \dom(f)$ (by 0).
+
+    (2a) $f[Y]$ is a set (by Replacement).
+    (2b) $f[Y] \subseteq S$.
+    proof.
+    Let us show that every element of $f[Y]$ is an element of $S$.
+    Let $w \in f[Y]$.
+
+    Take $x \in Y$ such that $f(x) = w$ (by ImageWitness).
+    Then $x \in X$ (by Subclass).
+    Hence $w \in S$ (by 0).
+    End.
+    Hence the thesis (by Subclass).
+
+    end.
+    Hence $f[Y] \in \Pow{S}$ (by 2a, 2b, PowerMember).
+    Hence the thesis (by TableValue).
+    end.
+    Define $R(Y) = -T(f[Y])$ for $Y$ in $\Pow{X}$.
+
+    (3) For all objects $Y$ if $Y \in \Pow{X}$ then $R(Y)$ is a real number (by 2).
+    (4) $R(\emptyset) = 0$.
+    proof.
+    $\emptyset \in \Pow{X}$ (by PowerEmpty).
+    $f[\emptyset] = \emptyset$ (by ImageOfEmpty).
+
+    $T(\emptyset) = 0$ (by TableEmpty).
+    $-0 = 0$ (by NegZeroValue).
+    Hence $R(\emptyset) = -T(\emptyset)$.
+    Hence the thesis.
+    end.
+
+    (5) For all objects $Y,y$ if $Y \in \Pow{X}$ and $y \in X \setminus Y$ then $R(Y \cup \sing{y}) = R(Y) + h(y)$.
+    proof.
+    Let $Y \in \Pow{X}$.
+    Let $y \in X \setminus Y$.
+    Then $y \in X$ and $y \notin Y$ (by Difference).
+    $Y \cup \sing{y} \in \Pow{X}$ (by PowerAdd).
+    $Y \subseteq \dom(f)$ and $f[Y] \in \Pow{S}$ and $T(f[Y])$ is a real number (by 2).
+    $y \in \dom(f)$ (by 0).
+    (5a) $f[Y \cup \sing{y}] = f[Y] \cup \sing{f(y)}$ (by ImageAddOne).
+
+    (5b) $f(y) \notin f[Y]$.
+    proof.
+    Assume the contrary.
+    Take $x \in Y$ such that $f(x) = f(y)$ (by ImageWitness).
+    $x \in X$ (by PowerMember, Subclass).
+    Hence $x = y$ (by 0, Bijection, Injective).
+    Contradiction.
+    end.
+    $f(y) \in S$ (by 0).
+
+    (5c) $T(f[Y] \cup \sing{f(y)}) = T(f[Y]) + g(f(y))$ (by 5b, TableStep).
+    (5d) $g(f(y)) = -h(y)$ and $h(y)$ is a real number (by FlipsAlong).
+    (5e) $-(T(f[Y]) + (-h(y))) = (-T(f[Y])) + h(y)$.
+    proof.
+    $-(T(f[Y]) + (-h(y))) = (-T(f[Y])) + (-(-h(y)))$ (by NegAdd).
+    $-(-h(y)) = h(y)$ (by NegNeg).
+    end.
+    $R(Y \cup \sing{y}) = -T(f[Y \cup \sing{y}])$ and $R(Y) = -T(f[Y])$.
+    Hence the thesis (by 5a, 5c, 5d, 5e).
+
+    end.
+    (T0) $R$ is an adding table of $h$ over $X$.
+    proof.
+    [prover eprover]
+    Hence the thesis (by 1, 3, 4, 5).
+    [prover vampire]
+    end.
+    (6) $\ssum{X}{h} = R(X)$ (by 1, SumByTable).
+    (7) $\ssum{S}{g} = T(S)$ (by SumByTable).
+
+    (8) $f[X] = S$.
+    proof.
+    $X \subseteq \dom(f)$ (by 0, SubclassReflexive).
+    $f[X] \subseteq S$ (by 0, Image).
+    Let us show that every element of $S$ is an element of $f[X]$.
+    Let $w \in S$.
+    Take $x \in \dom(f)$ such that $f(x) = w$ (by Bijection, Surjective).
+    Hence $w \in f[X]$ (by 0, ImageElement).
+    End.
+    Hence the thesis (by Subclass, Extensionality).
+    end.
+    $X \in \Pow{X}$ (by PowerWhole).
+    $R(X) = -T(f[X])$.
+    Hence $\ssum{X}{h} = -\ssum{S}{g}$ (by 6, 7, 8).
+    Hence $\ssum{S}{g} = -\ssum{X}{h}$ (by NegNeg).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+\end{document}

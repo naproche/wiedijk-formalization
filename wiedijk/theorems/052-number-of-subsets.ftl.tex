@@ -1,0 +1,386 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 52:\\ The Number of Subsets of a Set}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 52 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the number of subsets of a
+set:
+
+\begin{plan}
+  A set with $n$ elements has $2^n$ subsets.
+\end{plan}
+
+\noindent
+For every element one decides independently whether it belongs to the
+subset or not, which gives $2 \cdot 2 \cdots 2$ possibilities. The
+theorem is the finite counterpart of Cantor's theorem (Wiedijk theorem
+63), since $n < 2^n$.
+
+
+\section*{The statement}
+
+The theorem reads: if $A$ is a finite set then its power set
+$\mathcal{P}(A)$ is finite and
+$\card{\mathcal{P}(A)} = 2^{\card{A}}$. Here $\card{A}$ is the number of
+elements of $A$ as defined in the library file on cardinality: the
+natural number $n$ such that there is a bijection between $\Seq{1}{n}$ and
+$A$. Powers $x^n$ are defined in the library by recursion on $n$.
+
+
+\section*{Proof plan}
+
+By induction on the number $n$ of elements of $A$.
+
+\begin{enumerate}
+\item \emph{$n = 0$.} Then $A$ has no element, its only subset is $A$
+  itself, and $\card{\{A\}} = 1 = 2^0$.
+\item \emph{$n = k + 1$.} Choose $a \in A$ and let
+  $D = A \setminus \{a\}$, a set with $k$ elements. A subset of $A$
+  either does not contain $a$, then it is a subset of $D$, or it contains
+  $a$. So $\mathcal{P}(A)$ is the union of $\mathcal{P}(D)$ and the class
+  $\mathcal{P}_a(A)$ of all subsets of $A$ that contain $a$, and these two
+  classes are disjoint.
+\item The map $X \mapsto X \cup \{a\}$ is a bijection between
+  $\mathcal{P}(D)$ and $\mathcal{P}_a(A)$; its inverse is
+  $Y \mapsto Y \setminus \{a\}$. Hence both classes have $2^k$ elements
+  by the induction hypothesis.
+\item The number of elements of a disjoint union is the sum of the
+  numbers of elements. Hence
+  $\card{\mathcal{P}(A)} = 2^k + 2^k = 2^k \cdot 2 = 2^{k+1}$.
+\end{enumerate}
+
+\noindent
+Steps 2 and 3 do not depend on finiteness and are proved first, for an
+arbitrary set $A$, an object $a \notin A$ and $B = A \cup \{a\}$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{PowerClass}, \emph{Subset}, \emph{Subclass}, \emph{Union},
+  \emph{Difference}, \emph{Singleton}, \emph{Disjoint},
+  \emph{Extensionality}, \emph{Separation}, \emph{UnionSet},
+  \emph{SingletonSet} (sets);
+\item \emph{DifferenceUnion} (equinumerosity):
+  $(A \setminus \{a\}) \cup \{a\} = A$ for $a \in A$;
+\item \emph{CardinalityEmpty}, \emph{CardinalityZero},
+  \emph{CardinalitySingleton}, \emph{CardinalityRemove},
+  \emph{CardinalityEquinumerous}, \emph{CardinalityUnion} (cardinality):
+  the rules of counting;
+\item \emph{PowerZero}, \emph{PowerSuccessor}, \emph{PowerNatural} (sums
+  and powers) and \emph{Double}: $2 \cdot x = x + x$ (real numbers).
+\end{itemize}
+
+
+\section*{Subsets with and without a given element}
+
+\begin{forthel}
+  Let $A,B$ denote sets.
+  Let $a$ denote an object.
+
+  \begin{definition}[SubsetsWith]
+    $\PowWith{B}{a} = \{X \in \Pow{B} \mid a \in X\}$.
+  \end{definition}
+
+  \begin{lemma}[SubsetsSplit]
+    Assume $a \notin A$ and $B = A \cup \sing{a}$.
+    Then $\Pow{B} = \Pow{A} \cup \PowWith{B}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Pow{B} \subseteq \Pow{A} \cup \PowWith{B}{a}$.
+
+    Proof.
+    Let us show that every element of $\Pow{B}$ is an element of $\Pow{A} \cup \PowWith{B}{a}$.
+
+    Let $X \in \Pow{B}$.
+    Then $X$ is a subset of $B$ (by PowerClass).
+
+    Case $a \in X$.
+    Then $X \in \PowWith{B}{a}$ (by SubsetsWith).
+    Hence the thesis (by Union).
+    End.
+
+    Case $a \notin X$.
+
+    Let us show that every element of $X$ is an element of $A$.
+
+    Let $x \in X$.
+    Then $x \in B$ (by Subset, Subclass).
+    Hence $x \in A$ or $x \in \sing{a}$ (by Union).
+    $x \neq a$.
+    Hence $x \in A$ (by Singleton).
+    End.
+
+    Hence $X$ is a subset of $A$ (by Subclass, Subset).
+    Hence $X \in \Pow{A}$ (by PowerClass).
+    Hence the thesis (by Union).
+    End. End. Qed.
+
+    (2) $\Pow{A} \cup \PowWith{B}{a} \subseteq \Pow{B}$.
+
+    Proof.
+    Let us show that every element of $\Pow{A} \cup \PowWith{B}{a}$ is an element of $\Pow{B}$.
+
+    Let $X \in \Pow{A} \cup \PowWith{B}{a}$.
+    Then $X \in \Pow{A}$ or $X \in \PowWith{B}{a}$ (by Union).
+
+    Case $X \in \PowWith{B}{a}$.
+    Then $X \in \Pow{B}$ (by SubsetsWith).
+    End.
+
+    Case $X \in \Pow{A}$.
+    Then $X$ is a subset of $A$ (by PowerClass).
+    $A \subseteq B$ (by Union, Subclass).
+    Hence $X \subseteq B$ (by Subset, SubclassTransitive).
+    Hence $X$ is a subset of $B$ (by Subset).
+    Hence $X \in \Pow{B}$ (by PowerClass).
+    End. End. Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[SubsetsDisjoint]
+    Assume $a \notin A$.
+    Then $\Pow{A}$ is disjoint from $\PowWith{B}{a}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take an element $X$ of $\Pow{A}$ such that $X \in \PowWith{B}{a}$ (by Disjoint).
+    Then $X$ is a subset of $A$ (by PowerClass).
+    $a \in X$ (by SubsetsWith).
+    Hence $a \in A$ (by Subset, Subclass).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $A,B$ denote sets.
+  Let $a$ denote an object.
+
+  \begin{lemma}[SubsetsShift]
+    Assume $a \notin A$ and $B = A \cup \sing{a}$.
+    Then $\Pow{A}$ is equinumerous to $\PowWith{B}{a}$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{a}$ is a set (by SingletonSet).
+    $a \in \sing{a}$ (by Singleton).
+
+    (1) For all $X \in \Pow{A}$ $X$ is a subset of $A$ and $a \notin X$ and $X \cup \sing{a} \in \PowWith{B}{a}$.
+
+    Proof.
+    Let $X \in \Pow{A}$.
+    Then $X$ is a subset of $A$ (by PowerClass).
+    Hence $a \notin X$ (by Subset, Subclass).
+    Take a set $Y$ such that $Y = X \cup \sing{a}$ (by UnionSet).
+
+    Let us show that every element of $Y$ is an element of $B$.
+
+    Let $y \in Y$.
+    Then $y \in X$ or $y \in \sing{a}$ (by Union).
+    Hence $y \in A$ or $y \in \sing{a}$ (by Subset, Subclass).
+    Hence $y \in B$ (by Union).
+    End.
+
+    Hence $Y$ is a subset of $B$ (by Subclass, Subset).
+    Hence $Y \in \Pow{B}$ (by PowerClass).
+    $a \in Y$ (by Union).
+    Hence $Y \in \PowWith{B}{a}$ (by SubsetsWith).
+    Qed.
+
+    Define $s(X) = X \cup \sing{a}$ for $X \in \Pow{A}$.
+
+    (2) $s : \Pow{A} \rightarrow \PowWith{B}{a}$ (by 1, MapFromTo).
+
+    (3) For all $X,Y \in \Pow{A}$ if $X \cup \sing{a} = Y \cup \sing{a}$ then $X \subseteq Y$.
+
+    Proof.
+    Let $X,Y \in \Pow{A}$.
+    Assume $X \cup \sing{a} = Y \cup \sing{a}$.
+
+    Let us show that every element of $X$ is an element of $Y$.
+
+    Let $x \in X$.
+    Then $x \in X \cup \sing{a}$ (by Union).
+    Hence $x \in Y$ or $x \in \sing{a}$ (by Union).
+    $a \notin X$ (by 1).
+    Hence $x \neq a$.
+    Hence $x \in Y$ (by Singleton).
+    End.
+
+    $X,Y$ are classes (by 1).
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (4) $s$ is injective.
+
+    Proof.
+    Let us show that for all $X,Y \in \dom(s)$ if $s(X) = s(Y)$ then $X = Y$.
+
+    Let $X,Y \in \dom(s)$.
+    Assume $s(X) = s(Y)$.
+    Then $X,Y \in \Pow{A}$.
+    $X \cup \sing{a} = Y \cup \sing{a}$.
+    Hence $X \subseteq Y$ and $Y \subseteq X$ (by 3).
+    Hence $X = Y$ (by Extensionality).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    (5) $s$ is surjective onto $\PowWith{B}{a}$.
+
+    Proof.
+    Let us show that for every $Y \in \PowWith{B}{a}$ there exists $X \in \dom(s)$ such that $s(X) = Y$.
+
+    Let $Y \in \PowWith{B}{a}$.
+    Then $Y \in \Pow{B}$ and $a \in Y$ (by SubsetsWith).
+    Hence $Y$ is a subset of $B$ (by PowerClass).
+    Take a class $X$ such that $X = Y \setminus \sing{a}$.
+    Then $X \cup \sing{a} = Y$ (by DifferenceUnion).
+    $X \subseteq Y$ (by Difference, Subclass).
+    Hence $X$ is a set (by Separation).
+
+    Let us show that every element of $X$ is an element of $A$.
+
+    Let $x \in X$.
+    Then $x \in Y$ and $x \notin \sing{a}$ (by Difference).
+    Hence $x \in B$ (by Subset, Subclass).
+    Hence $x \in A$ or $x \in \sing{a}$ (by Union).
+    End.
+
+    Hence $X$ is a subset of $A$ (by Subclass, Subset).
+    Hence $X \in \Pow{A}$ (by PowerClass).
+    Hence $s(X) = Y$.
+    End.
+
+    Hence the thesis (by Surjective).
+    Qed.
+
+    $s$ is a bijection between $\Pow{A}$ and $\PowWith{B}{a}$ (by 2, 4, 5, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Counting the subsets}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SubsetsOfEmpty]
+    Let $A$ be a set that has no element.
+    Then $\Pow{A} = \sing{A}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Pow{A} \subseteq \sing{A}$.
+
+    Proof.
+    Let us show that every element of $\Pow{A}$ is an element of $\sing{A}$.
+
+    Let $X \in \Pow{A}$.
+    Then $X$ is a subset of $A$ (by PowerClass).
+    Hence $X \subseteq A$ (by Subset).
+    $X$ has no element (by Subclass).
+    Hence $A \subseteq X$ (by Subclass).
+    Hence $X = A$ (by Extensionality).
+    Hence $X \in \sing{A}$ (by Singleton).
+    End. Qed.
+
+    (2) $\sing{A} \subseteq \Pow{A}$.
+
+    Proof.
+    Let us show that every element of $\sing{A}$ is an element of $\Pow{A}$.
+
+    Let $X \in \sing{A}$.
+    Then $X = A$ (by Singleton).
+    $A \subseteq A$ (by SubclassReflexive).
+    Hence $A$ is a subset of $A$ (by Subset).
+    Hence $X \in \Pow{A}$ (by PowerClass).
+    End. Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[SubsetsCount]
+    For all natural numbers $n$ and all sets $A$ if $A$ is finite and $\card{A} = n$ then $\Pow{A}$ is finite and $\card{\Pow{A}} = 2^{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $A$ be a set.
+    Assume that $A$ is finite and $\card{A} = n$.
+    $2 = 1 + 1$ (by Two).
+    Hence $2$ is a natural number (by OneNatural, SuccessorNatural).
+
+    Case $n = 0$.
+    Then $A$ has no element (by CardinalityZero).
+    Hence $\Pow{A} = \sing{A}$ (by SubsetsOfEmpty).
+    $\sing{A}$ is finite and $\card{\sing{A}} = 1$ (by CardinalitySingleton).
+    $2^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+    $A$ has an element (by CardinalityEmpty).
+    Take $a \in A$.
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    Then $D \subseteq A$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D$ is finite and $\card{D} + 1 = n$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = k$ (by SuccessorInjective).
+    $A = D \cup \sing{a}$ and $a \notin D$ (by DifferenceUnion).
+    Take a natural number $p$ such that $p = 2^{k}$ (by PowerNatural).
+
+    (1) $\Pow{D}$ is finite and $\card{\Pow{D}} = p$.
+
+    (2) $\PowWith{A}{a}$ is finite and $\card{\PowWith{A}{a}} = p$.
+
+    Proof.
+    $\Pow{D}$ is equinumerous to $\PowWith{A}{a}$ (by SubsetsShift).
+    Hence the thesis (by 1, CardinalityEquinumerous).
+    Qed.
+
+    $\Pow{D}$ is disjoint from $\PowWith{A}{a}$ (by SubsetsDisjoint).
+    Hence $\Pow{D} \cup \PowWith{A}{a}$ is finite and $\card{\Pow{D} \cup \PowWith{A}{a}} = p + p$ (by 1, 2, CardinalityUnion).
+    $\Pow{A} = \Pow{D} \cup \PowWith{A}{a}$ (by SubsetsSplit).
+    Hence $\Pow{A}$ is finite and $\card{\Pow{A}} = p + p$.
+    $2^{k + 1} = p * 2$ (by PowerSuccessor).
+    $p * 2 = 2 * p$ (by MulCommutative).
+    $2 * p = p + p$ (by Double).
+    Hence $\card{\Pow{A}} = 2^{n}$.
+    End.
+  \end{proof}
+
+  \begin{theorem}[NumberOfSubsets]
+    Let $A$ be a finite set.
+    Then $\Pow{A}$ is finite and $\card{\Pow{A}} = 2^{\card{A}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $n$ such that $n = \card{A}$ (by CardinalitySegment).
+    Hence the thesis (by SubsetsCount).
+  \end{proof}
+\end{forthel}
+\end{document}

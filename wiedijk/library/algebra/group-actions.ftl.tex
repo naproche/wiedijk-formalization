@@ -1,0 +1,794 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Group Actions}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+As in the library file on groups, a group is given by a class $G$, a
+map $m$ on pairs and a unit $e$. An \emph{action of $G$ under $m$ with
+unit $e$ on a class $W$} is a map $f$ on pairs with
+\[ f(g,x) \in W, \qquad f(e,x) = x, \qquad f(m(g,h),x) = f(g,f(h,x)) \]
+for all $g, h \in G$ and $x \in W$. The \emph{orbit} of $x$ is
+$\orb{W}{G}{f}{x} = \{ f(g,x) \mid g \in G \}$ and the
+\emph{stabilizer} of $x$ is
+$\stab{G}{f}{x} = \{ g \in G \mid f(g,x) = x \}$. The results are:
+\begin{itemize}
+\item two orbits with a common element are equal (\emph{OrbitsMeet});
+\item the stabilizer is a subgroup (\emph{StabilizerSubgroup});
+\item for $g, h \in G$ we have $f(h,x) = f(g,x)$ if and only if $h$ lies
+  in the left coset of $g$ with respect to the stabilizer
+  (\emph{OrbitFibre});
+\item removing an orbit from an invariant class leaves an invariant
+  class (\emph{OrbitRemoval});
+\item an action of $G$ is an action of every subgroup of $G$
+  (\emph{ActionRestriction});
+\item a \emph{fixed point} is an $x \in W$ with $f(g,x) = x$ for all
+  $g \in G$; the elements of $W$ that are not fixed points form an
+  invariant class (\emph{NonFixedInvariant}).
+\end{itemize}
+The file contains no counting; it reads only the library files on
+groups and subgroups, so that its statements are checked in a small context. The
+numbers of elements of orbits and stabilizers are treated in the file
+\texttt{orbit-counting.ftl.tex}. For that file the map
+$h \mapsto f(h,x)$ on $G$ is introduced here as the \emph{orbit map}
+at $x$, and the facts about it are stated without the action
+(\emph{OrbitMapValues}, \emph{OrbitMapCovers}, \emph{OrbitMapFibre},
+\emph{FibreIsCopy}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/subgroups.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym action/-s]
+\end{forthel}
+
+
+\section{Actions}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[Action]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    An action of $G$ under $m$ with unit $e$ on $W$ is a map $f$ such that
+    (for all $g \in G$ and all $x \in W$ we have $(g,x) \in \dom(f)$ and $f(g,x) \in W$)
+    and (for all $x \in W$ we have $f(e,x) = x$)
+    and (for all $g,h \in G$ and all $x \in W$ we have $f(m(g,h),x) = f(g,f(h,x))$).
+  \end{definition}
+
+  \begin{lemma}[ActionClosed]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $g \in G$ and $x \in W$.
+    Then $(g,x) \in \dom(f)$ and $f(g,x) \in W$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Action).
+  \end{proof}
+
+  \begin{lemma}[ActionUnit]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$.
+    Then $e \in G$ and $(e,x) \in \dom(f)$ and $f(e,x) = x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e \in G$ (by GroupOperation).
+    (2) $(e,x) \in \dom(f)$ (by 1, Action).
+    (3) $f(e,x) = x$ (by Action).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ActionCompose]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $g,h \in G$ and $x \in W$.
+    Then $m(g,h) \in G$ and $f(h,x) \in W$ and $f(m(g,h),x) = f(g,f(h,x))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m(g,h) \in G$ (by GroupClosed).
+    (2) $f(h,x) \in W$ (by Action).
+    (3) $f(m(g,h),x) = f(g,f(h,x))$ (by Action).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ActionUndo]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $g,h \in G$ and $x \in W$. Assume $m(h,g) = e$.
+    Then $f(g,x) \in W$ and $f(h,f(g,x)) = x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f(g,x) \in W$ and $f(m(h,g),x) = f(h,f(g,x))$ (by ActionCompose).
+    (2) $f(e,x) = x$ (by ActionUnit).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Orbits}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[Orbit]
+    Let $x$ be an object.
+    $\orb{W}{G}{f}{x} = \{y \in W \mid$ there exists $g \in G$ such that $(g,x) \in \dom(f)$ and $y = f(g,x) \}$.
+  \end{definition}
+
+  \begin{lemma}[OrbitElement]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $g \in G$ and $x \in W$.
+    Then $f(g,x) \in \orb{W}{G}{f}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(g,x) \in \dom(f)$ and $f(g,x) \in W$ (by ActionClosed).
+    Hence the thesis (by 1, Orbit).
+  \end{proof}
+
+  \begin{lemma}[OrbitWitness]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$ and $y \in \orb{W}{G}{f}{x}$.
+    Then $y \in W$ and there exists $g \in G$ such that $y = f(g,x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y \in W$ (by Orbit).
+    Take $g \in G$ such that $(g,x) \in \dom(f)$ and $y = f(g,x)$ (by Orbit).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[OrbitContains]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$.
+    Then $x \in \orb{W}{G}{f}{x}$ and $\orb{W}{G}{f}{x} \subseteq W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e \in G$ and $f(e,x) = x$ (by ActionUnit).
+    (2) $f(e,x) \in \orb{W}{G}{f}{x}$ (by 1, OrbitElement).
+    (3) Every element of $\orb{W}{G}{f}{x}$ is an element of $W$ (by Orbit).
+    Hence the thesis (by 1, 2, 3, Subclass).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+An orbit contains the orbit of each of its elements, and if $y$ is in
+the orbit of $x$ then $x$ is in the orbit of $y$.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{lemma}[OrbitAbsorbs]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$ and $y \in \orb{W}{G}{f}{x}$.
+    Then $\orb{W}{G}{f}{y} \subseteq \orb{W}{G}{f}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take $g \in G$ such that $y = f(g,x)$ (by OrbitWitness).
+    (1) $y \in W$ (by OrbitWitness).
+    Let us show that every element of $\orb{W}{G}{f}{y}$ is an element of $\orb{W}{G}{f}{x}$.
+    Let $z \in \orb{W}{G}{f}{y}$.
+    Take $h \in G$ such that $z = f(h,y)$ (by 1, OrbitWitness).
+
+    (2) $m(h,g) \in G$ and $f(m(h,g),x) = f(h,f(g,x))$ (by ActionCompose).
+    (3) $f(m(h,g),x) \in \orb{W}{G}{f}{x}$ (by 2, OrbitElement).
+    Hence $z \in \orb{W}{G}{f}{x}$ (by 2, 3).
+    End.
+    Hence the thesis (by Subclass).
+  \end{proof}
+
+  \begin{lemma}[OrbitReturn]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $g \in G$ and $x \in W$.
+    Then $f(g,x) \in W$ and $x \in \orb{W}{G}{f}{f(g,x)}$.
+  \end{lemma}
+  \begin{proof}
+    Take $h \in G$ such that $m(g,h) = e$ and $m(h,g) = e$ (by GroupInverse).
+    (1) $f(g,x) \in W$ and $f(h,f(g,x)) = x$ (by ActionUndo).
+    (2) $f(h,f(g,x)) \in \orb{W}{G}{f}{f(g,x)}$ (by 1, OrbitElement).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[OrbitSymmetric]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$ and $y \in \orb{W}{G}{f}{x}$.
+    Then $y \in W$ and $x \in \orb{W}{G}{f}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y \in W$ (by OrbitWitness).
+    Take $g \in G$ such that $y = f(g,x)$ (by OrbitWitness).
+    (2) $x \in \orb{W}{G}{f}{f(g,x)}$ (by OrbitReturn).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[OrbitsMeet]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x,y \in W$.
+    Let $z$ be an element of $\orb{W}{G}{f}{x}$ such that $z \in \orb{W}{G}{f}{y}$.
+    Then $\orb{W}{G}{f}{x} \subseteq \orb{W}{G}{f}{y}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $z \in W$ and $x \in \orb{W}{G}{f}{z}$ (by OrbitSymmetric).
+    (2) $\orb{W}{G}{f}{x} \subseteq \orb{W}{G}{f}{z}$ (by 1, OrbitAbsorbs).
+    (3) $\orb{W}{G}{f}{z} \subseteq \orb{W}{G}{f}{y}$ (by OrbitAbsorbs).
+    Hence the thesis (by 2, 3, SubclassTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Stabilizers}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[Stabilizer]
+    Let $x$ be an object.
+    $\stab{G}{f}{x} = \{g \in G \mid (g,x) \in \dom(f)$ and $f(g,x) = x \}$.
+  \end{definition}
+
+  \begin{lemma}[StabilizerElement]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$ and $g \in G$.
+    Then $g \in \stab{G}{f}{x}$ iff $f(g,x) = x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(g,x) \in \dom(f)$ (by ActionClosed).
+    Hence the thesis (by 1, Stabilizer).
+  \end{proof}
+
+  \begin{lemma}[StabilizerSubclass]
+    Let $x$ be an object.
+    Then $\stab{G}{f}{x} \subseteq G$.
+  \end{lemma}
+  \begin{proof}
+    Every element of $\stab{G}{f}{x}$ is an element of $G$ (by Stabilizer).
+    Hence the thesis (by Subclass).
+  \end{proof}
+
+  \begin{lemma}[StabilizerSubgroup]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$.
+    Then $\stab{G}{f}{x}$ is a subgroup of $G$ under $m$ with unit $e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\stab{G}{f}{x} \subseteq G$ (by StabilizerSubclass).
+    (2) $e \in \stab{G}{f}{x}$.
+    Proof.
+    $e \in G$ and $f(e,x) = x$ (by ActionUnit).
+    Hence the thesis (by StabilizerElement).
+    Qed.
+    (3) For all $g,h \in \stab{G}{f}{x}$ we have $m(g,h) \in \stab{G}{f}{x}$.
+
+    Proof.
+    Let $g,h \in \stab{G}{f}{x}$.
+    (a) $g \in G$ and $h \in G$ (by 1, Subclass).
+    (b) $f(g,x) = x$ and $f(h,x) = x$ (by a, StabilizerElement).
+    (c) $m(g,h) \in G$ and $f(m(g,h),x) = f(g,f(h,x))$ (by a, ActionCompose).
+    (d) $f(m(g,h),x) = x$ (by b, c).
+    Hence the thesis (by c, d, StabilizerElement).
+    Qed.
+
+    (4) For all $g \in \stab{G}{f}{x}$ and all $y \in G$ if $m(g,y) = e$ then $y \in \stab{G}{f}{x}$.
+    Proof.
+    Let $g \in \stab{G}{f}{x}$ and $y \in G$. Assume $m(g,y) = e$.
+    (a) $g \in G$ (by 1, Subclass).
+    Take $h \in G$ such that $m(g,h) = e$ and $m(h,g) = e$ (by a, GroupInverse).
+    (i) $f(h,f(g,x)) = x$ (by a, ActionUndo).
+
+    (b) $f(g,x) = x$ (by a, StabilizerElement).
+    (c) $m(g,y) = m(g,h)$.
+    (d) $y = h$ (by a, c, GroupCancel).
+    (j) $f(y,x) = x$ (by b, d, i).
+    Hence the thesis (by j, StabilizerElement).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, Subgroup).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Two elements of the group move $x$ to the same place if and only if
+they lie in the same left coset of the stabilizer.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{lemma}[OrbitFibre]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$ and $g,h \in G$.
+    Then $f(h,x) = f(g,x)$ iff $h \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\stab{G}{f}{x}$ is a subgroup of $G$ under $m$ with unit $e$ (by StabilizerSubgroup).
+    Take $k \in G$ such that $m(g,k) = e$ and $m(k,g) = e$ (by GroupInverse).
+    (1) $f(k,f(g,x)) = x$ (by ActionUndo).
+
+    (2) If $f(h,x) = f(g,x)$ then $h \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$.
+    Proof.
+    (c) $m(k,h) \in G$ and $f(m(k,h),x) = f(k,f(h,x))$ (by ActionCompose).
+
+    (l) $m(m(g,k),h) = m(g,m(k,h))$ (by GroupAssociative).
+    (n) $m(e,h) = h$ (by GroupUnit).
+    (o) $m(g,m(k,h)) = h$ (by l, n).
+
+    Assume $f(h,x) = f(g,x)$.
+    (i) $f(m(k,h),x) = x$ (by c, 1).
+    (j) $m(k,h) \in \stab{G}{f}{x}$ (by c, i, StabilizerElement).
+    (p) $m(g,m(k,h)) \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$ (by 0, j, CosetElement).
+    Hence the thesis (by o, p).
+    Qed.
+
+    (3) If $h \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$ then $f(h,x) = f(g,x)$.
+    Proof.
+    Assume $h \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$.
+    Take $s \in \stab{G}{f}{x}$ such that $s \in G$ and $h = m(g,s)$ (by 0, CosetWitness).
+    (b) $f(s,x) = x$ (by StabilizerElement).
+    (c) $f(m(g,s),x) = f(g,f(s,x))$ (by ActionCompose).
+    Hence the thesis (by b, c).
+    Qed.
+    Hence the thesis (by 2, 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{The orbit map}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[OrbitMap]
+    Let $x$ be an object.
+    An orbit map of $f$ at $x$ on $G$ is a map $r$ such that $\dom(r) = G$
+    and for all $h \in G$ we have $(h,x) \in \dom(f)$ and $r(h) = f(h,x)$.
+  \end{definition}
+
+  \begin{lemma}[OrbitMapExists]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$.
+    Then there exists an orbit map of $f$ at $x$ on $G$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $h \in G$ we have $(h,x) \in \dom(f)$ (by ActionClosed).
+    Define $r(h) = f(h,x)$ for $h$ in $G$.
+    Let us show that $r$ is an orbit map of $f$ at $x$ on $G$.
+    $r$ is a map such that $\dom(r) = G$.
+    Let $h \in G$.
+    Hence the thesis (by 1).
+    End.
+  \end{proof}
+
+  \begin{lemma}[OrbitMapValues]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Let $r$ be an orbit map of $f$ at $x$ on $G$. Let $h \in G$.
+    Then $\dom(r) = G$ and $h \in \dom(r)$ and $r(h) \in \orb{W}{G}{f}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(r) = G$ and $r(h) = f(h,x)$ (by OrbitMap).
+    (2) $f(h,x) \in \orb{W}{G}{f}{x}$ (by OrbitElement).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[OrbitMapOnto]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Let $r$ be an orbit map of $f$ at $x$ on $G$. Let $y \in \orb{W}{G}{f}{x}$.
+    Then there exists $g \in G$ such that $r(g) = y$.
+  \end{lemma}
+  \begin{proof}
+    Take $g \in G$ such that $y = f(g,x)$ (by OrbitWitness).
+    $r(g) = f(g,x)$ (by OrbitMap).
+  \end{proof}
+
+  \begin{lemma}[OrbitMapFibre]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Let $r$ be an orbit map of $f$ at $x$ on $G$. Let $g,h \in G$.
+    Then $r(h) = r(g)$ iff $h \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r(h) = f(h,x)$ and $r(g) = f(g,x)$ (by OrbitMap).
+    (2) $f(h,x) = f(g,x)$ iff $h \in \Coset{G}{m}{g}{\stab{G}{f}{x}}$ (by OrbitFibre).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A class $C$ \emph{gathers} a class $B$ through a map $r$ on $G$ if $C$
+consists of the elements of $G$ that $r$ sends into $B$. A
+\emph{shifted copy} of $H$ is a left translate of $H$. The elements
+that the orbit map sends to a given $y$ form a shifted copy of the
+stabilizer.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[Gathers]
+    Let $r$ be a map. Let $B,C$ be classes.
+    $C$ gathers $B$ through $r$ on $G$ iff for all objects $g$ ($g \in C$ iff ($g \in G$ and $g \in \dom(r)$ and $r(g) \in B$)).
+  \end{definition}
+
+  \begin{lemma}[GathersElim]
+    Let $r$ be a map. Let $B,C$ be classes. Assume that $C$ gathers $B$ through $r$ on $G$. Let $g \in C$.
+    Then $g \in G$ and $g \in \dom(r)$ and $r(g) \in B$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Gathers).
+  \end{proof}
+
+  \begin{lemma}[GathersIntro]
+    Let $r$ be a map. Let $B,C$ be classes. Assume that $C$ gathers $B$ through $r$ on $G$. Let $g \in G$.
+    Assume $g \in \dom(r)$ and $r(g) \in B$.
+    Then $g \in C$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Gathers).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[Covers]
+    Let $r$ be a map. Let $O$ be a class.
+    $r$ covers $O$ from $G$ iff for all $y \in O$ there exists $g \in G$ such that $g \in \dom(r)$ and $r(g) = y$.
+  \end{definition}
+
+  \begin{lemma}[OrbitMapCovers]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Let $r$ be an orbit map of $f$ at $x$ on $G$.
+    Then $r$ covers $\orb{W}{G}{f}{x}$ from $G$.
+  \end{lemma}
+  \begin{proof}
+    Let $y \in \orb{W}{G}{f}{x}$.
+    Take $g \in G$ such that $r(g) = y$ (by OrbitMapOnto).
+    $g \in \dom(r)$ (by OrbitMapValues).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[ShiftedCopy]
+    Let $H$ be a class.
+    A shifted copy of $H$ in $G$ under $m$ is a class $F$ such that there exists $k \in G$ such that $F = \Coset{G}{m}{k}{H}$.
+  \end{definition}
+
+  \begin{lemma}[FibreIsCopy]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Let $r$ be an orbit map of $f$ at $x$ on $G$. Let $y \in \orb{W}{G}{f}{x}$.
+    Let $F$ be a class. Assume that $F$ gathers $\sing{y}$ through $r$ on $G$.
+    Then $F$ is a shifted copy of $\stab{G}{f}{x}$ in $G$ under $m$.
+  \end{lemma}
+  \begin{proof}
+    Take $k \in G$ such that $r(k) = y$ (by OrbitMapOnto).
+    (1) Every element of $F$ is an element of $\Coset{G}{m}{k}{\stab{G}{f}{x}}$.
+    Proof.
+    Let $h \in F$.
+    (a) $h \in G$ and $h \in \dom(r)$ and $r(h) \in \sing{y}$ (by GathersElim).
+    (b) $r(h) = r(k)$ (by a, Singleton).
+    Hence the thesis (by a, b, OrbitMapFibre).
+    Qed.
+
+    (2) Every element of $\Coset{G}{m}{k}{\stab{G}{f}{x}}$ is an element of $F$.
+    Proof.
+    Let $h \in \Coset{G}{m}{k}{\stab{G}{f}{x}}$.
+    (a) $h \in G$ (by LeftCoset).
+    (b) $r(h) = r(k)$ (by a, OrbitMapFibre).
+    (c) $h \in \dom(r)$ (by a, OrbitMapValues).
+
+    (d) $r(h) \in \sing{y}$ (by b, c, Singleton).
+    Hence the thesis (by a, c, d, GathersIntro).
+    Qed.
+    (3a) $F \subseteq \Coset{G}{m}{k}{\stab{G}{f}{x}}$.
+    Proof.
+    Let $h \in F$.
+    Hence $h \in \Coset{G}{m}{k}{\stab{G}{f}{x}}$ (by 1).
+    Qed.
+
+    (3b) $\Coset{G}{m}{k}{\stab{G}{f}{x}} \subseteq F$.
+    Proof.
+    Let $h \in \Coset{G}{m}{k}{\stab{G}{f}{x}}$.
+    Hence $h \in F$ (by 2).
+    Qed.
+    (3) $F = \Coset{G}{m}{k}{\stab{G}{f}{x}}$ (by 3a, 3b, Extensionality).
+    Hence the thesis (by 3, ShiftedCopy).
+  \end{proof}
+\end{forthel}
+
+
+\section{Invariant classes}
+
+A subclass $S$ of $W$ is \emph{invariant} if it contains the orbit of
+each of its elements.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[InvariantClass]
+    An invariant class of $f$ by $G$ in $W$ is a subclass $S$ of $W$ such that $\orb{W}{G}{f}{x} \subseteq S$ for all $x \in S$.
+  \end{definition}
+
+  \begin{lemma}[WholeInvariant]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Then $W$ is an invariant class of $f$ by $G$ in $W$.
+  \end{lemma}
+  \begin{proof}
+    $W \subseteq W$ (by SubclassReflexive).
+    $\orb{W}{G}{f}{x} \subseteq W$ for all $x \in W$ (by OrbitContains).
+    Hence the thesis (by InvariantClass).
+  \end{proof}
+
+  \begin{lemma}[OrbitRemoval]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $S$ be an invariant class of $f$ by $G$ in $W$.
+    Let $x \in S$.
+    Then $S \setminus \orb{W}{G}{f}{x}$ is an invariant class of $f$ by $G$ in $W$
+    and $S = (S \setminus \orb{W}{G}{f}{x}) \cup \orb{W}{G}{f}{x}$
+    and $S \setminus \orb{W}{G}{f}{x}$ is disjoint from $\orb{W}{G}{f}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (a) $S \subseteq W$ (by InvariantClass).
+    (b) $x \in W$ (by a, Subclass).
+    (c) $\orb{W}{G}{f}{x} \subseteq S$ (by InvariantClass).
+
+    (1) For all $y \in S$ if $y \notin \orb{W}{G}{f}{x}$ then for all $z \in \orb{W}{G}{f}{y}$ we have $z \in S$ and $z \notin \orb{W}{G}{f}{x}$.
+    Proof.
+    Let $y \in S$.
+    Assume $y \notin \orb{W}{G}{f}{x}$.
+    (d) $y \in W$ (by a, Subclass).
+    (i) $\orb{W}{G}{f}{y} \subseteq S$ (by InvariantClass).
+    (j) $y \in \orb{W}{G}{f}{y}$ (by d, OrbitContains).
+    Let us show that for all $z \in \orb{W}{G}{f}{y}$ we have $z \in S$ and $z \notin \orb{W}{G}{f}{x}$.
+    Let $z \in \orb{W}{G}{f}{y}$.
+
+    Then $z \in S$ (by i, Subclass).
+    (2) $z \notin \orb{W}{G}{f}{x}$.
+    Proof.
+    Assume the contrary.
+
+    Then $\orb{W}{G}{f}{y} \subseteq \orb{W}{G}{f}{x}$ (by b, d, OrbitsMeet).
+    Hence $y \in \orb{W}{G}{f}{x}$ (by j, Subclass).
+    Contradiction.
+    Qed.
+    End.
+    Qed.
+
+    Take a class $C$ such that $C = \orb{W}{G}{f}{x}$.
+    Take a class $T$ such that $T = S \setminus C$.
+    Every element of $T$ is an element of $S$ (by Difference).
+    $C \subseteq S$.
+    (3) $T \subseteq W$.
+    Proof.
+    $T \subseteq S$ (by Subclass).
+    Hence the thesis (by a, SubclassTransitive).
+    Qed.
+
+    (4) For all $y \in T$ we have $\orb{W}{G}{f}{y} \subseteq T$.
+    Proof.
+    Let $y \in T$.
+    Then $y \in S$ and $y \notin C$ (by Difference).
+    Hence for all $z \in \orb{W}{G}{f}{y}$ we have $z \in S$ and $z \notin C$ (by 1).
+    Hence every element of $\orb{W}{G}{f}{y}$ is an element of $T$ (by Difference).
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (5) $S = T \cup C$.
+    Proof.
+    Let us show that every element of $S$ is an element of $T \cup C$.
+    Let $z \in S$.
+    Then $z \in C$ or $z \in T$ (by Difference).
+    Hence $z \in T \cup C$ (by Union).
+    End.
+    Let us show that every element of $T \cup C$ is an element of $S$.
+    Let $z \in T \cup C$.
+    Then $z \in T$ or $z \in C$ (by Union).
+    Hence $z \in S$ (by Subclass).
+    End.
+    Hence the thesis (by Subclass, Extensionality).
+    Qed.
+    (6) $T$ is disjoint from $C$ (by Difference, Disjoint).
+    $T$ is an invariant class of $f$ by $G$ in $W$ (by 3, 4, InvariantClass).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Restriction to a subgroup}
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{lemma}[ActionRestriction]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $H$ be a subgroup of $G$ under $m$ with unit $e$.
+    Then $m$ is a group operation on $H$ with unit $e$ and $f$ is an action of $H$ under $m$ with unit $e$ on $W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a group operation on $H$ with unit $e$ (by SubgroupIsGroup).
+    (2) For all $g \in H$ and all $x \in W$ we have $(g,x) \in \dom(f)$ and $f(g,x) \in W$.
+    Proof.
+    Let $g \in H$ and $x \in W$.
+
+    $g \in G$ (by SubgroupFacts).
+    Hence the thesis (by ActionClosed).
+    Qed.
+    (3) For all $x \in W$ we have $f(e,x) = x$ (by ActionUnit).
+    (4) For all $g,h \in H$ and all $x \in W$ we have $f(m(g,h),x) = f(g,f(h,x))$.
+    Proof.
+
+    Let $g,h \in H$ and $x \in W$.
+    $g \in G$ and $h \in G$ (by SubgroupFacts).
+    Hence the thesis (by ActionCompose).
+    Qed.
+    (5) $f$ is an action of $H$ under $m$ with unit $e$ on $W$.
+
+    Proof.
+    $f$ is a map.
+    Hence the thesis (by 2, 3, 4).
+    Qed.
+    Hence the thesis (by 1, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{Fixed points}
+
+The orbit of a fixed point consists of this point only, and an orbit
+that contains a point which is not fixed contains no fixed point.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[FixedPoint]
+    A fixed point of $f$ by $G$ in $W$ is an object $x$ such that $x \in W$
+    and for all $g \in G$ we have $(g,x) \in \dom(f)$ and $f(g,x) = x$.
+  \end{definition}
+
+  \begin{lemma}[FixedOrbit]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $y$ be a fixed point of $f$ by $G$ in $W$. Let $x \in \orb{W}{G}{f}{y}$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y \in W$ (by FixedPoint).
+    Take $g \in G$ such that $x = f(g,y)$ (by 1, OrbitWitness).
+    (2) $f(g,y) = y$ (by FixedPoint).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[NonFixedOrbit]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $x \in W$. Assume that $x$ is not a fixed point of $f$ by $G$ in $W$. Let $y \in \orb{W}{G}{f}{x}$.
+    Then $y \in W$ and $y$ is not a fixed point of $f$ by $G$ in $W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y \in W$ and $x \in \orb{W}{G}{f}{y}$ (by OrbitSymmetric).
+    (2) If $y$ is a fixed point of $f$ by $G$ in $W$ then $x = y$ (by 1, FixedOrbit).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A \emph{fixed class} is the class of all fixed points.
+
+\begin{forthel}
+  Let $G,W$ denote classes.
+  Let $m,f$ denote maps.
+  Let $e$ denote an object.
+
+  \begin{definition}[FixedClass]
+    A fixed class of $f$ by $G$ in $W$ is a class $Z$ such that for all objects $x$
+    ($x \in Z$ iff $x$ is a fixed point of $f$ by $G$ in $W$).
+  \end{definition}
+
+  \begin{lemma}[FixedClassExists]
+    There exists a fixed class of $f$ by $G$ in $W$.
+  \end{lemma}
+  \begin{proof}
+    Define $Z = \{ x \in W \mid x$ is a fixed point of $f$ by $G$ in $W \}$.
+    Let us show that $Z$ is a fixed class of $f$ by $G$ in $W$.
+    $Z$ is a class.
+    Let $x$ be an object.
+    If $x$ is a fixed point of $f$ by $G$ in $W$ then $x \in W$ (by FixedPoint).
+    Hence $x \in Z$ iff $x$ is a fixed point of $f$ by $G$ in $W$.
+    End.
+  \end{proof}
+
+  \begin{lemma}[NonFixedInvariant]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $f$ be an action of $G$ under $m$ with unit $e$ on $W$.
+    Let $Z$ be a fixed class of $f$ by $G$ in $W$.
+    Then $Z \subseteq W$ and $W \setminus Z$ is an invariant class of $f$ by $G$ in $W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Z \subseteq W$.
+    Proof.
+    Let $x \in Z$.
+    $x$ is a fixed point of $f$ by $G$ in $W$ (by FixedClass).
+    Hence $x \in W$ (by FixedPoint).
+    Qed.
+
+    (2) $W \setminus Z \subseteq W$.
+    Proof.
+    Let $x \in W \setminus Z$.
+    Hence $x \in W$ (by Difference).
+    Qed.
+    (3) For all $x \in W \setminus Z$ we have $\orb{W}{G}{f}{x} \subseteq W \setminus Z$.
+    Proof.
+
+    Let $x \in W \setminus Z$.
+    (a) $x \in W$ and $x \notin Z$ (by Difference).
+    (b) $x$ is not a fixed point of $f$ by $G$ in $W$ (by a, FixedClass).
+    Let us show that every element of $\orb{W}{G}{f}{x}$ is an element of $W \setminus Z$.
+    Let $y \in \orb{W}{G}{f}{x}$.
+    (c) $y \in W$ and $y$ is not a fixed point of $f$ by $G$ in $W$ (by a, b, NonFixedOrbit).
+
+    (d) $y \notin Z$ (by c, FixedClass).
+    Hence $y \in W \setminus Z$ (by c, d, Difference).
+    End.
+    Hence the thesis (by Subclass).
+    Qed.
+    (4) $W \setminus Z$ is an invariant class of $f$ by $G$ in $W$ (by 2, 3, InvariantClass).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+\end{forthel}
+
+\end{document}

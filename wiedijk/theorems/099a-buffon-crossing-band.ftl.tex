@@ -1,0 +1,220 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 99, second part:\\ The Crossing Event as a Band}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file prepares the probability of a crossing in Buffon's needle problem
+(number 99 of F.~Wiedijk's list ``Formalizing 100 Theorems'',
+\url{https://www.cs.ru.nl/~freek/100/}). The position of the needle is the
+point $(t,x)$ of the rectangle $\nspace{d} = [0,\pi] \times [0,\frac{d}{2}]$
+(first file, \texttt{099-buffon-needle-problem}), and the crossing event
+$\ncross{l}{d}$ consists of the positions with $x \leq \frac{l}{2} \sin t$.
+Here the crossing event is shown to be the closed band between the zero map
+and the capped crossing bound $m(t) = \min(\frac{l}{2} \sin t, \frac{d}{2})$
+(\emph{CrossingBand}); hence its plane Lebesgue measure is $\int_0^\pi m$
+(\emph{CrossingMeasure}, by Cavalieri's principle). The rectangle is shown
+to have the plane Lebesgue measure
+$\pi \cdot \frac{d}{2}$ (\emph{NeedleSpaceArea}), so that the uniform
+distribution on it is defined (\emph{NeedleGuard}). The probability itself
+is computed in the third file, \texttt{099b-buffon-needle-probability}. The
+two files are separate because the measure library alone needs most of the
+memory available for one check. The measure library is read first: in it
+the letter $\pi$ is the name of a variable for product measures, which is
+not possible once $\pi$ is the number.
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/plane-cavalieri.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/uniform-distributions.ftl.tex}]
+
+  [read \path{wiedijk/theorems/099-buffon-needle-problem.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{The crossing event as a band}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{definition}[GroundMap]
+    A ground map is a real map $o$ such that $\dom(o) = \Icc{0}{\pi}$ and $o$ is continuous and for all $u \in \Icc{0}{\pi}$ $o(u) = 0$.
+  \end{definition}
+
+  \begin{lemma}[CrossingBand]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Let $o$ be a ground map.
+    Then $\ncross{l}{d} = \cband{o}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (0a) $o$ is a real map and $\dom(o) = \Icc{0}{\pi}$ and $o$ is continuous and for all $u \in \Icc{0}{\pi}$ $o(u) = 0$ (by GroundMap).
+    (0) $o$ is a signed map and $m$ is a signed map (by RealMapFacts, CappedBound).
+    (0b) $\dom(m) = \Icc{0}{\pi}$ and $\dom(m) = \dom(o)$ (by CappedBound).
+    (0c) $2$ is nonzero and $1/2$ is a real number and $d * (1/2)$ is a real number and $l * (1/2)$ is a real number (by Half).
+    (0d) $\Icc{0}{\pi} \subseteq \dom(\sin)$ (by IntegralOfSine).
+
+    (1) $\ncross{l}{d} \subseteq \cband{o}{m}$.
+
+    Proof.
+    (c1) $\ncross{l}{d} \subseteq \mathbb{R} \times \mathbb{R}$ (by CrossingPlane).
+    (c2) For all real numbers $u,v$ if $(u,v) \in \ncross{l}{d}$ then $(u,v) \in \cband{o}{m}$.
+
+    Proof.
+    Let $u,v$ be real numbers. Assume $(u,v) \in \ncross{l}{d}$.
+    (a1) $u \in \Icc{0}{\pi}$ and $0 \leq v$ and $v \leq m(u)$ (by CrossingBelow).
+    (a2) $u \in \dom(o)$ and $o(u) = 0$ and $v \in \mathbb{R}$ (by a1, Reals).
+    (a3) $o(u) \leq v$ (by a1, a2).
+    (a4) $(u,v) \in \cband{o}{m}$ (by 0, 0b, a1, a2, a3, ClosedBandPair).
+    Hence the thesis (by a4).
+    Qed.
+
+    Hence the thesis (by c1, c2, PairSubclass).
+    Qed.
+
+    (2) $\cband{o}{m} \subseteq \ncross{l}{d}$.
+
+    Proof.
+    (d0) $\dom(o) \subseteq \mathbb{R}$ (by AngleInterval).
+    (d1) $\cband{o}{m} \subseteq \mathbb{R} \times \mathbb{R}$ (by 0, 0b, d0, ClosedBandPlane).
+    (d2) For all real numbers $u,v$ if $(u,v) \in \cband{o}{m}$ then $(u,v) \in \ncross{l}{d}$.
+
+    Proof.
+    Let $u,v$ be real numbers. Assume $(u,v) \in \cband{o}{m}$.
+    (b1) $u \in \dom(o)$ and $v \in \mathbb{R}$ and $o(u) \leq v$ and $v \leq m(u)$ (by 0, 0b, ClosedBandPair).
+    (b2) $u \in \Icc{0}{\pi}$ and $o(u) = 0$ (by b1).
+    (b3) $0 \leq v$ (by b1, b2).
+
+    (b3b) $u \in \Icc{0}{\pi}$ and $v$ is a real number and $0 \leq v$ and $v \leq m(u)$ (by b1, b2, b3).
+    [prover vampire]
+    (b4) $(u,v) \in \ncross{l}{d}$ (by b3b, CrossingAbove).
+    [prover eprover]
+    Hence the thesis (by b4).
+    Qed.
+
+    Hence the thesis (by d1, d2, PairSubclass).
+    Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[CrossingMeasure]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Then $\ncross{l}{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ncross{l}{d}) = \Int{m}{0}{\pi}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real map $o$ such that $\dom(o) = \Icc{0}{\pi}$ and $o$ is continuous and for all $u \in \Icc{0}{\pi}$ $o(u) = 0$ (by ZeroOnAngles).
+    (0) $o$ is a ground map (by GroundMap).
+    (1) $\dom(m) = \Icc{0}{\pi}$ and $m$ is continuous and for all $u \in \Icc{0}{\pi}$ ($m(u)$ is a real number and $0 \leq m(u)$) (by CappedRange).
+    (2) $0 \leq \pi$ (by AngleInterval).
+
+    (3) For all $u \in \Icc{0}{\pi}$ ($u \in \dom(m)$ and $o(u) \leq m(u)$ and $m(u) = m(u) - o(u)$).
+
+    Proof.
+    Let $u \in \Icc{0}{\pi}$.
+    (a1) $m(u)$ is a real number and $0 \leq m(u)$ (by 1).
+    (a2) $m(u) - 0 = m(u)$ (by a1, SubZero).
+    Hence the thesis (by 1, a1, a2).
+    Qed.
+
+    (4) $m$ tops $o$ by $m$ from $0$ to $\pi$.
+
+    Proof.
+    $0 \leq \pi$ (by 2).
+    $\dom(o) = \Icc{0}{\pi}$ and $\dom(m) = \Icc{0}{\pi}$ (by 1).
+    $o$ is continuous and $m$ is continuous (by 1).
+    For all $u \in \Icc{0}{\pi}$ ($u \in \dom(m)$ and $o(u) \leq m(u)$ and $m(u) = m(u) - o(u)$) (by 3).
+    Hence the thesis (by Tops).
+    Qed.
+
+    (5) $\cband{o}{m} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\cband{o}{m}) = \Int{m}{0}{\pi}$ (by 4, BandArea).
+    (6) $\ncross{l}{d} = \cband{o}{m}$ (by 0, CrossingBand).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{The rectangle}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[NeedleSpaceArea]
+    Assume $0 < d$.
+    Then $\nspace{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d}) = \pi * (d * (1/2))$ and $\pi * (d * (1/2))$ is a positive real number.
+  \end{lemma}
+  \begin{proof}
+    (0) $2$ is nonzero and $1/2$ is a real number and $d * (1/2)$ is a real number and $\pi$ is a real number and $\pi * (d * (1/2))$ is a real number (by Half, AngleInterval).
+    (1) $\pi$ is a real number and $0 < \pi$ and $0 \leq \pi$ (by AngleInterval).
+    (2) $0 < d * (1/2)$ (by 0, HalfFacts, PositiveProduct).
+    (3) $0 \leq d * (1/2)$ (by 2, LessEq).
+
+    (4) $\Icc{0}{\pi} \times \Icc{0}{d * (1/2)} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\Icc{0}{\pi} \times \Icc{0}{d * (1/2)}) = (\pi - 0) * ((d * (1/2)) - 0)$ (by 1, 3, PlaneRectangle).
+    (5) $(\pi - 0) * ((d * (1/2)) - 0) = \pi * (d * (1/2))$ (by SubZero).
+    (6) $\pi * (d * (1/2))$ is positive (by 1, 2, PositiveProduct).
+    (7) $\nspace{d} = \Icc{0}{\pi} \times \Icc{0}{d * (1/2)}$ (by NeedleSpace).
+    Hence the thesis (by 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[PlaneSpreads]
+    Assume $0 < d$.
+    Then $\mathbb{R} \times \mathbb{R}$ is a set and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ spreads over $\nspace{d}$ in $\mathbb{R} \times \mathbb{R}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a product measure of $\lam$ and $\lam$ over $\mathbb{R}$ and $\mathbb{R}$ (by PlaneMeasure).
+    (2) $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ is a sigma algebra on $\mathbb{R} \times \mathbb{R}$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a measure on $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by 1, IsProductMeasure).
+    (3) $\nspace{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})$ is a positive real number (by NeedleSpaceArea).
+    (4) $\mathbb{R} \times \mathbb{R}$ is a set (by RealsSet, ProductSet).
+    (5) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a map (by 1, IsProductMeasure).
+
+    (6) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ spreads over $\nspace{d}$ in $\mathbb{R} \times \mathbb{R}$.
+
+    Proof.
+    $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ is a sigma algebra on $\mathbb{R} \times \mathbb{R}$ (by 2).
+    $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a measure on $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by 2).
+    $\nspace{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by 3).
+    $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})$ is a positive real number (by 3).
+    Hence the thesis (by 4, 5, Spreads).
+    Qed.
+
+    Hence the thesis (by 4, 6).
+  \end{proof}
+
+  \begin{lemma}[UniformAt]
+    Let $X$ be a set. Let $B$ be a class. Let $\mu$ be a map that spreads over $B$ in $X$. Let $E \in \tsig{\dom(\mu)}{B}$.
+    Then $E \in \dom(\unif{\mu}{B})$ and $\unif{\mu}{B}(E) = (1/\mu(B)) * \mu(E)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mu$ is a charge and $\dom(\unif{\mu}{B}) = \tsig{\dom(\mu)}{B}$ and $1/\mu(B)$ is a positive real number and for all $F \in \tsig{\dom(\mu)}{B}$ ($F \in \dom(\mu)$ and $F \subseteq B$ and $\mu(F)$ is a real number and $0 \leq \mu(F)$ and $\unif{\mu}{B}(F) = \etimes{1/\mu(B)}{\mu(F)}$ and $\unif{\mu}{B}(F) = (1/\mu(B)) * \mu(F)$) (by UniformValues).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[NeedleGuard]
+    Assume $0 < d$.
+    Then $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a charge and $\nspace{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})$ is a positive real number.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a product measure of $\lam$ and $\lam$ over $\mathbb{R}$ and $\mathbb{R}$ (by PlaneMeasure).
+    (2) $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ is a sigma algebra on $\mathbb{R} \times \mathbb{R}$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a measure on $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by 1, IsProductMeasure).
+    (3) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a charge (by 2, MeasureCharge).
+    (4) $\nspace{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})$ is a positive real number (by PlaneSpreads, Spreads).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+\end{document}

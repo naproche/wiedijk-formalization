@@ -1,0 +1,1114 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 81:\\ Divergence of the Prime Reciprocal Series}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 81 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is a theorem of L.~Euler (1737):
+
+\begin{plan}
+  The series of the reciprocals of the prime numbers,
+  \[ \frac{1}{2} + \frac{1}{3} + \frac{1}{5} + \frac{1}{7} + \frac{1}{11}
+     + \cdots , \]
+  diverges.
+\end{plan}
+
+
+\section*{The statement}
+
+A \emph{prime reciprocal sequence} is a real sequence $r$ with
+$r(k) = \frac{1}{k}$ if $k$ is prime and $r(k) = 0$ otherwise. In the
+definition the first condition is written $k \cdot r(k) = 1$, and such a
+sequence exists (\emph{PrimeReciprocalSequenceExists}). The partial sum
+$\Sum{r}{N} = r(0) + \dots + r(N-1)$ of the library is the sum of the
+reciprocals of the primes below $N$. The theorem is proved in three
+forms, as for the harmonic series (theorem 34):
+
+\begin{itemize}
+\item for every $j$ there is $N$ with $\frac{j}{2} \leq \Sum{r}{N}$
+  (\emph{PrimeReciprocalsLowerBound});
+\item for every real number $b$ there is $N$ with $b < \Sum{r}{N}$
+  (\emph{PrimeReciprocalsUnbounded});
+\item $r$ has no infinite sum in the sense of the library file on
+  convergence (\emph{PrimeReciprocalSeriesDiverges}).
+\end{itemize}
+
+
+\section*{Proof plan}
+
+The proof follows P.~Erd\H{o}s (1938). The main step is \emph{TailLarge}:
+for every $K$ there is $N$ with
+$\Sum{r}{K} + \frac{1}{2} \leq \Sum{r}{N}$. Assume that this is wrong
+for $K$, so that the reciprocals of the primes $p \geq K$ below any bound
+add up to less than $\frac{1}{2}$. Let $M = 2^{K+1}$ and $N = M^2$, and
+count the numbers $1,\dots,N$.
+
+\begin{enumerate}
+\item \emph{Numbers with a prime divisor $p \geq K$.} At most $N/p$ of
+  the numbers $1,\dots,N$ are multiples of $p$ (\emph{MultiplesCount}).
+  Hence there are at most $N \cdot \sum_{K \leq p} \frac{1}{p}
+  < \frac{N}{2}$ such numbers (\emph{BigDivisorCount}).
+\item \emph{Numbers all of whose prime divisors are below $K$.} There is
+  a class $Q$ such that every such number is $m^2 q$ with $q \in Q$, and
+  such that there are at most $M \cdot 2^K$ numbers $m^2 q$ with
+  $1 \leq m \leq M$ and $q \in Q$ (\emph{CoverExists}). This is shown by
+  induction on $K$: if $j$ is prime, pass from $Q$ to
+  $Q \cup jQ$, since $j \cdot m^2 q = m^2 (jq)$ and
+  $j \cdot m^2 (jq) = (jm)^2 q$. A number $m^2 q \leq M^2$ has
+  $m \leq M$. Hence there are at most $M \cdot 2^K = \frac{N}{2}$ such
+  numbers.
+\end{enumerate}
+
+\noindent
+Together these are fewer than $N$ numbers, a contradiction. In the usual
+presentation $Q$ is the set of the squarefree numbers with prime divisors
+below $K$; the proof does not need the notion ``squarefree''.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/convergence.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/divisor-sums.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/counting-maps.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the file on convergence the proofs use \emph{UnboundedNoSum} and
+\emph{Half}; from the file on completeness \emph{Archimedean}; from the
+file on divisor sums the class $\Mult{c}{A}$ of the multiples $c \cdot a$,
+$a \in A$, and \emph{TwoPowerNatural}; from the file on counting maps
+\emph{InjectiveImage}; from the file on greatest common divisors
+\emph{DivisionWithRemainder}; from the file on primes
+\emph{PrimeDivisor}; from the file on cardinality the rules of counting.
+
+
+\section*{Two rules of counting}
+
+\noindent
+$\MultUp{p}{N}$ is the class of the multiples of $p$ among $1,\dots,N$.
+
+\begin{forthel}
+  Let $k,l,m,n,p,N$ denote natural numbers.
+  Let $A,B$ denote classes.
+
+  \begin{lemma}[CardinalityUnionBound]
+    Let $A,B$ be finite classes.
+    Then $A \cup B$ is finite and $\card{A \cup B} \leq \card{A} + \card{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $D$ such that $D = B \setminus A$.
+    $D \subseteq B$ (by Difference, Subclass).
+    Hence $D$ is finite and $\card{D} \leq \card{B}$ (by SubclassFinite).
+    $A$ is disjoint from $D$ (by Difference, Disjoint).
+
+    (1) $A \cup D \subseteq A \cup B$ (by Union, Difference, Subclass).
+
+    (2) $A \cup B \subseteq A \cup D$.
+
+    Proof.
+    Let us show that every element of $A \cup B$ is an element of $A \cup D$.
+
+    Let $x \in A \cup B$.
+    Then $x \in A$ or $x \in B$ (by Union).
+    Hence $x \in A$ or $x \in D$ (by Difference).
+    Hence $x \in A \cup D$ (by Union).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    $A \cup D = A \cup B$ (by 1, 2, Extensionality).
+    $A \cup D$ is finite and $\card{A \cup D} = \card{A} + \card{D}$ (by CardinalityUnion).
+    $\card{A}$ is a natural number and $\card{B}$ is a natural number and $\card{D}$ is a natural number (by CardinalitySegment).
+    $\card{D} + \card{A} \leq \card{B} + \card{A}$ (by LessEqAdd).
+    Hence $\card{A} + \card{D} \leq \card{A} + \card{B}$ (by AddCommutative).
+  \end{proof}
+
+  \begin{definition}[MultiplesUpTo]
+    $\MultUp{p}{N} = \{n \in \Seq{1}{N} \mid p \text{ divides } n\}$.
+  \end{definition}
+
+  \begin{lemma}[MultiplesCount]
+    Assume $p \neq 0$.
+    Then $\MultUp{p}{N}$ is finite and $p * \card{\MultUp{p}{N}} \leq N$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Take natural numbers $d,e$ such that $N = (p * d) + e$ and $e < p$ (by DivisionWithRemainder).
+    $p * d$ is a natural number (by ProductNatural).
+    $1 \leq p$ (by NonzeroPositive).
+    $0 < p$ (by NonzeroPositive).
+
+    (1) For all $x \in \Seq{1}{d}$ $x$ is a natural number and $p * x \in \MultUp{p}{N}$.
+
+    Proof.
+    Let $x \in \Seq{1}{d}$.
+    Then $x$ is a natural number and $1 \leq x$ and $x \leq d$ (by Segment).
+    $p * x$ is a natural number (by ProductNatural).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $x \neq 0$ (by LessLessEq, LessIrreflexive).
+    Hence $p * x \neq 0$ (by ProductNonzero).
+    Hence $1 \leq p * x$ (by NonzeroPositive).
+
+    $0 \leq p$ (by NaturalNonnegative).
+    $p * x \leq p * d$ (by LessEqMul).
+    $0 \leq e$ (by NaturalNonnegative).
+    $0 + (p * d) \leq e + (p * d)$ (by LessEqAdd).
+    Hence $p * d \leq N$ (by ZeroAdd, AddCommutative).
+    Hence $p * x \leq N$ (by LessEqTransitive).
+    Hence $p * x \in \Seq{1}{N}$ (by Segment).
+    $p$ divides $p * x$ (by DividesMultiple).
+    Hence the thesis (by MultiplesUpTo).
+    Qed.
+
+    Define $f(x) = p * x$ for $x \in \Seq{1}{d}$.
+
+    (2) $f : \Seq{1}{d} \rightarrow \MultUp{p}{N}$ (by 1, MapFromTo).
+
+    (3) $f$ is injective.
+
+    Proof.
+    Let us show that for all $x,y \in \dom(f)$ if $f(x) = f(y)$ then $x = y$.
+
+    Let $x,y \in \dom(f)$.
+    Assume $f(x) = f(y)$.
+    Then $x,y \in \Seq{1}{d}$.
+    $x,y$ are natural numbers (by 1).
+    $p * x = p * y$.
+    Hence $x = y$ (by MulCancel).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    (4) $f$ is surjective onto $\MultUp{p}{N}$.
+
+    Proof.
+    Let us show that for every $y \in \MultUp{p}{N}$ there exists $x \in \dom(f)$ such that $f(x) = y$.
+
+    Let $y \in \MultUp{p}{N}$.
+    Then $y \in \Seq{1}{N}$ and $p$ divides $y$ (by MultiplesUpTo).
+    $y$ is a natural number and $1 \leq y$ and $y \leq N$ (by Segment).
+    Take a natural number $x$ such that $y = p * x$ (by Divides).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $y \neq 0$ (by LessLessEq, LessIrreflexive).
+    Hence $x \neq 0$ (by MulZero).
+    Hence $1 \leq x$ (by NonzeroPositive).
+
+    Let us show that $x \leq d$.
+
+    Assume the contrary.
+    Then $d < x$ (by LessEqTotal).
+    Hence $d + 1 \leq x$ (by Discrete).
+    $d + 1$ is a natural number (by SuccessorNatural).
+    $0 \leq p$ (by NaturalNonnegative).
+    Hence $p * (d + 1) \leq p * x$ (by LessEqMul).
+    $p * (d + 1) = (p * d) + (p * 1)$ (by Distributive).
+    $p * 1 = p$ (by MulOne).
+    $e + (p * d) < p + (p * d)$ (by LessAdd).
+    Hence $N < (p * d) + p$ (by AddCommutative).
+    Hence $N < y$ (by LessLessEq).
+    Contradiction (by NotLessEq).
+    End.
+
+    Hence $x \in \Seq{1}{d}$ (by Segment).
+    Hence $f(x) = y$.
+    End.
+
+    Hence the thesis (by Surjective).
+    Qed.
+
+    $f$ is a bijection between $\Seq{1}{d}$ and $\MultUp{p}{N}$ (by 2, 3, 4, Bijection).
+    Hence $\Seq{1}{d}$ is equinumerous to $\MultUp{p}{N}$ (by Equinumerous).
+    Hence $\MultUp{p}{N}$ is finite and $\card{\MultUp{p}{N}} = d$ (by CardinalityCount).
+
+    $0 \leq e$ (by NaturalNonnegative).
+    $0 + (p * d) \leq e + (p * d)$ (by LessEqAdd).
+    Hence $p * d \leq N$ (by ZeroAdd, AddCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The prime reciprocal sequence}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,N$ denote natural numbers.
+
+  \begin{lemma}[PrimePositive]
+    Assume that $k$ is prime.
+    Then $0 < k$ and $k$ is nonzero and $k \in \Primes$.
+  \end{lemma}
+  \begin{proof}
+    $1 < k$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < k$ (by LessTransitive).
+    Hence $k$ is nonzero (by LessIrreflexive).
+    $k \in \mathbb{N}$.
+    Hence $k \in \Primes$ (by Primes).
+  \end{proof}
+
+  \begin{definition}[PrimeReciprocalSequence]
+    A prime reciprocal sequence is a real sequence $r$ such that for all natural numbers $k$ (if $k$ is prime then $k * r(k) = 1$) and (if $k$ is not prime then $r(k) = 0$).
+  \end{definition}
+
+  \begin{lemma}[PrimeReciprocalSequenceExists]
+    There exists a prime reciprocal sequence.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \mathbb{N}$ if $x \in \Primes$ then $x$ is a real number that is nonzero.
+
+    Proof.
+    Let $x \in \mathbb{N}$.
+    Assume $x \in \Primes$.
+    Then $x$ is a natural number that is prime (by Primes).
+    Hence the thesis (by PrimePositive).
+    Qed.
+
+    Define \[ r(x) = \begin{cases} 1/x & : x \in \Primes \\ 0 & : x \notin \Primes \end{cases} \] for $x$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $x$ we have $x \in \dom(r)$ and $r(x)$ is a real number.
+
+    Let $x$ be a natural number.
+    Then $x \in \mathbb{N}$.
+
+    Case $x \in \Primes$.
+    Then $x$ is nonzero (by 1).
+    $r(x) = 1/x$.
+    End.
+
+    Case $x \notin \Primes$.
+    Then $r(x) = 0$.
+    End.
+    End.
+
+    Hence $r$ is a real sequence (by RealSequence).
+
+    Let us show that for all natural numbers $x$ (if $x$ is prime then $x * r(x) = 1$) and (if $x$ is not prime then $r(x) = 0$).
+
+    Let $x$ be a natural number.
+    Then $x \in \mathbb{N}$.
+
+    Case $x$ is prime.
+    Then $x \in \Primes$ and $x$ is nonzero (by PrimePositive).
+    Hence $r(x) = 1/x$.
+    Hence $x * r(x) = 1$ (by MulReciprocal).
+    End.
+
+    Case $x$ is not prime.
+    Then $x \notin \Primes$ (by Primes).
+    Hence $r(x) = 0$.
+    End.
+    End.
+
+    Hence $r$ is a prime reciprocal sequence (by PrimeReciprocalSequence).
+  \end{proof}
+
+  \begin{lemma}[PrimeReciprocalTerms]
+    Let $r$ be a prime reciprocal sequence.
+    Then $r$ is a real sequence and $r(k)$ is a real number and $0 \leq r(k)$ and (if $k$ is prime then $k$ is nonzero and $r(k) = 1/k$) and (if $k$ is not prime then $r(k) = 0$).
+  \end{lemma}
+  \begin{proof}
+    $r$ is a real sequence (by PrimeReciprocalSequence).
+    Hence $r(k)$ is a real number (by RealSequence).
+
+    Case $k$ is prime.
+    Then $0 < k$ and $k$ is nonzero (by PrimePositive).
+    $k * r(k) = 1$ (by PrimeReciprocalSequence).
+    Hence $r(k) = 1/k$ (by ReciprocalUnique).
+    $k$ is positive.
+    Hence $1/k$ is positive (by ReciprocalPositive).
+    Hence $0 \leq r(k)$ (by LessEq).
+    End.
+
+    Case $k$ is not prime.
+    Then $r(k) = 0$ (by PrimeReciprocalSequence).
+    Hence $0 \leq r(k)$ (by LessEqReflexive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Numbers with a big prime divisor}
+
+\noindent
+$\BigDiv{K}{N}{j}$ is the class of the numbers among $1,\dots,N$ that
+have a prime divisor $p$ with $K \leq p < j$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,N$ denote natural numbers.
+
+  \begin{definition}[BigDivisor]
+    $\BigDiv{K}{N}{j} = \{n \in \Seq{1}{N} \mid$ there exists a natural number $p$ such that $p$ is prime and $K \leq p$ and $p < j$ and $p$ divides $n \}$.
+  \end{definition}
+
+  \begin{lemma}[BigDivisorEmpty]
+    $\BigDiv{K}{N}{K}$ has no element.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take $n \in \BigDiv{K}{N}{K}$.
+    Take a natural number $p$ such that $K \leq p$ and $p < K$ (by BigDivisor).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[BigDivisorStep]
+    Let $r$ be a prime reciprocal sequence.
+    Assume that $\BigDiv{K}{N}{j}$ is finite.
+    Then $\BigDiv{K}{N}{j + 1}$ is finite and $\card{\BigDiv{K}{N}{j + 1}} \leq \card{\BigDiv{K}{N}{j}} + (N * r(j))$.
+  \end{lemma}
+  \begin{proof}
+    Take classes $C,D$ such that $C = \BigDiv{K}{N}{j}$ and $D = \BigDiv{K}{N}{j + 1}$.
+    $\card{C}$ is a natural number (by CardinalitySegment).
+    $r(j)$ is a real number (by PrimeReciprocalTerms).
+
+    (1) For all $n \in D$ we have $n \in C$ or ($j$ is prime and $n \in \MultUp{j}{N}$).
+
+    Proof.
+    Let $n \in D$.
+    Then $n \in \Seq{1}{N}$ (by BigDivisor).
+    Take a natural number $p$ such that $p$ is prime and $K \leq p$ and $p < j + 1$ and $p$ divides $n$ (by BigDivisor).
+    $p \leq j$ (by LessSuccessorLessEq).
+
+    Case $p = j$.
+    Then $n \in \MultUp{j}{N}$ (by MultiplesUpTo).
+    End.
+
+    Case $p \neq j$.
+    Then $p < j$ (by LessEq).
+    Hence $n \in C$ (by BigDivisor).
+    End.
+    Qed.
+
+    Case $j$ is prime.
+    Take a class $E$ such that $E = \MultUp{j}{N}$.
+    $0 < j$ and $j$ is nonzero (by PrimePositive).
+    $E$ is finite and $j * \card{E} \leq N$ (by MultiplesCount).
+    $\card{E}$ is a natural number (by CardinalitySegment).
+    $C \cup E$ is finite and $\card{C \cup E} \leq \card{C} + \card{E}$ (by CardinalityUnionBound).
+    $D \subseteq C \cup E$ (by 1, Union, Subclass).
+    Hence $D$ is finite and $\card{D} \leq \card{C \cup E}$ (by SubclassFinite).
+    $\card{C \cup E}$ is a natural number and $\card{D}$ is a natural number (by CardinalitySegment).
+    (2) Hence $\card{D} \leq \card{C} + \card{E}$ (by LessEqTransitive).
+
+    $j$ is positive.
+    Take a real number $y$ such that $y = 1/j$ and $y$ is positive (by ReciprocalPositive).
+    $0 \leq y$ (by LessEq).
+    Hence $y * (j * \card{E}) \leq y * N$ (by LessEqMul).
+    $y * (j * \card{E}) = (y * j) * \card{E}$ (by MulAssociative).
+    $y * j = j * y$ (by MulCommutative).
+    $j * y = 1$ (by MulReciprocal).
+    $1 * \card{E} = \card{E}$ (by OneMul).
+    $y * N = N * y$ (by MulCommutative).
+    Hence $\card{E} \leq N * y$.
+
+    $r(j) = y$ (by PrimeReciprocalTerms).
+    $\card{E} + \card{C} \leq (N * y) + \card{C}$ (by LessEqAdd).
+    Hence $\card{C} + \card{E} \leq \card{C} + (N * y)$ (by AddCommutative).
+    Hence the thesis (by 2, LessEqTransitive).
+    End.
+
+    Case $j$ is not prime.
+    Then $D \subseteq C$ (by 1, Subclass).
+    Hence $D$ is finite and $\card{D} \leq \card{C}$ (by SubclassFinite).
+    $r(j) = 0$ (by PrimeReciprocalTerms).
+    $N * 0 = 0$ (by MulZero).
+    $\card{C} + 0 = \card{C}$ (by AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BigDivisorCount]
+    Let $r$ be a prime reciprocal sequence.
+    For all natural numbers $i$ $\BigDiv{K}{N}{K + i}$ is finite and $\card{\BigDiv{K}{N}{K + i}} \leq N * (\Sum{r}{K + i} - \Sum{r}{K})$.
+  \end{lemma}
+  \begin{proof}[by induction on $i$]
+    Let $i$ be a natural number.
+    $r$ is a real sequence (by PrimeReciprocalSequence).
+    Take a real number $s$ such that $s = \Sum{r}{K}$.
+
+    Case $i = 0$.
+    $K + 0 = K$ (by AddZero).
+    $\BigDiv{K}{N}{K}$ has no element (by BigDivisorEmpty).
+    Hence $\BigDiv{K}{N}{K}$ is finite and $\card{\BigDiv{K}{N}{K}} = 0$ (by CardinalityEmpty).
+    $s - s = 0$ (by SubSelf).
+    $N * 0 = 0$ (by MulZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $h$ such that $h = i - 1$ (by Predecessor).
+    Then $i = h + 1$ (by SubAdd).
+    $h < i$ (by LessSuccessor).
+    Hence $h \prec i$ (by InductionOrder).
+    Take a natural number $j$ such that $j = K + h$ (by SumNatural).
+    $K + i = j + 1$ (by AddAssociative).
+
+    (1) $\BigDiv{K}{N}{j}$ is finite and $\card{\BigDiv{K}{N}{j}} \leq N * (\Sum{r}{j} - s)$.
+
+    (2) $\BigDiv{K}{N}{j + 1}$ is finite and $\card{\BigDiv{K}{N}{j + 1}} \leq \card{\BigDiv{K}{N}{j}} + (N * r(j))$ (by 1, BigDivisorStep).
+
+    Take natural numbers $c,d$ such that $c = \card{\BigDiv{K}{N}{j}}$ and $d = \card{\BigDiv{K}{N}{j + 1}}$ (by 1, 2, CardinalitySegment).
+    Take real numbers $t,y$ such that $t = \Sum{r}{j}$ and $y = r(j)$ (by PrimeReciprocalTerms).
+    $c + (N * y) \leq (N * (t - s)) + (N * y)$ (by 1, LessEqAdd).
+    (3) Hence $d \leq (N * (t - s)) + (N * y)$ (by 2, LessEqTransitive).
+
+    $(N * (t - s)) + (N * y) = N * ((t - s) + y)$ (by Distributive).
+    $\Sum{r}{j + 1} = t + y$ (by SumSuccessor).
+    $(t + y) - s = (t - s) + y$ (by AddCommutative, AddAssociative).
+    Hence $d \leq N * (\Sum{r}{j + 1} - s)$ (by 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Numbers with small prime divisors}
+
+\noindent
+$\SqMult{M}{Q}$ is the class of the numbers $m^2 q$ with
+$1 \leq m \leq M$ and $q \in Q$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,M,N$ denote natural numbers.
+  Let $Q,R$ denote classes.
+
+  \begin{definition}[Smooth]
+    $n$ is smooth below $j$ iff $n \neq 0$ and for all natural numbers $p$ if $p$ is prime and $p$ divides $n$ then $p < j$.
+  \end{definition}
+
+  \begin{lemma}[SmoothBelowZero]
+    Assume that $n$ is smooth below $0$.
+    Then $n = 1$.
+  \end{lemma}
+  \begin{proof}
+    $n \neq 0$ (by Smooth).
+    $1$ is a natural number (by OneNatural).
+
+    Let us show that $n \leq 1$.
+
+    Assume the contrary.
+    Then $1 < n$ (by LessEqTotal).
+    Take a prime divisor $p$ of $n$ (by PrimeDivisor).
+    $p$ is a natural number and $p$ divides $n$.
+    Hence $p < 0$ (by Smooth).
+    $0 \leq p$ (by NaturalNonnegative).
+    Contradiction (by NotLessEq).
+    End.
+
+    $1 \leq n$ (by NonzeroPositive).
+    Hence the thesis (by LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{definition}[SquareMultiples]
+    $\SqMult{M}{Q} = \{n \in \mathbb{N} \mid$ there exist natural numbers $m,q$ such that $m \in \Seq{1}{M}$ and $q \in Q$ and $n = (m * m) * q \}$.
+  \end{definition}
+
+  \begin{definition}[Covers]
+    $Q$ covers $j$ iff for all natural numbers $n$ if $n$ is smooth below $j$ then there exist natural numbers $m,q$ such that $q \in Q$ and $n = (m * m) * q$.
+  \end{definition}
+
+  \begin{lemma}[CoversZero]
+    $\sing{1}$ covers $0$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $1 \in \sing{1}$ (by Singleton).
+    $(1 * 1) * 1 = 1$ (by MulOne).
+
+    Let us show that for all natural numbers $n$ if $n$ is smooth below $0$ then there exist natural numbers $m,q$ such that $q \in \sing{1}$ and $n = (m * m) * q$.
+
+    Let $n$ be a natural number.
+    Assume that $n$ is smooth below $0$.
+    Then $n = 1$ (by SmoothBelowZero).
+    End.
+
+    Hence the thesis (by Covers).
+  \end{proof}
+
+  \begin{lemma}[SquaresCount]
+    $\SqMult{M}{\sing{1}}$ is finite and $\card{\SqMult{M}{\sing{1}}} \leq M$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Take a finite set $I$ such that $I = \Seq{1}{M}$ and $\card{I} = M$ (by SegmentSet, EquinumerousReflexive, CardinalityCount).
+
+    (1) Every element of $I$ is a natural number (by Segment).
+
+    Define $f(x) = x * x$ for $x \in I$.
+
+    (2) $f$ is injective.
+
+    Proof.
+    Let us show that for all $x,y \in \dom(f)$ if $f(x) = f(y)$ then $x = y$.
+
+    Let $x,y \in \dom(f)$.
+    Assume $f(x) = f(y)$.
+    Then $x,y \in I$.
+    $x,y$ are natural numbers (by 1).
+    $x * x = y * y$.
+    $0 \leq x$ and $0 \leq y$ (by NaturalNonnegative).
+
+    Case $x < y$.
+    Then $x * x < y * y$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Case $y < x$.
+    Then $y * y < x * x$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Hence $x = y$ (by LessTotal).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    $I \subseteq \dom(f)$ (by SubclassReflexive).
+    (3) $f[I]$ is finite and $\card{f[I]} = M$ (by 2, InjectiveImage).
+
+    Let us show that every element of $\SqMult{M}{\sing{1}}$ is an element of $f[I]$.
+
+    Let $n \in \SqMult{M}{\sing{1}}$.
+    Take natural numbers $m,q$ such that $m \in \Seq{1}{M}$ and $q \in \sing{1}$ and $n = (m * m) * q$ (by SquareMultiples).
+    $q = 1$ (by Singleton).
+    Hence $n = m * m$ (by MulOne, ProductNatural).
+    $f(m) = m * m$.
+    Hence $n \in f[I]$ (by ImageElement).
+    End.
+
+    Hence $\SqMult{M}{\sing{1}} \subseteq f[I]$ (by Subclass).
+    Hence the thesis (by 3, SubclassFinite).
+  \end{proof}
+
+  \begin{lemma}[ScaledSquareMultiples]
+    Assume $j \neq 0$.
+    Assume that $\SqMult{M}{Q}$ is finite.
+    Then $\SqMult{M}{\Mult{j}{Q}}$ is finite and $\card{\SqMult{M}{\Mult{j}{Q}}} \leq \card{\SqMult{M}{Q}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a finite class $U$ such that $U = \SqMult{M}{Q}$.
+    (1) Every element of $U$ is a natural number (by SquareMultiples).
+
+    Define $g(x) = j * x$ for $x \in U$.
+
+    (2) $g$ is injective.
+
+    Proof.
+    Let us show that for all $x,y \in \dom(g)$ if $g(x) = g(y)$ then $x = y$.
+
+    Let $x,y \in \dom(g)$.
+    Assume $g(x) = g(y)$.
+    Then $x,y \in U$.
+    $x,y$ are natural numbers (by 1).
+    $j * x = j * y$.
+    Hence $x = y$ (by MulCancel).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    $U \subseteq \dom(g)$ (by SubclassReflexive).
+    (3) $g[U]$ is finite and $\card{g[U]} = \card{U}$ (by 2, InjectiveImage).
+
+    Let us show that every element of $\SqMult{M}{\Mult{j}{Q}}$ is an element of $g[U]$.
+
+    Let $n \in \SqMult{M}{\Mult{j}{Q}}$.
+    Take natural numbers $m,q$ such that $m \in \Seq{1}{M}$ and $q \in \Mult{j}{Q}$ and $n = (m * m) * q$ (by SquareMultiples).
+    Take a natural number $k$ such that $k \in Q$ and $q = j * k$ (by Multiples).
+    Take a natural number $x$ such that $x = (m * m) * k$ (by ProductNatural).
+    $x \in \mathbb{N}$.
+    Hence $x \in U$ (by SquareMultiples).
+    $(m * m) * (j * k) = j * ((m * m) * k)$ (by MulAssociative, MulCommutative, ProductNatural).
+    Hence $n = g(x)$.
+    Hence $n \in g[U]$ (by ImageElement).
+    End.
+
+    Hence $\SqMult{M}{\Mult{j}{Q}} \subseteq g[U]$ (by Subclass).
+    Hence the thesis (by 3, SubclassFinite).
+  \end{proof}
+
+  \begin{lemma}[SquareMultiplesUnion]
+    $\SqMult{M}{Q \cup R} \subseteq \SqMult{M}{Q} \cup \SqMult{M}{R}$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that every element of $\SqMult{M}{Q \cup R}$ is an element of $\SqMult{M}{Q} \cup \SqMult{M}{R}$.
+
+    Let $n \in \SqMult{M}{Q \cup R}$.
+    Then $n \in \mathbb{N}$ (by SquareMultiples).
+    Take natural numbers $m,q$ such that $m \in \Seq{1}{M}$ and $q \in Q \cup R$ and $n = (m * m) * q$ (by SquareMultiples).
+    $q \in Q$ or $q \in R$ (by Union).
+    Hence $n \in \SqMult{M}{Q}$ or $n \in \SqMult{M}{R}$ (by SquareMultiples).
+    Hence the thesis (by Union).
+    End.
+
+    Hence the thesis (by Subclass).
+  \end{proof}
+
+  \begin{lemma}[CoverStepNonprime]
+    Assume that $j$ is not prime.
+    Assume that $Q$ covers $j$.
+    Then $Q$ covers $j + 1$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for all natural numbers $n$ if $n$ is smooth below $j + 1$ then there exist natural numbers $m,q$ such that $q \in Q$ and $n = (m * m) * q$.
+
+    Let $n$ be a natural number.
+    Assume that $n$ is smooth below $j + 1$.
+    $n \neq 0$ (by Smooth).
+
+    Let us show that for all natural numbers $p$ if $p$ is prime and $p$ divides $n$ then $p < j$.
+
+    Let $p$ be a natural number.
+    Assume that $p$ is prime and $p$ divides $n$.
+    Then $p < j + 1$ (by Smooth).
+    Hence $p \leq j$ (by LessSuccessorLessEq).
+    $p \neq j$.
+    Hence $p < j$ (by LessEq).
+    End.
+
+    Hence $n$ is smooth below $j$ (by Smooth).
+    Hence the thesis (by Covers).
+    End.
+
+    Hence the thesis (by Covers).
+  \end{proof}
+\end{forthel}
+
+
+\section*{One more prime}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,M,N$ denote natural numbers.
+  Let $Q,R$ denote classes.
+
+  \begin{lemma}[SquareTimesFactor]
+    Let $x,y,z$ be real numbers.
+    Then $y * ((x * x) * z) = (x * x) * (y * z)$ and $y * ((x * x) * (y * z)) = ((y * x) * (y * x)) * z$.
+  \end{lemma}
+  \begin{proof}
+    $y * ((x * x) * z) = (y * (x * x)) * z$ (by MulAssociative).
+    $y * (x * x) = (x * x) * y$ (by MulCommutative).
+    $((x * x) * y) * z = (x * x) * (y * z)$ (by MulAssociative).
+
+    $y * ((x * x) * (y * z)) = (y * (x * x)) * (y * z)$ (by MulAssociative).
+    $((x * x) * y) * (y * z) = (((x * x) * y) * y) * z$ (by MulAssociative).
+    $((x * x) * y) * y = (x * x) * (y * y)$ (by MulAssociative).
+    $(x * x) * (y * y) = (x * y) * (x * y)$ (by MulShuffle).
+    $x * y = y * x$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[CoverStepNumbers]
+    Assume that $j$ is prime.
+    Assume that $Q$ covers $j$.
+    Let $R$ be a class such that $R = Q \cup \Mult{j}{Q}$.
+    For all natural numbers $n$ if $n$ is smooth below $j + 1$ then there exist natural numbers $m,q$ such that $q \in R$ and $n = (m * m) * q$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    $1 < j$ (by Prime).
+    $0 < j$ and $j$ is nonzero (by PrimePositive).
+    Let $n$ be a natural number.
+    Assume that $n$ is smooth below $j + 1$.
+    $n \neq 0$ (by Smooth).
+
+    Case $j$ does not divide $n$.
+    Let us show that for all natural numbers $p$ if $p$ is prime and $p$ divides $n$ then $p < j$.
+
+    Let $p$ be a natural number.
+    Assume that $p$ is prime and $p$ divides $n$.
+    Then $p < j + 1$ (by Smooth).
+    Hence $p \leq j$ (by LessSuccessorLessEq).
+    $p \neq j$.
+    Hence $p < j$ (by LessEq).
+    End.
+
+    Hence $n$ is smooth below $j$ (by Smooth).
+    Take natural numbers $m,q$ such that $q \in Q$ and $n = (m * m) * q$ (by Covers).
+    $q \in R$ (by Union).
+    End.
+
+    Case $j$ divides $n$.
+    Take a natural number $h$ such that $n = j * h$ (by Divides).
+    $h \neq 0$ (by MulZero).
+    $0 < h$ (by NonzeroPositive).
+
+    (1) $h < n$.
+
+    Proof.
+    $1 * h < j * h$ (by LessMulRight).
+    $1 * h = h$ (by OneMul).
+    Qed.
+
+    Hence $h \prec n$ (by InductionOrder).
+
+    Let us show that for all natural numbers $p$ if $p$ is prime and $p$ divides $h$ then $p < j + 1$.
+
+    Let $p$ be a natural number.
+    Assume that $p$ is prime and $p$ divides $h$.
+    $h$ divides $n$ (by DividesMultiple).
+    Hence $p$ divides $n$ (by DividesTransitive).
+    Hence $p < j + 1$ (by Smooth).
+    End.
+
+    Hence $h$ is smooth below $j + 1$ (by Smooth).
+    Take natural numbers $m,q$ such that $q \in R$ and $h = (m * m) * q$.
+    (2) $q \in Q$ or $q \in \Mult{j}{Q}$ (by Union).
+
+    Case $q \in Q$.
+    Take a natural number $u$ such that $u = j * q$ (by ProductNatural).
+    $u \in \mathbb{N}$.
+    Hence $u \in \Mult{j}{Q}$ (by Multiples).
+    Hence $u \in R$ (by Union).
+    $j * ((m * m) * q) = (m * m) * (j * q)$ (by SquareTimesFactor).
+    Hence $n = (m * m) * u$.
+    End.
+
+    Case $q \in \Mult{j}{Q}$.
+    Take a natural number $k$ such that $k \in Q$ and $q = j * k$ (by Multiples).
+    $k \in R$ (by Union).
+    Take a natural number $v$ such that $v = j * m$ (by ProductNatural).
+    $j * ((m * m) * (j * k)) = ((j * m) * (j * m)) * k$ (by SquareTimesFactor).
+    Hence $n = (v * v) * k$.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[CoverStepPrime]
+    Assume that $j$ is prime.
+    Assume that $Q$ covers $j$.
+    Then $Q \cup \Mult{j}{Q}$ covers $j + 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $R$ such that $R = Q \cup \Mult{j}{Q}$.
+    For all natural numbers $n$ if $n$ is smooth below $j + 1$ then there exist natural numbers $m,q$ such that $q \in R$ and $n = (m * m) * q$ (by CoverStepNumbers).
+    Hence the thesis (by Covers).
+  \end{proof}
+
+  \begin{lemma}[CoverExists]
+    For all natural numbers $j$ there exists a class $Q$ such that $Q$ covers $j$ and $\SqMult{M}{Q}$ is finite and $\card{\SqMult{M}{Q}} \leq M * 2^{j}$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    $2$ is a natural number (by TwoNatural).
+
+    Case $j = 0$.
+    $\sing{1}$ covers $0$ (by CoversZero).
+    $\SqMult{M}{\sing{1}}$ is finite and $\card{\SqMult{M}{\sing{1}}} \leq M$ (by SquaresCount).
+    $2^{0} = 1$ (by PowerZero).
+    $M * 1 = M$ (by MulOne).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $h$ such that $h = j - 1$ (by Predecessor).
+    Then $j = h + 1$ (by SubAdd).
+    $h < j$ (by LessSuccessor).
+    Hence $h \prec j$ (by InductionOrder).
+    Take a class $Q$ such that $Q$ covers $h$ and $\SqMult{M}{Q}$ is finite and $\card{\SqMult{M}{Q}} \leq M * 2^{h}$.
+    Take a natural number $c$ such that $c = \card{\SqMult{M}{Q}}$ (by CardinalitySegment).
+    Take a natural number $t$ such that $t = 2^{h}$ (by TwoPowerNatural).
+    $2^{h + 1} = 2 * t$ (by TwoPowerNatural).
+    $2 * t = t + t$ (by Double).
+    $M * (t + t) = (M * t) + (M * t)$ (by Distributive).
+    (1) Hence $M * 2^{j} = (M * t) + (M * t)$.
+    $M * t$ is a natural number (by ProductNatural).
+
+    Case $h$ is prime.
+    Take a class $R$ such that $R = Q \cup \Mult{h}{Q}$.
+    $R$ covers $h + 1$ (by CoverStepPrime).
+    $h$ is nonzero (by PrimePositive).
+    Take a finite class $D$ such that $D = \SqMult{M}{\Mult{h}{Q}}$ and $\card{D} \leq c$ (by ScaledSquareMultiples).
+    Take a finite class $E$ such that $E = \SqMult{M}{Q}$.
+    $E \cup D$ is finite and $\card{E \cup D} \leq \card{E} + \card{D}$ (by CardinalityUnionBound).
+    $\SqMult{M}{R} \subseteq E \cup D$ (by SquareMultiplesUnion).
+    Hence $\SqMult{M}{R}$ is finite and $\card{\SqMult{M}{R}} \leq \card{E \cup D}$ (by SubclassFinite).
+
+    Take natural numbers $d,e,u$ such that $d = \card{D}$ and $e = \card{E \cup D}$ and $u = \card{\SqMult{M}{R}}$ (by CardinalitySegment).
+    $c \leq M * t$.
+    Hence $d \leq M * t$ (by LessEqTransitive).
+    Hence $c + d \leq (M * t) + (M * t)$ (by LessEqAddBoth).
+    Hence $e \leq (M * t) + (M * t)$ (by LessEqTransitive).
+    Hence $u \leq (M * t) + (M * t)$ (by LessEqTransitive).
+    Hence $R$ covers $j$ and $\SqMult{M}{R}$ is finite and $\card{\SqMult{M}{R}} \leq M * 2^{j}$ (by 1).
+    End.
+
+    Case $h$ is not prime.
+    $Q$ covers $h + 1$ (by CoverStepNonprime).
+    $0 \leq M * t$ (by NaturalNonnegative).
+    $0 + (M * t) \leq (M * t) + (M * t)$ (by LessEqAdd).
+    Hence $M * t \leq (M * t) + (M * t)$ (by ZeroAdd).
+    Hence $c \leq (M * t) + (M * t)$ (by LessEqTransitive).
+    Hence $Q$ covers $j$ and $\SqMult{M}{Q}$ is finite and $\card{\SqMult{M}{Q}} \leq M * 2^{j}$ (by 1).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Counting the numbers up to $M^2$}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,M,N$ denote natural numbers.
+  Let $Q,R$ denote classes.
+
+  \begin{definition}[SquareOf]
+    $M$ squares to $N$ iff $N = M * M$.
+  \end{definition}
+
+  \begin{lemma}[SmoothInSquareMultiples]
+    Assume that $Q$ covers $K$.
+    Assume that $M$ squares to $N$.
+    Let $n \in \Seq{1}{N}$.
+    Assume that $n$ is smooth below $K$.
+    Then $n \in \SqMult{M}{Q}$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $N = M * M$ (by SquareOf).
+    $n$ is a natural number and $n \leq M * M$ (by Segment).
+    $n \neq 0$ (by Smooth).
+    Take natural numbers $m,q$ such that $q \in Q$ and $n = (m * m) * q$ (by Covers).
+    $m * m$ is a natural number (by ProductNatural).
+    $q \neq 0$ (by MulZero).
+    $m * m \neq 0$ (by MulZero).
+    Hence $m \neq 0$ (by MulZero).
+    Hence $1 \leq m$ and $1 \leq q$ (by NonzeroPositive).
+
+    $0 \leq m * m$ (by NaturalNonnegative).
+    $(m * m) * 1 \leq (m * m) * q$ (by LessEqMul).
+    $(m * m) * 1 = m * m$ (by MulOne).
+    (1) Hence $m * m \leq M * M$ (by LessEqTransitive).
+
+    Let us show that $m \leq M$.
+
+    Assume the contrary.
+    Then $M < m$ (by LessEqTotal).
+    $0 \leq M$ (by NaturalNonnegative).
+    Hence $M * M < m * m$ (by SquareIncreasing).
+    Contradiction (by 1, NotLessEq).
+    End.
+
+    Hence $m \in \Seq{1}{M}$ (by Segment).
+    $n \in \mathbb{N}$.
+    Hence the thesis (by SquareMultiples).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,M,N$ denote natural numbers.
+  Let $Q,R$ denote classes.
+
+  \begin{lemma}[HalfOfDouble]
+    Let $x,y$ be real numbers.
+    Assume $0 < x$ and $y < 1/2$.
+    Then $(x + x) * y < x$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero and $(x * (1/2)) + (x * (1/2)) = x$ (by Half).
+    $x * y < x * (1/2)$ (by LessMul).
+    $(x * y) + (x * y) < (x * (1/2)) + (x * y)$ (by LessAdd).
+    $(x * y) + (x * (1/2)) < (x * (1/2)) + (x * (1/2))$ (by LessAdd).
+    $(x * (1/2)) + (x * y) = (x * y) + (x * (1/2))$ (by AddCommutative).
+    Hence $(x * y) + (x * y) < x$ (by LessTransitive).
+    $(x + x) * y = (x * y) + (x * y)$ (by DistributiveRight).
+  \end{proof}
+
+  \begin{lemma}[TailLarge]
+    Let $r$ be a prime reciprocal sequence.
+    Then there exists a natural number $N$ such that $\Sum{r}{K} + 1/2 \leq \Sum{r}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $r$ is a real sequence (by PrimeReciprocalSequence).
+    $2$ is nonzero (by Half).
+    Assume the contrary.
+
+    (1) For all natural numbers $n$ we have $\Sum{r}{n} - \Sum{r}{K} < 1/2$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Take real numbers $s,y$ such that $s = \Sum{r}{K}$ and $y = \Sum{r}{n}$.
+    It is wrong that $s + 1/2 \leq y$.
+    Hence $y < s + 1/2$ (by LessEqTotal).
+    Hence $y - s < (s + 1/2) - s$ (by LessAdd).
+    $(s + 1/2) - s = 1/2$ (by AddSubLeft).
+    Qed.
+
+    $1$ is a natural number (by OneNatural).
+    Take a natural number $t$ such that $t = 2^{K}$ and $t \neq 0$ (by TwoPowerNatural).
+    Take a natural number $M$ such that $M = 2^{K + 1}$ and $M \neq 0$ (by TwoPowerNatural, SuccessorNatural).
+    $M = 2 * t$ (by TwoPowerNatural).
+    Take a natural number $N$ such that $N = M * M$ (by ProductNatural).
+    (7) $M$ squares to $N$ (by SquareOf).
+    Take a natural number $h$ such that $h = M * t$ (by ProductNatural).
+
+    (2) $N = h + h$ and $0 < h$.
+
+    Proof.
+    $M * (2 * t) = 2 * (M * t)$ (by MulAssociative, MulCommutative).
+    $2 * h = h + h$ (by Double).
+    $h \neq 0$ (by ProductNonzero).
+    Hence $0 < h$ (by NonzeroPositive).
+    Qed.
+
+    $N + 1$ is a natural number (by SuccessorNatural).
+    (3) $\BigDiv{K}{N}{K + (N + 1)}$ is finite and $\card{\BigDiv{K}{N}{K + (N + 1)}} \leq N * (\Sum{r}{K + (N + 1)} - \Sum{r}{K})$ (by BigDivisorCount).
+    Take a natural number $j$ such that $j = K + (N + 1)$ (by SumNatural).
+    Take a finite class $B$ such that $B = \BigDiv{K}{N}{j}$ (by 3).
+    Take a real number $x$ such that $x = \Sum{r}{j} - \Sum{r}{K}$.
+    (8) $\card{B} \leq N * x$ (by 3).
+    Take a class $Q$ such that $Q$ covers $K$ and $\SqMult{M}{Q}$ is finite and $\card{\SqMult{M}{Q}} \leq M * 2^{K}$ (by CoverExists).
+    Take a finite set $A$ such that $A = \Seq{1}{N}$ and $\card{A} = N$ (by SegmentSet, EquinumerousReflexive, CardinalityCount).
+
+    (5) $A \subseteq B \cup \SqMult{M}{Q}$.
+
+    Proof.
+    Let us show that every element of $A$ is an element of $B \cup \SqMult{M}{Q}$.
+
+    Let $n \in A$.
+    Then $n$ is a natural number and $1 \leq n$ and $n \leq N$ (by Segment).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $n \neq 0$ (by LessLessEq, LessIrreflexive).
+
+    Case $n \in B$.
+    Then $n \in B \cup \SqMult{M}{Q}$ (by Union).
+    End.
+
+    Case $n \notin B$.
+    Let us show that for all natural numbers $p$ if $p$ is prime and $p$ divides $n$ then $p < K$.
+
+    Let $p$ be a natural number.
+    Assume that $p$ is prime and $p$ divides $n$.
+    Then $p \leq n$ (by DivisorLessEq).
+    Hence $p \leq N$ (by LessEqTransitive).
+    $N < N + 1$ (by LessSuccessor).
+    $0 \leq K$ (by NaturalNonnegative).
+    $0 + (N + 1) \leq K + (N + 1)$ (by LessEqAdd, SuccessorNatural).
+    Hence $N + 1 \leq j$ (by ZeroAdd).
+    Hence $p < j$ (by LessEqLess, LessLessEq, SuccessorNatural).
+    It is wrong that $K \leq p$ (by BigDivisor).
+    Hence $p < K$ (by LessEqTotal).
+    End.
+
+    Hence $n$ is smooth below $K$ (by Smooth).
+    Hence $n \in \SqMult{M}{Q}$ (by 7, SmoothInSquareMultiples).
+    Hence $n \in B \cup \SqMult{M}{Q}$ (by Union).
+    End.
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    Take a finite class $U$ such that $U = \SqMult{M}{Q}$.
+    (4) $\card{U} \leq h$.
+    $B \cup U$ is finite and $\card{B \cup U} \leq \card{B} + \card{U}$ (by CardinalityUnionBound).
+    $A \subseteq B \cup U$ (by 5).
+    Hence $\card{A} \leq \card{B \cup U}$ (by SubclassFinite).
+    Take natural numbers $b,u,c$ such that $b = \card{B}$ and $u = \card{U}$ and $c = \card{B \cup U}$ (by CardinalitySegment).
+    (6) $N \leq b + u$ (by LessEqTransitive).
+
+    $x < 1/2$ (by 1).
+    Hence $(h + h) * x < h$ (by 2, HalfOfDouble).
+    Hence $b < h$ (by 2, 8, LessEqLess).
+    Hence $b + u < h + u$ (by LessAdd).
+    $u + h \leq h + h$ (by 4, LessEqAdd).
+    Hence $h + u \leq h + h$ (by AddCommutative).
+    Hence $b + u < N$ (by 2, LessLessEq).
+    Contradiction (by 6, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $i,j,k,l,m,n,p,K,M,N$ denote natural numbers.
+
+  \begin{theorem}[PrimeReciprocalsLowerBound]
+    Let $r$ be a prime reciprocal sequence.
+    For all natural numbers $j$ there exists a natural number $N$ such that $j * (1/2) \leq \Sum{r}{N}$.
+  \end{theorem}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    $r$ is a real sequence (by PrimeReciprocalSequence).
+    $2$ is nonzero (by Half).
+
+    Case $j = 0$.
+    $\Sum{r}{0} = 0$ (by SumZero).
+    $0 * (1/2) = 0$ (by MulZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    $0$ is a natural number (by ZeroNatural).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $h$ such that $h = j - 1$ (by Predecessor).
+    Then $j = h + 1$ (by SubAdd).
+    $h < j$ (by LessSuccessor).
+    Hence $h \prec j$ (by InductionOrder).
+    Take a natural number $K$ such that $h * (1/2) \leq \Sum{r}{K}$.
+    Take a natural number $N$ such that $\Sum{r}{K} + 1/2 \leq \Sum{r}{N}$ (by TailLarge).
+    $(h + 1) * (1/2) = (h * (1/2)) + (1 * (1/2))$ (by DistributiveRight).
+    $1 * (1/2) = 1/2$ (by OneMul).
+    $(h * (1/2)) + 1/2 \leq \Sum{r}{K} + 1/2$ (by LessEqAdd).
+    Hence $j * (1/2) \leq \Sum{r}{N}$ (by LessEqTransitive).
+    End.
+  \end{proof}
+
+  \begin{theorem}[PrimeReciprocalsUnbounded]
+    Let $r$ be a prime reciprocal sequence.
+    Let $b$ be a real number.
+    Then there exists a natural number $N$ such that $b < \Sum{r}{N}$.
+  \end{theorem}
+  \begin{proof}
+    $r$ is a real sequence (by PrimeReciprocalSequence).
+    $2$ is a natural number (by TwoNatural).
+    $2$ is nonzero (by Half).
+    Take a natural number $m$ such that $b < m$ (by Archimedean).
+    Take a natural number $j$ such that $j = m * 2$ (by ProductNatural).
+    $(m * 2) * (1/2) = m * (2 * (1/2))$ (by MulAssociative).
+    $2 * (1/2) = 1$ (by MulReciprocal).
+    $m * 1 = m$ (by MulOne).
+    Take a natural number $N$ such that $j * (1/2) \leq \Sum{r}{N}$ (by PrimeReciprocalsLowerBound).
+    Hence $m \leq \Sum{r}{N}$.
+    Hence $b < \Sum{r}{N}$ (by LessLessEq).
+  \end{proof}
+
+  \begin{theorem}[PrimeReciprocalSeriesDiverges]
+    Let $r$ be a prime reciprocal sequence.
+    Then $r$ has no infinite sum.
+  \end{theorem}
+  \begin{proof}
+    $r$ is a real sequence (by PrimeReciprocalSequence).
+    For all natural numbers $i$ we have $0 \leq r(i)$ (by PrimeReciprocalTerms).
+    For every real number $b$ there exists a natural number $N$ such that $b < \Sum{r}{N}$ (by PrimeReciprocalsUnbounded).
+    Hence the thesis (by UnboundedNoSum).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: quantitative statements, for example that the partial
+sums grow like $\log \log N$ (Mertens).
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item L. Euler: \emph{Variae observationes circa series infinitas},
+  Commentarii academiae scientiarum Petropolitanae 9 (1737).
+\item P. Erd\H{o}s: \emph{\"Uber die Reihe $\sum \frac{1}{p}$},
+  Mathematica, Zutphen B 7 (1938).
+\item M. Aigner, G. M. Ziegler: \emph{Proofs from THE BOOK}, Chapter 1
+  (sixth proof of the infinity of primes).
+\end{itemize}
+
+\end{document}

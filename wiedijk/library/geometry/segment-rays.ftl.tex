@@ -1,0 +1,217 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Points on a Line in the Plane}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For a point $a = (A, A')$, a direction $(U, U')$ and a real number $l$
+the point $x = (A + l U, A' + l U')$ is written $\lpt{a}{U}{U'}{l}{x}$
+(\emph{LinePoint}). The points of a line lie in the order of their
+parameters: if $l \leq w \leq m$, then the point with parameter $w$ lies
+on the segment between the points with the parameters $l$ and $m$
+(\emph{RayBetween}). Conversely, betweenness on a ray gives the order of
+the parameters (\emph{RayOrder}). Of three points on a line one lies
+between the other two (\emph{LineTriple}). These facts are used for
+Tarski's axioms of upper dimension (file \texttt{segment-dimension}) and
+of continuity (file \texttt{segment-continuity}).
+
+The predicate $\lpt{a}{U}{U'}{l}{x}$ is a single atom; in this form the
+lemmas are applied much faster than with the coordinates of three points
+among their hypotheses.
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/segments.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Points with a parameter}
+
+\begin{forthel}
+  Let $a,x,y,z$ denote points.
+  Let $U,U',l,w,m$ denote real numbers.
+
+  \begin{definition}[LinePoint]
+    $\lpt{a}{U}{U'}{l}{x}$ iff there exist real numbers $A,A'$ such that $a = (A,A')$ and $x = (A + (l * U), A' + (l * U'))$.
+  \end{definition}
+
+  \begin{lemma}[LinePointIntro]
+    Let $A,A'$ be real numbers.
+    Assume $a = (A,A')$ and $x = (A + (l * U), A' + (l * U'))$.
+    Then $\lpt{a}{U}{U'}{l}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by LinePoint).
+  \end{proof}
+
+  \begin{lemma}[LinePointUnpack]
+    Let $A,A'$ be real numbers.
+    Assume $a = (A,A')$ and $\lpt{a}{U}{U'}{l}{x}$.
+    Then $x = (A + (l * U), A' + (l * U'))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $B,B'$ such that $a = (B,B')$ and $x = (B + (l * U), B' + (l * U'))$ (by LinePoint).
+    Then $B = A$ and $B' = A'$ (by PointEquality).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[LinePointBase]
+    $\lpt{a}{U}{U'}{0}{a}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $A,A'$ such that $a = (A,A')$ (by PointCoordinates).
+    (1) $0 * U = 0$ and $0 * U' = 0$ (by MulZero).
+    (2) $A + 0 = A$ and $A' + 0 = A'$ (by AddZero).
+    (3) $a = (A + (0 * U), A' + (0 * U'))$ (by 1, 2).
+    Hence the thesis (by 3, LinePointIntro).
+  \end{proof}
+\end{forthel}
+
+
+\section{The order of points on a line}
+
+\begin{forthel}
+  Let $a,x,y,z$ denote points.
+  Let $U,U',l,w,m$ denote real numbers.
+
+  \begin{lemma}[RayBetween]
+    Assume $l \leq w$ and $w \leq m$.
+    Assume $\lpt{a}{U}{U'}{l}{x}$ and $\lpt{a}{U}{U'}{w}{y}$ and $\lpt{a}{U}{U'}{m}{z}$.
+    Then $\ebtw{x}{y}{z}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $A,A'$ such that $a = (A,A')$ (by PointCoordinates).
+    (1) $x = (A + (l * U), A' + (l * U'))$ (by LinePointUnpack).
+    (2) $y = (A + (w * U), A' + (w * U'))$ (by LinePointUnpack).
+    (3) $z = (A + (m * U), A' + (m * U'))$ (by LinePointUnpack).
+
+    Case $l = m$.
+    (4) $w = l$ (by LessEqAntisymmetric).
+    (5) $y = x$ and $z = x$ (by 1, 2, 3, 4).
+    (6) $\ebtw{x}{x}{x}$ (by SegmentStart).
+    Hence the thesis (by 5, 6).
+    End.
+
+    Case $l \neq m$.
+    (7) $0 \leq w - l$ (by LessEqSub).
+    (8) $w - l \leq m - l$.
+
+    Proof.
+    $w + (-l) \leq m + (-l)$ (by LessEqAdd).
+    Hence the thesis.
+    Qed.
+
+    (9) $l < m$ (by LessEqTransitive, LessEq).
+    (10) $0 < m - l$ (by 9, LessSub).
+    Take real numbers $s,t$ such that $0 \leq s$ and $0 \leq t$ and $s + t = 1$ and $w - l = t * (m - l)$ (by 7, 8, 10, RatioParameter).
+    (11) $A + (w * U) = (s * (A + (l * U))) + (t * (A + (m * U)))$ (by RayMean).
+    (12) $A' + (w * U') = (s * (A' + (l * U'))) + (t * (A' + (m * U')))$ (by RayMean).
+
+    Take real numbers $X,X'$ such that $X = A + (l * U)$ and $X' = A' + (l * U')$.
+    Take real numbers $Z,Z'$ such that $Z = A + (m * U)$ and $Z' = A' + (m * U')$.
+    (13) $x = (X,X')$ and $z = (Z,Z')$ and $y = ((s * X) + (t * Z), (s * X') + (t * Z'))$ (by 1, 2, 3, 11, 12).
+    Hence the thesis (by 13, SegmentIntro).
+    End.
+  \end{proof}
+
+  \begin{lemma}[RayOrder]
+    Assume $U \neq 0$ or $U' \neq 0$.
+    Assume $0 \leq m$.
+    Assume $\lpt{a}{U}{U'}{l}{y}$ and $\lpt{a}{U}{U'}{m}{z}$ and $\ebtw{a}{y}{z}$.
+    Then $l \leq m$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $A,A'$ such that $a = (A,A')$ (by PointCoordinates).
+    (0) $y = (A + (l * U), A' + (l * U'))$ and $z = (A + (m * U), A' + (m * U'))$ (by LinePointUnpack).
+    Take real numbers $Z,Z'$ such that $Z = A + (m * U)$ and $Z' = A' + (m * U')$.
+    (1) $z = (Z,Z')$ (by 0).
+    Take real numbers $s,t$ such that $0 \leq s$ and $0 \leq t$ and $s + t = 1$ and $y = ((s * A) + (t * Z), (s * A') + (t * Z'))$ (by 1, SegmentCoordinates).
+    (2) $A + (l * U) = (s * A) + (t * Z)$ and $A' + (l * U') = (s * A') + (t * Z')$ (by 0, PointEquality).
+    (3) $(s * A) + (t * Z) = A + ((t * m) * U)$ and $(s * A') + (t * Z') = A' + ((t * m) * U')$ (by RayPoint).
+    (4) $l * U = (t * m) * U$ and $l * U' = (t * m) * U'$ (by 2, 3, AddCancelLeft).
+    (5) $l = t * m$.
+
+    Proof.
+    Case $U \neq 0$.
+    Hence the thesis (by 4, RayCancel).
+    End.
+
+    Case $U' \neq 0$.
+    Hence the thesis (by 4, RayCancel).
+    End.
+    Qed.
+
+    (6) $t \leq 1$.
+
+    Proof.
+    $0 + t \leq s + t$ (by LessEqAdd).
+    $0 + t = t$ (by ZeroAdd).
+    Hence the thesis.
+    Qed.
+
+    (7) $t * m \leq 1 * m$ (by 6, LessEqMulRight).
+    (8) $1 * m = m$ (by OneMul).
+    Hence the thesis (by 5, 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Three points on a line}
+
+\begin{forthel}
+  Let $a,b,c$ denote points.
+  Let $U,U',e,f$ denote real numbers.
+
+  \begin{lemma}[LineTriple]
+    Assume $\lpt{a}{U}{U'}{e}{b}$ and $\lpt{a}{U}{U'}{f}{c}$.
+    Then $\ebtw{a}{b}{c}$ or $\ebtw{b}{c}{a}$ or $\ebtw{c}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\lpt{a}{U}{U'}{0}{a}$ (by LinePointBase).
+    (2) ($0 \leq e$ and $e \leq f$) or ($f \leq e$ and $e \leq 0$) or ($e \leq f$ and $f \leq 0$) or ($0 \leq f$ and $f \leq e$) or ($f \leq 0$ and $0 \leq e$) or ($e \leq 0$ and $0 \leq f$) (by MiddleOfThree).
+
+    Case $0 \leq e$ and $e \leq f$.
+    Then $\ebtw{a}{b}{c}$ (by 1, RayBetween).
+    Hence the thesis.
+    End.
+
+    Case $f \leq e$ and $e \leq 0$.
+    Then $\ebtw{c}{b}{a}$ (by 1, RayBetween).
+    Then $\ebtw{a}{b}{c}$ (by SegmentSymmetric).
+    Hence the thesis.
+    End.
+
+    Case $e \leq f$ and $f \leq 0$.
+    Then $\ebtw{b}{c}{a}$ (by 1, RayBetween).
+    Hence the thesis.
+    End.
+
+    Case $0 \leq f$ and $f \leq e$.
+    Then $\ebtw{a}{c}{b}$ (by 1, RayBetween).
+    Then $\ebtw{b}{c}{a}$ (by SegmentSymmetric).
+    Hence the thesis.
+    End.
+
+    Case $f \leq 0$ and $0 \leq e$.
+    Then $\ebtw{c}{a}{b}$ (by 1, RayBetween).
+    Hence the thesis.
+    End.
+
+    Case $e \leq 0$ and $0 \leq f$.
+    Then $\ebtw{b}{a}{c}$ (by 1, RayBetween).
+    Then $\ebtw{c}{a}{b}$ (by SegmentSymmetric).
+    Hence the thesis.
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

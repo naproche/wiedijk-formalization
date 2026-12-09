@@ -1,0 +1,272 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library: Recursion into a Class}
+\author{Basis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The recursion theorem of the file \texttt{recursion.ftl.tex} produces a
+map $F$ on $\mathbb{N}$ with $F(0) = a$ and $F(n+1) = h(n,F(n))$ whose
+values lie in a \emph{set} $C$: its proof forms the intersection of all
+relations on $\mathbb{N} \times C$ that are closed under $h$, and this
+requires $\mathbb{N} \times C$ to be a set. Sometimes the values are
+functions --- for example the powers $A^0, A^1, A^2, \dots$ of a matrix
+--- and the functions of a given kind form a class of which the library
+does not know whether it is a set.
+
+This file proves the recursion theorem for an arbitrary class $C$. The
+proof is the other classical one: instead of intersecting relations one
+glues together \emph{approximations}. A \emph{partial recursion up to
+$n$} is a map on $\mathbb{N}$ that satisfies the recursion equation for
+the arguments below $n$ (and has arbitrary values in $C$ beyond). Such
+maps exist for every $n$ by induction, two of them agree up to $n$, and
+the common value at $n$ of all partial recursions up to $n$ is the value
+$R(n)$ of the wanted recursion.
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/recursion.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym recursion/-s]
+\end{forthel}
+
+
+\section{Partial recursions}
+
+A partial recursion up to $n$ can be cut down to every $k \leq n$.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects.
+  Let $C$ denote a class.
+  Let $k,n$ denote natural numbers.
+
+  \begin{definition}[PartialRecursion]
+    Let $a \in C$. Let $h$ be a step map on $C$.
+    A partial recursion from $a$ via $h$ in $C$ up to $n$ is a map $F$ such that
+    $\dom(F) = \mathbb{N}$ and $F(0) = a$ and (for all $m \in \mathbb{N}$ we have $F(m) \in C$)
+    and for all $m \in \mathbb{N}$ if $m < n$ then $F(m + 1) = h(m,F(m))$.
+  \end{definition}
+
+  \begin{lemma}[PartialRecursionShorter]
+    Let $a \in C$. Let $h$ be a step map on $C$.
+    Let $F$ be a partial recursion from $a$ via $h$ in $C$ up to $n$. Let $k \leq n$.
+    Then $F$ is a partial recursion from $a$ via $h$ in $C$ up to $k$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(F) = \mathbb{N}$ and $F(0) = a$ and (for all $m \in \mathbb{N}$ we have $F(m) \in C$)
+    and for all $m \in \mathbb{N}$ if $m < n$ then $F(m + 1) = h(m,F(m))$ (by PartialRecursion).
+    (2) For all $m \in \mathbb{N}$ if $m < k$ then $F(m + 1) = h(m,F(m))$.
+    Proof.
+    Let $m \in \mathbb{N}$. Assume $m < k$.
+    $m < n$ (by LessLessEq).
+    Hence the thesis (by 1).
+    Qed.
+    Hence the thesis (by 1, 2, PartialRecursion).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A partial recursion up to $n$ is extended to one up to $n + 1$ by
+changing its values above $n$ to the one value that the recursion
+equation prescribes at $n + 1$.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects.
+  Let $C$ denote a class.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[PartialRecursionExists]
+    Let $a \in C$. Let $h$ be a step map on $C$.
+    For all natural numbers $n$ there exists a partial recursion from $a$ via $h$ in $C$ up to $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Define $F(m) = a$ for $m$ in $\mathbb{N}$.
+    (1) $0 \in \mathbb{N}$.
+    (2) $F(0) = a$ (by 1).
+    (3) For all $m \in \mathbb{N}$ we have $F(m) \in C$.
+    (4) For all $m \in \mathbb{N}$ if $m < 0$ then $F(m + 1) = h(m,F(m))$.
+    Proof.
+    Let $m \in \mathbb{N}$.
+
+    It is wrong that $m < 0$ (by NaturalNonnegative, NotLessEq).
+    Qed.
+    Let us show that $F$ is a partial recursion from $a$ via $h$ in $C$ up to $0$.
+    $F$ is a map such that $\dom(F) = \mathbb{N}$.
+    $F(0) = a$ (by 2).
+    For all $m \in \mathbb{N}$ we have $F(m) \in C$ (by 3).
+    For all $m \in \mathbb{N}$ if $m < 0$ then $F(m + 1) = h(m,F(m))$ (by 4).
+    End.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $c$ such that $c = n - 1$ (by Predecessor).
+    (1) $n = c + 1$ (by SubAdd).
+    (2) $c < n$ (by 1, LessSuccessor).
+    $c \prec n$ (by 2, InductionOrder).
+    Take a partial recursion $F$ from $a$ via $h$ in $C$ up to $c$.
+    (3) $\dom(F) = \mathbb{N}$ and $F(0) = a$ and (for all $m \in \mathbb{N}$ we have $F(m) \in C$)
+    and for all $m \in \mathbb{N}$ if $m < c$ then $F(m + 1) = h(m,F(m))$ (by PartialRecursion).
+    (4) $c \in \mathbb{N}$ and $F(c) \in C$ (by 3).
+    (5) $(c,F(c)) \in \dom(h)$ and $h(c,F(c)) \in C$ (by 4, StepMap).
+    Take an element $e$ of $C$ such that $e = h(c,F(c))$ (by 5).
+    (6) For all $m \in \mathbb{N}$ we have $m \in \dom(F)$ (by 3).
+    Define \[ G(m) = \begin{cases} F(m) & : m \leq c \\ e & : c < m \end{cases} \] for $m$ in $\mathbb{N}$.
+    (7) For all $m \in \mathbb{N}$ if $m \leq c$ then $G(m) = F(m)$.
+    (8) For all $m \in \mathbb{N}$ if $c < m$ then $G(m) = e$.
+    (9) $G(0) = a$.
+    Proof.
+    $0 \in \mathbb{N}$ and $0 \leq c$ (by NaturalNonnegative).
+    Hence the thesis (by 3, 7).
+    Qed.
+    (10) For all $m \in \mathbb{N}$ we have $G(m) \in C$.
+    Proof.
+    Let $m \in \mathbb{N}$.
+    $m \leq c$ or $c < m$ (by LessEqTotal).
+    Hence the thesis (by 3, 7, 8).
+    Qed.
+    (11) For all $m \in \mathbb{N}$ if $m < n$ then $G(m + 1) = h(m,G(m))$.
+    Proof.
+    Let $m \in \mathbb{N}$. Assume $m < n$.
+    (a) $m \leq c$ (by 1, LessSuccessorLessEq).
+    (b) $G(m) = F(m)$ (by a, 7).
+    (c) $m + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Case $m = c$.
+    (d) $c < m + 1$ (by LessSuccessor).
+    (e) $G(m + 1) = e$ (by c, d, 8).
+    Hence the thesis (by b, e).
+    End.
+    Case $m \neq c$.
+    (d) $m < c$ (by a, LessEq).
+    (e) $m + 1 \leq c$ (by d, Discrete).
+    (f) $G(m + 1) = F(m + 1)$ (by c, e, 7).
+    (g) $F(m + 1) = h(m,F(m))$ (by d, 3).
+    Hence the thesis (by b, f, g).
+    End.
+    Qed.
+    Let us show that $G$ is a partial recursion from $a$ via $h$ in $C$ up to $n$.
+    $G$ is a map such that $\dom(G) = \mathbb{N}$.
+    $G(0) = a$ (by 9).
+    For all $m \in \mathbb{N}$ we have $G(m) \in C$ (by 10).
+    For all $m \in \mathbb{N}$ if $m < n$ then $G(m + 1) = h(m,G(m))$ (by 11).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Two partial recursions up to $n$ have the same values up to $n$.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects.
+  Let $C$ denote a class.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[PartialRecursionAgree]
+    Let $a \in C$. Let $h$ be a step map on $C$.
+    Let $F,G$ be partial recursions from $a$ via $h$ in $C$ up to $n$.
+    For all natural numbers $k$ if $k \leq n$ then $F(k) = G(k)$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number. Assume $k \leq n$.
+    (1) $\dom(F) = \mathbb{N}$ and $F(0) = a$ and (for all $m \in \mathbb{N}$ we have $F(m) \in C$)
+    and for all $m \in \mathbb{N}$ if $m < n$ then $F(m + 1) = h(m,F(m))$ (by PartialRecursion).
+    (2) $\dom(G) = \mathbb{N}$ and $G(0) = a$ and (for all $m \in \mathbb{N}$ we have $G(m) \in C$)
+    and for all $m \in \mathbb{N}$ if $m < n$ then $G(m + 1) = h(m,G(m))$ (by PartialRecursion).
+
+    Case $k = 0$.
+    Hence the thesis (by 1, 2).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $c$ such that $c = k - 1$ (by Predecessor).
+    (3) $k = c + 1$ (by SubAdd).
+    (4) $c < k$ (by 3, LessSuccessor).
+    $c \prec k$ (by 4, InductionOrder).
+    (5) $c < n$ (by 4, LessLessEq).
+    (6) $c \leq n$ (by 5, LessEq).
+    (7) $F(c) = G(c)$ (by 6).
+    (8) $c \in \mathbb{N}$.
+    (9) $F(c + 1) = h(c,F(c))$ (by 1, 5, 8).
+    (10) $G(c + 1) = h(c,G(c))$ (by 2, 5, 8).
+    Hence the thesis (by 3, 7, 9, 10).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The recursion theorem}
+
+The notions \emph{step map} and \emph{recursion from $a$ via $h$ in $C$}
+are those of the file \texttt{recursion.ftl.tex}; uniqueness of the
+recursion is proved there for classes already (\emph{RecursionUnique}).
+
+\begin{forthel}
+  Let $x,y,z$ denote objects.
+  Let $C$ denote a class.
+  Let $k,n$ denote natural numbers.
+
+  \begin{theorem}[ClassRecursion]
+    Let $a \in C$. Let $h$ be a step map on $C$.
+    Then there exists a recursion from $a$ via $h$ in $C$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $m \in \mathbb{N}$ there exists $y \in C$ such that
+    for all partial recursions $F$ from $a$ via $h$ in $C$ up to $m$ we have $F(m) = y$.
+    Proof.
+    Let $m \in \mathbb{N}$.
+    Take a partial recursion $G$ from $a$ via $h$ in $C$ up to $m$ (by PartialRecursionExists).
+
+    (a) $\dom(G) = \mathbb{N}$ and for all $l \in \mathbb{N}$ we have $G(l) \in C$ (by PartialRecursion).
+    (b) $G(m) \in C$ (by a).
+    (c) $m \leq m$ (by LessEqReflexive).
+    (d) For all partial recursions $F$ from $a$ via $h$ in $C$ up to $m$ we have $F(m) = G(m)$ (by c, PartialRecursionAgree).
+    Hence the thesis (by b, d).
+    Qed.
+
+    Define $R(m) =$ choose $y \in C$ such that for all partial recursions $F$ from $a$ via $h$ in $C$ up to $m$ we have $F(m) = y$ in $y$ for $m$ in $\mathbb{N}$.
+
+    (2) For all $m \in \mathbb{N}$ we have $R(m) \in C$ and for all partial recursions $F$ from $a$ via $h$ in $C$ up to $m$ we have $F(m) = R(m)$.
+
+    (3) $R(0) = a$.
+    Proof.
+    Take a partial recursion $G$ from $a$ via $h$ in $C$ up to $0$ (by PartialRecursionExists).
+    $0 \in \mathbb{N}$.
+    $G(0) = R(0)$ (by 2).
+    $G(0) = a$ (by PartialRecursion).
+    Qed.
+
+    (4) For all $m \in \mathbb{N}$ we have $R(m) \in C$ and $R(m + 1) = h(m,R(m))$.
+    Proof.
+    Let $m \in \mathbb{N}$.
+    (a) $m + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Take a partial recursion $G$ from $a$ via $h$ in $C$ up to $m + 1$ (by a, PartialRecursionExists).
+    (b) $G(m + 1) = R(m + 1)$ (by a, 2).
+    (c) $m < m + 1$ (by LessSuccessor).
+    (d) $m \leq m + 1$ (by c, LessEq).
+    (e) $G$ is a partial recursion from $a$ via $h$ in $C$ up to $m$ (by d, PartialRecursionShorter).
+    (f) $G(m) = R(m)$ (by e, 2).
+    (g) $G(m + 1) = h(m,G(m))$ (by c, PartialRecursion).
+    Hence the thesis (by 2, b, f, g).
+    Qed.
+    Hence $R$ is a recursion from $a$ via $h$ in $C$ (by 3, 4, Recursion).
+  \end{proof}
+\end{forthel}
+
+\end{document}

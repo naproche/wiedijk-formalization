@@ -1,0 +1,318 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 66:\\ Sum of a Geometric Series}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 66 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the formula for the sum of a
+geometric series, i.e.\ of the terms of a sequence
+$a,\ ax,\ ax^2,\ \dots$ with constant ratio $x$:
+
+\begin{plan}
+  For $x \neq 1$,
+  \[ \sum_{i=0}^{n-1} a x^i \;=\; \frac{a\,(1 - x^n)}{1 - x}. \]
+\end{plan}
+
+\noindent
+The formula is Proposition 35 of Book IX of Euclid's \emph{Elements} in
+the language of proportions. The standard proof multiplies the sum $S$ by
+the ratio: $S - xS = a - a x^n$, because all other terms cancel.
+
+\medskip\noindent
+\textbf{The statement.} The main lemma is stated without division, as
+$(1 - x) \cdot \sum_{i<n} a x^i = a \cdot (1 - x^n)$, and holds for
+$x = 1$ as well. The theorem for the \emph{finite} geometric series
+follows for $x \neq 1$. The last section treats the \emph{infinite}
+geometric series: if $\abs{x} < 1$ then
+\[ \sum_{i=0}^{\infty} a x^i \;=\; \frac{a}{1 - x}, \]
+i.e.\ $\frac{a}{1-x}$ is the infinite sum of the sequence in the sense of
+the library file on limits and infinite sums. This part needs the
+completeness axiom, through the Archimedean property.
+
+
+\section*{Proof plan}
+
+The cancellation of the inner terms is an induction on $n$.
+
+\begin{enumerate}
+\item For $n = 0$ both sides are $0$: the empty sum is $0$, and
+  $1 - x^0 = 1 - 1 = 0$.
+\item For the step from $m$ to $n = m + 1$ let $y = a x^m$ be the new
+  term. By the induction hypothesis
+  $(1 - x) \cdot \sum_{i<m} a x^i = a (1 - x^m) = a - y$. Moreover
+  $(1 - x) \cdot y = y - xy$. Adding the two equations, the terms $y$
+  cancel:
+  \[ (1 - x) \cdot \sum_{i<n} a x^i = (a - y) + (y - xy) = a - xy . \]
+  Finally $xy = a x^{m+1} = a x^n$, so the right hand side is
+  $a (1 - x^n)$.
+\item If $x \neq 1$ then $1 - x \neq 0$, and division by $1 - x$ gives the
+  formula.
+\end{enumerate}
+
+
+\noindent
+For the infinite series let $\abs{x} < 1$, $q = 1 - x > 0$,
+$L = \frac{a}{q}$ and $S_n = \sum_{i<n} a x^i$. From
+$q \cdot S_n = a - a x^n$ and $q \cdot L = a$ we get
+$q \cdot (S_n - L) = -a x^n$, hence
+\[ q \cdot \abs{S_n - L} \;=\; \abs{a} \cdot \abs{x}^n . \]
+The powers $\abs{x}^n$ become smaller than every positive number (library
+theorem \emph{PowersSmall}, which rests on Bernoulli's inequality and the
+Archimedean property). Given $\varepsilon > 0$, choose $N$ such that
+$\abs{x}^n < \frac{q \cdot \varepsilon}{\abs{a} + 1}$ for all $n \geq N$.
+Then $q \cdot \abs{S_n - L} < q \cdot \varepsilon$, so
+$\abs{S_n - L} < \varepsilon$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/convergence.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/power-estimates.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses:
+\begin{itemize}
+\item \emph{RealSequence}, \emph{SumZero}, \emph{SumSuccessor} (sums and
+  powers): sequences and the recursion equations for $\sum_{i<n} f(i)$;
+\item \emph{PowerZero}, \emph{PowerSuccessor} (sums and powers): the
+  recursion equations for $x^n$;
+\item \emph{Telescope}, \emph{SubDistributive},
+  \emph{SubDistributiveRight} (real numbers): $(x - y) + (y - z) = x - z$
+  and the distributive laws for subtraction;
+\item \emph{SubNonzero}, \emph{FractionUnique} (real numbers):
+  $x - y \neq 0$ if $x \neq y$, and $z = \frac{x}{y}$ if $y \cdot z = x$
+  and $y \neq 0$.
+\end{itemize}
+For the infinite series:
+\begin{itemize}
+\item \emph{PowersSmall}, \emph{AbsOfPower}, \emph{PowerNonnegative}
+  (estimates for powers): if $0 \leq y < 1$ and $\varepsilon > 0$ then
+  $y^n < \varepsilon$ for all sufficiently large $n$;
+  $\abs{x^n} = \abs{x}^n$;
+\item \emph{InfiniteSum}, \emph{InfiniteSumCriterion} (convergence);
+\item \emph{AbsMul}, \emph{AbsNeg}, \emph{AbsUpperBound},
+  \emph{LessCancel}, \emph{LessEqMulRight}, \emph{MulReciprocalCancel},
+  \emph{SubCancelLeft} (signs and absolute value).
+\end{itemize}
+
+
+\section*{The main lemma}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $a,x$ denote real numbers.
+
+  \begin{definition}[GeometricSequence]
+    A geometric sequence from $a$ with ratio $x$ is a real sequence $g$
+    such that $g(n) = a * x^{n}$ for all natural numbers $n$.
+  \end{definition}
+
+  \begin{lemma}[GeometricSeriesProduct]
+    Let $g$ be a geometric sequence from $a$ with ratio $x$.
+    Then for all natural numbers $n$ we have
+    $(1 - x) * \Sum{g}{n} = a * (1 - x^{n})$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $g$ is a real sequence.
+
+    Case $n = 0$.
+    $\Sum{g}{0} = 0$ (by SumZero).
+    $(1 - x) * 0 = 0$ (by MulZero).
+    $x^{0} = 1$ (by PowerZero).
+    $1 - 1 = 0$ (by SubSelf).
+    $a * 0 = 0$ (by MulZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Then $(1 - x) * \Sum{g}{m} = a * (1 - x^{m})$.
+    Take a real number $y$ such that $y = a * x^{m}$.
+    Then $g(m) = y$ (by GeometricSequence).
+
+    (1) $a * (1 - x^{m}) = a - y$.
+
+    Proof.
+    $a * (1 - x^{m}) = (a * 1) - (a * x^{m})$ (by SubDistributive).
+    $a * 1 = a$ (by MulOne).
+    Qed.
+
+    (2) $(1 - x) * y = y - (x * y)$.
+
+    Proof.
+    $(1 - x) * y = (1 * y) - (x * y)$ (by SubDistributiveRight).
+    $1 * y = y$ (by OneMul).
+    Qed.
+
+    (3) $x * y = a * x^{n}$.
+
+    Proof.
+    $x * (a * x^{m}) = (x * a) * x^{m}$ (by MulAssociative).
+    $x * a = a * x$ (by MulCommutative).
+    $(a * x) * x^{m} = a * (x * x^{m})$ (by MulAssociative).
+    $x * x^{m} = x^{m} * x$ (by MulCommutative).
+    $x^{m + 1} = x^{m} * x$ (by PowerSuccessor).
+    Qed.
+
+    (4) $(1 - x) * \Sum{g}{n} = a - (x * y)$.
+
+    Proof.
+    $\Sum{g}{m + 1} = \Sum{g}{m} + y$ (by SumSuccessor).
+    $(1 - x) * (\Sum{g}{m} + y) = ((1 - x) * \Sum{g}{m}) + ((1 - x) * y)$ (by Distributive).
+    Hence $(1 - x) * \Sum{g}{n} = (a - y) + (y - (x * y))$ (by 1, 2).
+    $(a - y) + (y - (x * y)) = a - (x * y)$ (by Telescope).
+    Qed.
+
+    $a * (1 - x^{n}) = (a * 1) - (a * x^{n})$ (by SubDistributive).
+    $a * 1 = a$ (by MulOne).
+    Hence $a * (1 - x^{n}) = a - (x * y)$ (by 3).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $a,x$ denote real numbers.
+
+  \begin{theorem}[GeometricSeries]
+    Let $g$ be a geometric sequence from $a$ with ratio $x$.
+    Assume $x \neq 1$.
+    Then
+    \[ \Sum{g}{n} = \frac{a * (1 - x^{n})}{1 - x}. \]
+  \end{theorem}
+  \begin{proof}
+    $g$ is a real sequence.
+    $(1 - x) * \Sum{g}{n} = a * (1 - x^{n})$ (by GeometricSeriesProduct).
+    $1 - x$ is nonzero (by SubNonzero).
+    Hence the thesis (by FractionUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The infinite geometric series}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $a,x$ denote real numbers.
+
+  \begin{lemma}[GeometricError]
+    Let $g$ be a geometric sequence from $a$ with ratio $x$.
+    Let $q,L$ be real numbers such that $q = 1 - x$ and $0 < q$ and $q * L = a$.
+    Then $q * \abs{\Sum{g}{n} - L} = \abs{a} * \abs{x}^{n}$.
+  \end{lemma}
+  \begin{proof}
+    $g$ is a real sequence.
+    Take a real number $S$ such that $S = \Sum{g}{n}$.
+    Take a real number $p$ such that $p = x^{n}$.
+
+    (1) $q * S = a - (a * p)$.
+
+    Proof.
+    $(1 - x) * \Sum{g}{n} = a * (1 - x^{n})$ (by GeometricSeriesProduct).
+    $a * (1 - p) = (a * 1) - (a * p)$ (by SubDistributive).
+    $a * 1 = a$ (by MulOne).
+    Qed.
+
+    (2) $q * (S - L) = -(a * p)$.
+
+    Proof.
+    $q * (S - L) = (q * S) - (q * L)$ (by SubDistributive).
+    $(a - (a * p)) - a = -(a * p)$ (by SubCancelLeft).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) $\abs{q * (S - L)} = q * \abs{S - L}$.
+
+    Proof.
+    $\abs{q * (S - L)} = \abs{q} * \abs{S - L}$ (by AbsMul).
+    $0 \leq q$ (by LessEq).
+    Hence $\abs{q} = q$ (by AbsNonnegativeArgument).
+    Qed.
+
+    (4) $\abs{-(a * p)} = \abs{a} * \abs{x}^{n}$.
+
+    Proof.
+    $\abs{-(a * p)} = \abs{a * p}$ (by AbsNeg).
+    $\abs{a * p} = \abs{a} * \abs{p}$ (by AbsMul).
+    $\abs{x^{n}} = \abs{x}^{n}$ (by AbsOfPower).
+    Qed.
+
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{theorem}[InfiniteGeometricSeries]
+    Let $g$ be a geometric sequence from $a$ with ratio $x$.
+    Assume $\abs{x} < 1$.
+    Then $1 - x$ is nonzero and $\frac{a}{1 - x}$ is an infinite sum of $g$.
+  \end{theorem}
+  \begin{proof}
+    $g$ is a real sequence.
+    Take a real number $y$ such that $y = \abs{x}$.
+    Then $0 \leq y$ (by AbsNonnegative).
+    $x \leq y$ (by AbsUpperBound).
+    Hence $x < 1$ (by LessEqLess).
+    Take a real number $q$ such that $q = 1 - x$.
+    Then $0 < q$ (by LessSub).
+    Hence $q$ is nonzero (by LessIrreflexive).
+    Take a real number $L$ such that $L = \frac{a}{q}$.
+    Then $q * L = a$ (by FractionMul).
+
+    (1) For all natural numbers $n$ we have $q * \abs{\Sum{g}{n} - L} = \abs{a} * \abs{x}^{n}$ (by GeometricError).
+
+    Take a real number $K$ such that $K = \abs{a} + 1$.
+    $0 \leq \abs{a}$ (by AbsNonnegative).
+    $\abs{a} < K$ (by LessSuccessor).
+    Hence $0 < K$ (by LessEqLess).
+    $\abs{a} \leq K$ (by LessEq).
+    $K$ is nonzero and $0 < 1/K$ (by ReciprocalPositive).
+
+    Let us show that for every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{g}{n} - L} < e$.
+
+    Let $e$ be a positive real number.
+    Then $0 < q * e$ (by PositiveProduct).
+    Take a real number $d$ such that $d = (q * e) * (1/K)$.
+    Then $0 < d$ (by PositiveProduct).
+    $K * d = q * e$ (by MulReciprocalCancel).
+    Take a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $y^{n} < d$ (by PowersSmall).
+
+    Let us show that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{g}{n} - L} < e$.
+
+    Let $n$ be a natural number such that $N \leq n$.
+    Take a real number $p$ such that $p = y^{n}$.
+    Then $p < d$.
+    $0 \leq p$ (by PowerNonnegative).
+    Take a real number $E$ such that $E = \abs{\Sum{g}{n} - L}$.
+    Then $q * E = \abs{a} * p$ (by 1).
+    $\abs{a} * p \leq K * p$ (by LessEqMulRight).
+    $K * p < K * d$ (by LessMul).
+    Hence $q * E < q * e$ (by LessEqLess).
+    Hence $E < e$ (by LessCancel).
+    End. End.
+
+    Hence $L$ is an infinite sum of $g$ (by InfiniteSumCriterion).
+  \end{proof}
+\end{forthel}
+\end{document}

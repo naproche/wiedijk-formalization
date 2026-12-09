@@ -1,0 +1,655 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Generic Heights}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A \emph{height} of a configuration $S$ is a vector $h$ such that the
+numbers $\vdot{h}{s}$, $s \in S$, are pairwise different. We think of
+$\vdot{h}{x}$ as the height of the point $x$. Heights exist: for
+$h_t = (1, t, t^2)$ and two different points $s, s'$ the difference
+$\vdot{h_t}{s} - \vdot{h_t}{s'}$ is a polynomial in $t$ of degree at most
+$2$ that is not identically $0$, so it has no roots beyond a tail bound
+(file \texttt{quadratic-tails}); finitely many bounds have a common upper
+bound, found by induction on the number of points.
+
+With respect to a height, every face $G$ that is the hull of at least two
+points of $S$ has a highest and a lowest vertex, and they are different.
+A vertex $v$ in $G$ is \emph{crossed} in $G$ if $G$ contains points higher
+and lower than $v$. The vertices in $G$ that are not crossed are exactly
+the highest and the lowest one (\emph{FacetEnds}); this is the only place
+where the faces of dimension $2$ are counted vertex by vertex. In the same
+way the polytope itself has a highest and a lowest vertex, the
+\emph{summit} and the \emph{base}.
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/polytope-edges.ftl.tex}]
+
+  [read \path{wiedijk/library/polytopes/quadratic-tails.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{The directions $h_t$}
+
+\begin{forthel}
+  Let $p,q,s,x$ denote vectors.
+  Let $y,h,n,m$ denote vectors.
+  Let $t$ denote a real number.
+
+  \begin{definition}[HeightVector]
+    $\hgt{t} = ((1,t),t * t)$.
+  \end{definition}
+
+  \begin{lemma}[HeightVectorFacts]
+    $\hgt{t}$ is a vector and $\xco{\hgt{t}} = 1$ and $\yco{\hgt{t}} = t$ and $\zco{\hgt{t}} = t * t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hgt{t} = ((1,t),t * t)$ (by HeightVector).
+    (2) $((1,t),t * t)$ is a vector (by VectorIntro).
+    (3) $\xco{((1,t),t * t)} = 1$ and $\yco{((1,t),t * t)} = t$ and $\zco{((1,t),t * t)} = t * t$ (by CoordinatesOf).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[HeightOfDifference]
+    $\vdot{\hgt{t}}{p} = \xco{p} + ((\yco{p} * t) + (\zco{p} * (t * t)))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$ and $\zco{p}$ are real numbers (by VectorCoordinates).
+    (1) $\vdot{\hgt{t}}{p} = ((1 * \xco{p}) + (t * \yco{p})) + ((t * t) * \zco{p})$ (by HeightVectorFacts, DotProduct).
+    (2) $1 * \xco{p} = \xco{p}$ (by 0, OneMul).
+    (3) $t * \yco{p} = \yco{p} * t$ and $(t * t) * \zco{p} = \zco{p} * (t * t)$ (by 0, MulCommutative).
+    (4) $(\xco{p} + (\yco{p} * t)) + (\zco{p} * (t * t)) = \xco{p} + ((\yco{p} * t) + (\zco{p} * (t * t)))$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{definition}[PairTail]
+    A tail of $s$ and $p$ is a real number $B$ such that for all real numbers $t$ if $B < t$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{p}$.
+  \end{definition}
+
+  \begin{lemma}[PairTailExists]
+    Assume $s \neq p$.
+    Then there exists a tail of $s$ and $p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vdif{s}{p}$ is a vector (by DifferenceFacts).
+    (1) $\xco{\vdif{s}{p}} \neq 0$ or $\yco{\vdif{s}{p}} \neq 0$ or $\zco{\vdif{s}{p}} \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    Then $\vdif{s}{p} = \vzero$ (by 0, ZeroVectorFacts, VectorEqual).
+    Hence $s = p$ (by DifferenceZero).
+    Contradiction.
+    Qed.
+    (2) $\xco{\vdif{s}{p}}$, $\yco{\vdif{s}{p}}$ and $\zco{\vdif{s}{p}}$ are real numbers (by 0, VectorCoordinates).
+    Take a tail bound $B$ for $\xco{\vdif{s}{p}}$ and $\yco{\vdif{s}{p}}$ and $\zco{\vdif{s}{p}}$ (by 1, 2, TailBoundExists).
+    (3) For all real numbers $t$ if $B < t$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{p}$.
+
+    Proof.
+    Let $t$ be a real number.
+    Assume $B < t$.
+    (a) $\xco{\vdif{s}{p}} + ((\yco{\vdif{s}{p}} * t) + (\zco{\vdif{s}{p}} * (t * t))) \neq 0$ (by 2, TailBound).
+    (b) $\vdot{\hgt{t}}{\vdif{s}{p}} = \xco{\vdif{s}{p}} + ((\yco{\vdif{s}{p}} * t) + (\zco{\vdif{s}{p}} * (t * t)))$ (by 0, HeightOfDifference).
+    (c) $\vdot{\hgt{t}}{\vdif{s}{p}} = \vdot{\hgt{t}}{s} - \vdot{\hgt{t}}{p}$ (by HeightVectorFacts, DotDifference).
+
+    (d) $\vdot{\hgt{t}}{s} - \vdot{\hgt{t}}{p} \neq 0$ (by a, b, c).
+    Assume the contrary.
+    Then $\vdot{\hgt{t}}{s} - \vdot{\hgt{t}}{p} = 0$ (by HeightVectorFacts, DotReal, SubSelf).
+    Contradiction (by d).
+    Qed.
+    Hence $B$ is a tail of $s$ and $p$ (by 3, PairTail).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+\section{A common tail}
+
+\begin{forthel}
+  Let $p,q,s,x$ denote vectors.
+  Let $y,h,n,m$ denote vectors.
+  Let $t$ denote a real number.
+  Let $T$ denote a class.
+
+  \begin{definition}[PointTail]
+    A tail of $s$ over $T$ is a real number $B$ such that for all real numbers $t$ if $B < t$ then for all vectors $p$ if $p \in T$ and $p \neq s$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{p}$.
+  \end{definition}
+
+  \begin{definition}[SetTail]
+    A tail of $T$ is a real number $B$ such that for all real numbers $t$ if $B < t$ then for all vectors $p,q$ if $p \in T$ and $q \in T$ and $\vdot{\hgt{t}}{p} = \vdot{\hgt{t}}{q}$ then $p = q$.
+  \end{definition}
+
+  \begin{lemma}[MaxOfTwo]
+    Let $a,b$ be real numbers.
+    Then there exists a real number $c$ such that $a \leq c$ and $b \leq c$.
+  \end{lemma}
+  \begin{proof}
+    Case $a \leq b$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $b < a$.
+    Hence the thesis (by LessEqReflexive, LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PointTailInduction]
+    For all natural numbers $k$ and all classes $T$ if $T$ is finite and $\card{T} = k$ then there exists a tail of $s$ over $T$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Let $T$ be a class.
+    Assume $T$ is finite and $\card{T} = k$.
+
+    Case $k = 0$.
+    (1) $T$ has no element (by CardinalityZero).
+    (2) $0$ is a tail of $s$ over $T$ (by 1, PointTail).
+    Hence the thesis.
+    End.
+
+    Case $k \neq 0$.
+    Take $x \in T$ (by NonzeroCardinalityElement).
+    (3) $T \setminus \sing{x}$ is finite and $\card{T \setminus \sing{x}} + 1 = k$ (by CardinalityRemove).
+    Take a natural number $l$ such that $l = \card{T \setminus \sing{x}}$ (by 3, CardinalitySegment).
+    (4) $l < k$ (by 3, LessSuccessor).
+    (5) $l \prec k$ (by 4, InductionOrder).
+    Take a tail $B$ of $s$ over $T \setminus \sing{x}$ (by 3, 5).
+    (6) For all real numbers $t$ if $B < t$ then for all vectors $p$ if $p \in T \setminus \sing{x}$ and $p \neq s$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{p}$ (by PointTail).
+
+    Case $x$ is a vector and $x \neq s$.
+    Take a tail $C$ of $s$ and $x$ (by PairTailExists).
+    (7) For all real numbers $t$ if $C < t$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{x}$ (by PairTail).
+    Take a real number $D$ such that $B \leq D$ and $C \leq D$ (by MaxOfTwo).
+    (8) For all real numbers $t$ if $D < t$ then for all vectors $p$ if $p \in T$ and $p \neq s$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{p}$.
+
+    Proof.
+    Let $t$ be a real number.
+    Assume $D < t$.
+    (a) $B < t$ and $C < t$ (by LessEqLess).
+    Let $p$ be a vector.
+    Assume $p \in T$ and $p \neq s$.
+
+    Case $p = x$.
+    Hence the thesis (by a, 7).
+    End.
+
+    Case $p \neq x$.
+    Then $p \in T \setminus \sing{x}$.
+    Hence the thesis (by a, 6).
+    End.
+    Qed.
+    Hence $D$ is a tail of $s$ over $T$ (by 8, PointTail).
+    Hence the thesis.
+    End.
+
+    Case $x$ is not a vector or $x = s$.
+    (9) For all real numbers $t$ if $B < t$ then for all vectors $p$ if $p \in T$ and $p \neq s$ then $\vdot{\hgt{t}}{s} \neq \vdot{\hgt{t}}{p}$.
+
+    Proof.
+    Let $t$ be a real number.
+    Assume $B < t$.
+    Let $p$ be a vector.
+    Assume $p \in T$ and $p \neq s$.
+    Then $p \neq x$.
+
+    Then $p \in T \setminus \sing{x}$.
+    Hence the thesis (by 6).
+    Qed.
+    Hence $B$ is a tail of $s$ over $T$ (by 9, PointTail).
+    Hence the thesis.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[SetTailInduction]
+    For all natural numbers $k$ and all classes $T$ if $T$ is finite and $\card{T} = k$ then there exists a tail of $T$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Let $T$ be a class.
+    Assume $T$ is finite and $\card{T} = k$.
+
+    Case $k = 0$.
+    (1) $T$ has no element (by CardinalityZero).
+    (2) $0$ is a tail of $T$ (by 1, SetTail).
+    Hence the thesis.
+    End.
+
+    Case $k \neq 0$.
+    Take $x \in T$ (by NonzeroCardinalityElement).
+    (3) $T \setminus \sing{x}$ is finite and $\card{T \setminus \sing{x}} + 1 = k$ (by CardinalityRemove).
+    Take a natural number $l$ such that $l = \card{T \setminus \sing{x}}$ (by 3, CardinalitySegment).
+    (4) $l < k$ (by 3, LessSuccessor).
+    (5) $l \prec k$ (by 4, InductionOrder).
+    Take a tail $B$ of $T \setminus \sing{x}$ (by 3, 5).
+    (6) For all real numbers $t$ if $B < t$ then for all vectors $p,q$ if $p \in T \setminus \sing{x}$ and $q \in T \setminus \sing{x}$ and $\vdot{\hgt{t}}{p} = \vdot{\hgt{t}}{q}$ then $p = q$ (by SetTail).
+
+    Case $x$ is a vector.
+    (7) $T \setminus \sing{x}$ is finite and $\card{T \setminus \sing{x}} = l$ (by 3).
+    Take a tail $C$ of $x$ over $T \setminus \sing{x}$ (by 7, PointTailInduction).
+    (8) For all real numbers $t$ if $C < t$ then for all vectors $p$ if $p \in T \setminus \sing{x}$ and $p \neq x$ then $\vdot{\hgt{t}}{x} \neq \vdot{\hgt{t}}{p}$ (by PointTail).
+    Take a real number $D$ such that $B \leq D$ and $C \leq D$ (by MaxOfTwo).
+    (9) $D$ is a tail of $T$.
+
+    Proof.
+    Let $t$ be a real number.
+    Assume $D < t$.
+    (a) $B < t$ and $C < t$ (by LessEqLess).
+    Let $p,q$ be vectors.
+    Assume $p \in T$ and $q \in T$ and $\vdot{\hgt{t}}{p} = \vdot{\hgt{t}}{q}$.
+    Assume the contrary.
+
+    Case $p = x$.
+    Then $q \neq x$ and $q \in T \setminus \sing{x}$.
+    Contradiction (by a, 8).
+    End.
+
+    Case $q = x$.
+    Then $p \neq x$ and $p \in T \setminus \sing{x}$.
+    Contradiction (by a, 8).
+    End.
+
+    Case $p \neq x$ and $q \neq x$.
+    Then $p \in T \setminus \sing{x}$ and $q \in T \setminus \sing{x}$.
+    Contradiction (by a, 6).
+    End.
+    Qed.
+    Hence the thesis (by 9).
+    End.
+
+    Case $x$ is not a vector.
+    (10) $B$ is a tail of $T$.
+
+    Proof.
+    Let $t$ be a real number.
+    Assume $B < t$.
+    Let $p,q$ be vectors.
+    Assume $p \in T$ and $q \in T$ and $\vdot{\hgt{t}}{p} = \vdot{\hgt{t}}{q}$.
+    Then $p \neq x$ and $q \neq x$.
+
+    Then $p \in T \setminus \sing{x}$ and $q \in T \setminus \sing{x}$.
+    Hence the thesis (by 6).
+    Qed.
+    Hence the thesis (by 10).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Heights}
+
+\begin{forthel}
+  Let $p,q,s,x$ denote vectors.
+  Let $y,h,n,m$ denote vectors.
+  Let $t,c$ denote real numbers.
+  Let $S$ denote a configuration.
+  Let $G$ denote a class.
+
+  \begin{definition}[Height]
+    A height of $S$ is a vector $h$ such that for all vectors $p,q$ if $p \in S$ and $q \in S$ and $\vdot{h}{p} = \vdot{h}{q}$ then $p = q$.
+  \end{definition}
+
+  \begin{lemma}[HeightExists]
+    There exists a height of $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $S$ is finite (by Configuration).
+    Take a natural number $k$ such that $k = \card{S}$ (by 1, CardinalitySegment).
+    Take a tail $B$ of $S$ (by 1, SetTailInduction).
+    (2) $B < B + 1$ (by LessSuccessor).
+    (3) $\hgt{B + 1}$ is a vector (by HeightVectorFacts).
+    (4) For all vectors $p,q$ if $p \in S$ and $q \in S$ and $\vdot{\hgt{B + 1}}{p} = \vdot{\hgt{B + 1}}{q}$ then $p = q$ (by 2, SetTail).
+    (5) $\hgt{B + 1}$ is a height of $S$.
+
+    Proof.
+    Let $h = \hgt{B + 1}$.
+    $h$ is a vector (by 3).
+    For all vectors $p,q$ if $p \in S$ and $q \in S$ and $\vdot{h}{p} = \vdot{h}{q}$ then $p = q$ (by 4).
+    Hence the thesis (by Height).
+    Qed.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[Crossed]
+    $x$ is crossed in $G$ by $h$ iff there exist vectors $a,b$ such that $a \in G$ and $b \in G$ and $\vdot{h}{a} < \vdot{h}{x}$ and $\vdot{h}{x} < \vdot{h}{b}$.
+  \end{definition}
+
+  \begin{definition}[Summit]
+    A summit of $S$ for $h$ is a vertex $v$ of $S$ such that for all vectors $s$ if $s \in S$ then $\vdot{h}{s} \leq \vdot{h}{v}$.
+  \end{definition}
+
+  \begin{definition}[Base]
+    A base of $S$ for $h$ is a vertex $v$ of $S$ such that for all vectors $s$ if $s \in S$ then $\vdot{h}{v} \leq \vdot{h}{s}$.
+  \end{definition}
+
+  \begin{definition}[Opposite]
+    $m$ is opposite to $h$ iff for all vectors $y$ we have $\vdot{m}{y} = -\vdot{h}{y}$.
+  \end{definition}
+
+  \begin{lemma}[OppositeExists]
+    There exists a vector $m$ such that $m$ is opposite to $h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\vscl{-1}{h}$ is a vector (by MultipleFacts).
+    (2) For all vectors $y$ we have $\vdot{\vscl{-1}{h}}{y} = -\vdot{h}{y}$ (by DotMultipleLeft, DotReal, MinusOneTimes).
+    (3) $\vscl{-1}{h}$ is opposite to $h$ (by 2, Opposite).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+\end{forthel}
+
+\section{Highest and lowest vertices}
+
+\begin{forthel}
+  Let $p,q,s,x,y$ denote vectors.
+  Let $h,n,m,a,d$ denote vectors.
+  Let $t,c$ denote real numbers.
+  Let $S$ denote a configuration.
+  Let $G,X,T$ denote classes.
+
+  \begin{definition}[NotCrossed]
+    $\ncr{S}{G}{h} = \{v \mid v$ is a vertex of $S$ and $v \in G$ and $v$ is not crossed in $G$ by $h\}$.
+  \end{definition}
+
+  \begin{lemma}[HeightCutTop]
+    Let $h$ be a height of $S$.
+    Assume $G$ is cut from $S$ by $n$ at $c$.
+    Let $w$ be an element of $\ctp{S}{n}{c}$.
+    Assume $h$ bounds $\ctp{S}{n}{c}$ by $\vdot{h}{w}$.
+    Then $w$ is a vertex of $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ctp{S}{n}{c} \subseteq S$ and $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (2) $w$ is a vector (by 1, Configuration).
+    (3) For all vectors $y$ if $y \in \ctp{S}{n}{c}$ and $\vdot{h}{y} = \vdot{h}{w}$ then $y = w$.
+
+    Proof.
+    Let $y$ be a vector.
+    Assume $y \in \ctp{S}{n}{c}$ and $\vdot{h}{y} = \vdot{h}{w}$.
+    $y \in S$ and $w \in S$ (by 1).
+    Hence the thesis (by Height).
+    Qed.
+    (4) $w$ is a vertex of $S$ (by 2, 3, EndIsVertex).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{lemma}[HeightCutBottom]
+    Let $h$ be a height of $S$.
+    Let $m$ be a vector such that $m$ is opposite to $h$.
+    Assume $G$ is cut from $S$ by $n$ at $c$.
+    Let $w$ be an element of $\ctp{S}{n}{c}$.
+    Assume $m$ bounds $\ctp{S}{n}{c}$ by $\vdot{m}{w}$.
+    Then $w$ is a vertex of $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ctp{S}{n}{c} \subseteq S$ and $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (2) $w$ is a vector and $h$ is a vector (by 1, Configuration, Height).
+    (3) For all vectors $y$ if $y \in \ctp{S}{n}{c}$ and $\vdot{m}{y} = \vdot{m}{w}$ then $y = w$.
+
+    Proof.
+    Let $y$ be a vector.
+    Assume $y \in \ctp{S}{n}{c}$ and $\vdot{m}{y} = \vdot{m}{w}$.
+    (a) $\vdot{m}{y} = -\vdot{h}{y}$ and $\vdot{m}{w} = -\vdot{h}{w}$ (by 2, Opposite).
+    (c) $-\vdot{h}{y} = -\vdot{h}{w}$ (by a).
+
+    (d) $\vdot{h}{y} = \vdot{h}{w}$ (by c, 2, DotReal, NegNeg).
+    (e) $y \in S$ and $w \in S$ (by 1).
+    Hence the thesis (by d, e, Height).
+    Qed.
+    (5) $w$ is a vertex of $S$ (by 2, 3, EndIsVertex).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{lemma}[NotCrossedHighest]
+    Let $h$ be a height of $S$.
+    Assume $G$ is cut from $S$ by $n$ at $c$.
+    Let $w$ be an element of $\ctp{S}{n}{c}$.
+    Assume $h$ bounds $\ctp{S}{n}{c}$ by $\vdot{h}{w}$.
+    Then $w$ is not crossed in $G$ by $h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $G = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    (2) $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (3) $h$ is a vector and $w$ is a vector (by 2, Height, Configuration).
+    (4) $h$ bounds $G$ by $\vdot{h}{w}$ (by 1, 2, 3, Configuration, DotReal, HullBounded).
+    Assume the contrary.
+    Take vectors $a,b$ such that $a \in G$ and $b \in G$ and $\vdot{h}{a} < \vdot{h}{w}$ and $\vdot{h}{w} < \vdot{h}{b}$ (by Crossed).
+    (5) $\vdot{h}{b} \leq \vdot{h}{w}$ (by 3, 4, DotReal, Bounds).
+    Contradiction (by 3, 5, DotReal, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[NotCrossedLowest]
+    Let $h$ be a height of $S$.
+    Let $m$ be a vector such that $m$ is opposite to $h$.
+    Assume $G$ is cut from $S$ by $n$ at $c$.
+    Let $v$ be an element of $\ctp{S}{n}{c}$.
+    Assume $m$ bounds $\ctp{S}{n}{c}$ by $\vdot{m}{v}$.
+    Then $v$ is not crossed in $G$ by $h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $G = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    (2) $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (3) $h$ is a vector and $v$ is a vector (by 2, Height, Configuration).
+    (4) $m$ bounds $G$ by $\vdot{m}{v}$ (by 1, 2, 3, Configuration, DotReal, HullBounded).
+    Assume the contrary.
+
+    Take vectors $a,b$ such that $a \in G$ and $b \in G$ and $\vdot{h}{a} < \vdot{h}{v}$ and $\vdot{h}{v} < \vdot{h}{b}$ (by Crossed).
+    (5) $\vdot{m}{a} \leq \vdot{m}{v}$ (by 3, 4, DotReal, Bounds).
+    (6) $\vdot{m}{a} = -\vdot{h}{a}$ and $\vdot{m}{v} = -\vdot{h}{v}$ (by 3, Opposite).
+    (7) $\vdot{h}{v} \leq \vdot{h}{a}$ (by 3, 5, 6, DotReal, NegateLessEq, NegNeg).
+    Contradiction (by 3, 7, DotReal, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[FacetEnds]
+    Let $h$ be a height of $S$.
+    Let $G$ be a face of $S$ such that $G$ has two points.
+    Then there exists a vector $V$ such that there exists a vector $W$ such that $V \neq W$ and $\ncr{S}{G}{h} = \sing{V} \cup \sing{W}$.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $n$ and a real number $c$ such that $G$ is cut from $S$ by $n$ at $c$ (by FaceElim).
+    (1) $n$ bounds $S$ by $c$ and $G = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    (2) $\ctp{S}{n}{c}$ is a configuration and $\ctp{S}{n}{c} \subseteq S$ (by CutConfiguration).
+    (3) Every element of $\ctp{S}{n}{c}$ is a vector (by 2, Configuration).
+    (4) $\ctp{S}{n}{c}$ has two points (by 1, 3, HullTwoPoints).
+    (5) $h$ is a vector (by Height).
+    (6) For all $x \in \ctp{S}{n}{c}$ $\vdot{h}{x}$ is a real number (by 3, 5, DotReal).
+    Define $f(x) = \vdot{h}{x}$ for $x \in \ctp{S}{n}{c}$.
+
+    (7a) $\ctp{S}{n}{c} \subseteq \dom(f)$.
+    (7b) For all $x \in \ctp{S}{n}{c}$ $f(x)$ is a real number (by 6).
+    (7) $f$ is real on $\ctp{S}{n}{c}$ (by 7a, 7b, RealValued).
+    (8) $\ctp{S}{n}{c}$ is finite and $\ctp{S}{n}{c}$ has an element (by 2, 4, Configuration, TwoPoints).
+    Take a crest $w$ of $f$ on $\ctp{S}{n}{c}$ (by 7, 8, CrestOnFinite).
+    Take a trough $v$ of $f$ on $\ctp{S}{n}{c}$ (by 7, 8, TroughOnFinite).
+    (9) $w \in \ctp{S}{n}{c}$ and $v \in \ctp{S}{n}{c}$ (by 7, Crest, Trough).
+    (10) $w$ and $v$ are vectors and $w \in S$ and $v \in S$ (by 2, 3, 9).
+    (11) For all vectors $y$ if $y \in \ctp{S}{n}{c}$ then $\vdot{h}{y} \leq \vdot{h}{w}$ and $\vdot{h}{v} \leq \vdot{h}{y}$.
+
+    Proof.
+    Let $y$ be a vector.
+    Assume $y \in \ctp{S}{n}{c}$.
+    $f(y) \leq f(w)$ and $f(v) \leq f(y)$ (by 7, 9, Crest, Trough).
+    Hence the thesis (by 9).
+    Qed.
+    (12) For all vectors $y,z$ if $y \in \ctp{S}{n}{c}$ and $z \in \ctp{S}{n}{c}$ and $\vdot{h}{y} = \vdot{h}{z}$ then $y = z$ (by 2, Height).
+
+    (13) $v \neq w$.
+
+    Proof.
+    Take vectors $A,B$ such that $A \in \ctp{S}{n}{c}$ and $B \in \ctp{S}{n}{c}$ and $A \neq B$ (by 4, TwoPoints).
+    Assume the contrary.
+    (a) $\vdot{h}{v} \leq \vdot{h}{A} \leq \vdot{h}{w}$ and $\vdot{h}{v} \leq \vdot{h}{B} \leq \vdot{h}{w}$ (by 11).
+    (b) $\vdot{h}{A} = \vdot{h}{v}$ and $\vdot{h}{B} = \vdot{h}{v}$ (by a, 5, 10, DotReal, LessEqAntisymmetric).
+    Contradiction (by b, 12).
+    Qed.
+
+    (14) $h$ bounds $\ctp{S}{n}{c}$ by $\vdot{h}{w}$ (by 11, Bounds).
+    Take a vector $m$ such that $m$ is opposite to $h$ (by OppositeExists).
+    (15) $m$ bounds $\ctp{S}{n}{c}$ by $\vdot{m}{v}$.
+
+    Proof.
+    Let $y$ be a vector.
+    Assume $y \in \ctp{S}{n}{c}$.
+    (a) $\vdot{h}{v} \leq \vdot{h}{y}$ (by 11).
+    (b) $-\vdot{h}{y} \leq -\vdot{h}{v}$ (by a, 5, 10, DotReal, NegateLessEq).
+    (c) $\vdot{m}{y} = -\vdot{h}{y}$ and $\vdot{m}{v} = -\vdot{h}{v}$ (by 10, Opposite).
+    Hence $\vdot{m}{y} \leq \vdot{m}{v}$ (by b, c).
+    Qed.
+
+    (16a) $w$ is a vertex of $S$ (by 9, 14, HeightCutTop).
+    (16b) $v$ is a vertex of $S$ (by 9, 15, HeightCutBottom).
+    (16) $w$ is a vertex of $S$ and $v$ is a vertex of $S$ (by 16a, 16b).
+    (17a) $w$ is not crossed in $G$ by $h$ (by 9, 14, NotCrossedHighest).
+    (17b) $v$ is not crossed in $G$ by $h$ (by 9, 15, NotCrossedLowest).
+    (17) $w$ is not crossed in $G$ by $h$ and $v$ is not crossed in $G$ by $h$ (by 17a, 17b).
+    (18) $w \in G$ and $v \in G$ (by 1, 2, 9, ConfigurationInHull).
+
+    (19) For all vectors $u$ if $u \in \ncr{S}{G}{h}$ then $u = v$ or $u = w$.
+
+    Proof.
+    Let $u$ be a vector.
+    Assume $u \in \ncr{S}{G}{h}$.
+    (a) $u$ is a vertex of $S$ and $u \in G$ and $u$ is not crossed in $G$ by $h$ (by NotCrossed).
+    (b) $u \in S$ (by a, VertexInConfiguration).
+    (c) $u \in \ctp{S}{n}{c}$ (by 1, a, b, PointsOfCutHull).
+    Assume the contrary.
+    (d) $\vdot{h}{v} < \vdot{h}{u}$ and $\vdot{h}{u} < \vdot{h}{w}$.
+
+    Proof.
+    $\vdot{h}{v} \leq \vdot{h}{u}$ and $\vdot{h}{u} \leq \vdot{h}{w}$ (by c, 11).
+    $\vdot{h}{v} \neq \vdot{h}{u}$ and $\vdot{h}{u} \neq \vdot{h}{w}$ (by c, 9, 10, 12).
+    Hence the thesis (by 5, 10, DotReal, LessEq).
+    Qed.
+    (e) $u$ is crossed in $G$ by $h$ (by d, 18, Crossed).
+    Contradiction (by a, e).
+    Qed.
+
+    (20) $\ncr{S}{G}{h} = \sing{v} \cup \sing{w}$.
+
+    Proof.
+    (a) $\ncr{S}{G}{h} \subseteq \sing{v} \cup \sing{w}$.
+
+    Proof.
+    Let $u \in \ncr{S}{G}{h}$.
+    $u$ is a vertex of $S$ (by NotCrossed).
+    $u$ is a vector (by Vertex).
+    Hence $u = v$ or $u = w$ (by 19).
+    Hence $u \in \sing{v} \cup \sing{w}$.
+    Qed.
+
+    (b) $v \in \ncr{S}{G}{h}$ and $w \in \ncr{S}{G}{h}$ (by 16, 17, 18, NotCrossed).
+    (c) $\sing{v} \cup \sing{w} \subseteq \ncr{S}{G}{h}$ (by b).
+    Hence the thesis (by a, c, Extensionality).
+    Qed.
+    Hence the thesis (by 10, 13, 20).
+  \end{proof}
+
+  \begin{lemma}[SummitExists]
+    Let $h$ be a height of $S$.
+    Assume $S$ has an element.
+    Then there exists a summit of $S$ for $h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h$ is a vector (by Height).
+    (2) Every element of $S$ is a vector and $S$ is finite (by Configuration).
+    (3) For all $x \in S$ $\vdot{h}{x}$ is a real number (by 1, 2, DotReal).
+    Define $f(x) = \vdot{h}{x}$ for $x \in S$.
+    (4a) $S \subseteq \dom(f)$.
+
+    (4b) For all $x \in S$ $f(x)$ is a real number (by 3).
+    (4) $f$ is real on $S$ (by 4a, 4b, RealValued).
+    Take a crest $w$ of $f$ on $S$ (by 2, 4, CrestOnFinite).
+    (5) $w \in S$ and $w$ is a vector (by 2, 4, Crest).
+    (6) $h$ bounds $S$ by $\vdot{h}{w}$.
+
+    Proof.
+    Let $y$ be a vector.
+    Assume $y \in S$.
+    $f(y) \leq f(w)$ (by 4, 5, Crest).
+    Hence the thesis (by 5).
+    Qed.
+    (7) $h$ exposes $w$ in $S$.
+
+    Proof.
+    (a) For all vectors $s$ if $s \in S$ and $s \neq w$ then $\vdot{h}{s} < \vdot{h}{w}$.
+
+    Proof.
+    Let $s$ be a vector.
+    Assume $s \in S$ and $s \neq w$.
+    $\vdot{h}{s} \leq \vdot{h}{w}$ (by 6, Bounds).
+
+    $\vdot{h}{s} \neq \vdot{h}{w}$ (by 5, Height).
+    Hence the thesis (by 1, 5, DotReal, LessEq).
+    Qed.
+    Hence the thesis (by 5, a, Exposes).
+    Qed.
+    (8) $w$ is a vertex of $S$ (by 7, ExposedVertex).
+    (8a) For all vectors $s$ if $s \in S$ then $\vdot{h}{s} \leq \vdot{h}{w}$ (by 6, Bounds).
+    (9) $w$ is a summit of $S$ for $h$ (by 8, 8a, Summit).
+    Hence the thesis (by 9).
+  \end{proof}
+
+  \begin{lemma}[BaseExists]
+    Let $h$ be a height of $S$.
+    Assume $S$ has an element.
+    Then there exists a base of $S$ for $h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h$ is a vector (by Height).
+    Take a vector $m$ such that $m$ is opposite to $h$ (by OppositeExists).
+    (2) Every element of $S$ is a vector and $S$ is finite (by Configuration).
+    (3) For all $x \in S$ $\vdot{h}{x}$ is a real number (by 1, 2, DotReal).
+    Define $f(x) = \vdot{h}{x}$ for $x \in S$.
+
+    (4a) $S \subseteq \dom(f)$.
+    (4b) For all $x \in S$ $f(x)$ is a real number (by 3).
+    (4) $f$ is real on $S$ (by 4a, 4b, RealValued).
+    Take a trough $v$ of $f$ on $S$ (by 2, 4, TroughOnFinite).
+    (5) $v \in S$ and $v$ is a vector (by 2, 4, Trough).
+    (6) For all vectors $s$ if $s \in S$ then $\vdot{h}{v} \leq \vdot{h}{s}$.
+
+    Proof.
+    Let $s$ be a vector.
+    Assume $s \in S$.
+    $f(v) \leq f(s)$ (by 4, 5, Trough).
+    Hence the thesis (by 5).
+    Qed.
+    (8) $m$ exposes $v$ in $S$.
+
+    Proof.
+    (a) For all vectors $s$ if $s \in S$ and $s \neq v$ then $\vdot{m}{s} < \vdot{m}{v}$.
+
+    Proof.
+    Let $s$ be a vector.
+    Assume $s \in S$ and $s \neq v$.
+    $\vdot{h}{v} \leq \vdot{h}{s}$ (by 6).
+    $\vdot{h}{s} \neq \vdot{h}{v}$ (by 5, Height).
+    $\vdot{h}{v} < \vdot{h}{s}$ (by 1, 5, DotReal, LessEq).
+    $-\vdot{h}{s} < -\vdot{h}{v}$.
+
+    Proof.
+    $-\vdot{h}{s} \leq -\vdot{h}{v}$ (by 1, 5, DotReal, NegateLessEq, LessEq).
+    $-\vdot{h}{s} \neq -\vdot{h}{v}$ (by 1, 5, DotReal, NegNeg).
+    Hence the thesis (by 1, 5, DotReal, LessEq).
+    Qed.
+    Hence the thesis (by 5, Opposite).
+    Qed.
+    Hence the thesis (by 5, a, Exposes).
+    Qed.
+    (9) $v$ is a vertex of $S$ (by 8, ExposedVertex).
+    (10) $v$ is a base of $S$ for $h$ (by 6, 9, Base).
+    Hence the thesis (by 10).
+  \end{proof}
+\end{forthel}
+\end{document}

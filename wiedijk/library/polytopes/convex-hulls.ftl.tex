@@ -1,0 +1,554 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Convex Hulls in $\mathbb{R}^3$}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A class $C$ of vectors is \emph{convex} if it contains the segment
+between any two of its points, that is, every mixture
+$\vmix{t}{p}{q} = (1 - t)\,p + t\,q$ with $p, q \in C$ and
+$0 \leq t \leq 1$. The \emph{convex hull} $\hull{T}$ of a class $T$ of
+vectors is the intersection of all convex classes that contain $T$: a
+vector belongs to $\hull{T}$ if it belongs to every convex class $C$ with
+$T \subseteq C$. This definition needs no finite sums. The hull is convex,
+it contains $T$, and it is contained in every convex class that contains
+$T$; most facts about hulls follow from these three properties.
+
+Half-spaces $\{x \mid \vdot{n}{x} \leq c\}$ and planes
+$\{x \mid \vdot{n}{x} = c\}$ are convex, and so are lines. A line is
+described by a point $a$ and a direction $d \neq \vzero$: a vector $x$
+lies on it if $\vcrs{d}{\vdif{x}{a}} = \vzero$, that is, if $x - a$ is a
+multiple of $d$ (\emph{ParallelMultiple}). So the hull of a class of
+vectors that lies in a plane or on a line lies in the same plane or on the
+same line.
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/space-products.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Mixtures of real numbers}
+
+\begin{forthel}
+  Let $a,b,c,t$ denote real numbers.
+  Let $x,y,u,v$ denote real numbers.
+
+  \begin{lemma}[MixRealBelow]
+    Assume $a \leq c$ and $b \leq c$ and $0 \leq t$ and $t \leq 1$.
+    Then $((1 - t) * a) + (t * b) \leq c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 1 - t$ (by LessEqSub).
+    (2) $(1 - t) * a \leq (1 - t) * c$ (by 1, LessEqMul).
+    (3) $t * b \leq t * c$ (by LessEqMul).
+    (4) $((1 - t) * a) + (t * b) \leq ((1 - t) * c) + (t * c)$ (by 2, 3, LessEqAddBoth).
+    (5) $((1 - t) * c) + (t * c) = ((1 - t) + t) * c$ (by DistributiveRight).
+    (6) $(1 - t) + t = 1$ (by SubAdd).
+    (7) $1 * c = c$ (by OneMul).
+    Hence the thesis (by 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[MixRealEqual]
+    Assume $a = c$ and $b = c$.
+    Then $((1 - t) * a) + (t * b) = c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((1 - t) * c) + (t * c) = ((1 - t) + t) * c$ (by DistributiveRight).
+    (2) $(1 - t) + t = 1$ (by SubAdd).
+    (3) $1 * c = c$ (by OneMul).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MixRealStrict]
+    Assume $a < c$ and $b \leq c$ and $0 \leq t$ and $t < 1$.
+    Then $((1 - t) * a) + (t * b) < c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 - t$ is positive (by LessSub).
+    (2) $(1 - t) * a < (1 - t) * c$ (by 1, LessMul).
+    (3) $t * b \leq t * c$ (by LessEqMul).
+    (4) $((1 - t) * a) + (t * b) < ((1 - t) * c) + (t * b)$ (by 2, LessAdd).
+    (5) $((1 - t) * c) + (t * b) \leq ((1 - t) * c) + (t * c)$ (by 3, LessEqAdd, AddCommutative).
+    (6) $((1 - t) * c) + (t * c) = c$ (by MixRealEqual).
+    Hence the thesis (by 4, 5, 6, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[MixRealStrictRight]
+    Assume $a \leq c$ and $b < c$ and $0 < t$ and $t \leq 1$.
+    Then $((1 - t) * a) + (t * b) < c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 1 - t$ (by LessEqSub).
+    (2) $(1 - t) * a \leq (1 - t) * c$ (by 1, LessEqMul).
+    (3) $t$ is positive.
+    (4) $t * b < t * c$ (by 3, LessMul).
+    (5) $((1 - t) * a) + (t * b) \leq ((1 - t) * c) + (t * b)$ (by 2, LessEqAdd).
+    (6) $((1 - t) * c) + (t * b) < ((1 - t) * c) + (t * c)$ (by 4, LessAdd, AddCommutative).
+    (7) $((1 - t) * c) + (t * c) = c$ (by MixRealEqual).
+    Hence the thesis (by 5, 6, 7, LessEqLess).
+  \end{proof}
+
+  \begin{lemma}[MixRealShift]
+    $(((1 - t) * x) + (t * y)) - c = ((1 - t) * (x - c)) + (t * (y - c))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(1 - t) * (x - c) = ((1 - t) * x) - ((1 - t) * c)$ (by SubDistributive).
+    (2) $t * (y - c) = (t * y) - (t * c)$ (by SubDistributive).
+    (3) $(((1 - t) * x) - ((1 - t) * c)) + ((t * y) - (t * c)) = (((1 - t) * x) + (t * y)) - (((1 - t) * c) + (t * c))$ (by GatherTwo).
+    (4) $((1 - t) * c) + (t * c) = c$ (by MixRealEqual).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[MixRealScale]
+    $a * (((1 - t) * x) + (t * y)) = ((1 - t) * (a * x)) + (t * (a * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a * (((1 - t) * x) + (t * y)) = (a * ((1 - t) * x)) + (a * (t * y))$ (by Distributive).
+    (2) $a * ((1 - t) * x) = (1 - t) * (a * x)$ (by MulSwapFront).
+    (3) $a * (t * y) = t * (a * y)$ (by MulSwapFront).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MixRealDifference]
+    $(((1 - t) * x) + (t * y)) - (((1 - t) * u) + (t * v)) = ((1 - t) * (x - u)) + (t * (y - v))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(1 - t) * (x - u) = ((1 - t) * x) - ((1 - t) * u)$ (by SubDistributive).
+    (2) $t * (y - v) = (t * y) - (t * v)$ (by SubDistributive).
+    Hence the thesis (by 1, 2, GatherTwo).
+  \end{proof}
+
+  \begin{lemma}[MixRealCross]
+    Let $k,l$ be real numbers.
+    Then $(k * (((1 - t) * x) + (t * y))) - (l * (((1 - t) * u) + (t * v))) = ((1 - t) * ((k * x) - (l * u))) + (t * ((k * y) - (l * v)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k * (((1 - t) * x) + (t * y)) = ((1 - t) * (k * x)) + (t * (k * y))$ (by MixRealScale).
+    (2) $l * (((1 - t) * u) + (t * v)) = ((1 - t) * (l * u)) + (t * (l * v))$ (by MixRealScale).
+    (3) $(((1 - t) * (k * x)) + (t * (k * y))) - (((1 - t) * (l * u)) + (t * (l * v))) = ((1 - t) * ((k * x) - (l * u))) + (t * ((k * y) - (l * v)))$ (by MixRealDifference).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MixRealZero]
+    $((1 - t) * 0) + (t * 0) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by MixRealEqual).
+  \end{proof}
+\end{forthel}
+
+
+\section{Mixtures of vectors}
+
+\begin{forthel}
+  Let $p,q,a,d,n$ denote vectors.
+  Let $s,t$ denote real numbers.
+
+  \begin{lemma}[MixtureStart]
+    $\vmix{0}{p}{q} = p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$ and $\zco{q}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{\vmix{0}{p}{q}} = ((1 - 0) * \xco{p}) + (0 * \xco{q})$ and $\yco{\vmix{0}{p}{q}} = ((1 - 0) * \yco{p}) + (0 * \yco{q})$ and $\zco{\vmix{0}{p}{q}} = ((1 - 0) * \zco{p}) + (0 * \zco{q})$ (by MixtureFacts).
+    (2) $1 - 0 = 1$ (by SubZero).
+    (3) $1 * \xco{p} = \xco{p}$ and $1 * \yco{p} = \yco{p}$ and $1 * \zco{p} = \zco{p}$ (by 0, OneMul).
+    (4) $0 * \xco{q} = 0$ and $0 * \yco{q} = 0$ and $0 * \zco{q} = 0$ (by 0, MulZero).
+    (5) $\xco{p} + 0 = \xco{p}$ and $\yco{p} + 0 = \yco{p}$ and $\zco{p} + 0 = \zco{p}$ (by 0, AddZero).
+    (6) $\vmix{0}{p}{q}$ is a vector (by MixtureFacts).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, VectorEqual).
+  \end{proof}
+
+  \begin{lemma}[MixtureEnd]
+    $\vmix{1}{p}{q} = q$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$ and $\zco{q}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{\vmix{1}{p}{q}} = ((1 - 1) * \xco{p}) + (1 * \xco{q})$ and $\yco{\vmix{1}{p}{q}} = ((1 - 1) * \yco{p}) + (1 * \yco{q})$ and $\zco{\vmix{1}{p}{q}} = ((1 - 1) * \zco{p}) + (1 * \zco{q})$ (by MixtureFacts).
+    (2) $1 - 1 = 0$ (by SubSelf).
+    (3) $1 * \xco{q} = \xco{q}$ and $1 * \yco{q} = \yco{q}$ and $1 * \zco{q} = \zco{q}$ (by 0, OneMul).
+    (4) $0 * \xco{p} = 0$ and $0 * \yco{p} = 0$ and $0 * \zco{p} = 0$ (by 0, MulZero).
+    (5) $0 + \xco{q} = \xco{q}$ and $0 + \yco{q} = \yco{q}$ and $0 + \zco{q} = \zco{q}$ (by 0, ZeroAdd).
+    (6) $\vmix{1}{p}{q}$ is a vector (by MixtureFacts).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, VectorEqual).
+  \end{proof}
+
+  \begin{lemma}[MixtureSame]
+    $\vmix{t}{p}{p} = p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$ and $\zco{p}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{\vmix{t}{p}{p}} = ((1 - t) * \xco{p}) + (t * \xco{p})$ and $\yco{\vmix{t}{p}{p}} = ((1 - t) * \yco{p}) + (t * \yco{p})$ and $\zco{\vmix{t}{p}{p}} = ((1 - t) * \zco{p}) + (t * \zco{p})$ (by MixtureFacts).
+    (2) $((1 - t) * \xco{p}) + (t * \xco{p}) = \xco{p}$ and $((1 - t) * \yco{p}) + (t * \yco{p}) = \yco{p}$ and $((1 - t) * \zco{p}) + (t * \zco{p}) = \zco{p}$ (by 0, MixRealEqual).
+    (3) $\vmix{t}{p}{p}$ is a vector (by MixtureFacts).
+    Hence the thesis (by 1, 2, 3, VectorEqual).
+  \end{proof}
+
+  \begin{lemma}[CrossMixture]
+    $\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}} = \vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$, $\zco{q}$, $\xco{a}$, $\yco{a}$, $\zco{a}$, $\xco{d}$, $\yco{d}$ and $\zco{d}$ are real numbers (by VectorCoordinates).
+    (1) $\vmix{t}{p}{q}$, $\vdif{\vmix{t}{p}{q}}{a}$, $\vdif{p}{a}$ and $\vdif{q}{a}$ are vectors (by MixtureFacts, DifferenceFacts).
+    (2) $\vcrs{d}{\vdif{p}{a}}$ and $\vcrs{d}{\vdif{q}{a}}$ are vectors (by 1, CrossFacts).
+
+    (3) $\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}$ is a vector and $\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}$ is a vector (by 1, 2, CrossFacts, MixtureFacts).
+    (4) $\xco{\vdif{\vmix{t}{p}{q}}{a}} = ((1 - t) * (\xco{p} - \xco{a})) + (t * (\xco{q} - \xco{a}))$ and $\yco{\vdif{\vmix{t}{p}{q}}{a}} = ((1 - t) * (\yco{p} - \yco{a})) + (t * (\yco{q} - \yco{a}))$ and $\zco{\vdif{\vmix{t}{p}{q}}{a}} = ((1 - t) * (\zco{p} - \zco{a})) + (t * (\zco{q} - \zco{a}))$ (by 0, 1, DifferenceFacts, MixtureFacts, MixRealShift).
+
+    (5) $\xco{\vdif{p}{a}} = \xco{p} - \xco{a}$ and $\yco{\vdif{p}{a}} = \yco{p} - \yco{a}$ and $\zco{\vdif{p}{a}} = \zco{p} - \zco{a}$ (by DifferenceFacts).
+    (6) $\xco{\vdif{q}{a}} = \xco{q} - \xco{a}$ and $\yco{\vdif{q}{a}} = \yco{q} - \yco{a}$ and $\zco{\vdif{q}{a}} = \zco{q} - \zco{a}$ (by DifferenceFacts).
+
+    (8) $\xco{\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}} = \xco{\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}}$.
+
+    Proof.
+    (a) $\xco{\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}} = (\yco{d} * \zco{\vdif{\vmix{t}{p}{q}}{a}}) - (\zco{d} * \yco{\vdif{\vmix{t}{p}{q}}{a}})$ (by 1, CrossFacts).
+    (b) $\xco{\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}} = ((1 - t) * \xco{\vcrs{d}{\vdif{p}{a}}}) + (t * \xco{\vcrs{d}{\vdif{q}{a}}})$ (by 2, MixtureFacts).
+    (c) $\xco{\vcrs{d}{\vdif{p}{a}}} = (\yco{d} * (\zco{p} - \zco{a})) - (\zco{d} * (\yco{p} - \yco{a}))$ (by 1, 5, CrossFacts).
+
+    (d) $\xco{\vcrs{d}{\vdif{q}{a}}} = (\yco{d} * (\zco{q} - \zco{a})) - (\zco{d} * (\yco{q} - \yco{a}))$ (by 1, 6, CrossFacts).
+    (e) $(\yco{d} * (((1 - t) * (\zco{p} - \zco{a})) + (t * (\zco{q} - \zco{a})))) - (\zco{d} * (((1 - t) * (\yco{p} - \yco{a})) + (t * (\yco{q} - \yco{a})))) = ((1 - t) * ((\yco{d} * (\zco{p} - \zco{a})) - (\zco{d} * (\yco{p} - \yco{a})))) + (t * ((\yco{d} * (\zco{q} - \zco{a})) - (\zco{d} * (\yco{q} - \yco{a}))))$ (by 0, MixRealCross).
+    Hence the thesis (by a, b, c, d, e, 4).
+    Qed.
+
+    (9) $\yco{\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}} = \yco{\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}}$.
+
+    Proof.
+    (a) $\yco{\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}} = (\zco{d} * \xco{\vdif{\vmix{t}{p}{q}}{a}}) - (\xco{d} * \zco{\vdif{\vmix{t}{p}{q}}{a}})$ (by 1, CrossFacts).
+    (b) $\yco{\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}} = ((1 - t) * \yco{\vcrs{d}{\vdif{p}{a}}}) + (t * \yco{\vcrs{d}{\vdif{q}{a}}})$ (by 2, MixtureFacts).
+    (c) $\yco{\vcrs{d}{\vdif{p}{a}}} = (\zco{d} * (\xco{p} - \xco{a})) - (\xco{d} * (\zco{p} - \zco{a}))$ (by 1, 5, CrossFacts).
+
+    (d) $\yco{\vcrs{d}{\vdif{q}{a}}} = (\zco{d} * (\xco{q} - \xco{a})) - (\xco{d} * (\zco{q} - \zco{a}))$ (by 1, 6, CrossFacts).
+    (e) $(\zco{d} * (((1 - t) * (\xco{p} - \xco{a})) + (t * (\xco{q} - \xco{a})))) - (\xco{d} * (((1 - t) * (\zco{p} - \zco{a})) + (t * (\zco{q} - \zco{a})))) = ((1 - t) * ((\zco{d} * (\xco{p} - \xco{a})) - (\xco{d} * (\zco{p} - \zco{a})))) + (t * ((\zco{d} * (\xco{q} - \xco{a})) - (\xco{d} * (\zco{q} - \zco{a}))))$ (by 0, MixRealCross).
+    Hence the thesis (by a, b, c, d, e, 4).
+    Qed.
+
+    (10) $\zco{\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}} = \zco{\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}}$.
+
+    Proof.
+    (a) $\zco{\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}}} = (\xco{d} * \yco{\vdif{\vmix{t}{p}{q}}{a}}) - (\yco{d} * \xco{\vdif{\vmix{t}{p}{q}}{a}})$ (by 1, CrossFacts).
+    (b) $\zco{\vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}} = ((1 - t) * \zco{\vcrs{d}{\vdif{p}{a}}}) + (t * \zco{\vcrs{d}{\vdif{q}{a}}})$ (by 2, MixtureFacts).
+    (c) $\zco{\vcrs{d}{\vdif{p}{a}}} = (\xco{d} * (\yco{p} - \yco{a})) - (\yco{d} * (\xco{p} - \xco{a}))$ (by 1, 5, CrossFacts).
+
+    (d) $\zco{\vcrs{d}{\vdif{q}{a}}} = (\xco{d} * (\yco{q} - \yco{a})) - (\yco{d} * (\xco{q} - \xco{a}))$ (by 1, 6, CrossFacts).
+    (e) $(\xco{d} * (((1 - t) * (\yco{p} - \yco{a})) + (t * (\yco{q} - \yco{a})))) - (\yco{d} * (((1 - t) * (\xco{p} - \xco{a})) + (t * (\xco{q} - \xco{a})))) = ((1 - t) * ((\xco{d} * (\yco{p} - \yco{a})) - (\yco{d} * (\xco{p} - \xco{a})))) + (t * ((\xco{d} * (\yco{q} - \yco{a})) - (\yco{d} * (\xco{q} - \xco{a}))))$ (by 0, MixRealCross).
+    Hence the thesis (by a, b, c, d, e, 4).
+    Qed.
+    Hence the thesis (by 3, 8, 9, 10, VectorEqual).
+  \end{proof}
+
+  \begin{lemma}[MixtureOfZero]
+    $\vmix{t}{\vzero}{\vzero} = \vzero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vzero$ is a vector (by ZeroVectorFacts).
+    Hence the thesis (by 0, MixtureSame).
+  \end{proof}
+\end{forthel}
+
+
+\section{Convex classes and hulls}
+
+\begin{forthel}
+  Let $p,q,a,d$ denote vectors.
+  Let $n,x,y$ denote vectors.
+  Let $s,t,c$ denote real numbers.
+  Let $C,K,T,U$ denote classes.
+
+  \begin{definition}[Convex]
+    $C$ is convex iff every element of $C$ is a vector and for all vectors $p,q$ and all real numbers $t$ if $p \in C$ and $q \in C$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in C$.
+  \end{definition}
+
+  \begin{lemma}[ConvexMixture]
+    Let $C$ be a convex class.
+    Let $p,q$ be elements of $C$.
+    Assume $0 \leq t \leq 1$.
+    Then $\vmix{t}{p}{q} \in C$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p$ is a vector and $q$ is a vector (by Convex).
+    Hence the thesis (by 1, Convex).
+  \end{proof}
+
+  \begin{definition}[Forced]
+    $x$ is forced by $T$ iff for all classes $C$ if $C$ is convex and $T \subseteq C$ then $x \in C$.
+  \end{definition}
+
+  \begin{definition}[Hull]
+    $\hull{T} = \{x \mid x$ is a vector and $x$ is forced by $T\}$.
+  \end{definition}
+
+  \begin{lemma}[HullMember]
+    Let $x \in \hull{T}$.
+    Then $x$ is a vector and for all classes $C$ if $C$ is convex and $T \subseteq C$ then $x \in C$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a vector and $x$ is forced by $T$ (by Hull).
+    Hence the thesis (by Forced).
+  \end{proof}
+
+  \begin{lemma}[HullLeast]
+    Let $C$ be a convex class such that $T \subseteq C$.
+    Then $\hull{T} \subseteq C$.
+  \end{lemma}
+  \begin{proof}
+    Let $x \in \hull{T}$.
+    Hence the thesis (by HullMember).
+  \end{proof}
+
+  \begin{lemma}[HullContains]
+    Assume every element of $T$ is a vector.
+    Then $T \subseteq \hull{T}$.
+  \end{lemma}
+  \begin{proof}
+    Let $x \in T$.
+    (1) $x$ is a vector.
+    (2) $x$ is forced by $T$.
+
+    Proof.
+    Let $C$ be a class.
+    Assume $C$ is convex and $T \subseteq C$.
+    Hence $x \in C$.
+    Qed.
+    Hence $x \in \hull{T}$ (by 1, 2, Hull).
+  \end{proof}
+
+  \begin{lemma}[HullConvex]
+    $\hull{T}$ is convex.
+  \end{lemma}
+  \begin{proof}
+    (1) Every element of $\hull{T}$ is a vector (by HullMember).
+
+    (2) For all vectors $p,q$ and all real numbers $t$ if $p \in \hull{T}$ and $q \in \hull{T}$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in \hull{T}$.
+
+    Proof.
+    Let $p,q$ be vectors.
+    Let $t$ be a real number.
+    Assume $p \in \hull{T}$ and $q \in \hull{T}$ and $0 \leq t \leq 1$.
+    (a) $\vmix{t}{p}{q}$ is a vector (by MixtureFacts).
+
+    (b) $\vmix{t}{p}{q}$ is forced by $T$.
+
+    Proof.
+    Let $C$ be a class.
+    Assume $C$ is convex and $T \subseteq C$.
+    Then $p \in C$ and $q \in C$ (by HullMember).
+    Hence the thesis (by ConvexMixture).
+    Qed.
+    Hence the thesis (by a, b, Hull).
+    Qed.
+    Hence the thesis (by 1, 2, Convex).
+  \end{proof}
+
+  \begin{lemma}[HullMonotone]
+    Assume $T \subseteq U$ and every element of $U$ is a vector.
+    Then $\hull{T} \subseteq \hull{U}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $U \subseteq \hull{U}$ (by HullContains).
+    (2) $T \subseteq \hull{U}$ (by 1).
+    (3) $\hull{U}$ is convex (by HullConvex).
+    Hence the thesis (by 2, 3, HullLeast).
+  \end{proof}
+
+  \begin{lemma}[HullEmpty]
+    Assume $T$ has no element.
+    Then $\hull{T}$ has no element.
+  \end{lemma}
+  \begin{proof}
+    (1) $\emptyset$ is convex (by Convex).
+    (2) $T \subseteq \emptyset$.
+    (3) $\hull{T} \subseteq \emptyset$ (by 1, 2, HullLeast).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[HullSingleton]
+    $\hull{\sing{x}} = \sing{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sing{x}$ is convex.
+
+    Proof.
+    (a) Every element of $\sing{x}$ is a vector.
+    (b) For all vectors $p,q$ and all real numbers $t$ if $p \in \sing{x}$ and $q \in \sing{x}$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in \sing{x}$.
+
+    Proof.
+    Let $p,q$ be vectors.
+    Let $t$ be a real number.
+    Assume $p \in \sing{x}$ and $q \in \sing{x}$ and $0 \leq t \leq 1$.
+    Then $p = x$ and $q = x$.
+
+    $\vmix{t}{x}{x} = x$ (by MixtureSame).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by a, b, Convex).
+    Qed.
+    (2) $\hull{\sing{x}} \subseteq \sing{x}$ (by 1, HullLeast).
+    (3) $\sing{x} \subseteq \hull{\sing{x}}$ (by HullContains).
+    Hence the thesis (by 2, 3, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{Half-spaces, planes and lines}
+
+\begin{forthel}
+  Let $p,q,a,d$ denote vectors.
+  Let $n,x,y$ denote vectors.
+  Let $s,t,c$ denote real numbers.
+  Let $C,K,T,U$ denote classes.
+
+  \begin{definition}[Bounds]
+    $n$ bounds $T$ by $c$ iff for all vectors $x$ if $x \in T$ then $\vdot{n}{x} \leq c$.
+  \end{definition}
+
+  \begin{definition}[LiesIn]
+    $n$ levels $T$ at $c$ iff for all vectors $x$ if $x \in T$ then $\vdot{n}{x} = c$.
+  \end{definition}
+
+  \begin{definition}[OnLine]
+    $d$ aligns $T$ at $a$ iff for all vectors $x$ if $x \in T$ then $\vcrs{d}{\vdif{x}{a}} = \vzero$.
+  \end{definition}
+
+  \begin{definition}[HalfSpace]
+    $\hsp{n}{c} = \{x \mid x$ is a vector and $\vdot{n}{x} \leq c\}$.
+  \end{definition}
+
+  \begin{definition}[PlaneClass]
+    $\pln{n}{c} = \{x \mid x$ is a vector and $\vdot{n}{x} = c\}$.
+  \end{definition}
+
+  \begin{definition}[LineClass]
+    $\lne{a}{d} = \{x \mid x$ is a vector and $\vcrs{d}{\vdif{x}{a}} = \vzero\}$.
+  \end{definition}
+
+  \begin{lemma}[HalfSpaceConvex]
+    $\hsp{n}{c}$ is convex.
+  \end{lemma}
+  \begin{proof}
+    (1) Every element of $\hsp{n}{c}$ is a vector (by HalfSpace).
+
+    (2) For all vectors $p,q$ and all real numbers $t$ if $p \in \hsp{n}{c}$ and $q \in \hsp{n}{c}$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in \hsp{n}{c}$.
+
+    Proof.
+    Let $p,q$ be vectors.
+    Let $t$ be a real number.
+    Assume $p \in \hsp{n}{c}$ and $q \in \hsp{n}{c}$ and $0 \leq t \leq 1$.
+    (a) $\vdot{n}{p} \leq c$ and $\vdot{n}{q} \leq c$ (by HalfSpace).
+    (b) $\vdot{n}{\vmix{t}{p}{q}} = ((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q})$ (by HalfSpace, DotMixture).
+
+    (c) $\vdot{n}{p}$ and $\vdot{n}{q}$ are real numbers (by HalfSpace, DotReal).
+    (d) $((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q}) \leq c$ (by HalfSpace, a, c, MixRealBelow).
+    (e) $\vmix{t}{p}{q}$ is a vector (by HalfSpace, MixtureFacts).
+    Hence the thesis (by HalfSpace, b, d, e).
+    Qed.
+    Hence the thesis (by HalfSpace, 1, 2, Convex).
+  \end{proof}
+
+  \begin{lemma}[PlaneConvex]
+    $\pln{n}{c}$ is convex.
+  \end{lemma}
+  \begin{proof}
+    (1) Every element of $\pln{n}{c}$ is a vector (by PlaneClass).
+
+    (2) For all vectors $p,q$ and all real numbers $t$ if $p \in \pln{n}{c}$ and $q \in \pln{n}{c}$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in \pln{n}{c}$.
+
+    Proof.
+    Let $p,q$ be vectors.
+    Let $t$ be a real number.
+    Assume $p \in \pln{n}{c}$ and $q \in \pln{n}{c}$ and $0 \leq t \leq 1$.
+    (a) $\vdot{n}{p} = c$ and $\vdot{n}{q} = c$ (by PlaneClass).
+
+    (b) $\vdot{n}{\vmix{t}{p}{q}} = ((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q})$ (by PlaneClass, DotMixture).
+    (d) $((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q}) = c$ (by PlaneClass, a, MixRealEqual).
+    (e) $\vmix{t}{p}{q}$ is a vector (by PlaneClass, MixtureFacts).
+    Hence the thesis (by PlaneClass, b, d, e).
+    Qed.
+    Hence the thesis (by PlaneClass, 1, 2, Convex).
+  \end{proof}
+
+  \begin{lemma}[LineConvex]
+    $\lne{a}{d}$ is convex.
+  \end{lemma}
+  \begin{proof}
+    (1) Every element of $\lne{a}{d}$ is a vector (by LineClass).
+
+    (2) For all vectors $p,q$ and all real numbers $t$ if $p \in \lne{a}{d}$ and $q \in \lne{a}{d}$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in \lne{a}{d}$.
+
+    Proof.
+    Let $p,q$ be vectors.
+    Let $t$ be a real number.
+    Assume $p \in \lne{a}{d}$ and $q \in \lne{a}{d}$ and $0 \leq t \leq 1$.
+    (a) $\vcrs{d}{\vdif{p}{a}} = \vzero$ and $\vcrs{d}{\vdif{q}{a}} = \vzero$ (by LineClass).
+
+    (b) $\vcrs{d}{\vdif{\vmix{t}{p}{q}}{a}} = \vmix{t}{\vcrs{d}{\vdif{p}{a}}}{\vcrs{d}{\vdif{q}{a}}}$ (by LineClass, CrossMixture).
+    (c) $\vmix{t}{\vzero}{\vzero} = \vzero$ (by LineClass, MixtureOfZero).
+    (e) $\vmix{t}{p}{q}$ is a vector (by LineClass, MixtureFacts).
+    Hence the thesis (by LineClass, a, b, c, e).
+    Qed.
+    Hence the thesis (by LineClass, 1, 2, Convex).
+  \end{proof}
+
+  \begin{lemma}[HullBounded]
+    Assume $n$ bounds $T$ by $c$ and every element of $T$ is a vector.
+    Then $n$ bounds $\hull{T}$ by $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hsp{n}{c}$ is convex (by HalfSpace, HalfSpaceConvex).
+    (2) $T \subseteq \hsp{n}{c}$.
+
+    Proof.
+    Let $x \in T$.
+    Then $x$ is a vector.
+    Hence $\vdot{n}{x} \leq c$ (by Bounds).
+    Hence the thesis (by HalfSpace).
+    Qed.
+    (3) $\hull{T} \subseteq \hsp{n}{c}$ (by HalfSpace, 1, 2, HullLeast).
+    Hence the thesis (by HalfSpace, 3, Bounds).
+  \end{proof}
+
+  \begin{lemma}[HullInPlane]
+    Assume $n$ levels $T$ at $c$ and every element of $T$ is a vector.
+    Then $n$ levels $\hull{T}$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pln{n}{c}$ is convex (by PlaneClass, PlaneConvex).
+    (2) $T \subseteq \pln{n}{c}$.
+
+    Proof.
+    Let $x \in T$.
+    Then $x$ is a vector.
+    Hence $\vdot{n}{x} = c$ (by LiesIn).
+    Hence the thesis (by PlaneClass).
+    Qed.
+    (3) $\hull{T} \subseteq \pln{n}{c}$ (by PlaneClass, 1, 2, HullLeast).
+    Hence the thesis (by PlaneClass, 3, LiesIn).
+  \end{proof}
+
+  \begin{lemma}[HullOnLine]
+    Assume $d$ aligns $T$ at $a$ and every element of $T$ is a vector.
+    Then $d$ aligns $\hull{T}$ at $a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\lne{a}{d}$ is convex (by LineClass, LineConvex).
+    (2) $T \subseteq \lne{a}{d}$.
+
+    Proof.
+    Let $x \in T$.
+    Then $x$ is a vector.
+    Hence $\vcrs{d}{\vdif{x}{a}} = \vzero$ (by OnLine).
+    Hence the thesis (by LineClass).
+    Qed.
+    (3) $\hull{T} \subseteq \lne{a}{d}$ (by LineClass, 1, 2, HullLeast).
+    Hence the thesis (by LineClass, 3, OnLine).
+  \end{proof}
+\end{forthel}
+\end{document}

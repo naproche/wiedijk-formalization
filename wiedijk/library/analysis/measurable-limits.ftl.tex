@@ -1,0 +1,763 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Suprema, Infima and Limits of Measurable Maps}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $F_0, F_1, \dots$ be measurable maps on a set $D$ with values in
+$[0,\infty]$. This file shows that the pointwise supremum and the
+pointwise infimum of the $F_n$ are measurable, hence also the lower
+and the upper limit
+\[ \liminf_n F_n = \sup_n \inf_{m \geq n} F_m, \qquad
+   \limsup_n F_n = \inf_n \sup_{m \geq n} F_m, \]
+and every map that is the pointwise limit of the $F_n$. The sequence
+need not be increasing. The file belongs to the measure library.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/staircases.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Countable intersections}
+
+\noindent
+A $\sigma$-algebra contains the intersection of every sequence of its
+sets, because the intersection is the complement of the union of the
+complements.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[SequenceIntersection]
+    Let $A$ be a sequence of sets.
+    $\sinter{A} = \{x \in A(0) \mid$ for all natural numbers $n$ $x \in A(n) \}$.
+  \end{definition}
+
+  \begin{lemma}[ComplementsExist]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $A$ be a sequence in $S$.
+    Then there exists a sequence $C$ in $S$ such that for all natural numbers $n$ $C(n) = X \setminus A(n)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $n \in \mathbb{N}$ ($A(n) \in S$ and $X \setminus A(n) \in S$) (by SequenceIn, SigmaElement).
+    Define $C(n) = X \setminus A(n)$ for $n \in \mathbb{N}$.
+    (2) For all natural numbers $n$ $n \in \mathbb{N}$.
+    (3) For all natural numbers $n$ ($n \in \dom(C)$ and $C(n) = X \setminus A(n)$ and $C(n) \in S$) (by 1, 2).
+    (4) For all natural numbers $n$ $C(n)$ is a set (by 3, SigmaElement).
+    (5) $C$ is a sequence of sets (by 3, 4, SetSequence).
+    (6) $C$ is a sequence in $S$ (by 3, 5, SequenceIn).
+    Hence the thesis (by 3, 6).
+  \end{proof}
+
+  \begin{theorem}[SigmaSequenceIntersection]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $A$ be a sequence in $S$.
+    Then $\sinter{A} \in S$.
+  \end{theorem}
+  \begin{proof}
+    Take a sequence $C$ in $S$ such that for all natural numbers $n$ $C(n) = X \setminus A(n)$ (by ComplementsExist).
+    (1) $\sunion{C} \in S$ (by SigmaSequenceUnion).
+    (2) $X \setminus \sunion{C} \in S$ (by 1, SigmaElement).
+    (3) For all natural numbers $n$ ($A(n) \in S$ and $A(n) \subseteq X$) (by SequenceIn, SigmaElement).
+
+    (4) $\sinter{A} \subseteq X \setminus \sunion{C}$.
+
+    Proof.
+    Let $x \in \sinter{A}$.
+    (a) $x \in A(0)$ and for all natural numbers $n$ $x \in A(n)$ (by SequenceIntersection).
+    (b) $x \in X$ (by 3, a, ZeroNatural).
+
+    (c) $x \notin \sunion{C}$.
+
+    Proof.
+    Assume $x \in \sunion{C}$.
+    Take a natural number $i$ such that $x \in C(i)$ (by SequenceIn, SequenceUnion).
+    (c1) $x \in X \setminus A(i)$.
+    (c2) $x \in A(i)$ (by a).
+    Contradiction (by c1, c2).
+    Qed.
+
+    Hence the thesis (by b, c).
+    Qed.
+
+    (5) $X \setminus \sunion{C} \subseteq \sinter{A}$.
+
+    Proof.
+    Let $x \in X \setminus \sunion{C}$.
+    (a) $x \in X$ and $x \notin \sunion{C}$.
+
+    (b) For all natural numbers $n$ $x \in A(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $x \notin A(n)$.
+    (b1) $x \in X \setminus A(n)$ (by a).
+    (b2) $x \in C(n)$ (by b1).
+    (b3) $x \in \sunion{C}$ (by b2, SequenceIn, SequenceUnion).
+    Contradiction (by a, b3).
+    Qed.
+
+    (c) $x \in A(0)$ (by b, ZeroNatural).
+    Hence the thesis (by b, c, SequenceIn, SequenceIntersection).
+    Qed.
+
+    (6) $\sinter{A} = X \setminus \sunion{C}$ (by 4, 5, Extensionality).
+    Hence the thesis (by 2, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{The values of a train at a point}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Yields]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$. Let $x \in D$. Let $y$ be an object.
+    $n$ yields $y$ from $F$ at $x$ on $D$ iff $y = F(n)(x)$.
+  \end{definition}
+
+  \begin{definition}[TrainValues]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$. Let $x \in D$.
+    $\tvals{F}{D}{x} = \{u \mid$ there exists a natural number $i$ such that $i$ yields $u$ from $F$ at $x$ on $D \}$.
+  \end{definition}
+
+  \begin{lemma}[TrainValuesClass]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$. Let $x \in D$.
+    Then $\tvals{F}{D}{x}$ is an extended class and $F(n)(x)$ is an extended number and $F(n)(x) \in \tvals{F}{D}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ $F(i)(x)$ is an extended number (by TrainValue).
+
+    (2) For all $u \in \tvals{F}{D}{x}$ $u$ is an extended number.
+
+    Proof.
+    Let $u \in \tvals{F}{D}{x}$.
+    Take a natural number $i$ such that $i$ yields $u$ from $F$ at $x$ on $D$ (by TrainValues).
+    (a) $u = F(i)(x)$ (by Yields).
+    Hence the thesis (by 1, a).
+    Qed.
+
+    (3) $\tvals{F}{D}{x}$ is an extended class (by 2, ExtendedClass).
+    (4) $F(n)(x)$ is an object (by 1, ExtendedNumber).
+    (5) $n$ yields $F(n)(x)$ from $F$ at $x$ on $D$ (by 4, Yields).
+    (6) $F(n)(x) \in \tvals{F}{D}{x}$ (by 4, 5, TrainValues).
+    Hence the thesis (by 1, 3, 6).
+  \end{proof}
+
+  \begin{lemma}[TrainValuesBounds]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$. Let $x \in D$. Let $b$ be an extended number.
+    Then (if (for all natural numbers $i$ $F(i)(x) \eleq b$) then for all $u \in \tvals{F}{D}{x}$ $u \eleq b$) and (if (for all natural numbers $i$ $b \eleq F(i)(x)$) then for all $u \in \tvals{F}{D}{x}$ $b \eleq u$).
+  \end{lemma}
+  \begin{proof}
+    (1) If (for all natural numbers $i$ $F(i)(x) \eleq b$) then for all $u \in \tvals{F}{D}{x}$ $u \eleq b$.
+
+    Proof.
+    Assume that for all natural numbers $i$ $F(i)(x) \eleq b$.
+    Let $u \in \tvals{F}{D}{x}$.
+    Take a natural number $i$ such that $i$ yields $u$ from $F$ at $x$ on $D$ (by TrainValues).
+    (a) $u = F(i)(x)$ (by Yields).
+    Hence the thesis (by a).
+    Qed.
+
+    (2) If (for all natural numbers $i$ $b \eleq F(i)(x)$) then for all $u \in \tvals{F}{D}{x}$ $b \eleq u$.
+
+    Proof.
+    Assume that for all natural numbers $i$ $b \eleq F(i)(x)$.
+    Let $u \in \tvals{F}{D}{x}$.
+    Take a natural number $i$ such that $i$ yields $u$ from $F$ at $x$ on $D$ (by TrainValues).
+    (a) $u = F(i)(x)$ (by Yields).
+    Hence the thesis (by a).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The pointwise supremum}
+
+\noindent
+The map $\tsup{F}{D}$ sends $x \in D$ to the supremum of the values
+$F_n(x)$. Its level set at $t$ is the union of the level sets of the
+$F_n$ at $t$, so it is measurable if all $F_n$ are.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[TrainSupExists]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    Then there exists a map $p$ such that $\dom(p) = D$ and for all $x \in D$ $p(x) = \esup{\tvals{F}{D}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in D$ $\tvals{F}{D}{x}$ is an extended class (by TrainValuesClass).
+    Define $p(x) = \esup{\tvals{F}{D}{x}}$ for $x \in D$.
+  \end{proof}
+
+  \begin{definition}[TrainSup]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    $\tsup{F}{D}$ is a map $p$ such that $\dom(p) = D$ and for all $x \in D$ $p(x) = \esup{\tvals{F}{D}{x}}$.
+  \end{definition}
+
+  \begin{lemma}[TrainSupValue]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    Then $\tsup{F}{D}$ is an extended map and $\dom(\tsup{F}{D}) = D$ and for all $x \in D$ ($\tsup{F}{D}(x)$ is an extended number and (for all natural numbers $i$ $F(i)(x) \eleq \tsup{F}{D}(x)$) and for all extended numbers $b$ if (for all natural numbers $i$ $F(i)(x) \eleq b$) then $\tsup{F}{D}(x) \eleq b$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $p$ such that $p = \tsup{F}{D}$.
+    (1) $\dom(p) = D$ and for all $x \in D$ $p(x) = \esup{\tvals{F}{D}{x}}$ (by TrainSup).
+
+    (2) For all $x \in D$ ($p(x)$ is an extended number and (for all natural numbers $i$ $F(i)(x) \eleq p(x)$) and for all extended numbers $b$ if (for all natural numbers $i$ $F(i)(x) \eleq b$) then $p(x) \eleq b$).
+
+    Proof.
+    Let $x \in D$.
+    Take an extended class $A$ such that $A = \tvals{F}{D}{x}$ (by TrainValuesClass).
+    (a) $p(x) = \esup{A}$ (by 1).
+    (b) $\esup{A}$ is an extended number (by ExtendedSupremum).
+    (c) For all natural numbers $i$ $F(i)(x) \in A$ (by TrainValuesClass).
+    (d) For all natural numbers $i$ $F(i)(x) \eleq \esup{A}$ (by c, SupremumUpper).
+
+    (e) For all extended numbers $b$ if (for all natural numbers $i$ $F(i)(x) \eleq b$) then $\esup{A} \eleq b$.
+
+    Proof.
+    Let $b$ be an extended number. Assume that for all natural numbers $i$ $F(i)(x) \eleq b$.
+    (e1) For all $u \in A$ $u \eleq b$ (by TrainValuesBounds).
+    Hence the thesis (by e1, SupremumLeast).
+    Qed.
+
+    Hence the thesis (by a, b, d, e).
+    Qed.
+
+    (3) $p$ is an extended map (by 1, 2, ExtendedMap).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{theorem}[TrainSupMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a class.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\tsup{F}{D}$ is an extended map and $\dom(\tsup{F}{D}) = D$ and $\tsup{F}{D}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    Take an extended map $p$ such that $p = \tsup{F}{D}$ and $\dom(p) = D$ (by TrainSupValue).
+    (0) For all $x \in D$ ($p(x)$ is an extended number and (for all natural numbers $i$ $F(i)(x) \eleq p(x)$) and for all extended numbers $b$ if (for all natural numbers $i$ $F(i)(x) \eleq b$) then $p(x) \eleq b$) (by TrainSupValue).
+    (0a) For all natural numbers $i$ ($F(i)$ is an extended map and $\dom(F(i)) = D$) (by Train, LivesOn).
+
+    (1) For all extended numbers $t$ $\lev{p}{t} \in S$.
+
+    Proof.
+    Let $t$ be an extended number.
+    Take a sequence $L$ in $S$ such that $L = \levs{F}{t}$ (by LevelSequenceIn).
+    (a) For all natural numbers $i$ $L(i) = \lev{F(i)}{t}$ (by LevelSequenceIn).
+    (b) $\sunion{L} \in S$ (by SigmaSequenceUnion).
+
+    (c) $\lev{p}{t} \subseteq \sunion{L}$.
+
+    Proof.
+    Let $x \in \lev{p}{t}$.
+    (c1) $x \in D$ and it is wrong that $p(x) \eleq t$ (by LevelDomain).
+
+    (c2) There exists a natural number $i$ such that $x \in \lev{F(i)}{t}$.
+
+    Proof.
+    Assume the contrary.
+    (c3) For all natural numbers $i$ $F(i)(x) \eleq t$ (by 0a, c1, LevelElement).
+    (c4) $p(x) \eleq t$ (by 0, c1, c3).
+    Contradiction (by c1, c4).
+    Qed.
+
+    Take a natural number $i$ such that $x \in \lev{F(i)}{t}$ (by c2).
+    (c5) $x \in L(i)$ (by a).
+    Hence the thesis (by c5, SequenceIn, SequenceUnion).
+    Qed.
+
+    (d) $\sunion{L} \subseteq \lev{p}{t}$.
+
+    Proof.
+    Let $x \in \sunion{L}$.
+    Take a natural number $i$ such that $x \in L(i)$ (by SequenceIn, SequenceUnion).
+    (d1) $x \in \lev{F(i)}{t}$ (by a).
+    (d2) $x \in D$ and $F(i)(x)$ is an extended number and it is wrong that $F(i)(x) \eleq t$ (by 0a, d1, LevelDomain).
+    (d3) $p(x)$ is an extended number and $F(i)(x) \eleq p(x)$ (by 0, d2).
+    (d4) It is wrong that $p(x) \eleq t$ (by d2, d3, ExtendedTransitive).
+    Hence the thesis (by d2, d4, LevelElement).
+    Qed.
+
+    (e) $\lev{p}{t} = \sunion{L}$ (by c, d, Extensionality).
+    Hence the thesis (by b, e).
+    Qed.
+
+    Hence the thesis (by 1, MeasurableMap).
+  \end{proof}
+\end{forthel}
+
+
+\section{The pointwise infimum}
+
+\noindent
+The map $\tinf{F}{D}$ sends $x \in D$ to the infimum of the values
+$F_n(x)$. We have $\inf_n F_n(x) > t$ if and only if there is a number
+$r = i \cdot \dy{l} > t$ with $F_n(x) > r$ for all $n$. The set of
+these $x$ for a fixed $r$ is a countable intersection of level sets.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[TrainInfExists]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    Then there exists a map $p$ such that $\dom(p) = D$ and for all $x \in D$ $p(x) = \einf{\tvals{F}{D}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in D$ $\tvals{F}{D}{x}$ is an extended class (by TrainValuesClass).
+    Define $p(x) = \einf{\tvals{F}{D}{x}}$ for $x \in D$.
+  \end{proof}
+
+  \begin{definition}[TrainInf]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    $\tinf{F}{D}$ is a map $p$ such that $\dom(p) = D$ and for all $x \in D$ $p(x) = \einf{\tvals{F}{D}{x}}$.
+  \end{definition}
+
+  \begin{lemma}[TrainInfValue]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    Then $\tinf{F}{D}$ is an extended map and $\dom(\tinf{F}{D}) = D$ and for all $x \in D$ ($\tinf{F}{D}(x)$ is an extended number and (for all natural numbers $i$ $\tinf{F}{D}(x) \eleq F(i)(x)$) and for all extended numbers $b$ if (for all natural numbers $i$ $b \eleq F(i)(x)$) then $b \eleq \tinf{F}{D}(x)$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $p$ such that $p = \tinf{F}{D}$.
+    (1) $\dom(p) = D$ and for all $x \in D$ $p(x) = \einf{\tvals{F}{D}{x}}$ (by TrainInf).
+
+    (2) For all $x \in D$ ($p(x)$ is an extended number and (for all natural numbers $i$ $p(x) \eleq F(i)(x)$) and for all extended numbers $b$ if (for all natural numbers $i$ $b \eleq F(i)(x)$) then $b \eleq p(x)$).
+
+    Proof.
+    Let $x \in D$.
+    Take an extended class $A$ such that $A = \tvals{F}{D}{x}$ (by TrainValuesClass).
+    (a) $p(x) = \einf{A}$ (by 1).
+    (b) $\einf{A}$ is an extended number (by ExtendedInfimum).
+    (c) For all natural numbers $i$ $F(i)(x) \in A$ (by TrainValuesClass).
+    (d) For all natural numbers $i$ $\einf{A} \eleq F(i)(x)$ (by c, InfimumLower).
+
+    (e) For all extended numbers $b$ if (for all natural numbers $i$ $b \eleq F(i)(x)$) then $b \eleq \einf{A}$.
+
+    Proof.
+    Let $b$ be an extended number. Assume that for all natural numbers $i$ $b \eleq F(i)(x)$.
+    (e1) For all $u \in A$ $b \eleq u$ (by TrainValuesBounds).
+    Hence the thesis (by e1, InfimumGreatest).
+    Qed.
+
+    Hence the thesis (by a, b, d, e).
+    Qed.
+
+    (3) $p$ is an extended map (by 1, 2, ExtendedMap).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[InfCell]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$. Let $t,r$ be real numbers such that $0 \leq r$.
+    $\icell{F}{D}{t}{r} = \{x \in D \mid t < r$ and for all natural numbers $i$ it is wrong that $F(i)(x) \eleq r \}$.
+  \end{definition}
+
+  \begin{lemma}[InfCellMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a class.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Let $t,r$ be real numbers such that $0 \leq r$.
+    Then $\icell{F}{D}{t}{r} \in S$.
+  \end{lemma}
+  \begin{proof}
+    (0) $r$ is an extended number (by ExtendedIntro).
+    (0a) For all natural numbers $i$ ($F(i)$ is an extended map and $\dom(F(i)) = D$) (by Train, LivesOn).
+
+    Case $t < r$.
+    Take a sequence $L$ in $S$ such that $L = \levs{F}{r}$ (by 0, LevelSequenceIn).
+    (1) For all natural numbers $i$ $L(i) = \lev{F(i)}{r}$ (by 0, LevelSequenceIn).
+    (2) $\sinter{L} \in S$ (by SigmaSequenceIntersection).
+
+    (3) $\icell{F}{D}{t}{r} \subseteq \sinter{L}$.
+
+    Proof.
+    Let $x \in \icell{F}{D}{t}{r}$.
+    (a) $x \in D$ and for all natural numbers $i$ it is wrong that $F(i)(x) \eleq r$ (by InfCell).
+    (b) For all natural numbers $i$ $x \in L(i)$ (by 0, 0a, 1, a, LevelElement).
+    (c) $x \in L(0)$ (by b, ZeroNatural).
+    Hence the thesis (by b, c, SequenceIn, SequenceIntersection).
+    Qed.
+
+    (4) $\sinter{L} \subseteq \icell{F}{D}{t}{r}$.
+
+    Proof.
+    Let $x \in \sinter{L}$.
+    (a) $x \in L(0)$ and for all natural numbers $i$ $x \in L(i)$ (by SequenceIn, SequenceIntersection).
+    (b) $x \in \lev{F(0)}{r}$ (by 1, a, ZeroNatural).
+    (c) $x \in D$ (by 0, 0a, b, ZeroNatural, LevelDomain).
+    (d) For all natural numbers $i$ it is wrong that $F(i)(x) \eleq r$ (by 0, 0a, 1, a, LevelDomain).
+    Hence the thesis (by c, d, InfCell).
+    Qed.
+
+    (5) $\icell{F}{D}{t}{r} = \sinter{L}$ (by 3, 4, Extensionality).
+    Hence the thesis (by 2, 5).
+    End.
+
+    Case $r \leq t$.
+    (1) $\icell{F}{D}{t}{r} \subseteq \emptyset$.
+
+    Proof.
+    Let $x \in \icell{F}{D}{t}{r}$.
+    (a) $t < r$ (by InfCell).
+    Contradiction (by a, NotLessEq).
+    Qed.
+
+    (2) $\emptyset \subseteq \icell{F}{D}{t}{r}$.
+    (3) $\icell{F}{D}{t}{r} = \emptyset$ (by 1, 2, Extensionality).
+    Hence the thesis (by 3, SigmaEmpty).
+    End.
+  \end{proof}
+
+  \begin{definition}[InfSlab]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$. Let $t$ be a real number. Let $l$ be a natural number.
+    $\islab{F}{D}{t}{l} = \{x \in D \mid$ there exists a natural number $i$ such that $x \in \icell{F}{D}{t}{i * \dy{l}} \}$.
+  \end{definition}
+
+  \begin{lemma}[InfSlabMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a class.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Let $t$ be a real number. Let $l$ be a natural number.
+    Then $\islab{F}{D}{t}{l} \in S$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $i * \dy{l}$ is a real number and $0 \leq i * \dy{l}$ (by DyadicGrid).
+    (2) For all $i \in \mathbb{N}$ $\icell{F}{D}{t}{i * \dy{l}} \in S$ (by 1, InfCellMeasurable).
+    Define $A(i) = \icell{F}{D}{t}{i * \dy{l}}$ for $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (4) For all natural numbers $i$ $i \in \dom(A)$ and $A(i) = \icell{F}{D}{t}{i * \dy{l}}$ and $A(i) \in S$ (by 2, 3).
+    (5) For all natural numbers $i$ $A(i)$ is a set (by 4, SigmaElement).
+    (6) $A$ is a sequence of sets (by 4, 5, SetSequence).
+    (7) $A$ is a sequence in $S$ (by 4, 6, SequenceIn).
+    (8) $\sunion{A} \in S$ (by 7, SigmaSequenceUnion).
+
+    (9) $\sunion{A} \subseteq \islab{F}{D}{t}{l}$.
+
+    Proof.
+    Let $x \in \sunion{A}$.
+    Take a natural number $i$ such that $x \in A(i)$ (by 6, SequenceUnion).
+    (a) $x \in \icell{F}{D}{t}{i * \dy{l}}$ (by 4).
+    (b) $x \in D$ (by 1, 3, a, InfCell).
+    Hence the thesis (by a, b, InfSlab).
+    Qed.
+
+    (10) $\islab{F}{D}{t}{l} \subseteq \sunion{A}$.
+
+    Proof.
+    Let $x \in \islab{F}{D}{t}{l}$.
+    Take a natural number $i$ such that $x \in \icell{F}{D}{t}{i * \dy{l}}$ (by InfSlab).
+    (a) $x \in A(i)$ (by 4).
+    Hence the thesis (by 6, a, SequenceUnion).
+    Qed.
+
+    (11) $\sunion{A} = \islab{F}{D}{t}{l}$ (by 9, 10, Extensionality).
+    Hence the thesis (by 8, 11).
+  \end{proof}
+
+  \begin{theorem}[TrainInfMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a class.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\tinf{F}{D}$ is an extended map and $\dom(\tinf{F}{D}) = D$ and $\tinf{F}{D}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    Take an extended map $p$ such that $p = \tinf{F}{D}$ and $\dom(p) = D$ (by TrainInfValue).
+    (0) For all $x \in D$ ($p(x)$ is an extended number and (for all natural numbers $i$ $p(x) \eleq F(i)(x)$) and for all extended numbers $b$ if (for all natural numbers $i$ $b \eleq F(i)(x)$) then $b \eleq p(x)$) (by TrainInfValue).
+    (0a) For all $x \in D$ and all natural numbers $i$ $F(i)(x)$ is an extended number (by TrainValue).
+
+    (1) For all extended numbers $t$ $\lev{p}{t} \in S$.
+
+    Proof.
+    Let $t$ be an extended number.
+
+    Case $t = \oo$.
+    (a) $\lev{p}{t} \subseteq \emptyset$.
+
+    Proof.
+    Let $x \in \lev{p}{t}$.
+    (a1) $p(x)$ is an extended number and it is wrong that $p(x) \eleq t$ (by LevelDomain).
+    Contradiction (by a1, ExtendedTop).
+    Qed.
+
+    (b) $\emptyset \subseteq \lev{p}{t}$.
+    (c) $\lev{p}{t} = \emptyset$ (by a, b, Extensionality).
+    Hence the thesis (by c, SigmaEmpty).
+    End.
+
+    Case $t \neq \oo$.
+    (a) $t$ is a real number and $0 \leq t$ (by ExtendedCases).
+    (s1) For all $l \in \mathbb{N}$ $\islab{F}{D}{t}{l} \in S$ (by a, InfSlabMeasurable).
+    Define $B(l) = \islab{F}{D}{t}{l}$ for $l \in \mathbb{N}$.
+    (s2) For all natural numbers $l$ $l \in \mathbb{N}$.
+
+    (s3) For all natural numbers $l$ $l \in \dom(B)$ and $B(l) = \islab{F}{D}{t}{l}$ and $B(l) \in S$ (by s1, s2).
+    (s4) For all natural numbers $l$ $B(l)$ is a set (by s3, SigmaElement).
+    (s5) $B$ is a sequence of sets (by s3, s4, SetSequence).
+    (s6) $B$ is a sequence in $S$ (by s3, s5, SequenceIn).
+    (s7) $\sunion{B} \in S$ (by s6, SigmaSequenceUnion).
+
+    (e) $\lev{p}{t} \subseteq \sunion{B}$.
+
+    Proof.
+    Let $x \in \lev{p}{t}$.
+    (e1) $x \in D$ and $p(x)$ is an extended number and it is wrong that $p(x) \eleq t$ (by LevelDomain).
+    Take a natural number $i$ such that there exists a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ wedges $t$ under $p(x)$ (by a, e1, RungAbove).
+    Take a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ wedges $t$ under $p(x)$.
+    Take a real number $r$ such that $r = i * \dy{l}$ (by DyadicGrid).
+    (e2) $t < r$ and it is wrong that $p(x) \eleq r$ (by a, e1, Wedges).
+    (e3) $r$ is an extended number (by ExtendedIntro).
+
+    (e4) For all natural numbers $q$ it is wrong that $F(q)(x) \eleq r$.
+
+    Proof.
+    Let $q$ be a natural number.
+    (f1) $p(x) \eleq F(q)(x)$ and $F(q)(x)$ is an extended number (by 0, 0a, e1).
+    Hence the thesis (by e1, e2, e3, f1, ExtendedTransitive).
+    Qed.
+
+    (e5) $x \in \icell{F}{D}{t}{r}$ (by a, e1, e2, e4, InfCell).
+    (e6) $x \in \islab{F}{D}{t}{l}$ (by a, e1, e5, InfSlab).
+    (e7) $x \in B(l)$ (by s3, e6).
+    Hence the thesis (by s5, e7, SequenceUnion).
+    Qed.
+
+    (f) $\sunion{B} \subseteq \lev{p}{t}$.
+
+    Proof.
+    Let $x \in \sunion{B}$.
+    Take a natural number $l$ such that $x \in B(l)$ (by s5, SequenceUnion).
+    (g1) $x \in \islab{F}{D}{t}{l}$ (by s3).
+    Take a natural number $i$ such that $x \in \icell{F}{D}{t}{i * \dy{l}}$ (by a, g1, InfSlab).
+
+    Take a real number $r$ such that $r = i * \dy{l}$ and $0 \leq r$ (by DyadicGrid).
+    (g2) $x \in D$ and $t < r$ and for all natural numbers $q$ it is wrong that $F(q)(x) \eleq r$ (by a, InfCell).
+    (g3) $r$ is an extended number (by ExtendedIntro).
+    (g4) For all natural numbers $q$ $r \eleq F(q)(x)$ (by 0a, g2, g3, ExtendedTotal).
+    (g5) $r \eleq p(x)$ and $p(x)$ is an extended number (by 0, g2, g3, g4).
+
+    (g6) It is wrong that $p(x) \eleq t$.
+
+    Proof.
+    Assume $p(x) \eleq t$.
+    (h1) $r \eleq t$ (by g3, g5, ExtendedTransitive).
+    (h2) $r \leq t$ (by a, g2, h1, ExtendedRealOrder).
+    Contradiction (by g2, h2, NotLessEq).
+    Qed.
+
+    Hence the thesis (by g2, g6, LevelElement).
+    Qed.
+
+    (g) $\lev{p}{t} = \sunion{B}$ (by e, f, Extensionality).
+    Hence the thesis (by s7, g).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, MeasurableMap).
+  \end{proof}
+\end{forthel}
+
+
+\section{Tails, lower and upper limits}
+
+\noindent
+The $n$-th tail of a train $F$ is the train $F_n, F_{n+1}, \dots$.
+The infima of the tails form a train whose pointwise supremum is the
+lower limit of $F$; the suprema of the tails form a train whose
+pointwise infimum is the upper limit. For these trains of maps the
+domain $D$ has to be a set.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[TailExists]
+    Let $F$ be a train.
+    Then there exists a map $T$ such that $\dom(T) = \mathbb{N}$ and for all natural numbers $m$ $T(m) = F(n + m)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $m \in \mathbb{N}$ ($n + m$ is a natural number and $n + m \in \dom(F)$) (by SumNatural, Train).
+    Define $T(m) = F(n + m)$ for $m \in \mathbb{N}$.
+    (2) For all natural numbers $m$ $m \in \mathbb{N}$.
+    (3) For all natural numbers $m$ $T(m) = F(n + m)$ (by 2).
+  \end{proof}
+
+  \begin{definition}[Tail]
+    Let $F$ be a train.
+    $\ttail{F}{n}$ is a map $T$ such that $\dom(T) = \mathbb{N}$ and for all natural numbers $m$ $T(m) = F(n + m)$.
+  \end{definition}
+
+  \begin{lemma}[TailTrain]
+    Let $D$ be a class. Let $F$ be a train that lives on $D$.
+    Then $\ttail{F}{n}$ is a train and $\ttail{F}{n}$ lives on $D$ and $\ttail{F}{n}(m) = F(n + m)$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $T$ such that $T = \ttail{F}{n}$.
+    (1) $\dom(T) = \mathbb{N}$ and for all natural numbers $i$ $T(i) = F(n + i)$ (by Tail).
+    (2) For all natural numbers $i$ ($n + i$ is a natural number and $F(n + i)$ is an extended map and $\dom(F(n + i)) = D$) (by SumNatural, Train, LivesOn).
+    (3) For all natural numbers $i$ ($i \in \dom(T)$ and $T(i)$ is an extended map and $\dom(T(i)) = D$) (by 1, 2).
+    (4) $T$ is a train (by 3, Train).
+    (5) $T$ lives on $D$ (by 3, 4, LivesOn).
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[TailRuns]
+    Let $S$ be a class. Let $D$ be a class. Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\ttail{F}{n}$ is a train and $\ttail{F}{n}$ lives on $D$ and $\ttail{F}{n}$ runs over $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ttail{F}{n}$ is a train and $\ttail{F}{n}$ lives on $D$ (by TailTrain).
+
+    (2) For all natural numbers $i$ $\ttail{F}{n}(i)$ is measurable over $S$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\ttail{F}{n}(i) = F(n + i)$ (by TailTrain).
+    (b) $n + i$ is a natural number (by SumNatural).
+    (c) $F(n + i)$ is measurable over $S$ (by b, RunsOver).
+    Hence the thesis (by a, c).
+    Qed.
+
+    Hence the thesis (by 1, 2, RunsOver).
+  \end{proof}
+
+  \begin{lemma}[TailInfimaExist]
+    Let $D$ be a set. Let $F$ be a train that lives on $D$.
+    Then there exists a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $n$ ($\ttail{F}{n}$ is a train that lives on $D$ and $G(n) = \tinf{\ttail{F}{n}}{D}$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all $n \in \mathbb{N}$ $\ttail{F}{n}$ is a train that lives on $D$ (by TailTrain).
+    (2) For all $n \in \mathbb{N}$ ($\tinf{\ttail{F}{n}}{D}$ is a map and $\dom(\tinf{\ttail{F}{n}}{D}) = D$) (by 1, TrainInfValue, ExtendedMap).
+    (3) For all $n \in \mathbb{N}$ $\tinf{\ttail{F}{n}}{D}$ is a function (by 2, FunctionExistence).
+    Define $G(n) = \tinf{\ttail{F}{n}}{D}$ for $n \in \mathbb{N}$.
+    (4) For all natural numbers $n$ $n \in \mathbb{N}$.
+    (5) For all natural numbers $n$ ($\ttail{F}{n}$ is a train that lives on $D$ and $G(n) = \tinf{\ttail{F}{n}}{D}$) (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[TailSupremaExist]
+    Let $D$ be a set. Let $F$ be a train that lives on $D$.
+    Then there exists a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $n$ ($\ttail{F}{n}$ is a train that lives on $D$ and $G(n) = \tsup{\ttail{F}{n}}{D}$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all $n \in \mathbb{N}$ $\ttail{F}{n}$ is a train that lives on $D$ (by TailTrain).
+    (2) For all $n \in \mathbb{N}$ ($\tsup{\ttail{F}{n}}{D}$ is a map and $\dom(\tsup{\ttail{F}{n}}{D}) = D$) (by 1, TrainSupValue, ExtendedMap).
+    (3) For all $n \in \mathbb{N}$ $\tsup{\ttail{F}{n}}{D}$ is a function (by 2, FunctionExistence).
+    Define $G(n) = \tsup{\ttail{F}{n}}{D}$ for $n \in \mathbb{N}$.
+    (4) For all natural numbers $n$ $n \in \mathbb{N}$.
+    (5) For all natural numbers $n$ ($\ttail{F}{n}$ is a train that lives on $D$ and $G(n) = \tsup{\ttail{F}{n}}{D}$) (by 1, 4).
+  \end{proof}
+
+  \begin{definition}[TailInfima]
+    Let $D$ be a set. Let $F$ be a train that lives on $D$.
+    $\tinfs{F}{D}$ is a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $n$ ($\ttail{F}{n}$ is a train that lives on $D$ and $G(n) = \tinf{\ttail{F}{n}}{D}$).
+  \end{definition}
+
+  \begin{definition}[TailSuprema]
+    Let $D$ be a set. Let $F$ be a train that lives on $D$.
+    $\tsups{F}{D}$ is a map $G$ such that $\dom(G) = \mathbb{N}$ and for all natural numbers $n$ ($\ttail{F}{n}$ is a train that lives on $D$ and $G(n) = \tsup{\ttail{F}{n}}{D}$).
+  \end{definition}
+
+  \begin{lemma}[TailInfimaTrain]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a set.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\tinfs{F}{D}$ is a train and $\tinfs{F}{D}$ lives on $D$ and $\tinfs{F}{D}$ runs over $S$ and $\tinfs{F}{D}(n) = \tinf{\ttail{F}{n}}{D}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $G$ such that $G = \tinfs{F}{D}$.
+    (1) $\dom(G) = \mathbb{N}$ and for all natural numbers $i$ $G(i) = \tinf{\ttail{F}{i}}{D}$ (by TailInfima).
+
+    (2) For all natural numbers $i$ ($i \in \dom(G)$ and $G(i)$ is an extended map and $\dom(G(i)) = D$ and $G(i)$ is measurable over $S$).
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\ttail{F}{i}$ is a train and $\ttail{F}{i}$ lives on $D$ and $\ttail{F}{i}$ runs over $S$ (by TailRuns).
+    (b) $\tinf{\ttail{F}{i}}{D}$ is an extended map and $\dom(\tinf{\ttail{F}{i}}{D}) = D$ and $\tinf{\ttail{F}{i}}{D}$ is measurable over $S$ (by a, TrainInfMeasurable).
+    Hence the thesis (by 1, b).
+    Qed.
+
+    (3) $G$ is a train (by 2, Train).
+    (4) $G$ lives on $D$ (by 2, 3, LivesOn).
+    (5) $G$ runs over $S$ (by 2, 3, RunsOver).
+    Hence the thesis (by 1, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[TailSupremaTrain]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a set.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\tsups{F}{D}$ is a train and $\tsups{F}{D}$ lives on $D$ and $\tsups{F}{D}$ runs over $S$ and $\tsups{F}{D}(n) = \tsup{\ttail{F}{n}}{D}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $G$ such that $G = \tsups{F}{D}$.
+    (1) $\dom(G) = \mathbb{N}$ and for all natural numbers $i$ $G(i) = \tsup{\ttail{F}{i}}{D}$ (by TailSuprema).
+
+    (2) For all natural numbers $i$ ($i \in \dom(G)$ and $G(i)$ is an extended map and $\dom(G(i)) = D$ and $G(i)$ is measurable over $S$).
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\ttail{F}{i}$ is a train and $\ttail{F}{i}$ lives on $D$ and $\ttail{F}{i}$ runs over $S$ (by TailRuns).
+    (b) $\tsup{\ttail{F}{i}}{D}$ is an extended map and $\dom(\tsup{\ttail{F}{i}}{D}) = D$ and $\tsup{\ttail{F}{i}}{D}$ is measurable over $S$ (by a, TrainSupMeasurable).
+    Hence the thesis (by 1, b).
+    Qed.
+
+    (3) $G$ is a train (by 2, Train).
+    (4) $G$ lives on $D$ (by 2, 3, LivesOn).
+    (5) $G$ runs over $S$ (by 2, 3, RunsOver).
+    Hence the thesis (by 1, 3, 4, 5).
+  \end{proof}
+
+  \begin{definition}[TendsTo]
+    Let $D$ be a set. Let $F$ be a train that lives on $D$. Let $f$ be an extended map.
+    $F$ tends to $f$ on $D$ iff $\tinfs{F}{D}$ is a train that lives on $D$ and $\tsups{F}{D}$ is a train that lives on $D$ and $f = \tsup{\tinfs{F}{D}}{D}$ and $f = \tinf{\tsups{F}{D}}{D}$.
+  \end{definition}
+
+  \begin{theorem}[LowerLimitMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a set.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\tinfs{F}{D}$ is a train that lives on $D$ and $\tsup{\tinfs{F}{D}}{D}$ is an extended map and $\dom(\tsup{\tinfs{F}{D}}{D}) = D$ and $\tsup{\tinfs{F}{D}}{D}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\tinfs{F}{D}$ is a train and $\tinfs{F}{D}$ lives on $D$ and $\tinfs{F}{D}$ runs over $S$ (by TailInfimaTrain).
+    Hence the thesis (by 1, TrainSupMeasurable).
+  \end{proof}
+
+  \begin{theorem}[UpperLimitMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a set.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Then $\tsups{F}{D}$ is a train that lives on $D$ and $\tinf{\tsups{F}{D}}{D}$ is an extended map and $\dom(\tinf{\tsups{F}{D}}{D}) = D$ and $\tinf{\tsups{F}{D}}{D}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\tsups{F}{D}$ is a train and $\tsups{F}{D}$ lives on $D$ and $\tsups{F}{D}$ runs over $S$ (by TailSupremaTrain).
+    Hence the thesis (by 1, TrainInfMeasurable).
+  \end{proof}
+
+  \begin{theorem}[LimitMeasurableMap]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$. Let $D$ be a set.
+    Let $F$ be a train such that $F$ lives on $D$ and $F$ runs over $S$.
+    Let $f$ be an extended map such that $F$ tends to $f$ on $D$.
+    Then $f$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\tinfs{F}{D}$ is a train that lives on $D$ and $\tsup{\tinfs{F}{D}}{D}$ is measurable over $S$ (by LowerLimitMeasurable).
+    (2) $f = \tsup{\tinfs{F}{D}}{D}$ (by TendsTo).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,511 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 80:\\ The Fundamental Theorem of Arithmetic}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 80 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem that every
+natural number has a unique factorization into primes. Hardy and Wright
+(\emph{An Introduction to the Theory of Numbers}, \S 1.3) state it as
+
+\begin{plan}
+  Theorem 2 (The fundamental theorem of arithmetic). The standard form of
+  $n$ is unique; apart from rearrangement of factors, $n$ can be
+  expressed as a product of primes in one way only.
+\end{plan}
+
+\noindent
+The first explicit statement and proof is in Gauss'
+\emph{Disquisitiones Arithmeticae} (1801), article 16; the decisive
+lemma is Euclid's (\emph{Elements} VII.30).
+
+\medskip\noindent
+\textbf{The statement.} ``Apart from rearrangement'' is made precise by
+choosing one arrangement: the factors are listed in nondecreasing order.
+A \emph{sorted prime list of length $n$} is a sequence $f$ such that
+$f(0) \leq f(1) \leq \dots \leq f(n-1)$ are prime numbers. The theorem
+then has two parts.
+\begin{itemize}
+\item \emph{Existence.} For every natural number $k \neq 0$ there are a
+  natural number $n$ and a sorted prime list $f$ of length $n$ with
+  $\prod_{i<n} f(i) = k$. (For $k = 1$ the list is empty, $n = 0$.) In
+  the formal text such a $k$ is called a \emph{product of primes}.
+\item \emph{Uniqueness.} If $f$ is a sorted prime list of length $m$, $g$
+  is a sorted prime list of length $n$, and
+  $\prod_{i<m} f(i) = \prod_{i<n} g(i)$, then $m = n$ and $f(i) = g(i)$
+  for all $i < m$.
+\end{itemize}
+Not formalized: that an arbitrary finite list of primes can be rearranged
+into a sorted one with the same product. Together with this fact the two
+parts give uniqueness ``apart from rearrangement'' for arbitrary lists.
+Sequences are maps on all of $\mathbb{N}$, of which only the first $n$
+terms matter; this avoids restrictions of maps.
+
+
+\section*{Proof plan}
+
+\emph{Existence}, by induction on $k$.
+\begin{enumerate}
+\item If $k = 1$, take the empty list.
+\item If $k > 1$, the set of prime divisors of $k$ is nonempty and bounded
+  by $k$. Let $p$ be the greatest prime divisor of $k$, and $k = c \cdot
+  p$. Then $0 < c < k$, so by the induction hypothesis $c$ is the product
+  of a sorted prime list $g$ of length $m$.
+\item Every $g(i)$ with $i < m$ divides $c$, hence $k$, so it is a prime
+  divisor of $k$ and $g(i) \leq p$. Therefore the list $h$ that agrees
+  with $g$ below $m$ and has $h(m) = p$ is a sorted prime list of length
+  $m + 1$, with product $c \cdot p = k$.
+\end{enumerate}
+
+\emph{Uniqueness}, by induction on $m$, for all $n$ simultaneously.
+\begin{enumerate}
+\item If $m = 0$ the product is $1$. Then $n = 0$, because a prime $g(n-1)$
+  cannot divide $1$.
+\item Let $m = m' + 1$ and $p = f(m')$, the largest prime of the first
+  list. As in 1, $n \neq 0$; let $n = n' + 1$ and $q = g(n')$.
+\item $p$ divides $\prod_{i<n} g(i)$. By Euclid's lemma $p$ divides some
+  $g(j)$, $j < n$; both are prime, so $p = g(j) \leq q$. By symmetry
+  $q \leq p$. Hence $p = q$.
+\item Cancelling $p$ gives $\prod_{i<m'} f(i) = \prod_{i<n'} g(i)$. By
+  the induction hypothesis $m' = n'$ and $f(i) = g(i)$ for all $i < m'$.
+  Hence $m = n$, and $f(i) = g(i)$ for all $i < m$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/euclids-lemma.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{ProdZero}, \emph{ProdSuccessor}, \emph{ProdCongruence} (sums
+  and powers): the recursion equations for $\prod_{i<n} f(i)$, and that
+  the product only depends on the first $n$ terms;
+\item \emph{NaturalProd}, \emph{FactorDivides}, \emph{PrimeDividesProd}
+  (Euclid's lemma): a product of natural numbers is a natural number,
+  every factor divides it, and a prime that divides it divides a factor;
+\item \emph{PrimeDivisor} (primes) and \emph{GreatestElementPrinciple}
+  (natural numbers): every number greater than $1$ has a prime divisor,
+  and a nonempty bounded class of natural numbers has a greatest
+  element;
+\item \emph{DivisorLessEq}, \emph{DividesTransitive}, \emph{DividesOne}
+  (divisibility) and \emph{MulCancel} (real numbers).
+\end{itemize}
+Through Euclid's lemma the theorem depends on Wiedijk's theorems 60
+(B\'ezout) and 69 (greatest common divisor algorithm).
+
+
+\section*{Sorted prime lists}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[SortedPrimeList]
+    A sorted prime list of length $n$ is a real sequence $f$ such that
+    ($f(i)$ is a prime number for all natural numbers $i$ such that
+    $i < n$) and
+    for all natural numbers $i,j$ if $i < j$ and $j < n$ then
+    $f(i) \leq f(j)$.
+  \end{definition}
+
+  \begin{lemma}[PrimeListNatural]
+    Let $f$ be a real sequence.
+    Assume that $f$ is a sorted prime list of length $n$.
+    Then $f$ has natural terms below $n$.
+  \end{lemma}
+  \begin{proof}
+    $f(i)$ is a natural number for all natural numbers $i$ such that $i < n$ (by SortedPrimeList).
+    Hence the thesis (by NaturalTerms).
+  \end{proof}
+
+  \begin{lemma}[PrimeListShorter]
+    Let $f$ be a real sequence.
+    Assume that $f$ is a sorted prime list of length $n + 1$.
+    Then $f$ is a sorted prime list of length $n$ and $f(n)$ is a prime
+    number and for all natural numbers $i$ if $i < n$ then
+    $f(i) \leq f(n)$.
+  \end{lemma}
+  \begin{proof}
+    $n < n + 1$ (by LessSuccessor).
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $f(i)$ is a prime number for all natural numbers $i$ such that $i < n$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    Then $i < n + 1$ (by LessTransitive).
+    Hence the thesis (by SortedPrimeList).
+    Qed.
+
+    (2) For all natural numbers $i,j$ if $i < j$ and $j < n$ then $f(i) \leq f(j)$.
+
+    Proof.
+    Let $i,j$ be natural numbers such that $i < j$ and $j < n$.
+    Then $j < n + 1$ (by LessTransitive).
+    Hence the thesis (by SortedPrimeList).
+    Qed.
+
+    Hence $f$ is a sorted prime list of length $n$ (by 1, 2, SortedPrimeList).
+    $f(n)$ is a prime number (by SortedPrimeList).
+    For all natural numbers $i$ if $i < n$ then $f(i) \leq f(n)$ (by SortedPrimeList).
+  \end{proof}
+\end{forthel}
+
+A prime that divides the product of a sorted prime list of length $n + 1$
+is one of its terms, and therefore not larger than the last term.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[PrimeInList]
+    Let $f$ be a real sequence.
+    Assume that $f$ is a sorted prime list of length $n + 1$.
+    Let $p$ be a prime number such that $p$ divides $\Prod{f}{n + 1}$.
+    Then $p \leq f(n)$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $f$ has natural terms below $n + 1$ (by PrimeListNatural).
+    $\Prod{f}{n + 1}$ is a natural number (by NaturalProd).
+    Hence $\Prod{f}{n + 1} = p * c$ for some natural number $c$ (by Divides).
+    Take a natural number $j$ such that $j < n + 1$ and $p$ divides $f(j)$ (by PrimeDividesProd).
+    $f(j)$ is a prime number (by SortedPrimeList).
+    $1 < p$ (by Prime).
+    Hence $p \neq 1$ (by LessIrreflexive).
+    Hence $p = f(j)$ (by Prime).
+
+    Case $j = n$. Trivial.
+
+    Case $j \neq n$.
+    Then $j < n$ (by LessSuccessorLessEq, LessEq).
+    Hence $f(j) \leq f(n)$ (by PrimeListShorter).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Existence}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[PrimeFactorization]
+    A product of primes is a natural number $k$ such that there exists a
+    natural number $n$ such that there exists a real sequence $f$ such
+    that $f$ is a sorted prime list of length $n$ and $\Prod{f}{n} = k$.
+  \end{definition}
+
+  \begin{lemma}[FactorizationOfOne]
+    $1$ is a product of primes.
+  \end{lemma}
+  \begin{proof}
+    Define $f(i) = 1$ for $i$ in $\mathbb{N}$.
+    $f$ is a real sequence.
+
+    (1) $f$ is a sorted prime list of length $0$.
+
+    Proof.
+    For all natural numbers $i$ it is wrong that $i < 0$ (by NaturalNonnegative, NotLessEq, ZeroNatural).
+    Hence the thesis (by SortedPrimeList, ZeroNatural).
+    Qed.
+
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    Hence the thesis (by 1, PrimeFactorization, ZeroNatural, OneNatural).
+  \end{proof}
+
+  \begin{lemma}[GreatestPrimeDivisor]
+    Assume $1 < k$.
+    Then there exists a prime divisor $p$ of $k$ such that $q \leq p$ for
+    every prime divisor $q$ of $k$.
+  \end{lemma}
+  \begin{proof}
+    Define $X = \{q \in \mathbb{N} \mid q \text{ is a prime divisor of } k\}$.
+    $X$ is a subclass of $\mathbb{N}$.
+    $X$ is nonempty (by PrimeDivisor).
+
+    (1) $k \neq 0$.
+
+    Proof.
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < k$ (by LessTransitive).
+    Hence the thesis (by LessIrreflexive).
+    Qed.
+
+    (2) $x \leq k$ for all $x \in X$.
+
+    Proof.
+    Let $x \in X$.
+    Then $x$ is a natural number and $x$ divides $k$.
+    Hence the thesis (by 1, DivisorLessEq).
+    Qed.
+
+    Take a greatest element $p$ of $X$ (by 2, GreatestElementPrinciple).
+    Then $p$ is a prime divisor of $k$.
+
+    Let us show that $q \leq p$ for every prime divisor $q$ of $k$.
+
+    Let $q$ be a prime divisor of $k$.
+    Then $q \in X$.
+    Hence the thesis (by GreatestElement).
+    End.
+  \end{proof}
+
+  \begin{theorem}[ExistenceOfPrimeFactorization]
+    For all natural numbers $k$ if $k \neq 0$ then $k$ is a product of primes.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number such that $k \neq 0$.
+
+    Case $k = 1$.
+    $1$ is a product of primes (by FactorizationOfOne).
+    End.
+
+    Case $k \neq 1$.
+    $1 \leq k$ (by NonzeroPositive).
+    Hence $1 < k$ (by LessEq).
+    Take a prime divisor $p$ of $k$ such that $q \leq p$ for every prime divisor $q$ of $k$ (by GreatestPrimeDivisor).
+    Take a natural number $c$ such that $k = p * c$ (by Divides).
+    $1 < p$ (by Prime).
+
+    (1) $c \neq 0$.
+
+    Proof.
+    If $c = 0$ then $k = 0$ (by MulZero).
+    Qed.
+
+    (2) $c < k$.
+
+    Proof.
+    $0 < c$ (by 1, NonzeroPositive).
+    Hence $c * 1 < c * p$ (by LessMul).
+    $c * 1 = c$ (by MulOne).
+    $c * p = p * c$ (by MulCommutative).
+    Qed.
+
+    Hence $c \prec k$ (by InductionOrder).
+    Hence $c$ is a product of primes (by 1).
+    Take a natural number $m$ such that there exists a real sequence $f$ such that $f$ is a sorted prime list of length $m$ and $\Prod{f}{m} = c$ (by PrimeFactorization).
+    Take a real sequence $g$ such that $g$ is a sorted prime list of length $m$ and $\Prod{g}{m} = c$.
+    $g$ has natural terms below $m$ (by PrimeListNatural).
+
+    (3) For all natural numbers $i$ if $i < m$ then $g(i) \leq p$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < m$.
+    Then $g(i)$ is a prime number (by SortedPrimeList).
+    $g(i)$ divides $c$ (by FactorDivides).
+    $c$ divides $k$ (by DividesMultiple).
+    Hence $g(i)$ divides $k$ (by DividesTransitive).
+    Hence $g(i)$ is a prime divisor of $k$.
+    Qed.
+
+    Define \[ h(i) = \begin{cases} g(i) & : i \neq m \\ p & : i = m \end{cases} \] for $i$ in $\mathbb{N}$.
+
+    $h$ is a real sequence.
+    $m + 1$ is a natural number (by SuccessorNatural).
+
+    (4) $h(i) = g(i)$ for all natural numbers $i$ such that $i < m$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < m$.
+    Then $i \neq m$ (by LessIrreflexive).
+    Qed.
+
+    (5) $\Prod{h}{m + 1} = k$.
+
+    Proof.
+    $\Prod{h}{m} = \Prod{g}{m}$ (by 4, ProdCongruence).
+    $\Prod{h}{m + 1} = \Prod{h}{m} * h(m)$ (by ProdSuccessor).
+    $h(m) = p$.
+    $c * p = p * c$ (by MulCommutative).
+    Qed.
+
+    (6) $h$ is a sorted prime list of length $m + 1$.
+
+    Proof.
+    Let us show that $h(i)$ is a prime number for all natural numbers $i$ such that $i < m + 1$.
+
+    Let $i$ be a natural number such that $i < m + 1$.
+
+    Case $i = m$.
+    Then $h(i) = p$.
+    End.
+
+    Case $i \neq m$.
+    Then $i < m$ (by LessSuccessorLessEq, LessEq).
+    Hence $g(i)$ is a prime number (by SortedPrimeList).
+    $h(i) = g(i)$.
+    End. End.
+
+    Let us show that for all natural numbers $i,j$ if $i < j$ and $j < m + 1$ then $h(i) \leq h(j)$.
+
+    Let $i,j$ be natural numbers such that $i < j$ and $j < m + 1$.
+
+    Case $j = m$.
+    Then $i < m$.
+    Hence $h(i) = g(i)$ (by 4).
+    $h(j) = p$.
+    Hence the thesis (by 3).
+    End.
+
+    Case $j \neq m$.
+    Then $j < m$ (by LessSuccessorLessEq, LessEq).
+    Hence $i < m$ (by LessTransitive).
+    Hence $h(i) = g(i)$ and $h(j) = g(j)$ (by 4).
+    $g(i) \leq g(j)$ (by SortedPrimeList).
+    End. End.
+
+    Hence the thesis (by SortedPrimeList).
+    Qed.
+
+    Hence $k$ is a product of primes (by 5, 6, PrimeFactorization).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Uniqueness}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[NonemptyList]
+    Let $f,g$ be real sequences.
+    Assume that $f$ is a sorted prime list of length $m + 1$ and $g$ is a
+    sorted prime list of length $n$ and
+    $\Prod{f}{m + 1} = \Prod{g}{n}$.
+    Then $n \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $n = 0$.
+    Then $\Prod{g}{n} = 1$ (by ProdZero).
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $f$ is a sorted prime list of length $m$ and $f(m)$ is a prime number (by PrimeListShorter).
+    $f$ has natural terms below $m$ (by PrimeListNatural).
+    $\Prod{f}{m}$ is a natural number (by NaturalProd).
+    $\Prod{f}{m + 1} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+    Hence $f(m)$ divides $1$ (by DividesMultiple).
+    Hence $f(m) = 1$ (by DividesOne).
+    $1 < f(m)$ (by Prime).
+    Contradiction (by LessIrreflexive).
+  \end{proof}
+
+  \begin{theorem}[UniquenessOfPrimeFactorization]
+    Let $f,g$ be real sequences.
+    For all natural numbers $m$ and all natural numbers $n$ if $f$ is a
+    sorted prime list of length $m$ and $g$ is a sorted prime list of
+    length $n$ and $\Prod{f}{m} = \Prod{g}{n}$ then $m = n$ and for all
+    natural numbers $i$ if $i < m$ then $f(i) = g(i)$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Let $n$ be a natural number.
+    Assume that $f$ is a sorted prime list of length $m$ and $g$ is a sorted prime list of length $n$ and $\Prod{f}{m} = \Prod{g}{n}$.
+
+    Case $m = 0$.
+
+    (1) $n = 0$.
+
+    Proof by contradiction.
+    Assume $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    $\Prod{g}{l + 1} = \Prod{f}{0}$.
+    Hence $0 \neq 0$ (by NonemptyList, ZeroNatural).
+    Contradiction.
+    Qed.
+
+    For all natural numbers $i$ it is wrong that $i < 0$ (by NaturalNonnegative, NotLessEq, ZeroNatural).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $u$ such that $u = m - 1$ (by Predecessor).
+    Then $m = u + 1$ (by SubAdd).
+    Hence $u < m$ (by LessSuccessor).
+    Hence $u \prec m$ (by InductionOrder).
+    $n \neq 0$ (by NonemptyList).
+    Take a natural number $v$ such that $v = n - 1$ (by Predecessor).
+    Then $n = v + 1$ (by SubAdd).
+
+    $f$ is a sorted prime list of length $u$ and $f(u)$ is a prime number (by PrimeListShorter).
+    $g$ is a sorted prime list of length $v$ and $g(v)$ is a prime number (by PrimeListShorter).
+    $f$ has natural terms below $u$ and $g$ has natural terms below $v$ (by PrimeListNatural).
+    $\Prod{f}{u}$ is a natural number and $\Prod{g}{v}$ is a natural number (by NaturalProd).
+    $\Prod{f}{u + 1} = \Prod{f}{u} * f(u)$ (by ProdSuccessor).
+    $\Prod{g}{v + 1} = \Prod{g}{v} * g(v)$ (by ProdSuccessor).
+
+    (2) $f(u) = g(v)$.
+
+    Proof.
+    $f(u)$ divides $\Prod{f}{u} * f(u)$ (by DividesMultiple).
+    Hence $f(u)$ divides $\Prod{g}{v + 1}$.
+    Hence $f(u) \leq g(v)$ (by PrimeInList).
+    $g(v)$ divides $\Prod{g}{v} * g(v)$ (by DividesMultiple).
+    Hence $g(v)$ divides $\Prod{f}{u + 1}$.
+    Hence $g(v) \leq f(u)$ (by PrimeInList).
+    Hence the thesis (by LessEqAntisymmetric).
+    Qed.
+
+    (3) $\Prod{f}{u} = \Prod{g}{v}$.
+
+    Proof.
+    $\Prod{f}{u} * f(u) = \Prod{g}{v} * f(u)$ (by 2).
+    $f(u) * \Prod{f}{u} = \Prod{f}{u} * f(u)$ (by MulCommutative).
+    $f(u) * \Prod{g}{v} = \Prod{g}{v} * f(u)$ (by MulCommutative).
+    $1 < f(u)$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < f(u)$ (by LessTransitive).
+    Hence $f(u)$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by MulCancel).
+    Qed.
+
+    Then $u = v$ and for all natural numbers $i$ if $i < u$ then $f(i) = g(i)$ (by 3).
+    Hence $m = n$.
+
+    Let us show that for all natural numbers $i$ if $i < m$ then $f(i) = g(i)$.
+
+    Let $i$ be a natural number such that $i < m$.
+
+    Case $i = u$.
+    Then $f(i) = g(i)$ (by 2).
+    End.
+
+    Case $i \neq u$.
+    Then $i < u$ (by LessSuccessorLessEq, LessEq).
+    Hence $f(i) = g(i)$.
+    End. End. End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The fundamental theorem}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{theorem}[FundamentalTheoremOfArithmetic]
+    Assume $k \neq 0$.
+    Then $k$ is a product of primes and for all real sequences $f,g$ and all natural numbers
+    $m,n$ if $f$ is a sorted prime list of length $m$ and
+    $\Prod{f}{m} = k$ and $g$ is a sorted prime list of length $n$ and
+    $\Prod{g}{n} = k$ then $m = n$ and for all natural numbers $i$ if
+    $i < m$ then $f(i) = g(i)$.
+  \end{theorem}
+\end{forthel}
+\end{document}

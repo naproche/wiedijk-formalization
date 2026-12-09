@@ -1,0 +1,2938 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 100:\\ Descartes' Rule of Signs}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 100 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the rule of signs of
+R.~Descartes:
+
+\begin{plan}
+  The number of positive roots of a real polynomial, counted with
+  multiplicity, is at most the number of sign changes in the sequence
+  of its coefficients, and the difference of the two numbers is even.
+\end{plan}
+
+
+\section*{The statement}
+
+A polynomial is given by a real sequence $a$ of coefficients, as in the
+library file on polynomials and in theorem 89; $a$ \emph{ends before}
+$n$ if $a(k) = 0$ for all $k \geq n$, and $\poly{a}{n}{x}$ is the value
+$\sum_{k<n} a(k) x^k$.
+
+\emph{Sign changes.} A \emph{sign chain of $a$ of length $v$} is a
+sequence of indices $e(0) < e(1) < \dots < e(v)$ with
+$a(e(0)) \neq 0$ and $a(e(j)) \cdot a(e(j+1)) < 0$ for $j < v$. The
+sequence $a$ has at least $v$ sign changes if and only if it has a sign
+chain of length $v$, and $a$ \emph{has exactly $v$ sign changes} if it
+has a sign chain of length $v$ but none of length $v + 1$. A nontrivial
+$a$ that ends before some $n$ has exactly $v$ sign changes for exactly
+one $v$ (\emph{SignChangesExist}, \emph{SignChangesUnique}).
+
+\emph{Roots with multiplicity.} A \emph{root multiple of $a$ at $c$} is
+the coefficient sequence $b$ of $(x - c) \cdot \sum a(k) x^k$:
+$b(0) = -c \, a(0)$ and $b(k+1) = a(k) - c \, a(k+1)$. The theorem
+\emph{RootMultipleFactor} confirms
+$\poly{b}{n+1}{x} = (x - c) \cdot \poly{a}{n}{x}$. A \emph{root tower
+over $R$ of height $k$} is a family $T(0), T(1), \dots$ of coefficient
+sequences such that $R(i) > 0$ and $T(i+1)$ is a root multiple of
+$T(i)$ at $R(i)$ for $i < k$. So
+\[ T(k) = (x - R(0)) (x - R(1)) \cdots (x - R(k-1)) \cdot T(0) , \]
+and $R(0), \dots, R(k-1)$ are $k$ positive roots of $T(k)$, counted
+with multiplicity (\emph{TowerRoots}). If moreover $T(0)$ \emph{avoids
+positive roots}, i.e.\ $\poly{T(0)}{m}{x} \neq 0$ for all $x > 0$, where
+$T(0)$ ends before $m$, then these are all positive roots of $T(k)$, and
+$k$ is the number of positive roots of $T(k)$ counted with multiplicity.
+A sequence $a$ \emph{splits off $k$ positive roots} if $a = T(k)$ for
+such a tower. Every nontrivial $a$ with domain $\mathbb{N}$ that ends
+before some $n$ splits off $k$ positive roots for some $k$
+(\emph{TowerExists}).
+
+\begin{itemize}
+\item \emph{Descartes}: if $T$ is a root tower over $R$ of height $k$
+  and $T(0)$ is not the zero polynomial, then $T(k)$ has a sign chain of
+  length $k$.
+\item \emph{DescartesRuleOfSigns}: if $a$ has exactly $v$ sign changes
+  and splits off $k$ positive roots, then $v = k + 2m$ for a natural
+  number $m$; that is, $k \leq v$ and $v - k$ is even.
+\item \emph{DescartesNumbersExist}: for every nontrivial $a$ with domain
+  $\mathbb{N}$ that ends before some $n$ both numbers exist.
+\end{itemize}
+
+
+\section*{Proof plan}
+
+It suffices to show that the multiplication by $x - c$ with $c > 0$
+adds at least one sign change (\emph{DescartesStep}). Let $e$ be a sign
+chain of $a$ of length $v$ and $b$ the root multiple of $a$ at $c$.
+\begin{itemize}
+\item For every $r \leq v$ let $m_r$ be the least index after
+  $e(r - 1)$ (or the least index at all, if $r = 0$) at which $a$ has
+  the sign of $a(e(r))$. The coefficient before it is $0$ or of the
+  other sign, hence $b(m_r) = a(m_r - 1) - c \, a(m_r)$ has the sign
+  opposite to $a(e(r))$. The $m_r$ form a sign chain of $b$ of length
+  $v$ (\emph{Lifting}, by induction on $v$).
+\item Let $d$ be the greatest index $\geq e(v)$ at which $a$ has the
+  sign of $a(e(v))$. Then $b(d + 1) = a(d) - c \, a(d+1)$ has this sign
+  as well, while $b(m_v)$ has the opposite sign. This is one more sign
+  change.
+\end{itemize}
+Signs are compared by products: $x y < 0$ for opposite signs, $x y > 0$
+for equal signs.
+
+For the parity, let $a(L)$ and $a(H)$ be the first and the last nonzero
+coefficient of $a$.
+\begin{itemize}
+\item If $a$ has exactly $v$ sign changes, then $(-1)^v a(L) a(H) > 0$:
+  along a sign chain the signs alternate, and a chain of maximal length
+  starts with the sign of $a(L)$ and ends with the sign of $a(H)$
+  (\emph{ParityOfChanges}).
+\item Multiplication by $x - c$, $c > 0$, multiplies $a(L)$ by $-c$ and
+  moves $a(H)$ to the next index, so $a(L) a(H)$ changes its sign.
+\item If the polynomial has no positive root, then $a(L) a(H) > 0$: near
+  $0$ the polynomial has the sign of $a(L)$, for large $x$ the sign of
+  $a(H)$, and by the intermediate value theorem the signs agree
+  (\emph{RootFreeEnds}).
+\end{itemize}
+So $(-1)^k a(L) a(H) > 0$ for $T(k)$, and $(-1)^{v-k} > 0$. Positive
+roots are divided out at the level of coefficients with the explicit
+quotient $q(k) = -\poly{a}{k+1}{c} \cdot c^{-(k+1)}$
+(\emph{QuotientExists}).
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/polynomials.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/polynomial-derivatives.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/sign-changes.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+The parity statement uses the continuity of polynomial maps
+(\emph{PolynomialMapContinuous}, library file on derivatives of
+polynomials) and the intermediate value theorem in the form that a
+continuous map without zeros on an interval does not change its sign
+(\emph{NoZeroNoSignChange}, library file on continuous maps without
+zeros, from theorem 79).
+
+
+\section{Signs of products}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[NegativeTimesPositive]
+    If $x < 0$ and $0 < y$ then $x * y < 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x < 0$ and $0 < y$.
+    $y$ is positive.
+    $y * x < y * 0$ (by LessMul).
+    $y * 0 = 0$ (by MulZero).
+    $y * x = x * y$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[NegativeTimesNegative]
+    If $x < 0$ and $y < 0$ then $0 < x * y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x < 0$ and $y < 0$.
+    $0 < -x$ and $0 < -y$ (by NegNegative).
+    $-x$ is positive and $-y$ is positive.
+    $(-x) * (-y)$ is positive (by PositiveProduct).
+    $(-x) * (-y) = x * y$ (by MulNegNeg).
+  \end{proof}
+
+  \begin{lemma}[NegativeOfPositive]
+    If $0 < x$ then $-x < 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 < x$.
+    $-x < -0$ (by NegLess).
+    $-0 = 0$ (by NegZero).
+  \end{proof}
+
+  \begin{lemma}[SquarePositive]
+    If $x \neq 0$ then $0 < x * x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \neq 0$.
+    $x < 0$ or $0 < x$ (by LessTotal).
+
+    Case $0 < x$.
+    $x$ is positive.
+    $x * x$ is positive (by PositiveProduct).
+    End.
+
+    Case $x < 0$.
+    Hence the thesis (by NegativeTimesNegative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FactorNonzero]
+    If $x * y < 0$ or $0 < x * y$ then $x \neq 0$ and $y \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x * y < 0$ or $0 < x * y$.
+    $x * y \neq 0$ (by LessIrreflexive).
+    $0 * y = 0$ and $x * 0 = 0$ (by MulZero).
+  \end{proof}
+
+  \begin{lemma}[TwoOpposites]
+    Assume $x * y < 0$ and $y * z < 0$.
+    Then $0 < x * z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < (x * y) * (y * z)$ (by NegativeTimesNegative).
+    $y * z = z * y$ (by MulCommutative).
+    (2) $(x * y) * (z * y) = (x * z) * (y * y)$ (by MulShuffle).
+    (3) $0 \leq y * y$ (by SquareNonnegative).
+    Assume the contrary.
+    Then $x * z \leq 0$ (by LessEqTotal).
+    $(x * z) * (y * y) \leq 0 * (y * y)$ (by 3, LessEqMulRight).
+    $0 * (y * y) = 0$ (by MulZero).
+    Contradiction (by 1, 2, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[AgreeOppose]
+    Assume $0 < x * z$ and $w * z < 0$.
+    Then $x * w < 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(w * z) * (x * z) < 0$ (by NegativeTimesPositive).
+    (2) $(w * z) * (x * z) = (w * x) * (z * z)$ (by MulShuffle).
+    (3) $0 \leq z * z$ (by SquareNonnegative).
+    $w * x = x * w$ (by MulCommutative).
+    Assume the contrary.
+    Then $0 \leq x * w$ (by LessEqTotal).
+    $0 \leq (w * x) * (z * z)$ (by 3, ProductNonnegative).
+    Contradiction (by 1, 2, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The next three lemmas are the computations with one coefficient of a
+root multiple; $u$ and $t$ stand for two neighbouring coefficients of
+$a$ and $s$ for a coefficient whose sign is used for comparison.
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[OpposingStart]
+    Assume $0 < c$ and $0 < u * s$.
+    Then $(-(c * u)) * s < 0$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is positive and $u * s$ is positive.
+    $c * (u * s)$ is positive (by PositiveProduct).
+    $(c * u) * s = c * (u * s)$ (by MulAssociative).
+    $(-(c * u)) * s = -((c * u) * s)$ (by NegMul).
+    Hence the thesis (by NegativeOfPositive).
+  \end{proof}
+
+  \begin{lemma}[OpposingStep]
+    Let $t$ be a real number.
+    Assume $0 < c$ and $u * s \leq 0$ and $0 < t * s$.
+    Then $(u - (c * t)) * s < 0$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is positive and $t * s$ is positive.
+    $c * (t * s)$ is positive (by PositiveProduct).
+    (1) $-(c * (t * s)) < 0$ (by NegativeOfPositive).
+    $(c * t) * s = c * (t * s)$ (by MulAssociative).
+    (2) $(u - (c * t)) * s = (u * s) - ((c * t) * s)$ (by SubDistributiveRight).
+    $(u * s) + (-(c * (t * s))) \leq 0 + (-(c * (t * s)))$ (by LessEqAdd).
+    $0 + (-(c * (t * s))) = -(c * (t * s))$ (by ZeroAdd).
+    Hence $(u * s) - (c * (t * s)) < 0$ (by 1, LessEqLess).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[AgreeingStep]
+    Let $t$ be a real number.
+    Assume $0 < c$ and $0 < u * s$ and $t * s \leq 0$.
+    Then $0 < (u - (c * t)) * s$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq c$ (by LessEq).
+    $c * (t * s) \leq c * 0$ (by LessEqMul).
+    $c * 0 = 0$ (by MulZero).
+    $-0 \leq -(c * (t * s))$ (by NegLessEq).
+    $-0 = 0$ (by NegZero).
+    (1) $0 \leq -(c * (t * s))$.
+
+    $(c * t) * s = c * (t * s)$ (by MulAssociative).
+    (2) $(u - (c * t)) * s = (u * s) - ((c * t) * s)$ (by SubDistributiveRight).
+    $0 + (u * s) \leq (-(c * (t * s))) + (u * s)$ (by 1, LessEqAdd).
+    $0 + (u * s) = u * s$ (by ZeroAdd).
+    $(-(c * (t * s))) + (u * s) = (u * s) - (c * (t * s))$ (by AddCommutative).
+    Hence $0 < (u * s) - (c * (t * s))$ (by LessLessEq).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Multiplication by a linear factor}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{definition}[RootMultiple]
+    Let $a$ be a real sequence.
+    A root multiple of $a$ at $c$ is a real sequence $b$ such that $b(0) = -(c * a(0))$ and $b(k + 1) = a(k) - (c * a(k + 1))$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[RootMultipleExists]
+    Let $a$ be a real sequence.
+    Then there exists a root multiple of $a$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    (2) For all $k \in \mathbb{N}$ if $k \neq 0$ then $k - 1$ is a natural number and $a(k - 1)$ is a real number and $a(k)$ is a real number (by 1, NaturalNumber, Predecessor).
+    $0$ is a natural number (by ZeroNatural).
+    $-(c * a(0))$ is a real number (by 1).
+    Define \[ b(k) = \begin{cases} -(c * a(0)) & : k = 0 \\ a(k - 1) - (c * a(k)) & : k \neq 0 \end{cases} \] for $k \in \mathbb{N}$.
+
+    [prover eprover]
+    For every natural number $k$ we have $k \in \dom(b)$ and $b(k)$ is a real number (by 1, 2, NaturalNumber).
+    [prover vampire]
+    Hence $b$ is a real sequence (by RealSequence).
+    $0 \in \mathbb{N}$ (by NaturalNumber).
+    $b(0) = -(c * a(0))$.
+
+    For all natural numbers $k$ we have $b(k + 1) = a(k) - (c * a(k + 1))$.
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $k + 1 \neq 0$ (by SuccessorNonzero).
+    $(k + 1) - 1 = k$ (by AddSub).
+    $k + 1 \in \mathbb{N}$ (by NaturalNumber).
+    Qed.
+
+    Hence the thesis (by RootMultiple).
+  \end{proof}
+
+  \begin{definition}[EndsBefore]
+    Let $a$ be a real sequence.
+    $a$ ends before $n$ iff $a(k) = 0$ for all natural numbers $k$ such that $n \leq k$.
+  \end{definition}
+
+  \begin{lemma}[RootMultipleEnds]
+    Let $a$ be a real sequence that ends before $n$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Then $b$ ends before $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    $b$ is a real sequence (by RootMultiple).
+    Let us show that $b(k) = 0$ for all natural numbers $k$ such that $n + 1 \leq k$.
+    Let $k$ be a natural number such that $n + 1 \leq k$.
+    $0 \leq n$ (by NaturalNonnegative).
+    $0 < n + 1$ (by LessSuccessor, LessEqLess).
+    $k \neq 0$ (by LessLessEq, LessIrreflexive).
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    $k = l + 1$ (by SubAdd).
+
+    $n \leq l$ (by SuccessorNatural, LessEqAdd, AddSub).
+    $l < l + 1$ (by LessSuccessor).
+    $n \leq l + 1$ (by LessEq, LessEqTransitive).
+    $a(l) = 0$ and $a(l + 1) = 0$ (by SuccessorNatural, EndsBefore).
+    $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    $c * 0 = 0$ (by MulZero).
+    $0 - 0 = 0$ (by SubSelf).
+    End.
+    Hence the thesis (by SuccessorNatural, EndsBefore).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[PairDifference]
+    $(x + y) - (z + w) = (x - z) + (y - w)$.
+  \end{lemma}
+  \begin{proof}
+    $-(z + w) = (-z) + (-w)$ (by NegAdd).
+    $(x + y) + ((-z) + (-w)) = (x + (-z)) + (y + (-w))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[FactorAlgebra]
+    Let $A,p,q,X,Y$ be real numbers.
+    Then $(((x - c) * A) - ((c * p) * X)) + ((p - (c * q)) * (X * x)) = ((x - c) * (A + (p * X))) - ((c * q) * (X * x))$.
+  \end{lemma}
+  \begin{proof}
+    (3) $(((x - c) * A) + (p * (X * x))) - (((c * p) * X) + ((c * q) * (X * x))) = (((x - c) * A) - ((c * p) * X)) + ((p * (X * x)) - ((c * q) * (X * x)))$ (by PairDifference).
+    (5) $((x - c) * A) + ((p * (X * x)) - ((c * p) * X)) = (((x - c) * A) + (p * (X * x))) - ((c * p) * X)$ (by AddAssociative).
+    (6) $((((x - c) * A) + (p * (X * x))) - ((c * p) * X)) - ((c * q) * (X * x)) = (((x - c) * A) + (p * (X * x))) - (((c * p) * X) + ((c * q) * (X * x)))$ (by SubSub).
+    (4) $(((x - c) * A) + ((p * (X * x)) - ((c * p) * X))) - ((c * q) * (X * x)) = (((x - c) * A) - ((c * p) * X)) + ((p * (X * x)) - ((c * q) * (X * x)))$ (by 3, 5, 6).
+
+    (7) $(p - (c * q)) * (X * x) = (p * (X * x)) - ((c * q) * (X * x))$ (by SubDistributiveRight).
+    (1) $(x - c) * (A + (p * X)) = ((x - c) * A) + ((x - c) * (p * X))$ (by Distributive).
+    $(x - c) * (p * X) = (x * (p * X)) - (c * (p * X))$ (by SubDistributiveRight).
+    $x * (p * X) = (p * X) * x$ (by MulCommutative).
+    $(p * X) * x = p * (X * x)$ (by MulAssociative).
+    $c * (p * X) = (c * p) * X$ (by MulAssociative).
+    (2) Hence $(x - c) * (p * X) = (p * (X * x)) - ((c * p) * X)$.
+    Hence the thesis (by 1, 2, 4, 7).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[RootMultipleValue]
+    Let $a$ be a real sequence.
+    Let $b$ be a root multiple of $a$ at $c$.
+    For all natural numbers $n$ we have $\poly{b}{n + 1}{x} = ((x - c) * \poly{a}{n}{x}) - ((c * a(n)) * x^{n})$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $b$ is a real sequence (by RootMultiple).
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\poly{b}{1}{x} = b(0)$ (by PolynomialOne).
+    $b(0) = -(c * a(0))$ (by RootMultiple).
+    $\poly{a}{0}{x} = 0$ (by PolynomialZero).
+
+    $(x - c) * 0 = 0$ (by MulZero).
+    $x^{0} = 1$ (by PowerZero).
+    $a(0)$ is a real number (by ZeroNatural, RealSequence).
+    $(c * a(0)) * 1 = c * a(0)$ (by MulOne).
+    $0 - (c * a(0)) = -(c * a(0))$ (by ZeroAdd).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $a(l)$ and $a(l + 1)$ are real numbers (by RealSequence).
+    $\poly{a}{l}{x}$ and $x^{l}$ are real numbers.
+    (5) $(((x - c) * \poly{a}{l}{x}) - ((c * a(l)) * x^{l})) + ((a(l) - (c * a(l + 1))) * (x^{l} * x)) = ((x - c) * (\poly{a}{l}{x} + (a(l) * x^{l}))) - ((c * a(l + 1)) * (x^{l} * x))$ (by FactorAlgebra).
+
+    [prover eprover]
+    (1) $\poly{b}{l + 1}{x} = ((x - c) * \poly{a}{l}{x}) - ((c * a(l)) * x^{l})$.
+    [prover vampire]
+    (2) $\poly{b}{(l + 1) + 1}{x} = \poly{b}{l + 1}{x} + (b(l + 1) * x^{l + 1})$ (by PolynomialSuccessor).
+    (3) $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    (4) $x^{l + 1} = x^{l} * x$ (by PowerSuccessor).
+    (6) $\poly{a}{l + 1}{x} = \poly{a}{l}{x} + (a(l) * x^{l})$ (by PolynomialSuccessor).
+    Hence $\poly{b}{(l + 1) + 1}{x} = ((x - c) * \poly{a}{l + 1}{x}) - ((c * a(l + 1)) * x^{l + 1})$ (by 1, 2, 3, 4, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{theorem}[RootMultipleFactor]
+    Let $a$ be a real sequence that ends before $n$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Then $\poly{b}{n + 1}{x} = (x - c) * \poly{a}{n}{x}$ and $\poly{b}{n + 1}{c} = 0$.
+  \end{theorem}
+  \begin{proof}
+    $a(n) = 0$ (by LessEqReflexive, EndsBefore).
+    $c * 0 = 0$ (by MulZero).
+
+    (1) For all real numbers $t$ we have $\poly{b}{n + 1}{t} = (t - c) * \poly{a}{n}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{b}{n + 1}{t} = ((t - c) * \poly{a}{n}{t}) - ((c * a(n)) * t^{n})$ (by RootMultipleValue).
+    $0 * t^{n} = 0$ (by MulZero).
+    $((t - c) * \poly{a}{n}{t}) - 0 = (t - c) * \poly{a}{n}{t}$ (by SubZero).
+    Qed.
+
+    $\poly{b}{n + 1}{c} = (c - c) * \poly{a}{n}{c}$ (by 1).
+    $c - c = 0$ (by SubSelf).
+    $0 * \poly{a}{n}{c} = 0$ (by MulZero).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sign chains}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{definition}[SignChain]
+    Let $a$ be a real sequence.
+    A sign chain of $a$ of length $v$ is a real sequence $e$ such that ($e(j)$ is a natural number for all natural numbers $j$) and $a(e(0)) \neq 0$ and for all natural numbers $j$ if $j < v$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$.
+  \end{definition}
+
+  \begin{lemma}[ChainEnd]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Then $e(v)$ is a natural number and $a(e(v))$ is a real number and $a(e(v)) \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e(j)$ is a natural number for all natural numbers $j$ (by SignChain).
+    $e(v)$ is a natural number (by 1).
+    $a(e(v))$ is a real number (by RealSequence).
+
+    Case $v = 0$.
+    $a(e(0)) \neq 0$ (by SignChain).
+    End.
+
+    Case $v \neq 0$.
+    Take a natural number $l$ such that $l = v - 1$ (by Predecessor).
+    Then $v = l + 1$ (by SubAdd).
+    $l < v$ (by LessSuccessor).
+    $e(l)$ is a natural number (by 1).
+    $a(e(l))$ is a real number (by RealSequence).
+    $a(e(l)) * a(e(l + 1)) < 0$ (by SignChain).
+    Hence $a(e(l + 1)) \neq 0$ (by FactorNonzero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ChainShorter]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v + 1$.
+    Then $e$ is a sign chain of $a$ of length $v$ and $e(v) < e(v + 1)$ and $a(e(v)) * a(e(v + 1)) < 0$.
+  \end{lemma}
+  \begin{proof}
+    $v + 1$ is a natural number (by SuccessorNatural).
+    (1) $e$ is a real sequence and ($e(j)$ is a natural number for all natural numbers $j$) and $a(e(0)) \neq 0$ and for all natural numbers $j$ if $j < v + 1$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$ (by SignChain).
+    (2) $v < v + 1$ (by LessSuccessor).
+    For all natural numbers $j$ if $j < v$ then $j < v + 1$ (by 2, LessTransitive).
+    Hence for all natural numbers $j$ if $j < v$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$ (by 1).
+    Hence $e$ is a sign chain of $a$ of length $v$ (by 1, SignChain).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[TrivialChain]
+    Let $a$ be a real sequence.
+    Assume $a(j) \neq 0$.
+    Then there exists a sign chain $e$ of $a$ of length $0$ such that $e(0) = j$.
+  \end{lemma}
+  \begin{proof}
+    Define $e(k) = j$ for $k$ in $\mathbb{N}$.
+    For every natural number $k$ we have $k \in \dom(e)$ and $e(k)$ is a real number (by NaturalNumber).
+    Hence $e$ is a real sequence (by RealSequence).
+    (1) $e(k) = j$ for all natural numbers $k$ (by NaturalNumber).
+    $e(k)$ is a natural number for all natural numbers $k$ (by 1).
+
+    $e(0) = j$ (by 1, ZeroNatural).
+    $a(e(0)) \neq 0$.
+    There is no natural number $k$ such that $k < 0$ (by NaturalNonnegative, NotLessEq).
+    $0$ is a natural number (by ZeroNatural).
+    Hence $e$ is a sign chain of $a$ of length $0$ (by SignChain).
+  \end{proof}
+
+  \begin{lemma}[ChainExtend]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Let $d$ be a natural number such that $e(v) < d$ and $a(e(v)) * a(d) < 0$.
+    Then there exists a sign chain $g$ of $a$ of length $v + 1$ such that $g(v + 1) = d$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e$ is a real sequence and ($e(j)$ is a natural number for all natural numbers $j$) and $a(e(0)) \neq 0$ and for all natural numbers $j$ if $j < v$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$ (by SignChain).
+    (2) $v + 1$ is a natural number and $v < v + 1$ and $v + 1 \neq 0$ (by SuccessorNatural, LessSuccessor, SuccessorNonzero).
+    (3) For all $k \in \mathbb{N}$ $e(k)$ is a natural number (by 1, NaturalNumber).
+    Define \[ g(k) = \begin{cases} d & : k = v + 1 \\ e(k) & : k \neq v + 1 \end{cases} \] for $k \in \mathbb{N}$.
+
+    (4) For all natural numbers $k$ we have $k \in \dom(g)$ and (if $k = v + 1$ then $g(k) = d$) and (if $k \neq v + 1$ then $g(k) = e(k)$) (by NaturalNumber).
+    For every natural number $k$ we have $k \in \dom(g)$ and $g(k)$ is a real number (by 1, 4).
+    Hence $g$ is a real sequence (by RealSequence).
+    (5) $g(k)$ is a natural number for all natural numbers $k$ (by 1, 4).
+    $g(0) = e(0)$ (by 2, 4, ZeroNatural).
+    (6) $a(g(0)) \neq 0$ (by 1).
+
+    (7) For all natural numbers $j$ if $j < v + 1$ then $g(j) < g(j + 1)$ and $a(g(j)) * a(g(j + 1)) < 0$.
+    Proof.
+    Let $j$ be a natural number such that $j < v + 1$.
+    $j \neq v + 1$ (by LessIrreflexive).
+    $g(j) = e(j)$ (by 4).
+    $j \leq v$ (by LessSuccessorLessEq).
+    $j + 1$ is a natural number (by SuccessorNatural).
+
+    Case $j = v$.
+    $g(j + 1) = d$ (by 4).
+    End.
+
+    Case $j \neq v$.
+    $j < v$ (by LessEq).
+    $j + 1 < v + 1$ (by LessAdd).
+    $j + 1 \neq v + 1$ (by LessIrreflexive).
+    $g(j + 1) = e(j + 1)$ (by 4).
+    Hence the thesis (by 1).
+    End.
+    Qed.
+
+    [timelimit 2]
+    $g$ is a sign chain of $a$ of length $v + 1$ (by 2, 5, 6, 7, SignChain).
+    [timelimit 10]
+    $g(v + 1) = d$ (by 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Where the signs of a root multiple are known}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[BlockStartFirst]
+    Let $a$ be a real sequence.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Let $E$ be a natural number such that $a(E) \neq 0$.
+    Then there exists a natural number $m$ such that $m \leq E$ and $b(m) * a(E) < 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    $b$ is a real sequence (by RootMultiple).
+    $0 < a(E) * a(E)$ (by 1, SquarePositive).
+    (2) For all $k \in \mathbb{N}$ $a(k) * a(E)$ is a real number (by 1, NaturalNumber).
+    Define $X = \{ k \in \mathbb{N} \mid 0 < a(k) * a(E) \}$.
+
+    $E \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $m$ of $X$ (by LeastElementPrinciple).
+    (3) $m \in X$ and $m \leq l$ for all $l \in X$ (by LeastElement).
+    (4) $m$ is a natural number and $0 < a(m) * a(E)$ and $m \leq E$ (by 3, NaturalNumber).
+
+    Case $m = 0$.
+    $b(0) = -(c * a(0))$ (by RootMultiple).
+    $(-(c * a(0))) * a(E) < 0$ (by 1, 4, OpposingStart).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by 4, Predecessor).
+    Then $m = l + 1$ (by 4, SubAdd).
+    $l < m$ (by LessSuccessor).
+    $l \notin X$ (by 3, 4, NotLessEq).
+    $l \in \mathbb{N}$ (by NaturalNumber).
+    It is wrong that $0 < a(l) * a(E)$.
+    (5) $a(l) * a(E) \leq 0$ (by 1, LessEqTotal).
+    $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    $(a(l) - (c * a(l + 1))) * a(E) < 0$ (by 1, 4, 5, OpposingStep).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BlockStartNext]
+    Let $a$ be a real sequence.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Let $D,E$ be natural numbers such that $D < E$ and $a(D) * a(E) < 0$.
+    Then there exists a natural number $m$ such that $D < m$ and $m \leq E$ and $b(m) * a(E) < 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    $b$ is a real sequence (by RootMultiple).
+    $a(E) \neq 0$ (by 1, FactorNonzero).
+    $0 < a(E) * a(E)$ (by 1, SquarePositive).
+    (2) For all $k \in \mathbb{N}$ $a(k) * a(E)$ is a real number (by 1, NaturalNumber).
+
+    Define $X = \{ k \in \mathbb{N} \mid D < k \wedge 0 < a(k) * a(E) \}$.
+    $E \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $m$ of $X$ (by LeastElementPrinciple).
+    (3) $m \in X$ and $m \leq l$ for all $l \in X$ (by LeastElement).
+    (4) $m$ is a natural number and $D < m$ and $0 < a(m) * a(E)$ and $m \leq E$ (by 3, NaturalNumber).
+
+    $0 \leq D$ (by NaturalNonnegative).
+    $m \neq 0$ (by 4, LessEqLess, LessIrreflexive).
+    Take a natural number $l$ such that $l = m - 1$ (by 4, Predecessor).
+    Then $m = l + 1$ (by 4, SubAdd).
+    $l < m$ (by LessSuccessor).
+    $D \leq l$ (by 4, LessSuccessorLessEq).
+
+    (5) $a(l) * a(E) \leq 0$.
+    Proof.
+    Case $D = l$.
+    Hence the thesis (by 1, LessEq).
+    End.
+    Case $D \neq l$.
+
+    $D < l$ (by LessEq).
+    $l \notin X$ (by 3, 4, NotLessEq).
+    $l \in \mathbb{N}$ (by NaturalNumber).
+    It is wrong that $0 < a(l) * a(E)$.
+    Hence the thesis (by 1, LessEqTotal).
+    End.
+    Qed.
+
+    $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    $(a(l) - (c * a(l + 1))) * a(E) < 0$ (by 1, 4, 5, OpposingStep).
+  \end{proof}
+
+  \begin{lemma}[BlockEnd]
+    Let $a$ be a real sequence that ends before $n$.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Let $E$ be a natural number such that $a(E) \neq 0$.
+    Then there exists a natural number $d$ such that $E \leq d$ and $0 < b(d + 1) * a(E)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    $b$ is a real sequence (by RootMultiple).
+    $0 < a(E) * a(E)$ (by 1, SquarePositive).
+    (2) For all $k \in \mathbb{N}$ $a(k) * a(E)$ is a real number (by 1, NaturalNumber).
+    Define $X = \{ k \in \mathbb{N} \mid E \leq k \wedge 0 < a(k) * a(E) \}$.
+    $E \in X$ (by NaturalNumber, LessEqReflexive).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+
+    (3) $x \leq n$ for all $x \in X$.
+    Proof.
+    Let $x \in X$.
+    $x$ is a natural number and $0 < a(x) * a(E)$ (by NaturalNumber).
+    Assume the contrary.
+
+    Then $n < x$ (by LessEqTotal).
+    $n \leq x$ (by LessEq).
+    $a(x) = 0$ (by EndsBefore).
+    $0 * a(E) = 0$ (by 1, MulZero).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Take a greatest element $d$ of $X$ (by 3, GreatestElementPrinciple).
+    (4) $d \in X$ and $l \leq d$ for all $l \in X$ (by GreatestElement).
+    (5) $d$ is a natural number and $E \leq d$ and $0 < a(d) * a(E)$ (by 4, NaturalNumber).
+    $d + 1$ is a natural number and $d < d + 1$ (by 5, SuccessorNatural, LessSuccessor).
+    $d + 1 \notin X$ (by 4, 5, NotLessEq).
+    $d + 1 \in \mathbb{N}$ (by NaturalNumber).
+    $E \leq d + 1$ (by 5, LessEq, LessEqTransitive).
+    It is wrong that $0 < a(d + 1) * a(E)$.
+    (6) $a(d + 1) * a(E) \leq 0$ (by 1, LessEqTotal).
+    $b(d + 1) = a(d) - (c * a(d + 1))$ (by 5, RootMultiple).
+    $0 < (a(d) - (c * a(d + 1))) * a(E)$ (by 1, 5, 6, AgreeingStep).
+  \end{proof}
+\end{forthel}
+
+
+\section{One more sign change}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[Lifting]
+    Let $a$ be a real sequence.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    For all natural numbers $v$ and all real sequences $e$ if $e$ is a sign chain of $a$ of length $v$ then there exists a sign chain $f$ of $b$ of length $v$ such that $f(v) \leq e(v)$ and $b(f(v)) * a(e(v)) < 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $v$]
+    Let $v$ be a natural number.
+    Let $e$ be a real sequence.
+    Assume that $e$ is a sign chain of $a$ of length $v$.
+    $b$ is a real sequence (by RootMultiple).
+    (1) For all natural numbers $k$ $a(k)$ is a real number and $b(k)$ is a real number (by RealSequence).
+
+    Case $v = 0$.
+    $e(0)$ is a natural number and $a(e(0)) \neq 0$ (by ChainEnd).
+    Take a natural number $m$ such that $m \leq e(0)$ and $b(m) * a(e(0)) < 0$ (by BlockStartFirst).
+    $b(m) \neq 0$ (by 1, FactorNonzero).
+    Take a sign chain $f$ of $b$ of length $0$ such that $f(0) = m$ (by TrivialChain).
+    End.
+
+    Case $v \neq 0$.
+    Take a natural number $l$ such that $l = v - 1$ (by Predecessor).
+    Then $v = l + 1$ (by SubAdd).
+    Hence $l < v$ (by LessSuccessor).
+    Hence $l \prec v$ (by InductionOrder).
+
+    (2) $e$ is a sign chain of $a$ of length $l$ and $e(l) < e(l + 1)$ and $a(e(l)) * a(e(l + 1)) < 0$ (by ChainShorter).
+    (3) $e(l)$ is a natural number and $e(l + 1)$ is a natural number (by ChainEnd).
+    Take a sign chain $g$ of $b$ of length $l$ such that $g(l) \leq e(l)$ and $b(g(l)) * a(e(l)) < 0$ (by 2).
+    (4) $g(l)$ is a natural number (by ChainEnd).
+    Take a natural number $m$ such that $e(l) < m$ and $m \leq e(l + 1)$ and $b(m) * a(e(l + 1)) < 0$ (by 2, 3, BlockStartNext).
+
+    (5) $0 < b(g(l)) * a(e(l + 1))$ (by 1, 2, 3, 4, TwoOpposites).
+    (6) $b(g(l)) * b(m) < 0$ (by 1, 3, 4, 5, AgreeOppose).
+    (7) $g(l) < m$ (by 3, 4, LessEqLess).
+    Take a sign chain $f$ of $b$ of length $l + 1$ such that $f(l + 1) = m$ (by 4, 6, 7, ChainExtend).
+    End.
+  \end{proof}
+
+  \begin{theorem}[DescartesStep]
+    Let $a$ be a real sequence that ends before $n$.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Then there exists a sign chain of $b$ of length $v + 1$.
+  \end{theorem}
+  \begin{proof}
+    $b$ is a real sequence (by RootMultiple).
+    $e$ is a real sequence (by SignChain).
+    (1) For all natural numbers $k$ $a(k)$ is a real number and $b(k)$ is a real number (by RealSequence).
+    Take a sign chain $f$ of $b$ of length $v$ such that $f(v) \leq e(v)$ and $b(f(v)) * a(e(v)) < 0$ (by Lifting).
+    (2) $e(v)$ is a natural number and $a(e(v)) \neq 0$ (by ChainEnd).
+    (3) $f(v)$ is a natural number (by ChainEnd).
+    Take a natural number $d$ such that $e(v) \leq d$ and $0 < b(d + 1) * a(e(v))$ (by 2, BlockEnd).
+    (4) $d + 1$ is a natural number and $d < d + 1$ (by SuccessorNatural, LessSuccessor).
+
+    $b(d + 1) * b(f(v)) < 0$ (by 1, 2, 3, 4, AgreeOppose).
+    (5) $b(f(v)) * b(d + 1) < 0$ (by 1, 3, 4, MulCommutative).
+    $f(v) \leq d$ (by 2, 3, LessEqTransitive).
+    (6) $f(v) < d + 1$ (by 3, 4, LessEqLess).
+    Take a sign chain $g$ of $b$ of length $v + 1$ such that $g(v + 1) = d + 1$ (by 3, 4, 5, 6, ChainExtend).
+  \end{proof}
+\end{forthel}
+
+
+\section{The rule of signs}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{definition}[Nontrivial]
+    Let $a$ be a real sequence.
+    $a$ is nontrivial iff there exists a natural number $j$ such that $a(j) \neq 0$.
+  \end{definition}
+
+  \begin{definition}[RootTower]
+    Let $R$ be a real sequence.
+    A root tower over $R$ of height $k$ is a map $T$ such that $\dom(T) = \mathbb{N}$ and ($T(i)$ is a real sequence for all natural numbers $i$) and for all natural numbers $i$ if $i < k$ then $0 < R(i)$ and $T(i + 1)$ is a root multiple of $T(i)$ at $R(i)$.
+  \end{definition}
+
+  \begin{lemma}[TowerStep]
+    Let $R$ be a real sequence.
+    Let $T$ be a root tower over $R$ of height $k$.
+    Assume $i < k$.
+    Then $T(i)$ is a real sequence and $T(i + 1)$ is a real sequence and $R(i)$ is a real number and $0 < R(i)$ and $T(i + 1)$ is a root multiple of $T(i)$ at $R(i)$.
+  \end{lemma}
+  \begin{proof}
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $T(i)$ is a real sequence and $T(i + 1)$ is a real sequence (by RootTower).
+    $R(i)$ is a real number (by RealSequence).
+    $0 < R(i)$ and $T(i + 1)$ is a root multiple of $T(i)$ at $R(i)$ (by RootTower).
+  \end{proof}
+
+  \begin{lemma}[TowerArithmetic]
+    $n + (i + 1) = (n + i) + 1$ and $n + i$ is a natural number and $n + 0 = n$.
+  \end{lemma}
+  \begin{proof}
+    $n + (i + 1) = (n + i) + 1$ (by AddAssociative).
+    $n + i$ is a natural number (by SumNatural).
+    $n + 0 = n$ (by AddCommutative, ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{theorem}[TowerChains]
+    Let $R$ be a real sequence.
+    Let $T$ be a root tower over $R$ of height $k$.
+    Assume that $T(0)$ is a real sequence that is nontrivial.
+    Assume that $T(0)$ ends before $n$.
+    For all natural numbers $i$ if $i \leq k$ then $T(i)$ is a real sequence and $T(i)$ ends before $n + i$ and there exists a sign chain of $T(i)$ of length $i$.
+  \end{theorem}
+  \begin{proof}[by induction on $i$]
+    Let $i$ be a natural number.
+    Assume $i \leq k$.
+
+    Case $i = 0$.
+    Take a real sequence $a$ such that $a = T(0)$.
+    Take a natural number $m$ such that $a(m) \neq 0$ (by Nontrivial).
+    Take a sign chain $e$ of $a$ of length $0$ such that $e(0) = m$ (by TrivialChain).
+    $n + 0 = n$ (by TowerArithmetic).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $l$ such that $l = i - 1$ (by Predecessor).
+    Then $i = l + 1$ (by SubAdd).
+    Hence $l < i$ (by LessSuccessor).
+    Hence $l \prec i$ (by InductionOrder).
+    (1) $l < k$ (by LessLessEq).
+    $l \leq k$ (by 1, LessEq).
+
+    (2) $T(l)$ is a real sequence and $T(l)$ ends before $n + l$ and there exists a sign chain of $T(l)$ of length $l$.
+    (3) $T(l + 1)$ is a real sequence and $R(l)$ is a real number and $0 < R(l)$ and $T(l + 1)$ is a root multiple of $T(l)$ at $R(l)$ (by 1, TowerStep).
+    Take real sequences $a,b$ such that $a = T(l)$ and $b = T(l + 1)$ (by 2, 3).
+    Take a sign chain $e$ of $a$ of length $l$ (by 2).
+    (4) $n + (l + 1) = (n + l) + 1$ and $n + l$ is a natural number (by TowerArithmetic).
+    $b$ ends before $(n + l) + 1$ (by 2, 3, 4, RootMultipleEnds).
+    There exists a sign chain of $b$ of length $l + 1$ (by 2, 3, 4, DescartesStep).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+
+  \begin{theorem}[Descartes]
+    Let $R$ be a real sequence.
+    Let $T$ be a root tower over $R$ of height $k$.
+    Assume that $T(0)$ is a real sequence that is nontrivial.
+    Assume that $T(0)$ ends before $n$.
+    Then $T(k)$ is a real sequence and there exists a sign chain of $T(k)$ of length $k$.
+  \end{theorem}
+  \begin{proof}
+    $k \leq k$ (by LessEqReflexive).
+    Hence the thesis (by TowerChains).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The numbers $R(0), \dots, R(k-1)$ are indeed roots of the polynomial
+$T(k)$:
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{theorem}[TowerRoots]
+    Let $R$ be a real sequence.
+    Let $T$ be a root tower over $R$ of height $k$.
+    Assume that $T(0)$ is a real sequence that is nontrivial.
+    Assume that $T(0)$ ends before $n$.
+    Assume $i < k$.
+    For all natural numbers $j$ if $i < j$ and $j \leq k$ then $T(j)$ is a real sequence and $\poly{T(j)}{n + j}{R(i)} = 0$.
+  \end{theorem}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Assume $i < j$ and $j \leq k$.
+    $R(i)$ is a real number (by RealSequence).
+    $0 \leq i$ (by NaturalNonnegative).
+    $j \neq 0$ (by LessEqLess, LessIrreflexive).
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    Hence $l < j$ (by LessSuccessor).
+    Hence $l \prec j$ (by InductionOrder).
+
+    (1) $l < k$ (by LessLessEq).
+    (2) $l \leq k$ (by 1, LessEq).
+
+    (3) $T(l)$ is a real sequence and $T(l)$ ends before $n + l$ (by 2, TowerChains).
+    (4) $T(l + 1)$ is a real sequence and $R(l)$ is a real number and $T(l + 1)$ is a root multiple of $T(l)$ at $R(l)$ (by 1, TowerStep).
+    (5) $n + (l + 1) = (n + l) + 1$ and $n + l$ is a natural number (by TowerArithmetic).
+    Take real sequences $a,b$ such that $a = T(l)$ and $b = T(l + 1)$ (by 3, 4).
+    (6) $i \leq l$ (by LessSuccessorLessEq).
+
+    Case $i = l$.
+    $\poly{b}{(n + l) + 1}{R(l)} = 0$ (by 3, 4, 5, RootMultipleFactor).
+    Hence the thesis (by 5).
+    End.
+
+    Case $i \neq l$.
+    $i < l$ (by 6, LessEq).
+    (7) $\poly{a}{n + l}{R(i)} = 0$ (by 2).
+    (8) $\poly{b}{(n + l) + 1}{R(i)} = (R(i) - R(l)) * \poly{a}{n + l}{R(i)}$ (by 3, 4, 5, RootMultipleFactor).
+    $(R(i) - R(l)) * 0 = 0$ (by MulZero).
+    Hence the thesis (by 5, 7, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{The number of sign changes}
+
+\noindent
+A sign chain of length $v$ is also a sign chain of every smaller
+length, and its indices satisfy $j \leq e(j)$. So for a sequence that
+ends before $n$ every sign chain has a length less than $n$. The
+\emph{number of sign changes} is the greatest length of a sign chain:
+$a$ \emph{has exactly $v$ sign changes} if $a$ has a sign chain of
+length $v$ but none of length $v + 1$. Every nontrivial sequence that
+ends before some $n$ has exactly $v$ sign changes for exactly one $v$.
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+
+  \begin{lemma}[ChainTruncate]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Assume $k \leq v$.
+    Then $e$ is a sign chain of $a$ of length $k$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e$ is a real sequence and ($e(j)$ is a natural number for all natural numbers $j$) and $a(e(0)) \neq 0$ and for all natural numbers $j$ if $j < v$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$ (by SignChain).
+    For all natural numbers $j$ if $j < k$ then $j < v$ (by LessLessEq).
+    Hence for all natural numbers $j$ if $j < k$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$ (by 1).
+    Hence the thesis (by 1, SignChain).
+  \end{proof}
+
+  \begin{lemma}[ChainIndexBound]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    For all natural numbers $j$ if $j \leq v$ then $j \leq e(j)$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Assume $j \leq v$.
+    (1) $e(i)$ is a natural number for all natural numbers $i$ (by SignChain).
+
+    Case $j = 0$.
+    $e(0)$ is a natural number (by 1, ZeroNatural).
+    Hence the thesis (by NaturalNonnegative).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    Hence $l < j$ (by LessSuccessor).
+    Hence $l \prec j$ (by InductionOrder).
+    (2) $l < v$ (by LessLessEq).
+    $l \leq v$ (by 2, LessEq).
+    (3) $l \leq e(l)$.
+    (4) $e(l) < e(l + 1)$ (by 2, SignChain).
+    (5) $e(l)$ is a natural number and $e(l + 1)$ is a natural number (by 1, SuccessorNatural).
+    $l < e(l + 1)$ (by 3, 4, LessEqLess).
+    Hence $l + 1 \leq e(l + 1)$ (by 5, Discrete).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ChainBound]
+    Let $a$ be a real sequence that ends before $n$.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Then $v < n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e(v)$ is a natural number and $a(e(v)) \neq 0$ (by ChainEnd).
+    (2) $v \leq e(v)$ (by LessEqReflexive, ChainIndexBound).
+    Assume the contrary.
+    Then $n \leq v$ (by LessEqTotal).
+    Hence $n \leq e(v)$ (by 2, LessEqTransitive).
+    Hence $a(e(v)) = 0$ (by 1, EndsBefore).
+    Contradiction (by 1).
+  \end{proof}
+
+  \begin{definition}[ExactChanges]
+    Let $a$ be a real sequence.
+    $a$ has exactly $v$ sign changes iff there exists a sign chain of $a$ of length $v$ and there is no sign chain of $a$ of length $v + 1$.
+  \end{definition}
+
+  \begin{lemma}[ChangesMaximal]
+    Let $a$ be a real sequence that has exactly $v$ sign changes.
+    Let $e$ be a sign chain of $a$ of length $k$.
+    Then $k \leq v$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $v < k$ (by LessEqTotal).
+    Hence $v + 1 \leq k$ (by Discrete).
+    $v + 1$ is a natural number (by SuccessorNatural).
+    Hence $e$ is a sign chain of $a$ of length $v + 1$ (by ChainTruncate).
+    Contradiction (by ExactChanges).
+  \end{proof}
+
+  \begin{theorem}[SignChangesExist]
+    Let $a$ be a real sequence that is nontrivial.
+    Assume that $a$ ends before $n$.
+    Then there exists a natural number $v$ such that $a$ has exactly $v$ sign changes.
+  \end{theorem}
+  \begin{proof}
+    Define $X = \{ w \in \mathbb{N} \mid$ there exists a sign chain of $a$ of length $w \}$.
+    Take a natural number $j$ such that $a(j) \neq 0$ (by Nontrivial).
+    Take a sign chain $e$ of $a$ of length $0$ such that $e(0) = j$ (by TrivialChain).
+    $0 \in \mathbb{N}$ (by ZeroNatural, NaturalNumber).
+    $0 \in X$.
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+
+    (1) $x \leq n$ for all $x \in X$.
+    Proof.
+    Let $x \in X$.
+    $x$ is a natural number (by NaturalNumber).
+    Take a sign chain $f$ of $a$ of length $x$.
+    $x < n$ (by ChainBound).
+    Hence the thesis (by LessEq).
+    Qed.
+
+    Take a greatest element $v$ of $X$ (by 1, GreatestElementPrinciple).
+    (2) $v \in X$ and $l \leq v$ for all $l \in X$ (by GreatestElement).
+    (3) $v$ is a natural number and there exists a sign chain of $a$ of length $v$ (by 2, NaturalNumber).
+    (4) $v + 1$ is a natural number and $v < v + 1$ (by 3, SuccessorNatural, LessSuccessor).
+    $v + 1 \in \mathbb{N}$ (by 4, NaturalNumber).
+    $v + 1 \notin X$ (by 2, 4, NotLessEq).
+    Hence there is no sign chain of $a$ of length $v + 1$.
+    Hence $a$ has exactly $v$ sign changes (by 3, ExactChanges).
+  \end{proof}
+
+  \begin{theorem}[SignChangesUnique]
+    Let $a$ be a real sequence.
+    Assume that $a$ has exactly $v$ sign changes and $a$ has exactly $k$ sign changes.
+    Then $v = k$.
+  \end{theorem}
+  \begin{proof}
+    Take a sign chain $e$ of $a$ of length $v$ (by ExactChanges).
+    Take a sign chain $f$ of $a$ of length $k$ (by ExactChanges).
+    $v \leq k$ and $k \leq v$ (by ChangesMaximal).
+    Hence the thesis (by LessEqAntisymmetric).
+  \end{proof}
+\end{forthel}
+
+
+\section{The first and the last coefficient}
+
+\noindent
+A nontrivial sequence $a$ that ends before some $n$ has a first nonzero
+coefficient $a(L)$ and a last one $a(H)$ ($a$ \emph{starts at $L$} and
+\emph{stops at $H$}); their product $a(L) \cdot a(H)$ is an \emph{end
+product} of $a$. Multiplication by $x - c$ multiplies the first
+coefficient by $-c$ and shifts the last one to the next index; so for
+$c > 0$ the end product changes its sign.
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{definition}[StartsAt]
+    Let $a$ be a real sequence.
+    $a$ starts at $L$ iff $a(L) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $k < L$.
+  \end{definition}
+
+  \begin{definition}[StopsAt]
+    Let $a$ be a real sequence.
+    $a$ stops at $H$ iff $a(H) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $H < k$.
+  \end{definition}
+
+  \begin{definition}[EndProduct]
+    Let $a$ be a real sequence.
+    An end product of $a$ is a real number $s$ such that there exists a natural number $L$ such that $a$ starts at $L$ and there exists a natural number $H$ such that $a$ stops at $H$ and $s = a(L) * a(H)$.
+  \end{definition}
+
+  \begin{lemma}[StartExists]
+    Let $a$ be a real sequence that is nontrivial.
+    Then there exists a natural number $L$ such that $a$ starts at $L$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    Define $X = \{ k \in \mathbb{N} \mid a(k) \neq 0 \}$.
+    Take a natural number $j$ such that $a(j) \neq 0$ (by Nontrivial).
+    $j \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $L$ of $X$ (by LeastElementPrinciple).
+    (2) $L \in X$ and $L \leq l$ for all $l \in X$ (by LeastElement).
+    (3) $L$ is a natural number and $a(L) \neq 0$ (by 2, NaturalNumber).
+
+    (4) $a(k) = 0$ for all natural numbers $k$ such that $k < L$.
+    Proof.
+    Let $k$ be a natural number such that $k < L$.
+    $k \in \mathbb{N}$ (by NaturalNumber).
+    $k \notin X$ (by 2, NotLessEq).
+    Hence the thesis.
+    Qed.
+    Hence $a$ starts at $L$ (by 3, 4, StartsAt).
+  \end{proof}
+
+  \begin{lemma}[StopExists]
+    Let $a$ be a real sequence that is nontrivial.
+    Assume that $a$ ends before $n$.
+    Then there exists a natural number $H$ such that $a$ stops at $H$ and $H < n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    Define $X = \{ k \in \mathbb{N} \mid a(k) \neq 0 \}$.
+    Take a natural number $j$ such that $a(j) \neq 0$ (by Nontrivial).
+    $j \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+
+    (2) $x < n$ for all $x \in X$.
+    Proof.
+    Let $x \in X$.
+    $x$ is a natural number and $a(x) \neq 0$ (by NaturalNumber).
+    Assume the contrary.
+    Then $n \leq x$ (by LessEqTotal).
+    Hence $a(x) = 0$ (by EndsBefore).
+    Contradiction.
+    Qed.
+
+    $x \leq n$ for all $x \in X$ (by 2, LessEq).
+    Take a greatest element $H$ of $X$ (by GreatestElementPrinciple).
+    (3) $H \in X$ and $l \leq H$ for all $l \in X$ (by GreatestElement).
+    (4) $H$ is a natural number and $a(H) \neq 0$ and $H < n$ (by 2, 3, NaturalNumber).
+
+    (5) $a(k) = 0$ for all natural numbers $k$ such that $H < k$.
+    Proof.
+    Let $k$ be a natural number such that $H < k$.
+    $k \in \mathbb{N}$ (by NaturalNumber).
+    $k \notin X$ (by 3, NotLessEq).
+    Hence the thesis.
+    Qed.
+    Hence $a$ stops at $H$ (by 4, 5, StopsAt).
+  \end{proof}
+
+  \begin{lemma}[EndProductExists]
+    Let $a$ be a real sequence that is nontrivial.
+    Assume that $a$ ends before $n$.
+    Then there exists an end product of $a$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $L$ such that $a$ starts at $L$ (by StartExists).
+    Take a natural number $H$ such that $a$ stops at $H$ (by StopExists).
+    $a(L)$ is a real number and $a(H)$ is a real number (by RealSequence).
+    $a(L) * a(H)$ is an end product of $a$ (by EndProduct).
+  \end{proof}
+
+  \begin{lemma}[ProductOfNonzero]
+    If $x \neq 0$ and $y \neq 0$ then $x * y \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \neq 0$ and $y \neq 0$.
+    $0 < x * x$ and $0 < y * y$ (by SquarePositive).
+    $x * x$ is positive and $y * y$ is positive.
+    $(x * x) * (y * y)$ is positive (by PositiveProduct).
+    $(x * x) * (y * y) = (x * y) * (x * y)$ (by MulShuffle).
+    Assume $x * y = 0$.
+    Then $(x * y) * (x * y) = 0$ (by MulZero).
+    Contradiction (by LessIrreflexive).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[RootMultipleStart]
+    Let $a$ be a real sequence.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Assume that $a$ starts at $L$.
+    Then $b$ starts at $L$ and $b(L) = -(c * a(L))$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    (2) $a(L) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $k < L$ (by StartsAt).
+    $c * 0 = 0$ (by MulZero).
+    $-0 = 0$ (by NegZero).
+    $0 - 0 = 0$ (by SubSelf).
+
+    (3) $b(k) = 0$ for all natural numbers $k$ such that $k < L$.
+    Proof.
+    Let $k$ be a natural number such that $k < L$.
+    Case $k = 0$.
+    $b(0) = -(c * a(0))$ (by RootMultiple).
+    $a(0) = 0$ (by 2).
+    End.
+    Case $k \neq 0$.
+
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    Then $k = l + 1$ (by SubAdd).
+    $l < k$ (by LessSuccessor).
+    $l < L$ (by LessTransitive).
+    $a(l) = 0$ and $a(l + 1) = 0$ (by 2).
+    $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    End.
+    Qed.
+
+    (4) $b(L) = -(c * a(L))$.
+    Proof.
+    Case $L = 0$.
+    Hence the thesis (by RootMultiple).
+    End.
+    Case $L \neq 0$.
+    Take a natural number $l$ such that $l = L - 1$ (by Predecessor).
+
+    Then $L = l + 1$ (by SubAdd).
+    $l < L$ (by LessSuccessor).
+    $a(l) = 0$ (by 2).
+    $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    $0 - (c * a(L)) = -(c * a(L))$ (by ZeroAdd).
+    End.
+    Qed.
+
+    $c \neq 0$ (by LessIrreflexive).
+    $c * a(L) \neq 0$ (by 1, 2, ProductOfNonzero).
+    $-(c * a(L)) \neq 0$ (by NegNeg, NegZero).
+    Hence $b$ starts at $L$ (by 3, 4, StartsAt).
+  \end{proof}
+
+  \begin{lemma}[RootMultipleStop]
+    Let $a$ be a real sequence.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Assume that $a$ stops at $H$.
+    Then $b$ stops at $H + 1$ and $b(H + 1) = a(H)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $a(k)$ is a real number (by RealSequence).
+    (2) $a(H) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $H < k$ (by StopsAt).
+    (3) $H + 1$ is a natural number and $H < H + 1$ (by SuccessorNatural, LessSuccessor).
+    $c * 0 = 0$ (by MulZero).
+    $0 - 0 = 0$ (by SubSelf).
+    $a(H) - 0 = a(H)$ (by SubZero).
+
+    (4) $b(H + 1) = a(H)$.
+    Proof.
+    $b(H + 1) = a(H) - (c * a(H + 1))$ (by RootMultiple).
+    $a(H + 1) = 0$ (by 2, 3).
+    Qed.
+
+    (5) $b(k) = 0$ for all natural numbers $k$ such that $H + 1 < k$.
+    Proof.
+    Let $k$ be a natural number such that $H + 1 < k$.
+    $0 \leq H + 1$ (by NaturalNonnegative).
+    $k \neq 0$ (by LessEqLess, LessIrreflexive).
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    Then $k = l + 1$ (by SubAdd).
+
+    $H + 1 \leq l$ (by LessSuccessorLessEq).
+    $H < l$ (by 3, LessLessEq).
+    $l < l + 1$ (by LessSuccessor).
+    $H < l + 1$ (by LessTransitive).
+    $a(l) = 0$ and $a(l + 1) = 0$ (by 2).
+    $b(l + 1) = a(l) - (c * a(l + 1))$ (by RootMultiple).
+    Qed.
+
+    Hence $b$ stops at $H + 1$ (by 2, 3, 4, StopsAt).
+  \end{proof}
+
+  \begin{lemma}[RootMultipleEndProduct]
+    Let $a$ be a real sequence.
+    Assume $0 < c$.
+    Let $b$ be a root multiple of $a$ at $c$.
+    Let $s$ be an end product of $a$.
+    Then $-(c * s)$ is an end product of $b$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $L,H$ such that $a$ starts at $L$ and $a$ stops at $H$ and $s = a(L) * a(H)$ (by EndProduct).
+    (1) $b$ starts at $L$ and $b(L) = -(c * a(L))$ (by RootMultipleStart).
+    (2) $b$ stops at $H + 1$ and $b(H + 1) = a(H)$ (by RootMultipleStop).
+    $H + 1$ is a natural number (by SuccessorNatural).
+    $a(L)$ is a real number and $a(H)$ is a real number (by RealSequence).
+
+    $(-(c * a(L))) * a(H) = -((c * a(L)) * a(H))$ (by NegMul).
+    $(c * a(L)) * a(H) = c * (a(L) * a(H))$ (by MulAssociative).
+    Hence $b(L) * b(H + 1) = -(c * s)$ (by 1, 2).
+    $b$ is a real sequence (by RootMultiple).
+    Hence the thesis (by 1, 2, EndProduct).
+  \end{proof}
+\end{forthel}
+
+
+\section{The parity of the number of sign changes}
+
+\noindent
+Along a sign chain the signs alternate, so
+$(-1)^v \cdot a(e(0)) \cdot a(e(v)) > 0$ for a sign chain $e$ of length
+$v$ (\emph{ChainSign}). If $v$ is the number of sign changes, the first
+element of the chain has the sign of the first coefficient $a(L)$:
+otherwise $L$ could be put in front of the chain. Likewise the last
+element has the sign of the last coefficient $a(H)$. Hence
+$(-1)^v \cdot a(L) \cdot a(H) > 0$ (\emph{ParityOfChanges}): the number
+of sign changes is even if and only if the first and the last
+coefficient have the same sign.
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[SameSigns]
+    Assume $0 < x * y$ and $0 < y * z$.
+    Then $0 < x * z$.
+  \end{lemma}
+  \begin{proof}
+    $x * y$ is positive and $y * z$ is positive.
+    (1) $(x * y) * (y * z)$ is positive (by PositiveProduct).
+    $y * z = z * y$ (by MulCommutative).
+    (2) $(x * y) * (z * y) = (x * z) * (y * y)$ (by MulShuffle).
+    (3) $0 \leq y * y$ (by SquareNonnegative).
+
+    Assume the contrary.
+    Then $x * z \leq 0$ (by LessEqTotal).
+    $(x * z) * (y * y) \leq 0 * (y * y)$ (by 3, LessEqMulRight).
+    $0 * (y * y) = 0$ (by MulZero).
+    Contradiction (by 1, 2, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[SignFlip]
+    Let $p$ be a real number.
+    Assume $0 < x * (p * y)$ and $y * z < 0$.
+    Then $0 < (-x) * (p * z)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < (x * p) * y$ (by MulAssociative).
+    (1a) $z * y < 0$ (by MulCommutative).
+    (2) $(x * p) * z < 0$ (by 1, 1a, AgreeOppose).
+    $(x * p) * z = x * (p * z)$ (by MulAssociative).
+    $(-x) * (p * z) = -(x * (p * z))$ (by NegMul).
+    Hence the thesis (by 2, NegNegative).
+  \end{proof}
+
+  \begin{lemma}[ChainSign]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    For all natural numbers $j$ if $j \leq v$ then $0 < (-1)^{j} * (a(e(0)) * a(e(j)))$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Assume $j \leq v$.
+    (1) $e(i)$ is a natural number for all natural numbers $i$ (by SignChain).
+    (2) $e(0)$ is a natural number and $a(e(0))$ is a real number and $a(e(0)) \neq 0$ (by 1, ZeroNatural, RealSequence, SignChain).
+
+    Case $j = 0$.
+    $(-1)^{0} = 1$ (by PowerZero).
+    $0 < a(e(0)) * a(e(0))$ (by 2, SquarePositive).
+    $1 * (a(e(0)) * a(e(0))) = a(e(0)) * a(e(0))$ (by OneMul).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    Hence $l < j$ (by LessSuccessor).
+    Hence $l \prec j$ (by InductionOrder).
+    (3) $l < v$ (by LessLessEq).
+    $l \leq v$ (by 3, LessEq).
+    (4) $0 < (-1)^{l} * (a(e(0)) * a(e(l)))$.
+    (5) $a(e(l)) * a(e(l + 1)) < 0$ (by 3, SignChain).
+    $e(l)$ and $e(l + 1)$ are natural numbers (by 1, SuccessorNatural).
+    $a(e(l))$ and $a(e(l + 1))$ are real numbers (by RealSequence).
+    (6) $0 < (-((-1)^{l})) * (a(e(0)) * a(e(l + 1)))$ (by 2, 4, 5, SignFlip).
+    $(-1)^{l + 1} = (-1)^{l} * (-1)$ (by PowerSuccessor).
+    $(-1)^{l} * (-1) = -((-1)^{l} * 1)$ (by MulNegative).
+    $(-1)^{l} * 1 = (-1)^{l}$ (by MulOne).
+    Hence the thesis (by 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ChainPrepend]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Let $d$ be a natural number such that $d < e(0)$ and $a(d) * a(e(0)) < 0$.
+    Then there exists a sign chain of $a$ of length $v + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e$ is a real sequence and ($e(j)$ is a natural number for all natural numbers $j$) and $a(e(0)) \neq 0$ and for all natural numbers $j$ if $j < v$ then $e(j) < e(j + 1)$ and $a(e(j)) * a(e(j + 1)) < 0$ (by SignChain).
+    (2) $v + 1$ is a natural number (by SuccessorNatural).
+    (3) For all $k \in \mathbb{N}$ if $k \neq 0$ then $k - 1$ is a natural number and $e(k - 1)$ is a natural number (by 1, NaturalNumber, Predecessor).
+    Define \[ g(k) = \begin{cases} d & : k = 0 \\ e(k - 1) & : k \neq 0 \end{cases} \] for $k \in \mathbb{N}$.
+
+    (4) For all natural numbers $k$ we have $k \in \dom(g)$ and $g(k + 1) = e(k)$.
+    Proof.
+    Let $k$ be a natural number.
+    $k \in \mathbb{N}$ (by NaturalNumber).
+    $k + 1$ is a natural number and $k + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    $(k + 1) - 1 = k$ (by AddSub).
+    $k + 1 \in \mathbb{N}$ (by NaturalNumber).
+    Qed.
+
+    (5) $g(0) = d$ (by ZeroNatural, NaturalNumber).
+    For every natural number $k$ we have $k \in \dom(g)$ and $g(k)$ is a real number (by 1, 3, NaturalNumber).
+    (5a) $g$ is a real sequence (by RealSequence).
+    (6) $g(k)$ is a natural number for all natural numbers $k$ (by 1, 3, NaturalNumber).
+    $d$ is a natural number.
+    (7) $a(d) \neq 0$ (by FactorNonzero).
+    (7a) $a(g(0)) \neq 0$ (by 5, 7).
+
+    (8) For all natural numbers $j$ if $j < v + 1$ then $g(j) < g(j + 1)$ and $a(g(j)) * a(g(j + 1)) < 0$.
+    Proof.
+    Let $j$ be a natural number such that $j < v + 1$.
+    $j + 1$ is a natural number (by SuccessorNatural).
+    $g(j + 1) = e(j)$ (by 4).
+
+    Case $j = 0$.
+    $g(j) = d$ (by 5).
+    $e(0) = e(j)$.
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    $g(l + 1) = e(l)$ (by 4).
+    $l + 1 \leq v$ (by LessSuccessorLessEq).
+
+    $l < l + 1$ (by LessSuccessor).
+    $l < v$ (by LessLessEq).
+    $e(l) < e(l + 1)$ and $a(e(l)) * a(e(l + 1)) < 0$ (by 1).
+    End.
+    Qed.
+
+    [timelimit 2]
+    $g$ is a sign chain of $a$ of length $v + 1$ (by 2, 5a, 6, 7a, 8, SignChain).
+    [timelimit 10]
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[NonzeroSigns]
+    Assume $x \neq 0$ and $y \neq 0$.
+    Then $0 < x * y$ or $x * y < 0$.
+  \end{lemma}
+  \begin{proof}
+    $x * y \neq 0$ (by ProductOfNonzero).
+    Hence the thesis (by LessTotal).
+  \end{proof}
+
+  \begin{lemma}[MaximalChainStart]
+    Let $a$ be a real sequence that has exactly $v$ sign changes.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Assume that $a$ starts at $L$.
+    Then $0 < a(L) * a(e(0))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(L) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $k < L$ (by StartsAt).
+    (2) $e(0)$ is a natural number and $a(e(0)) \neq 0$ (by ZeroNatural, SignChain).
+    $a(L)$ and $a(e(0))$ are real numbers (by 2, RealSequence).
+    (3) $L \leq e(0)$.
+    Proof.
+
+    Assume the contrary.
+    Then $e(0) < L$ (by 2, LessEqTotal).
+    Hence $a(e(0)) = 0$ (by 1, 2).
+    Contradiction (by 2).
+    Qed.
+
+    Case $L = e(0)$.
+    Hence the thesis (by 1, SquarePositive).
+    End.
+
+    Case $L \neq e(0)$.
+    (4) $L < e(0)$ (by 3, LessEq).
+    Assume the contrary.
+    Then $a(L) * a(e(0)) < 0$ (by 1, 2, NonzeroSigns).
+    Then there exists a sign chain of $a$ of length $v + 1$ (by 4, ChainPrepend).
+    Contradiction (by ExactChanges).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MaximalChainStop]
+    Let $a$ be a real sequence that has exactly $v$ sign changes.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Assume that $a$ stops at $H$.
+    Then $0 < a(e(v)) * a(H)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(H) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $H < k$ (by StopsAt).
+    (2) $e(v)$ is a natural number and $a(e(v))$ is a real number and $a(e(v)) \neq 0$ (by ChainEnd).
+    $a(H)$ is a real number (by RealSequence).
+    (3) $e(v) \leq H$.
+    Proof.
+
+    Assume the contrary.
+    Then $H < e(v)$ (by 2, LessEqTotal).
+    Hence $a(e(v)) = 0$ (by 1, 2).
+    Contradiction (by 2).
+    Qed.
+
+    Case $H = e(v)$.
+    Hence the thesis (by 1, SquarePositive).
+    End.
+
+    Case $H \neq e(v)$.
+    (4) $e(v) < H$ (by 3, LessEq).
+    Assume the contrary.
+    Then $a(e(v)) * a(H) < 0$ (by 1, 2, NonzeroSigns).
+    Then there exists a sign chain of $a$ of length $v + 1$ (by 4, ChainExtend).
+    Contradiction (by ExactChanges).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SignTransfer]
+    Let $p,q,l,h$ be real numbers.
+    Assume $0 < x * (p * q)$ and $0 < l * p$ and $0 < q * h$.
+    Then $0 < x * (l * h)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * (p * q) = (x * p) * q$ (by MulAssociative).
+    (2) $0 < (x * p) * h$ (by 1, SameSigns).
+    (3) $(x * p) * h = p * (x * h)$.
+    Proof.
+    $(x * p) * h = (p * x) * h$ (by MulCommutative).
+
+    $(p * x) * h = p * (x * h)$ (by MulAssociative).
+    Qed.
+    (4) $0 < l * (x * h)$ (by 2, 3, SameSigns).
+    $l * (x * h) = (l * x) * h$ (by MulAssociative).
+    $l * x = x * l$ (by MulCommutative).
+    $(x * l) * h = x * (l * h)$ (by MulAssociative).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{theorem}[ParityOfChanges]
+    Let $a$ be a real sequence that has exactly $v$ sign changes.
+    Let $s$ be an end product of $a$.
+    Then $0 < (-1)^{v} * s$.
+  \end{theorem}
+  \begin{proof}
+    Take natural numbers $L,H$ such that $a$ starts at $L$ and $a$ stops at $H$ and $s = a(L) * a(H)$ (by EndProduct).
+    Take a sign chain $e$ of $a$ of length $v$ (by ExactChanges).
+    (1) $0 < (-1)^{v} * (a(e(0)) * a(e(v)))$ (by LessEqReflexive, ChainSign).
+    (2) $0 < a(L) * a(e(0))$ (by MaximalChainStart).
+    (3) $0 < a(e(v)) * a(H)$ (by MaximalChainStop).
+    (4) $e(0)$ and $e(v)$ are natural numbers (by ZeroNatural, SignChain).
+    $a(e(0))$, $a(e(v))$, $a(L)$ and $a(H)$ are real numbers (by 4, RealSequence).
+    $(-1)^{v}$ is a real number.
+    Hence the thesis (by 1, 2, 3, SignTransfer).
+  \end{proof}
+\end{forthel}
+
+
+\section{Polynomials without positive roots}
+
+\noindent
+Near $0$ a polynomial has the sign of its first nonzero coefficient
+$a(L)$, for large $x$ the sign of its last nonzero coefficient $a(H)$.
+Precisely, let $M > 0$ bound all $\abs{a(k)}$. For $0 < x \leq 1$ the
+terms after $a(L) x^L$ are at most $M x^{L+1}$ each, and for $x \geq 1$
+the terms before $a(H) x^H$ are at most $M x^{H-1}$ each
+(\emph{LowTermsBound}, \emph{HighTermsBound}). If one term $A$
+outweighs the rest, the polynomial has the sign of $A$
+(\emph{DominantTerm}). So if $a(L)$ and $a(H)$ had opposite signs, the
+polynomial would take values of both signs on an interval
+$[x_0, x_1]$ with $x_0 > 0$, and by the intermediate value theorem
+(theorem 79) it would have a positive root. Hence a polynomial without
+positive roots has a positive end product (\emph{RootFreeEnds}).
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[PolyBeforeStart]
+    Let $a$ be a real sequence that starts at $L$.
+    For all natural numbers $m$ if $m \leq L$ then $\poly{a}{m}{x} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $m \leq L$.
+
+    Case $m = 0$.
+    Hence the thesis (by PolynomialZero).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+    (1) $l < L$ (by LessLessEq).
+    $l \leq L$ (by 1, LessEq).
+    (2) $\poly{a}{l}{x} = 0$.
+    (3) $a(l) = 0$ (by 1, StartsAt).
+    $\poly{a}{l + 1}{x} = \poly{a}{l}{x} + (a(l) * x^{l})$ (by PolynomialSuccessor).
+    $0 * x^{l} = 0$ (by MulZero).
+    $0 + 0 = 0$ (by AddZero).
+    Hence the thesis (by 2, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PolyAfterStop]
+    Let $a$ be a real sequence that stops at $H$.
+    For all natural numbers $m$ if $H + 1 \leq m$ then $\poly{a}{m}{x} = \poly{a}{H + 1}{x}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $H + 1 \leq m$.
+    (1) $H + 1$ is a natural number and $H < H + 1$ (by SuccessorNatural, LessSuccessor).
+
+    Case $m = H + 1$.
+    End.
+
+    Case $m \neq H + 1$.
+    (2) $H + 1 < m$ (by LessEq).
+    $0 \leq H + 1$ (by 1, NaturalNonnegative).
+    $m \neq 0$ (by 2, LessEqLess, LessIrreflexive).
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+    (3) $H + 1 \leq l$ (by 2, LessSuccessorLessEq).
+    (4) $\poly{a}{l}{x} = \poly{a}{H + 1}{x}$.
+    $H < l$ (by 1, 3, LessLessEq).
+    (5) $a(l) = 0$ (by StopsAt).
+    $\poly{a}{l + 1}{x} = \poly{a}{l}{x} + (a(l) * x^{l})$ (by PolynomialSuccessor).
+    $0 * x^{l} = 0$ (by MulZero).
+    $\poly{a}{l}{x} + 0 = \poly{a}{l}{x}$ (by AddZero).
+    Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BoundBelow]
+    Let $a$ be a real sequence.
+    For all natural numbers $m$ there exists a real number $M$ such that $0 < M$ and for all natural numbers $k$ if $k < m$ then $\abs{a(k)} \leq M$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    There is no natural number $k$ such that $k < 0$ (by NaturalNonnegative, NotLessEq).
+    $0 < 1$ (by ZeroLessOne).
+    Hence the thesis.
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+    Take a real number $M$ such that $0 < M$ and for all natural numbers $k$ if $k < l$ then $\abs{a(k)} \leq M$.
+
+    $a(l)$ is a real number (by RealSequence).
+    (1) $0 \leq \abs{a(l)}$ (by AbsNonnegative).
+    Take a real number $N$ such that $N = M + \abs{a(l)}$.
+    (2) $M \leq N$ (by 1, LessEqAdd, AddCommutative, ZeroAdd).
+    (3) $\abs{a(l)} \leq N$ (by LessEqAdd, ZeroAdd, LessEq).
+    $0 < N$ (by 2, LessLessEq).
+
+    (4) For all natural numbers $k$ if $k < l + 1$ then $\abs{a(k)} \leq N$.
+    Proof.
+    Let $k$ be a natural number such that $k < l + 1$.
+    $k \leq l$ (by LessSuccessorLessEq).
+    Case $k = l$.
+    Hence the thesis (by 3).
+    End.
+    Case $k \neq l$.
+    $k < l$ (by LessEq).
+    $a(k)$ is a real number (by RealSequence).
+    $\abs{a(k)} \leq M$.
+    Hence the thesis (by 2, LessEqTransitive).
+    End.
+    Qed.
+    Hence the thesis.
+    End.
+  \end{proof}
+
+  \begin{lemma}[CoefficientBound]
+    Let $a$ be a real sequence that ends before $n$.
+    Then there exists a real number $M$ such that $0 < M$ and $\abs{a(k)} \leq M$ for all natural numbers $k$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $M$ such that $0 < M$ and for all natural numbers $k$ if $k < n$ then $\abs{a(k)} \leq M$ (by BoundBelow).
+    Let us show that $\abs{a(k)} \leq M$ for all natural numbers $k$.
+    Let $k$ be a natural number.
+    Case $k < n$.
+    End.
+    Case $n \leq k$.
+
+    $a(k) = 0$ (by EndsBefore).
+    $\abs{0} = 0$ (by AbsZero).
+    Hence the thesis (by LessEq).
+    End.
+    $k < n$ or $n \leq k$ (by LessEqTotal).
+    End.
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[TermBound]
+    Let $M$ be a real number.
+    Assume $\abs{y} \leq M$ and $0 \leq x$.
+    Then $\abs{y * x^{m}} \leq M * x^{m}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq x^{m}$ (by PowerNonnegative).
+    $\abs{y * x^{m}} = \abs{y} * \abs{x^{m}}$ (by AbsMul).
+    $\abs{x^{m}} = x^{m}$ (by 1, AbsNonnegativeArgument).
+    Hence the thesis (by 1, LessEqMulRight).
+  \end{proof}
+
+  \begin{lemma}[SmallPowers]
+    Assume $0 \leq x$ and $x \leq 1$.
+    Then $x^{m + k} \leq x^{m}$.
+  \end{lemma}
+  \begin{proof}
+    $x^{m + k} = x^{m} * x^{k}$ (by PowerOfSum).
+    (1) $x^{k} \leq 1^{k}$ (by PowerMonotone).
+    $1^{k} = 1$ (by PowerOfOne).
+    (2) $0 \leq x^{m}$ (by PowerNonnegative).
+    $x^{m} * x^{k} \leq x^{m} * 1$ (by 1, 2, LessEqMul).
+    $x^{m} * 1 = x^{m}$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[LargePowers]
+    Assume $1 \leq x$.
+    Then $x^{m} \leq x^{m + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    $0 \leq x$ (by LessEq, LessLessEq).
+    (1) $0 \leq x^{m}$ (by PowerNonnegative).
+    $x^{m + 1} = x^{m} * x$ (by PowerSuccessor).
+    $x^{m} * 1 \leq x^{m} * x$ (by 1, LessEqMul).
+    $x^{m} * 1 = x^{m}$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[SubSwapAdd]
+    $(y + z) - w = (y - w) + z$.
+  \end{lemma}
+  \begin{proof}
+    $(y + z) + (-w) = y + (z + (-w))$ (by AddAssociative).
+    $z + (-w) = (-w) + z$ (by AddCommutative).
+    $y + ((-w) + z) = (y + (-w)) + z$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[AbsSum]
+    Let $M,N$ be real numbers.
+    Assume $\abs{y} \leq M$ and $\abs{z} \leq N$.
+    Then $\abs{y + z} \leq M + N$.
+  \end{lemma}
+  \begin{proof}
+    $\abs{y + z} \leq \abs{y} + \abs{z}$ (by TriangleInequality).
+    $\abs{y} + \abs{z} \leq M + \abs{z}$ (by LessEqAdd).
+    $M + \abs{z} \leq M + N$ (by LessEqAdd, AddCommutative).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[LowTermsBound]
+    Let $a$ be a real sequence that starts at $L$.
+    Let $M$ be a real number such that $\abs{a(k)} \leq M$ for all natural numbers $k$.
+    Assume $0 < x$ and $x \leq 1$.
+    For all natural numbers $j$ we have $\abs{\poly{a}{(L + 1) + j}{x} - (a(L) * x^{L})} \leq (j * M) * x^{L + 1}$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    (1) $L + 1$ is a natural number and $(L + 1) + j$ is a natural number (by SuccessorNatural, SumNatural).
+    (2) $\poly{a}{L + 1}{x} = a(L) * x^{L}$.
+    Proof.
+    $\poly{a}{L}{x} = 0$ (by LessEqReflexive, PolyBeforeStart).
+
+    $\poly{a}{L + 1}{x} = \poly{a}{L}{x} + (a(L) * x^{L})$ (by PolynomialSuccessor).
+    $a(L)$ is a real number (by RealSequence).
+    Hence the thesis (by ZeroAdd).
+    Qed.
+    $0 \leq x$ (by LessEq).
+
+    Case $j = 0$.
+    $(L + 1) + 0 = L + 1$ (by AddZero).
+    $\poly{a}{L + 1}{x} - (a(L) * x^{L}) = 0$ (by 2, SubSelf).
+    $\abs{0} = 0$ (by AbsZero).
+    $0 * M = 0$ (by MulZero).
+    $0 * x^{L + 1} = 0$ (by MulZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    Hence $l < j$ (by LessSuccessor).
+    Hence $l \prec j$ (by InductionOrder).
+    Take a natural number $p$ such that $p = (L + 1) + l$ (by SumNatural).
+    Take a real number $Y$ such that $Y = x^{L + 1}$.
+    Take a real number $A$ such that $A = a(L) * x^{L}$.
+
+    Take a real number $E$ such that $E = \poly{a}{p}{x} - A$.
+    (3) $\abs{E} \leq (l * M) * Y$.
+    (4) $(L + 1) + (l + 1) = p + 1$ (by AddAssociative).
+    $a(p)$ is a real number (by RealSequence).
+    Take a real number $Q$ such that $Q = a(p) * x^{p}$.
+    Take a real number $P$ such that $P = \poly{a}{p}{x}$.
+    (5) $\poly{a}{p + 1}{x} = P + Q$ (by PolynomialSuccessor).
+    (6a) $(P + Q) - A = (P - A) + Q$ (by SubSwapAdd).
+    (6) $\poly{a}{p + 1}{x} - A = E + Q$ (by 5, 6a).
+
+    (7) $\abs{Q} \leq M * Y$.
+    Proof.
+    $\abs{a(p)} \leq M$.
+    $\abs{a(p) * x^{p}} \leq M * x^{p}$ (by TermBound).
+    $x^{p} \leq Y$ (by SmallPowers).
+
+    $0 \leq \abs{a(p)}$ (by AbsNonnegative).
+    $0 \leq M$ (by LessEqTransitive).
+    $M * x^{p} \leq M * Y$ (by LessEqMul).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    (8) $\abs{E + Q} \leq ((l * M) * Y) + (M * Y)$ (by 3, 7, AbsSum).
+    (9) $((l * M) * Y) + (M * Y) = ((l + 1) * M) * Y$.
+    Proof.
+    $((l * M) * Y) + (M * Y) = ((l * M) + M) * Y$ (by DistributiveRight).
+    $(l + 1) * M = (l * M) + (1 * M)$ (by DistributiveRight).
+    $1 * M = M$ (by OneMul).
+    Qed.
+    Hence the thesis (by 4, 6, 8, 9).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HighTermsBound]
+    Let $a$ be a real sequence.
+    Let $M$ be a real number such that $\abs{a(k)} \leq M$ for all natural numbers $k$.
+    Assume $1 \leq x$.
+    For all natural numbers $m$ we have $\abs{\poly{a}{m}{x}} * x \leq (m * M) * x^{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    $0 < 1$ (by ZeroLessOne).
+    (1) $0 < x$ and $0 \leq x$ (by LessLessEq, LessEq).
+
+    Case $m = 0$.
+    $\poly{a}{0}{x} = 0$ (by PolynomialZero).
+    $\abs{0} = 0$ (by AbsZero).
+    $0 * x = 0$ and $0 * M = 0$ and $0 * x^{0} = 0$ (by MulZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+    Take a real number $P$ such that $P = \poly{a}{l}{x}$.
+    (2) $\abs{P} * x \leq (l * M) * x^{l}$.
+    $a(l)$ is a real number (by RealSequence).
+    Take a real number $Q$ such that $Q = a(l) * x^{l}$.
+    (3) $\poly{a}{l + 1}{x} = P + Q$ (by PolynomialSuccessor).
+    (4) $x^{l + 1} = x^{l} * x$ (by PowerSuccessor).
+    (5) $\abs{Q} \leq M * x^{l}$ (by TermBound).
+    $0 \leq \abs{P}$ and $0 \leq \abs{Q}$ (by AbsNonnegative).
+    (6) $\abs{P + Q} * x \leq (\abs{P} + \abs{Q}) * x$ (by 1, TriangleInequality, LessEqMulRight).
+    (7) $(\abs{P} + \abs{Q}) * x = (\abs{P} * x) + (\abs{Q} * x)$ (by DistributiveRight).
+    (8) $\abs{Q} * x \leq (M * x^{l}) * x$ (by 1, 5, LessEqMulRight).
+    (9) $(l * M) * x^{l} \leq (l * M) * x^{l + 1}$.
+    Proof.
+    $x^{l} \leq x^{l + 1}$ (by LargePowers).
+    $0 \leq M$ (by AbsNonnegative, LessEqTransitive).
+    $0 \leq l$ (by NaturalNonnegative).
+    $0 \leq l * M$ (by ProductNonnegative).
+    Hence the thesis (by LessEqMul).
+    Qed.
+    (10) $(M * x^{l}) * x = M * x^{l + 1}$ (by 4, MulAssociative).
+    (11) $((l * M) * x^{l + 1}) + (M * x^{l + 1}) = ((l + 1) * M) * x^{l + 1}$.
+    Proof.
+    $((l * M) * x^{l + 1}) + (M * x^{l + 1}) = ((l * M) + M) * x^{l + 1}$ (by DistributiveRight).
+    $(l + 1) * M = (l * M) + (1 * M)$ (by DistributiveRight).
+    $1 * M = M$ (by OneMul).
+    Qed.
+    (12) $(\abs{P} * x) + (\abs{Q} * x) \leq ((l * M) * x^{l + 1}) + (M * x^{l + 1})$.
+    Proof.
+    $\abs{P} * x \leq (l * M) * x^{l + 1}$ (by 2, 9, LessEqTransitive).
+    $\abs{Q} * x \leq M * x^{l + 1}$ (by 8, 10).
+    Hence the thesis (by LessEqAddBoth).
+    Qed.
+    Hence the thesis (by 3, 6, 7, 11, 12, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[DominantTerm]
+    Let $A,P,B$ be real numbers.
+    Assume $\abs{P - A} \leq B$ and $B < \abs{A}$.
+    Then $0 < A * P$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq \abs{P - A}$ and $0 \leq \abs{A}$ (by AbsNonnegative).
+    (2) $0 < \abs{A}$ (by 1, LessEqTransitive, LessEqLess).
+    (3) $A * P = (A * A) + (A * (P - A))$ (by Distributive, AddSubCancel).
+    (4) $A * A = \abs{A} * \abs{A}$.
+    Proof.
+    $0 \leq A * A$ (by SquareNonnegative).
+
+    $\abs{A * A} = A * A$ (by AbsNonnegativeArgument).
+    $\abs{A * A} = \abs{A} * \abs{A}$ (by AbsMul).
+    Qed.
+    (5) $-(\abs{A} * B) \leq A * (P - A)$.
+    Proof.
+    $-(A * (P - A)) \leq \abs{A * (P - A)}$ (by AbsUpperBound).
+    $\abs{A * (P - A)} = \abs{A} * \abs{P - A}$ (by AbsMul).
+
+    $\abs{A} * \abs{P - A} \leq \abs{A} * B$ (by 1, LessEqMul).
+    Hence $-(A * (P - A)) \leq \abs{A} * B$ (by LessEqTransitive).
+    Hence $-(\abs{A} * B) \leq -(-(A * (P - A)))$ (by NegLessEq).
+    Hence the thesis (by NegNeg).
+    Qed.
+    (6a) $(-(\abs{A} * B)) + (A * A) \leq (A * (P - A)) + (A * A)$ (by 5, LessEqAdd).
+    (6b) $(-(\abs{A} * B)) + (A * A) = (A * A) + (-(\abs{A} * B))$ (by AddCommutative).
+    (6c) $(A * (P - A)) + (A * A) = A * P$ (by 3, AddCommutative).
+    (6) $(A * A) + (-(\abs{A} * B)) \leq A * P$ (by 6a, 6b, 6c).
+
+    (7) $0 < \abs{A} - B$.
+    Proof.
+    $\abs{A} - B$ is positive (by LessSub).
+    Qed.
+    $\abs{A}$ is positive and $\abs{A} - B$ is positive (by 2, 7).
+    (8) $0 < \abs{A} * (\abs{A} - B)$ (by PositiveProduct).
+    $\abs{A} * (\abs{A} - B) = (\abs{A} * \abs{A}) - (\abs{A} * B)$ (by SubDistributive).
+    Hence $0 < (A * A) + (-(\abs{A} * B))$ (by 4, 8).
+    Hence the thesis (by 6, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[PositiveScaling]
+    Assume $0 < x$ and $0 < (y * x) * z$.
+    Then $0 < y * z$.
+  \end{lemma}
+  \begin{proof}
+    $(y * x) * z = x * (y * z)$ (by MulAssociative, MulCommutative).
+    Assume the contrary.
+    Then $y * z \leq 0$ (by LessEqTotal).
+    $0 \leq x$ (by LessEq).
+    $x * (y * z) \leq x * 0$ (by LessEqMul).
+    $x * 0 = 0$ (by MulZero).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[AbsOfNonzero]
+    If $x \neq 0$ then $0 < \abs{x}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \neq 0$.
+    $x < 0$ or $0 < x$ (by LessTotal).
+    Case $0 < x$.
+    $\abs{x} = x$ (by LessEq, AbsNonnegativeArgument).
+    End.
+    Case $x < 0$.
+    $\abs{x} = -x$ (by LessEq, AbsNegativeArgument).
+    Hence the thesis (by NegNegative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ProductNegative]
+    Assume $x * y < 0$.
+    Then ($x < 0$ and $0 < y$) or ($0 < x$ and $y < 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) $x \neq 0$ and $y \neq 0$ (by FactorNonzero).
+    (2) $x < 0$ or $0 < x$ (by 1, LessTotal).
+    (3) $y < 0$ or $0 < y$ (by 1, LessTotal).
+    Case $x < 0$ and $y < 0$.
+    $0 < x * y$ (by NegativeTimesNegative).
+
+    Contradiction (by LessTransitive, LessIrreflexive).
+    End.
+    Case $0 < x$ and $0 < y$.
+    $x$ is positive and $y$ is positive.
+    $x * y$ is positive (by PositiveProduct).
+    Contradiction (by LessTransitive, LessIrreflexive).
+    End.
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[EndsAfterStart]
+    Let $a$ be a real sequence that starts at $L$.
+    Assume that $a$ ends before $n$.
+    Then $L < n$ and $L + 1 \leq n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(L) \neq 0$ (by StartsAt).
+    (2) $L < n$.
+    Proof.
+    Assume the contrary.
+    Then $n \leq L$ (by LessEqTotal).
+    Hence $a(L) = 0$ (by EndsBefore).
+    Contradiction (by 1).
+    Qed.
+    Hence the thesis (by Discrete).
+  \end{proof}
+
+  \begin{lemma}[EndsAfterStop]
+    Let $a$ be a real sequence that stops at $H$.
+    Assume that $a$ ends before $n$.
+    Then $H < n$ and $H + 1 \leq n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(H) \neq 0$ (by StopsAt).
+    (2) $H < n$.
+    Proof.
+    Assume the contrary.
+    Then $n \leq H$ (by LessEqTotal).
+    Hence $a(H) = 0$ (by EndsBefore).
+    Contradiction (by 1).
+    Qed.
+    Hence the thesis (by Discrete).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[SignNearZero]
+    Let $a$ be a real sequence that starts at $L$.
+    Assume that $a$ ends before $n$.
+    Then there exists a real number $x$ such that $0 < x$ and $0 < a(L) * \poly{a}{n}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(L)$ is a real number and $a(L) \neq 0$ (by RealSequence, StartsAt).
+    (2) $L + 1 \leq n$ (by EndsAfterStart).
+    $L + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $j$ such that $j = n - (L + 1)$ (by 2, DifferenceNatural).
+    (3) $(L + 1) + j = n$ (by SubAdd, AddCommutative).
+    Take a real number $M$ such that $0 < M$ and $\abs{a(k)} \leq M$ for all natural numbers $k$ (by CoefficientBound).
+    (0) $\abs{a(k)} \leq M$ for all natural numbers $k$.
+    Take a real number $B$ such that $B = \abs{a(L)}$.
+    (4) $0 < B$ (by 1, AbsOfNonzero).
+
+    Take a real number $K$ such that $K = (j * M) + 1$.
+    (5) $j * M \leq K$ and $0 < K$.
+    Proof.
+    $0 \leq j$ (by NaturalNonnegative).
+    $0 \leq M$ (by LessEq).
+    $0 \leq j * M$ (by ProductNonnegative).
+    $j * M < (j * M) + 1$ (by LessSuccessor).
+    Hence the thesis (by LessEq, LessEqLess).
+    Qed.
+
+    (6) $B + K$ is positive and $B + K$ is nonzero.
+    Proof.
+    $0 + 0 < B + K$ (by 4, 5, LessAdd, AddCommutative, LessTransitive).
+    $0 + 0 = 0$ (by AddZero).
+    Hence $B + K$ is positive.
+    Hence the thesis (by LessIrreflexive).
+    Qed.
+
+    Take a real number $x$ such that $x = B * (1/(B + K))$.
+    (7) $(B + K) * x = B$ (by 6, MulReciprocalCancel).
+    (8) $0 < x$.
+    Proof.
+    $1/(B + K)$ is positive (by 6, ReciprocalPositive).
+
+    $B$ is positive (by 4).
+    Hence $x$ is positive (by PositiveProduct).
+    Qed.
+    (9) $x \leq 1$.
+    Proof.
+    $B < B + K$ (by 5, LessAdd, ZeroAdd, AddCommutative).
+    $(B + K) * 1 = B + K$ (by MulOne).
+
+    $(B + K) * x < (B + K) * 1$ (by 7).
+    $x < 1$ (by 6, LessCancel).
+    Hence the thesis (by LessEq).
+    Qed.
+    (10) $x * K < B$.
+    Proof.
+
+    $(B + K) * x = (B * x) + (K * x)$ (by DistributiveRight).
+    $B$ is positive and $x$ is positive (by 4, 8).
+    $B * x$ is positive (by PositiveProduct).
+    $K * x = B - (B * x)$ (by 7, AddSubLeft).
+    $B - (B * x) < B$ (by SubPositive).
+    $x * K = K * x$ (by MulCommutative).
+    Qed.
+
+    (12) $\abs{\poly{a}{(L + 1) + j}{x} - (a(L) * x^{L})} \leq (j * M) * x^{L + 1}$ (by 0, 8, 9, LowTermsBound).
+    Take a real number $Y$ such that $Y = x^{L}$.
+    (11) $0 < Y$ (by 8, PowerPositive).
+    $0 \leq Y$ (by 11, LessEq).
+    (13) $(j * M) * x^{L + 1} \leq (x * K) * Y$.
+    Proof.
+    $x^{L + 1} = Y * x$ (by PowerSuccessor).
+    $(j * M) * (Y * x) = ((j * M) * x) * Y$ (by MulAssociative, MulCommutative).
+    $0 \leq x$ (by 8, LessEq).
+    $x * (j * M) \leq x * K$ (by 5, LessEqMul).
+    $(j * M) * x \leq x * K$ (by MulCommutative).
+    [prover eprover]
+    Hence the thesis (by LessEqMulRight).
+    [prover vampire]
+    Qed.
+    (14) $(x * K) * Y < B * Y$ (by 10, 11, LessMulRight).
+    (15) $B * Y = \abs{a(L) * Y}$.
+    Proof.
+    $\abs{a(L) * Y} = \abs{a(L)} * \abs{Y}$ (by AbsMul).
+    $\abs{Y} = Y$ (by AbsNonnegativeArgument).
+    Qed.
+    (16) $(j * M) * x^{L + 1} < \abs{a(L) * Y}$ (by 13, 14, 15, LessEqLess).
+    Take a real number $P$ such that $P = \poly{a}{n}{x}$.
+    (17) $0 < (a(L) * Y) * P$ (by 3, 12, 16, DominantTerm).
+    Hence $0 < a(L) * P$ (by 11, 17, PositiveScaling).
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{lemma}[SignNearInfinity]
+    Let $a$ be a real sequence that stops at $H$.
+    Assume that $a$ ends before $n$.
+    Let $y$ be a real number.
+    Then there exists a real number $x$ such that $y < x$ and $0 < a(H) * \poly{a}{n}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(H)$ is a real number and $a(H) \neq 0$ (by RealSequence, StopsAt).
+    (2) $H + 1 \leq n$ (by EndsAfterStop).
+    Take a real number $M$ such that $0 < M$ and $\abs{a(k)} \leq M$ for all natural numbers $k$ (by CoefficientBound).
+    (0) $\abs{a(k)} \leq M$ for all natural numbers $k$.
+    Take a real number $B$ such that $B = \abs{a(H)}$.
+    (3) $0 < B$ and $B$ is positive and $B$ is nonzero (by 1, AbsOfNonzero, LessIrreflexive).
+
+    (4) $0 \leq H * M$.
+    Proof.
+    $0 \leq H$ (by NaturalNonnegative).
+    $0 \leq M$ (by LessEq).
+    Hence the thesis (by ProductNonnegative).
+    Qed.
+
+    Take a real number $D$ such that $D = (H * M) * (1/B)$.
+    (5) $0 \leq D$ and $D * B = H * M$.
+    Proof.
+    $1/B$ is positive (by 3, ReciprocalPositive).
+    $0 \leq 1/B$ (by LessEq).
+    $0 \leq D$ (by 4, ProductNonnegative).
+
+    $D * B = (H * M) * ((1/B) * B)$ (by MulAssociative).
+    $(1/B) * B = 1$ (by 3, MulReciprocal, MulCommutative).
+    $(H * M) * 1 = H * M$ (by MulOne).
+    Qed.
+    (6) $0 \leq \abs{y}$ and $y \leq \abs{y}$ (by AbsNonnegative, AbsUpperBound).
+    (6a) $1 \leq 1 + \abs{y}$.
+    Proof.
+
+    $1 + 0 \leq 1 + \abs{y}$ (by 6, LessEqAdd, AddCommutative).
+    $1 + 0 = 1$ (by AddZero).
+    Qed.
+    Take a real number $x$ such that $x = (1 + \abs{y}) + D$.
+    (7) $1 \leq x$ and $y < x$.
+
+    Proof.
+    $(1 + \abs{y}) + 0 \leq (1 + \abs{y}) + D$ (by 5, LessEqAdd, AddCommutative).
+    $(1 + \abs{y}) + 0 = 1 + \abs{y}$ (by AddZero).
+    $1 + \abs{y} \leq x$.
+    $\abs{y} < \abs{y} + 1$ (by LessSuccessor).
+    $\abs{y} + 1 = 1 + \abs{y}$ (by AddCommutative).
+
+    $y < 1 + \abs{y}$ (by 6, LessEqLess).
+    Hence the thesis (by LessEqTransitive, LessLessEq).
+    Qed.
+    (8) $0 < x$ (by 7, ZeroLessOne, LessLessEq).
+    (9) $H * M < x * B$.
+    Proof.
+    $x * B = ((1 + \abs{y}) * B) + (D * B)$ (by DistributiveRight).
+
+    $0 < 1 + \abs{y}$ (by 6a, ZeroLessOne, LessLessEq).
+    $1 + \abs{y}$ is positive and $B$ is positive (by 3).
+    $(1 + \abs{y}) * B$ is positive (by PositiveProduct).
+    $0 + (H * M) < ((1 + \abs{y}) * B) + (H * M)$ (by LessAdd).
+    $0 + (H * M) = H * M$ (by ZeroAdd).
+    Hence the thesis (by 5, AddCommutative).
+    Qed.
+
+    (12) $\abs{\poly{a}{H}{x}} * x \leq (H * M) * x^{H}$ (by 0, 7, HighTermsBound).
+    Take a real number $Y$ such that $Y = x^{H}$.
+    (10) $0 < Y$ and $0 \leq Y$ (by 8, PowerPositive, LessEq).
+    Take a real number $P$ such that $P = \poly{a}{H}{x}$.
+    Take a real number $Q$ such that $Q = a(H) * Y$.
+    (11) $\poly{a}{n}{x} = P + Q$.
+    Proof.
+    $\poly{a}{n}{x} = \poly{a}{H + 1}{x}$ (by 2, PolyAfterStop).
+    $\poly{a}{H + 1}{x} = P + Q$ (by PolynomialSuccessor).
+    Qed.
+    (13) $(H * M) * Y < (x * B) * Y$ (by 9, 10, LessMulRight).
+    (14) $\abs{Q} = B * Y$.
+    Proof.
+    $\abs{Q} = \abs{a(H)} * \abs{Y}$ (by AbsMul).
+    $\abs{Y} = Y$ (by 10, AbsNonnegativeArgument).
+    Qed.
+    (15) $\abs{P} < \abs{Q}$.
+    Proof.
+    $(x * B) * Y = x * (B * Y)$ (by MulAssociative).
+    $x * \abs{P} < x * \abs{Q}$ (by 12, 13, 14, LessEqLess, MulCommutative).
+    Hence the thesis (by 8, LessCancel).
+    Qed.
+    (16) $\abs{(P + Q) - Q} \leq \abs{P}$ (by AddSub, LessEqReflexive).
+    (17) $0 < Q * (P + Q)$ (by 15, 16, DominantTerm).
+    Hence $0 < a(H) * (P + Q)$ (by 10, 17, PositiveScaling).
+    Hence the thesis (by 7, 11).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{theorem}[RootFreeEnds]
+    Let $a$ be a real sequence that is nontrivial.
+    Assume that $a$ ends before $n$.
+    Assume that $\poly{a}{n}{x} \neq 0$ for all real numbers $x$ such that $0 < x$.
+    Let $s$ be an end product of $a$.
+    Then $0 < s$.
+  \end{theorem}
+  \begin{proof}
+    Take natural numbers $L,H$ such that $a$ starts at $L$ and $a$ stops at $H$ and $s = a(L) * a(H)$ (by EndProduct).
+    (1) $a(L)$ and $a(H)$ are real numbers and $a(L) \neq 0$ and $a(H) \neq 0$ (by RealSequence, StartsAt, StopsAt).
+    Take a real number $y$ such that $0 < y$ and $0 < a(L) * \poly{a}{n}{y}$ (by SignNearZero).
+    Take a real number $z$ such that $y < z$ and $0 < a(H) * \poly{a}{n}{z}$ (by SignNearInfinity).
+    Take real numbers $P,Q$ such that $P = \poly{a}{n}{y}$ and $Q = \poly{a}{n}{z}$.
+
+    Assume the contrary.
+    Then $s \leq 0$ (by LessEqTotal).
+    $s \neq 0$ (by 1, ProductOfNonzero).
+    (2) $a(H) * a(L) < 0$ (by LessEq, MulCommutative).
+    $0 < P * a(L)$ (by MulCommutative).
+    (3) $P * a(H) < 0$ (by 2, AgreeOppose).
+    $0 < Q * a(H)$ (by MulCommutative).
+    (4) $Q * P < 0$ (by 3, AgreeOppose).
+    (5) $P * Q < 0$ (by 4, MulCommutative).
+
+    $L < n$ (by EndsAfterStart).
+    $0 \leq L$ (by NaturalNonnegative).
+    $n \neq 0$ (by LessEqLess, LessIrreflexive).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (6) $n = m + 1$ (by SubAdd).
+
+    (7) For all $u \in \Icc{y}{z}$ we have $\poly{a}{m + 1}{u - 0} \in \mathbb{R}$.
+    Proof.
+    Let $u \in \Icc{y}{z}$.
+    $u$ is a real number (by IntervalBounds).
+    Hence $\poly{a}{m + 1}{u - 0}$ is a real number.
+    Hence the thesis (by Reals).
+    Qed.
+    Define $p(u) = \poly{a}{m + 1}{u - 0}$ for $u$ in $\Icc{y}{z}$.
+
+    Let us show that every element of $\dom(p)$ is an element of $\mathbb{R}$.
+    Let $u \in \dom(p)$.
+    $u$ is a real number (by IntervalBounds).
+    Hence $u \in \mathbb{R}$ (by Reals).
+    End.
+    Hence $\dom(p) \subseteq \mathbb{R}$ (by Subclass).
+
+    $p(u)$ is a real number for all $u \in \dom(p)$ (by 7, Reals).
+    Hence $p$ is a real map (by RealMap).
+    $p(u) = \poly{a}{m + 1}{u - 0}$ for all $u \in \dom(p)$.
+    $0$ is a real number.
+    [prover eprover]
+    Hence $p$ is a polynomial map of $a$ of length $m + 1$ at $0$ (by PolynomialMap).
+    [prover vampire]
+    (8) $p$ is a real map and $p$ is continuous (by PolynomialMapContinuous).
+
+    (9) $y \leq z$ and $\dom(p) = \Icc{y}{z}$ (by LessEq).
+    $y \leq y$ and $z \leq z$ (by LessEqReflexive).
+    $y \in \Icc{y}{z}$ and $z \in \Icc{y}{z}$ (by 9, IntervalElement).
+    $y - 0 = y$ and $z - 0 = z$ (by SubZero).
+    (10) $p(y) = P$ and $p(z) = Q$ (by 6).
+
+    (11) $p(r) \neq 0$ for all $r \in \Icc{y}{z}$.
+    Proof.
+    Let $r \in \Icc{y}{z}$.
+    $r$ is a real number and $y \leq r$ (by IntervalBounds).
+    $0 < r$ (by LessLessEq).
+    $r - 0 = r$ (by SubZero).
+    [prover eprover]
+    $p(r) = \poly{a}{m + 1}{r - 0}$.
+    [prover vampire]
+    $\poly{a}{n}{r} \neq 0$.
+    Hence the thesis (by 6).
+    Qed.
+    (12) $0 < p(y) * p(z)$ (by 8, 9, 11, NoZeroNoSignChange).
+    Contradiction (by 5, 10, 12, LessTransitive, LessIrreflexive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Dividing out the positive roots}
+
+\noindent
+If $c > 0$ is a root of the polynomial $\poly{a}{n+1}{x}$, then $a$ is a
+root multiple at $c$ of the sequence
+\[ q(k) = -\poly{a}{k+1}{c} \cdot c^{-(k+1)} \]
+(\emph{QuotientExists}): indeed $-c \, q(0) = a(0)$, and
+$q(k) - c \, q(k+1) = (\poly{a}{k+2}{c} - \poly{a}{k+1}{c}) \cdot
+c^{-(k+1)} = a(k+1)$; and $q(k) = 0$ for $k \geq n$ because then
+$\poly{a}{k+1}{c} = \poly{a}{n+1}{c} = 0$. Dividing out positive roots
+as long as there are any gives, for every nontrivial $a$, a root tower
+$T$ of some height $k$ with $T(k) = a$ such that $T(0)$ \emph{avoids
+positive roots} (\emph{TowerExists}, by induction on the length $n$).
+Then
+\[ \sum a(i) x^i = (x - R(0)) \cdots (x - R(k-1)) \cdot \sum T(0)(i) x^i , \]
+and $k$ is the number of positive roots of $a$, counted with
+multiplicity; we say that $a$ \emph{splits off $k$ positive roots}.
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[PolyAfterEnd]
+    Let $a$ be a real sequence that ends before $n$.
+    For all natural numbers $m$ if $n \leq m$ then $\poly{a}{m}{x} = \poly{a}{n}{x}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $n \leq m$.
+
+    Case $m = n$.
+    End.
+
+    Case $m \neq n$.
+    (1) $n < m$ (by LessEq).
+    $0 \leq n$ (by NaturalNonnegative).
+    $m \neq 0$ (by 1, LessEqLess, LessIrreflexive).
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+    (2) $n \leq l$ (by 1, LessSuccessorLessEq).
+    (3) $\poly{a}{l}{x} = \poly{a}{n}{x}$.
+    (4) $a(l) = 0$ (by 2, EndsBefore).
+    $\poly{a}{l + 1}{x} = \poly{a}{l}{x} + (a(l) * x^{l})$ (by PolynomialSuccessor).
+    $0 * x^{l} = 0$ (by MulZero).
+    $\poly{a}{l}{x} + 0 = \poly{a}{l}{x}$ (by AddZero).
+    Hence the thesis (by 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[QuotientStep]
+    Let $p,r,t$ be real numbers.
+    Assume $c * u = 1$.
+    Assume $r = p + (t * c^{k + 1})$.
+    Then $(-(p * u^{k + 1})) - (c * (-(r * u^{(k + 1) + 1}))) = t$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    Take a real number $w$ such that $w = u^{k + 1}$.
+    (1) $u^{(k + 1) + 1} = w * u$ (by PowerSuccessor).
+    (2) $c * (-(r * (w * u))) = -(r * w)$.
+    Proof.
+    $c * (-(r * (w * u))) = -(c * (r * (w * u)))$ (by MulNegative).
+
+    $c * (r * (w * u)) = r * (w * (c * u))$ (by MulAssociative, MulCommutative).
+    $w * 1 = w$ (by MulOne).
+    Qed.
+    (3) $(-(p * w)) - (-(r * w)) = (r - p) * w$.
+    Proof.
+    $(-(p * w)) - (-(r * w)) = (-(p * w)) + (r * w)$ (by NegNeg).
+    $(-(p * w)) + (r * w) = (r * w) - (p * w)$ (by AddCommutative).
+
+    $(r - p) * w = (r * w) - (p * w)$ (by SubDistributiveRight).
+    Qed.
+    (4) $r - p = t * c^{k + 1}$ (by AddSubLeft).
+    (5) $(t * c^{k + 1}) * w = t * (c * u)^{k + 1}$.
+    Proof.
+    $(c * u)^{k + 1} = c^{k + 1} * u^{k + 1}$ (by PowerOfProduct).
+
+    $(t * c^{k + 1}) * w = t * (c^{k + 1} * w)$ (by MulAssociative).
+    Qed.
+    (6) $t * (c * u)^{k + 1} = t$.
+    Proof.
+    $1^{k + 1} = 1$ (by PowerOfOne).
+    $t * 1 = t$ (by MulOne).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{theorem}[QuotientExists]
+    Let $a$ be a real sequence that ends before $n + 1$.
+    Assume $0 < c$ and $\poly{a}{n + 1}{c} = 0$.
+    Then there exists a real sequence $q$ such that $\dom(q) = \mathbb{N}$ and $q$ ends before $n$ and $a$ is a root multiple of $q$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    (1) $c$ is nonzero (by LessIrreflexive).
+    Take a real number $u$ such that $u = 1/c$.
+    (2) $c * u = 1$ (by 1, MulReciprocal).
+    (3) For all $k \in \mathbb{N}$ $-(\poly{a}{k + 1}{c} * u^{k + 1})$ is a real number (by NaturalNumber, SuccessorNatural).
+    Define $q(k) = -(\poly{a}{k + 1}{c} * u^{k + 1})$ for $k \in \mathbb{N}$.
+    (4) For all natural numbers $k$ we have $k \in \dom(q)$ and $q(k) = -(\poly{a}{k + 1}{c} * u^{k + 1})$ (by NaturalNumber).
+    For every natural number $k$ we have $k \in \dom(q)$ and $q(k)$ is a real number (by 3, 4, NaturalNumber).
+    (5) Hence $q$ is a real sequence (by RealSequence).
+
+    (6) $a(0) = -(c * q(0))$.
+    Proof.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $q(0) = -(\poly{a}{1}{c} * u^{1})$ (by 4, ZeroNatural).
+    $\poly{a}{1}{c} = a(0)$ (by PolynomialOne).
+    $u^{1} = u$ (by PowerOne).
+
+    $a(0)$ is a real number (by ZeroNatural, RealSequence).
+    $c * (-(a(0) * u)) = -(c * (a(0) * u))$ (by MulNegative).
+    $c * (a(0) * u) = a(0) * (c * u)$ (by MulAssociative, MulCommutative).
+    $a(0) * 1 = a(0)$ (by MulOne).
+    Hence the thesis (by 2, NegNeg).
+    Qed.
+
+    (7) For all natural numbers $k$ we have $a(k + 1) = q(k) - (c * q(k + 1))$.
+    Proof.
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number and $(k + 1) + 1$ is a natural number (by SuccessorNatural).
+    Take a real number $A$ such that $A = a(k + 1)$ (by RealSequence).
+    Take a real number $P$ such that $P = \poly{a}{k + 1}{c}$.
+
+    Take a real number $Q$ such that $Q = \poly{a}{(k + 1) + 1}{c}$.
+    (7a) $Q = P + (A * c^{k + 1})$ (by PolynomialSuccessor).
+    (7b) $q(k) = -(P * u^{k + 1})$ (by 4).
+    (7c) $q(k + 1) = -(Q * u^{(k + 1) + 1})$ (by 4).
+    [prover eprover]
+    (7d) $(-(P * u^{k + 1})) - (c * (-(Q * u^{(k + 1) + 1}))) = A$ (by 2, 7a, QuotientStep).
+    [prover vampire]
+    Hence the thesis (by 7b, 7c, 7d).
+    Qed.
+
+    (8) $q$ ends before $n$.
+    Proof.
+    Let us show that $q(k) = 0$ for all natural numbers $k$ such that $n \leq k$.
+    Let $k$ be a natural number such that $n \leq k$.
+    $n + 1 \leq k + 1$ (by LessEqAdd).
+    $k + 1$ is a natural number (by SuccessorNatural).
+
+    $\poly{a}{k + 1}{c} = \poly{a}{n + 1}{c}$ (by SuccessorNatural, PolyAfterEnd).
+    $q(k) = -(\poly{a}{k + 1}{c} * u^{k + 1})$ (by 4).
+    $0 * u^{k + 1} = 0$ (by MulZero).
+    $-0 = 0$ (by NegZero).
+    End.
+    Hence the thesis (by 5, EndsBefore).
+    Qed.
+
+    $a$ is a root multiple of $q$ at $c$ (by 5, 6, 7, RootMultiple).
+    $\dom(q) = \mathbb{N}$.
+    Hence the thesis (by 5, 8).
+  \end{proof}
+
+  \begin{lemma}[QuotientNontrivial]
+    Let $q$ be a real sequence.
+    Let $a$ be a root multiple of $q$ at $c$.
+    Assume that $a$ is nontrivial.
+    Then $q$ is nontrivial.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $q(k) = 0$ for all natural numbers $k$ (by Nontrivial).
+    $c * 0 = 0$ (by MulZero).
+    $-0 = 0$ (by NegZero).
+    $0 - 0 = 0$ (by SubSelf).
+    (1) $a(0) = 0$ (by RootMultiple, ZeroNatural).
+    (2) $a(k + 1) = 0$ for all natural numbers $k$ (by RootMultiple, SuccessorNatural).
+
+    Take a natural number $j$ such that $a(j) \neq 0$ (by Nontrivial).
+    Case $j = 0$. Contradiction (by 1). End.
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    Contradiction (by 2).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{definition}[AvoidsRoots]
+    Let $a$ be a real sequence.
+    $a$ avoids positive roots up to $m$ iff for all real numbers $x$ if $0 < x$ then $\poly{a}{m}{x} \neq 0$.
+  \end{definition}
+
+  \begin{definition}[RootFactorization]
+    Let $a$ be a real sequence.
+    $a$ splits off $k$ positive roots iff there exists a real sequence $R$ such that there exists a map $T$ such that $T$ is a root tower over $R$ of height $k$ and $T(k) = a$ and $T(0)$ is a real sequence that is nontrivial and there exists a natural number $m$ such that $T(0)$ ends before $m$ and $T(0)$ avoids positive roots up to $m$.
+  \end{definition}
+
+  \begin{lemma}[SplitZero]
+    Let $a$ be a real sequence that is an object.
+    Assume that $a$ is nontrivial and $a$ ends before $m$ and $a$ avoids positive roots up to $m$.
+    Then $a$ splits off $0$ positive roots.
+  \end{lemma}
+  \begin{proof}
+    Define $T(i) = a$ for $i \in \mathbb{N}$.
+    Define $R(i) = 1$ for $i \in \mathbb{N}$.
+    (1) For all natural numbers $i$ we have $T(i) = a$ and $R(i) = 1$ (by NaturalNumber).
+    For every natural number $i$ we have $i \in \dom(R)$ and $R(i)$ is a real number (by 1, NaturalNumber).
+    (2) Hence $R$ is a real sequence (by RealSequence).
+    $\dom(T) = \mathbb{N}$.
+
+    $T(i)$ is a real sequence for all natural numbers $i$ (by 1).
+    There is no natural number $i$ such that $i < 0$ (by NaturalNonnegative, NotLessEq).
+    $0$ is a natural number (by ZeroNatural).
+    (3) $T$ is a root tower over $R$ of height $0$ (by RootTower).
+    (4) $T(0) = a$ (by 1, ZeroNatural).
+    Hence the thesis (by 2, 3, 4, RootFactorization).
+  \end{proof}
+
+  \begin{lemma}[SplitStepTower]
+    Let $q$ be a real sequence that splits off $k$ positive roots.
+    Assume $0 < c$.
+    Let $a$ be a root multiple of $q$ at $c$.
+    Assume that $a$ is an object.
+    Then $a$ splits off $k + 1$ positive roots.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $R$ such that there exists a map $T$ such that $T$ is a root tower over $R$ of height $k$ and $T(k) = q$ and $T(0)$ is a real sequence that is nontrivial and there exists a natural number $m$ such that $T(0)$ ends before $m$ and $T(0)$ avoids positive roots up to $m$ (by RootFactorization).
+    Take a map $T$ such that $T$ is a root tower over $R$ of height $k$ and $T(k) = q$ and $T(0)$ is a real sequence that is nontrivial and there exists a natural number $m$ such that $T(0)$ ends before $m$ and $T(0)$ avoids positive roots up to $m$.
+
+    Take a natural number $m$ such that $T(0)$ ends before $m$ and $T(0)$ avoids positive roots up to $m$.
+    (1) $\dom(T) = \mathbb{N}$ and ($T(i)$ is a real sequence for all natural numbers $i$) and for all natural numbers $i$ if $i < k$ then $0 < R(i)$ and $T(i + 1)$ is a root multiple of $T(i)$ at $R(i)$ (by RootTower).
+
+    (2) $k + 1$ is a natural number and $k < k + 1$ and $k \neq k + 1$ (by SuccessorNatural, LessSuccessor, LessIrreflexive).
+    $a$ is a real sequence (by RootMultiple).
+    (3) For all $i \in \mathbb{N}$ $T(i)$ is an object and $R(i)$ is a real number (by 1, NaturalNumber, RealSequence).
+    Define \[ U(i) = \begin{cases} a & : i = k + 1 \\ T(i) & : i \neq k + 1 \end{cases} \] for $i \in \mathbb{N}$.
+    Define \[ S(i) = \begin{cases} c & : i = k \\ R(i) & : i \neq k \end{cases} \] for $i \in \mathbb{N}$.
+
+    (4) For all natural numbers $i$ we have (if $i = k + 1$ then $U(i) = a$) and (if $i \neq k + 1$ then $U(i) = T(i)$) and (if $i = k$ then $S(i) = c$) and (if $i \neq k$ then $S(i) = R(i)$) (by NaturalNumber).
+    For every natural number $i$ we have $i \in \dom(S)$ and $S(i)$ is a real number (by 3, 4, NaturalNumber).
+    (5) Hence $S$ is a real sequence (by RealSequence).
+    (6) $\dom(U) = \mathbb{N}$.
+    (7) $U(i)$ is a real sequence for all natural numbers $i$ (by 1, 4).
+
+    (8) For all natural numbers $i$ if $i < k + 1$ then $0 < S(i)$ and $U(i + 1)$ is a root multiple of $U(i)$ at $S(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < k + 1$.
+    (8a) $i \leq k$ (by LessSuccessorLessEq).
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $i \neq k + 1$ (by LessIrreflexive).
+    (8b) $U(i) = T(i)$ (by 4).
+
+    Case $i = k$.
+    $S(i) = c$ and $U(i + 1) = a$ (by 4).
+    Hence the thesis (by 8b).
+    End.
+
+    Case $i \neq k$.
+    (8c) $i < k$ (by 8a, LessEq).
+    $i + 1 < k + 1$ (by 8c, LessAdd).
+    $i + 1 \neq k + 1$ (by LessIrreflexive).
+    $S(i) = R(i)$ and $U(i + 1) = T(i + 1)$ (by 4).
+    Hence the thesis (by 1, 8b, 8c).
+    End.
+    Qed.
+
+    [timelimit 2]
+    (9) $U$ is a root tower over $S$ of height $k + 1$ (by 2, 5, 6, 7, 8, RootTower).
+    [timelimit 10]
+    $0 \neq k + 1$ (by SuccessorNonzero).
+    (10) $U(0) = T(0)$ (by 4, ZeroNatural).
+    (11) $U(k + 1) = a$ (by 2, 4).
+    Hence the thesis (by 2, 5, 9, 10, 11, RootFactorization).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{theorem}[TowerExists]
+    For all natural numbers $n$ and all real sequences $a$ if $\dom(a) = \mathbb{N}$ and $a$ is nontrivial and $a$ ends before $n$ then there exists a natural number $k$ such that $a$ splits off $k$ positive roots.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $a$ be a real sequence.
+    Assume that $\dom(a) = \mathbb{N}$ and $a$ is nontrivial and $a$ ends before $n$.
+    $\mathbb{N}$ is a set (by NaturalsSet, Subset).
+    $a$ is a function (by FunctionExistence).
+    Hence $a$ is an object.
+
+    Case $a$ avoids positive roots up to $n$.
+    $a$ splits off $0$ positive roots (by SplitZero).
+    $0$ is a natural number (by ZeroNatural).
+    End.
+
+    Case it is wrong that $a$ avoids positive roots up to $n$.
+    Take a real number $c$ such that $0 < c$ and $\poly{a}{n}{c} = 0$ (by AvoidsRoots).
+    (1) $n \neq 0$.
+    Proof.
+    Assume the contrary.
+    Take a natural number $j$ such that $a(j) \neq 0$ (by Nontrivial).
+    $0 \leq j$ (by NaturalNonnegative).
+    Hence $a(j) = 0$ (by EndsBefore).
+    Contradiction.
+    Qed.
+    Take a natural number $l$ such that $l = n - 1$ (by 1, Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    (3) $a$ ends before $l + 1$ and $\poly{a}{l + 1}{c} = 0$.
+    [prover eprover]
+    Take a real sequence $q$ such that $\dom(q) = \mathbb{N}$ and $q$ ends before $l$ and $a$ is a root multiple of $q$ at $c$ (by 3, QuotientExists).
+    [prover vampire]
+    (2) $q$ is nontrivial (by QuotientNontrivial).
+    Take a natural number $k$ such that $q$ splits off $k$ positive roots (by 2).
+    $a$ splits off $k + 1$ positive roots (by SplitStepTower).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The rule of signs with the parity statement}
+
+\noindent
+Along a root tower the end product changes its sign at every step
+(\emph{RootMultipleEndProduct}), and at the bottom it is positive since
+$T(0)$ avoids positive roots (\emph{RootFreeEnds}). So the top $T(k)$
+has an end product $s$ with $(-1)^k \cdot s > 0$ (\emph{TowerSign}). If
+$T(k)$ has exactly $v$ sign changes, also $(-1)^v \cdot s > 0$
+(\emph{ParityOfChanges}), hence $(-1)^{v-k} > 0$ and $v - k$ is even;
+and $k \leq v$ by \emph{Descartes}.
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{lemma}[SignStepPositive]
+    Let $r,t$ be real numbers.
+    Assume $0 < r$ and $0 < t * s$.
+    Then $0 < (t * (-1)) * (-(r * s))$.
+  \end{lemma}
+  \begin{proof}
+    $t * (-1) = -(t * 1)$ (by MulNegative).
+    $t * 1 = t$ (by MulOne).
+    $(-t) * (-(r * s)) = t * (r * s)$ (by MulNegNeg).
+    $t * (r * s) = r * (t * s)$ (by MulAssociative, MulCommutative).
+    $r$ is positive and $t * s$ is positive.
+    $r * (t * s)$ is positive (by PositiveProduct).
+  \end{proof}
+
+  \begin{lemma}[StartUnique]
+    Let $a$ be a real sequence.
+    Assume that $a$ starts at $L$ and $a$ starts at $H$.
+    Then $L = H$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(L) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $k < L$ (by StartsAt).
+    (2) $a(H) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $k < H$ (by StartsAt).
+    $L < H$ or $L = H$ or $H < L$ (by LessTotal).
+    Case $L < H$. Contradiction (by 1, 2). End.
+    Case $H < L$. Contradiction (by 1, 2). End.
+  \end{proof}
+
+  \begin{lemma}[StopUnique]
+    Let $a$ be a real sequence.
+    Assume that $a$ stops at $L$ and $a$ stops at $H$.
+    Then $L = H$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(L) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $L < k$ (by StopsAt).
+    (2) $a(H) \neq 0$ and $a(k) = 0$ for all natural numbers $k$ such that $H < k$ (by StopsAt).
+    $L < H$ or $L = H$ or $H < L$ (by LessTotal).
+    Case $L < H$. Contradiction (by 1, 2). End.
+    Case $H < L$. Contradiction (by 1, 2). End.
+  \end{proof}
+
+  \begin{lemma}[EndProductUnique]
+    Let $a$ be a real sequence.
+    Let $s$ be an end product of $a$.
+    Let $w$ be an end product of $a$.
+    Then $s = w$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $L,H$ such that $a$ starts at $L$ and $a$ stops at $H$ and $s = a(L) * a(H)$ (by EndProduct).
+    Take natural numbers $i,j$ such that $a$ starts at $i$ and $a$ stops at $j$ and $w = a(i) * a(j)$ (by EndProduct).
+    $L = i$ (by StartUnique).
+    $H = j$ (by StopUnique).
+  \end{proof}
+
+  \begin{lemma}[ChainNontrivial]
+    Let $a$ be a real sequence.
+    Let $e$ be a sign chain of $a$ of length $v$.
+    Then $a$ is nontrivial.
+  \end{lemma}
+  \begin{proof}
+    $e(0)$ is a natural number and $a(e(0)) \neq 0$ (by ZeroNatural, SignChain).
+    Hence the thesis (by Nontrivial).
+  \end{proof}
+
+  \begin{lemma}[TowerSign]
+    Let $R$ be a real sequence.
+    Let $T$ be a root tower over $R$ of height $k$.
+    Assume that $T(0)$ is a real sequence that is nontrivial.
+    Assume that $T(0)$ ends before $n$ and $T(0)$ avoids positive roots up to $n$.
+    For all natural numbers $i$ if $i \leq k$ then for every end product $s$ of $T(i)$ we have $0 < (-1)^{i} * s$.
+  \end{lemma}
+  \begin{proof}[by induction on $i$]
+    Let $i$ be a natural number.
+    Assume $i \leq k$.
+    Let $w$ be an end product of $T(i)$.
+
+    Case $i = 0$.
+    Take a real sequence $a$ such that $a = T(0)$.
+    (1) $\poly{a}{n}{x} \neq 0$ for all real numbers $x$ such that $0 < x$ (by AvoidsRoots).
+    $0 < w$ (by 1, RootFreeEnds).
+    $(-1)^{0} = 1$ (by PowerZero).
+    $1 * w = w$ (by OneMul).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $l$ such that $l = i - 1$ (by Predecessor).
+    Then $i = l + 1$ (by SubAdd).
+    Hence $l < i$ (by LessSuccessor).
+    Hence $l \prec i$ (by InductionOrder).
+    (2) $l < k$ (by LessLessEq).
+    $l \leq k$ (by 2, LessEq).
+    (3) $T(l)$ is a real sequence and $T(l + 1)$ is a real sequence and $R(l)$ is a real number and $0 < R(l)$ and $T(l + 1)$ is a root multiple of $T(l)$ at $R(l)$ (by 2, TowerStep).
+    Take real sequences $a,b$ such that $a = T(l)$ and $b = T(l + 1)$ (by 3).
+    (4) $a$ ends before $n + l$ and there exists a sign chain of $a$ of length $l$ (by TowerChains).
+    Take a sign chain $e$ of $a$ of length $l$ (by 4).
+    (4a) $a$ is nontrivial (by ChainNontrivial).
+    (4b) $n + l$ is a natural number (by SumNatural).
+    Take an end product $s$ of $a$ (by 4, 4a, 4b, EndProductExists).
+    [prover eprover]
+    (5) $0 < (-1)^{l} * s$.
+    [prover vampire]
+    (6) $-(R(l) * s)$ is an end product of $b$ (by 3, RootMultipleEndProduct).
+    (7) $w = -(R(l) * s)$ (by 6, EndProductUnique).
+    $(-1)^{l + 1} = (-1)^{l} * (-1)$ (by PowerSuccessor).
+    $(-1)^{l}$ is a real number.
+    (8) $0 < ((-1)^{l} * (-1)) * (-(R(l) * s))$ (by 3, 5, SignStepPositive).
+    Hence the thesis (by 7, 8).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SignOfPowers]
+    For all natural numbers $d$ there exists a natural number $m$ such that ($d = 2 * m$ and $(-1)^{d} = 1$) or ($d = (2 * m) + 1$ and $(-1)^{d} = -1$).
+  \end{lemma}
+  \begin{proof}[by induction on $d$]
+    Let $d$ be a natural number.
+    (1) $-1$ is a real number.
+    $2$ is a natural number (by Two, OneNatural, SuccessorNatural).
+
+    Case $d = 0$.
+    $2 * 0 = 0$ (by MulZero).
+    $(-1)^{0} = 1$ (by PowerZero).
+    $0$ is a natural number (by ZeroNatural).
+    Hence the thesis.
+    End.
+
+    Case $d \neq 0$.
+    Take a natural number $l$ such that $l = d - 1$ (by Predecessor).
+    Then $d = l + 1$ (by SubAdd).
+    Hence $l < d$ (by LessSuccessor).
+    Hence $l \prec d$ (by InductionOrder).
+    [prover eprover]
+    Take a natural number $m$ such that ($l = 2 * m$ and $(-1)^{l} = 1$) or ($l = (2 * m) + 1$ and $(-1)^{l} = -1$).
+    [prover vampire]
+    (2) $(-1)^{l + 1} = (-1)^{l} * (-1)$ (by PowerSuccessor).
+
+    Case $l = 2 * m$ and $(-1)^{l} = 1$.
+    $1 * (-1) = -1$ (by OneMul).
+    Hence $(-1)^{l + 1} = -1$ (by 2).
+    Hence the thesis.
+    End.
+
+    Case $l = (2 * m) + 1$ and $(-1)^{l} = -1$.
+    $(-1) * (-1) = 1 * 1$ (by MulNegNeg).
+    $1 * 1 = 1$ (by MulOne).
+    Hence $(-1)^{l + 1} = 1$ (by 2).
+    $m + 1$ is a natural number (by SuccessorNatural).
+    (3) $2 * (m + 1) = (2 * m) + 2$ (by Distributive, MulOne).
+    $((2 * m) + 1) + 1 = (2 * m) + (1 + 1)$ (by AddAssociative).
+    $1 + 1 = 2$ (by Two).
+    Hence $l + 1 = 2 * (m + 1)$ (by 3).
+    Hence the thesis.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[EvenFromSign]
+    Let $d$ be a natural number.
+    Assume $0 < (-1)^{d}$.
+    Then there exists a natural number $m$ such that $d = 2 * m$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $m$ such that ($d = 2 * m$ and $(-1)^{d} = 1$) or ($d = (2 * m) + 1$ and $(-1)^{d} = -1$) (by SignOfPowers).
+    Assume the contrary.
+    Then $(-1)^{d} = -1$.
+    $0 < 1$ (by ZeroLessOne).
+    $-1 < -0$ (by NegLess).
+    $-0 = 0$ (by NegZero).
+    Contradiction (by LessTransitive, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[CommonSign]
+    Let $t,w$ be real numbers.
+    Assume $0 < (t * w) * s$ and $0 < t * s$.
+    Then $0 < w$.
+  \end{lemma}
+  \begin{proof}
+    $(t * w) * s = (t * s) * w$ (by MulAssociative, MulCommutative).
+    (1) $0 \leq w$ (by PositiveFactor, LessEq).
+    $w \neq 0$ (by FactorNonzero).
+    Hence the thesis (by 1, LessEq).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w,c,s,u$ denote real numbers.
+  Let $i,j,k,m,n,v$ denote natural numbers.
+  Let $L,H$ denote natural numbers.
+
+  \begin{theorem}[DescartesParity]
+    Let $R$ be a real sequence.
+    Let $T$ be a root tower over $R$ of height $k$.
+    Assume that $T(0)$ is a real sequence that is nontrivial.
+    Assume that $T(0)$ ends before $n$ and $T(0)$ avoids positive roots up to $n$.
+    Assume that $T(k)$ has exactly $v$ sign changes.
+    Then there exists a natural number $m$ such that $v = k + (2 * m)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $T(k)$ is a real sequence and there exists a sign chain of $T(k)$ of length $k$ (by Descartes).
+    Take a sign chain $e$ of $T(k)$ of length $k$ (by 1).
+    (2) $k \leq v$ (by ChangesMaximal).
+    Take a natural number $d$ such that $d = v - k$ (by 2, DifferenceNatural).
+    (3) $v = k + d$ (by SubAdd, AddCommutative).
+    $k \leq k$ (by LessEqReflexive).
+    (3a) $T(k)$ ends before $n + k$ (by TowerChains).
+    (3b) $T(k)$ is nontrivial (by ChainNontrivial).
+
+    (3c) $n + k$ is a natural number (by SumNatural).
+    Take an end product $s$ of $T(k)$ (by 3a, 3b, 3c, EndProductExists).
+    (3d) $0 < (-1)^{k} * s$ (by TowerSign).
+    (4) $0 < (-1)^{v} * s$ (by ParityOfChanges).
+    (5) $(-1)^{v} = (-1)^{k} * (-1)^{d}$ (by 3, PowerOfSum).
+    $(-1)^{k}$ and $(-1)^{d}$ are real numbers.
+    (6) $0 < (-1)^{d}$ (by 3d, 4, 5, CommonSign).
+    Take a natural number $m$ such that $d = 2 * m$ (by 6, EvenFromSign).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{theorem}[DescartesRuleOfSigns]
+    Let $a$ be a real sequence.
+    Assume that $a$ has exactly $v$ sign changes and $a$ splits off $k$ positive roots.
+    Then there exists a natural number $m$ such that $v = k + (2 * m)$.
+  \end{theorem}
+  \begin{proof}
+    Take a real sequence $R$ such that there exists a map $T$ such that $T$ is a root tower over $R$ of height $k$ and $T(k) = a$ and $T(0)$ is a real sequence that is nontrivial and there exists a natural number $l$ such that $T(0)$ ends before $l$ and $T(0)$ avoids positive roots up to $l$ (by RootFactorization).
+    Take a map $T$ such that $T$ is a root tower over $R$ of height $k$ and $T(k) = a$ and $T(0)$ is a real sequence that is nontrivial and there exists a natural number $l$ such that $T(0)$ ends before $l$ and $T(0)$ avoids positive roots up to $l$.
+    Take a natural number $l$ such that $T(0)$ ends before $l$ and $T(0)$ avoids positive roots up to $l$.
+
+    (1) $T(k)$ has exactly $v$ sign changes.
+    (2) $T$ is a root tower over $R$ of height $k$ and $T(0)$ is a real sequence that is nontrivial and $T(0)$ ends before $l$ and $T(0)$ avoids positive roots up to $l$.
+    Hence the thesis (by 1, 2, DescartesParity).
+  \end{proof}
+
+  \begin{theorem}[DescartesNumbersExist]
+    Let $a$ be a real sequence such that $\dom(a) = \mathbb{N}$.
+    Assume that $a$ is nontrivial and $a$ ends before $n$.
+    Then there exists a natural number $v$ such that $a$ has exactly $v$ sign changes and there exists a natural number $k$ such that $a$ splits off $k$ positive roots.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $v$ such that $a$ has exactly $v$ sign changes (by SignChangesExist).
+    Take a natural number $k$ such that $a$ splits off $k$ positive roots (by TowerExists).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The number $k$ of positive roots counted with multiplicity is given by
+a factorization; that two such factorizations of the same polynomial
+have the same length $k$ (unique factorization of polynomials) is not
+formalized. The theorem holds for every such factorization.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item R. Descartes: \emph{La G\'eom\'etrie}, 1637, Book III.
+\item The proof that the multiplication by $x - c$ adds a sign change
+  goes back to J. A. Segner (1756) and C. F. Gauss (1828); see for
+  instance P. Henrici: \emph{Applied and Computational Complex
+  Analysis}, vol.~1, \S 6.2.
+\end{itemize}
+
+\end{document}

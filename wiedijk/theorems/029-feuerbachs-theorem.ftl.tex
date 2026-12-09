@@ -1,0 +1,554 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 29:\\ Feuerbach's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 29 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of K.~W.
+Feuerbach (1822):
+
+\begin{plan}
+  The nine-point circle of a triangle touches the incircle and the three
+  excircles of the triangle.
+\end{plan}
+
+
+\section*{The statement}
+
+Points are pairs of real numbers, and $A$, $B$, $C$ are the vertices of
+a triangle: $\crs{A}{B}{C} \neq 0$. A circle is given by its centre and
+the \emph{square} of its radius (library file on circles).
+\begin{itemize}
+\item The nine-point circle passes through the midpoints $D$, $E$, $F$
+  of the sides $BC$, $CA$, $AB$. The theorem is stated for every circle
+  $\Circ{N}{s}$ through these three points; there is only one such
+  circle, the circumcircle of the triangle $DEF$, but this is not
+  needed.
+\item The incircle and the three excircles are the circles that touch
+  the three side \emph{lines}. The theorem is stated for every circle
+  $\Circ{I}{r}$ that has a touching point $P$ on the line $BC$, a
+  touching point $Q$ on the line $CA$ and a touching point $R$ on the
+  line $AB$ (library file on circles: $P$ is on the line, $IP$ is
+  perpendicular to it and $|IP|^2 = r$).
+\item Two circles \emph{touch} if they have exactly one common point.
+\end{itemize}
+
+\noindent
+\emph{Feuerbach}: then $N = I$ and $s = r$, or $\Circ{N}{s}$ touches
+$\Circ{I}{r}$.
+
+\medskip\noindent
+The first alternative occurs: for an equilateral triangle the
+nine-point circle is the incircle. \emph{FeuerbachLengths} gives the
+statement in the usual form with lengths: if $d = |NI|$, $a = \sqrt{s}$
+and $b = \sqrt{r}$, then $d = a + b$ or $d = |a - b|$.
+
+
+\section*{Proof plan}
+
+The proof is a computation in coordinates. By the criterion of the
+library file on circles it suffices to show
+\[ (d - s - r)^2 = (2 s)(2 r), \qquad d = |NI|^2 . \]
+
+\begin{enumerate}
+\item Use the frame with base points $C$ and the midpoint $D$ of $BC$
+  (library file on frames); all squared distances get the factor
+  $k = |CD|^2$. In this frame $D = (0,0)$, $C = (k,0)$, $B = (-k,0)$
+  (\emph{FrameOfBase}), and $A = (u,v)$ with $v \neq 0$
+  (\emph{FrameOfApex}).
+\item Let $I = (x,y)$. The distance of $I$ from each side line is
+  $\sqrt{r}$ (\emph{TouchDeterminant}). For $BC$ this gives
+  $r k = y^2$; for $CA$ and $AB$ it gives the relations of
+  \emph{TouchRelations} (library file on the identities of Feuerbach's
+  theorem). This is \emph{TouchFrame}.
+\item Let $N = (n,m)$. $N$ has the same distance from $D$, $E$, $F$;
+  by \emph{CentreRelations} this gives $2 n = u$ and
+  $4 m v = k^2 + v^2 - u^2$, and $s k = n^2 + m^2$
+  (\emph{CentreFrame}).
+\item \emph{FittingTangency} gives the relation for $d k$, $s k$,
+  $r k$, and the factor $k$ cancels (\emph{FeuerbachFrame}).
+\end{enumerate}
+Classical proofs compute the distance $|NI|$ with the formulas of Euler
+and of Feuerbach for the distances of $I$ and $N$ from the circumcentre;
+here the computation is done directly in coordinates.
+
+
+\section*{What is imported}
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/circles.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/feuerbach-identities.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\noindent
+From the library file on circles the proofs use \emph{Circle},
+\emph{CircleElement}, \emph{TouchDeterminant} and
+\emph{TangencyCriterion}; from the file on frames \emph{FrameDistance},
+\emph{FrameDeterminant}, \emph{FrameMidpoint} and the notion of a
+midpoint; from the file on the identities of Feuerbach's theorem
+\emph{TouchRelations}, \emph{CentreRelations} and
+\emph{FittingTangency}.
+
+
+\section*{Coordinates over $C$ and $D$}
+
+\noindent
+``$X$ lies at $a$ and $b$ over $P$ and $Q$'' means that $a$ and $b$ are
+the frame coordinates of $X$ for the base points $P$ and $Q$. With this
+notion the formulas of the file on frames become statements about real
+numbers $a, b, \dots$; this keeps the prover tasks small.
+\begin{forthel}
+  Let $X,Y,Z,P,Q$ denote points.
+  Let $a,b,c,d,e,f$ denote real numbers.
+
+  \begin{definition}[Placement]
+    $X$ lies at $a$ and $b$ over $P$ and $Q$ iff $a = \dotp{X}{P}{Q}$ and $b = \crs{P}{X}{Q}$.
+  \end{definition}
+
+  \begin{lemma}[PlacementExists]
+    $X$ lies at $\dotp{X}{P}{Q}$ and $\crs{P}{X}{Q}$ over $P$ and $Q$.
+  \end{lemma}
+
+  \begin{lemma}[PlacementOrigin]
+    $Q$ lies at $0$ and $0$ over $P$ and $Q$.
+  \end{lemma}
+  \begin{proof}
+    $\dotp{Q}{P}{Q} = 0$ and $\crs{P}{Q}{Q} = 0$ (by FrameOrigin).
+  \end{proof}
+
+  \begin{lemma}[PlacementUnit]
+    $P$ lies at $\sqdist{P}{Q}$ and $0$ over $P$ and $Q$.
+  \end{lemma}
+  \begin{proof}
+    $\dotp{P}{P}{Q} = \sqdist{P}{Q}$ and $\crs{P}{P}{Q} = 0$ (by FrameUnit).
+  \end{proof}
+
+  \begin{lemma}[PlacementDistance]
+    Assume $X$ lies at $a$ and $b$ over $P$ and $Q$.
+    Assume $Y$ lies at $c$ and $d$ over $P$ and $Q$.
+    Then $\sqdist{X}{Y} * \sqdist{P}{Q} = ((a - c) * (a - c)) + ((b - d) * (b - d))$.
+  \end{lemma}
+  \begin{proof}
+    $\sqdist{X}{Y} * \sqdist{P}{Q} = ((\dotp{X}{P}{Q} - \dotp{Y}{P}{Q}) * (\dotp{X}{P}{Q} - \dotp{Y}{P}{Q})) + ((\crs{P}{X}{Q} - \crs{P}{Y}{Q}) * (\crs{P}{X}{Q} - \crs{P}{Y}{Q}))$ (by FrameDistance).
+    $a = \dotp{X}{P}{Q}$ and $b = \crs{P}{X}{Q}$ (by Placement).
+    $c = \dotp{Y}{P}{Q}$ and $d = \crs{P}{Y}{Q}$ (by Placement).
+  \end{proof}
+
+  \begin{lemma}[PlacementDeterminant]
+    Assume $X$ lies at $a$ and $b$ over $P$ and $Q$.
+    Assume $Y$ lies at $c$ and $d$ over $P$ and $Q$.
+    Assume $Z$ lies at $e$ and $f$ over $P$ and $Q$.
+    Then $\crs{X}{Y}{Z} * \sqdist{P}{Q} = ((a - e) * (d - f)) - ((b - f) * (c - e))$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{X}{Y}{Z} * \sqdist{P}{Q} = ((\dotp{X}{P}{Q} - \dotp{Z}{P}{Q}) * (\crs{P}{Y}{Q} - \crs{P}{Z}{Q})) - ((\crs{P}{X}{Q} - \crs{P}{Z}{Q}) * (\dotp{Y}{P}{Q} - \dotp{Z}{P}{Q}))$ (by FrameDeterminant).
+    $a = \dotp{X}{P}{Q}$ and $b = \crs{P}{X}{Q}$ (by Placement).
+    $c = \dotp{Y}{P}{Q}$ and $d = \crs{P}{Y}{Q}$ (by Placement).
+    $e = \dotp{Z}{P}{Q}$ and $f = \crs{P}{Z}{Q}$ (by Placement).
+  \end{proof}
+
+  \begin{lemma}[PlacementMidpoint]
+    Let $M$ be a midpoint of $X$ and $Y$.
+    Assume $X$ lies at $a$ and $b$ over $P$ and $Q$.
+    Assume $Y$ lies at $c$ and $d$ over $P$ and $Q$.
+    Assume $M$ lies at $e$ and $f$ over $P$ and $Q$.
+    Then $e + e = a + c$ and $f + f = b + d$.
+  \end{lemma}
+  \begin{proof}
+    $\dotp{M}{P}{Q} + \dotp{M}{P}{Q} = \dotp{X}{P}{Q} + \dotp{Y}{P}{Q}$ and $\crs{P}{M}{Q} + \crs{P}{M}{Q} = \crs{P}{X}{Q} + \crs{P}{Y}{Q}$ (by FrameMidpoint).
+    $a = \dotp{X}{P}{Q}$ and $b = \crs{P}{X}{Q}$ (by Placement).
+    $c = \dotp{Y}{P}{Q}$ and $d = \crs{P}{Y}{Q}$ (by Placement).
+    $e = \dotp{M}{P}{Q}$ and $f = \crs{P}{M}{Q}$ (by Placement).
+  \end{proof}
+
+  \begin{lemma}[PlacementUnique]
+    Assume $X$ lies at $a$ and $b$ over $P$ and $Q$.
+    Assume $X$ lies at $c$ and $d$ over $P$ and $Q$.
+    Then $a = c$ and $b = d$.
+  \end{lemma}
+  \begin{proof}
+    $a = \dotp{X}{P}{Q}$ and $b = \crs{P}{X}{Q}$ (by Placement).
+    $c = \dotp{X}{P}{Q}$ and $d = \crs{P}{X}{Q}$ (by Placement).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+\emph{FrameOfSide} is the squared distance of a point from a line in the
+frame, \emph{FrameOfMidpoint} four times the squared distance of a point
+from a midpoint.
+\begin{forthel}
+  Let $I,N,X,Y,P,Q$ denote points.
+  Let $a,b,c,d,e,f$ denote real numbers.
+  Let $r$ denote a real number.
+
+  \begin{lemma}[FrameOfSide]
+    Assume $I$ lies at $a$ and $b$ over $P$ and $Q$.
+    Assume $X$ lies at $c$ and $d$ over $P$ and $Q$.
+    Assume $Y$ lies at $e$ and $f$ over $P$ and $Q$.
+    Assume $\crs{I}{X}{Y} * \crs{I}{X}{Y} = r * \sqdist{X}{Y}$.
+    Then $(((a - e) * (d - f)) - ((b - f) * (c - e))) * (((a - e) * (d - f)) - ((b - f) * (c - e))) = (r * \sqdist{P}{Q}) * (((c - e) * (c - e)) + ((d - f) * (d - f)))$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{I}{X}{Y} * \sqdist{P}{Q} = ((a - e) * (d - f)) - ((b - f) * (c - e))$ (by PlacementDeterminant).
+    $\sqdist{X}{Y} * \sqdist{P}{Q} = ((c - e) * (c - e)) + ((d - f) * (d - f))$ (by PlacementDistance).
+    $(\crs{I}{X}{Y} * \sqdist{P}{Q}) * (\crs{I}{X}{Y} * \sqdist{P}{Q}) = (r * \sqdist{P}{Q}) * (\sqdist{X}{Y} * \sqdist{P}{Q})$ (by ScaledSquare).
+  \end{proof}
+
+  \begin{lemma}[FrameOfMidpoint]
+    Let $M$ be a midpoint of $X$ and $Y$.
+    Assume $N$ lies at $a$ and $b$ over $P$ and $Q$.
+    Assume $X$ lies at $c$ and $d$ over $P$ and $Q$.
+    Assume $Y$ lies at $e$ and $f$ over $P$ and $Q$.
+    Then $(2 * 2) * (\sqdist{N}{M} * \sqdist{P}{Q}) = (((a + a) - (c + e)) * ((a + a) - (c + e))) + (((b + b) - (d + f)) * ((b + b) - (d + f)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $p = \dotp{M}{P}{Q}$ and $q = \crs{P}{M}{Q}$.
+    $M$ lies at $p$ and $q$ over $P$ and $Q$ (by PlacementExists).
+    $p + p = c + e$ and $q + q = d + f$ (by PlacementMidpoint).
+    $\sqdist{N}{M} * \sqdist{P}{Q} = ((a - p) * (a - p)) + ((b - q) * (b - q))$ (by PlacementDistance).
+    $(2 * 2) * (((a - p) * (a - p)) + ((b - q) * (b - q))) = (((a + a) - (p + p)) * ((a + a) - (p + p))) + (((b + b) - (q + q)) * ((b + b) - (q + q)))$ (by FourfoldForm).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The circle that touches the side lines}
+
+\noindent
+\emph{FrameOfBase} and \emph{FrameOfApex} describe the triangle in the
+frame. \emph{TouchFrameCore} translates the three distance conditions
+into the relations of \emph{TouchRelations}; \emph{TouchFrame} is the
+same statement with the notion ``$I$ is equidistant by $r$ from $A$ and
+$B$ and $C$'' for the three conditions. (This notion is introduced only
+after \emph{TouchFrameCore}: every definition is part of every later
+prover task, and with it the proof of \emph{TouchFrameCore} became much
+slower.)
+\begin{forthel}
+  Let $A,B,C,D,E,F$ denote points.
+  Let $I,N$ denote points.
+  Let $r,s$ denote real numbers.
+  Let $k,u,v,x,y$ denote real numbers.
+
+  \begin{lemma}[FrameOfBase]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Then $\sqdist{C}{D}$ is nonzero and $B$ lies at $-\sqdist{C}{D}$ and $0$ over $C$ and $D$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{A}{B}{B} = 0$ (by DeterminantRepeated).
+    Hence $B \neq C$.
+    Hence $C \neq D$ (by MidpointDistinct).
+    Hence $\sqdist{C}{D}$ is nonzero (by DistinctPoints).
+
+    Take real numbers $p,q$ such that $p = \dotp{B}{C}{D}$ and $q = \crs{C}{B}{D}$.
+    $B$ lies at $p$ and $q$ over $C$ and $D$ (by PlacementExists).
+    $C$ lies at $\sqdist{C}{D}$ and $0$ over $C$ and $D$ (by PlacementUnit).
+    $D$ lies at $0$ and $0$ over $C$ and $D$ (by PlacementOrigin).
+    Hence $0 + 0 = p + \sqdist{C}{D}$ and $0 + 0 = q + 0$ (by PlacementMidpoint).
+    $0 + 0 = 0$ (by AddZero).
+    Hence $p = -\sqdist{C}{D}$ (by SumZero).
+    $q + 0 = q$ (by AddZero).
+    Hence $q = 0$.
+  \end{proof}
+
+  \begin{lemma}[FrameOfApex]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Assume $A$ lies at $u$ and $v$ over $C$ and $D$.
+    Then $v$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $h$ such that $h = \sqdist{C}{D}$.
+    $h$ is nonzero and $B$ lies at $-h$ and $0$ over $C$ and $D$ (by FrameOfBase).
+    $C$ lies at $h$ and $0$ over $C$ and $D$ (by PlacementUnit).
+    Hence $\crs{A}{B}{C} * h = ((u - h) * (0 - 0)) - ((v - 0) * ((-h) - h))$ (by PlacementDeterminant).
+
+    Take real numbers $e,w$ such that $e = u - h$ and $w = (-h) - h$.
+    Hence $\crs{A}{B}{C} * h = (e * (0 - 0)) - ((v - 0) * w)$.
+
+    Assume the contrary.
+    Then $v = 0$.
+    $0 - 0 = 0$ (by SubSelf).
+    $e * 0 = 0$ and $0 * w = 0$ (by MulZero).
+    $0 - 0 = 0$ (by SubSelf).
+    Hence $\crs{A}{B}{C} * h = 0$.
+    Hence $\crs{A}{B}{C} = 0$ (by ZeroFactor).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[TouchFrameCore]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Assume $\crs{I}{B}{C} * \crs{I}{B}{C} = r * \sqdist{B}{C}$ and $\crs{I}{A}{C} * \crs{I}{A}{C} = r * \sqdist{A}{C}$ and $\crs{I}{A}{B} * \crs{I}{A}{B} = r * \sqdist{A}{B}$.
+    Assume $A$ lies at $u$ and $v$ over $C$ and $D$.
+    Assume $I$ lies at $x$ and $y$ over $C$ and $D$.
+    Assume $k = \sqdist{C}{D}$.
+    Then $r * k = y * y$ and $x$ fits $y$ to $u$ beside $v$ at $k$.
+  \end{lemma}
+  \begin{proof}
+    $k$ is nonzero and $B$ lies at $-k$ and $0$ over $C$ and $D$ (by FrameOfBase).
+    $v$ is nonzero (by FrameOfApex).
+    $C$ lies at $k$ and $0$ over $C$ and $D$ (by PlacementUnit).
+    (1) $(((x - k) * (0 - 0)) - ((y - 0) * ((-k) - k))) * (((x - k) * (0 - 0)) - ((y - 0) * ((-k) - k))) = (r * k) * ((((-k) - k) * ((-k) - k)) + ((0 - 0) * (0 - 0)))$ (by FrameOfSide).
+    (2) $(((x - k) * (v - 0)) - ((y - 0) * (u - k))) * (((x - k) * (v - 0)) - ((y - 0) * (u - k))) = (r * k) * (((u - k) * (u - k)) + ((v - 0) * (v - 0)))$ (by FrameOfSide).
+    (3) $(((x - (-k)) * (v - 0)) - ((y - 0) * (u - (-k)))) * (((x - (-k)) * (v - 0)) - ((y - 0) * (u - (-k)))) = (r * k) * (((u - (-k)) * (u - (-k))) + ((v - 0) * (v - 0)))$ (by FrameOfSide).
+
+    $(-k) - k$ is nonzero (by NegativeDouble).
+    Take real numbers $j,t$ such that $j = (-k) - k$ and $t = r * k$.
+    $(((x - k) * (0 - 0)) - ((y - 0) * j)) * (((x - k) * (0 - 0)) - ((y - 0) * j)) = t * ((j * j) + ((0 - 0) * (0 - 0)))$ (by 1).
+    Hence $y * y = t$ (by BaseSide).
+    (4) $y * y = r * k$.
+    $v - 0 = v$ and $y - 0 = y$ (by SubZero).
+    $-(-k) = k$ (by NegNeg).
+    (5) $(((x - k) * v) - (y * (u - k))) * (((x - k) * v) - (y * (u - k))) = (y * y) * (((u - k) * (u - k)) + (v * v))$ (by 2, 4).
+    (6) $(((x + k) * v) - (y * (u + k))) * (((x + k) * v) - (y * (u + k))) = (y * y) * (((u + k) * (u + k)) + (v * v))$ (by 3, 4).
+    Hence $u * y = x * (v - y)$ and $(y - (v - y)) * ((x * x) - (k * k)) = (y * y) * v$ and $y$ is nonzero (by TouchRelations, 4, 5, 6).
+    Hence the thesis (by Fitting, 4).
+  \end{proof}
+
+  \begin{definition}[Equidistant]
+    $I$ is equidistant by $r$ from $A$ and $B$ and $C$ iff $\crs{I}{B}{C} * \crs{I}{B}{C} = r * \sqdist{B}{C}$ and $\crs{I}{A}{C} * \crs{I}{A}{C} = r * \sqdist{A}{C}$ and $\crs{I}{A}{B} * \crs{I}{A}{B} = r * \sqdist{A}{B}$.
+  \end{definition}
+
+  \begin{lemma}[TouchFrame]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Assume $I$ is equidistant by $r$ from $A$ and $B$ and $C$.
+    Assume $A$ lies at $u$ and $v$ over $C$ and $D$.
+    Assume $I$ lies at $x$ and $y$ over $C$ and $D$.
+    Then $r * \sqdist{C}{D} = y * y$ and $x$ fits $y$ to $u$ beside $v$ at $\sqdist{C}{D}$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{I}{B}{C} * \crs{I}{B}{C} = r * \sqdist{B}{C}$ and $\crs{I}{A}{C} * \crs{I}{A}{C} = r * \sqdist{A}{C}$ and $\crs{I}{A}{B} * \crs{I}{A}{B} = r * \sqdist{A}{B}$ (by Equidistant).
+    Hence the thesis (by TouchFrameCore).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The circle through the midpoints}
+\begin{forthel}
+  Let $A,B,C,D,E,F$ denote points.
+  Let $I,N$ denote points.
+  Let $k,m,n,s,u,v$ denote real numbers.
+
+  \begin{lemma}[CentreDistances]
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $B$ lies at $-k$ and $0$ over $C$ and $D$.
+    Assume $C$ lies at $k$ and $0$ over $C$ and $D$.
+    Assume $A$ lies at $u$ and $v$ over $C$ and $D$.
+    Assume $N$ lies at $n$ and $m$ over $C$ and $D$.
+    Then $(2 * 2) * (\sqdist{N}{E} * \sqdist{C}{D}) = (((n + n) - (k + u)) * ((n + n) - (k + u))) + (((m + m) - v) * ((m + m) - v))$ and $(2 * 2) * (\sqdist{N}{F} * \sqdist{C}{D}) = (((n + n) - (u - k)) * ((n + n) - (u - k))) + (((m + m) - v) * ((m + m) - v))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(2 * 2) * (\sqdist{N}{E} * \sqdist{C}{D}) = (((n + n) - (k + u)) * ((n + n) - (k + u))) + (((m + m) - (0 + v)) * ((m + m) - (0 + v)))$ (by FrameOfMidpoint).
+    (2) $(2 * 2) * (\sqdist{N}{F} * \sqdist{C}{D}) = (((n + n) - (u + (-k))) * ((n + n) - (u + (-k)))) + (((m + m) - (v + 0)) * ((m + m) - (v + 0)))$ (by FrameOfMidpoint).
+    $0 + v = v$ (by ZeroAdd).
+    $v + 0 = v$ (by AddZero).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CentreBase]
+    Let $D$ be a midpoint of $B$ and $C$.
+    Assume $D$ lies at $0$ and $0$ over $C$ and $D$.
+    Assume $N$ lies at $n$ and $m$ over $C$ and $D$.
+    Then $(2 * 2) * (\sqdist{N}{D} * \sqdist{C}{D}) = ((n + n) * (n + n)) + ((m + m) * (m + m))$ and $\sqdist{N}{D} * \sqdist{C}{D} = (n * n) + (m * m)$.
+  \end{lemma}
+  \begin{proof}
+    $\sqdist{N}{D} * \sqdist{C}{D} = ((n - 0) * (n - 0)) + ((m - 0) * (m - 0))$ (by PlacementDistance).
+    $n - 0 = n$ and $m - 0 = m$ (by SubZero).
+    (1) $\sqdist{N}{D} * \sqdist{C}{D} = (n * n) + (m * m)$.
+    $(2 * 2) * ((n * n) + (m * m)) = ((n + n) * (n + n)) + ((m + m) * (m + m))$ (by FourfoldSquares).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[CentreFrame]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $D,E,F \in \Circ{N}{s}$.
+    Assume $k = \sqdist{C}{D}$.
+    Assume $A$ lies at $u$ and $v$ over $C$ and $D$.
+    Assume $N$ lies at $n$ and $m$ over $C$ and $D$.
+    Then $n$ centres $m$ over $u$ beside $v$ at $k$ and $s * k = (n * n) + (m * m)$.
+  \end{theorem}
+  \begin{proof}
+    $k$ is nonzero and $B$ lies at $-k$ and $0$ over $C$ and $D$ (by FrameOfBase).
+    $C$ lies at $k$ and $0$ over $C$ and $D$ (by PlacementUnit).
+    $D$ lies at $0$ and $0$ over $C$ and $D$ (by PlacementOrigin).
+    (1) $(2 * 2) * (\sqdist{N}{E} * k) = (((n + n) - (k + u)) * ((n + n) - (k + u))) + (((m + m) - v) * ((m + m) - v))$ and $(2 * 2) * (\sqdist{N}{F} * k) = (((n + n) - (u - k)) * ((n + n) - (u - k))) + (((m + m) - v) * ((m + m) - v))$ (by CentreDistances).
+    (2) $(2 * 2) * (\sqdist{N}{D} * k) = ((n + n) * (n + n)) + ((m + m) * (m + m))$ and $\sqdist{N}{D} * k = (n * n) + (m * m)$ (by CentreBase).
+
+    $\sqdist{D}{N} = s$ and $\sqdist{E}{N} = s$ and $\sqdist{F}{N} = s$ (by CircleElement).
+    $\sqdist{N}{D} = s$ and $\sqdist{N}{E} = s$ and $\sqdist{N}{F} = s$ (by DistanceSwap).
+    Take real numbers $a,b$ such that $a = n + n$ and $b = m + m$.
+    (3) $(a * a) + (b * b) = ((a - (k + u)) * (a - (k + u))) + ((b - v) * (b - v))$ (by 1, 2).
+    (4) $(a * a) + (b * b) = ((a - (u - k)) * (a - (u - k))) + ((b - v) * (b - v))$ (by 1, 2).
+    Hence $a = u$ and $2 * (b * v) = ((k * k) + (v * v)) - (u * u)$ (by CentreRelations, 3, 4).
+    Hence $n + n = u$ and $2 * ((m + m) * v) = ((k * k) + (v * v)) - (u * u)$.
+    Hence $n$ centres $m$ over $u$ beside $v$ at $k$ (by CentringIntro).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{theorem}[CentreFrameAt]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $D,E,F \in \Circ{N}{s}$.
+    Assume $A$ lies at $u$ and $v$ over $C$ and $D$.
+    Assume $N$ lies at $n$ and $m$ over $C$ and $D$.
+    Then $n$ centres $m$ over $u$ beside $v$ at $\sqdist{C}{D}$ and $s * \sqdist{C}{D} = (n * n) + (m * m)$.
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by CentreFrame).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{Feuerbach's theorem}
+\begin{forthel}
+  Let $A,B,C,D,E,F$ denote points.
+  Let $I,N,P,Q,R$ denote points.
+  Let $r,s$ denote real numbers.
+
+  \begin{lemma}[SideRelations]
+    Let $P$ be a touching point of $B$ and $C$ for $I$ and $r$.
+    Let $Q$ be a touching point of $C$ and $A$ for $I$ and $r$.
+    Let $R$ be a touching point of $A$ and $B$ for $I$ and $r$.
+    Then $I$ is equidistant by $r$ from $A$ and $B$ and $C$.
+  \end{lemma}
+  \begin{proof}
+    $\crs{I}{B}{C} * \crs{I}{B}{C} = r * \sqdist{B}{C}$ (by TouchDeterminant).
+    $\crs{I}{A}{C} * \crs{I}{A}{C} = r * \sqdist{A}{C}$ (by TouchDeterminant).
+    $\crs{I}{A}{B} * \crs{I}{A}{B} = r * \sqdist{A}{B}$ (by TouchDeterminant).
+    Hence the thesis (by Equidistant).
+  \end{proof}
+
+  \begin{lemma}[PlacementTake]
+    Let $X$ be a point.
+    Then there exist real numbers $a,b$ such that $X$ lies at $a$ and $b$ over $C$ and $D$.
+  \end{lemma}
+  \begin{proof}
+    $X$ lies at $\dotp{X}{C}{D}$ and $\crs{C}{X}{D}$ over $C$ and $D$ (by PlacementExists).
+  \end{proof}
+
+  \begin{lemma}[FeuerbachFrame]
+    Let $k,u,v,x,y,n,m$ be real numbers.
+    Assume that $k$ is nonzero.
+    Assume $r * k = y * y$ and $x$ fits $y$ to $u$ beside $v$ at $k$.
+    Assume $n$ centres $m$ over $u$ beside $v$ at $k$ and $s * k = (n * n) + (m * m)$.
+    Let $d$ be a real number such that $d * k = ((n - x) * (n - x)) + ((m - y) * (m - y))$.
+    Then $((d - s) - r) * ((d - s) - r) = (2 * s) * (2 * r)$.
+  \end{lemma}
+  \begin{proof}
+    $(((d * k) - (s * k)) - (y * y)) * (((d * k) - (s * k)) - (y * y)) = (2 * (s * k)) * (2 * (y * y))$ (by FittingTangency).
+    Hence $(((d * k) - (s * k)) - (r * k)) * (((d * k) - (s * k)) - (r * k)) = (2 * (s * k)) * (2 * (r * k))$.
+    Hence the thesis (by ScaledTangency).
+  \end{proof}
+
+  \begin{lemma}[FeuerbachSides]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $D,E,F \in \Circ{N}{s}$.
+    Assume $I$ is equidistant by $r$ from $A$ and $B$ and $C$.
+    Then $((\sqdist{N}{I} - s) - r) * ((\sqdist{N}{I} - s) - r) = (2 * s) * (2 * r)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $u,v$ such that $A$ lies at $u$ and $v$ over $C$ and $D$ (by PlacementTake).
+    Take real numbers $x,y$ such that $I$ lies at $x$ and $y$ over $C$ and $D$ (by PlacementTake).
+    Take real numbers $n,m$ such that $N$ lies at $n$ and $m$ over $C$ and $D$ (by PlacementTake).
+    $r * \sqdist{C}{D} = y * y$ and $x$ fits $y$ to $u$ beside $v$ at $\sqdist{C}{D}$ (by TouchFrame).
+    $n$ centres $m$ over $u$ beside $v$ at $\sqdist{C}{D}$ and $s * \sqdist{C}{D} = (n * n) + (m * m)$ (by CentreFrameAt).
+    $\sqdist{C}{D}$ is nonzero (by FrameOfBase).
+    $\sqdist{N}{I} * \sqdist{C}{D} = ((n - x) * (n - x)) + ((m - y) * (m - y))$ (by PlacementDistance).
+    Hence the thesis (by FeuerbachFrame).
+  \end{proof}
+
+  \begin{theorem}[FeuerbachRelation]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $D,E,F \in \Circ{N}{s}$.
+    Let $P$ be a touching point of $B$ and $C$ for $I$ and $r$.
+    Let $Q$ be a touching point of $C$ and $A$ for $I$ and $r$.
+    Let $R$ be a touching point of $A$ and $B$ for $I$ and $r$.
+    Then $((\sqdist{N}{I} - s) - r) * ((\sqdist{N}{I} - s) - r) = (2 * s) * (2 * r)$.
+  \end{theorem}
+  \begin{proof}
+    $I$ is equidistant by $r$ from $A$ and $B$ and $C$ (by SideRelations).
+    Hence the thesis (by FeuerbachSides).
+  \end{proof}
+
+  \begin{theorem}[Feuerbach]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $D,E,F \in \Circ{N}{s}$.
+    Let $P$ be a touching point of $B$ and $C$ for $I$ and $r$.
+    Let $Q$ be a touching point of $C$ and $A$ for $I$ and $r$.
+    Let $R$ be a touching point of $A$ and $B$ for $I$ and $r$.
+    Then ($N = I$ and $s = r$) or $\Circ{N}{s}$ touches $\Circ{I}{r}$.
+  \end{theorem}
+  \begin{proof}
+    $((\sqdist{N}{I} - s) - r) * ((\sqdist{N}{I} - s) - r) = (2 * s) * (2 * r)$ (by FeuerbachRelation).
+    Hence the thesis (by TangencyCriterion).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The usual form with lengths}
+
+\noindent
+$d$, $a$, $b$ are the distance of the centres and the two radii. In the
+case $N = I$ and $s = r$ the conclusion is $d = |a - b| = 0$.
+\begin{forthel}
+  Let $A,B,C,D,E,F$ denote points.
+  Let $I,N,P,Q,R$ denote points.
+  Let $r,s$ denote real numbers.
+
+  \begin{theorem}[FeuerbachLengths]
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Let $D$ be a midpoint of $B$ and $C$.
+    Let $E$ be a midpoint of $C$ and $A$.
+    Let $F$ be a midpoint of $A$ and $B$.
+    Assume $D,E,F \in \Circ{N}{s}$.
+    Let $P$ be a touching point of $B$ and $C$ for $I$ and $r$.
+    Let $Q$ be a touching point of $C$ and $A$ for $I$ and $r$.
+    Let $R$ be a touching point of $A$ and $B$ for $I$ and $r$.
+    Let $d,a,b$ be real numbers such that $0 \leq d$ and $0 \leq a$ and $0 \leq b$ and $d * d = \sqdist{N}{I}$ and $a * a = s$ and $b * b = r$.
+    Then $d = a + b$ or $d = \abs{a - b}$.
+  \end{theorem}
+  \begin{proof}
+    $((\sqdist{N}{I} - s) - r) * ((\sqdist{N}{I} - s) - r) = (2 * s) * (2 * r)$ (by FeuerbachRelation).
+    Hence $(((d * d) - (a * a)) - (b * b)) * (((d * d) - (a * a)) - (b * b)) = (2 * (a * a)) * (2 * (b * b))$.
+    Hence the thesis (by TangentLengths).
+  \end{proof}
+\end{forthel}
+
+\end{document}

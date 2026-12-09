@@ -1,0 +1,169 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 4:\\ The Pythagorean Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 4 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of Pythagoras,
+Proposition 47 of Book I of Euclid's \emph{Elements}:
+
+\begin{plan}
+  In right-angled triangles the square on the side opposite the right
+  angle equals the sum of the squares on the sides containing the right
+  angle.
+\end{plan}
+
+\noindent
+The following proposition I.48 is the converse: if the square on one side
+equals the sum of the squares on the other two sides, then the angle
+between these two sides is right.
+
+
+\section*{The statement}
+
+This is the theorem of \emph{analytic} geometry, not Euclid's synthetic
+theorem. Points are pairs of real numbers (library file on the coordinate
+plane). For points $A$, $B$, $C$ the library defines the squared distance
+$\sqdist{A}{B}$ and the inner product $\dotp{A}{B}{C}$ of the vectors
+from $C$ to $A$ and from $C$ to $B$. The triangle $ABC$ has a right angle
+at $C$ iff these vectors are perpendicular, i.e.\ iff
+$\dotp{A}{B}{C} = 0$; this is taken as the definition of a right angle,
+since the library has no angles. The theorem reads:
+\[ \text{if } \dotp{A}{B}{C} = 0 \text{ then }
+   \sqdist{A}{B} = \sqdist{A}{C} + \sqdist{B}{C}, \]
+and the converse is proved as well. Both follow from the identity
+\[ \sqdist{A}{B} = (\sqdist{A}{C} + \sqdist{B}{C}) - 2 \cdot \dotp{A}{B}{C}, \]
+which is the law of cosines (Wiedijk theorem 94) with the term
+$\abs{AC} \cdot \abs{BC} \cdot \cos\gamma$ replaced by the inner product.
+Lengths themselves (square roots), areas of squares, and Euclid's
+axiomatic setting are not formalized.
+
+
+\section*{Proof plan}
+
+Let $A = (a_1,a_2)$, $B = (b_1,b_2)$, $C = (c_1,c_2)$ and
+$p = a_1 - c_1$, $q = b_1 - c_1$, $r = a_2 - c_2$, $s = b_2 - c_2$. Then
+$a_1 - b_1 = p - q$ and $a_2 - b_2 = r - s$, and
+\[ (p - q)^2 + (r - s)^2 = ((p^2 + r^2) + (q^2 + s^2)) - 2 \cdot (pq + rs) \]
+by the formula for the square of a difference.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/plane.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use \emph{PointCoordinates},
+\emph{SquaredDistanceFormula}, \emph{InnerProductFormula} (coordinate
+plane), \emph{SquareOfDifference} (signs and absolute value), and the
+field laws (real numbers). Only the field axioms and $2 \neq 0$ matter;
+completeness is not used.
+
+
+\section*{An identity for four numbers}
+
+\begin{forthel}
+  \begin{lemma}[DifferenceOfDifferences]
+    Let $x,y,z$ be real numbers.
+    Then $(x - z) - (y - z) = x - y$.
+  \end{lemma}
+  \begin{proof}
+    $-(y - z) = z - y$ (by NegSub).
+    $(x - z) + (z - y) = x - y$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[FourSquares]
+    Let $p,q,r,s$ be real numbers.
+    Then $((p - q) * (p - q)) + ((r - s) * (r - s)) = (((p * p) + (r * r)) + ((q * q) + (s * s))) - (2 * ((p * q) + (r * s)))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $e$ such that $e = 2 * (p * q)$.
+    Take a real number $f$ such that $f = 2 * (r * s)$.
+    $(p - q) * (p - q) = ((p * p) + (q * q)) - e$ (by SquareOfDifference).
+    $(r - s) * (r - s) = ((r * r) + (s * s)) - f$ (by SquareOfDifference).
+    $(((p * p) + (q * q)) + (-e)) + (((r * r) + (s * s)) + (-f)) = (((p * p) + (q * q)) + ((r * r) + (s * s))) + ((-e) + (-f))$ (by AddShuffle).
+    $((p * p) + (q * q)) + ((r * r) + (s * s)) = ((p * p) + (r * r)) + ((q * q) + (s * s))$ (by AddShuffle).
+    $-(e + f) = (-e) + (-f)$ (by NegAdd).
+    $2 * ((p * q) + (r * s)) = e + f$ (by Distributive).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem and its converse}
+
+\begin{forthel}
+  \begin{theorem}[CosineLaw]
+    Let $A,B,C$ be points.
+    Then $\sqdist{A}{B} = (\sqdist{A}{C} + \sqdist{B}{C}) - (2 * \dotp{A}{B}{C})$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $g,h$ such that $B = (g,h)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $C = (c,d)$ (by PointCoordinates).
+    Take a real number $p$ such that $p = a - c$.
+    Take a real number $q$ such that $q = g - c$.
+    Take a real number $r$ such that $r = b - d$.
+    Take a real number $s$ such that $s = h - d$.
+
+    (1) $\sqdist{A}{B} = ((p - q) * (p - q)) + ((r - s) * (r - s))$.
+
+    Proof.
+    $\sqdist{A}{B} = ((a - g) * (a - g)) + ((b - h) * (b - h))$ (by SquaredDistanceFormula).
+    $(a - c) - (g - c) = a - g$ (by DifferenceOfDifferences).
+    $(b - d) - (h - d) = b - h$ (by DifferenceOfDifferences).
+    Qed.
+
+    (2) $\sqdist{A}{C} = (p * p) + (r * r)$ (by SquaredDistanceFormula).
+
+    (3) $\sqdist{B}{C} = (q * q) + (s * s)$ (by SquaredDistanceFormula).
+
+    (4) $\dotp{A}{B}{C} = (p * q) + (r * s)$ (by InnerProductFormula).
+
+    $((p - q) * (p - q)) + ((r - s) * (r - s)) = (((p * p) + (r * r)) + ((q * q) + (s * s))) - (2 * ((p * q) + (r * s)))$ (by FourSquares).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{theorem}[Pythagoras]
+    Let $A,B,C$ be points such that $\dotp{A}{B}{C} = 0$.
+    Then $\sqdist{A}{B} = \sqdist{A}{C} + \sqdist{B}{C}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $w$ such that $w = \sqdist{A}{C} + \sqdist{B}{C}$.
+    $\sqdist{A}{B} = w - (2 * \dotp{A}{B}{C})$ (by CosineLaw).
+    $2 * 0 = 0$ (by MulZero).
+    $w - 0 = w$ (by SubZero).
+  \end{proof}
+
+  \begin{theorem}[PythagorasConverse]
+    Let $A,B,C$ be points such that $\sqdist{A}{B} = \sqdist{A}{C} + \sqdist{B}{C}$.
+    Then $\dotp{A}{B}{C} = 0$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $w$ such that $w = \sqdist{A}{C} + \sqdist{B}{C}$.
+    Take a real number $t$ such that $t = 2 * \dotp{A}{B}{C}$.
+    $w = w - t$ (by CosineLaw).
+    $w + (-t) = w + 0$ (by AddZero).
+    Hence $-t = 0$ (by AddCancelLeft).
+    $-(-t) = t$ (by NegNeg).
+    $-0 = 0$ (by NegZero).
+    Hence $t = 0$.
+    $2 * 0 = 0$ (by MulZero).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+\end{document}

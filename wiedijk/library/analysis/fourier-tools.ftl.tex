@@ -1,0 +1,610 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Tools for Fourier Series}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file prepares the proof of the convergence of Fourier series in
+theorem file~76, which follows P.~Chernoff. It contains a telescoping
+argument for series, the integrals of a map against the cosine waves about
+a centre $x$ after subtracting a constant, the passage from the cosine
+waves to the sine waves of half-integer frequency, and the continuity of
+the quotient $g(u) / \sin(\frac{1}{2}(u - x))$ for a map $g$ that is
+differentiable at $x$ with $g(x) = 0$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/sine-waves.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/quotient-continuity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Telescoping series}
+
+\noindent
+Let $t$ and $r$ be real sequences with $t(0) = y + k\,r(0)$ and
+$t(n + 1) = k\,r(n + 1) - k\,r(n)$. Then the partial sums of $t$ are
+$y + k\,r(N)$, and if $r$ tends to $0$, the series $\sum t(n)$ converges
+to $y$.
+
+\begin{forthel}
+  Let $y,k,p,q$ denote real numbers.
+  Let $n,N$ denote natural numbers.
+
+  \begin{definition}[Telescopes]
+    Let $t,r$ be real sequences.
+    $t$ telescopes $r$ from $y$ by $k$ iff $t(0) = y + (k * r(0))$ and for all natural numbers $n$ $t(n + 1) = (k * r(n + 1)) - (k * r(n))$.
+  \end{definition}
+
+  \begin{definition}[Vanishes]
+    Let $r$ be a real sequence.
+    $r$ vanishes iff for every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $\abs{r(n)} < e$.
+  \end{definition}
+
+  \begin{lemma}[TelescopeAlgebra]
+    $(y + p) + (q - p) = y + q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(y + p) + (q - p) = y + (p + (q - p))$ (by AddAssociative).
+    (2) $p + (q - p) = (q - p) + p$ (by AddCommutative).
+    (3) $(q - p) + p = q$ (by SubAdd).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[TelescopeSum]
+    Let $t,r$ be real sequences such that $t$ telescopes $r$ from $y$ by $k$.
+    For all natural numbers $N$ we have $\Sum{t}{N + 1} = y + (k * r(N))$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    (a) $t(0) = y + (k * r(0))$ (by Telescopes).
+    (b) For all natural numbers $n$ $t(n + 1) = (k * r(n + 1)) - (k * r(n))$ (by Telescopes).
+    Case $N = 0$.
+    (1) $\Sum{t}{0 + 1} = \Sum{t}{0} + t(0)$ (by ZeroNatural, SumSuccessor).
+
+    (2) $\Sum{t}{0} = 0$ (by SumZero).
+    (3) $t(0)$ is a real number (by ZeroNatural, RealSequence).
+    (4) $0 + t(0) = t(0)$ (by 3, ZeroAdd).
+    Hence the thesis (by a, 1, 2, 4).
+    End.
+    Case $N \neq 0$.
+
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    (c1) $N = m + 1$ (by SubAdd).
+    (c2) $m < N$ (by c1, LessSuccessor).
+    (c3) $m \prec N$ (by c2, InductionOrder).
+    (5) $\Sum{t}{m + 1} = y + (k * r(m))$ (by c3).
+    (6) $m + 1$ is a natural number (by SuccessorNatural).
+
+    (7) $\Sum{t}{(m + 1) + 1} = \Sum{t}{m + 1} + t(m + 1)$ (by 6, SumSuccessor).
+    (8) $t(m + 1) = (k * r(m + 1)) - (k * r(m))$ (by b).
+    (9) $r(m)$ is a real number and $r(m + 1)$ is a real number (by 6, RealSequence).
+    (10) $(y + (k * r(m))) + ((k * r(m + 1)) - (k * r(m))) = y + (k * r(m + 1))$ (by 9, TelescopeAlgebra).
+    Hence the thesis (by c1, 5, 7, 8, 10).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ScaledBound]
+    Let $e$ be a real number.
+    Assume $0 < k$ and $\abs{p} < e * (1/k)$.
+    Then $\abs{k * p} < e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k$ is nonzero and $0 < 1/k$ (by ReciprocalPositive).
+    (2) $0 \leq k$ (by LessEq).
+    (3) $\abs{k * p} = \abs{k} * \abs{p}$ (by AbsMul).
+    (4) $\abs{k} = k$ (by 2, AbsNonnegativeArgument).
+    (5) $k * \abs{p} < k * (e * (1/k))$ (by LessMul).
+
+    (6) $k * (e * (1/k)) = (k * e) * (1/k)$ (by 1, MulAssociative).
+    (7) $k * e = e * k$ (by MulCommutative).
+    (8) $(e * k) * (1/k) = e * (k * (1/k))$ (by 1, MulAssociative).
+    (9) $k * (1/k) = 1$ (by 1, MulReciprocal).
+    (10) $e * 1 = e$ (by MulOne).
+    Hence the thesis (by 3, 4, 5, 6, 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{theorem}[TelescopeLimit]
+    Let $t,r$ be real sequences such that $t$ telescopes $r$ from $y$ by $k$.
+    Assume $0 < k$.
+    Assume that $r$ vanishes.
+    Then $y$ is an infinite sum of $t$.
+  \end{theorem}
+  \begin{proof}
+    (0) $k$ is nonzero and $0 < 1/k$ (by ReciprocalPositive).
+
+    Let us show that for every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{t}{n} - y} < e$.
+
+    Let $e$ be a positive real number.
+    Take a real number $d$ such that $d = e * (1/k)$ (by 0).
+    (1) $0 < d$ (by 0, PositiveProduct).
+    $d$ is a positive real number (by 1).
+    Take a natural number $M$ such that for all natural numbers $n$ if $M \leq n$ then $\abs{r(n)} < d$ (by Vanishes).
+    Take a natural number $N$ such that $N = M + 1$ (by SuccessorNatural).
+
+    Let us show that for all natural numbers $n$ if $N \leq n$ then $\abs{\Sum{t}{n} - y} < e$.
+
+    Let $n$ be a natural number such that $N \leq n$.
+    (2) $M < M + 1$ (by LessSuccessor).
+    (3) $M < n$ (by 2, LessLessEq).
+    (4) $0 \leq M$ (by NaturalNonnegative).
+    (5) $n \neq 0$ (by 3, 4, LessEqLess, LessIrreflexive).
+    Take a natural number $m$ such that $m = n - 1$ (by 5, Predecessor).
+    (6) $n = m + 1$ (by SubAdd).
+    (7) $M \leq m$ (by 3, 6, LessSuccessorLessEq).
+
+    (8) $\abs{r(m)} < d$ (by 7).
+    (9) $\Sum{t}{m + 1} = y + (k * r(m))$ (by TelescopeSum).
+    (10) $r(m)$ is a real number (by RealSequence).
+    (11) $(y + (k * r(m))) - y = k * r(m)$ (by 10, AddSubLeft).
+    (8a) $\abs{r(m)} < e * (1/k)$ (by 8).
+    (12) $\abs{k * r(m)} < e$ (by 8a, 10, ScaledBound).
+    Hence $\abs{\Sum{t}{n} - y} < e$ (by 6, 9, 11, 12).
+    End.
+    End.
+
+    Hence the thesis (by InfiniteSumCriterion).
+  \end{proof}
+\end{forthel}
+
+
+\section{Subtracting a constant}
+
+\noindent
+The integral of a map against the cosine wave of frequency $0$ is its
+integral. Therefore the integrals of $f$ and of $g = f - y$ against the
+cosine waves of natural frequency $j \neq 0$ about $x$ coincide, and for
+$j = 0$ they differ by $2\pi y$.
+
+\begin{forthel}
+  Let $a,b,x,c,y$ denote real numbers.
+  Let $j$ denote natural numbers.
+
+  \begin{lemma}[ConstantWaveIntegral]
+    Assume $a \leq b$.
+    Let $F$ be an integrand from $a$ to $b$.
+    Then $\ip{F}{\cw{0}{x}}{a}{b} = \Int{F}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F$ is a real map and $F$ is continuous and $\Icc{a}{b} \subseteq \dom(F)$ (by Integrand).
+    (2) $\cw{0}{x}$ is a real map and $\cw{0}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\cw{0}{x})$ (by CosineWaveValue, WavesContinuous, WaveDomain).
+    Take a product $h$ of $F$ and $\cw{0}{x}$ from $a$ to $b$ (by 1, 2, ProductOnExists).
+    (3) $h$ is continuous and $\Icc{a}{b} \subseteq \dom(h)$ (by 1, 2, ProductIntegralValue).
+    (4) $\ip{F}{\cw{0}{x}}{a}{b} = \Int{h}{a}{b}$ (by 1, 2, ProductIntegralValue).
+    (5) $h$ restricts $F$ to $\Icc{a}{b}$ (by ConstantWaveFactor).
+    (6) $h$ is a real map and $\dom(h) = \Icc{a}{b}$ and for all $t \in \Icc{a}{b}$ we have $h(t) = F(t)$ (by 5, Restricts, ProductOn).
+
+    (7) For all $t \in \Icc{a}{b}$ we have $h(t) = (1 * F(t)) + (0 * F(t))$.
+
+    Proof.
+    Let $t \in \Icc{a}{b}$.
+    Then $t \in \dom(F)$ (by 1).
+    $F(t)$ is a real number (by 1, RealMapValue).
+    $1 * F(t) = F(t)$ (by OneMul).
+    $0 * F(t) = 0$ (by MulZero).
+    $F(t) + 0 = F(t)$ (by AddZero).
+    $h(t) = F(t)$ (by 6).
+    Qed.
+
+    (8) $h$ is a blend of $F$ and $F$ by $1$ and $0$ from $a$ to $b$.
+
+    Proof.
+    $h$ is a real map (by 6).
+    Hence the thesis (by 1, 6, 7, Blend).
+    Qed.
+
+    (9) $\Int{h}{a}{b} = \Int{F}{a}{b}$ (by 1, 8, CopyIntegral).
+    Hence the thesis (by 4, 9).
+  \end{proof}
+
+  \begin{lemma}[CentredAlgebra]
+    Let $p,q,P$ be real numbers.
+    Assume $p = (1 * q) + ((-y) * P)$.
+    Then $q = p + (y * P)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 * q = q$ (by OneMul).
+    (2) $(-y) * P = -(y * P)$ (by NegMul).
+    (3) $(q - (y * P)) + (y * P) = q$ (by SubAdd).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{theorem}[CentredProduct]
+    Let $f$ be an integrand from $c - \pi$ to $c + \pi$.
+    Let $g$ be a blend of $f$ and $\cw{0}{x}$ by $1$ and $-y$ from $c - \pi$ to $c + \pi$.
+    Then $g$ is an integrand from $c - \pi$ to $c + \pi$ and $\ip{f}{\cw{0}{x}}{c - \pi}{c + \pi} = \ip{g}{\cw{0}{x}}{c - \pi}{c + \pi} + (y * (\pi + \pi))$ and (if $j \neq 0$ then $\ip{f}{\cw{j}{x}}{c - \pi}{c + \pi} = \ip{g}{\cw{j}{x}}{c - \pi}{c + \pi}$).
+  \end{theorem}
+  \begin{proof}
+    (0) $c - \pi$ is a real number and $c + \pi$ is a real number and $c - \pi \leq c + \pi$ (by PeriodInterval).
+    (1) $f$ is a real map and $f$ is continuous and $\Icc{c - \pi}{c + \pi} \subseteq \dom(f)$ (by Integrand).
+    (2) $\cw{0}{x}$ is a real map and $\cw{0}{x}$ is continuous and $\Icc{c - \pi}{c + \pi} \subseteq \dom(\cw{0}{x})$ (by CosineWaveValue, WavesContinuous, WaveDomain).
+
+    (3) $\cw{j}{x}$ is a real map and $\cw{j}{x}$ is continuous and $\Icc{c - \pi}{c + \pi} \subseteq \dom(\cw{j}{x})$ (by CosineWaveValue, WavesContinuous, WaveDomain).
+    (4) $\cw{0}{x}$ is an integrand from $c - \pi$ to $c + \pi$ and $\cw{j}{x}$ is an integrand from $c - \pi$ to $c + \pi$ (by 0, WaveIntegrand).
+    (5) $g$ is a real map and $g$ is continuous and $\Icc{c - \pi}{c + \pi} \subseteq \dom(g)$ (by 0, 1, 2, Blend, BlendIntegral).
+    (6) $g$ is an integrand from $c - \pi$ to $c + \pi$ (by 5, Integrand).
+
+    (7) $\ip{g}{\cw{0}{x}}{c - \pi}{c + \pi} = (1 * \ip{f}{\cw{0}{x}}{c - \pi}{c + \pi}) + ((-y) * \ip{\cw{0}{x}}{\cw{0}{x}}{c - \pi}{c + \pi})$ (by 0, 1, 2, ProductIntegralBlend).
+    (8) $\ip{\cw{0}{x}}{\cw{0}{x}}{c - \pi}{c + \pi} = \Int{\cw{0}{x}}{c - \pi}{c + \pi}$ (by 0, 4, ConstantWaveIntegral).
+    (9) $\Int{\cw{0}{x}}{c - \pi}{c + \pi} = \pi + \pi$ (by ConstantWavePeriod).
+
+    (10) $\ip{f}{\cw{0}{x}}{c - \pi}{c + \pi}$ is a real number and $\ip{g}{\cw{0}{x}}{c - \pi}{c + \pi}$ is a real number and $\pi + \pi$ is a real number (by PiPositive).
+    (11) $\ip{g}{\cw{0}{x}}{c - \pi}{c + \pi} = (1 * \ip{f}{\cw{0}{x}}{c - \pi}{c + \pi}) + ((-y) * (\pi + \pi))$ (by 7, 8, 9).
+    (12) $\ip{f}{\cw{0}{x}}{c - \pi}{c + \pi} = \ip{g}{\cw{0}{x}}{c - \pi}{c + \pi} + (y * (\pi + \pi))$ (by 10, 11, CentredAlgebra).
+
+    (13) If $j \neq 0$ then $\ip{f}{\cw{j}{x}}{c - \pi}{c + \pi} = \ip{g}{\cw{j}{x}}{c - \pi}{c + \pi}$.
+
+    Proof.
+    Assume $j \neq 0$.
+    (a) $\ip{g}{\cw{j}{x}}{c - \pi}{c + \pi} = (1 * \ip{f}{\cw{j}{x}}{c - \pi}{c + \pi}) + ((-y) * \ip{\cw{0}{x}}{\cw{j}{x}}{c - \pi}{c + \pi})$ (by 0, 1, 2, 3, ProductIntegralBlend).
+    (b) $\ip{\cw{0}{x}}{\cw{j}{x}}{c - \pi}{c + \pi} = \ip{\cw{j}{x}}{\cw{0}{x}}{c - \pi}{c + \pi}$ (by 0, 2, 3, ProductIntegralSymmetric).
+    (c) $\ip{\cw{j}{x}}{\cw{0}{x}}{c - \pi}{c + \pi} = \Int{\cw{j}{x}}{c - \pi}{c + \pi}$ (by 0, 4, ConstantWaveIntegral).
+    (d) $\Int{\cw{j}{x}}{c - \pi}{c + \pi} = 0$ (by CosineWavePeriod).
+
+    (e) $\ip{f}{\cw{j}{x}}{c - \pi}{c + \pi}$ is a real number and $\ip{g}{\cw{j}{x}}{c - \pi}{c + \pi}$ is a real number.
+    (f) $\ip{g}{\cw{j}{x}}{c - \pi}{c + \pi} = (1 * \ip{f}{\cw{j}{x}}{c - \pi}{c + \pi}) + ((-y) * 0)$ (by a, b, c, d).
+    (g) $\ip{f}{\cw{j}{x}}{c - \pi}{c + \pi} = \ip{g}{\cw{j}{x}}{c - \pi}{c + \pi} + (y * 0)$ (by e, f, CentredAlgebra).
+    (h) $y * 0 = 0$ (by MulZero).
+    (i) $\ip{g}{\cw{j}{x}}{c - \pi}{c + \pi} + 0 = \ip{g}{\cw{j}{x}}{c - \pi}{c + \pi}$ (by e, AddZero).
+    Hence the thesis (by g, h, i).
+    Qed.
+
+    Hence the thesis (by 6, 12, 13).
+  \end{proof}
+\end{forthel}
+\section{From cosine waves to half-integer sine waves}
+
+\noindent
+Let $g = h \cdot \sw{1/2}{x}$ on $\Icc{a}{b}$. Since
+$\sin\frac{\theta}{2} \cos((k + 1) \theta) = \frac{1}{2} \sin((k + 1 +
+\frac{1}{2}) \theta) - \frac{1}{2} \sin((k + \frac{1}{2}) \theta)$, the
+integrals of $g$ against cosine waves are differences of integrals of $h$
+against sine waves of half-integer frequency.
+
+\begin{forthel}
+  Let $a,b,x,z$ denote real numbers.
+  Let $k$ denote natural numbers.
+
+  \begin{lemma}[HalfStep]
+    $(z + 1) - (1/2) = z + (1/2)$ and $0 + (1/2) = 1/2$.
+  \end{lemma}
+  \begin{proof}
+    (0) $1/2$ is a real number and $(1/2) + (1/2) = 1$ (by HalfHalf).
+    (1) $(z + ((1/2) + (1/2))) - (1/2) = ((z + (1/2)) + (1/2)) - (1/2)$ (by 0, AddAssociative).
+    (2) $((z + (1/2)) + (1/2)) - (1/2) = z + (1/2)$ (by 0, AddSub).
+    (3) $0 + (1/2) = 1/2$ (by 0, ZeroAdd).
+    Hence the thesis (by 0, 1, 2, 3).
+  \end{proof}
+
+  \begin{theorem}[WaveStep]
+    Assume $a \leq b$.
+    Let $h$ be an integrand from $a$ to $b$.
+    Let $g$ be a product of $h$ and $\sw{1/2}{x}$ from $a$ to $b$.
+    Then $\ip{g}{\cw{k + 1}{x}}{a}{b} = ((1/2) * \ip{h}{\sw{(k + 1) + (1/2)}{x}}{a}{b}) - ((1/2) * \ip{h}{\sw{k + (1/2)}{x}}{a}{b})$.
+  \end{theorem}
+  \begin{proof}
+    (0) $1/2$ is a real number and $-(1/2)$ is a real number (by HalfHalf).
+    (0a) $k + 1$ is a natural number (by SuccessorNatural).
+    (1) $h$ is a real map and $h$ is continuous and $\Icc{a}{b} \subseteq \dom(h)$ (by Integrand).
+    (2) $\sw{1/2}{x}$ is a real map and $\sw{1/2}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\sw{1/2}{x})$ (by 0, SineWaveValue, WavesContinuous, WaveDomain).
+    (3) $\cw{k + 1}{x}$ is a real map and $\cw{k + 1}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\cw{k + 1}{x})$ (by 0a, CosineWaveValue, WavesContinuous, WaveDomain).
+
+    Take a product $W$ of $\sw{1/2}{x}$ and $\cw{k + 1}{x}$ from $a$ to $b$ (by 2, 3, ProductOnExists).
+    (4) $\ip{g}{\cw{k + 1}{x}}{a}{b} = \ip{h}{W}{a}{b}$ (by 1, 2, 3, ProductIntegralAssociative).
+    (5) $W$ is a blend of $\sw{(k + 1) + (1/2)}{x}$ and $\sw{(k + 1) - (1/2)}{x}$ by $1/2$ and $-(1/2)$ from $a$ to $b$ (by 0, 0a, SineCosineProduct).
+    Take real numbers $l,m$ such that $l = (k + 1) + (1/2)$ and $m = (k + 1) - (1/2)$ (by 0, 0a).
+    (6) $\sw{l}{x}$ is a real map and $\sw{l}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\sw{l}{x})$ (by SineWaveValue, WavesContinuous, WaveDomain).
+
+    (7) $\sw{m}{x}$ is a real map and $\sw{m}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\sw{m}{x})$ (by SineWaveValue, WavesContinuous, WaveDomain).
+    (8) $W$ is a blend of $\sw{l}{x}$ and $\sw{m}{x}$ by $1/2$ and $-(1/2)$ from $a$ to $b$ (by 5).
+    (9) $W$ is continuous and $\Icc{a}{b} \subseteq \dom(W)$ and $\ip{W}{h}{a}{b} = ((1/2) * \ip{\sw{l}{x}}{h}{a}{b}) + ((-(1/2)) * \ip{\sw{m}{x}}{h}{a}{b})$ (by 1, 6, 7, 8, ProductIntegralBlend).
+    (10) $\ip{h}{W}{a}{b} = \ip{W}{h}{a}{b}$ (by 1, 9, Blend, ProductIntegralSymmetric).
+    (11) $\ip{\sw{l}{x}}{h}{a}{b} = \ip{h}{\sw{l}{x}}{a}{b}$ (by 1, 6, ProductIntegralSymmetric).
+
+    (12) $\ip{\sw{m}{x}}{h}{a}{b} = \ip{h}{\sw{m}{x}}{a}{b}$ (by 1, 7, ProductIntegralSymmetric).
+    (13) $m = k + (1/2)$ (by HalfStep).
+    (14) $\ip{h}{\sw{m}{x}}{a}{b}$ is a real number.
+    (15) $(-(1/2)) * \ip{h}{\sw{m}{x}}{a}{b} = -((1/2) * \ip{h}{\sw{m}{x}}{a}{b})$ (by 0, 14, NegMul).
+    Hence the thesis (by 4, 9, 10, 11, 12, 13, 15).
+  \end{proof}
+
+  \begin{theorem}[WaveStart]
+    Assume $a \leq b$.
+    Let $h$ be an integrand from $a$ to $b$.
+    Let $g$ be a product of $h$ and $\sw{1/2}{x}$ from $a$ to $b$.
+    Then $\ip{g}{\cw{0}{x}}{a}{b} = \ip{h}{\sw{0 + (1/2)}{x}}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $1/2$ is a real number (by HalfHalf).
+    (1) $h$ is a real map and $h$ is continuous and $\Icc{a}{b} \subseteq \dom(h)$ (by Integrand).
+    (2) $\sw{1/2}{x}$ is a real map and $\sw{1/2}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\sw{1/2}{x})$ (by 0, SineWaveValue, WavesContinuous, WaveDomain).
+    (3) $\cw{0}{x}$ is a real map and $\cw{0}{x}$ is continuous and $\Icc{a}{b} \subseteq \dom(\cw{0}{x})$ (by CosineWaveValue, WavesContinuous, WaveDomain).
+    Take a product $W$ of $\sw{1/2}{x}$ and $\cw{0}{x}$ from $a$ to $b$ (by 2, 3, ProductOnExists).
+    (4) $\ip{g}{\cw{0}{x}}{a}{b} = \ip{h}{W}{a}{b}$ (by 1, 2, 3, ProductIntegralAssociative).
+
+    (5) $W$ is a real map and $W$ restricts $\sw{1/2}{x}$ to $\Icc{a}{b}$ (by 2, ProductOn, ConstantWaveFactor).
+    (6) $W$ is continuous and $\Icc{a}{b} \subseteq \dom(W)$ and $\ip{W}{h}{a}{b} = \ip{\sw{1/2}{x}}{h}{a}{b}$ (by 1, 2, 5, ProductIntegralRestriction).
+    (7) $\ip{h}{W}{a}{b} = \ip{W}{h}{a}{b}$ (by 1, 5, 6, ProductIntegralSymmetric).
+    (8) $\ip{\sw{1/2}{x}}{h}{a}{b} = \ip{h}{\sw{1/2}{x}}{a}{b}$ (by 1, 2, ProductIntegralSymmetric).
+    (9) $0 + (1/2) = 1/2$ (by HalfStep).
+    Hence the thesis (by 4, 6, 7, 8, 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{The quotient by the half-angle sine}
+
+\noindent
+For $x$ inside $\Icc{c - \pi}{c + \pi}$ the map $\sw{1/2}{x}(u) =
+\sin(\frac{1}{2}(u - x))$ vanishes on this interval only at $u = x$,
+because $\frac{1}{2}(u - x)$ lies strictly between $-\pi$ and $\pi$.
+
+\begin{forthel}
+  Let $x,c,u$ denote real numbers.
+
+  \begin{lemma}[DifferenceBound]
+    Let $A,B$ be real numbers.
+    Assume $u \leq B$ and $A < x$.
+    Then $u - x < B - A$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u + (-x) \leq B + (-x)$ (by LessEqAdd).
+    (2) $-x < -A$ (by NegLess).
+    (3) $(-x) + B < (-A) + B$ (by 2, LessAdd).
+    (4) $B + (-x) = (-x) + B$ and $B + (-A) = (-A) + B$ (by AddCommutative).
+    Hence the thesis (by 1, 3, 4, LessEqLess).
+  \end{proof}
+
+  \begin{lemma}[DifferenceBoundStrict]
+    Let $A,B$ be real numbers.
+    Assume $u < B$ and $A \leq x$.
+    Then $u - x < B - A$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u + (-x) < B + (-x)$ (by LessAdd).
+    (2) $-x \leq -A$ (by NegLessEq).
+    (3) $(-x) + B \leq (-A) + B$ (by 2, LessEqAdd).
+    (4) $B + (-x) = (-x) + B$ and $B + (-A) = (-A) + B$ (by AddCommutative).
+    Hence the thesis (by 1, 3, 4, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[HalfAnglePositive]
+    Assume $0 < u$ and $u < \pi + \pi$.
+    Then $0 < \sin((1/2) * u)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\pi$ is a real number and $1/2$ is a real number and $(1/2) * (\pi + \pi) = \pi$ (by PiPositive, HalfHalf).
+    (1) $0 < 1/2$ (by TwoPositive, ReciprocalPositive).
+    (2) $0 < (1/2) * u$ (by 0, 1, PositiveProduct).
+    (3) $(1/2) * u < (1/2) * (\pi + \pi)$ (by 0, 1, LessMul).
+    Hence the thesis (by 0, 2, 3, SinPositive).
+  \end{proof}
+
+  \begin{theorem}[HalfAngleNonzero]
+    Assume $c - \pi < x$ and $x < c + \pi$.
+    Let $v \in \Icc{c - \pi}{c + \pi}$.
+    Assume $v \neq x$.
+    Then $\sw{1/2}{x}(v) \neq 0$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\pi$ is a real number and $1/2$ is a real number (by PiPositive, HalfHalf).
+    (1) $c - \pi$ is a real number and $c + \pi$ is a real number and $(c + \pi) - (c - \pi) = \pi + \pi$ (by PeriodInterval).
+    (2) $v$ is a real number and $c - \pi \leq v$ and $v \leq c + \pi$ (by 1, IntervalBounds).
+    (3) $\sw{1/2}{x}(v) = \sin((1/2) * (v - x))$ (by 0, 2, SineWaveValue).
+    (4) $v < x$ or $x < v$ (by 2, LessTotal).
+
+    Case $x < v$.
+    (a) $0 < v - x$ (by 2, LessSub).
+    (b0) $v - x < (c + \pi) - (c - \pi)$ (by 1, 2, DifferenceBound).
+    (b) $v - x < \pi + \pi$ (by 1, b0).
+    (c) $0 < \sin((1/2) * (v - x))$ (by 2, a, b, HalfAnglePositive).
+    Hence the thesis (by 3, c, LessIrreflexive).
+    End.
+
+    Case $v < x$.
+    (a) $0 < x - v$ (by 2, LessSub).
+    (b0) $x - v < (c + \pi) - (c - \pi)$ (by 1, 2, DifferenceBoundStrict).
+    (b) $x - v < \pi + \pi$ (by 1, b0).
+    (c) $0 < \sin((1/2) * (x - v))$ (by 2, a, b, HalfAnglePositive).
+    (d) $v - x = -(x - v)$ (by 2, NegSub).
+    (e) $(1/2) * (-(x - v)) = -((1/2) * (x - v))$ (by 0, 2, MulNegative).
+    (f) $\sin(-((1/2) * (x - v))) = -\sin((1/2) * (x - v))$ (by 0, 2, NegativeArguments).
+    (g) $\sin((1/2) * (x - v))$ is a real number (by 0, 2, SinValue).
+    Assume $\sw{1/2}{x}(v) = 0$.
+    Then $-\sin((1/2) * (x - v)) = 0$ (by 3, d, e, f).
+    Hence $\sin((1/2) * (x - v)) = 0$ (by g, NegNeg, NegZero).
+    Contradiction (by c, LessIrreflexive).
+    End.
+  \end{proof}
+\end{forthel}
+\noindent
+Now let $g$ be continuous on $\Icc{c - \pi}{c + \pi}$ with $g(x) = 0$ and
+with a derivative $D$ at $x$. The map $h$ with $h(x) = 2 D$ and
+$h(u) = g(u) / \sw{1/2}{x}(u)$ for $u \neq x$ is continuous: away from
+$x$ as a quotient with nonvanishing denominator, and at $x$ because the
+denominator has the derivative $\frac{1}{2}$ there.
+
+\begin{forthel}
+  Let $x,c,y$ denote real numbers.
+
+  \begin{lemma}[HalfWaveSlope]
+    $\sw{1/2}{x}(x) = 0$ and $1/2$ is a derivative of $\sw{1/2}{x}$ at $x$ and $1/2 \neq 0$ and $(y + y) * (1/2) = y$.
+  \end{lemma}
+  \begin{proof}
+    (0) $1/2$ is a real number and $(1/2) * (y + y) = y$ (by HalfHalf).
+    (1) $0 < 1/2$ (by TwoPositive, ReciprocalPositive).
+    (2) $x - x = 0$ (by SubSelf).
+    (3) $(1/2) * 0 = 0$ (by 0, MulZero).
+    (4) $\sw{1/2}{x}(x) = \sin((1/2) * (x - x))$ (by 0, SineWaveValue).
+    (5) $\cw{1/2}{x}(x) = \cos((1/2) * (x - x))$ (by 0, CosineWaveValue).
+
+    (6) $\sin(0) = 0$ and $\cos(0) = 1$ (by ValuesAtZero).
+    (7) $(1/2) * \cw{1/2}{x}(x)$ is a derivative of $\sw{1/2}{x}$ at $x$ (by 0, SineWaveDerivative).
+    (8) $(1/2) * 1 = 1/2$ (by 0, MulOne).
+    (9) $1/2 \neq 0$ (by 1, LessIrreflexive).
+    (10) $(y + y) * (1/2) = (1/2) * (y + y)$ (by 0, MulCommutative).
+    (11) $1/2$ is a derivative of $\sw{1/2}{x}$ at $x$ (by 2, 3, 5, 6, 7, 8).
+    Hence the thesis (by 0, 2, 3, 4, 6, 9, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalUndo]
+    Let $p,q$ be real numbers. Assume that $q$ is nonzero.
+    Then $(p * (1/q)) * q = p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(p * (1/q)) * q = p * ((1/q) * q)$ (by MulAssociative).
+    (2) $(1/q) * q = q * (1/q)$ (by MulCommutative).
+    (3) $q * (1/q) = 1$ (by MulReciprocal).
+    (4) $p * 1 = p$ (by MulOne).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{theorem}[HalfAngleQuotientContinuous]
+    Assume $c - \pi < x$ and $x < c + \pi$.
+    Let $g$ be a real map such that $\dom(g) = \Icc{c - \pi}{c + \pi}$ and $g$ is continuous.
+    Assume $x \in \dom(g)$ and $g(x) = 0$.
+    Let $h$ be a quotient of $g$ by $\sw{1/2}{x}$ such that $\dom(h) = \Icc{c - \pi}{c + \pi}$.
+    Assume that $h(x) * (1/2)$ is a derivative of $g$ at $x$.
+    Then $h$ is continuous.
+  \end{theorem}
+  \begin{proof}
+    (0) $1/2$ is a real number (by HalfHalf).
+    (1) $\sw{1/2}{x}$ is a real map and $\dom(\sw{1/2}{x}) = \mathbb{R}$ and $\sw{1/2}{x}$ is continuous (by 0, SineWaveValue, WavesContinuous).
+    (2) $h$ is a real map (by Quotient).
+    (3) $\sw{1/2}{x}(x) = 0$ and $1/2$ is a derivative of $\sw{1/2}{x}$ at $x$ and $1/2 \neq 0$ (by HalfWaveSlope).
+
+    (3a) $x \in \dom(h)$ and $x \in \dom(\sw{1/2}{x})$ (by 1).
+    (3d) $h(x) * (1/2)$ is a derivative of $g$ at $x$.
+    (3c) $h$ is continuous at $x$ (by 0, 1, 2, 3, 3a, 3d, QuotientLimit).
+
+    (4) For all $v \in \dom(h)$ $h$ is continuous at $v$.
+
+    Proof.
+    Let $v \in \dom(h)$.
+    (a) $v \in \dom(g)$ and $v \in \dom(\sw{1/2}{x})$ and $v$ is a real number (by QuotientValue).
+    (b) $v \in \Icc{c - \pi}{c + \pi}$.
+    Case $v = x$.
+    Hence the thesis (by 3c).
+    End.
+
+    Case $v \neq x$.
+    (c) $\sw{1/2}{x}(v) \neq 0$ (by b, HalfAngleNonzero).
+    (d) $g$ is continuous at $v$ (by a, Continuous).
+    (e) $\sw{1/2}{x}$ is continuous at $v$ (by 1, a, Continuous).
+    Hence the thesis (by a, c, d, e, QuotientContinuous).
+    End.
+    Qed.
+
+    Hence the thesis (by 2, 4, Continuous).
+  \end{proof}
+
+  \begin{definition}[Cofactor]
+    Let $a,b$ be real numbers. Let $g$ be a real map.
+    A cofactor of $g$ about $x$ from $a$ to $b$ is a real map $h$ such that $h$ is an integrand from $a$ to $b$ and $g$ is a product of $h$ and $\sw{1/2}{x}$ from $a$ to $b$.
+  \end{definition}
+
+  \begin{theorem}[HalfAngleQuotient]
+    Assume $c - \pi < x$ and $x < c + \pi$.
+    Let $g$ be a real map such that $\dom(g) = \Icc{c - \pi}{c + \pi}$ and $g$ is continuous.
+    Assume $x \in \dom(g)$ and $g(x) = 0$.
+    Let $D$ be a derivative of $g$ at $x$.
+    Then there exists a cofactor of $g$ about $x$ from $c - \pi$ to $c + \pi$.
+  \end{theorem}
+  \begin{proof}
+    (0) $1/2$ is a real number and $D$ is a real number (by HalfHalf, Derivative).
+    (1) $\sw{1/2}{x}$ is a real map and $\Icc{c - \pi}{c + \pi} \subseteq \dom(\sw{1/2}{x})$ (by 0, SineWaveValue, WaveDomain).
+    (2) For all $v \in \Icc{c - \pi}{c + \pi}$ ($v$ is a real number and $g(v)$ is a real number and $\sw{1/2}{x}(v)$ is a real number) (by 1, RealMapValue).
+    (3) For all $v \in \Icc{c - \pi}{c + \pi}$ if $v \neq x$ then $\sw{1/2}{x}(v)$ is nonzero (by HalfAngleNonzero).
+    (3a) For all $v \in \Icc{c - \pi}{c + \pi}$ if $v \neq x$ then $g(v) * (1/\sw{1/2}{x}(v))$ is a real number (by 2, 3).
+    Define \[ h(v) = \begin{cases} D + D & : v = x \\ g(v) * (1/\sw{1/2}{x}(v)) & : v \neq x \end{cases} \] for $v \in \Icc{c - \pi}{c + \pi}$.
+    $\dom(h) \subseteq \mathbb{R}$ (by 2).
+
+    (3b) For all $v \in \dom(h)$ $h(v)$ is a real number.
+
+    Proof.
+    Let $v \in \dom(h)$.
+    Then $v \in \Icc{c - \pi}{c + \pi}$.
+    Case $v = x$.
+    Then $h(v) = D + D$.
+    End.
+
+    Case $v \neq x$.
+    Take real numbers $p,q$ such that $p = g(v)$ and $q = \sw{1/2}{x}(v)$ (by 2).
+    $q$ is nonzero (by 3).
+    $h(v) = p * (1/q)$ (by 2).
+    End.
+    Qed.
+
+    (4) $h$ is a real map (by RealMap).
+    (5) $\dom(h) = \Icc{c - \pi}{c + \pi}$ and $x \in \dom(h)$.
+
+    (5a) $h(x) * (1/2)$ is a derivative of $g$ at $x$.
+
+    Proof.
+    $h(x) = D + D$.
+    $(D + D) * (1/2) = D$ (by 0, HalfWaveSlope).
+    Qed.
+
+
+    (7) For all $v \in \Icc{c - \pi}{c + \pi}$ we have $h(v) * \sw{1/2}{x}(v) = g(v)$.
+
+    Proof.
+    Let $v \in \Icc{c - \pi}{c + \pi}$.
+    Case $v = x$.
+    $\sw{1/2}{x}(x) = 0$ (by HalfWaveSlope).
+    $h(x) = D + D$.
+    $(D + D) * 0 = 0$ (by 0, MulZero).
+    End.
+
+    Case $v \neq x$.
+    Take real numbers $p,q$ such that $p = g(v)$ and $q = \sw{1/2}{x}(v)$ (by 2).
+    $q$ is nonzero (by 3).
+    $h(v) = p * (1/q)$ (by 2).
+    $(p * (1/q)) * q = p$ (by ReciprocalUndo).
+    End.
+    Qed.
+
+    (8) $h$ is a quotient of $g$ by $\sw{1/2}{x}$.
+
+    Proof.
+    $h$ is a real map (by 4).
+    $\dom(h) \subseteq \dom(g)$ (by 5, SubclassReflexive).
+    $\dom(h) \subseteq \dom(\sw{1/2}{x})$ (by 1, 5).
+    For all $u \in \dom(h)$ we have $h(u) * \sw{1/2}{x}(u) = g(u)$ (by 5, 7).
+    Hence the thesis (by Quotient).
+    Qed.
+
+    (9) $h$ is continuous (by 5, 5a, 8, HalfAngleQuotientContinuous).
+    (10) $\Icc{c - \pi}{c + \pi} \subseteq \dom(h)$ (by 5, SubclassReflexive).
+    (11) $h$ is an integrand from $c - \pi$ to $c + \pi$ (by 4, 9, 10, Integrand).
+
+    (12) $g$ is a product of $h$ and $\sw{1/2}{x}$ from $c - \pi$ to $c + \pi$.
+
+    Proof.
+    $g$ is a real map.
+    For all $t \in \Icc{c - \pi}{c + \pi}$ we have $g(t) = h(t) * \sw{1/2}{x}(t)$ (by 7).
+    Hence the thesis (by 1, 10, ProductOn).
+    Qed.
+
+    (13) $h$ is a cofactor of $g$ about $x$ from $c - \pi$ to $c + \pi$.
+
+    Proof.
+    $h$ is a real map (by 4).
+    Hence the thesis (by 11, 12, Cofactor).
+    Qed.
+  \end{proof}
+\end{forthel}
+
+\end{document}

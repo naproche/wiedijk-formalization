@@ -1,0 +1,297 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 71:\\ The Order of a Subgroup}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 71 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Lagrange's theorem:
+
+\begin{plan}
+  The order of a subgroup of a finite group divides the order of the
+  group.
+\end{plan}
+
+\noindent
+The \emph{order} of a finite group is the number of its elements.
+J.-L.~Lagrange proved a special case in his \emph{R\'eflexions sur la
+r\'esolution alg\'ebrique des \'equations} (1771), for the group of all
+permutations of $n$ variables, long before groups were defined. In the
+general form the theorem appears in C.~Jordan's \emph{Trait\'e des
+substitutions} (1870).
+
+
+\section*{The statement}
+
+A group is given by a class $G$, an operation $m$ and a unit $e$ as in
+the library file on groups. The theorem reads: if $G$ is finite and $H$
+is a subgroup, then $H$ is finite and $\card{H}$ divides $\card{G}$,
+i.e.\ $\card{G} = \card{H} \cdot l$ for some natural number $l$
+(divisibility of the library file on divisibility; $\card{\cdot}$ is the
+number of elements of the library file on cardinality). The number $l$ is
+the index of $H$ in $G$, the number of cosets; this interpretation of $l$
+is not formalized.
+
+
+\section*{Proof plan}
+
+The left cosets $xH = \{m(x,h) \mid h \in H\}$ form a partition of $G$
+into classes that are equinumerous to $H$ (library file on groups). So
+$G$ is a disjoint union of some number $l$ of classes with $\card{H}$
+elements each. To avoid counting a family of classes, we argue by
+induction on the number of elements:
+
+\begin{enumerate}
+\item Call a subclass $S$ of $G$ a \emph{coset union} if it contains with
+  every element $x$ the whole coset $xH$.
+\item \emph{Removing a coset.} If $S$ is a coset union and $x \in S$ then
+  $T = S \setminus xH$ is a coset union again: for $y \in T$ the coset
+  $yH$ lies in $S$, and it does not meet $xH$, since otherwise
+  $y \in yH \subseteq xH$. Moreover $S$ is the disjoint union of $T$ and
+  $xH$.
+\item \emph{Counting.} If $S$ is a coset union with $n$ elements then
+  $\card{H}$ divides $n$. This is clear for $n = 0$. Otherwise choose
+  $x \in S$; then $n = \card{T} + \card{H}$ with $T$ as in 2. Since
+  $\card{H} \geq 1$, $T$ has fewer elements, so $\card{H}$ divides
+  $\card{T}$ by the induction hypothesis, and hence also $n$.
+\item $G$ itself is a coset union.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/groups.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/divisibility.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{GroupOperation}, \emph{Subgroup}, \emph{LeftCoset},
+  \emph{CosetContains}, \emph{CosetEquinumerous}, \emph{CosetsMeet}
+  (groups): $x \in xH \subseteq G$, $H$ is equinumerous to $xH$, and two
+  cosets with a common element are equal;
+\item \emph{SubclassFinite}, \emph{CardinalityEquinumerous},
+  \emph{CardinalityUnion}, \emph{CardinalityEmpty},
+  \emph{CardinalityZero}, \emph{CardinalitySegment} (cardinality);
+\item \emph{Divides} (divisibility): $n$ divides $m$ iff $m = n \cdot l$
+  for some natural number $l$.
+\end{itemize}
+
+
+\section*{Unions of cosets}
+
+\begin{forthel}
+  Let $G$ denote a class.
+  Let $m$ denote a map.
+  Let $e$ denote an object.
+
+  \begin{definition}[CosetUnion]
+    Let $H$ be a class.
+    A coset union of $H$ in $G$ under $m$ is a subclass $S$ of $G$ such that $\Coset{G}{m}{x}{H} \subseteq S$ for all $x \in S$.
+  \end{definition}
+
+  \begin{lemma}[GroupIsCosetUnion]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $H$ be a subgroup of $G$ under $m$ with unit $e$.
+    Then $G$ is a coset union of $H$ in $G$ under $m$.
+  \end{lemma}
+  \begin{proof}
+    $G \subseteq G$ (by SubclassReflexive).
+    $\Coset{G}{m}{x}{H} \subseteq G$ for all $x \in G$ (by CosetContains).
+    Hence the thesis (by CosetUnion).
+  \end{proof}
+
+  \begin{lemma}[CosetRemoval]
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $H$ be a subgroup of $G$ under $m$ with unit $e$.
+    Let $S$ be a coset union of $H$ in $G$ under $m$.
+    Let $x \in S$.
+    Then $S \setminus \Coset{G}{m}{x}{H}$ is a coset union of $H$ in $G$ under $m$ and $S = (S \setminus \Coset{G}{m}{x}{H}) \cup \Coset{G}{m}{x}{H}$ and $S \setminus \Coset{G}{m}{x}{H}$ is disjoint from $\Coset{G}{m}{x}{H}$.
+  \end{lemma}
+  \begin{proof}
+    $S \subseteq G$ (by CosetUnion).
+    $x \in G$ (by Subclass).
+    $\Coset{G}{m}{x}{H} \subseteq S$ (by CosetUnion).
+
+    (1) For all $y \in S$ if $y \notin \Coset{G}{m}{x}{H}$ then for all $z \in \Coset{G}{m}{y}{H}$ we have $z \in S$ and $z \notin \Coset{G}{m}{x}{H}$.
+
+    Proof.
+    Let $y \in S$.
+    Assume $y \notin \Coset{G}{m}{x}{H}$.
+    $y \in G$ (by Subclass).
+    $\Coset{G}{m}{y}{H} \subseteq S$ (by CosetUnion).
+    $y \in \Coset{G}{m}{y}{H}$ (by CosetContains).
+
+    Let us show that for all $z \in \Coset{G}{m}{y}{H}$ we have $z \in S$ and $z \notin \Coset{G}{m}{x}{H}$.
+
+    Let $z \in \Coset{G}{m}{y}{H}$.
+    Then $z \in S$ (by Subclass).
+
+    (2) $z \notin \Coset{G}{m}{x}{H}$.
+
+    Proof.
+    Assume the contrary.
+    Then $\Coset{G}{m}{y}{H} \subseteq \Coset{G}{m}{x}{H}$ (by CosetsMeet).
+    Hence $y \in \Coset{G}{m}{x}{H}$ (by Subclass).
+    Contradiction.
+    Qed.
+    End. Qed.
+
+    Take a class $C$ such that $C = \Coset{G}{m}{x}{H}$.
+    Take a class $T$ such that $T = S \setminus C$.
+    Every element of $T$ is an element of $S$ (by Difference).
+    $C \subseteq S$.
+
+    (3) $T \subseteq G$.
+
+    Proof.
+    $T \subseteq S$ (by Subclass).
+    Hence the thesis (by SubclassTransitive).
+    Qed.
+
+    (4) For all $y \in T$ we have $\Coset{G}{m}{y}{H} \subseteq T$.
+
+    Proof.
+    Let $y \in T$.
+    Then $y \in S$ and $y \notin C$ (by Difference).
+    Hence for all $z \in \Coset{G}{m}{y}{H}$ we have $z \in S$ and $z \notin C$ (by 1).
+    Hence every element of $\Coset{G}{m}{y}{H}$ is an element of $T$ (by Difference).
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (5) $S = T \cup C$.
+
+    Proof.
+    Let us show that every element of $S$ is an element of $T \cup C$.
+
+    Let $z \in S$.
+    Then $z \in C$ or $z \in T$ (by Difference).
+    Hence $z \in T \cup C$ (by Union).
+    End.
+
+    Let us show that every element of $T \cup C$ is an element of $S$.
+
+    Let $z \in T \cup C$.
+    Then $z \in T$ or $z \in C$ (by Union).
+    Hence $z \in S$ (by Subclass).
+    End.
+
+    Hence the thesis (by Subclass, Extensionality).
+    Qed.
+
+    (6) $T$ is disjoint from $C$ (by Difference, Disjoint).
+
+    $T$ is a coset union of $H$ in $G$ under $m$ (by 3, 4, CosetUnion).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Lagrange's theorem}
+
+\begin{forthel}
+  Let $G$ denote a class.
+  Let $m$ denote a map.
+  Let $e$ denote an object.
+  Let $k,l,n$ denote natural numbers.
+
+  \begin{lemma}[CosetUnionCount]
+    Let $G$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $H$ be a subgroup of $G$ under $m$ with unit $e$.
+    Let $h$ be a natural number such that $H$ is finite and $\card{H} = h$.
+    For all natural numbers $n$ and all classes $S$ if $S$ is a coset union of $H$ in $G$ under $m$ and $S$ is finite and $\card{S} = n$ then $h$ divides $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $S$ be a class.
+    Assume that $S$ is a coset union of $H$ in $G$ under $m$ and $S$ is finite and $\card{S} = n$.
+
+    Case $S$ has no element.
+    Then $\card{S} = 0$ (by CardinalityEmpty).
+    $h * 0 = 0$ (by MulZero).
+    Hence the thesis (by Divides, ZeroNatural).
+    End.
+
+    Case $S$ has an element.
+    Take $x \in S$.
+    $S \subseteq G$ (by CosetUnion).
+    $x \in G$ (by Subclass).
+    $S \setminus \Coset{G}{m}{x}{H}$ is a coset union of $H$ in $G$ under $m$ and $S = (S \setminus \Coset{G}{m}{x}{H}) \cup \Coset{G}{m}{x}{H}$ and $S \setminus \Coset{G}{m}{x}{H}$ is disjoint from $\Coset{G}{m}{x}{H}$ (by CosetRemoval).
+    $H$ is equinumerous to $\Coset{G}{m}{x}{H}$ (by CosetEquinumerous).
+    Take a class $C$ such that $C = \Coset{G}{m}{x}{H}$.
+    Take a class $T$ such that $T = S \setminus C$.
+    Then $T$ is a coset union of $H$ in $G$ under $m$ and $S = T \cup C$ and $T$ is disjoint from $C$.
+
+    (1) $C$ is finite and $\card{C} = h$.
+
+    Proof.
+    $H$ is equinumerous to $C$.
+    Hence the thesis (by CardinalityEquinumerous).
+    Qed.
+
+    (2) $T$ is finite.
+
+    Proof.
+    Every element of $T$ is an element of $S$ (by Difference).
+    Hence $T \subseteq S$ (by Subclass).
+    Hence the thesis (by SubclassFinite).
+    Qed.
+
+    Take a natural number $t$ such that $t = \card{T}$ (by 2, CardinalitySegment).
+    $\card{T \cup C} = \card{T} + \card{C}$ (by 1, 2, CardinalityUnion).
+    Hence $n = t + h$ (by 1).
+
+    (3) $t < n$.
+
+    Proof.
+    $e \in H$ (by Subgroup).
+    Hence $h \neq 0$ (by CardinalityZero).
+    Hence $0 < h$ (by NonzeroPositive).
+    Hence $0 + t < h + t$ (by LessAdd).
+    $0 + t = t$ (by ZeroAdd).
+    $h + t = t + h$ (by AddCommutative).
+    Qed.
+
+    $t \prec n$ (by 3, InductionOrder).
+    Hence $h$ divides $t$ (by 2).
+    Take a natural number $l$ such that $t = h * l$ (by Divides).
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $h * (l + 1) = (h * l) + (h * 1)$ (by Distributive).
+    $h * 1 = h$ (by MulOne).
+    Hence $n = h * (l + 1)$.
+    Hence the thesis (by Divides).
+    End.
+  \end{proof}
+
+  \begin{theorem}[Lagrange]
+    Let $G$ be a finite class.
+    Let $m$ be a group operation on $G$ with unit $e$.
+    Let $H$ be a subgroup of $G$ under $m$ with unit $e$.
+    Then $H$ is finite and $\card{H}$ divides $\card{G}$.
+  \end{theorem}
+  \begin{proof}
+    $H \subseteq G$ (by Subgroup).
+    Hence $H$ is finite (by SubclassFinite).
+    Take a natural number $h$ such that $h = \card{H}$ (by CardinalitySegment).
+    Take a natural number $n$ such that $n = \card{G}$ (by CardinalitySegment).
+    $G$ is a coset union of $H$ in $G$ under $m$ (by GroupIsCosetUnion).
+    Hence $h$ divides $n$ (by CosetUnionCount).
+  \end{proof}
+\end{forthel}
+\end{document}

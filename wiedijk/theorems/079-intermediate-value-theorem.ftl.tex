@@ -1,0 +1,299 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 79:\\ The Intermediate Value Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 79 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the intermediate value
+theorem:
+
+\begin{plan}
+  Let $f$ be a continuous real function on the interval $[a,b]$. Then $f$
+  takes every value between $f(a)$ and $f(b)$.
+\end{plan}
+
+\noindent
+The theorem was first proved by B.~Bolzano (\emph{Rein analytischer
+Beweis des Lehrsatzes, da\ss{} zwischen je zwey Werthen, die ein
+entgegengesetztes Resultat gew\"ahren, wenigstens eine reelle Wurzel der
+Gleichung liege}, 1817), who recognized that it needs a proof, and that
+the proof rests on the existence of least upper bounds.
+
+
+\section*{The statement}
+
+Let $a \leq b$, and let $f$ be a continuous real map with domain
+$\Icc{a}{b}$ (library file on continuous functions; continuity is the
+$\varepsilon$-$\delta$ condition at every point of the domain). If
+$f(a) \leq y \leq f(b)$ then $f(c) = y$ for some $c \in \Icc{a}{b}$. Two
+corollaries follow: the same for $f(b) \leq y \leq f(a)$, and Bolzano's
+theorem that $f$ has a zero if $f(a) < 0 < f(b)$.
+
+
+\section*{Proof plan}
+
+Let $S$ be the set of all $x \in \Icc{a}{b}$ with $f(x) \leq y$. It
+contains $a$ and is bounded above by $b$, so it has a supremum $c$, and
+$a \leq c \leq b$. We show $f(c) = y$ by excluding the other two cases.
+
+\begin{enumerate}
+\item \emph{$y < f(c)$ is impossible.} Let $\varepsilon = f(c) - y$ and
+  choose $\delta$ for $\varepsilon$ and $c$. Since $c - \delta$ is not an
+  upper bound of $S$, there is $x \in S$ with $c - \delta < x \leq c$.
+  Then $\abs{x - c} < \delta$, hence $f(c) - f(x) < f(c) - y$, i.e.\
+  $y < f(x)$, contradicting $x \in S$.
+\item \emph{$f(c) < y$ is impossible.} Let $\varepsilon = y - f(c)$ and
+  choose $\delta$ for $\varepsilon$ and $c$. Since $f(c) < y \leq f(b)$
+  we have $c \neq b$, so $c < b$. Let $x = c + \frac{\delta}{2}$ if this
+  is $\leq b$, and $x = b$ otherwise. In both cases $x \in \Icc{a}{b}$,
+  $c < x$ and $\abs{x - c} < \delta$. Hence $f(x) - f(c) < y - f(c)$,
+  i.e.\ $f(x) < y$, so $x \in S$ and $x \leq c$, a contradiction.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/continuity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{RealMap}, \emph{ContinuousAt}, \emph{Continuous},
+  \emph{ClosedInterval}, \emph{NegContinuous} (continuity);
+\item \emph{Completeness}, \emph{UpperBound}, \emph{Supremum},
+  \emph{SupremumApproximation} (completeness);
+\item \emph{DistanceLess}: if $c - d < x < c + d$ then $\abs{x - c} < d$,
+  \emph{HalfLess}, \emph{AddLess} (continuity), \emph{AbsLess}: if
+  $\abs{x} < z$ then $x < z$ and $-x < z$ (convergence);
+\item rules for the order of the real numbers.
+\end{itemize}
+
+
+\section*{Two estimates}
+
+\begin{forthel}
+  \begin{lemma}[BelowFromClose]
+    Let $u,v,y$ be real numbers.
+    If $\abs{u - v} < y - v$ then $u < y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\abs{u - v} < y - v$.
+    Then $u - v < y - v$ (by AbsLess).
+    Hence $(u - v) + v < (y - v) + v$ (by LessAdd).
+    $(u - v) + v = u$ and $(y - v) + v = y$ (by SubAdd).
+  \end{proof}
+
+  \begin{lemma}[AboveFromClose]
+    Let $u,v,y$ be real numbers.
+    If $\abs{u - v} < v - y$ then $y < u$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\abs{u - v} < v - y$.
+    Then $-(u - v) < v - y$ (by AbsLess).
+    $-(u - v) = v - u$ (by NegSub).
+    Hence $(v - u) + (u - (v - y)) < (v - y) + (u - (v - y))$ (by LessAdd).
+    $(v - u) + (u - (v - y)) = v - (v - y)$ (by Telescope).
+    $v - (v - y) = y$ (by SubSubCancel).
+    $(v - y) + (u - (v - y)) = u$ (by AddSubCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The intermediate value theorem}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{theorem}[IntermediateValue]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Let $y$ be a real number such that $f(a) \leq y$ and $y \leq f(b)$.
+    Then there exists $c \in \Icc{a}{b}$ such that $f(c) = y$.
+  \end{theorem}
+  \begin{proof}
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+
+    (1) For all $x \in \Icc{a}{b}$ $x$ is a real number and $a \leq x$ and $x \leq b$ and $f(x)$ is a real number.
+
+    Proof.
+    Let $x \in \Icc{a}{b}$.
+    Then $x$ is a real number and $a \leq x$ and $x \leq b$ (by IntervalBounds).
+    $x \in \dom(f)$.
+    Hence $f(x)$ is a real number (by RealMap).
+    Qed.
+
+    Define $S = \{x \in \Icc{a}{b} \mid f(x) \leq y\}$.
+
+    (2) $S$ is a subclass of $\mathbb{R}$ and $b$ is an upper bound of $S$.
+
+    Proof.
+    Every element of $S$ is an element of $\mathbb{R}$ (by 1, Reals).
+    Hence $S$ is a subclass of $\mathbb{R}$ (by Subclass).
+    $x \leq b$ for all $x \in S$ (by 1).
+    Hence the thesis (by UpperBound).
+    Qed.
+
+    $a \in S$.
+    Hence $S$ is nonempty (by Nonempty).
+    Take a supremum $c$ of $S$ (by 2, Completeness).
+    Then $c$ is an upper bound of $S$ (by 2, Supremum).
+    $a \leq c$ (by UpperBound).
+    $c \leq b$ (by 2, Supremum).
+    Hence $c \in \Icc{a}{b}$ (by IntervalElement).
+    $f(c)$ is a real number (by 1).
+    $c \in \dom(f)$.
+    $f$ is continuous at $c$ (by Continuous).
+
+    Case $y < f(c)$.
+    Take a real number $e$ such that $e = f(c) - y$.
+    Then $0 < e$ (by LessSub).
+    Take a positive real number $d$ such that for all $u \in \dom(f)$ if $\abs{u - c} < d$ then $\abs{f(u) - f(c)} < e$ (by ContinuousAt).
+    $c - d < c$ and $c < c + d$ (by AddLess).
+    Take $x \in S$ such that $c - d < x$ (by 2, SupremumApproximation).
+    Then $x \in \Icc{a}{b}$ and $f(x) \leq y$.
+    $x$ is a real number and $f(x)$ is a real number (by 1).
+    $x \leq c$ (by UpperBound).
+    Hence $x < c + d$ (by LessEqLess).
+    Hence $\abs{x - c} < d$ (by DistanceLess).
+    $x \in \dom(f)$.
+    Hence $\abs{f(x) - f(c)} < f(c) - y$.
+    Hence $y < f(x)$ (by AboveFromClose).
+    Contradiction (by NotLessEq).
+    End.
+
+    Case $f(c) < y$.
+    Take a real number $e$ such that $e = y - f(c)$.
+    Then $0 < e$ (by LessSub).
+    Take a positive real number $d$ such that for all $u \in \dom(f)$ if $\abs{u - c} < d$ then $\abs{f(u) - f(c)} < e$ (by ContinuousAt).
+    Take a real number $h$ such that $h = d * (1/2)$.
+    Then $0 < h$ (by HalfPositive).
+    $h < d$ (by HalfLess).
+    $c - d < c$ and $c < c + d$ and $c < c + h$ (by AddLess).
+
+    (3) $c < b$.
+
+    Proof.
+    $f(c) < f(b)$ (by LessLessEq).
+    Hence $c \neq b$ (by LessIrreflexive).
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (4) There exists $x \in \Icc{a}{b}$ such that $c < x$ and $x < c + d$.
+
+    Proof.
+    Case $c + h \leq b$.
+    $a \leq c + h$ (by LessEq, LessEqTransitive).
+    Hence $c + h \in \Icc{a}{b}$ (by IntervalElement).
+    $h + c < d + c$ (by LessAdd).
+    $h + c = c + h$ and $d + c = c + d$ (by AddCommutative).
+    End.
+
+    Case $b < c + h$.
+    $c + h < c + d$ (by LessAdd, AddCommutative).
+    Hence $b < c + d$ (by LessTransitive).
+    End.
+
+    Hence the thesis (by 3, LessEqTotal).
+    Qed.
+
+    Take $x \in \Icc{a}{b}$ such that $c < x$ and $x < c + d$ (by 4).
+    $x$ is a real number and $f(x)$ is a real number (by 1).
+    $c - d < x$ (by LessTransitive).
+    Hence $\abs{x - c} < d$ (by DistanceLess).
+    $x \in \dom(f)$.
+    Hence $\abs{f(x) - f(c)} < y - f(c)$.
+    Hence $f(x) < y$ (by BelowFromClose).
+    Hence $f(x) \leq y$ (by LessEq).
+    Hence $x \in S$.
+    Hence $x \leq c$ (by UpperBound).
+    Contradiction (by NotLessEq).
+    End.
+
+    Hence $f(c) = y$ (by LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Decreasing values and zeros}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{corollary}[IntermediateValueDecreasing]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Let $y$ be a real number such that $f(b) \leq y$ and $y \leq f(a)$.
+    Then there exists $c \in \Icc{a}{b}$ such that $f(c) = y$.
+  \end{corollary}
+  \begin{proof}
+    (1) For all $x \in \Icc{a}{b}$ we have $x \in \dom(f)$ and $x$ is a real number and $f(x)$ is a real number (by RealMapValue).
+
+    Define $g(x) = -f(x)$ for $x \in \Icc{a}{b}$.
+
+    (2) $g$ is a real map.
+
+    Proof.
+    $\dom(g) = \dom(f)$.
+    $\dom(f) \subseteq \mathbb{R}$ (by RealMap).
+
+    Let us show that $g(u)$ is a real number for all $u \in \dom(g)$.
+
+    Let $u \in \dom(g)$.
+    Then $u \in \Icc{a}{b}$.
+    $f(u)$ is a real number (by 1).
+    $g(u) = -f(u)$.
+    End.
+
+    Hence the thesis (by RealMap).
+    Qed.
+
+    (3) $\dom(g) = \dom(f)$ and $g(u) = -f(u)$ for all $u \in \dom(f)$.
+
+    $g$ is continuous (by 2, 3, NegContinuous).
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+    $f(a)$ is a real number and $f(b)$ is a real number (by 1).
+    $g(a) = -f(a)$ and $g(b) = -f(b)$.
+    $-f(a) \leq -y$ and $-y \leq -f(b)$ (by NegLessEq).
+    Hence $g(a) \leq -y$ and $-y \leq g(b)$.
+    $\dom(g) = \Icc{a}{b}$.
+    Take $c \in \Icc{a}{b}$ such that $g(c) = -y$ (by 2, IntermediateValue).
+    $f(c)$ is a real number (by 1).
+    $g(c) = -f(c)$.
+    $-(-f(c)) = f(c)$ and $-(-y) = y$ (by NegNeg).
+    Hence $f(c) = y$.
+  \end{proof}
+
+  \begin{corollary}[Bolzano]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Assume $f(a) < 0$ and $0 < f(b)$.
+    Then there exists $c \in \Icc{a}{b}$ such that $f(c) = 0$.
+  \end{corollary}
+  \begin{proof}
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+    $f(a)$ is a real number and $f(b)$ is a real number (by RealMapValue).
+    Take a real number $y$ such that $y = 0$.
+    Then $f(a) \leq y$ and $y \leq f(b)$ (by LessEq).
+    Take $c \in \Icc{a}{b}$ such that $f(c) = y$ (by IntermediateValue).
+  \end{proof}
+\end{forthel}
+\end{document}

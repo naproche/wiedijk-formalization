@@ -1,0 +1,1230 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Tilings of a Square by Squares of Different Sizes}
+\author{Combinatorics}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file contains the plane part of Littlewood's proof that a cube
+cannot be cut into finitely many smaller cubes of different sizes
+(theorem file~82). It is about finitely many squares of different sizes
+that fill a square, and its result is: \emph{the smallest of these squares
+does not touch the border of the big square} (\emph{TilingInterior}).
+
+All squares are half-open. For real numbers $u, v$ we write
+\[ \ho{u}{v} = \{ x \in \mathbb{R} \mid u \leq x < u + v \} \]
+for the half-open interval with left end $u$ and length $v$. A square with
+lower left corner $(X, Y)$ and side $t$ is the set of the points $(x, y)$
+with $x \in \ho{X}{t}$ and $y \in \ho{Y}{t}$. With half-open squares a
+tiling is a partition: every point of the big square lies in exactly one
+small square, and no statement about borders or interiors is needed.
+
+The small squares are given by three coordinate families $a, b, w$ and a class
+$J$ of indices: the square with index $k \in J$ has the corner
+$(a(k), b(k))$ and the side $w(k) > 0$. We write
+$\Til{J}{a}{b}{w}{X}{Y}{t}$ if these squares lie in the big square, cover
+it, are pairwise disjoint and have pairwise different sides.
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/natural-numbers.ftl.tex}]
+
+  [synonym family/families]
+
+  [synonym index/indices]
+
+  [synonym tile/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Half-open intervals}
+
+\noindent
+The first lemmas restate the definition. Then come the facts about two
+intervals that the proofs below need: when one interval lies in another,
+and how to find points in or outside of given intervals.
+
+\begin{forthel}
+  \begin{definition}[HalfOpen]
+    Let $u,v,x$ be real numbers.
+    $\hin{x}{u}{v}$ iff $u \leq x$ and $x < u + v$.
+  \end{definition}
+
+  \begin{lemma}[HalfOpenIntro]
+    Let $u,v,x$ be real numbers such that $u \leq x$ and $x < u + v$.
+    Then $\hin{x}{u}{v}$.
+  \end{lemma}
+
+  \begin{lemma}[HalfOpenElim]
+    Let $u,v,x$ be real numbers such that $\hin{x}{u}{v}$.
+    Then $u \leq x$ and $x < u + v$.
+  \end{lemma}
+
+  \begin{definition}[HalfOpenOut]
+    Let $u,v,x$ be real numbers.
+    $\hout{x}{u}{v}$ iff $x < u$ or $u + v \leq x$.
+  \end{definition}
+
+  \begin{lemma}[HalfOpenExclusive]
+    Let $u,v,x$ be real numbers such that $\hin{x}{u}{v}$ and $\hout{x}{u}{v}$.
+    Then contradiction.
+  \end{lemma}
+  \begin{proof}
+    $u \leq x$ and $x < u + v$ (by HalfOpenElim).
+    $x < u$ or $u + v \leq x$ (by HalfOpenOut).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenDichotomy]
+    Let $u,v,x$ be real numbers.
+    Then $\hin{x}{u}{v}$ or $\hout{x}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    Case $x < u$.
+    End.
+
+    Case $u + v \leq x$.
+    End.
+
+    Case $u \leq x$ and $x < u + v$.
+    Then $\hin{x}{u}{v}$ (by HalfOpenIntro).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HalfOpenLonger]
+    Let $u,v,t$ be real numbers such that $v < t$.
+    Then $u + v < u + t$.
+  \end{lemma}
+  \begin{proof}
+    $v + u < t + u$ (by LessAdd).
+    $v + u = u + v$ and $t + u = u + t$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenLongerEq]
+    Let $u,v,t$ be real numbers such that $v \leq t$.
+    Then $u + v \leq u + t$.
+  \end{lemma}
+  \begin{proof}
+    $v + u \leq t + u$ (by LessEqAdd).
+    $v + u = u + v$ and $t + u = u + t$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenShift]
+    Let $u,v$ be real numbers such that $0 < v$.
+    Then $u < u + v$.
+  \end{lemma}
+  \begin{proof}
+    $u + 0 < u + v$ (by HalfOpenLonger).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenStart]
+    Let $u,v$ be real numbers such that $0 < v$.
+    Then $\hin{u}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    $u \leq u$ and $u < u + v$ (by HalfOpenShift).
+    Hence the thesis (by HalfOpenIntro).
+  \end{proof}
+\end{forthel}
+
+\noindent
+An interval $\ho{u}{v}$ with $U \leq u$ and $u + v \leq U + V$ lies in
+$\ho{U}{V}$. The converse holds if $v > 0$: the left end $u$ belongs to
+the small interval, and if $U + V < u + v$, then either $u$ or $U + V$ is
+a point of the small interval that is not in the large one.
+
+\begin{forthel}
+  \begin{lemma}[HalfOpenInside]
+    Let $u,v,s,t$ be real numbers such that $s \leq u$ and $u + v \leq s + t$.
+    Let $x$ be a real number such that $\hin{x}{u}{v}$.
+    Then $\hin{x}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    $u \leq x$ and $x < u + v$ (by HalfOpenElim).
+    Hence $s \leq x$ and $x < s + t$.
+    Hence the thesis (by HalfOpenIntro).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenSubset]
+    Let $u,v,s,t$ be real numbers such that $0 < v$.
+    Assume that for all real numbers $x$ if $\hin{x}{u}{v}$ then $\hin{x}{s}{t}$.
+    Then $s \leq u$ and $u + v \leq s + t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hin{u}{u}{v}$ (by HalfOpenStart).
+    Hence $\hin{u}{s}{t}$.
+    (2) $s \leq u$ and $u < s + t$ (by HalfOpenElim).
+
+    $u + v \leq s + t$.
+
+    Proof.
+    Assume the contrary.
+    Then $s + t < u + v$.
+    Hence $\hin{s + t}{u}{v}$ (by 2, HalfOpenIntro).
+    Hence $\hin{s + t}{s}{t}$.
+    Hence $s + t < s + t$ (by HalfOpenElim).
+    Contradiction.
+    Qed.
+  \end{proof}
+\end{forthel}
+
+\noindent
+If an interval contains the left end $u$ of a shorter interval, then it
+contains a point outside the shorter interval: its own left end, if that
+is smaller than $u$, and otherwise the right end $u + v$ of the shorter
+interval (\emph{HalfOpenOutside}). The last lemma finds a point below a
+number $z$ that is above two given numbers below $z$.
+
+\begin{forthel}
+  \begin{lemma}[HalfOpenOutside]
+    Let $u,v,s,t$ be real numbers such that $0 < v$ and $v < t$ and $\hin{u}{s}{t}$.
+    Then there exists a real number $y$ such that $\hin{y}{s}{t}$ and $\hout{y}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s \leq u$ and $u < s + t$ (by HalfOpenElim).
+    $0 < t$.
+    (2) $\hin{s}{s}{t}$ (by HalfOpenStart).
+
+    Case $s < u$.
+    $\hout{s}{u}{v}$ (by HalfOpenOut).
+    Hence the thesis (by 2).
+    End.
+
+    Case $s = u$.
+    $u + v < u + t$ (by HalfOpenLonger).
+    Hence $u + v < s + t$.
+    $u < u + v$ (by HalfOpenShift).
+    Hence $s \leq u + v$.
+
+    (3) $\hin{u + v}{s}{t}$ (by HalfOpenIntro).
+    $u + v \leq u + v$.
+    Hence $\hout{u + v}{u}{v}$ (by HalfOpenOut).
+    Hence the thesis (by 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HalfOpenJoin]
+    Let $u,v,z$ be real numbers such that $u < z$ and $v < z$.
+    Then there exists a real number $x$ such that $u \leq x$ and $v \leq x$ and $x < z$.
+  \end{lemma}
+  \begin{proof}
+    Case $u \leq v$.
+    $u \leq v$ and $v \leq v$ and $v < z$.
+    End.
+
+    Case $v < u$.
+    $u \leq u$ and $v \leq u$ and $u < z$.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Two intervals \emph{overlap}, written
+$\ovl{u}{v}{s}{t}$, if they have a common point. An interval that is at
+least as long as an interval $\ho{p}{s}$ around it overlaps every
+nonempty interval inside $\ho{p}{s}$ (\emph{OverlapFull}). The other
+lemmas are small facts about sums and the order.
+
+\begin{forthel}
+  \begin{definition}[Overlap]
+    Let $u,v,s,t$ be real numbers.
+    $\ovl{u}{v}{s}{t}$ iff there exists a real number $x$ such that $\hin{x}{u}{v}$ and $\hin{x}{s}{t}$.
+  \end{definition}
+
+  \begin{lemma}[OverlapIntro]
+    Let $u,v,s,t$ be real numbers.
+    Let $x$ be a real number such that $\hin{x}{u}{v}$ and $\hin{x}{s}{t}$.
+    Then $\ovl{u}{v}{s}{t}$.
+  \end{lemma}
+
+  \begin{lemma}[HalfOpenPositive]
+    Let $u,v$ be real numbers such that $u < u + v$.
+    Then $0 < v$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $v \leq 0$.
+    Hence $u + v \leq u + 0$ (by HalfOpenLongerEq).
+    Hence $u + v \leq u$.
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenCancel]
+    Let $u,v,s$ be real numbers such that $u + v \leq s + v$.
+    Then $u \leq s$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $s < u$.
+    Hence $s + v < u + v$ (by LessAdd).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[HalfOpenWidth]
+    Let $u,v,s,t$ be real numbers such that $s \leq u$ and $u + v \leq s + t$.
+    Then $v \leq t$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $t < v$.
+    Hence $s + t < s + v$ (by HalfOpenLonger).
+    $s + v \leq u + v$ (by LessEqAdd).
+    Hence $s + t < u + v$ (by LessLessEq).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[OverlapFull]
+    Let $u,v,p,s$ be real numbers such that $p \leq u$ and $u + v \leq p + s$ and $s \leq v$.
+    Let $x,y$ be real numbers such that $p \leq x$ and $0 < y$ and $x + y \leq p + s$.
+    Then $\ovl{x}{y}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    $p + s \leq p + v$ (by HalfOpenLongerEq).
+    Hence $u + v \leq p + v$ (by LessEqTransitive).
+    Hence $u \leq p$ (by HalfOpenCancel).
+    (1) $u \leq x$ (by LessEqTransitive).
+    $p + s \leq u + s$ (by LessEqAdd).
+    $u + s \leq u + v$ (by HalfOpenLongerEq).
+
+    (2) $p + s \leq u + v$ (by LessEqTransitive).
+    $x < x + y$ (by HalfOpenShift).
+    Hence $x < p + s$ (by LessLessEq).
+    Hence $x < u + v$ (by 2, LessLessEq).
+    (3) $\hin{x}{u}{v}$ (by 1, HalfOpenIntro).
+    (4) $\hin{x}{x}{y}$ (by HalfOpenStart).
+    Hence the thesis (by 3, 4, OverlapIntro).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The next lemmas are the one-dimensional parts of the argument for
+cubes. If an interval $\ho{s}{t}$ begins at the same number $h$ as a
+shorter interval $\ho{u}{v}$, then it contains the end $u + v$ of the
+shorter one (\emph{TallerContains}). If an interval $\ho{u}{v}$ begins
+below the end of $\ho{s}{t}$ and ends above it, the two overlap
+(\emph{OverlapBelow}).
+
+\begin{forthel}
+  \begin{lemma}[TallerContains]
+    Let $u,v,s,t,h$ be real numbers such that $u \leq h$ and $h \leq u$ and $s \leq h$ and $h \leq s$.
+    Assume $0 < v$ and $v < t$.
+    Then $\hin{u + v}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s \leq u$ (by LessEqTransitive).
+    (2) $u \leq s$ (by LessEqTransitive).
+    $u < u + v$ (by HalfOpenShift).
+    Hence $s < u + v$ (by 1, LessEqLess).
+    (3) $s \leq u + v$.
+    $u + v \leq s + v$ (by 2, LessEqAdd).
+    $s + v < s + t$ (by HalfOpenLonger).
+    Hence $u + v < s + t$ (by LessEqLess).
+    Hence the thesis (by 3, HalfOpenIntro).
+  \end{proof}
+
+  \begin{lemma}[OverlapBelow]
+    Let $u,v,s,t$ be real numbers such that $0 < t$ and $u < s + t$ and $s + t < u + v$.
+    Then $\ovl{u}{v}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    $s < s + t$ (by HalfOpenShift).
+    Take a real number $z$ such that $u \leq z$ and $s \leq z$ and $z < s + t$ (by HalfOpenJoin).
+    $z < u + v$ (by LessTransitive).
+    (1) $\hin{z}{u}{v}$ (by HalfOpenIntro).
+    (2) $\hin{z}{s}{t}$ (by HalfOpenIntro).
+    Hence the thesis (by 1, 2, OverlapIntro).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Let $\ho{s}{t}$ lie strictly inside $\ho{X}{T}$, and let $\ho{u}{v}$ be
+an interval that has a point in common with $\ho{s}{t}$ but does not lie
+in it. Then $\ho{u}{v}$ \emph{sticks out}: it contains a point of
+$\ho{X}{T}$ outside $\ho{s}{t}$. We write $\Stk{u}{v}{s}{t}{X}{T}$ for
+this. If $u < s$, a point between $\max(u, X)$ and $s$ will do; if
+$s + t < u + v$, the point $s + t$.
+
+\begin{forthel}
+  \begin{definition}[SticksOut]
+    Let $u,v,s,t,X,T$ be real numbers.
+    $\Stk{u}{v}{s}{t}{X}{T}$ iff there exists a real number $z$ such that $\hin{z}{X}{T}$ and $\hout{z}{s}{t}$ and $\hin{z}{u}{v}$.
+  \end{definition}
+
+  \begin{lemma}[SticksOutLeft]
+    Let $u,v,s,t,X,T$ be real numbers such that $0 < t$ and $X < s$ and $s + t < X + T$.
+    Let $x$ be a real number such that $\hin{x}{u}{v}$ and $\hin{x}{s}{t}$.
+    Assume $u < s$.
+    Then $\Stk{u}{v}{s}{t}{X}{T}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x < u + v$ and $s \leq x$ (by HalfOpenElim).
+    Take a real number $z$ such that $u \leq z$ and $X \leq z$ and $z < s$ (by HalfOpenJoin).
+    $s < s + t$ (by HalfOpenShift).
+    Hence $z < s + t$ (by LessTransitive).
+    Hence $z < X + T$ (by LessTransitive).
+
+    (2) $\hin{z}{X}{T}$ (by HalfOpenIntro).
+    (3) $\hout{z}{s}{t}$ (by HalfOpenOut).
+    $z < x$ (by 1, LessLessEq).
+    Hence $z < u + v$ (by 1, LessTransitive).
+    (4) $\hin{z}{u}{v}$ (by HalfOpenIntro).
+    Hence the thesis (by 2, 3, 4, SticksOut).
+  \end{proof}
+
+  \begin{lemma}[SticksOutRight]
+    Let $u,v,s,t,X,T$ be real numbers such that $0 < t$ and $X < s$ and $s + t < X + T$.
+    Let $x$ be a real number such that $\hin{x}{u}{v}$ and $\hin{x}{s}{t}$.
+    Assume $s + t < u + v$.
+    Then $\Stk{u}{v}{s}{t}{X}{T}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u \leq x$ and $x < s + t$ (by HalfOpenElim).
+    $s < s + t$ (by HalfOpenShift).
+    Hence $X < s + t$ (by LessTransitive).
+    Hence $X \leq s + t$.
+    (2) $\hin{s + t}{X}{T}$ (by HalfOpenIntro).
+
+    $s + t \leq s + t$.
+    (3) $\hout{s + t}{s}{t}$ (by HalfOpenOut).
+    $u < s + t$ (by 1, LessEqLess).
+    Hence $u \leq s + t$.
+    (4) $\hin{s + t}{u}{v}$ (by HalfOpenIntro).
+    Hence the thesis (by 2, 3, 4, SticksOut).
+  \end{proof}
+
+  \begin{lemma}[SticksOutOrInside]
+    Let $u,v,s,t,X,T$ be real numbers such that $0 < t$ and $X < s$ and $s + t < X + T$.
+    Let $x$ be a real number such that $\hin{x}{u}{v}$ and $\hin{x}{s}{t}$.
+    Assume that it is wrong that $\Stk{u}{v}{s}{t}{X}{T}$.
+    Then $s \leq u$ and $u + v \leq s + t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s \leq u$.
+
+    Proof.
+    Assume the contrary.
+    Then $u < s$.
+    Hence $\Stk{u}{v}{s}{t}{X}{T}$ (by SticksOutLeft).
+    Contradiction.
+    Qed.
+
+    (2) $u + v \leq s + t$.
+
+    Proof.
+    Assume the contrary.
+    Then $s + t < u + v$.
+    Hence $\Stk{u}{v}{s}{t}{X}{T}$ (by SticksOutRight).
+    Contradiction.
+    Qed.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+In the proofs for theorem file~82 the heights of cubes have to be
+compared. We write $\same{u}{v}$ for ``$u \leq v$ and $v \leq u$''. This
+says that $u = v$, but the automated provers work better with the two
+inequalities: an equation between a height and a term such as
+$c(k)$ makes them rewrite one into the other everywhere.
+
+\begin{forthel}
+  \begin{definition}[SameHeight]
+    Let $u,v$ be real numbers.
+    $\same{u}{v}$ iff $u \leq v$ and $v \leq u$.
+  \end{definition}
+
+  \begin{lemma}[SameHeightEqual]
+    Let $u,v$ be real numbers such that $\same{u}{v}$.
+    Then $u = v$.
+  \end{lemma}
+  \begin{proof}
+    $u \leq v$ and $v \leq u$ (by SameHeight).
+    Hence the thesis (by LessEqAntisymmetric).
+  \end{proof}
+\end{forthel}
+
+
+\section{Least and greatest values over finitely many indices}
+
+\noindent
+Among finitely many real numbers there is a least one. We need this for
+the values $f(k)$ of a coordinate family $f$, where $k$ runs through the
+elements below $n$ of a class $D$. A \emph{least index of $f$ in $D$
+below $n$} is such a $k$ with the least value $f(k)$, and a
+\emph{greatest index} is one with the greatest value. Both exist if $D$
+has an element below $n$; the proofs are inductions on $n$.
+
+\begin{forthel}
+  \begin{definition}[CoordinateFamily]
+    A coordinate family is a map $f$ such that for every natural number $n$ we have $n \in \dom(f)$ and $f(n)$ is a real number.
+  \end{definition}
+\end{forthel}
+
+\noindent
+A coordinate family is the same as a real sequence of the basis library. We
+use a notion of our own so that this file needs only the natural numbers
+and not the finite sums and products that come with the real sequences;
+the proof tasks of this file are then much smaller.
+
+\begin{forthel}
+  \begin{definition}[LeastIndex]
+    Let $f$ be a coordinate family.
+    Let $D$ be a class.
+    Let $n$ be a natural number.
+    A least index of $f$ in $D$ below $n$ is a natural number $m$ such that $m \in D$ and $m < n$ and for all natural numbers $k$ if $k \in D$ and $k < n$ then $f(m) \leq f(k)$.
+  \end{definition}
+
+  \begin{definition}[GreatestIndex]
+    Let $f$ be a coordinate family.
+    Let $D$ be a class.
+    Let $n$ be a natural number.
+    A greatest index of $f$ in $D$ below $n$ is a natural number $m$ such that $m \in D$ and $m < n$ and for all natural numbers $k$ if $k \in D$ and $k < n$ then $f(k) \leq f(m)$.
+  \end{definition}
+
+  \begin{lemma}[BelowSuccessor]
+    Let $k,l$ be natural numbers such that $k < l + 1$.
+    Then $k < l$ or $k = l$.
+  \end{lemma}
+  \begin{proof}
+    $k \leq l$ (by LessSuccessorLessEq).
+  \end{proof}
+
+  \begin{lemma}[LeastIndexExists]
+    Let $f$ be a coordinate family.
+    Let $D$ be a class.
+    For all natural numbers $n$ if there exists a natural number $k$ such that $k \in D$ and $k < n$ then there exists a least index of $f$ in $D$ below $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that there exists a natural number $k$ such that $k \in D$ and $k < n$.
+
+    Case $n = 0$.
+    Take a natural number $k$ such that $k \in D$ and $k < n$.
+    Then $0 \leq k$ (by NaturalNonnegative).
+    Contradiction.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+
+    Case there exists a natural number $k$ such that $k \in D$ and $k < l$.
+    Take a least index $i$ of $f$ in $D$ below $l$.
+    (1) $i \in D$ and $i < l$ and for all natural numbers $k$ if $k \in D$ and $k < l$ then $f(i) \leq f(k)$ (by LeastIndex).
+    $i < n$.
+
+    Case $l \in D$ and $f(l) < f(i)$.
+    (2) For all natural numbers $k$ if $k \in D$ and $k < n$ then $f(l) \leq f(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in D$ and $k < n$.
+    Then $k < l$ or $k = l$ (by BelowSuccessor).
+
+    Case $k < l$.
+    $f(i) \leq f(k)$ (by 1).
+    Hence $f(l) \leq f(k)$.
+    End.
+
+    Case $k = l$.
+    $f(l) \leq f(l)$.
+    End.
+    Qed.
+    Hence $l$ is a least index of $f$ in $D$ below $n$ (by 2, LeastIndex).
+    End.
+
+    Case $l \notin D$ or $f(i) \leq f(l)$.
+    (3) For all natural numbers $k$ if $k \in D$ and $k < n$ then $f(i) \leq f(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in D$ and $k < n$.
+    Then $k < l$ or $k = l$ (by BelowSuccessor).
+
+    Case $k < l$.
+    $f(i) \leq f(k)$ (by 1).
+    End.
+
+    Case $k = l$.
+    Then $l \in D$.
+    Hence $f(i) \leq f(l)$.
+    End.
+    Qed.
+    Hence $i$ is a least index of $f$ in $D$ below $n$ (by 1, 3, LeastIndex).
+    End.
+    End.
+
+    Case there exists no natural number $k$ such that $k \in D$ and $k < l$.
+    Take a natural number $j$ such that $j \in D$ and $j < n$.
+    Then $j < l$ or $j = l$ (by BelowSuccessor).
+    Hence $j = l$.
+    Hence $l \in D$.
+    (4) For all natural numbers $k$ if $k \in D$ and $k < n$ then $f(l) \leq f(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in D$ and $k < n$.
+    Then $k < l$ or $k = l$ (by BelowSuccessor).
+    Hence $k = l$.
+
+    $f(l) \leq f(l)$.
+    Qed.
+    Hence $l$ is a least index of $f$ in $D$ below $n$ (by 4, LeastIndex).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[GreatestIndexExists]
+    Let $f$ be a coordinate family.
+    Let $D$ be a class.
+    For all natural numbers $n$ if there exists a natural number $k$ such that $k \in D$ and $k < n$ then there exists a greatest index of $f$ in $D$ below $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that there exists a natural number $k$ such that $k \in D$ and $k < n$.
+
+    Case $n = 0$.
+    Take a natural number $k$ such that $k \in D$ and $k < n$.
+    Then $0 \leq k$ (by NaturalNonnegative).
+    Contradiction.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+
+    Case there exists a natural number $k$ such that $k \in D$ and $k < l$.
+    Take a greatest index $i$ of $f$ in $D$ below $l$.
+    (1) $i \in D$ and $i < l$ and for all natural numbers $k$ if $k \in D$ and $k < l$ then $f(k) \leq f(i)$ (by GreatestIndex).
+    $i < n$.
+
+    Case $l \in D$ and $f(i) < f(l)$.
+    (2) For all natural numbers $k$ if $k \in D$ and $k < n$ then $f(k) \leq f(l)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in D$ and $k < n$.
+    Then $k < l$ or $k = l$ (by BelowSuccessor).
+
+    Case $k < l$.
+    $f(k) \leq f(i)$ (by 1).
+    Hence $f(k) \leq f(l)$.
+    End.
+
+    Case $k = l$.
+    $f(l) \leq f(l)$.
+    End.
+    Qed.
+    Hence $l$ is a greatest index of $f$ in $D$ below $n$ (by 2, GreatestIndex).
+    End.
+
+    Case $l \notin D$ or $f(l) \leq f(i)$.
+    (3) For all natural numbers $k$ if $k \in D$ and $k < n$ then $f(k) \leq f(i)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in D$ and $k < n$.
+    Then $k < l$ or $k = l$ (by BelowSuccessor).
+
+    Case $k < l$.
+    $f(k) \leq f(i)$ (by 1).
+    End.
+
+    Case $k = l$.
+    Then $l \in D$.
+    Hence $f(l) \leq f(i)$.
+    End.
+    Qed.
+    Hence $i$ is a greatest index of $f$ in $D$ below $n$ (by 1, 3, GreatestIndex).
+    End.
+    End.
+
+    Case there exists no natural number $k$ such that $k \in D$ and $k < l$.
+    Take a natural number $j$ such that $j \in D$ and $j < n$.
+    Then $j < l$ or $j = l$ (by BelowSuccessor).
+    Hence $j = l$.
+    Hence $l \in D$.
+    (4) For all natural numbers $k$ if $k \in D$ and $k < n$ then $f(k) \leq f(l)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in D$ and $k < n$.
+    Then $k < l$ or $k = l$ (by BelowSuccessor).
+    Hence $k = l$.
+
+    $f(l) \leq f(l)$.
+    Qed.
+    Hence $l$ is a greatest index of $f$ in $D$ below $n$ (by 4, GreatestIndex).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Tilings}
+
+\noindent
+Let $J$ be a class of indices, $a, b, w$ coordinate families and $X, Y, t$ real
+numbers. A point $(x, y)$ is \emph{covered}, written
+$\Cvd{J}{a}{b}{w}{x}{y}$, if it lies in the square of some index
+$k \in J$. The definition of a tiling is split into four conditions.
+$\Tin{J}{a}{w}{X}{t}$ says that the intervals $\ho{a(k)}{w(k)}$ with
+$k \in J$ have positive length and lie in $\ho{X}{t}$. The other three say
+that all points of the big square are covered, that two different small
+squares do not meet ($\Mee{a}{b}{w}{j}{k}$ says that the squares $j$ and
+$k$ have a common point: their intervals overlap in both coordinates), and that different small squares have
+different sides. A \emph{smallest tile of $J$ under $w$} is an index
+$m \in J$ with $w(m) \leq w(k)$ for all $k \in J$.
+
+\begin{forthel}
+  \begin{definition}[SmallestTile]
+    Let $J$ be a class.
+    Let $w$ be a coordinate family.
+    A smallest tile of $J$ under $w$ is a natural number $m$ such that $m \in J$ and for all natural numbers $k$ if $k \in J$ then $w(m) \leq w(k)$.
+  \end{definition}
+
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{definition}[Covered]
+    Let $x,y$ be real numbers.
+    $\Cvd{J}{a}{b}{w}{x}{y}$ iff there exists a natural number $k$ such that $k \in J$ and $\hin{x}{a(k)}{w(k)}$ and $\hin{y}{b(k)}{w(k)}$.
+  \end{definition}
+
+  \begin{definition}[TilingFits]
+    $\Tin{J}{a}{w}{X}{t}$ iff for all natural numbers $k$ if $k \in J$ then $0 < w(k)$ and $X \leq a(k)$ and $a(k) + w(k) \leq X + t$.
+  \end{definition}
+
+  \begin{definition}[TilingCovers]
+    $\Tcv{J}{a}{b}{w}{X}{Y}{t}$ iff for all real numbers $x,y$ if $\hin{x}{X}{t}$ and $\hin{y}{Y}{t}$ then $\Cvd{J}{a}{b}{w}{x}{y}$.
+  \end{definition}
+
+  \begin{definition}[Meets]
+    Let $j,k$ be natural numbers.
+    $\Mee{a}{b}{w}{j}{k}$ iff $\ovl{a(j)}{w(j)}{a(k)}{w(k)}$ and $\ovl{b(j)}{w(j)}{b(k)}{w(k)}$.
+  \end{definition}
+
+  \begin{definition}[TilingDisjoint]
+    $\Tdj{J}{a}{b}{w}$ iff for all natural numbers $j,k$ if $j \in J$ and $k \in J$ and $\Mee{a}{b}{w}{j}{k}$ then $j = k$.
+  \end{definition}
+
+  \begin{definition}[TilingWidths]
+    $\Twd{J}{w}$ iff for all natural numbers $j,k$ if $j \in J$ and $k \in J$ and $w(j) = w(k)$ then $j = k$.
+  \end{definition}
+
+  \begin{definition}[Tiling]
+    $\Til{J}{a}{b}{w}{X}{Y}{t}$ iff $\Tin{J}{a}{w}{X}{t}$ and $\Tin{J}{b}{w}{Y}{t}$ and $\Tcv{J}{a}{b}{w}{X}{Y}{t}$ and $\Tdj{J}{a}{b}{w}$ and $\Twd{J}{w}$.
+  \end{definition}
+\end{forthel}
+
+\noindent
+A class of indices below some $n$ that is not empty has a smallest tile.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{lemma}[SmallestTileExists]
+    Let $n$ be a natural number such that for all natural numbers $k$ if $k \in J$ then $k < n$.
+    Let $i$ be a natural number such that $i \in J$.
+    Then there exists a smallest tile of $J$ under $w$.
+  \end{lemma}
+  \begin{proof}
+    $i < n$.
+    Take a least index $m$ of $w$ in $J$ below $n$ (by LeastIndexExists).
+    (1) $m \in J$ and for all natural numbers $k$ if $k \in J$ and $k < n$ then $w(m) \leq w(k)$ (by LeastIndex).
+    (2) For all natural numbers $k$ if $k \in J$ then $w(m) \leq w(k)$.
+
+    Proof.
+    Let $k$ be a natural number.
+    Assume $k \in J$.
+    Then $k < n$.
+    Hence $w(m) \leq w(k)$ (by 1).
+    Qed.
+    Hence $m$ is a smallest tile of $J$ under $w$ (by 1, 2, SmallestTile).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The definition is symmetric in the two coordinates
+(\emph{TilingSwap}). So every statement about the first coordinate
+gives one about the second.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{lemma}[CoveredSwap]
+    Let $x,y$ be real numbers such that $\Cvd{J}{a}{b}{w}{x}{y}$.
+    Then $\Cvd{J}{b}{a}{w}{y}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k \in J$ and $\hin{x}{a(k)}{w(k)}$ and $\hin{y}{b(k)}{w(k)}$ (by Covered).
+    Then $k \in J$ and $\hin{y}{b(k)}{w(k)}$ and $\hin{x}{a(k)}{w(k)}$.
+    Hence the thesis (by Covered).
+  \end{proof}
+
+  \begin{lemma}[TilingSwapCovers]
+    Assume $\Tcv{J}{a}{b}{w}{X}{Y}{t}$.
+    Then $\Tcv{J}{b}{a}{w}{Y}{X}{t}$.
+  \end{lemma}
+  \begin{proof}
+    For all real numbers $x,y$ if $\hin{x}{Y}{t}$ and $\hin{y}{X}{t}$ then $\Cvd{J}{b}{a}{w}{x}{y}$.
+
+    Proof.
+    Let $x,y$ be real numbers.
+    Assume $\hin{x}{Y}{t}$ and $\hin{y}{X}{t}$.
+    Then $\Cvd{J}{a}{b}{w}{y}{x}$ (by TilingCovers).
+    Hence $\Cvd{J}{b}{a}{w}{x}{y}$ (by CoveredSwap).
+    Qed.
+    Hence the thesis (by TilingCovers).
+  \end{proof}
+
+  \begin{lemma}[CoveredIntro]
+    Let $k$ be a natural number such that $k \in J$.
+    Let $x,y$ be real numbers such that $\hin{x}{a(k)}{w(k)}$ and $\hin{y}{b(k)}{w(k)}$.
+    Then $\Cvd{J}{a}{b}{w}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $k$ is a natural number and $k \in J$ and $\hin{x}{a(k)}{w(k)}$ and $\hin{y}{b(k)}{w(k)}$.
+    Hence the thesis (by Covered).
+  \end{proof}
+
+  \begin{lemma}[MeetsIntro]
+    Let $j,k$ be natural numbers.
+    Let $x,y$ be real numbers such that $\hin{x}{a(j)}{w(j)}$ and $\hin{y}{b(j)}{w(j)}$ and $\hin{x}{a(k)}{w(k)}$ and $\hin{y}{b(k)}{w(k)}$.
+    Then $\Mee{a}{b}{w}{j}{k}$.
+  \end{lemma}
+  \begin{proof}
+    $\ovl{a(j)}{w(j)}{a(k)}{w(k)}$ (by OverlapIntro).
+    $\ovl{b(j)}{w(j)}{b(k)}{w(k)}$ (by OverlapIntro).
+    Hence the thesis (by Meets).
+  \end{proof}
+
+  \begin{lemma}[MeetsSwap]
+    Let $j,k$ be natural numbers such that $\Mee{b}{a}{w}{j}{k}$.
+    Then $\Mee{a}{b}{w}{j}{k}$.
+  \end{lemma}
+  \begin{proof}
+    $\ovl{b(j)}{w(j)}{b(k)}{w(k)}$ and $\ovl{a(j)}{w(j)}{a(k)}{w(k)}$ (by Meets).
+    Hence the thesis (by Meets).
+  \end{proof}
+
+  \begin{lemma}[TilingSwapDisjoint]
+    Assume $\Tdj{J}{a}{b}{w}$.
+    Then $\Tdj{J}{b}{a}{w}$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $j,k$ if $j \in J$ and $k \in J$ and $\Mee{b}{a}{w}{j}{k}$ then $j = k$.
+
+    Proof.
+    Let $j,k$ be natural numbers.
+    Assume $j \in J$ and $k \in J$ and $\Mee{b}{a}{w}{j}{k}$.
+    Then $\Mee{a}{b}{w}{j}{k}$ (by MeetsSwap).
+    Hence $j = k$ (by TilingDisjoint).
+    Qed.
+    Hence the thesis (by TilingDisjoint).
+  \end{proof}
+
+  \begin{lemma}[TilingSwap]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Then $\Til{J}{b}{a}{w}{Y}{X}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Tin{J}{a}{w}{X}{t}$ and $\Tin{J}{b}{w}{Y}{t}$ and $\Tcv{J}{a}{b}{w}{X}{Y}{t}$ and $\Tdj{J}{a}{b}{w}$ and $\Twd{J}{w}$ (by Tiling).
+    (2) $\Tcv{J}{b}{a}{w}{Y}{X}{t}$ (by 1, TilingSwapCovers).
+    (3) $\Tdj{J}{b}{a}{w}$ (by 1, TilingSwapDisjoint).
+    Hence the thesis (by 1, 2, 3, Tiling).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The next lemmas unfold the definition for one tile, one point, and two
+tiles with a common point.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{lemma}[TilingTile]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $k$ be a natural number such that $k \in J$.
+    Then $0 < w(k)$ and $X \leq a(k)$ and $a(k) + w(k) \leq X + t$ and $Y \leq b(k)$ and $b(k) + w(k) \leq Y + t$.
+  \end{lemma}
+  \begin{proof}
+    $\Tin{J}{a}{w}{X}{t}$ and $\Tin{J}{b}{w}{Y}{t}$ (by Tiling).
+    Hence the thesis (by TilingFits).
+  \end{proof}
+
+  \begin{lemma}[TilingCover]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $x,y$ be real numbers such that $\hin{x}{X}{t}$ and $\hin{y}{Y}{t}$.
+    Then $\Cvd{J}{a}{b}{w}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $\Tcv{J}{a}{b}{w}{X}{Y}{t}$ (by Tiling).
+    Hence the thesis (by TilingCovers).
+  \end{proof}
+
+  \begin{lemma}[TilingUnique]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $j,k$ be natural numbers such that $j \in J$ and $k \in J$ and $\Mee{a}{b}{w}{j}{k}$.
+    Then $j = k$.
+  \end{lemma}
+  \begin{proof}
+    $\Tdj{J}{a}{b}{w}$ (by Tiling).
+    Hence the thesis (by TilingDisjoint).
+  \end{proof}
+
+  \begin{lemma}[TilingSides]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $j,k$ be natural numbers such that $j \in J$ and $k \in J$ and $w(j) = w(k)$.
+    Then $j = k$.
+  \end{lemma}
+  \begin{proof}
+    $\Twd{J}{w}$ (by Tiling).
+    Hence the thesis (by TilingWidths).
+  \end{proof}
+\end{forthel}
+
+
+\section{The smallest tile}
+
+\noindent
+In a tiling every tile other than a smallest tile $m$ is strictly larger.
+Hence a tile that contains a point outside the smallest tile is strictly
+larger (\emph{TilingOther}).
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{lemma}[TilingLarger]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $m$ be a smallest tile of $J$ under $w$.
+    Let $k$ be a natural number such that $k \in J$ and $k \neq m$.
+    Then $w(m) < w(k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a natural number and $m \in J$ and $w(m) \leq w(k)$ (by SmallestTile).
+    $w(k) \neq w(m)$ (by 1, TilingSides).
+  \end{proof}
+
+  \begin{lemma}[TilingOther]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $m$ be a smallest tile of $J$ under $w$.
+    Let $k$ be a natural number such that $k \in J$.
+    Let $x,y$ be real numbers such that $\hin{x}{a(k)}{w(k)}$ and $\hin{y}{b(k)}{w(k)}$.
+    Assume $\hout{x}{a(m)}{w(m)}$ or $\hout{y}{b(m)}{w(m)}$.
+    Then $k \neq m$ and $w(m) < w(k)$.
+  \end{lemma}
+  \begin{proof}
+    $k \neq m$ (by HalfOpenExclusive).
+    Hence $w(m) < w(k)$ (by TilingLarger).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Let $m$ be a smallest tile with $w(m) < t$. We show that $X < a(m)$:
+the tile does not touch the left border. Suppose that $a(m) = X$. The
+point $(X + w(m), b(m))$ to the right of the tile lies in a larger tile
+$j$. The interval $\ho{b(j)}{w(j)}$ contains $b(m)$ and is longer than
+$w(m)$, so it contains a number $y$ outside $\ho{b(m)}{w(m)}$. The point
+$(X, y)$ on the left border lies in a larger tile $i$. Since $i$ begins at
+the left border and is wider than $w(m)$, it contains $(X + w(m), y)$,
+and so does $j$. Hence $i = j$, and $j$ contains the corner $(X, b(m))$
+of the tile $m$. This is impossible.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{lemma}[TilingLeft]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $m$ be a smallest tile of $J$ under $w$ such that $w(m) < t$.
+    Then $X < a(m)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a natural number and $m \in J$ (by SmallestTile).
+    (2) $0 < w(m)$ and $X \leq a(m)$ and $a(m) + w(m) \leq X + t$ and $Y \leq b(m)$ and $b(m) + w(m) \leq Y + t$ (by 1, TilingTile).
+    Assume the contrary.
+    (0) $a(m) \leq X$.
+
+    (3) $\hin{X + w(m)}{X}{t}$.
+
+    Proof.
+    $X < X + w(m)$ (by 2, HalfOpenShift).
+    $X + w(m) < X + t$ (by HalfOpenLonger).
+    Hence the thesis (by HalfOpenIntro).
+    Qed.
+
+    (4) $\hin{b(m)}{b(m)}{w(m)}$ (by 2, HalfOpenStart).
+    (5) $\hin{b(m)}{Y}{t}$ (by 2, 4, HalfOpenInside).
+    $a(m) + w(m) \leq X + w(m)$ (by 0, LessEqAdd).
+    (6) $\hout{X + w(m)}{a(m)}{w(m)}$ (by HalfOpenOut).
+
+    $\Cvd{J}{a}{b}{w}{X + w(m)}{b(m)}$ (by 3, 5, TilingCover).
+    Take a natural number $j$ such that $j \in J$ and $\hin{X + w(m)}{a(j)}{w(j)}$ and $\hin{b(m)}{b(j)}{w(j)}$ (by Covered).
+    $j \neq m$ and $w(m) < w(j)$ (by 6, TilingOther).
+    (7) $0 < w(j)$ and $X \leq a(j)$ and $a(j) + w(j) \leq X + t$ and $Y \leq b(j)$ and $b(j) + w(j) \leq Y + t$ (by TilingTile).
+    Take a real number $y$ such that $\hin{y}{b(j)}{w(j)}$ and $\hout{y}{b(m)}{w(m)}$ (by 2, HalfOpenOutside).
+    (8) $\hin{y}{Y}{t}$ (by 7, HalfOpenInside).
+    $0 < t$ (by 2, LessTransitive).
+    (9) $\hin{X}{X}{t}$ (by HalfOpenStart).
+
+    $\Cvd{J}{a}{b}{w}{X}{y}$ (by 8, 9, TilingCover).
+    Take a natural number $i$ such that $i \in J$ and $\hin{X}{a(i)}{w(i)}$ and $\hin{y}{b(i)}{w(i)}$ (by Covered).
+    $i \neq m$ and $w(m) < w(i)$ (by TilingOther).
+    (10) $X \leq a(i)$ (by TilingTile).
+    (11) $a(i) \leq X$ and $X < a(i) + w(i)$ (by HalfOpenElim).
+    (12) $\hin{X + w(m)}{a(i)}{w(i)}$.
+
+    Proof.
+    $X < X + w(m)$ (by 2, HalfOpenShift).
+    $a(i) < X + w(m)$ (by 11, LessEqLess).
+    Hence $a(i) \leq X + w(m)$.
+    $X + w(m) \leq a(i) + w(m)$ (by 10, LessEqAdd).
+    $a(i) + w(m) < a(i) + w(i)$ (by HalfOpenLonger).
+    Hence $X + w(m) < a(i) + w(i)$ (by LessEqLess).
+    Hence the thesis (by HalfOpenIntro).
+    Qed.
+
+    $\Mee{a}{b}{w}{i}{j}$ (by 12, MeetsIntro).
+    Hence $i = j$ (by TilingUnique).
+    (13) $\hin{b(m)}{b(i)}{w(i)}$.
+    $a(i) \leq a(m)$ (by 2, 11, LessEqTransitive).
+    $a(m) < a(i) + w(i)$ (by 0, 11, LessEqLess).
+
+    (14) $\hin{a(m)}{a(i)}{w(i)}$ (by HalfOpenIntro).
+    (15) $\hin{a(m)}{a(m)}{w(m)}$ (by 2, HalfOpenStart).
+    (16) $i \in J$ and $m \in J$ (by 1).
+    (17) $\Mee{a}{b}{w}{i}{m}$ (by 4, 13, 14, 15, MeetsIntro).
+    $i = m$ (by 16, 17, TilingUnique).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+\noindent
+For the right border the mirror image of this argument needs a tile that
+ends exactly where the smallest tile begins. Half-open intervals have no
+point ``just left'' of a given point, so we find such a tile by a
+different argument. Let $(x, y)$ be a point of the big square with
+$X < x$. We write $\Nbr{J}{a}{b}{w}{x}{y}$ if there is a tile $k$ with
+$y \in \ho{b(k)}{w(k)}$ and $a(k) < x \leq a(k) + w(k)$: a tile that
+contains the points just left of $(x, y)$.
+
+Such a tile exists (\emph{TilingNeighbour}). Among the tiles $k$ with
+$y \in \ho{b(k)}{w(k)}$ and $a(k) < x$ take one with the greatest $a(k)$;
+here we use that $J$ has only indices below some $n$. If this tile ended
+before $x$, the point $(a(k) + w(k), y)$ would lie in a tile that begins
+even further right.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{definition}[Neighbour]
+    Let $x,y$ be real numbers.
+    $\Nbr{J}{a}{b}{w}{x}{y}$ iff there exists a natural number $k$ such that $k \in J$ and $\hin{y}{b(k)}{w(k)}$ and $a(k) < x$ and $x \leq a(k) + w(k)$.
+  \end{definition}
+
+  \begin{lemma}[TilingNeighbour]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $n$ be a natural number such that for all natural numbers $k$ if $k \in J$ then $k < n$.
+    Let $x$ be a real number such that $X < x$ and $x < X + t$.
+    Let $y$ be a real number such that $\hin{y}{Y}{t}$.
+    Then $\Nbr{J}{a}{b}{w}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Define $D = \{ k \in \mathbb{N} \mid k \in J$ and $\hin{y}{b(k)}{w(k)}$ and $a(k) < x \}$.
+
+    $X < X + t$ (by LessTransitive).
+    Hence $X \leq X$ and $\hin{X}{X}{t}$ (by HalfOpenIntro).
+    Hence $\Cvd{J}{a}{b}{w}{X}{y}$ (by TilingCover).
+    Take a natural number $i$ such that $i \in J$ and $\hin{X}{a(i)}{w(i)}$ and $\hin{y}{b(i)}{w(i)}$ (by Covered).
+    $a(i) \leq X$ (by HalfOpenElim).
+    Hence $a(i) < x$ (by LessEqLess).
+    Hence $i \in D$ and $i < n$.
+
+    Take a greatest index $k$ of $a$ in $D$ below $n$ (by GreatestIndexExists).
+    (1) $k \in D$ and for all natural numbers $j$ if $j \in D$ and $j < n$ then $a(j) \leq a(k)$ (by GreatestIndex).
+    (2) $k \in J$ and $\hin{y}{b(k)}{w(k)}$ and $a(k) < x$ (by 1).
+    (3) $0 < w(k)$ and $X \leq a(k)$ (by 2, TilingTile).
+
+    (4) $x \leq a(k) + w(k)$.
+
+    Proof.
+    Assume the contrary.
+    Take a real number $z$ such that $z = a(k) + w(k)$.
+    (5) $z < x$.
+    (6) $a(k) < z$ (by 3, HalfOpenShift).
+
+    $X < z$ (by 3, 6, LessEqLess).
+    $z < X + t$ (by 5, LessTransitive).
+    Hence $X \leq z$ and $\hin{z}{X}{t}$ (by HalfOpenIntro).
+    Hence $\Cvd{J}{a}{b}{w}{z}{y}$ (by TilingCover).
+    Take a natural number $j$ such that $j \in J$ and $\hin{z}{a(j)}{w(j)}$ and $\hin{y}{b(j)}{w(j)}$ (by Covered).
+
+    (7) $a(j) \leq z$ and $z < a(j) + w(j)$ (by HalfOpenElim).
+    Hence $a(j) < x$ (by 5, LessEqLess).
+    Hence $j \in D$ and $j < n$.
+    Hence $a(j) \leq a(k)$ (by 1).
+    $a(k) < a(j) + w(j)$ (by 6, 7, LessTransitive).
+    (8) $\hin{a(k)}{a(j)}{w(j)}$ (by HalfOpenIntro).
+    (9) $\hin{a(k)}{a(k)}{w(k)}$ (by 3, HalfOpenStart).
+
+    $\Mee{a}{b}{w}{j}{k}$ (by 2, 8, 9, MeetsIntro).
+    Hence $j = k$ (by 2, TilingUnique).
+    Hence $\hin{z}{a(k)}{w(k)}$.
+    Hence $z < a(k) + w(k)$ (by HalfOpenElim).
+    Contradiction.
+    Qed.
+    Hence the thesis (by 2, 4, Neighbour).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Now suppose that the smallest tile $m$ ends at the right border:
+$a(m) + w(m) = X + t$. Let $j$ be a tile with
+$b(m) \in \ho{b(j)}{w(j)}$ and $a(j) < a(m) \leq a(j) + w(j)$. It ends
+exactly at $a(m)$, because it is disjoint from the tile $m$. Again
+$\ho{b(j)}{w(j)}$ contains a number $y$ outside $\ho{b(m)}{w(m)}$, and
+the point $(a(m), y)$ lies in a larger tile $i$. This tile ends at the
+right border at the latest and is wider than $w(m)$, so it begins left of
+$a(m)$. Then $i$ and $j$ have a common point $(x, y)$ with $x < a(m)$, and
+$i = j$. But $i$ contains $a(m)$ in its first interval, and $j$ does not.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{lemma}[TilingRight]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $n$ be a natural number such that for all natural numbers $k$ if $k \in J$ then $k < n$.
+    Let $m$ be a smallest tile of $J$ under $w$ such that $w(m) < t$.
+    Then $a(m) + w(m) < X + t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a natural number and $m \in J$ (by SmallestTile).
+    (2) $0 < w(m)$ and $X \leq a(m)$ and $a(m) + w(m) \leq X + t$ and $Y \leq b(m)$ and $b(m) + w(m) \leq Y + t$ (by 1, TilingTile).
+    Assume the contrary.
+    (3) $X + t \leq a(m) + w(m)$.
+
+    (4) $X < a(m)$.
+
+    Proof.
+    Assume the contrary.
+    Then $a(m) \leq X$.
+    Hence $a(m) + w(m) \leq X + w(m)$ (by LessEqAdd).
+    $X + w(m) < X + t$ (by HalfOpenLonger).
+    Hence $a(m) + w(m) < X + t$ (by LessEqLess).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+
+    $a(m) < a(m) + w(m)$ (by 2, HalfOpenShift).
+    (5) $a(m) < X + t$ (by 2, LessLessEq).
+    (6) $\hin{b(m)}{b(m)}{w(m)}$ (by 2, HalfOpenStart).
+    (7) $\hin{b(m)}{Y}{t}$ (by 2, 6, HalfOpenInside).
+    (8) $\hin{a(m)}{a(m)}{w(m)}$ (by 2, HalfOpenStart).
+
+    $\Nbr{J}{a}{b}{w}{a(m)}{b(m)}$ (by 4, 5, 7, TilingNeighbour).
+    Take a natural number $j$ such that $j \in J$ and $\hin{b(m)}{b(j)}{w(j)}$ and $a(j) < a(m)$ and $a(m) \leq a(j) + w(j)$ (by Neighbour).
+    $j \neq m$.
+    (9) $w(m) < w(j)$ (by TilingLarger).
+    (10) $0 < w(j)$ and $X \leq a(j)$ and $a(j) + w(j) \leq X + t$ and $Y \leq b(j)$ and $b(j) + w(j) \leq Y + t$ (by TilingTile).
+
+    (11) $a(j) + w(j) \leq a(m)$.
+
+    Proof.
+    Assume the contrary.
+    Then $a(m) < a(j) + w(j)$.
+    Hence $\hin{a(m)}{a(j)}{w(j)}$ (by HalfOpenIntro).
+    Hence $\Mee{a}{b}{w}{j}{m}$ (by 6, 8, MeetsIntro).
+    Hence $j = m$ (by 1, TilingUnique).
+    Contradiction.
+    Qed.
+
+    Take a real number $y$ such that $\hin{y}{b(j)}{w(j)}$ and $\hout{y}{b(m)}{w(m)}$ (by 2, 9, HalfOpenOutside).
+    (12) $\hin{y}{Y}{t}$ (by 10, HalfOpenInside).
+    (13) $\hin{a(m)}{X}{t}$ (by 4, 5, HalfOpenIntro).
+
+    $\Cvd{J}{a}{b}{w}{a(m)}{y}$ (by 12, 13, TilingCover).
+    Take a natural number $i$ such that $i \in J$ and $\hin{a(m)}{a(i)}{w(i)}$ and $\hin{y}{b(i)}{w(i)}$ (by Covered).
+    $i \neq m$ and $w(m) < w(i)$ (by TilingOther).
+    (14) $a(i) + w(i) \leq X + t$ (by TilingTile).
+    (15) $a(m) < a(i) + w(i)$ (by HalfOpenElim).
+
+    (16) $a(i) < a(m)$.
+
+    Proof.
+    Assume the contrary.
+    Then $a(m) \leq a(i)$.
+    Hence $a(m) + w(m) \leq a(i) + w(m)$ (by LessEqAdd).
+    $a(i) + w(m) < a(i) + w(i)$ (by HalfOpenLonger).
+    Hence $a(m) + w(m) < a(i) + w(i)$ (by LessEqLess).
+    Hence $a(m) + w(m) < X + t$ (by 14, LessLessEq).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+
+    Take a real number $x$ such that $a(i) \leq x$ and $a(j) \leq x$ and $x < a(m)$ (by 16, HalfOpenJoin).
+    $x < a(i) + w(i)$ (by 15, LessTransitive).
+    (17) $\hin{x}{a(i)}{w(i)}$ (by HalfOpenIntro).
+    $x < a(j) + w(j)$ (by LessLessEq).
+    (18) $\hin{x}{a(j)}{w(j)}$ (by HalfOpenIntro).
+
+    $\Mee{a}{b}{w}{i}{j}$ (by 17, 18, MeetsIntro).
+    Hence $i = j$ (by TilingUnique).
+    Hence $\hin{a(m)}{a(j)}{w(j)}$.
+    Hence $a(m) < a(j) + w(j)$ (by HalfOpenElim).
+    Contradiction (by 11, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\noindent
+By symmetry the same holds for the second coordinate. So the smallest
+tile lies in the interior of the big square.
+
+\begin{forthel}
+  Let $a,b,w$ denote coordinate families.
+  Let $J$ denote a class.
+  Let $X,Y,t$ denote real numbers.
+
+  \begin{theorem}[TilingInterior]
+    Assume $\Til{J}{a}{b}{w}{X}{Y}{t}$.
+    Let $n$ be a natural number such that for all natural numbers $k$ if $k \in J$ then $k < n$.
+    Let $m$ be a smallest tile of $J$ under $w$ such that $w(m) < t$.
+    Then $X < a(m)$ and $a(m) + w(m) < X + t$ and $Y < b(m)$ and $b(m) + w(m) < Y + t$.
+  \end{theorem}
+  \begin{proof}
+    (1) $X < a(m)$ (by TilingLeft).
+    (2) $a(m) + w(m) < X + t$ (by TilingRight).
+    (3) $\Til{J}{b}{a}{w}{Y}{X}{t}$ (by TilingSwap).
+    (4) $Y < b(m)$ (by 3, TilingLeft).
+    (5) $b(m) + w(m) < Y + t$ (by 3, TilingRight).
+    Hence the thesis (by 1, 2, 4, 5).
+  \end{proof}
+\end{forthel}
+
+\end{document}

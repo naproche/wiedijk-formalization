@@ -1,0 +1,956 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 30:\\ The Ballot Problem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 30 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the ballot problem of
+J.~Bertrand (1887):
+
+\begin{plan}
+  In an election candidate $A$ receives $a$ votes and candidate $B$
+  receives $b$ votes, where $a > b$. The votes are counted one by one in
+  random order. The probability that $A$ is strictly ahead of $B$
+  throughout the count is
+  \[ \frac{a - b}{a + b} . \]
+\end{plan}
+
+
+\section*{The statement}
+
+The $n = a + b$ votes are counted at the times $1,\dots,n$. A count is
+described by the set $X \subseteq \{1,\dots,n\}$ of the times at which a
+vote for $A$ is counted; $X$ has $a$ elements. All these sets are equally
+likely, so the sample space is the class $\Comb{\Seq{1}{n}}{a}$ of the
+$a$-element subsets of $\Seq{1}{n}$ (theorem 58), and probabilities are
+those of the library file on finite probability.
+
+Among the first $k$ votes there are $\card{X \cap \Seq{1}{k}}$ votes for
+$A$ and $\card{\Seq{1}{k} \setminus X}$ votes for $B$. We say that $X$
+\emph{is ahead at} $k$ if the first number is greater than the second.
+$\Lead{n}{a}$ is the class of all $X \in \Comb{\Seq{1}{n}}{a}$ that are
+ahead at every $k \in \Seq{1}{n}$. The theorem (\emph{BallotProblem})
+reads
+\[ \Prob{S}{L} = \frac{a - b}{a + b} \qquad
+   \text{for } S = \Comb{\Seq{1}{a+b}}{a},\ L = \Lead{a+b}{a},\ b < a . \]
+
+
+\section*{Proof plan}
+
+The proof is by induction on $n$, with the last vote. It shows for all
+$a + b = n \geq 1$ with $b \leq a$ (\emph{LeadCount}):
+\[ n \cdot \card{\Lead{n}{a}} = (a - b) \cdot \binom{a+b}{a} . \]
+
+\begin{enumerate}
+\item If $b = 0$, the only count is $X = \Seq{1}{n}$, and it is ahead
+  everywhere. If $b = a$, no count is ahead at the end.
+\item Let $0 < b < a$ and $n = m + 1$. A count $X$ of length $n$ either
+  ends with a vote for $B$ ($n \notin X$) or with a vote for $A$
+  ($n \in X$). Since $b < a$, $X$ is ahead at $n$ in any case. So $X$ is
+  in $\Lead{n}{a}$ iff the count of the first $m$ votes is in
+  $\Lead{m}{a}$, respectively in $\Lead{m}{a-1}$:
+  \[ \card{\Lead{n}{a}} = \card{\Lead{m}{a}} + \card{\Lead{m}{a-1}} . \]
+\item By the induction hypothesis and the rules
+  $\binom{n}{a} \cdot b = \binom{m}{a} \cdot n$ and
+  $\binom{n}{a} \cdot a = \binom{m}{a-1} \cdot n$,
+  \[ m \cdot n \cdot \card{\Lead{n}{a}}
+     = \bigl( (a - b + 1)\, b + (a - b - 1)\, a \bigr) \binom{n}{a}
+     = m \cdot (a - b) \binom{n}{a} . \]
+\end{enumerate}
+
+\noindent
+The number of all counts is $\binom{n}{a}$ (theorem 58), which gives the
+probability. In the formal text the binomial coefficient $\binom{k+l}{k}$
+is written $\Binom{k}{l}$, as in the library.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/probability.ftl.tex}]
+
+  [read \path{wiedijk/theorems/058-number-of-combinations.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From theorem 58 the proofs use the class $\Comb{A}{k}$ with
+\emph{CombinationIntro}, \emph{CombinationElim}, \emph{CombinationsFull},
+\emph{NumberOfCombinations} and \emph{BinomialNatural}; from the file on
+probability \emph{SampleSpace}, \emph{Event} and
+\emph{ProbabilityFormula}; from the file on cardinality the rules of
+counting; from the file on binomial coefficients \emph{BinomialMul},
+\emph{BinomialZero} and \emph{FactorialSuccessor}.
+
+
+\section*{The votes among the first $k$}
+
+\begin{forthel}
+  Let $k,l,m,n,a,b$ denote natural numbers.
+  Let $S,T$ denote classes.
+
+  \begin{lemma}[SegmentSize]
+    $\Seq{1}{k}$ is a finite set and $\card{\Seq{1}{k}} = k$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\Seq{1}{k}$ is a set (by SegmentSet).
+    $\Seq{1}{k}$ is equinumerous to $\Seq{1}{k}$ (by EquinumerousReflexive).
+    Hence the thesis (by CardinalityCount).
+  \end{proof}
+
+  \begin{lemma}[PrefixCounts]
+    $S \cap \Seq{1}{k}$ is finite and $\Seq{1}{k} \setminus S$ is finite and $\card{S \cap \Seq{1}{k}} + \card{\Seq{1}{k} \setminus S} = k$.
+  \end{lemma}
+  \begin{proof}
+    Take a finite set $I$ such that $I = \Seq{1}{k}$ and $\card{I} = k$ (by SegmentSize).
+    Take classes $P,Q$ such that $P = S \cap I$ and $Q = I \setminus S$.
+    $P \subseteq I$ (by Intersection, Subclass).
+    $Q \subseteq I$ (by Difference, Subclass).
+    Hence $P$ is finite and $Q$ is finite (by SubclassFinite).
+    $P$ is disjoint from $Q$ (by Intersection, Difference, Disjoint).
+
+    (1) $P \cup Q \subseteq I$ (by Union, Subclass).
+
+    (2) $I \subseteq P \cup Q$.
+
+    Proof.
+    Let us show that every element of $I$ is an element of $P \cup Q$.
+
+    Let $x \in I$.
+    Then $x \in S$ or $x \notin S$.
+    Hence $x \in P$ or $x \in Q$ (by Intersection, Difference).
+    Hence $x \in P \cup Q$ (by Union).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    $P \cup Q = I$ (by 1, 2, Extensionality).
+    Hence $\card{P} + \card{Q} = k$ (by CardinalityUnion).
+  \end{proof}
+
+  \begin{definition}[Ahead]
+    $S$ is ahead at $k$ iff $\card{\Seq{1}{k} \setminus S} < \card{S \cap \Seq{1}{k}}$.
+  \end{definition}
+
+  \begin{definition}[Agree]
+    $S$ agrees with $T$ up to $k$ iff for all $x \in \Seq{1}{k}$ we have $x \in S$ iff $x \in T$.
+  \end{definition}
+
+  \begin{lemma}[AheadSameVotes]
+    Assume that $S$ agrees with $T$ up to $k$.
+    Assume that $S$ is ahead at $k$.
+    Then $T$ is ahead at $k$.
+  \end{lemma}
+  \begin{proof}
+    Take a set $I$ such that $I = \Seq{1}{k}$ (by SegmentSize).
+    For all $x \in I$ we have $x \in S$ iff $x \in T$ (by Agree).
+
+    (1) $S \cap I \subseteq T \cap I$ and $T \cap I \subseteq S \cap I$ (by Intersection, Subclass).
+    (2) $I \setminus S \subseteq I \setminus T$ and $I \setminus T \subseteq I \setminus S$ (by Difference, Subclass).
+
+    $S \cap I = T \cap I$ (by 1, Extensionality).
+    $I \setminus S = I \setminus T$ (by 2, Extensionality).
+    $\card{I \setminus S} < \card{S \cap I}$ (by Ahead).
+    Hence $\card{I \setminus T} < \card{T \cap I}$.
+    Hence the thesis (by Ahead).
+  \end{proof}
+
+  \begin{lemma}[AheadAtEnd]
+    Let $S$ be a finite subclass of $\Seq{1}{n}$.
+    Assume $n < \card{S} + \card{S}$.
+    Then $S$ is ahead at $n$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = \card{S}$ (by CardinalitySegment).
+    Take a set $I$ such that $I = \Seq{1}{n}$ (by SegmentSize).
+    (1) $S \cap I \subseteq S$ and $S \subseteq S \cap I$ (by Intersection, Subclass).
+    $S \cap I = S$ (by 1, Extensionality).
+    $I \setminus S$ is finite and $\card{S \cap I} + \card{I \setminus S} = n$ (by PrefixCounts).
+    Take a natural number $d$ such that $d = \card{I \setminus S}$ (by CardinalitySegment).
+    (2) $c + d < c + c$.
+
+    Let us show that $d < c$.
+
+    Assume the contrary.
+    Then $c \leq d$ (by LessEqTotal).
+    Hence $c + c \leq d + c$ (by LessEqAdd).
+    $d + c = c + d$ (by AddCommutative).
+    Contradiction (by 2, NotLessEq).
+    End.
+
+    Hence $\card{I \setminus S} < \card{S \cap I}$.
+    Hence the thesis (by Ahead).
+  \end{proof}
+
+  \begin{lemma}[LeadDomain]
+    $\Seq{1}{n}$ is a set.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Hence the thesis (by SegmentSet).
+  \end{proof}
+
+  \begin{definition}[Lead]
+    $\Lead{n}{a} = \{S \in \Comb{\Seq{1}{n}}{a} \mid$ $S$ is ahead at $k$ for all $k \in \Seq{1}{n} \}$.
+  \end{definition}
+
+  \begin{lemma}[LeadElim]
+    Let $X \in \Lead{n}{a}$.
+    Then $X$ is a subset of $\Seq{1}{n}$ and $X$ is finite and $\card{X} = a$ and for all $k \in \Seq{1}{n}$ $X$ is ahead at $k$.
+  \end{lemma}
+  \begin{proof}
+    $\Seq{1}{n}$ is a set (by LeadDomain).
+    $X \in \Comb{\Seq{1}{n}}{a}$ (by Lead).
+    Hence $X$ is a subset of $\Seq{1}{n}$ and $X$ is finite and $\card{X} = a$ (by CombinationElim).
+    For all $k \in \Seq{1}{n}$ $X$ is ahead at $k$ (by Lead).
+  \end{proof}
+
+  \begin{lemma}[LeadIntro]
+    Let $X$ be a finite subset of $\Seq{1}{n}$ such that $\card{X} = a$.
+    Assume that for all $k \in \Seq{1}{n}$ $X$ is ahead at $k$.
+    Then $X \in \Lead{n}{a}$.
+  \end{lemma}
+  \begin{proof}
+    $\Seq{1}{n}$ is a set (by LeadDomain).
+    $X \in \Comb{\Seq{1}{n}}{a}$ (by CombinationIntro).
+    Hence the thesis (by Lead).
+  \end{proof}
+
+  \begin{definition}[LeadWith]
+    $\LeadWith{n}{a} = \{X \in \Lead{n}{a} \mid n \in X\}$.
+  \end{definition}
+\end{forthel}
+
+
+\section*{Unanimous votes, ties, and the last vote}
+
+\noindent
+If all votes are for $A$, the count is ahead everywhere
+(\emph{LeadFull}); if both candidates have the same number of votes, no
+count is ahead at the end (\emph{LeadTie}). \emph{LeadSplit} separates
+the counts that end with a vote for $A$; $\LeadWith{n}{a}$ is the class
+of these counts.
+
+\begin{forthel}
+  Let $k,l,m,n,a,b$ denote natural numbers.
+  Let $S,T$ denote classes.
+
+  \begin{lemma}[SegmentAhead]
+    Let $k \in \Seq{1}{n}$.
+    Then $\Seq{1}{n}$ is ahead at $k$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $k$ is a natural number and $1 \leq k$ and $k \leq n$ (by Segment).
+    Take a set $I$ such that $I = \Seq{1}{k}$ (by SegmentSize).
+    Take a set $J$ such that $J = \Seq{1}{n}$ (by SegmentSize).
+
+    (1) $I \subseteq J$.
+
+    Proof.
+    Let us show that every element of $I$ is an element of $J$.
+
+    Let $x \in I$.
+    Then $x$ is a natural number and $1 \leq x$ and $x \leq k$ (by Segment).
+    Hence $x \leq n$ (by LessEqTransitive).
+    Hence $x \in J$ (by Segment).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (2) $J \cap I \subseteq I$ and $I \subseteq J \cap I$ (by 1, Intersection, Subclass).
+    $J \cap I = I$ (by 2, Extensionality).
+    $I \setminus J$ has no element (by 1, Difference, Subclass).
+    Hence $\card{I \setminus J} = 0$ (by CardinalityEmpty).
+    $\card{I} = k$ (by SegmentSize).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < k$ (by LessLessEq).
+    Hence $\card{I \setminus J} < \card{J \cap I}$.
+    Hence the thesis (by Ahead).
+  \end{proof}
+
+  \begin{lemma}[LeadFull]
+    $\Lead{n}{n}$ is finite and $\card{\Lead{n}{n}} = 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a finite set $J$ such that $J = \Seq{1}{n}$ and $\card{J} = n$ (by SegmentSize).
+    $\Comb{J}{n} = \sing{J}$ (by CombinationsFull).
+
+    (1) $\Lead{n}{n} \subseteq \sing{J}$.
+
+    Proof.
+    Let us show that every element of $\Lead{n}{n}$ is an element of $\sing{J}$.
+
+    Let $X \in \Lead{n}{n}$.
+    Then $X \in \Comb{J}{n}$ (by Lead).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (2) $\sing{J} \subseteq \Lead{n}{n}$.
+
+    Proof.
+    $J$ is a subset of $J$ (by SubclassReflexive, Subset).
+    For all $k \in \Seq{1}{n}$ $J$ is ahead at $k$ (by SegmentAhead).
+    Hence $J \in \Lead{n}{n}$ (by LeadIntro).
+    Hence every element of $\sing{J}$ is an element of $\Lead{n}{n}$ (by Singleton).
+    Hence the thesis (by Subclass).
+    Qed.
+
+    $\Lead{n}{n} = \sing{J}$ (by 1, 2, Extensionality).
+    Hence the thesis (by CardinalitySingleton).
+  \end{proof}
+
+  \begin{lemma}[LeadTie]
+    Assume $a + a = n$ and $n \neq 0$.
+    Then $\Lead{n}{a}$ is finite and $\card{\Lead{n}{a}} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that $\Lead{n}{a}$ has no element.
+
+    Assume the contrary.
+    Take $X \in \Lead{n}{a}$.
+    $X$ is a subset of $\Seq{1}{n}$ and $X$ is finite and $\card{X} = a$ and for all $k \in \Seq{1}{n}$ $X$ is ahead at $k$ (by LeadElim).
+    $n \in \Seq{1}{n}$ (by SegmentNonempty).
+    Hence $X$ is ahead at $n$.
+    Take a set $I$ such that $I = \Seq{1}{n}$ (by SegmentSize).
+    $X \subseteq I$ (by Subset).
+
+    (1) $X \cap I \subseteq X$ and $X \subseteq X \cap I$ (by Intersection, Subclass).
+    $X \cap I = X$ (by 1, Extensionality).
+    $I \setminus X$ is finite and $\card{X \cap I} + \card{I \setminus X} = n$ (by PrefixCounts).
+    $\card{I \setminus X}$ is a natural number (by CardinalitySegment).
+    Hence $a + \card{I \setminus X} = a + a$.
+    Hence $\card{I \setminus X} = a$ (by AddCancelLeft).
+    $\card{I \setminus X} < \card{X \cap I}$ (by Ahead).
+    Hence $a < a$.
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Hence the thesis (by CardinalityEmpty).
+  \end{proof}
+
+  \begin{lemma}[SmallerSegment]
+    $\Seq{1}{m} \subseteq \Seq{1}{m + 1}$ and $m + 1 \notin \Seq{1}{m}$ and $m + 1 \in \Seq{1}{m + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $\Seq{1}{m + 1} = \Seq{1}{m} \cup \sing{m + 1}$ (by SegmentSuccessor).
+    Hence $\Seq{1}{m} \subseteq \Seq{1}{m + 1}$ (by Union, Subclass).
+    $m + 1 \notin \Seq{1}{m}$ (by SegmentLast).
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $m + 1 \neq 0$ (by SuccessorNonzero).
+    Hence $m + 1 \in \Seq{1}{m + 1}$ (by SegmentNonempty).
+  \end{proof}
+
+  \begin{lemma}[LeadSplit]
+    Assume $a + b = m + 1$ and $b < a$.
+    Then $\Lead{m + 1}{a} = \Lead{m}{a} \cup \LeadWith{m + 1}{a}$ and $\Lead{m}{a}$ is disjoint from $\LeadWith{m + 1}{a}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = m + 1$ (by SuccessorNatural).
+    Take sets $I,J$ such that $I = \Seq{1}{m}$ and $J = \Seq{1}{n}$ (by SegmentSize).
+    (1) $I \subseteq J$ and $n \notin I$ and $n \in J$ (by SmallerSegment).
+    $J = I \cup \sing{n}$ (by SegmentSuccessor).
+
+    (2) $\Lead{n}{a} \subseteq \Lead{m}{a} \cup \LeadWith{n}{a}$.
+
+    Proof.
+    Let us show that every element of $\Lead{n}{a}$ is an element of $\Lead{m}{a} \cup \LeadWith{n}{a}$.
+
+    Let $X \in \Lead{n}{a}$.
+    $X$ is a subset of $J$ and $X$ is finite and $\card{X} = a$ and for all $k \in J$ $X$ is ahead at $k$ (by LeadElim).
+
+    Case $n \in X$.
+    Then $X \in \LeadWith{n}{a}$ (by LeadWith).
+    Hence the thesis (by Union).
+    End.
+
+    Case $n \notin X$.
+    Let us show that every element of $X$ is an element of $I$.
+
+    Let $x \in X$.
+    Then $x \in J$ (by Subset, Subclass).
+    Hence $x \in I$ or $x \in \sing{n}$ (by Union).
+    $x \neq n$.
+    Hence $x \in I$ (by Singleton).
+    End.
+
+    Hence $X$ is a subset of $I$ (by Subclass, Subset).
+    For all $k \in I$ $X$ is ahead at $k$ (by 1, Subclass).
+    Hence $X \in \Lead{m}{a}$ (by LeadIntro).
+    Hence the thesis (by Union).
+    End.
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (3) $\Lead{m}{a} \subseteq \Lead{n}{a}$.
+
+    Proof.
+    Let us show that every element of $\Lead{m}{a}$ is an element of $\Lead{n}{a}$.
+
+    Let $X \in \Lead{m}{a}$.
+    $X$ is a subset of $I$ and $X$ is finite and $\card{X} = a$ and for all $k \in I$ $X$ is ahead at $k$ (by LeadElim).
+    $X \subseteq J$ (by 1, Subset, SubclassTransitive).
+    Hence $X$ is a subset of $J$ (by Subset).
+    $b + a < a + a$ (by LessAdd).
+    $b + a = a + b$ (by AddCommutative).
+    Hence $X$ is a finite subclass of $\Seq{1}{n}$ and $n < \card{X} + \card{X}$.
+    Hence $X$ is ahead at $n$ (by AheadAtEnd).
+
+    Let us show that for all $k \in J$ $X$ is ahead at $k$.
+
+    Let $k \in J$.
+    Then $k \in I$ or $k \in \sing{n}$ (by Union).
+    Hence $k \in I$ or $k = n$ (by Singleton).
+    Hence $X$ is ahead at $k$.
+    End.
+
+    Hence $X \in \Lead{n}{a}$ (by LeadIntro).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (4) $\LeadWith{n}{a} \subseteq \Lead{n}{a}$ (by LeadWith, Subclass).
+    Hence $\Lead{m}{a} \cup \LeadWith{n}{a} \subseteq \Lead{n}{a}$ (by 3, 4, Union, Subclass).
+    Hence $\Lead{n}{a} = \Lead{m}{a} \cup \LeadWith{n}{a}$ (by 2, Extensionality).
+
+    Let us show that $\Lead{m}{a}$ is disjoint from $\LeadWith{n}{a}$.
+
+    Assume the contrary.
+    Take an element $X$ of $\Lead{m}{a}$ such that $X \in \LeadWith{n}{a}$ (by Disjoint).
+    $X$ is a subset of $I$ (by LeadElim).
+    $n \in X$ (by LeadWith).
+    Hence $n \in I$ (by Subset, Subclass).
+    Contradiction (by 1).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Removing the last vote}
+
+\noindent
+The map $X \mapsto X \cup \{m+1\}$ is a bijection between $\Lead{m}{a}$
+and $\LeadWith{m+1}{a+1}$, if $A$ is ahead at the end.
+
+\begin{forthel}
+  Let $k,l,m,n,a,b$ denote natural numbers.
+  Let $S,T$ denote classes.
+
+  \begin{lemma}[AheadWithLast]
+    Let $k \in \Seq{1}{m}$.
+    Assume that $S$ is ahead at $k$.
+    Then $S \cup \sing{m + 1}$ is ahead at $k$ and $S \setminus \sing{m + 1}$ is ahead at $k$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $k$ is a natural number and $k \leq m$ (by Segment).
+
+    (1) For all $x \in \Seq{1}{k}$ we have $x \neq m + 1$.
+
+    Proof.
+    Let $x \in \Seq{1}{k}$.
+    Then $x$ is a natural number and $x \leq k$ (by Segment).
+    Hence $x \leq m$ (by LessEqTransitive).
+    $m < m + 1$ (by LessSuccessor).
+    Hence $x < m + 1$ (by LessEqLess).
+    Hence the thesis (by LessIrreflexive).
+    Qed.
+
+    For all $x \in \Seq{1}{k}$ we have $x \in S$ iff $x \in S \cup \sing{m + 1}$ (by 1, Union, Singleton).
+    Hence $S$ agrees with $S \cup \sing{m + 1}$ up to $k$ (by Agree).
+    Hence $S \cup \sing{m + 1}$ is ahead at $k$ (by AheadSameVotes).
+
+    For all $x \in \Seq{1}{k}$ we have $x \in S$ iff $x \in S \setminus \sing{m + 1}$ (by 1, Difference, Singleton).
+    Hence $S$ agrees with $S \setminus \sing{m + 1}$ up to $k$ (by Agree).
+    Hence $S \setminus \sing{m + 1}$ is ahead at $k$ (by AheadSameVotes).
+  \end{proof}
+
+  \begin{lemma}[LeadShift]
+    Assume $(a + 1) + b = m + 1$ and $b < a + 1$.
+    Then $\Lead{m}{a}$ is equinumerous to $\LeadWith{m + 1}{a + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = m + 1$ (by SuccessorNatural).
+    Take a natural number $c$ such that $c = a + 1$ (by SuccessorNatural).
+    Take sets $I,J$ such that $I = \Seq{1}{m}$ and $J = \Seq{1}{n}$ (by SegmentSize).
+    (1) $I \subseteq J$ and $n \notin I$ and $n \in J$ (by SmallerSegment).
+    (2) $J = I \cup \sing{n}$ (by SegmentSuccessor).
+    $\sing{n}$ is a set (by SingletonSet).
+    $n \in \sing{n}$ (by Singleton).
+
+    (3) For all $X \in \Lead{m}{a}$ $X$ is a subset of $I$ and $n \notin X$ and $X \cup \sing{n} \in \LeadWith{n}{c}$.
+
+    Proof.
+    Let $X \in \Lead{m}{a}$.
+    $X$ is a subset of $I$ and $X$ is finite and $\card{X} = a$ and for all $k \in I$ $X$ is ahead at $k$ (by LeadElim).
+    Hence $n \notin X$ (by 1, Subset, Subclass).
+    Take a set $Y$ such that $Y = X \cup \sing{n}$ (by UnionSet).
+    Then $Y$ is finite and $\card{Y} = c$ (by CardinalityAdd).
+
+    Let us show that every element of $Y$ is an element of $J$.
+
+    Let $y \in Y$.
+    Then $y \in X$ or $y \in \sing{n}$ (by Union).
+    Hence $y \in I$ or $y \in \sing{n}$ (by Subset, Subclass).
+    Hence $y \in J$ (by 2, Union).
+    End.
+
+    Hence $Y$ is a subset of $J$ (by Subclass, Subset).
+    $b + c < c + c$ (by LessAdd).
+    $b + c = c + b$ (by AddCommutative).
+    Hence $Y$ is a finite subclass of $\Seq{1}{n}$ and $n < \card{Y} + \card{Y}$ (by Subset).
+    Hence $Y$ is ahead at $n$ (by AheadAtEnd).
+
+    Let us show that for all $k \in J$ $Y$ is ahead at $k$.
+
+    Let $k \in J$.
+    Then $k \in I$ or $k \in \sing{n}$ (by 2, Union).
+
+    Case $k \in I$.
+    $X$ is ahead at $k$.
+    Hence $X \cup \sing{m + 1}$ is ahead at $k$ (by AheadWithLast).
+    End.
+
+    Case $k \in \sing{n}$.
+    Then $k = n$ (by Singleton).
+    End.
+    End.
+
+    Hence $Y \in \Lead{n}{c}$ (by LeadIntro).
+    $n \in Y$ (by Union).
+    Hence $Y \in \LeadWith{n}{c}$ (by LeadWith).
+    Qed.
+
+    Define $s(X) = X \cup \sing{n}$ for $X \in \Lead{m}{a}$.
+
+    (4) $s : \Lead{m}{a} \rightarrow \LeadWith{n}{c}$ (by 3, MapFromTo).
+
+    (5) For all $X,Y \in \Lead{m}{a}$ if $X \cup \sing{n} = Y \cup \sing{n}$ then $X \subseteq Y$.
+
+    Proof.
+    Let $X,Y \in \Lead{m}{a}$.
+    Assume $X \cup \sing{n} = Y \cup \sing{n}$.
+
+    Let us show that every element of $X$ is an element of $Y$.
+
+    Let $x \in X$.
+    Then $x \in X \cup \sing{n}$ (by Union).
+    Hence $x \in Y$ or $x \in \sing{n}$ (by Union).
+    $n \notin X$ (by 3).
+    Hence $x \neq n$.
+    Hence $x \in Y$ (by Singleton).
+    End.
+
+    $X,Y$ are classes (by 3).
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (6) $s$ is injective.
+
+    Proof.
+    Let us show that for all $X,Y \in \dom(s)$ if $s(X) = s(Y)$ then $X = Y$.
+
+    Let $X,Y \in \dom(s)$.
+    Assume $s(X) = s(Y)$.
+    Then $X,Y \in \Lead{m}{a}$.
+    $X \cup \sing{n} = Y \cup \sing{n}$.
+    Hence $X \subseteq Y$ and $Y \subseteq X$ (by 5).
+    $X,Y$ are classes (by 3).
+    Hence $X = Y$ (by Extensionality).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    (7) $s$ is surjective onto $\LeadWith{n}{c}$.
+
+    Proof.
+    Let us show that for every $Y \in \LeadWith{n}{c}$ there exists $X \in \dom(s)$ such that $s(X) = Y$.
+
+    Let $Y \in \LeadWith{n}{c}$.
+    Then $Y \in \Lead{n}{c}$ and $n \in Y$ (by LeadWith).
+    $Y$ is a subset of $J$ and $Y$ is finite and $\card{Y} = c$ and for all $k \in J$ $Y$ is ahead at $k$ (by LeadElim).
+    Take a class $X$ such that $X = Y \setminus \sing{n}$.
+    Then $X \cup \sing{n} = Y$ (by DifferenceUnion).
+    $X \subseteq Y$ (by Difference, Subclass).
+    Hence $X$ is a set (by Separation).
+    $X$ is finite and $\card{X} + 1 = a + 1$ (by CardinalityRemove).
+    $\card{X}$ is a natural number (by CardinalitySegment).
+    Hence $\card{X} = a$ (by SuccessorInjective).
+
+    Let us show that every element of $X$ is an element of $I$.
+
+    Let $x \in X$.
+    Then $x \in Y$ and $x \notin \sing{n}$ (by Difference).
+    Hence $x \in J$ (by Subset, Subclass).
+    Hence $x \in I$ or $x \in \sing{n}$ (by 2, Union).
+    End.
+
+    Hence $X$ is a subset of $I$ (by Subclass, Subset).
+
+    Let us show that for all $k \in I$ $X$ is ahead at $k$.
+
+    Let $k \in I$.
+    Then $k \in J$ (by 1, Subclass).
+    Hence $Y$ is ahead at $k$.
+    Hence $Y \setminus \sing{m + 1}$ is ahead at $k$ (by AheadWithLast).
+    End.
+
+    Hence $X \in \Lead{m}{a}$ (by LeadIntro).
+    Hence $s(X) = Y$.
+    End.
+
+    Hence the thesis (by Surjective).
+    Qed.
+
+    $s$ is a bijection between $\Lead{m}{a}$ and $\LeadWith{n}{c}$ (by 4, 6, 7, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Two rules for binomial coefficients}
+
+\begin{forthel}
+  Let $k,l,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[CancelCommonFactor]
+    Let $x,y,c,d,h$ be real numbers.
+    Assume that $h$ is nonzero.
+    Assume $x * (h * c) = (y * h) * d$.
+    Then $x * c = y * d$.
+  \end{lemma}
+  \begin{proof}
+    $x * (h * c) = (x * h) * c$ (by MulAssociative).
+    $x * h = h * x$ and $y * h = h * y$ (by MulCommutative).
+    $(h * x) * c = h * (x * c)$ (by MulAssociative).
+    $(h * y) * d = h * (y * d)$ (by MulAssociative).
+    Hence $h * (x * c) = h * (y * d)$.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[MulRotate]
+    Let $x,y,z$ be real numbers.
+    Then $x * (y * z) = y * (z * x)$ and $x * (y * z) = (x * z) * y$ and $x * (y * z) = y * (x * z)$ and $(x * y) * z = y * (x * z)$.
+  \end{lemma}
+  \begin{proof}
+    $x * (y * z) = (y * z) * x$ (by MulCommutative).
+    $(y * z) * x = y * (z * x)$ (by MulAssociative).
+    $z * x = x * z$ (by MulCommutative).
+    $y * z = z * y$ (by MulCommutative).
+    $x * (z * y) = (x * z) * y$ (by MulAssociative).
+    $(x * y) * z = (y * x) * z$ (by MulCommutative).
+    $(y * x) * z = y * (x * z)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[AbsorbLeft]
+    $\Binom{a}{b + 1} * (b + 1) = \Binom{a}{b} * ((a + b) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = b + 1$ (by SuccessorNatural).
+    Take a natural number $d$ such that $d = (a + b) + 1$ (by SumNatural, SuccessorNatural).
+    Take real numbers $x,y$ such that $x = \Binom{a}{c}$ and $y = \Binom{a}{b}$ (by BinomialMul).
+    Take real numbers $f,g$ such that $f = \fac{a}$ and $g = \fac{b}$ (by FactorialNatural).
+    Take a real number $h$ such that $h = f * g$.
+    $h$ is nonzero (by FactorialProduct).
+
+    (1) $x * (f * \fac{c}) = \fac{(a + c)}$ (by BinomialMul).
+    (2) $y * h = \fac{(a + b)}$ (by BinomialMul).
+    $\fac{c} = g * c$ (by FactorialSuccessor).
+    $a + c = d$ (by AddAssociative).
+    $a + b$ is a natural number (by SumNatural).
+    $\fac{d} = \fac{(a + b)} * d$ (by FactorialSuccessor).
+    $f * (g * c) = h * c$ (by MulAssociative).
+    Hence $x * (h * c) = (y * h) * d$ (by 1, 2).
+    Hence $x * c = y * d$ (by CancelCommonFactor).
+  \end{proof}
+
+  \begin{lemma}[AbsorbRight]
+    $\Binom{a + 1}{b} * (a + 1) = \Binom{a}{b} * ((a + b) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = a + 1$ (by SuccessorNatural).
+    Take a natural number $d$ such that $d = (a + b) + 1$ (by SumNatural, SuccessorNatural).
+    Take real numbers $x,y$ such that $x = \Binom{c}{b}$ and $y = \Binom{a}{b}$ (by BinomialMul).
+    Take real numbers $f,g$ such that $f = \fac{a}$ and $g = \fac{b}$ (by FactorialNatural).
+    Take a real number $h$ such that $h = f * g$.
+    $h$ is nonzero (by FactorialProduct).
+
+    (1) $x * (\fac{c} * g) = \fac{(c + b)}$ (by BinomialMul).
+    (2) $y * h = \fac{(a + b)}$ (by BinomialMul).
+    $\fac{c} = f * c$ (by FactorialSuccessor).
+    $(a + 1) + b = a + (1 + b)$ (by AddAssociative).
+    $1 + b = b + 1$ (by AddCommutative).
+    Hence $c + b = d$ (by AddAssociative).
+
+    $a + b$ is a natural number (by SumNatural).
+    $\fac{d} = \fac{(a + b)} * d$ (by FactorialSuccessor).
+    $(f * c) * g = (f * g) * c$ (by MulAssociative, MulCommutative).
+    Hence $x * (h * c) = (y * h) * d$ (by 1, 2).
+    Hence $x * c = y * d$ (by CancelCommonFactor).
+  \end{proof}
+
+  \begin{lemma}[BallotPolynomial]
+    Let $p,q$ be real numbers.
+    Then $(((p + 1) - q) * (q + 1)) + ((p - (q + 1)) * (p + 1)) = (p - q) * ((p + q) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $u$ such that $u = p - q$.
+    (1) $(p + 1) - q = u + 1$ (by AddCommutative, AddAssociative).
+    (2) $p - (q + 1) = u - 1$ (by SubSub).
+    (3) $(u + 1) * (q + 1) = (u * (q + 1)) + (q + 1)$ (by DistributiveRight, OneMul).
+    (4) $(u - 1) * (p + 1) = (u * (p + 1)) - (p + 1)$ (by SubDistributiveRight, OneMul).
+
+    Take real numbers $c,d$ such that $c = q + 1$ and $d = p + 1$.
+    (5) $((u * c) + c) + ((u * d) - d) = ((u * c) + (u * d)) + (c - d)$ (by AddShuffle).
+    $(u * c) + (u * d) = u * (c + d)$ (by Distributive).
+    $(q + 1) + (p + 1) = (q + p) + (1 + 1)$ (by AddShuffle).
+    $q + p = p + q$ (by AddCommutative).
+    (6) Hence $c + d = ((p + q) + 1) + 1$ (by AddAssociative).
+
+    $(q - p) + (p + 1) = ((q - p) + p) + 1$ (by AddAssociative).
+    $(q - p) + p = q$ (by SubAdd).
+    Hence $((q - p) + d) - d = c - d$.
+    Hence $q - p = c - d$ (by AddSub).
+
+    $(q - p) + (p - q) = q - q$ (by Telescope).
+    $q - q = 0$ (by SubSelf).
+    Hence $((q - p) + u) - u = 0 - u$.
+    Hence $q - p = -u$ (by AddSub, ZeroAdd).
+    (7) Hence $c - d = -u$.
+
+    Take a real number $e$ such that $e = (p + q) + 1$.
+    $u * (e + 1) = (u * e) + (u * 1)$ (by Distributive).
+    $u * 1 = u$ (by MulOne).
+    $((u * e) + u) + (-u) = u * e$ (by AddSub).
+    Hence $((u * c) + (u * d)) + (c - d) = u * e$ (by 6, 7).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[BallotStep]
+    Let $p,q$ be natural numbers.
+    Let $x,y$ be real numbers.
+    Assume $((p + q) + 1) * x = ((p + 1) - q) * \Binom{p + 1}{q}$.
+    Assume $((p + q) + 1) * y = (p - (q + 1)) * \Binom{p}{q + 1}$.
+    Then $(((p + q) + 1) + 1) * (x + y) = (p - q) * \Binom{p + 1}{q + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $c,d$ such that $c = p + 1$ and $d = q + 1$ (by SuccessorNatural).
+    Take a natural number $e$ such that $e = (p + q) + 1$ (by SumNatural, SuccessorNatural).
+    Take a natural number $f$ such that $f = e + 1$ (by SuccessorNatural).
+    Take real numbers $g,h,i$ such that $g = \Binom{c}{d}$ and $h = \Binom{c}{q}$ and $i = \Binom{p}{d}$ (by BinomialMul).
+    Take real numbers $s,t$ such that $s = c - q$ and $t = p - d$.
+
+    $(c + q) + 1 = (p + (1 + q)) + 1$ (by AddAssociative).
+    $1 + q = q + 1$ (by AddCommutative).
+    $p + (q + 1) = (p + q) + 1$ (by AddAssociative).
+    Hence $(c + q) + 1 = f$ and $(p + d) + 1 = f$.
+    (1) $g * d = h * f$ (by AbsorbLeft).
+    (2) $g * c = i * f$ (by AbsorbRight).
+
+    (3) $e * x = s * h$ and $e * y = t * i$.
+    $f * (s * h) = s * (h * f)$ (by MulRotate).
+    $f * (t * i) = t * (i * f)$ (by MulRotate).
+    $s * (g * d) = (s * d) * g$ (by MulRotate).
+    $t * (g * c) = (t * c) * g$ (by MulRotate).
+    (4) Hence $f * (e * x) = (s * d) * g$ and $f * (e * y) = (t * c) * g$ (by 1, 2, 3).
+
+    $(s * d) + (t * c) = (p - q) * e$ (by BallotPolynomial).
+    $((s * d) * g) + ((t * c) * g) = ((s * d) + (t * c)) * g$ (by DistributiveRight).
+    (5) Hence $(f * (e * x)) + (f * (e * y)) = ((p - q) * e) * g$ (by 4).
+
+    $f * (e * x) = e * (f * x)$ and $f * (e * y) = e * (f * y)$ (by MulRotate).
+    $(e * (f * x)) + (e * (f * y)) = e * ((f * x) + (f * y))$ (by Distributive).
+    $(f * x) + (f * y) = f * (x + y)$ (by Distributive).
+    $((p - q) * e) * g = e * ((p - q) * g)$ (by MulRotate).
+    Hence $e * (f * (x + y)) = e * ((p - q) * g)$ (by 5).
+
+    $e \neq 0$ (by SuccessorNonzero, SumNatural).
+    Hence $f * (x + y) = (p - q) * g$ (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The number of counts in which $A$ is always ahead}
+
+\begin{forthel}
+  Let $k,l,m,n,a,b$ denote natural numbers.
+
+  \begin{lemma}[LeadRecurrence]
+    Let $c$ be a natural number.
+    Assume $(c + 1) + b = m + 1$ and $b < c + 1$.
+    Assume that $\Lead{m}{c + 1}$ is finite and $\Lead{m}{c}$ is finite.
+    Then $\Lead{m + 1}{c + 1}$ is finite and $\card{\Lead{m + 1}{c + 1}} = \card{\Lead{m}{c + 1}} + \card{\Lead{m}{c}}$.
+  \end{lemma}
+  \begin{proof}
+    $c + 1$ is a natural number (by SuccessorNatural).
+    Take classes $D,E,F$ such that $D = \Lead{m}{c + 1}$ and $E = \LeadWith{m + 1}{c + 1}$ and $F = \Lead{m}{c}$.
+    (1) $\Lead{m + 1}{c + 1} = D \cup E$ and $D$ is disjoint from $E$ (by LeadSplit).
+    $F$ is equinumerous to $E$ (by LeadShift).
+    Hence $E$ is finite and $\card{E} = \card{F}$ (by CardinalityEquinumerous).
+    Hence $D \cup E$ is finite and $\card{D \cup E} = \card{D} + \card{F}$ (by 1, CardinalityUnion).
+  \end{proof}
+
+  \begin{lemma}[LeadCount]
+    For all natural numbers $n$ and all natural numbers $a,b$ if $a + b = n$ and $n \neq 0$ and $b \leq a$ then $\Lead{n}{a}$ is finite and $n * \card{\Lead{n}{a}} = (a - b) * \Binom{a}{b}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $a,b$ be natural numbers.
+    Assume $a + b = n$ and $n \neq 0$ and $b \leq a$.
+    $\Binom{a}{b}$ is a real number (by BinomialMul).
+
+    Case $b = 0$.
+    Then $a = n$ (by AddZero).
+    $\Lead{n}{n}$ is finite and $\card{\Lead{n}{n}} = 1$ (by LeadFull).
+    $n * 1 = n$ (by MulOne).
+    $a - 0 = a$ (by SubZero).
+    $\Binom{a}{0} = 1$ (by BinomialZero).
+    End.
+
+    Case $b = a$.
+    $\Lead{n}{a}$ is finite and $\card{\Lead{n}{a}} = 0$ (by LeadTie).
+    $n * 0 = 0$ (by MulZero).
+    $a - a = 0$ (by SubSelf).
+    $0 * \Binom{a}{b} = 0$ (by MulZero).
+    End.
+
+    Case $b \neq 0$ and $b \neq a$.
+    (1) $b < a$ (by LessEq).
+    $0 \leq b$ (by NaturalNonnegative).
+    Hence $a \neq 0$ (by 1, NotLessEq).
+    Take a natural number $p$ such that $p = a - 1$ (by Predecessor).
+    Take a natural number $q$ such that $q = b - 1$ (by Predecessor).
+    Then $a = p + 1$ and $b = q + 1$ (by SubAdd).
+    $p + q$ is a natural number (by SumNatural).
+    $(p + q) + 1$ is a natural number (by SuccessorNatural).
+
+    (2) $(p + 1) + q = (p + q) + 1$ and $p + (q + 1) = (p + q) + 1$ and $(p + 1) + (q + 1) = ((p + q) + 1) + 1$.
+
+    Proof.
+    $(p + 1) + q = p + (1 + q)$ (by AddAssociative).
+    $1 + q = q + 1$ (by AddCommutative).
+    $p + (q + 1) = (p + q) + 1$ (by AddAssociative).
+    $(p + 1) + (q + 1) = ((p + 1) + q) + 1$ (by AddAssociative).
+    Qed.
+
+    $n = ((p + q) + 1) + 1$ (by 2).
+    Hence $(p + q) + 1 < n$ (by LessSuccessor).
+    Hence $(p + q) + 1 \prec n$ (by InductionOrder).
+    $(p + q) + 1 \neq 0$ (by SuccessorNonzero).
+
+    (3) For all natural numbers $i,j$ if $i + j = (p + q) + 1$ and $j \leq i$ then $\Lead{(p + q) + 1}{i}$ is finite and $((p + q) + 1) * \card{\Lead{(p + q) + 1}{i}} = (i - j) * \Binom{i}{j}$.
+
+    $q < q + 1$ (by LessSuccessor).
+    $q + 1 < p + 1$ (by 1).
+    Hence $q \leq p + 1$ (by LessTransitive, LessEq).
+    $q + 1 \leq p$ (by 1, LessSuccessorLessEq).
+    $p + 1$ is a natural number and $q + 1$ is a natural number (by SuccessorNatural).
+
+    (4) $\Lead{(p + q) + 1}{p + 1}$ is finite and $((p + q) + 1) * \card{\Lead{(p + q) + 1}{p + 1}} = ((p + 1) - q) * \Binom{p + 1}{q}$ (by 2, 3).
+    (5) $\Lead{(p + q) + 1}{p}$ is finite and $((p + q) + 1) * \card{\Lead{(p + q) + 1}{p}} = (p - (q + 1)) * \Binom{p}{q + 1}$ (by 2, 3).
+
+    (6) $\Lead{((p + q) + 1) + 1}{p + 1}$ is finite and $\card{\Lead{((p + q) + 1) + 1}{p + 1}} = \card{\Lead{(p + q) + 1}{p + 1}} + \card{\Lead{(p + q) + 1}{p}}$ (by 2, 4, 5, LeadRecurrence).
+
+    Take natural numbers $x,y$ such that $x = \card{\Lead{(p + q) + 1}{p + 1}}$ and $y = \card{\Lead{(p + q) + 1}{p}}$ (by 4, 5, CardinalitySegment).
+    (7) $((p + q) + 1) * x = ((p + 1) - q) * \Binom{p + 1}{q}$ (by 4).
+    (8) $((p + q) + 1) * y = (p - (q + 1)) * \Binom{p}{q + 1}$ (by 5).
+    (9) $(((p + q) + 1) + 1) * (x + y) = (p - q) * \Binom{p + 1}{q + 1}$ (by 7, 8, BallotStep).
+
+    $(p - q) + (q + 1) = ((p - q) + q) + 1$ (by AddAssociative).
+    $(p - q) + q = p$ (by SubAdd).
+    Hence $((p - q) + (q + 1)) - (q + 1) = (p + 1) - (q + 1)$.
+    Hence $(p + 1) - (q + 1) = p - q$ (by AddSub).
+    Hence $(((p + q) + 1) + 1) * \card{\Lead{((p + q) + 1) + 1}{p + 1}} = ((p + 1) - (q + 1)) * \Binom{p + 1}{q + 1}$ (by 6, 9).
+    Hence $n * \card{\Lead{n}{a}} = (a - b) * \Binom{a}{b}$.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $a,b$ denote natural numbers.
+
+  \begin{lemma}[BinomialNonzero]
+    $\Binom{a}{b}$ is a natural number and $\Binom{a}{b} \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    $\Binom{a}{b}$ is a natural number (by BinomialNatural).
+    $\Binom{a}{b} * (\fac{a} * \fac{b}) = \fac{(a + b)}$ (by BinomialMul).
+    $\fac{a} * \fac{b}$ is a natural number (by FactorialProduct).
+    $0 * (\fac{a} * \fac{b}) = 0$ (by MulZero).
+    $a + b$ is a natural number (by SumNatural).
+    $\fac{(a + b)} \neq 0$ (by FactorialNatural).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[BallotProblem]
+    Assume $b < a$.
+    Let $S,L$ be classes such that $S = \Comb{\Seq{1}{a + b}}{a}$ and $L = \Lead{a + b}{a}$.
+    Then $S$ is a sample space and $L$ is an event of $S$ and
+    \[ \Prob{S}{L} = \frac{a - b}{a + b}. \]
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $n$ such that $n = a + b$ (by SumNatural).
+    Take a finite set $J$ such that $J = \Seq{1}{n}$ and $\card{J} = n$ (by SegmentSize).
+    Take a natural number $c$ such that $c = \Binom{a}{b}$ and $c \neq 0$ (by BinomialNonzero).
+    (1) $S$ is finite and $\card{S} = c$ (by NumberOfCombinations).
+    Hence $S$ has an element (by CardinalityEmpty).
+    Hence $S$ is a sample space (by 1, SampleSpace).
+
+    $L \subseteq S$ (by Lead, Subclass).
+    Hence $L$ is an event of $S$ (by Event).
+
+    $0 \leq b$ (by NaturalNonnegative).
+    Hence $0 < a$ (by LessEqLess).
+    $a + 0 \leq a + b$ (by LessEqAdd, AddCommutative).
+    Hence $0 < n$ (by AddZero, LessLessEq).
+    Hence $n \neq 0$ (by LessIrreflexive).
+    $b \leq a$ (by LessEq).
+    (2) $L$ is finite and $n * \card{L} = (a - b) * c$ (by LeadCount).
+
+    Take a real number $p$ such that $p = \Prob{S}{L}$ and $c * p = \card{L}$ (by 1, ProbabilityFormula).
+    $n * (c * p) = c * (n * p)$ (by MulRotate).
+    $(a - b) * c = c * (a - b)$ (by MulCommutative).
+    Hence $c * (n * p) = c * (a - b)$ (by 2).
+    Hence $n * p = a - b$ (by MulCancel).
+    Hence the thesis (by FractionUnique).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: other models of a random count (for example the $n!$
+orders of $n$ different ballot papers); they lead to the same
+probability.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item J. Bertrand: \emph{Solution d'un probl\`eme}, Comptes Rendus de
+  l'Acad\'emie des Sciences 105 (1887).
+\item W. Feller: \emph{An Introduction to Probability Theory and Its
+  Applications}, Volume I, Chapter III.1.
+\end{itemize}
+
+\end{document}

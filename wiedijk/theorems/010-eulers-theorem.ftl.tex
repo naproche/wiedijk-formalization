@@ -1,0 +1,733 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 10:\\ Euler's Generalization of Fermat's Little Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 10 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Euler's theorem. Hardy and
+Wright (\emph{An Introduction to the Theory of Numbers}, \S 6.3, Theorem
+72) state it as
+
+\begin{plan}
+  If $(a, m) = 1$, then $a^{\varphi(m)} \equiv 1 \pmod m$.
+\end{plan}
+
+\noindent
+Here $\varphi(m)$ is the number of positive integers not greater than and
+prime to $m$. For a prime $m = p$ this is Fermat's little theorem
+$a^{p-1} \equiv 1 \pmod p$, stated by P.~de Fermat in a letter of 1640;
+the first published proof and the generalization are due to L.~Euler
+(1736 and 1763).
+
+
+\section*{The statement}
+
+The library has no congruences; ``$w \equiv 1 \pmod n$'' is expressed as
+``$w$ has remainder $1$ modulo $n$'', i.e.\ $w = n \cdot c + 1$ for some
+natural number $c$. For $n > 1$ the library defines
+\[ \Units{n} = \{ k \in \mathbb{N} \mid k < n \wedge \gcd(k,n) = 1 \},
+   \qquad \totient{n} = \card{\Units{n}}. \]
+For $n > 1$ this is the usual totient (counting $k < n$ or $k \leq n$
+makes no difference). The theorems are:
+\begin{itemize}
+\item \emph{Euler.} If $1 < n$ and $\gcd(a,n) = 1$ then $a^{\totient{n}}$
+  has remainder $1$ modulo $n$.
+\item \emph{Fermat.} If $p$ is prime and $p$ does not divide $a$ then
+  $a^{p - 1}$ has remainder $1$ modulo $p$. (This uses
+  $\totient{p} = p - 1$, which is proved as well.)
+\end{itemize}
+
+
+\section*{Proof plan}
+
+The proof uses Lagrange's theorem (Wiedijk \#71). By the library,
+$\Units{n}$ with the multiplication modulo $n$ is a finite group with
+$\totient{n}$ elements. Let $a \in \Units{n}$.
+\begin{enumerate}
+\item The residues $\rem{a^{k}}{n}$ of the powers of $a$ are elements of
+  $\Units{n}$, and
+  $\rem{a^{k + l}}{n} = \rem{\rem{a^{k}}{n} \cdot \rem{a^{l}}{n}}{n}$.
+\item There is $e \neq 0$ with $\rem{a^{e}}{n} = 1$ (an \emph{exponent} of
+  $a$): otherwise the $\totient{n} + 1$ residues of
+  $a^{1}, \dots, a^{\totient{n} + 1}$ would be different elements of
+  $\Units{n}$. Let $d$ be the least exponent (the \emph{order} of $a$).
+\item The class $\powres{a}{n}$ of the residues of all powers of $a$ is a
+  subgroup of $\Units{n}$, and it has exactly $d$ elements, namely the
+  residues of $a^{1}, \dots, a^{d}$.
+\item By Lagrange's theorem $d$ divides $\totient{n}$, and
+  $\rem{a^{d \cdot c}}{n} = 1$ for all $c$.
+\item For arbitrary $a$ with $\gcd(a,n) = 1$ pass to the residue of $a$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/units.ftl.tex}]
+
+  [read \path{wiedijk/theorems/071-order-of-a-subgroup.ftl.tex}]
+
+  [synonym exponent/-s]
+
+  [synonym order/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{Units}, \emph{Totient}, \emph{UnitGroup},
+  \emph{UnitMultiplication}, \emph{UnitMul}, \emph{UnitProperty},
+  \emph{UnitIntro}, \emph{OneUnit} (the group of units);
+\item \emph{Rem}, \emph{RemMulLeft}, \emph{RemMulRight}, \emph{RemPower},
+  \emph{RemOne}, \emph{RemSmall}, \emph{Invertible},
+  \emph{CoprimeInvertible} (residues and invertibility);
+\item \emph{Lagrange} (theorem file 71), \emph{GroupCancel},
+  \emph{Subgroup} (groups);
+\item \emph{CardinalityCount}, \emph{SubclassFinite} (cardinality),
+  \emph{Bijection}, \emph{Image} (functions), \emph{Segment} (finite
+  sets);
+\item \emph{PowerOfSum} (powers), \emph{DivisionWithRemainder},
+  \emph{LeastElementPrinciple}, \emph{InverseExists} (inverses modulo a
+  prime).
+\end{itemize}
+
+
+\section*{Counting the values of an injective map}
+
+\begin{forthel}
+  \begin{lemma}[InjectiveCount]
+    Let $N$ be a natural number.
+    Let $f$ be a map such that $\dom(f) = \Seq{1}{N}$.
+    Assume that $f$ is injective.
+    Then $f[\Seq{1}{N}]$ is finite and $\card{f[\Seq{1}{N}]} = N$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\Seq{1}{N} \subseteq \dom(f)$ (by SubclassReflexive).
+    Take a class $I$ such that $I = f[\Seq{1}{N}]$.
+    $f(x) \in I$ for all $x \in \Seq{1}{N}$ (by ImageElement).
+    Hence $f : \Seq{1}{N} \rightarrow I$ (by MapFromTo).
+
+    Let us show that for every $y \in I$ there exists $x \in \dom(f)$ such that $f(x) = y$.
+
+    Let $y \in I$.
+    Take $x \in \Seq{1}{N}$ such that $f(x) = y$ (by ImageWitness).
+    End.
+
+    Hence $f$ is surjective onto $I$ (by Surjective).
+    Hence $f$ is a bijection between $\Seq{1}{N}$ and $I$ (by Bijection).
+    Hence $\Seq{1}{N}$ is equinumerous to $I$ (by Equinumerous).
+    Hence the thesis (by CardinalityCount).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Powers of a unit}
+
+\begin{forthel}
+  Let $n,k,l$ denote natural numbers.
+
+  \begin{lemma}[PowerUnit]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    For all natural numbers $k$ we have $\rem{a^{k}}{n} \in \Units{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    $a$ is a natural number (by UnitProperty).
+    $n \neq 0$ (by RemOne).
+
+    Case $k = 0$.
+    $a^{0} = 1$ (by PowerZero).
+    $1 \in \Units{n}$ (by OneUnit).
+    $1$ is a natural number (by OneNatural).
+    $\rem{1}{n} = 1$ (by RemSmall).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    Then $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+    Hence $\rem{a^{m}}{n} \in \Units{n}$.
+    $a^{m}$ is a natural number (by PowerNatural).
+    $a^{m + 1} = a^{m} * a$ (by PowerSuccessor).
+    $\rem{a^{m} * a}{n} = \rem{\rem{a^{m}}{n} * a}{n}$ (by RemMulLeft).
+    $\rem{\rem{a^{m}}{n} * a}{n} \in \Units{n}$ (by UnitMul).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerRemSum]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Then $\rem{a^{k + l}}{n} = \rem{\rem{a^{k}}{n} * \rem{a^{l}}{n}}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a natural number (by UnitProperty).
+    $n \neq 0$ (by RemOne).
+    $a^{k}$ is a natural number and $a^{l}$ is a natural number (by PowerNatural).
+    $a^{k + l} = a^{k} * a^{l}$ (by PowerOfSum).
+    $\rem{a^{k} * a^{l}}{n} = \rem{\rem{a^{k}}{n} * a^{l}}{n}$ (by RemMulLeft).
+    Take a natural number $u$ such that $u = \rem{a^{k}}{n}$ (by RemProperty).
+    $\rem{u * a^{l}}{n} = \rem{u * \rem{a^{l}}{n}}{n}$ (by RemMulRight).
+  \end{proof}
+
+  \begin{lemma}[PowerCancel]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Assume $\rem{a^{k + l}}{n} = \rem{a^{k}}{n}$.
+    Then $\rem{a^{l}}{n} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $n \neq 0$ (by RemOne).
+    Take a unit multiplication $m$ modulo $n$ (by UnitMultiplicationExists).
+    $m$ is a group operation on $\Units{n}$ with unit $1$ (by UnitGroup).
+    Take $x \in \Units{n}$ such that $x = \rem{a^{k}}{n}$ (by PowerUnit).
+    Take $y \in \Units{n}$ such that $y = \rem{a^{l}}{n}$ (by PowerUnit).
+    $1 \in \Units{n}$ (by OneUnit).
+    $m(x,y) = \rem{x * y}{n}$ (by UnitMultiplication).
+    $\rem{x * y}{n} = \rem{a^{k + l}}{n}$ (by PowerRemSum).
+    $m(x,1) = x$ (by GroupUnit).
+    Hence $m(x,y) = m(x,1)$.
+    Hence $y = 1$ (by GroupCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Exponents and the order}
+
+\begin{forthel}
+  Let $n,k,l$ denote natural numbers.
+
+  \begin{definition}[Exponent]
+    Assume $n \neq 0$.
+    Let $a$ be a natural number.
+    An exponent of $a$ modulo $n$ is a natural number $e$ such that $e \neq 0$ and $\rem{a^{e}}{n} = 1$.
+  \end{definition}
+
+  \begin{definition}[Order]
+    Assume $n \neq 0$.
+    Let $a$ be a natural number.
+    An order of $a$ modulo $n$ is an exponent $d$ of $a$ modulo $n$ such that $d \leq e$ for every exponent $e$ of $a$ modulo $n$.
+  \end{definition}
+
+  \begin{lemma}[ExponentMultiple]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Let $e$ be a natural number such that $\rem{a^{e}}{n} = 1$.
+    For all natural numbers $k$ we have $\rem{a^{e * k}}{n} = 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    $1$ is a natural number (by OneNatural).
+    $\rem{1}{n} = 1$ (by RemSmall).
+
+    Case $k = 0$.
+    $e * 0 = 0$ (by MulZero).
+    $a$ is a natural number (by UnitProperty).
+    $a^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    Then $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+    Hence $\rem{a^{e * m}}{n} = 1$.
+    $e * m$ is a natural number (by ProductNatural).
+    $e * (m + 1) = (e * m) + (e * 1)$ (by Distributive).
+    $e * 1 = e$ (by MulOne).
+    $\rem{a^{(e * m) + e}}{n} = \rem{\rem{a^{e * m}}{n} * \rem{a^{e}}{n}}{n}$ (by PowerRemSum).
+    $1 * 1 = 1$ (by MulOne).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ExponentExists]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Then there exists a natural number $e$ such that $e \neq 0$ and $\rem{a^{e}}{n} = 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $a$ is a natural number (by UnitProperty).
+    $n \neq 0$ (by RemOne).
+    $1$ is a natural number (by OneNatural).
+
+    (1) For all natural numbers $i,j$ if $i < j$ then $\rem{a^{i}}{n} \neq \rem{a^{j}}{n}$.
+
+    Proof.
+    Let $i,j$ be natural numbers.
+    Assume $i < j$.
+    $i \leq j$ (by LessEq).
+    Take a natural number $e$ such that $e = j - i$ (by DifferenceNatural).
+    $e$ is positive (by LessSub).
+    Hence $e \neq 0$ (by LessIrreflexive).
+    $i + (j - i) = j$ (by AddSubCancel).
+    Assume $\rem{a^{i}}{n} = \rem{a^{j}}{n}$.
+    Then $\rem{a^{i + e}}{n} = \rem{a^{i}}{n}$.
+    Hence $\rem{a^{e}}{n} = 1$ (by PowerCancel).
+    Contradiction.
+    Qed.
+
+    Take a natural number $N$ such that $N = \totient{n} + 1$ (by TotientNatural, SuccessorNatural).
+
+    (2) Every element of $\Seq{1}{N}$ is a natural number (by Segment).
+
+    Define $f(k) = \rem{a^{k}}{n}$ for $k \in \Seq{1}{N}$.
+
+    (3) $f$ is injective.
+
+    Proof.
+    Let us show that for all $x,y \in \dom(f)$ if $f(x) = f(y)$ then $x = y$.
+
+    Let $x,y \in \dom(f)$.
+    Assume $f(x) = f(y)$.
+    $x$ is a natural number and $y$ is a natural number (by 2).
+    $f(x) = \rem{a^{x}}{n}$ and $f(y) = \rem{a^{y}}{n}$.
+    It is wrong that $x < y$ (by 1).
+    It is wrong that $y < x$ (by 1).
+    Hence $x = y$ (by LessTotal).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    $\dom(f) = \Seq{1}{N}$.
+    Take a class $I$ such that $I = f[\Seq{1}{N}]$.
+    $I$ is finite and $\card{I} = N$ (by 3, InjectiveCount).
+    $\Seq{1}{N} \subseteq \dom(f)$ (by SubclassReflexive).
+
+    Let us show that every element of $I$ is an element of $\Units{n}$.
+
+    Let $y \in I$.
+    Take $x \in \Seq{1}{N}$ such that $f(x) = y$ (by ImageWitness).
+    $x$ is a natural number (by 2).
+    $f(x) = \rem{a^{x}}{n}$.
+    Hence $y \in \Units{n}$ (by PowerUnit).
+    End.
+
+    Hence $I$ is a subclass of $\Units{n}$.
+    $\Units{n}$ is finite and $\card{\Units{n}} = \totient{n}$ (by TotientNatural).
+    Hence $\card{I} \leq \totient{n}$ (by SubclassFinite).
+    $\totient{n}$ is a natural number (by TotientNatural).
+    $\totient{n} < \totient{n} + 1$ (by LessSuccessor).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[OrderExists]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Then $n \neq 0$ and $a$ is a natural number and there exists an order of $a$ modulo $n$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a natural number (by UnitProperty).
+    $n \neq 0$ (by RemOne).
+    Take a natural number $e$ such that $e \neq 0$ and $\rem{a^{e}}{n} = 1$ (by ExponentExists).
+    Define $M = \{t \in \mathbb{N} \mid t \text{ is an exponent of } a \text{ modulo } n\}$.
+    $e$ is an exponent of $a$ modulo $n$ (by Exponent).
+    $e \in \mathbb{N}$.
+    Hence $e \in M$.
+    $M$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $d$ of $M$ (by LeastElementPrinciple).
+    $d \in M$ (by LeastElement).
+    $d$ is an exponent of $a$ modulo $n$.
+
+    Let us show that $d \leq t$ for every exponent $t$ of $a$ modulo $n$.
+
+    Let $t$ be an exponent of $a$ modulo $n$.
+    $t$ is a natural number (by Exponent).
+    $t \in \mathbb{N}$.
+    Hence $t \in M$.
+    Hence $d \leq t$ (by LeastElement).
+    End.
+
+    Hence $d$ is an order of $a$ modulo $n$ (by Order).
+  \end{proof}
+\end{forthel}
+
+\section*{The subgroup of the powers}
+
+\begin{forthel}
+  Let $n,k,l$ denote natural numbers.
+
+  \begin{definition}[PowerResidues]
+    Assume $n \neq 0$.
+    Let $a$ be a natural number.
+    $\powres{a}{n} = \{x \in \Units{n} \mid$ there exists a natural number $k$ such that $x = \rem{a^{k}}{n} \}$.
+  \end{definition}
+
+  \begin{lemma}[PowerResidueElement]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Then $n \neq 0$ and $a$ is a natural number and $\rem{a^{k}}{n} \in \powres{a}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a natural number (by UnitProperty).
+    $n \neq 0$ (by RemOne).
+    $\rem{a^{k}}{n} \in \Units{n}$ (by PowerUnit).
+    Hence the thesis (by PowerResidues).
+  \end{proof}
+
+  \begin{lemma}[PowerResiduesSubgroup]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Let $m$ be a unit multiplication modulo $n$.
+    Then $\powres{a}{n}$ is a subgroup of $\Units{n}$ under $m$ with unit $1$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a natural number (by UnitProperty).
+    $n \neq 0$ (by RemOne).
+    $1$ is a natural number (by OneNatural).
+    $m$ is a group operation on $\Units{n}$ with unit $1$ (by UnitGroup).
+    Take a class $H$ such that $H = \powres{a}{n}$.
+
+    (1) For all natural numbers $k$ we have $\rem{a^{k}}{n} \in H$ and $\rem{a^{k}}{n} \in \Units{n}$ (by PowerResidueElement, PowerUnit).
+
+    (2) For all $x \in H$ we have $x \in \Units{n}$ and there exists a natural number $k$ such that $x = \rem{a^{k}}{n}$ (by PowerResidues).
+
+    $H$ is a subclass of $\Units{n}$ (by 2).
+
+    (3) $1 \in H$.
+
+    Proof.
+    $a^{0} = 1$ (by PowerZero).
+    $\rem{1}{n} = 1$ (by RemSmall).
+    Hence the thesis (by 1, ZeroNatural).
+    Qed.
+
+    (4) For all $x,y \in H$ we have $m(x,y) \in H$.
+
+    Proof.
+    Let $x,y \in H$.
+    Take a natural number $k$ such that $x = \rem{a^{k}}{n}$ (by 2).
+    Take a natural number $l$ such that $y = \rem{a^{l}}{n}$ (by 2).
+    $x \in \Units{n}$ and $y \in \Units{n}$ (by 2).
+    $m(x,y) = \rem{x * y}{n}$ (by UnitMultiplication).
+    $\rem{a^{k + l}}{n} = \rem{x * y}{n}$ (by PowerRemSum).
+    $k + l$ is a natural number (by SumNatural).
+    Hence the thesis (by 1).
+    Qed.
+
+    (5) For all $x \in H$ and all $y \in \Units{n}$ if $m(x,y) = 1$ then $y \in H$.
+
+    Proof.
+    Let $x \in H$ and $y \in \Units{n}$.
+    Assume $m(x,y) = 1$.
+    $x \in \Units{n}$ (by 2).
+    Take a natural number $k$ such that $x = \rem{a^{k}}{n}$ (by 2).
+    Take a natural number $e$ such that $e \neq 0$ and $\rem{a^{e}}{n} = 1$ (by ExponentExists).
+    Take a natural number $z$ such that $z = e - 1$ (by Predecessor).
+    Then $z + 1 = e$ (by SubAdd).
+    Take a natural number $j$ such that $j = k * z$ (by ProductNatural).
+    Take $w \in \Units{n}$ such that $w = \rem{a^{j}}{n}$ (by 1).
+    $w \in H$ (by 1).
+
+    (a) $k + j = e * k$.
+
+    Proof.
+    $k * (z + 1) = (k * z) + (k * 1)$ (by Distributive).
+    $k * 1 = k$ (by MulOne).
+    $(k * z) + k = k + (k * z)$ (by AddCommutative).
+    $k * e = e * k$ (by MulCommutative).
+    Qed.
+
+    $\rem{a^{e * k}}{n} = 1$ (by ExponentMultiple).
+    $\rem{a^{k + j}}{n} = \rem{x * w}{n}$ (by PowerRemSum).
+    $m(x,w) = \rem{x * w}{n}$ (by UnitMultiplication).
+    Hence $m(x,w) = m(x,y)$ (by a).
+    Hence $w = y$ (by GroupCancel).
+    Qed.
+
+    Hence $H$ is a subgroup of $\Units{n}$ under $m$ with unit $1$ (by 3, 4, 5, Subgroup).
+  \end{proof}
+
+  \begin{lemma}[PowerResiduesCount]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Assume that $a$ is a natural number and $n \neq 0$.
+    Let $d$ be an order of $a$ modulo $n$.
+    Then $\powres{a}{n}$ is finite and $\card{\powres{a}{n}} = d$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $d$ is an exponent of $a$ modulo $n$ (by Order).
+    $d$ is a natural number and $d \neq 0$ and $\rem{a^{d}}{n} = 1$ (by Exponent).
+    $1 \leq d$ (by NonzeroPositive).
+    Take a class $H$ such that $H = \powres{a}{n}$.
+
+    (1) For all natural numbers $i,j$ if $1 \leq i$ and $i < j$ and $j \leq d$ then $\rem{a^{i}}{n} \neq \rem{a^{j}}{n}$.
+
+    Proof.
+    Let $i,j$ be natural numbers.
+    Assume $1 \leq i$ and $i < j$ and $j \leq d$.
+    $i \leq j$ (by LessEq).
+    Take a natural number $e$ such that $e = j - i$ (by DifferenceNatural).
+    $e$ is positive (by LessSub).
+    Hence $e \neq 0$ (by LessIrreflexive).
+    $i + (j - i) = j$ (by AddSubCancel).
+    $0 < 1$ (by ZeroLessOne).
+    $0 < i$ (by LessLessEq).
+    Hence $e < j$ (by SubPositive).
+    Hence $e < d$ (by LessLessEq).
+    Assume $\rem{a^{i}}{n} = \rem{a^{j}}{n}$.
+    Then $\rem{a^{i + e}}{n} = \rem{a^{i}}{n}$.
+    Hence $\rem{a^{e}}{n} = 1$ (by PowerCancel).
+    Hence $e$ is an exponent of $a$ modulo $n$ (by Exponent).
+    Hence $d \leq e$ (by Order).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (2) For all objects $x$ we have $x \in \Seq{1}{d}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq d$).
+
+    Proof.
+    Let $x$ be an object.
+    If $x \in \Seq{1}{d}$ then $x \in \mathbb{N}$ and $1 \leq x$ and $x \leq d$ (by Segment).
+    If $x \in \mathbb{N}$ and $1 \leq x$ and $x \leq d$ then $x \in \Seq{1}{d}$ (by Segment).
+    Qed.
+
+    Define $f(k) = \rem{a^{k}}{n}$ for $k \in \Seq{1}{d}$.
+
+    (3) $f$ is injective.
+
+    Proof.
+    Let us show that for all $x,y \in \dom(f)$ if $f(x) = f(y)$ then $x = y$.
+
+    Let $x,y \in \dom(f)$.
+    Assume $f(x) = f(y)$.
+    $x$ is a natural number and $1 \leq x$ and $x \leq d$ (by 2).
+    $y$ is a natural number and $1 \leq y$ and $y \leq d$ (by 2).
+    $f(x) = \rem{a^{x}}{n}$ and $f(y) = \rem{a^{y}}{n}$.
+    It is wrong that $x < y$ (by 1).
+    It is wrong that $y < x$ (by 1).
+    Hence $x = y$ (by LessTotal).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    $\dom(f) = \Seq{1}{d}$.
+    Take a class $I$ such that $I = f[\Seq{1}{d}]$.
+    $I$ is finite and $\card{I} = d$ (by 3, InjectiveCount).
+    $\Seq{1}{d} \subseteq \dom(f)$ (by SubclassReflexive).
+
+    (4) For all $x \in \Seq{1}{d}$ we have $f(x) = \rem{a^{x}}{n}$ and $f(x) \in I$ and $x$ is a natural number.
+
+    Proof.
+    Let $x \in \Seq{1}{d}$.
+    $x$ is a natural number (by 2).
+    $f(x) \in I$ (by ImageElement).
+    Qed.
+
+    (5) $I \subseteq H$.
+
+    Proof.
+    Let us show that every element of $I$ is an element of $H$.
+
+    Let $y \in I$.
+    Take $x \in \Seq{1}{d}$ such that $f(x) = y$ (by ImageWitness).
+    $f(x) = \rem{a^{x}}{n}$ and $x$ is a natural number (by 4).
+    Hence $y \in H$ (by PowerResidueElement).
+    End.
+    Qed.
+
+    (6) $H \subseteq I$.
+
+    Proof.
+    Let us show that every element of $H$ is an element of $I$.
+
+    Let $y \in H$.
+    Take a natural number $k$ such that $y = \rem{a^{k}}{n}$ (by PowerResidues).
+    Take natural numbers $q,r$ such that $k = (d * q) + r$ and $r < d$ (by DivisionWithRemainder).
+    $d * q$ is a natural number (by ProductNatural).
+    $\rem{a^{d * q}}{n} = 1$ (by ExponentMultiple).
+    Take a natural number $u$ such that $u = \rem{a^{r}}{n}$ (by PowerNatural, RemProperty).
+    $u < n$ (by PowerNatural, RemProperty).
+    $\rem{a^{(d * q) + r}}{n} = \rem{\rem{a^{d * q}}{n} * \rem{a^{r}}{n}}{n}$ (by PowerRemSum).
+    $1 * u = u$ (by OneMul).
+    $\rem{u}{n} = u$ (by RemSmall).
+    Hence $y = \rem{a^{r}}{n}$.
+
+    Case $r \neq 0$.
+    $1 \leq r$ (by NonzeroPositive).
+    $r \leq d$ (by LessEq).
+    Hence $r \in \Seq{1}{d}$ (by 2).
+    Hence $y \in I$ (by 4).
+    End.
+
+    Case $r = 0$.
+    $a^{0} = 1$ (by PowerZero).
+    $\rem{1}{n} = 1$ (by RemSmall).
+    Hence $y = \rem{a^{d}}{n}$.
+    $d \leq d$ (by LessEqReflexive).
+    Hence $d \in \Seq{1}{d}$ (by 2).
+    Hence $y \in I$ (by 4).
+    End.
+    End.
+    Qed.
+
+    $H = I$ (by 5, 6, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Euler's theorem}
+
+\begin{forthel}
+  Let $n,k,l$ denote natural numbers.
+
+  \begin{lemma}[EulerUnits]
+    Assume $1 < n$.
+    Let $a \in \Units{n}$.
+    Then $\rem{a^{\totient{n}}}{n} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $n \neq 0$ and $a$ is a natural number (by OrderExists).
+    Take an order $d$ of $a$ modulo $n$ (by OrderExists).
+    $d$ is an exponent of $a$ modulo $n$ (by Order).
+    $d$ is a natural number and $\rem{a^{d}}{n} = 1$ (by Exponent).
+    Take a unit multiplication $m$ modulo $n$ (by UnitMultiplicationExists).
+    $m$ is a group operation on $\Units{n}$ with unit $1$ (by UnitGroup).
+    Take a class $H$ such that $H = \powres{a}{n}$.
+    $H$ is a subgroup of $\Units{n}$ under $m$ with unit $1$ (by PowerResiduesSubgroup).
+    $\Units{n}$ is finite and $\card{\Units{n}} = \totient{n}$ and $\totient{n}$ is a natural number (by TotientNatural).
+    $H$ is finite and $\card{H}$ divides $\card{\Units{n}}$ (by Lagrange).
+    $\card{H} = d$ (by PowerResiduesCount).
+    Hence $d$ divides $\totient{n}$.
+    Take a natural number $c$ such that $\totient{n} = d * c$ (by Divides).
+    Hence the thesis (by ExponentMultiple).
+  \end{proof}
+
+  \begin{theorem}[EulerInvertible]
+    Assume $1 < n$.
+    Let $a$ be a natural number that is invertible modulo $n$.
+    Then $a^{\totient{n}}$ has remainder $1$ modulo $n$.
+  \end{theorem}
+  \begin{proof}
+    $n \neq 0$ (by RemOne).
+    $\totient{n}$ is a natural number (by TotientNatural).
+    Take a natural number $u$ such that $u = \rem{a}{n}$ (by RemProperty).
+    $u < n$ (by RemProperty).
+    Take a natural number $k$ such that $a * k$ has remainder $1$ modulo $n$ (by Invertible).
+    $a * k$ is a natural number and $u * k$ is a natural number (by ProductNatural).
+    $\rem{a * k}{n} = 1$ (by RemOne).
+    $\rem{a * k}{n} = \rem{u * k}{n}$ (by RemMulLeft).
+    Hence $u * k$ has remainder $1$ modulo $n$ (by RemOne).
+    Hence $u$ is invertible modulo $n$ (by Invertible).
+    Hence $u \in \Units{n}$ (by UnitIntro).
+    $\rem{u^{\totient{n}}}{n} = 1$ (by EulerUnits).
+    $\rem{a^{\totient{n}}}{n} = \rem{u^{\totient{n}}}{n}$ (by RemPower).
+    $a^{\totient{n}}$ is a natural number (by PowerNatural).
+    Hence the thesis (by RemOne).
+  \end{proof}
+
+  \begin{theorem}[Euler]
+    Assume $1 < n$.
+    Let $a$ be a natural number such that $\gcd(a,n) = 1$.
+    Then $a^{\totient{n}}$ has remainder $1$ modulo $n$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is invertible modulo $n$ (by CoprimeInvertible).
+    Hence the thesis (by EulerInvertible).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Fermat's little theorem}
+
+\begin{forthel}
+  Let $n,k,l$ denote natural numbers.
+
+  \begin{lemma}[TotientPrime]
+    Let $p$ be a prime number.
+    Let $z$ be a natural number such that $z + 1 = p$.
+    Then $\totient{p} = z$.
+  \end{lemma}
+  \begin{proof}
+    $1 < p$ (by Prime).
+    $1$ is a natural number (by OneNatural).
+    $z < p$ (by LessSuccessor).
+
+    (1) $\Units{p} \subseteq \Seq{1}{z}$.
+
+    Proof.
+    Let us show that every element of $\Units{p}$ is an element of $\Seq{1}{z}$.
+
+    Let $x \in \Units{p}$.
+    $x$ is a natural number and $x < p$ and $x \neq 0$ (by UnitProperty).
+    $1 \leq x$ (by NonzeroPositive).
+    $x \leq z$ (by LessSuccessorLessEq).
+    $x \in \mathbb{N}$.
+    Hence $x \in \Seq{1}{z}$ (by Segment).
+    End.
+    Qed.
+
+    (2) $\Seq{1}{z} \subseteq \Units{p}$.
+
+    Proof.
+    Let us show that every element of $\Seq{1}{z}$ is an element of $\Units{p}$.
+
+    Let $x \in \Seq{1}{z}$.
+    $x \in \mathbb{N}$ and $1 \leq x$ and $x \leq z$ (by Segment).
+    $x$ is a natural number.
+    $0 < 1$ (by ZeroLessOne).
+    $0 < x$ (by LessLessEq).
+    Hence $x \neq 0$ (by LessIrreflexive).
+    $x < p$ (by LessEqLess).
+    Take a natural number $y$ such that $y < p$ and $x * y$ has remainder $1$ modulo $p$ (by InverseExists).
+    Hence $x$ is invertible modulo $p$ (by Invertible).
+    Hence $x \in \Units{p}$ (by UnitIntro).
+    End.
+    Qed.
+
+    $\Units{p} = \Seq{1}{z}$ (by 1, 2, Extensionality).
+    $\Seq{1}{z}$ is equinumerous to $\Seq{1}{z}$ (by EquinumerousReflexive).
+    Hence $\card{\Seq{1}{z}} = z$ (by CardinalityCount).
+    Hence the thesis (by Totient).
+  \end{proof}
+
+  \begin{theorem}[FermatLittle]
+    Let $p$ be a prime number.
+    Let $a$ be a natural number such that $p$ does not divide $a$.
+    Then $a^{p - 1}$ has remainder $1$ modulo $p$.
+  \end{theorem}
+  \begin{proof}
+    $1 < p$ (by Prime).
+    $p \neq 0$ (by RemOne).
+    $1 \leq p$ (by LessEq).
+    Take a natural number $z$ such that $z = p - 1$ (by DifferenceNatural, OneNatural).
+    Then $z + 1 = p$ (by SubAdd).
+    $\totient{p} = z$ (by TotientPrime).
+    Take a natural number $u$ such that $u = \rem{a}{p}$ (by RemProperty).
+    $u < p$ and $a$ has remainder $u$ modulo $p$ (by RemProperty).
+
+    (1) $u \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $c$ such that $a = (p * c) + u$ (by Remainder).
+    $(p * c) + 0 = p * c$ (by AddZero).
+    Hence $p$ divides $a$ (by Divides).
+    Contradiction.
+    Qed.
+
+    Take a natural number $y$ such that $y < p$ and $u * y$ has remainder $1$ modulo $p$ (by 1, InverseExists).
+    $a * y$ is a natural number and $u * y$ is a natural number (by ProductNatural).
+    $\rem{u * y}{p} = 1$ (by RemOne).
+    $\rem{a * y}{p} = \rem{u * y}{p}$ (by RemMulLeft).
+    Hence $a * y$ has remainder $1$ modulo $p$ (by RemOne).
+    Hence $a$ is invertible modulo $p$ (by Invertible).
+    Hence $a^{\totient{p}}$ has remainder $1$ modulo $p$ (by EulerInvertible).
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,716 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 95:\\ Ptolemy's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 95 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of Ptolemy:
+
+\begin{plan}
+  If $A, B, C, D$ lie on a circle in this order, then
+  \[ |AC| \cdot |BD| = |AB| \cdot |CD| + |BC| \cdot |AD| . \]
+\end{plan}
+
+
+\section*{The statement}
+
+The plane, the squared distance $\sqdist{P}{Q}$ and the notion
+``$d$ is a length of $P$ and $Q$'' ($d \geq 0$ and $d \cdot d =
+\sqdist{P}{Q}$) are those of the library and of theorem 94. For a point
+$M$ and real numbers $R$, $t$ let
+\[ \polar{M}{R}{t} = M + R \cdot (\cos t, \sin t) \]
+be the point with the polar angle $t$ on the circle about $M$ with the
+radius $R$. ``$P$ lies at $t$ around $M$ with $R$'' means
+$P = \polar{M}{R}{t}$.
+
+That four points lie on the circle \emph{in this order} is expressed by
+their polar angles: $A, B, C, D$ lie at
+$\alpha \leq \beta \leq \gamma \leq \delta \leq \alpha + 2\pi$. The
+theorem \emph{Ptolemy} then says $e f = p g + q h$ for the lengths $e, f$
+of the diagonals $AC$, $BD$ and the lengths $p, q, g, h$ of $AB$, $BC$,
+$CD$, $AD$. Equal angles are allowed, so the quadrilateral may be
+degenerate.
+
+The last section connects this with the circle
+$\Circ{M}{R \cdot R}$ of theorem 55 (points with the squared distance
+$R \cdot R$ from $M$): every point $\polar{M}{R}{t}$ lies on it
+(\emph{OnCircle}), and for $R > 0$ every point of it lies at some angle
+$u$ with $0 \leq u \leq 2\pi$ (\emph{PolarAngleExists}).
+
+
+\section*{Proof plan}
+
+The chord between the angles $s \leq t \leq s + 2\pi$ has the length
+$2R \sin \frac{t - s}{2}$, because
+\[ |PQ|^2 = R^2 \, (2 - 2 \cos(s - t)) = \Bigl( 2R \sin \frac{t-s}{2}
+   \Bigr)^2 \]
+and the sine is not negative on $[0, \pi]$. With
+$x = \frac{\beta - \alpha}{2}$, $y = \frac{\gamma - \beta}{2}$,
+$z = \frac{\delta - \gamma}{2}$ the theorem becomes
+\[ \sin(x + y) \sin(y + z) = \sin x \sin z + \sin y \sin(x + y + z) , \]
+and this follows from
+$2 \sin u \sin v = \cos(u - v) - \cos(u + v)$, applied three times.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/055-product-of-segments-of-chords.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+Theorem 55 reads theorem 94 (lengths) and with it the library files on
+$\pi$, the arc functions and the trigonometric identities.
+
+
+\section{Products of sines}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[CosOfDifference]
+    $\cos(x - y) = (\cos(x) * \cos(y)) + (\sin(x) * \sin(y))$.
+  \end{lemma}
+  \begin{proof}
+    $\sin(x), \cos(x), \sin(y), \cos(y)$ are real numbers (by SinValue, CosValue).
+    $\cos(x + (-y)) = (\cos(x) * \cos(-y)) - (\sin(x) * \sin(-y))$ (by AdditionTheorems).
+    $\cos(-y) = \cos(y)$ and $\sin(-y) = -\sin(y)$ (by NegativeArguments).
+    $\sin(x) * (-\sin(y)) = -(\sin(x) * \sin(y))$ (by MulNegative).
+    $-(-(\sin(x) * \sin(y))) = \sin(x) * \sin(y)$ (by NegNeg).
+  \end{proof}
+
+  \begin{lemma}[ProductToSum]
+    $2 * (\sin(x) * \sin(y)) = \cos(x - y) - \cos(x + y)$.
+  \end{lemma}
+  \begin{proof}
+    $\sin(x), \cos(x), \sin(y), \cos(y)$ are real numbers (by SinValue, CosValue).
+    (1) $\cos(x - y) = (\cos(x) * \cos(y)) + (\sin(x) * \sin(y))$ (by CosOfDifference).
+    (2) $\cos(x + y) = (\cos(x) * \cos(y)) - (\sin(x) * \sin(y))$ (by AdditionTheorems).
+    $((\cos(x) * \cos(y)) + (\sin(x) * \sin(y))) - ((\cos(x) * \cos(y)) - (\sin(x) * \sin(y))) = (\sin(x) * \sin(y)) + (\sin(x) * \sin(y))$ (by CancelCrossDifference).
+    $2 * (\sin(x) * \sin(y)) = (\sin(x) * \sin(y)) + (\sin(x) * \sin(y))$ (by Double).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ThreeArguments]
+    $(x + y) - (y + z) = x - z$ and $y - ((x + y) + z) = -(x + z)$ and $y + ((x + y) + z) = (x + y) + (y + z)$.
+  \end{lemma}
+  \begin{proof}
+    $((x + y) - y) - z = (x + y) - (y + z)$ (by SubSub).
+    $(x + y) - y = x$ (by AddSub).
+    Hence $(x + y) - (y + z) = x - z$.
+
+    $x + y = y + x$ (by AddCommutative).
+    $(y + x) + z = y + (x + z)$ (by AddAssociative).
+    $(y - y) - (x + z) = y - (y + (x + z))$ (by SubSub).
+    $y - y = 0$ (by SubSelf).
+    $0 - (x + z) = -(x + z)$ (by ZeroAdd).
+    Hence $y - ((x + y) + z) = -(x + z)$.
+
+    $y + ((x + y) + z) = ((x + y) + z) + y$ (by AddCommutative).
+    $((x + y) + z) + y = (x + y) + (z + y)$ (by AddAssociative).
+    $z + y = y + z$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[TelescopeThree]
+    Let $u,v$ be real numbers.
+    Assume $x = u - v$ and $y = v - w$ and $z = u - w$.
+    Then $x + y = z$.
+  \end{lemma}
+  \begin{proof}
+    $(u - v) + (v - w) = u - w$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[HalveEquation]
+    Let $p,q$ be real numbers.
+    Assume $2 * z = (2 * p) + (2 * q)$.
+    Then $z = p + q$.
+  \end{lemma}
+  \begin{proof}
+    $2 * (p + q) = (2 * p) + (2 * q)$ (by Distributive).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{theorem}[SineProducts]
+    $\sin(x + y) * \sin(y + z) = (\sin(x) * \sin(z)) + (\sin(y) * \sin((x + y) + z))$.
+  \end{theorem}
+  \begin{proof}
+    $\cos(x - z), \cos(x + z), \cos((x + y) + (y + z))$ are real numbers (by CosValue).
+    $\sin(x), \sin(z), \sin(y), \sin(x + y), \sin(y + z), \sin((x + y) + z)$ are real numbers (by SinValue).
+    (6) $(\cos(x - z) - \cos(x + z)) + (\cos(x + z) - \cos((x + y) + (y + z))) = \cos(x - z) - \cos((x + y) + (y + z))$ (by Telescope).
+
+    (2) $2 * (\sin(x + y) * \sin(y + z)) = \cos((x + y) - (y + z)) - \cos((x + y) + (y + z))$ (by ProductToSum).
+    (3) $2 * (\sin(x) * \sin(z)) = \cos(x - z) - \cos(x + z)$ (by ProductToSum).
+    (4) $2 * (\sin(y) * \sin((x + y) + z)) = \cos(y - ((x + y) + z)) - \cos(y + ((x + y) + z))$ (by ProductToSum).
+    (5) $\cos(-(x + z)) = \cos(x + z)$ (by NegativeArguments).
+
+    (1) $(x + y) - (y + z) = x - z$ and $y - ((x + y) + z) = -(x + z)$ and $y + ((x + y) + z) = (x + y) + (y + z)$ (by ThreeArguments).
+    (7) $2 * (\sin(x + y) * \sin(y + z)) = \cos(x - z) - \cos((x + y) + (y + z))$ (by 1, 2).
+    (8) $2 * (\sin(y) * \sin((x + y) + z)) = \cos(x + z) - \cos((x + y) + (y + z))$ (by 1, 4, 5).
+    Hence $2 * (\sin(x + y) * \sin(y + z)) = (2 * (\sin(x) * \sin(z))) + (2 * (\sin(y) * \sin((x + y) + z)))$ (by 3, 6, 7, 8).
+    Hence the thesis (by HalveEquation).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Two more facts about the sine: it is not negative on $[0,\pi]$, and
+$2 - 2 \cos 2x = (2 \sin x)^2$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[SinNonnegativeToPi]
+    Assume $0 \leq x$ and $x \leq \pi$.
+    Then $0 \leq \sin(x)$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    $\sin(x)$ is a real number (by SinValue).
+
+    Case $x = 0$.
+    $\sin(0) = 0$ (by ValuesAtZero).
+    End.
+
+    Case $x = \pi$.
+    $\sin(\pi) = 0$ (by ValuesAtPi).
+    End.
+
+    Case $x \neq 0$ and $x \neq \pi$.
+    $0 < x$ and $x < \pi$ (by LessEq).
+    $0 < \sin(x)$ (by SinPositive).
+    Hence the thesis (by LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DoubleAngleDefect]
+    $2 - (2 * \cos(x + x)) = (2 * \sin(x)) * (2 * \sin(x))$.
+  \end{lemma}
+  \begin{proof}
+    $\sin(x)$ is a real number (by SinValue).
+    $\cos(x + x)$ is a real number (by CosValue).
+    $2 * (\sin(x) * \sin(x)) = \cos(x - x) - \cos(x + x)$ (by ProductToSum).
+    $x - x = 0$ (by SubSelf).
+    $\cos(0) = 1$ (by ValuesAtZero).
+    (1) Hence $2 * (\sin(x) * \sin(x)) = 1 - \cos(x + x)$.
+
+    $2 * (1 - \cos(x + x)) = (2 * 1) - (2 * \cos(x + x))$ (by SubDistributive).
+    $2 * 1 = 2$ (by MulOne).
+    $(2 * \sin(x)) * (2 * \sin(x)) = (2 * 2) * (\sin(x) * \sin(x))$ (by MulShuffle).
+    $(2 * 2) * (\sin(x) * \sin(x)) = 2 * (2 * (\sin(x) * \sin(x)))$ (by MulAssociative).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Points given by a polar angle}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{lemma}[PolarPointExists]
+    There exists a point $P$ such that for all real numbers $m,n$ if $M = (m,n)$ then $P = (m + (R * \cos(t)), n + (R * \sin(t)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $M = (a,b)$ (by PointCoordinates).
+    $\cos(t)$ is a real number (by CosValue).
+    $\sin(t)$ is a real number (by SinValue).
+    Take a point $P$ such that $P = (a + (R * \cos(t)), b + (R * \sin(t)))$ (by PointIntro).
+
+    Let us show that for all real numbers $m,n$ if $M = (m,n)$ then $P = (m + (R * \cos(t)), n + (R * \sin(t)))$.
+    Let $m,n$ be real numbers.
+    Assume $M = (m,n)$.
+    Then $m = a$ and $n = b$ (by PointEquality).
+    End.
+  \end{proof}
+
+  \begin{definition}[PolarPoint]
+    $\polar{M}{R}{t}$ is a point $P$ such that for all real numbers $m,n$ if $M = (m,n)$ then $P = (m + (R * \cos(t)), n + (R * \sin(t)))$.
+  \end{definition}
+
+  \begin{lemma}[PolarPointFormula]
+    Let $m,n$ be real numbers.
+    Assume $M = (m,n)$.
+    Then $\polar{M}{R}{t}$ is a point and $\polar{M}{R}{t} = (m + (R * \cos(t)), n + (R * \sin(t)))$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PolarPoint).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The squared distance of two such points is computed from the
+coordinates. The lemma \emph{UnitChord} is the algebra for the unit
+circle; $a, b$ and $e, f$ stand for the cosine and the sine of the two
+angles.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{lemma}[ShiftedDifference]
+    $(z + x) - (z + y) = x - y$.
+  \end{lemma}
+  \begin{proof}
+    $(z + x) - (z + y) = (z - z) + (x - y)$ (by AddSubShuffle).
+    $z - z = 0$ (by SubSelf).
+    $0 + (x - y) = x - y$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[ScaledSquare]
+    $((R * x) - (R * y)) * ((R * x) - (R * y)) = (R * R) * ((x - y) * (x - y))$.
+  \end{lemma}
+  \begin{proof}
+    $R * (x - y) = (R * x) - (R * y)$ (by SubDistributive).
+    $(R * (x - y)) * (R * (x - y)) = (R * R) * ((x - y) * (x - y))$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[UnitChord]
+    Let $a,b,e,f$ be real numbers.
+    Assume $(b * b) + (a * a) = 1$ and $(f * f) + (e * e) = 1$.
+    Then $((a - e) * (a - e)) + ((b - f) * (b - f)) = 2 - (2 * ((a * e) + (b * f)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a - e) * (a - e) = ((a * a) + (e * e)) - (2 * (a * e))$ (by SquareOfDifference).
+    (2) $(b - f) * (b - f) = ((b * b) + (f * f)) - (2 * (b * f))$ (by SquareOfDifference).
+    (3) $(((a * a) + (e * e)) + ((b * b) + (f * f))) - ((2 * (a * e)) + (2 * (b * f))) = (((a * a) + (e * e)) - (2 * (a * e))) + (((b * b) + (f * f)) - (2 * (b * f)))$ (by AddSubShuffle).
+
+    $((a * a) + (e * e)) + ((b * b) + (f * f)) = ((a * a) + (b * b)) + ((e * e) + (f * f))$ (by AddShuffle).
+    $(a * a) + (b * b) = (b * b) + (a * a)$ (by AddCommutative).
+    $(e * e) + (f * f) = (f * f) + (e * e)$ (by AddCommutative).
+    $1 + 1 = 2$.
+    (4) Hence $((a * a) + (e * e)) + ((b * b) + (f * f)) = 2$.
+
+    (5) $2 * ((a * e) + (b * f)) = (2 * (a * e)) + (2 * (b * f))$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[PolarSquaredDistance]
+    $\polar{M}{R}{s}$ is a point and $\polar{M}{R}{t}$ is a point and $\sqdist{\polar{M}{R}{s}}{\polar{M}{R}{t}} = (R * R) * (2 - (2 * \cos(s - t)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $m,n$ such that $M = (m,n)$ (by PointCoordinates).
+    $\cos(s), \sin(s), \cos(t), \sin(t)$ are real numbers (by SinValue, CosValue).
+    (1) $\polar{M}{R}{s}$ is a point and $\polar{M}{R}{s} = (m + (R * \cos(s)), n + (R * \sin(s)))$ (by PolarPointFormula).
+    (2) $\polar{M}{R}{t}$ is a point and $\polar{M}{R}{t} = (m + (R * \cos(t)), n + (R * \sin(t)))$ (by PolarPointFormula).
+    (3) $\sqdist{\polar{M}{R}{s}}{\polar{M}{R}{t}} = (((m + (R * \cos(s))) - (m + (R * \cos(t)))) * ((m + (R * \cos(s))) - (m + (R * \cos(t))))) + (((n + (R * \sin(s))) - (n + (R * \sin(t)))) * ((n + (R * \sin(s))) - (n + (R * \sin(t)))))$ (by 1, 2, SquaredDistanceFormula).
+
+    $(m + (R * \cos(s))) - (m + (R * \cos(t))) = (R * \cos(s)) - (R * \cos(t))$ (by ShiftedDifference).
+    $(n + (R * \sin(s))) - (n + (R * \sin(t))) = (R * \sin(s)) - (R * \sin(t))$ (by ShiftedDifference).
+    $((R * \cos(s)) - (R * \cos(t))) * ((R * \cos(s)) - (R * \cos(t))) = (R * R) * ((\cos(s) - \cos(t)) * (\cos(s) - \cos(t)))$ (by ScaledSquare).
+    $((R * \sin(s)) - (R * \sin(t))) * ((R * \sin(s)) - (R * \sin(t))) = (R * R) * ((\sin(s) - \sin(t)) * (\sin(s) - \sin(t)))$ (by ScaledSquare).
+    (4) Hence $\sqdist{\polar{M}{R}{s}}{\polar{M}{R}{t}} = ((R * R) * ((\cos(s) - \cos(t)) * (\cos(s) - \cos(t)))) + ((R * R) * ((\sin(s) - \sin(t)) * (\sin(s) - \sin(t))))$ (by 3).
+
+    (5) $(R * R) * (((\cos(s) - \cos(t)) * (\cos(s) - \cos(t))) + ((\sin(s) - \sin(t)) * (\sin(s) - \sin(t)))) = ((R * R) * ((\cos(s) - \cos(t)) * (\cos(s) - \cos(t)))) + ((R * R) * ((\sin(s) - \sin(t)) * (\sin(s) - \sin(t))))$ (by Distributive).
+    $(\sin(s) * \sin(s)) + (\cos(s) * \cos(s)) = 1$ (by Pythagoras).
+    $(\sin(t) * \sin(t)) + (\cos(t) * \cos(t)) = 1$ (by Pythagoras).
+    (6) $((\cos(s) - \cos(t)) * (\cos(s) - \cos(t))) + ((\sin(s) - \sin(t)) * (\sin(s) - \sin(t))) = 2 - (2 * ((\cos(s) * \cos(t)) + (\sin(s) * \sin(t))))$ (by UnitChord).
+    (7) $\cos(s - t) = (\cos(s) * \cos(t)) + (\sin(s) * \sin(t))$ (by CosOfDifference).
+    Hence the thesis (by 1, 2, 4, 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+
+\section{The length of a chord}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{lemma}[HalfTurn]
+    $\pi$ is a real number and $(\pi + \pi) * (1/2) = \pi$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    $2$ is nonzero (by Half).
+    $(\pi + \pi) * (1/2) = (\pi * (1/2)) + (\pi * (1/2))$ (by DistributiveRight).
+    $(\pi * (1/2)) + (\pi * (1/2)) = \pi$ (by Half).
+  \end{proof}
+
+  \begin{lemma}[HalfDifference]
+    Assume $s \leq t$ and $t \leq s + (\pi + \pi)$.
+    Then $0 \leq (t - s) * (1/2)$ and $(t - s) * (1/2) \leq \pi$ and $((t - s) * (1/2)) + ((t - s) * (1/2)) = t - s$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number and $(\pi + \pi) * (1/2) = \pi$ (by HalfTurn).
+    $2$ is nonzero and $0 < 1/2$ (by HalfFacts).
+    (1) $0 \leq 1/2$ (by LessEq).
+    $0 \leq t - s$ (by LessEqSub).
+    Hence $0 \leq (t - s) * (1/2)$ (by 1, ProductNonnegative).
+
+    $t + (-s) \leq (s + (\pi + \pi)) + (-s)$ (by LessEqAdd).
+    $(s + (\pi + \pi)) - s = \pi + \pi$ (by AddSubLeft).
+    Hence $t - s \leq \pi + \pi$.
+    Hence $(t - s) * (1/2) \leq (\pi + \pi) * (1/2)$ (by 1, LessEqMulRight).
+    $((t - s) * (1/2)) + ((t - s) * (1/2)) = t - s$ (by Half).
+  \end{proof}
+
+  \begin{theorem}[ChordLength]
+    Assume $0 \leq R$.
+    Assume $s \leq t$ and $t \leq s + (\pi + \pi)$.
+    Then $R * (2 * \sin((t - s) * (1/2)))$ is a length of $\polar{M}{R}{s}$ and $\polar{M}{R}{t}$.
+  \end{theorem}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    $2$ is nonzero (by Half).
+    (1) $0 \leq (t - s) * (1/2)$ and $(t - s) * (1/2) \leq \pi$ and $((t - s) * (1/2)) + ((t - s) * (1/2)) = t - s$ (by HalfDifference).
+    (2) $\polar{M}{R}{s}$ is a point and $\polar{M}{R}{t}$ is a point and $\sqdist{\polar{M}{R}{s}}{\polar{M}{R}{t}} = (R * R) * (2 - (2 * \cos(s - t)))$ (by PolarSquaredDistance).
+    (3) $2 - (2 * \cos(((t - s) * (1/2)) + ((t - s) * (1/2)))) = (2 * \sin((t - s) * (1/2))) * (2 * \sin((t - s) * (1/2)))$ (by DoubleAngleDefect).
+    $\sin((t - s) * (1/2))$ is a real number (by SinValue).
+    (4) $(R * (2 * \sin((t - s) * (1/2)))) * (R * (2 * \sin((t - s) * (1/2)))) = (R * R) * ((2 * \sin((t - s) * (1/2))) * (2 * \sin((t - s) * (1/2))))$ (by MulShuffle).
+
+    $-(t - s) = s - t$ (by NegSub).
+    $\cos(-(t - s)) = \cos(t - s)$ (by NegativeArguments).
+    (5) Hence $\cos(s - t) = \cos(((t - s) * (1/2)) + ((t - s) * (1/2)))$ (by 1).
+    (6) Hence $(R * (2 * \sin((t - s) * (1/2)))) * (R * (2 * \sin((t - s) * (1/2)))) = \sqdist{\polar{M}{R}{s}}{\polar{M}{R}{t}}$ (by 2, 3, 4).
+
+    $0 \leq \sin((t - s) * (1/2))$ (by 1, SinNonnegativeToPi).
+    $0 < 2$ (by TwoPositive).
+    $0 \leq 2$ (by LessEq).
+    $0 \leq 2 * \sin((t - s) * (1/2))$ (by ProductNonnegative).
+    $0 \leq R * (2 * \sin((t - s) * (1/2)))$ (by ProductNonnegative).
+    Hence the thesis (by 2, 6, Length).
+  \end{proof}
+\end{forthel}
+
+
+\section{The identity for six chords}
+
+The lemma \emph{ChordIdentity} is Ptolemy's equation for the six chord
+lengths $2R \sin \frac{t - s}{2}$. It holds for all real numbers
+$\alpha, \beta, \gamma, \delta$; the order of the angles is only needed
+to know that these numbers are the lengths.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{lemma}[ScaleProducts]
+    $(R * (2 * x)) * (R * (2 * y)) = ((R * R) * (2 * 2)) * (x * y)$.
+  \end{lemma}
+  \begin{proof}
+    $(R * (2 * x)) * (R * (2 * y)) = (R * R) * ((2 * x) * (2 * y))$ (by MulShuffle).
+    $(2 * x) * (2 * y) = (2 * 2) * (x * y)$ (by MulShuffle).
+    $(R * R) * ((2 * 2) * (x * y)) = ((R * R) * (2 * 2)) * (x * y)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[HalfTelescope]
+    $((y - x) * (1/2)) + ((z - y) * (1/2)) = (z - x) * (1/2)$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero (by Half).
+    $((y - x) + (z - y)) * (1/2) = ((y - x) * (1/2)) + ((z - y) * (1/2))$ (by DistributiveRight).
+    $(y - x) + (z - y) = (z - y) + (y - x)$ (by AddCommutative).
+    $(z - y) + (y - x) = z - x$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[ChordIdentity]
+    Let $\alpha,\beta,\gamma,\delta$ be real numbers.
+    Then $(R * (2 * \sin((\gamma - \alpha) * (1/2)))) * (R * (2 * \sin((\delta - \beta) * (1/2)))) = ((R * (2 * \sin((\beta - \alpha) * (1/2)))) * (R * (2 * \sin((\delta - \gamma) * (1/2))))) + ((R * (2 * \sin((\gamma - \beta) * (1/2)))) * (R * (2 * \sin((\delta - \alpha) * (1/2)))))$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero (by Half).
+    (1) $\sin(((\beta - \alpha) * (1/2)) + ((\gamma - \beta) * (1/2))) * \sin(((\gamma - \beta) * (1/2)) + ((\delta - \gamma) * (1/2))) = (\sin((\beta - \alpha) * (1/2)) * \sin((\delta - \gamma) * (1/2))) + (\sin((\gamma - \beta) * (1/2)) * \sin((((\beta - \alpha) * (1/2)) + ((\gamma - \beta) * (1/2))) + ((\delta - \gamma) * (1/2))))$ (by SineProducts).
+    (2) $((\beta - \alpha) * (1/2)) + ((\gamma - \beta) * (1/2)) = (\gamma - \alpha) * (1/2)$ (by HalfTelescope).
+
+    (3) $((\gamma - \beta) * (1/2)) + ((\delta - \gamma) * (1/2)) = (\delta - \beta) * (1/2)$ (by HalfTelescope).
+    (4) $((\gamma - \alpha) * (1/2)) + ((\delta - \gamma) * (1/2)) = (\delta - \alpha) * (1/2)$ (by HalfTelescope).
+    (5) Hence $\sin((\gamma - \alpha) * (1/2)) * \sin((\delta - \beta) * (1/2)) = (\sin((\beta - \alpha) * (1/2)) * \sin((\delta - \gamma) * (1/2))) + (\sin((\gamma - \beta) * (1/2)) * \sin((\delta - \alpha) * (1/2)))$ (by 1, 2, 3, 4).
+
+    $\sin((\gamma - \alpha) * (1/2)), \sin((\delta - \beta) * (1/2)), \sin((\beta - \alpha) * (1/2))$ are real numbers (by SinValue).
+    $\sin((\delta - \gamma) * (1/2)), \sin((\gamma - \beta) * (1/2)), \sin((\delta - \alpha) * (1/2))$ are real numbers (by SinValue).
+
+    (6) $(R * (2 * \sin((\gamma - \alpha) * (1/2)))) * (R * (2 * \sin((\delta - \beta) * (1/2)))) = ((R * R) * (2 * 2)) * (\sin((\gamma - \alpha) * (1/2)) * \sin((\delta - \beta) * (1/2)))$ (by ScaleProducts).
+    (7) $(R * (2 * \sin((\beta - \alpha) * (1/2)))) * (R * (2 * \sin((\delta - \gamma) * (1/2)))) = ((R * R) * (2 * 2)) * (\sin((\beta - \alpha) * (1/2)) * \sin((\delta - \gamma) * (1/2)))$ (by ScaleProducts).
+    (8) $(R * (2 * \sin((\gamma - \beta) * (1/2)))) * (R * (2 * \sin((\delta - \alpha) * (1/2)))) = ((R * R) * (2 * 2)) * (\sin((\gamma - \beta) * (1/2)) * \sin((\delta - \alpha) * (1/2)))$ (by ScaleProducts).
+
+    (9) $((R * R) * (2 * 2)) * ((\sin((\beta - \alpha) * (1/2)) * \sin((\delta - \gamma) * (1/2))) + (\sin((\gamma - \beta) * (1/2)) * \sin((\delta - \alpha) * (1/2)))) = (((R * R) * (2 * 2)) * (\sin((\beta - \alpha) * (1/2)) * \sin((\delta - \gamma) * (1/2)))) + (((R * R) * (2 * 2)) * (\sin((\gamma - \beta) * (1/2)) * \sin((\delta - \alpha) * (1/2))))$ (by Distributive).
+    Hence the thesis (by 5, 6, 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[AngleOrder]
+    Let $\alpha,\beta,\gamma,\delta$ be real numbers.
+    Assume $\alpha \leq \beta$ and $\beta \leq \gamma$ and $\gamma \leq \delta$ and $\delta \leq \alpha + (\pi + \pi)$.
+    Then $\alpha \leq \gamma$ and $\beta \leq \delta$ and $\alpha \leq \delta$ and $\beta \leq \alpha + (\pi + \pi)$ and $\gamma \leq \alpha + (\pi + \pi)$ and $\gamma \leq \beta + (\pi + \pi)$ and $\delta \leq \beta + (\pi + \pi)$ and $\delta \leq \gamma + (\pi + \pi)$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    (1) $\alpha \leq \gamma$ and $\beta \leq \delta$ (by LessEqTransitive).
+    (2) $\alpha \leq \delta$ (by 1, LessEqTransitive).
+    (3) $\gamma \leq \alpha + (\pi + \pi)$ (by LessEqTransitive).
+    (4) $\beta \leq \alpha + (\pi + \pi)$ (by 3, LessEqTransitive).
+
+    (5) $\alpha + (\pi + \pi) \leq \beta + (\pi + \pi)$ (by LessEqAdd).
+    (6) $\alpha + (\pi + \pi) \leq \gamma + (\pi + \pi)$ (by 1, LessEqAdd).
+    (7) $\delta \leq \beta + (\pi + \pi)$ (by 5, LessEqTransitive).
+    (8) $\gamma \leq \beta + (\pi + \pi)$ (by 7, LessEqTransitive).
+    (9) $\delta \leq \gamma + (\pi + \pi)$ (by 6, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Ptolemy's theorem}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{definition}[LiesAt]
+    Let $P$ be a point.
+    $P$ lies at $t$ around $M$ with $R$ iff $P = \polar{M}{R}{t}$.
+  \end{definition}
+
+  \begin{lemma}[ChordBetween]
+    Assume $0 \leq R$.
+    Assume $s \leq t$ and $t \leq s + (\pi + \pi)$.
+    Let $P,Q$ be points.
+    Assume that $P$ lies at $s$ around $M$ with $R$ and $Q$ lies at $t$ around $M$ with $R$.
+    Let $d$ be a length of $P$ and $Q$.
+    Then $d = R * (2 * \sin((t - s) * (1/2)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $R * (2 * \sin((t - s) * (1/2)))$ is a length of $\polar{M}{R}{s}$ and $\polar{M}{R}{t}$ (by ChordLength).
+    (2) $P = \polar{M}{R}{s}$ and $Q = \polar{M}{R}{t}$ (by LiesAt).
+    $R * (2 * \sin((t - s) * (1/2)))$ is a length of $P$ and $Q$ (by 1, 2).
+    Hence the thesis (by LengthUnique).
+  \end{proof}
+
+  \begin{theorem}[Ptolemy]
+    Assume $0 \leq R$.
+    Let $\alpha,\beta,\gamma,\delta$ be real numbers.
+    Assume $\alpha \leq \beta$ and $\beta \leq \gamma$ and $\gamma \leq \delta$ and $\delta \leq \alpha + (\pi + \pi)$.
+    Let $A,B,C,D$ be points.
+    Assume that $A$ lies at $\alpha$ around $M$ with $R$ and $B$ lies at $\beta$ around $M$ with $R$.
+    Assume that $C$ lies at $\gamma$ around $M$ with $R$ and $D$ lies at $\delta$ around $M$ with $R$.
+    Let $p$ be a length of $A$ and $B$.
+    Let $q$ be a length of $B$ and $C$.
+    Let $g$ be a length of $C$ and $D$.
+    Let $h$ be a length of $A$ and $D$.
+    Let $e$ be a length of $A$ and $C$.
+    Let $f$ be a length of $B$ and $D$.
+    Then $e * f = (p * g) + (q * h)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\alpha \leq \gamma$ and $\beta \leq \delta$ and $\alpha \leq \delta$ and $\beta \leq \alpha + (\pi + \pi)$ and $\gamma \leq \alpha + (\pi + \pi)$ and $\gamma \leq \beta + (\pi + \pi)$ and $\delta \leq \beta + (\pi + \pi)$ and $\delta \leq \gamma + (\pi + \pi)$ (by AngleOrder).
+
+    (8) $(R * (2 * \sin((\gamma - \alpha) * (1/2)))) * (R * (2 * \sin((\delta - \beta) * (1/2)))) = ((R * (2 * \sin((\beta - \alpha) * (1/2)))) * (R * (2 * \sin((\delta - \gamma) * (1/2))))) + ((R * (2 * \sin((\gamma - \beta) * (1/2)))) * (R * (2 * \sin((\delta - \alpha) * (1/2)))))$ (by ChordIdentity).
+
+    (2) $p = R * (2 * \sin((\beta - \alpha) * (1/2)))$ (by 1, ChordBetween).
+    (3) $q = R * (2 * \sin((\gamma - \beta) * (1/2)))$ (by 1, ChordBetween).
+    (4) $g = R * (2 * \sin((\delta - \gamma) * (1/2)))$ (by 1, ChordBetween).
+    (5) $h = R * (2 * \sin((\delta - \alpha) * (1/2)))$ (by 1, ChordBetween).
+    (6) $e = R * (2 * \sin((\gamma - \alpha) * (1/2)))$ (by 1, ChordBetween).
+    (7) $f = R * (2 * \sin((\delta - \beta) * (1/2)))$ (by 1, ChordBetween).
+
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{The circle of theorem 55}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{theorem}[OnCircle]
+    $\polar{M}{R}{t} \in \Circ{M}{R * R}$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $m,n$ such that $M = (m,n)$ (by PointCoordinates).
+    $\cos(t)$ is a real number (by CosValue).
+    $\sin(t)$ is a real number (by SinValue).
+    (1) $\polar{M}{R}{t}$ is a point and $\polar{M}{R}{t} = (m + (R * \cos(t)), n + (R * \sin(t)))$ (by PolarPointFormula).
+    (2) $\sqdist{\polar{M}{R}{t}}{M} = (((m + (R * \cos(t))) - m) * ((m + (R * \cos(t))) - m)) + (((n + (R * \sin(t))) - n) * ((n + (R * \sin(t))) - n))$ (by 1, SquaredDistanceFormula).
+    $(m + (R * \cos(t))) - m = R * \cos(t)$ (by AddSubLeft).
+    $(n + (R * \sin(t))) - n = R * \sin(t)$ (by AddSubLeft).
+
+    $(R * \cos(t)) * (R * \cos(t)) = (R * R) * (\cos(t) * \cos(t))$ (by MulShuffle).
+    $(R * \sin(t)) * (R * \sin(t)) = (R * R) * (\sin(t) * \sin(t))$ (by MulShuffle).
+    $(R * R) * ((\cos(t) * \cos(t)) + (\sin(t) * \sin(t))) = ((R * R) * (\cos(t) * \cos(t))) + ((R * R) * (\sin(t) * \sin(t)))$ (by Distributive).
+    $(\cos(t) * \cos(t)) + (\sin(t) * \sin(t)) = (\sin(t) * \sin(t)) + (\cos(t) * \cos(t))$ (by AddCommutative).
+    $(\sin(t) * \sin(t)) + (\cos(t) * \cos(t)) = 1$ (by Pythagoras).
+    $(R * R) * 1 = R * R$ (by MulOne).
+    Hence $\sqdist{\polar{M}{R}{t}}{M} = R * R$ (by 2).
+    Hence the thesis (by 1, Circle).
+  \end{proof}
+\end{forthel}
+
+\noindent
+For the converse we call $a$ \emph{normed with} $b$ if
+$a^2 + b^2 = 1$. Such a pair is $(\cos u, \sin u)$ for some
+$u \in [0, 2\pi]$: take $u = \arccos a$ if $b \geq 0$, and
+$u = 2\pi - \arccos a$ otherwise.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{lemma}[UnitVectorBounds]
+    Let $a,b$ be real numbers.
+    Assume $(a * a) + (b * b) = 1$.
+    Then $-1 \leq a$ and $a \leq 1$ and $1 - (a * a) = b * b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((a * a) + (b * b)) - (a * a) = b * b$ (by AddSubLeft).
+    $((a * a) + (b * b)) - (b * b) = a * a$ (by AddSub).
+    $0 \leq b * b$ (by SquareNonnegative).
+    $1 - (b * b) \leq 1$ (by SubNonnegative).
+    Hence $a * a \leq 1$.
+    Hence $\abs{a} \leq 1$ (by SquareAtMostOne).
+
+    $\abs{a}$ is a real number.
+    $a \leq \abs{a}$ and $-a \leq \abs{a}$ (by AbsUpperBound).
+    $a \leq 1$ and $-a \leq 1$ (by LessEqTransitive).
+    $-1 \leq -(-a)$ (by NegLessEq).
+    $-(-a) = a$ (by NegNeg).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[NormedWith]
+    Let $a,b$ be real numbers.
+    $a$ is normed with $b$ iff $(a * a) + (b * b) = 1$.
+  \end{definition}
+
+  \begin{lemma}[UnitVectorAngle]
+    Let $a,b$ be real numbers.
+    Assume that $a$ is normed with $b$.
+    Then there exists a real number $u$ such that $0 \leq u$ and $u \leq \pi + \pi$ and $\cos(u) = a$ and $\sin(u) = b$.
+  \end{lemma}
+  \begin{proof}
+    $(a * a) + (b * b) = 1$ (by NormedWith).
+    $\pi$ is a real number and $0 < \pi$ (by PiPositive).
+    (1) $-1 \leq a$ and $a \leq 1$ and $1 - (a * a) = b * b$ (by UnitVectorBounds).
+    (2) $\acos{a}$ is a real number and $0 \leq \acos{a}$ and $\acos{a} \leq \pi$ and $\cos(\acos{a}) = a$ (by 1, ArccosProperty).
+    (3) $0 \leq \sin(\acos{a})$ and $\sin(\acos{a}) * \sin(\acos{a}) = 1 - (a * a)$ (by 1, SinOfArccos).
+    $\sin(\acos{a})$ is a real number (by 2, SinValue).
+    $0 \leq \pi$ (by LessEq).
+    (4) $\pi \leq \pi + \pi$ (by LessEqAdd, ZeroAdd).
+
+    Case $0 \leq b$.
+    $\sin(\acos{a}) = b$ (by 1, 3, NonnegativeRootUnique).
+    $\acos{a} \leq \pi + \pi$ (by 2, 4, LessEqTransitive).
+    End.
+
+    Case $b < 0$.
+    $0 < -b$ (by NegNegative).
+    $0 \leq -b$ (by LessEq).
+    $(-b) * (-b) = b * b$ (by MulNegNeg).
+    (5) $\sin(\acos{a}) = -b$ (by 1, 3, NonnegativeRootUnique).
+
+    (6) $\sin((-\acos{a}) + (\pi + \pi)) = \sin(-\acos{a})$ (by Periodicity).
+    (10) $\cos((-\acos{a}) + (\pi + \pi)) = \cos(-\acos{a})$ (by Periodicity).
+    (7) $\cos(-\acos{a}) = \cos(\acos{a})$ and $\sin(-\acos{a}) = -\sin(\acos{a})$ (by NegativeArguments).
+    $-(-b) = b$ (by NegNeg).
+    (8) Hence $\cos((-\acos{a}) + (\pi + \pi)) = a$ and $\sin((-\acos{a}) + (\pi + \pi)) = b$ (by 2, 5, 6, 7, 10).
+
+    $\acos{a} \leq \pi + \pi$ (by 2, 4, LessEqTransitive).
+    $0 \leq (\pi + \pi) - \acos{a}$ (by LessEqSub).
+    $(-\acos{a}) + (\pi + \pi) = (\pi + \pi) - \acos{a}$ (by AddCommutative).
+    $(\pi + \pi) - \acos{a} \leq \pi + \pi$ (by 2, SubNonnegative).
+    (9) Hence $0 \leq (-\acos{a}) + (\pi + \pi)$ and $(-\acos{a}) + (\pi + \pi) \leq \pi + \pi$.
+    $(-\acos{a}) + (\pi + \pi)$ is a real number.
+    Hence the thesis (by 8, 9).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $R,s,t$ denote real numbers.
+  Let $M$ denote a point.
+
+  \begin{theorem}[LiesOnCircle]
+    Let $P$ be a point.
+    Assume that $P$ lies at $t$ around $M$ with $R$.
+    Then $P \in \Circ{M}{R * R}$.
+  \end{theorem}
+  \begin{proof}
+    $\polar{M}{R}{t} \in \Circ{M}{R * R}$ (by OnCircle).
+    $P = \polar{M}{R}{t}$ (by LiesAt).
+  \end{proof}
+
+  \begin{lemma}[UnitScaling]
+    Let $u,v$ be real numbers.
+    Assume $0 < R$.
+    Assume $(u * u) + (v * v) = R * R$.
+    Then $R$ is nonzero and $u * (1/R)$ is normed with $v * (1/R)$.
+  \end{lemma}
+  \begin{proof}
+    $R$ is positive.
+    $R$ is nonzero and $1/R$ is positive (by ReciprocalPositive).
+    $(u * (1/R)) * (u * (1/R)) = (u * u) * ((1/R) * (1/R))$ (by MulShuffle).
+    $(v * (1/R)) * (v * (1/R)) = (v * v) * ((1/R) * (1/R))$ (by MulShuffle).
+    $((u * u) + (v * v)) * ((1/R) * (1/R)) = ((u * u) * ((1/R) * (1/R))) + ((v * v) * ((1/R) * (1/R)))$ (by DistributiveRight).
+
+    $(R * R) * ((1/R) * (1/R)) = (R * (1/R)) * (R * (1/R))$ (by MulShuffle).
+    $R * (1/R) = 1$ (by MulReciprocal).
+    $1 * 1 = 1$ (by MulOne).
+    Hence $((u * (1/R)) * (u * (1/R))) + ((v * (1/R)) * (v * (1/R))) = 1$.
+    Hence the thesis (by NormedWith).
+  \end{proof}
+
+  \begin{theorem}[PolarAngleExists]
+    Assume $0 < R$.
+    Let $X \in \Circ{M}{R * R}$.
+    Then there exists a real number $u$ such that $0 \leq u$ and $u \leq \pi + \pi$ and $X$ is a point and $X$ lies at $u$ around $M$ with $R$.
+  \end{theorem}
+  \begin{proof}
+    $X$ is a point and $\sqdist{X}{M} = R * R$ (by Circle).
+    Take real numbers $p,q$ such that $X = (p,q)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $M = (m,n)$ (by PointCoordinates).
+    $\sqdist{X}{M} = ((p - m) * (p - m)) + ((q - n) * (q - n))$ (by SquaredDistanceFormula).
+    (1) $R$ is nonzero and $(p - m) * (1/R)$ is normed with $(q - n) * (1/R)$ (by UnitScaling).
+
+    Take a real number $u$ such that $0 \leq u$ and $u \leq \pi + \pi$ and $\cos(u) = (p - m) * (1/R)$ and $\sin(u) = (q - n) * (1/R)$ (by 1, UnitVectorAngle).
+    $R * ((p - m) * (1/R)) = p - m$ (by 1, MulReciprocalCancel).
+    $R * ((q - n) * (1/R)) = q - n$ (by 1, MulReciprocalCancel).
+    $m + (p - m) = p$ (by AddSubCancel).
+    $n + (q - n) = q$ (by AddSubCancel).
+
+    $\polar{M}{R}{u} = (m + (R * \cos(u)), n + (R * \sin(u)))$ (by PolarPointFormula).
+    Hence $X = \polar{M}{R}{u}$.
+    Hence $X$ lies at $u$ around $M$ with $R$ (by LiesAt).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: the order of four points on a circle without reference
+to polar angles (for instance by the intersection of the diagonals);
+the converse of the theorem and Ptolemy's inequality for arbitrary
+quadrilaterals; that a length of $A$ and $D$ is also a length of $D$ and
+$A$ (the side $DA$ is therefore written $AD$).
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item C. Ptolemy: \emph{Almagest}, Book I, Chapter 10 (where the theorem
+  is used to compute a table of chords).
+\item The proof by the chord length $2R \sin \frac{t-s}{2}$ and the
+  product formula for sines is the usual trigonometric one; see for
+  instance H. S. M. Coxeter and S. L. Greitzer: \emph{Geometry
+  Revisited}, \S 2.6, for the classical proof and its context.
+\end{itemize}
+
+\end{document}

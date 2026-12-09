@@ -1,0 +1,452 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Derivatives}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A real number $d$ is a \emph{derivative} of a real map $f$ at a point $c$
+of its domain if $f(u) - f(c)$ is approximated by $d \cdot (u - c)$ with
+an error that is small compared to $\abs{u - c}$:
+\[ \forall \varepsilon > 0 \; \exists r > 0 \; \forall u \in \dom(f) \;
+   \bigl(\abs{u - c} < r \rightarrow
+   \abs{(f(u) - f(c)) - d \cdot (u - c)} \leq \varepsilon \cdot \abs{u - c}\bigr). \]
+This is the definition of the derivative as the limit of the difference
+quotients $\frac{f(u) - f(c)}{u - c}$, written without division (the
+form of C.~Carath\'eodory and M.~Fr\'echet). Uniqueness of the derivative
+is not needed in this file and is not proved.
+
+The file proves the theorem of P.~de Fermat on interior extrema: if $f$
+has a greatest (or least) value at an interior point $c$ of its domain,
+then every derivative of $f$ at $c$ is $0$. It also treats the map
+$u \mapsto f(u) - s \cdot (u - a)$, which is needed for the mean value
+theorem.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/continuity.ftl.tex}]
+
+  [synonym point/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Derivatives}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[Derivative]
+    Let $f$ be a real map and $c \in \dom(f)$.
+    A derivative of $f$ at $c$ is a real number $d$ such that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq e * \abs{u - c}$.
+  \end{definition}
+
+  \begin{lemma}[SmallerPositive]
+    Let $r,s$ be positive real numbers.
+    Then there exists a positive real number $h$ such that $h < r$ and $h < s$.
+  \end{lemma}
+  \begin{proof}
+    Case $r \leq s$.
+    Take a real number $h$ such that $h = r * (1/2)$.
+    Then $0 < h$ (by HalfPositive).
+    $h < r$ (by HalfLess).
+    Hence $h < s$ (by LessLessEq).
+    End.
+
+    Case $s < r$.
+    Take a real number $h$ such that $h = s * (1/2)$.
+    Then $0 < h$ (by HalfPositive).
+    $h < s$ (by HalfLess).
+    Hence $h < r$ (by LessTransitive).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[SubSubRight]
+    $(x - z) - (y - z) = x - y$.
+  \end{lemma}
+  \begin{proof}
+    $-(y - z) = z - y$ (by NegSub).
+    $(x - z) + (z - y) = x - y$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[NegSubNeg]
+    $(-x) - (-y) = -(x - y)$.
+  \end{lemma}
+  \begin{proof}
+    $-(-y) = y$ (by NegNeg).
+    $(-x) + y = y + (-x)$ (by AddCommutative).
+    $-(x - y) = y - x$ (by NegSub).
+  \end{proof}
+
+  \begin{lemma}[NegDerivative]
+    Let $f$ be a real map and $c \in \dom(f)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $g$ be a real map such that $\dom(g) = \dom(f)$ and $g(u) = -f(u)$ for all $u \in \dom(f)$.
+    Then $-d$ is a derivative of $g$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $c \in \dom(g)$.
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(g)$ if $\abs{u - c} < r$ then $\abs{(g(u) - g(c)) - ((-d) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq e * \abs{u - c}$ (by Derivative).
+
+    Let us show that for all $u \in \dom(g)$ if $\abs{u - c} < r$ then $\abs{(g(u) - g(c)) - ((-d) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(g)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    Take a real number $D$ such that $D = f(u) - f(c)$.
+    Take a real number $w$ such that $w = d * (u - c)$.
+    $\abs{D - w} \leq e * \abs{u - c}$.
+    $g(u) = -f(u)$ and $g(c) = -f(c)$.
+    $(-f(u)) - (-f(c)) = -D$ (by NegSubNeg).
+    $(-d) * (u - c) = -w$ (by NegMul).
+    $(-D) - (-w) = -(D - w)$ (by NegSubNeg).
+    $\abs{-(D - w)} = \abs{D - w}$ (by AbsNeg).
+    End. End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Interior extrema}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[MaximumPoint]
+    Let $f$ be a real map.
+    A maximum point of $f$ is an element $c$ of $\dom(f)$ such that $f(u) \leq f(c)$ for all $u \in \dom(f)$.
+  \end{definition}
+
+  \begin{definition}[MinimumPoint]
+    Let $f$ be a real map.
+    A minimum point of $f$ is an element $c$ of $\dom(f)$ such that $f(c) \leq f(u)$ for all $u \in \dom(f)$.
+  \end{definition}
+
+  \begin{definition}[InnerRadius]
+    Let $f$ be a real map and $c$ be a real number.
+    An inner radius of $f$ at $c$ is a positive real number $s$ such that for all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \dom(f)$.
+  \end{definition}
+
+  \begin{theorem}[FermatMaximum]
+    Let $f$ be a real map and $c$ be a maximum point of $f$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $s$ be an inner radius of $f$ at $c$.
+    Then $d = 0$.
+  \end{theorem}
+  \begin{proof}
+    $c \in \dom(f)$ (by MaximumPoint).
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $s$ is a positive real number (by InnerRadius).
+
+    (a) For all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \dom(f)$ (by InnerRadius).
+
+    (b) $f(u) \leq f(c)$ for all $u \in \dom(f)$ (by MaximumPoint).
+
+    (1) It is wrong that $0 < d$.
+
+    Proof.
+    Assume the contrary.
+    Take a real number $e$ such that $e = d * (1/2)$.
+    Then $0 < e$ (by HalfPositive).
+    $e < d$ (by HalfLess).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq e * \abs{u - c}$ (by Derivative).
+    Take a positive real number $h$ such that $h < r$ and $h < s$ (by SmallerPositive).
+    Take a real number $u$ such that $u = c + h$.
+    $c - s < c$ and $c < c + h$ (by AddLess).
+    $h + c < s + c$ (by LessAdd).
+    $h + c = c + h$ and $s + c = c + s$ (by AddCommutative).
+    Hence $c - s < u$ and $u < c + s$ (by LessTransitive).
+    Hence $u \in \dom(f)$.
+    $f(u)$ is a real number (by RealMapValue).
+    $u - c = h$ (by AddSubLeft).
+    $0 \leq h$ (by LessEq).
+    $\abs{h} = h$ (by AbsNonnegativeArgument).
+    Hence $\abs{u - c} < r$.
+    Take a real number $D$ such that $D = f(u) - f(c)$.
+    Then $\abs{D - (d * h)} \leq e * h$.
+    $-(D - (d * h)) \leq \abs{D - (d * h)}$ (by AbsUpperBound).
+    $-(D - (d * h)) = (d * h) - D$ (by NegSub).
+    Hence $(d * h) - D \leq e * h$ (by LessEqTransitive).
+    $f(u) \leq f(c)$.
+    Hence $f(u) + (-f(c)) \leq f(c) + (-f(c))$ (by LessEqAdd).
+    $f(c) + (-f(c)) = 0$ (by AddNegative).
+    Hence $D \leq 0$.
+    Hence $((d * h) - D) + D \leq (e * h) + 0$ (by LessEqAddBoth).
+    $((d * h) - D) + D = d * h$ (by SubAdd).
+    $(e * h) + 0 = e * h$ (by AddZero).
+    Hence $d * h \leq e * h$.
+    $h * d = d * h$ and $h * e = e * h$ (by MulCommutative).
+    Hence $h * d \leq h * e$.
+    Hence $d \leq e$ (by LessEqCancel).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (2) It is wrong that $d < 0$.
+
+    Proof.
+    Assume the contrary.
+    Take a real number $k$ such that $k = -d$.
+    Then $0 < k$ (by NegNegative).
+    Take a real number $e$ such that $e = k * (1/2)$.
+    Then $0 < e$ (by HalfPositive).
+    $e < k$ (by HalfLess).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq e * \abs{u - c}$ (by Derivative).
+    Take a positive real number $h$ such that $h < r$ and $h < s$ (by SmallerPositive).
+    Take a real number $u$ such that $u = c - h$.
+    $c - h < c$ and $c < c + s$ (by AddLess).
+    $-s < -h$ (by NegLess).
+    Hence $(-s) + c < (-h) + c$ (by LessAdd).
+    $(-s) + c = c + (-s)$ and $(-h) + c = c + (-h)$ (by AddCommutative).
+    Hence $c - s < u$ and $u < c + s$ (by LessTransitive).
+    Hence $u \in \dom(f)$.
+    $f(u)$ is a real number (by RealMapValue).
+    $u - c = -h$ (by SubCancelLeft).
+    $0 \leq h$ (by LessEq).
+    $\abs{-h} = \abs{h}$ (by AbsNeg).
+    $\abs{h} = h$ (by AbsNonnegativeArgument).
+    Hence $\abs{u - c} < r$.
+    Take a real number $D$ such that $D = f(u) - f(c)$.
+    Then $\abs{D - (d * (-h))} \leq e * h$.
+    $d * (-h) = -(d * h)$ (by MulNegative).
+    $(-d) * h = -(d * h)$ (by NegMul).
+    Hence $d * (-h) = k * h$.
+    Hence $\abs{D - (k * h)} \leq e * h$.
+    $-(D - (k * h)) \leq \abs{D - (k * h)}$ (by AbsUpperBound).
+    $-(D - (k * h)) = (k * h) - D$ (by NegSub).
+    Hence $(k * h) - D \leq e * h$ (by LessEqTransitive).
+    $f(u) \leq f(c)$.
+    Hence $f(u) + (-f(c)) \leq f(c) + (-f(c))$ (by LessEqAdd).
+    $f(c) + (-f(c)) = 0$ (by AddNegative).
+    Hence $D \leq 0$.
+    Hence $((k * h) - D) + D \leq (e * h) + 0$ (by LessEqAddBoth).
+    $((k * h) - D) + D = k * h$ (by SubAdd).
+    $(e * h) + 0 = e * h$ (by AddZero).
+    Hence $k * h \leq e * h$.
+    $h * k = k * h$ and $h * e = e * h$ (by MulCommutative).
+    Hence $h * k \leq h * e$.
+    Hence $k \leq e$ (by LessEqCancel).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence the thesis (by 1, 2, LessTotal).
+  \end{proof}
+
+  \begin{theorem}[FermatMinimum]
+    Let $f$ be a real map and $c$ be a minimum point of $f$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $s$ be an inner radius of $f$ at $c$.
+    Then $d = 0$.
+  \end{theorem}
+  \begin{proof}
+    $c \in \dom(f)$ (by MinimumPoint).
+    $s$ is a positive real number (by InnerRadius).
+
+    (1) For all $u \in \dom(f)$ $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+
+    Define $g(u) = -f(u)$ for $u \in \dom(f)$.
+
+    (2) $g$ is a real map.
+
+    Proof.
+    $\dom(g) = \dom(f)$.
+    $\dom(f) \subseteq \mathbb{R}$ (by RealMap).
+
+    Let us show that $g(u)$ is a real number for all $u \in \dom(g)$.
+
+    Let $u \in \dom(g)$.
+    Then $u \in \dom(f)$.
+    $f(u)$ is a real number (by 1).
+    $g(u) = -f(u)$.
+    End.
+
+    Hence the thesis (by RealMap).
+    Qed.
+
+    (3) $\dom(g) = \dom(f)$ and $g(u) = -f(u)$ for all $u \in \dom(f)$.
+
+    $-d$ is a derivative of $g$ at $c$ (by 2, 3, NegDerivative).
+    $c \in \dom(g)$.
+
+    $c$ is a real number (by 1).
+
+    (4) For all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \dom(g)$ (by InnerRadius).
+
+    Hence $s$ is an inner radius of $g$ at $c$ (by 2, InnerRadius).
+
+    (5) $g(u) \leq g(c)$ for all $u \in \dom(g)$.
+
+    Proof.
+    Let $u \in \dom(g)$.
+    Then $u \in \dom(f)$.
+    $f(u)$ is a real number and $f(c)$ is a real number (by 1).
+    $f(c) \leq f(u)$ (by MinimumPoint).
+    Hence $-f(u) \leq -f(c)$ (by NegLessEq).
+    $g(u) = -f(u)$ and $g(c) = -f(c)$.
+    Qed.
+
+    Hence $c$ is a maximum point of $g$ (by 2, MaximumPoint).
+    Hence $-d = 0$ (by 2, FermatMaximum).
+    $-(-d) = d$ (by NegNeg).
+    $-0 = 0$ (by NegZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{Subtracting a linear function}
+
+For the mean value theorem a linear function is subtracted from $f$. The
+new map $g(u) = f(u) - s \cdot (u - a)$ is continuous if $f$ is, and
+$d - s$ is a derivative of $g$ at $c$ if $d$ is a derivative of $f$ at
+$c$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[TiltDifference]
+    Let $s,a,u,c,F,G$ be real numbers.
+    Then $(F - (s * (u - a))) - (G - (s * (c - a))) = (F - G) - (s * (u - c))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $p$ such that $p = s * (u - a)$.
+    Take a real number $q$ such that $q = s * (c - a)$.
+    $s * ((u - a) - (c - a)) = p - q$ (by SubDistributive).
+    $(u - a) - (c - a) = u - c$ (by SubSubRight).
+    $-(G - q) = q - G$ (by NegSub).
+    $(F + (-p)) + (q + (-G)) = (F + (-G)) + ((-p) + q)$ (by AddShuffle, AddCommutative).
+    $-(p - q) = q - p$ (by NegSub).
+    $q + (-p) = (-p) + q$ (by AddCommutative).
+  \end{proof}
+
+  \begin{definition}[Tilt]
+    Let $f$ be a real map and $s,a$ be real numbers.
+    A tilt of $f$ by $s$ from $a$ is a real map $g$ such that $\dom(g) = \dom(f)$ and $g(u) = f(u) - (s * (u - a))$ for all $u \in \dom(f)$.
+  \end{definition}
+
+  \begin{lemma}[TiltDerivative]
+    Let $f$ be a real map and $c \in \dom(f)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $s,a$ be real numbers.
+    Let $g$ be a tilt of $f$ by $s$ from $a$.
+    Then $d - s$ is a derivative of $g$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $g$ is a real map and $\dom(g) = \dom(f)$ (by Tilt).
+
+    (t) $g(u) = f(u) - (s * (u - a))$ for all $u \in \dom(f)$ (by Tilt).
+
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $c \in \dom(g)$.
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(g)$ if $\abs{u - c} < r$ then $\abs{(g(u) - g(c)) - ((d - s) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq e * \abs{u - c}$ (by Derivative).
+
+    Let us show that for all $u \in \dom(g)$ if $\abs{u - c} < r$ then $\abs{(g(u) - g(c)) - ((d - s) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(g)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    Take a real number $D$ such that $D = f(u) - f(c)$.
+    Take a real number $w$ such that $w = u - c$.
+    $\abs{D - (d * w)} \leq e * \abs{w}$.
+    $g(u) = f(u) - (s * (u - a))$ and $g(c) = f(c) - (s * (c - a))$.
+    $(f(u) - (s * (u - a))) - (f(c) - (s * (c - a))) = (f(u) - f(c)) - (s * (u - c))$ (by TiltDifference).
+    Hence $g(u) - g(c) = D - (s * w)$.
+    Take a real number $P$ such that $P = d * w$.
+    Take a real number $Q$ such that $Q = s * w$.
+    $(d - s) * w = P - Q$ (by SubDistributiveRight).
+    $(D - Q) - (P - Q) = D - P$ (by SubSubRight).
+    Hence $(g(u) - g(c)) - ((d - s) * w) = D - (d * w)$.
+    End. End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{lemma}[TiltContinuous]
+    Let $f$ be a real map that is continuous.
+    Let $s,a$ be real numbers.
+    Let $g$ be a tilt of $f$ by $s$ from $a$.
+    Then $g$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    $g$ is a real map and $\dom(g) = \dom(f)$ (by Tilt).
+
+    (t) $g(u) = f(u) - (s * (u - a))$ for all $u \in \dom(f)$ (by Tilt).
+
+    Take a real number $K$ such that $K = \abs{s} + 1$.
+    $0 \leq \abs{s}$ (by AbsNonnegative).
+    $\abs{s} < K$ (by LessSuccessor).
+    Hence $0 < K$ (by LessEqLess).
+    $\abs{s} \leq K$ (by LessEq).
+    $K$ is nonzero and $0 < 1/K$ (by ReciprocalPositive).
+
+    Let us show that $g$ is continuous at every element of $\dom(g)$.
+
+    Let $c \in \dom(g)$.
+    Then $c \in \dom(f)$.
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $f$ is continuous at $c$ (by Continuous).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(g)$ if $\abs{u - c} < r$ then $\abs{g(u) - g(c)} < e$.
+
+    Let $e$ be a positive real number.
+    Take a real number $h$ such that $h = e * (1/2)$.
+    Then $0 < h$ (by HalfPositive).
+    $h + h = e$ (by Half).
+    Take a positive real number $p$ such that for all $u \in \dom(f)$ if $\abs{u - c} < p$ then $\abs{f(u) - f(c)} < h$ (by ContinuousAt).
+    Take a real number $q$ such that $q = h * (1/K)$.
+    Then $0 < q$ (by PositiveProduct).
+    $K * q = h$ (by MulReciprocalCancel).
+    Take a positive real number $r$ such that $r < p$ and $r < q$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(g)$ if $\abs{u - c} < r$ then $\abs{g(u) - g(c)} < e$.
+
+    Let $u \in \dom(g)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    Take a real number $D$ such that $D = f(u) - f(c)$.
+    Take a real number $w$ such that $w = u - c$.
+    $\abs{w} < p$ and $\abs{w} < q$ (by LessTransitive).
+    Hence $\abs{D} < h$.
+    $g(u) = f(u) - (s * (u - a))$ and $g(c) = f(c) - (s * (c - a))$.
+    $(f(u) - (s * (u - a))) - (f(c) - (s * (c - a))) = (f(u) - f(c)) - (s * (u - c))$ (by TiltDifference).
+    Hence $g(u) - g(c) = D - (s * w)$.
+    $\abs{D - (s * w)} \leq \abs{D} + \abs{s * w}$ (by TriangleInequalityDifference).
+    $\abs{s * w} = \abs{s} * \abs{w}$ (by AbsMul).
+    $0 \leq \abs{w}$ (by AbsNonnegative).
+    $\abs{s} * \abs{w} \leq K * \abs{w}$ (by LessEqMulRight).
+    $K * \abs{w} < K * q$ (by LessMul).
+    Hence $\abs{s * w} < h$ (by LessEqLess).
+    $\abs{D} + \abs{s * w} < h + \abs{s * w}$ (by LessAdd).
+    $\abs{s * w} + h < h + h$ (by LessAdd).
+    $h + \abs{s * w} = \abs{s * w} + h$ (by AddCommutative).
+    Hence $\abs{D} + \abs{s * w} < e$ (by LessTransitive).
+    Hence $\abs{D - (s * w)} < e$ (by LessEqLess).
+    End. End.
+
+    Hence $g$ is continuous at $c$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+\end{forthel}
+\end{document}

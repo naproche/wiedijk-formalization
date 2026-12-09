@@ -1,0 +1,191 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Laplace Values and the Exponential Function}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The file on Laplace values assigns to a polynomial $P$ with
+coefficient sequence $c$ of length $n$ the numbers
+\[ \lap{c}{n} = \sum_{i<n} c(i) \cdot i! , \qquad
+   \shl{c}{n}{y} = \sum_{i<n} c(i) \cdot i! \cdot \trunc{i}{y} , \]
+where $\trunc{i}{y} = \sum_{l \leq i} y^l/l!$ is a partial sum of the
+exponential series. Replacing every partial sum by its limit
+$\exp(y)$ turns the shifted value $\shl{c}{n}{y}$ into
+$\exp(y) \cdot \lap{c}{n}$. This file estimates the error: if all
+coefficients $c(i)$ are nonnegative, then
+\[ \abs{\exp(y) \cdot \lap{c}{n} - \shl{c}{n}{y}}
+   \leq \exp(\abs{y}) \cdot \abs{y} \cdot \poly{c}{n}{\abs{y}} \]
+(\emph{LaplaceError}). In terms of integrals the left hand side is
+$\abs{e^{y} \int_0^{y} P(t) e^{-t} \, dt}$, and the right hand side is
+the obvious bound for it. The estimate is the analytic step of the
+proof that $e$ is transcendental (Wiedijk \#67).
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/laplace-values.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/exponential-function.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{One coefficient}
+
+\noindent
+By \emph{FactorialTail} of the file on the exponential function,
+\[ \abs{m! \cdot \exp(y) - m! \cdot \trunc{m}{y}}
+   \leq \abs{y}^{m+1} \cdot \exp(\abs{y}) . \]
+Multiplied by a coefficient $c \geq 0$ this is the estimate for the
+polynomial $c \cdot t^m$.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[TruncationAsSeries]
+    Let $v$ be a series of $\unitpat$ at $y$.
+    Then $\trunc{n}{y} = \Sum{v}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $v$ is a real sequence and for all natural numbers $i$ we have $v(i) = \expterm{i}{y}$ (by UnitSeries).
+    (2) For all natural numbers $i$ we have $v(i) = y^{i} * (1/\fac{i})$.
+    Proof.
+    Let $i$ be a natural number.
+    $v(i) = \expterm{i}{y}$ (by 1).
+    $\expterm{i}{y} = y^{i} * (1/\fac{i})$ (by ExpTerm).
+    Qed.
+    (3) $v$ is a Taylor row at $y$ (by 1, 2, TaylorRow).
+    Hence the thesis (by 3, TruncationAsSum).
+  \end{proof}
+
+  \begin{lemma}[ErrorTermIdentity]
+    Let $c,f,e,t$ be real numbers.
+    Then $(e * (c * f)) - (c * (f * t)) = c * ((f * e) - (f * t))$.
+  \end{lemma}
+  \begin{proof}
+    $e * (c * f) = (e * c) * f$ (by MulAssociative).
+    $e * c = c * e$ (by MulCommutative).
+    $(c * e) * f = c * (e * f)$ (by MulAssociative).
+    $e * f = f * e$ (by MulCommutative).
+    $c * ((f * e) - (f * t)) = (c * (f * e)) - (c * (f * t))$ (by SubDistributive).
+  \end{proof}
+
+  \begin{lemma}[ErrorBoundIdentity]
+    Let $c,a,p,q$ be real numbers.
+    Then $c * ((q * a) * p) = (p * a) * (c * q)$.
+  \end{lemma}
+  \begin{proof}
+    $(q * a) * p = p * (q * a)$ (by MulCommutative).
+    $q * a = a * q$ (by MulCommutative).
+    $p * (a * q) = (p * a) * q$ (by MulAssociative).
+    $c * ((p * a) * q) = (c * (p * a)) * q$ (by MulAssociative).
+    $c * (p * a) = (p * a) * c$ (by MulCommutative).
+    $((p * a) * c) * q = (p * a) * (c * q)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[ErrorTerm]
+    Let $c$ be a real number such that $0 \leq c$.
+    Then $\abs{(\exp(y) * (c * \fac{m})) - (c * (\fac{m} * \trunc{m}{y}))} \leq (\exp(\abs{y}) * \abs{y}) * (c * \abs{y}^{m})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a series $v$ of $\unitpat$ at $y$ (by 0, SeriesExists).
+    (1) $\trunc{m}{y} = \Sum{v}{m + 1}$ (by TruncationAsSeries).
+    (2) $\abs{(\fac{m} * \exp(y)) - (\fac{m} * \Sum{v}{m + 1})} \leq \abs{y}^{m + 1} * \exp(\abs{y})$ (by FactorialTail).
+    Take real numbers $f,e,t$ such that $f = \fac{m}$ and $e = \exp(y)$ and $t = \trunc{m}{y}$ (by FactorialNonzero, ExpValue).
+    Take real numbers $a,p,q$ such that $a = \abs{y}$ and $p = \exp(\abs{y})$ and $q = \abs{y}^{m}$ (by ExpValue).
+    (3) $\abs{(f * e) - (f * t)} \leq (q * a) * p$.
+    Proof.
+
+    $a^{m + 1} = a^{m} * a$ (by PowerSuccessor).
+    Hence the thesis (by 1, 2).
+    Qed.
+    (4) $(e * (c * f)) - (c * (f * t)) = c * ((f * e) - (f * t))$ (by ErrorTermIdentity).
+    $\abs{c * ((f * e) - (f * t))} = \abs{c} * \abs{(f * e) - (f * t)}$ (by AbsMul).
+
+    $\abs{c} = c$ (by AbsNonnegativeArgument).
+    (5) $\abs{(e * (c * f)) - (c * (f * t))} = c * \abs{(f * e) - (f * t)}$ (by 4).
+    (6) $c * \abs{(f * e) - (f * t)} \leq c * ((q * a) * p)$ (by 3, LessEqMul).
+    (7) $c * ((q * a) * p) = (p * a) * (c * q)$ (by ErrorBoundIdentity).
+    Hence the thesis (by 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The estimate}
+
+\noindent
+The difference $\exp(y) \cdot \lap{c}{n} - \shl{c}{n}{y}$ is the sum of
+the $n$ differences for the single coefficients, and the absolute value
+of a sum is at most the sum of the bounds of its terms; the bounds add
+up to $\exp(\abs{y}) \cdot \abs{y} \cdot \poly{c}{n}{\abs{y}}$.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[LaplaceError]
+    Let $c$ be a real sequence such that $0 \leq c(i)$ for all natural numbers $i$.
+    Then $\abs{(\exp(y) * \lap{c}{n}) - \shl{c}{n}{y}} \leq (\exp(\abs{y}) * \abs{y}) * \poly{c}{n}{\abs{y}}$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $a,e,p$ such that $a = \abs{y}$ and $e = \exp(y)$ and $p = \exp(\abs{y}) * \abs{y}$ (by ExpValue).
+    Take a factorial weighting $w$ of $c$ (by FactorialWeightingExists).
+    Take a shift weighting $u$ of $c$ at $y$ (by ShiftWeightingExists).
+    (1) $w$ is a real sequence and for all natural numbers $i$ we have $w(i) = c(i) * \fac{i}$ (by FactorialWeighting).
+    (2) $u$ is a real sequence and for all natural numbers $i$ we have $u(i) = c(i) * (\fac{i} * \trunc{i}{y})$ (by ShiftWeighting).
+
+    (3) $\lap{c}{n} = \Sum{w}{n}$ (by LaplaceAsSum).
+    (4) $\shl{c}{n}{y} = \Sum{u}{n}$ (by ShiftValueAsSum).
+    (5) $\mono{c}{a}$ is a real sequence and for all natural numbers $i$ we have $\mono{c}{a}(i) = c(i) * a^{i}$ (by MonomialsSequence).
+    (6) $\poly{c}{n}{a} = \Sum{\mono{c}{a}}{n}$ (by PolynomialValue).
+    Take a real sequence $g$ such that $g = \mono{c}{a}$.
+    (7) For all natural numbers $i$ we have $g(i) = c(i) * a^{i}$ (by 5).
+
+    For all natural numbers $i$ $e * w(i)$ is a real number.
+    Define $f(i) = e * w(i)$ for $i$ in $\mathbb{N}$.
+    (8) $f$ is a real sequence and for all natural numbers $i$ we have $f(i) = e * w(i)$.
+    For all natural numbers $i$ $f(i) - u(i)$ is a real number.
+    Define $d(i) = f(i) - u(i)$ for $i$ in $\mathbb{N}$.
+    (9) $d$ is a real sequence and for all natural numbers $i$ we have $d(i) = f(i) - u(i)$.
+    For all natural numbers $i$ $p * g(i)$ is a real number.
+    Define $z(i) = p * g(i)$ for $i$ in $\mathbb{N}$.
+    (10) $z$ is a real sequence and for all natural numbers $i$ we have $z(i) = p * g(i)$.
+
+    (11) For all natural numbers $i$ we have $\abs{d(i)} \leq z(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $0 \leq c(i)$.
+    (a) $\abs{(\exp(y) * (c(i) * \fac{i})) - (c(i) * (\fac{i} * \trunc{i}{y}))} \leq (\exp(\abs{y}) * \abs{y}) * (c(i) * \abs{y}^{i})$ (by ErrorTerm).
+
+    $d(i) = (e * w(i)) - u(i)$ (by 8, 9).
+    $w(i) = c(i) * \fac{i}$ (by 1).
+    $u(i) = c(i) * (\fac{i} * \trunc{i}{y})$ (by 2).
+    $z(i) = p * (c(i) * a^{i})$ (by 7, 10).
+    Hence the thesis (by a).
+    Qed.
+
+    (12) $\abs{\Sum{d}{n}} \leq \Sum{z}{n}$ (by 9, 10, 11, AbsSumCompare).
+    (13) $\Sum{z}{n} = p * \Sum{g}{n}$ (by 10, SumScale).
+    (14) $\Sum{f}{n} = e * \Sum{w}{n}$ (by 1, 8, SumScale).
+    (15) $\Sum{d}{n} = \Sum{f}{n} - \Sum{u}{n}$ (by 2, 8, 9, SumSub).
+    (16) $\Sum{g}{n} = \poly{c}{n}{a}$ (by 6).
+    Hence the thesis (by 3, 4, 12, 13, 14, 15, 16).
+  \end{proof}
+\end{forthel}
+
+\end{document}

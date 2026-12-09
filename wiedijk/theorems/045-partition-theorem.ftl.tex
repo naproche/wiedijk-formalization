@@ -1,0 +1,1319 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 45:\\ The Partition Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 45 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Euler's partition theorem:
+
+\begin{plan}
+  The number of partitions of $n$ into odd parts is equal to the number
+  of partitions of $n$ into distinct parts.
+\end{plan}
+
+\noindent
+For $n = 5$: $5$, $3 + 1 + 1$, $1 + 1 + 1 + 1 + 1$ and $5$, $4 + 1$,
+$3 + 2$.
+
+
+\section*{The statement}
+
+A partition is described by its multiplicities. A \emph{multiplicity
+sequence} is a function $m$ on $\mathbb{N}$ with natural values; $m(k)$
+is the number of parts equal to $k$. A \emph{partition of $n$} is a
+multiplicity sequence with $m(0) = 0$ and $m(k) = 0$ for $k > n$ whose
+weight $\sum_{k \leq n} k \cdot m(k)$ is $n$; the weight is computed as
+the sum $\Sum{w}{n + 1}$ of the library for a \emph{weighting} $w$ of
+$m$, the sequence $w(k) = k \cdot m(k)$. Then
+\begin{itemize}
+\item $\OddParts{n}$ is the class of partitions of $n$ with $m(k) = 0$
+  for every even $k$ (only odd parts), and
+\item $\DistinctParts{n}$ is the class of partitions of $n$ with
+  $m(k) \leq 1$ for every $k$ (distinct parts).
+\end{itemize}
+The theorem \emph{EulerPartitions} says that $\OddParts{n}$ is
+equinumerous to $\DistinctParts{n}$: there is a bijection between the
+two classes.
+
+
+\section*{Proof plan}
+
+The bijection is Glaisher's: an odd part $j$ of multiplicity
+$\mu = \sum_i b_i 2^i$ (binary digits $b_i$) is replaced by the distinct
+parts $2^i j$ with $b_i = 1$. It is built here in $n$ small steps, so
+that no binary expansions and no rearrangements of sums are needed.
+The partitions of stage $J$, the class $\Stage{n}{J}$, are those in
+which every part $k \leq J$ occurs at most once and no even part
+$k > 2J$ occurs. Stage $0$ consists of the partitions into odd parts,
+stage $n$ of the partitions into distinct parts.
+
+From stage $J$ to stage $J + 1$ only the part $a = J + 1$ is treated:
+if it occurs $\mu = r + 2q$ times ($r \leq 1$), then $r$ copies of $a$
+are kept and the other $2q$ copies are merged into $q$ copies of $2a$
+(the map $\Push{m}{a}$). This changes the multiplicities at $a$ and
+$2a$ only, and the weight stays the same since
+$a \cdot r + 2a \cdot q = a \cdot \mu$. The inverse map $\Pull{m}{a}$
+splits every part $2a$ into two parts $a$. In stage $J$ the part $2a$
+does not occur, and in stage $J + 1$ the part $a$ occurs at most once;
+therefore the two maps are inverse to each other. A part $2a$ created
+by $\Push{m}{a}$ is at most $n$, because a part $a$ with $2a > n$
+occurs at most once in a partition of $n$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [read \path{wiedijk/library/set-theory/equinumerosity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Natural numbers and halves}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[AtMostOne]
+    Assume $r \leq 1$.
+    Then $r = 0$ or $r = 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume $r \neq 0$.
+    Then $1 \leq r$ (by NonzeroPositive).
+    Hence $r = 1$ (by LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{lemma}[DoubleNatural]
+    $k + k$ is a natural number and $k + k = 2 * k$ and $k \leq k + k$.
+  \end{lemma}
+  \begin{proof}
+    $k + k$ is a natural number (by SumNatural).
+    $2 * k = k + k$ (by Double).
+    $0 \leq k$ (by NaturalNonnegative).
+    $k + 0 \leq k + k$ (by LessEqAdd, AddCommutative).
+    $k + 0 = k$ (by AddCommutative, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[DoubleEven]
+    $k + k$ is even.
+  \end{lemma}
+  \begin{proof}
+    $k + k$ is a natural number and $k + k = 2 * k$ (by DoubleNatural).
+    $2$ is a natural number (by TwoNatural).
+    $2$ divides $2 * k$ (by Divides).
+    Hence the thesis (by Even).
+  \end{proof}
+\end{forthel}
+
+\noindent
+A natural number $s$ \emph{splits into} $r$ and $q$ if $r \leq 1$ and
+$s = r + 2q$; this is division by $2$ with remainder.
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{definition}[Splits]
+    $s$ splits into $r$ and $q$ iff $r \leq 1$ and $s = r + (2 * q)$.
+  \end{definition}
+
+  \begin{lemma}[SplitExists]
+    There exist natural numbers $a,b$ such that $s$ splits into $a$ and $b$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $s = 2 * k$ or $s = (2 * k) + 1$ (by EvenOrOdd).
+    $0$ is a natural number and $1$ is a natural number (by ZeroNatural, OneNatural).
+    $2 * k$ is a natural number (by TwoNatural, ProductNatural).
+    $0 \leq 1$ and $1 \leq 1$ (by ZeroLessOne, LessEq, LessEqReflexive).
+
+    Case $s = 2 * k$.
+    $s = 0 + (2 * k)$ (by ZeroAdd).
+    Hence $s$ splits into $0$ and $k$ (by Splits).
+    End.
+
+    Case $s = (2 * k) + 1$.
+    $s = 1 + (2 * k)$ (by AddCommutative).
+    Hence $s$ splits into $1$ and $k$ (by Splits).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DoubleLess]
+    Assume $q < t$.
+    Then $(2 * q) + 1 < 2 * t$.
+  \end{lemma}
+  \begin{proof}
+    $q + 1 \leq t$ (by Discrete).
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $2 * (q + 1) \leq 2 * t$ (by LessEqMul).
+    $2 * (q + 1) = (2 * q) + (2 * 1)$ (by Distributive).
+    $2 * 1 = 2$ (by MulOne).
+    $(2 * q) + 1 < (2 * q) + 2$ (by TwoPositive, LessAdd, AddCommutative).
+    Hence the thesis (by LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[NoOddDouble]
+    $(2 * q) + 1 \neq 2 * t$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $(2 * q) + 1 = 2 * t$.
+
+    Case $q < t$.
+    Then $(2 * q) + 1 < 2 * t$ (by DoubleLess).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Case $t \leq q$.
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $2 * t \leq 2 * q$ (by LessEqMul).
+    $2 * q < (2 * q) + 1$ (by LessSuccessor).
+    Hence $2 * t < (2 * q) + 1$ (by LessEqLess).
+    Contradiction (by LessIrreflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SplitUnique]
+    Let $r',q'$ be natural numbers.
+    Assume that $s$ splits into $r$ and $q$ and $s$ splits into $r'$ and $q'$.
+    Then $r = r'$ and $q = q'$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r \leq 1$ and $s = r + (2 * q)$ (by Splits).
+    (2) $r' \leq 1$ and $s = r' + (2 * q')$ (by Splits).
+    (3) $r = 0$ or $r = 1$ (by 1, AtMostOne).
+    (4) $r' = 0$ or $r' = 1$ (by 2, AtMostOne).
+    $2 * q$ and $2 * q'$ are natural numbers (by TwoNatural, ProductNatural).
+    (5) $r = r'$.
+
+    Proof.
+    Assume the contrary.
+    Then ($r = 0$ and $r' = 1$) or ($r = 1$ and $r' = 0$) (by 3, 4).
+
+    Case $r = 0$ and $r' = 1$.
+    $0 + (2 * q) = 2 * q$ (by ZeroAdd).
+    $1 + (2 * q') = (2 * q') + 1$ (by AddCommutative).
+    Hence $(2 * q') + 1 = 2 * q$ (by 1, 2).
+    Contradiction (by NoOddDouble).
+    End.
+
+    Case $r = 1$ and $r' = 0$.
+    $0 + (2 * q') = 2 * q'$ (by ZeroAdd).
+    $1 + (2 * q) = (2 * q) + 1$ (by AddCommutative).
+    Hence $(2 * q) + 1 = 2 * q'$ (by 1, 2).
+    Contradiction (by NoOddDouble).
+    End.
+    Qed.
+
+    $r + (2 * q) = r + (2 * q')$ (by 1, 2, 5).
+    Hence $2 * q = 2 * q'$ (by AddCancelLeft).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    Hence $q = q'$ (by MulCancel).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{lemma}[SmallSplit]
+    Assume $r \leq 1$.
+    Then $r + (2 * q)$ is a natural number and $r + (2 * q)$ splits into $r$ and $q$.
+  \end{lemma}
+  \begin{proof}
+    $2 * q$ is a natural number (by TwoNatural, ProductNatural).
+    $r + (2 * q)$ is a natural number (by SumNatural).
+    Hence the thesis (by Splits).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[OddNotEven]
+    $(2 * q) + 1$ is a natural number and $(2 * q) + 1$ is not even.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $2 * q$ is a natural number (by ProductNatural).
+    $(2 * q) + 1$ is a natural number (by SuccessorNatural).
+    Assume that $(2 * q) + 1$ is even.
+    Then $2$ divides $(2 * q) + 1$ (by Even).
+    Take a natural number $t$ such that $(2 * q) + 1 = 2 * t$ (by Divides).
+    Contradiction (by NoOddDouble).
+  \end{proof}
+
+  \begin{lemma}[NothingBetweenDoubles]
+    Assume $J + J < k$ and $k < (J + 1) + (J + 1)$.
+    Then $k$ is not even.
+  \end{lemma}
+  \begin{proof}
+    (1) $J + J = 2 * J$ (by DoubleNatural).
+    (2) $(J + 1) + (J + 1) = 2 * (J + 1)$ (by DoubleNatural).
+    $2 * (J + 1) = (2 * J) + (2 * 1)$ (by Distributive).
+    $2 * 1 = 2$ (by MulOne).
+    $(2 * J) + 2 = ((2 * J) + 1) + 1$ (by AddAssociative).
+
+    $2 * J$ is a natural number (by TwoNatural, ProductNatural).
+    (3) $(2 * J) + 1 \leq k$ (by 1, Discrete).
+    (4) $k < ((2 * J) + 1) + 1$ (by 2).
+    (5) $k \leq (2 * J) + 1$ (by 4, LessSuccessorLessEq).
+    $k = (2 * J) + 1$ (by 3, 5, LessEqAntisymmetric).
+    Hence the thesis (by OddNotEven).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums that change in two places}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[TwoPointPartial]
+    Let $d$ be a real sequence.
+    Let $a,b$ be natural numbers such that $a < b$.
+    Assume that $d(k) = 0$ for all natural numbers $k$ such that $k \neq a$ and $k \neq b$.
+    For all natural numbers $N$ we have (if $N \leq a$ then $\Sum{d}{N} = 0$) and (if $a < N$ and $N \leq b$ then $\Sum{d}{N} = d(a)$) and (if $b < N$ then $\Sum{d}{N} = d(a) + d(b)$).
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    $d(a)$ and $d(b)$ are real numbers (by RealSequence).
+    $0 \leq a$ (by NaturalNonnegative).
+    (0) $a \leq b$ (by LessEq).
+
+    Case $N = 0$.
+    $\Sum{d}{0} = 0$ (by SumZero).
+    It is wrong that $a < N$ (by NotLessEq).
+    It is wrong that $b < N$ (by 0, LessEqTransitive, NotLessEq).
+    Hence the thesis.
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+
+    (1) (If $l \leq a$ then $\Sum{d}{l} = 0$) and (if $a < l$ and $l \leq b$ then $\Sum{d}{l} = d(a)$) and (if $b < l$ then $\Sum{d}{l} = d(a) + d(b)$).
+    $\Sum{d}{l + 1} = \Sum{d}{l} + d(l)$ (by SumSuccessor).
+    (2) $\Sum{d}{N} = \Sum{d}{l} + d(l)$.
+    $d(l)$ is a real number (by RealSequence).
+    $\Sum{d}{l}$ is a real number.
+
+    Let us show that if $N \leq a$ then $\Sum{d}{N} = 0$.
+    Assume $N \leq a$.
+    $l < a$ (by LessLessEq).
+    $l \leq a$ (by LessEq).
+    $l < b$ (by LessTransitive).
+
+    $l \neq a$ and $l \neq b$ (by LessIrreflexive).
+    Hence $d(l) = 0$.
+    $\Sum{d}{l} = 0$ (by 1).
+    $0 + 0 = 0$ (by ZeroAdd).
+    Hence the thesis (by 2).
+    End.
+
+    Let us show that if $a < N$ and $N \leq b$ then $\Sum{d}{N} = d(a)$.
+    Assume $a < N$ and $N \leq b$.
+    (3) $a \leq l$ (by LessSuccessorLessEq).
+    $l < b$ (by LessLessEq).
+    $l \neq b$ (by LessIrreflexive).
+
+    Case $l = a$.
+    $\Sum{d}{l} = 0$ (by 1, LessEqReflexive).
+    $0 + d(a) = d(a)$ (by ZeroAdd).
+    Hence the thesis (by 2).
+    End.
+
+    Case $l \neq a$.
+    $a < l$ (by 3, LessEq).
+    $l \leq b$ (by LessEq).
+    $\Sum{d}{l} = d(a)$ (by 1).
+    $d(l) = 0$.
+    $d(a) + 0 = d(a)$ (by AddCommutative, ZeroAdd).
+    Hence the thesis (by 2).
+    End.
+    End.
+
+    Let us show that if $b < N$ then $\Sum{d}{N} = d(a) + d(b)$.
+    Assume $b < N$.
+    (4) $b \leq l$ (by LessSuccessorLessEq).
+    $a < l$ (by LessLessEq).
+    $l \neq a$ (by LessIrreflexive).
+
+    Case $l = b$.
+    $l \leq b$ (by LessEqReflexive).
+    $\Sum{d}{l} = d(a)$ (by 1).
+    Hence the thesis (by 2).
+    End.
+
+    Case $l \neq b$.
+    $b < l$ (by 4, LessEq).
+    $\Sum{d}{l} = d(a) + d(b)$ (by 1).
+    $d(l) = 0$.
+    $(d(a) + d(b)) + 0 = d(a) + d(b)$ (by AddCommutative, ZeroAdd).
+    Hence the thesis (by 2).
+    End.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[TwoPointSum]
+    Let $d$ be a real sequence.
+    Let $a,b$ be natural numbers such that $a < b$.
+    Assume that $d(k) = 0$ for all natural numbers $k$ such that $k \neq a$ and $k \neq b$.
+    Assume $d(a) + d(b) = 0$.
+    Let $N$ be a natural number such that $b < N$.
+    Then $\Sum{d}{N} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) (If $N \leq a$ then $\Sum{d}{N} = 0$) and (if $a < N$ and $N \leq b$ then $\Sum{d}{N} = d(a)$) and (if $b < N$ then $\Sum{d}{N} = d(a) + d(b)$) (by TwoPointPartial).
+    $\Sum{d}{N} = d(a) + d(b)$ (by 1).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[SumStable]
+    Let $w$ be a real sequence.
+    Assume that $w(k) = 0$ for all natural numbers $k$ such that $n < k$.
+    For all natural numbers $e$ we have $\Sum{w}{(n + 1) + e} = \Sum{w}{n + 1}$.
+  \end{lemma}
+  \begin{proof}[by induction on $e$]
+    Let $e$ be a natural number.
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    Case $e = 0$.
+    $(n + 1) + 0 = n + 1$ (by AddCommutative, ZeroAdd).
+    End.
+
+    Case $e \neq 0$.
+    Take a natural number $c$ such that $c = e - 1$ (by Predecessor).
+    Then $e = c + 1$ (by SubAdd).
+    Hence $c < e$ (by LessSuccessor).
+    Hence $c \prec e$ (by InductionOrder).
+    (1) $\Sum{w}{(n + 1) + c} = \Sum{w}{n + 1}$.
+    (2) $(n + 1) + c$ is a natural number (by SumNatural).
+    (3) $(n + 1) + (c + 1) = ((n + 1) + c) + 1$ (by AddAssociative).
+
+
+    (4) $\Sum{w}{((n + 1) + c) + 1} = \Sum{w}{(n + 1) + c} + w((n + 1) + c)$ (by 2, SumSuccessor).
+    $n < n + 1$ (by LessSuccessor).
+    $0 \leq c$ (by NaturalNonnegative).
+    $(n + 1) + 0 \leq (n + 1) + c$ (by LessEqAdd, AddCommutative).
+    $(n + 1) + 0 = n + 1$ (by AddCommutative, ZeroAdd).
+    $n < (n + 1) + c$ (by LessLessEq).
+
+    (5) $w((n + 1) + c) = 0$ (by 2).
+    $\Sum{w}{(n + 1) + c}$ is a real number.
+    (6) $(n + 1) + e = ((n + 1) + c) + 1$ (by 3).
+    $\Sum{w}{(n + 1) + c} + 0 = \Sum{w}{(n + 1) + c}$ (by AddCommutative, ZeroAdd).
+    Hence $\Sum{w}{((n + 1) + c) + 1} = \Sum{w}{n + 1}$ (by 1, 4, 5).
+    Hence the thesis (by 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SumStableAt]
+    Let $w$ be a real sequence.
+    Assume that $w(k) = 0$ for all natural numbers $k$ such that $n < k$.
+    Then $(n + 1) + (n + 1)$ is a natural number and $\Sum{w}{(n + 1) + (n + 1)} = \Sum{w}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $(n + 1) + (n + 1)$ is a natural number (by SumNatural).
+    Hence the thesis (by SumStable).
+  \end{proof}
+
+  \begin{lemma}[TermBelowSum]
+    Let $w$ be a real sequence.
+    Assume that $0 \leq w(i)$ for all natural numbers $i$.
+    For all natural numbers $N$ and all natural numbers $k$ if $k < N$ then $w(k) \leq \Sum{w}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Let $k$ be a natural number.
+    Assume $k < N$.
+    $0 \leq k$ (by NaturalNonnegative).
+    $N \neq 0$ (by NotLessEq).
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+    (1) $\Sum{w}{l + 1} = \Sum{w}{l} + w(l)$ (by SumSuccessor).
+    (2) $0 \leq \Sum{w}{l}$ (by SumNonnegative).
+    (3) $0 \leq w(l)$.
+    $w(k)$ and $w(l)$ are real numbers (by RealSequence).
+    $\Sum{w}{l}$ is a real number.
+    (4) $k \leq l$ (by LessSuccessorLessEq).
+
+    Case $k = l$.
+    $0 + w(l) \leq \Sum{w}{l} + w(l)$ (by 2, LessEqAdd).
+    $0 + w(l) = w(l)$ (by ZeroAdd).
+    Hence the thesis (by 1).
+    End.
+
+    Case $k \neq l$.
+    $k < l$ (by 4, LessEq).
+    $w(k) \leq \Sum{w}{l}$.
+    $\Sum{w}{l} + 0 \leq \Sum{w}{l} + w(l)$ (by 3, LessEqAdd, AddCommutative).
+    $\Sum{w}{l} + 0 = \Sum{w}{l}$ (by AddCommutative, ZeroAdd).
+    Hence the thesis (by 1, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Partitions}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{definition}[MultiplicitySequence]
+    A multiplicity sequence is a function $m$ such that $\dom(m) = \mathbb{N}$ and $m(k)$ is a natural number for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[MultiplicityValue]
+    Let $m$ be a multiplicity sequence.
+    Then $k \in \dom(m)$ and $m(k)$ is a natural number and $0 \leq m(k)$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(m) = \mathbb{N}$ (by MultiplicitySequence).
+    $k \in \mathbb{N}$ (by NaturalNumber).
+    $m(k)$ is a natural number (by MultiplicitySequence).
+    $0 \leq m(k)$ (by NaturalNonnegative).
+  \end{proof}
+
+  \begin{definition}[Weighting]
+    Let $m$ be a multiplicity sequence.
+    A weighting of $m$ is a real sequence $w$ such that $w(k) = k * m(k)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[WeightingExists]
+    Let $m$ be a multiplicity sequence.
+    Then there exists a weighting of $m$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ $k$ is a natural number and $m(k)$ is a natural number and $k * m(k)$ is a natural number (by NaturalNumber, MultiplicityValue, ProductNatural).
+    Define $w(k) = k * m(k)$ for $k$ in $\mathbb{N}$.
+    For every natural number $k$ we have $k \in \dom(w)$ and $w(k)$ is a real number (by 1, NaturalNumber).
+    Hence $w$ is a real sequence (by RealSequence).
+    For all natural numbers $k$ we have $w(k) = k * m(k)$ (by NaturalNumber).
+    Hence the thesis (by Weighting).
+  \end{proof}
+
+  \begin{lemma}[WeightingValue]
+    Let $m$ be a multiplicity sequence.
+    Let $w$ be a weighting of $m$.
+    Then $w$ is a real sequence and $w(k) = k * m(k)$ and $w(k)$ is a natural number and $0 \leq w(k)$.
+  \end{lemma}
+  \begin{proof}
+    $w$ is a real sequence and $w(k) = k * m(k)$ (by Weighting).
+    $m(k)$ is a natural number (by MultiplicityValue).
+    $k * m(k)$ is a natural number (by ProductNatural).
+    $0 \leq k * m(k)$ (by NaturalNonnegative).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{definition}[VanishesBeyond]
+    Let $m$ be a multiplicity sequence.
+    $m$ vanishes beyond $n$ iff $m(k) = 0$ for all natural numbers $k$ such that $n < k$.
+  \end{definition}
+
+  \begin{definition}[HasWeight]
+    Let $m$ be a multiplicity sequence.
+    $m$ has weight $n$ iff $\Sum{w}{n + 1} = n$ for every weighting $w$ of $m$.
+  \end{definition}
+
+  \begin{definition}[Partition]
+    A partition of $n$ is a multiplicity sequence $m$ such that $m(0) = 0$ and $m$ vanishes beyond $n$ and $m$ has weight $n$.
+  \end{definition}
+
+  \begin{lemma}[WeightVanishes]
+    Let $m$ be a multiplicity sequence.
+    Assume that $m$ vanishes beyond $n$.
+    Let $w$ be a weighting of $m$.
+    Then $w$ is a real sequence and $w(k) = 0$ for all natural numbers $k$ such that $n < k$.
+  \end{lemma}
+  \begin{proof}
+    $w$ is a real sequence (by Weighting).
+    $m(k) = 0$ for all natural numbers $k$ such that $n < k$ (by VanishesBeyond).
+    Let $k$ be a natural number such that $n < k$.
+    $w(k) = k * m(k)$ (by Weighting).
+    $m(k) = 0$.
+    $k * 0 = 0$ (by MulZero).
+  \end{proof}
+
+  \begin{lemma}[PartBound]
+    Let $m$ be a partition of $n$.
+    Then $k * m(k) \leq n$.
+  \end{lemma}
+  \begin{proof}
+    Take a weighting $w$ of $m$ (by WeightingExists).
+    $m$ has weight $n$ (by Partition).
+    (1) $\Sum{w}{n + 1} = n$ (by HasWeight).
+    (2) $w$ is a real sequence and $w(k) = k * m(k)$ (by WeightingValue).
+    (3) For all natural numbers $i$ we have $0 \leq w(i)$ (by WeightingValue).
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    Case $k < n + 1$.
+    $w(k) \leq \Sum{w}{n + 1}$ (by 2, 3, TermBelowSum).
+    Hence the thesis (by 1, 2).
+    End.
+
+    Case $n + 1 \leq k$.
+    $n < n + 1$ (by LessSuccessor).
+    $n < k$ (by LessLessEq).
+    $m$ vanishes beyond $n$ (by Partition).
+    $m(k) = 0$ (by VanishesBeyond).
+    $k * 0 = 0$ (by MulZero).
+    $0 \leq n$ (by NaturalNonnegative).
+    Hence the thesis.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Merging and splitting parts}
+
+For a multiplicity sequence $m$ and a part $a \neq 0$,
+$\Push{m}{a}$ keeps the remainder $r$ of $m(a)$ modulo $2$ as the
+multiplicity of $a$ and adds the quotient $q$ to the multiplicity of
+$2a$; $\Pull{m}{a}$ moves the multiplicity of $2a$ back to $a$.
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[DoubleIndex]
+    Let $a$ be a natural number such that $a \neq 0$.
+    Then $a + a$ is a natural number and $a < a + a$ and $a \neq a + a$.
+  \end{lemma}
+  \begin{proof}
+    $a + a$ is a natural number (by SumNatural).
+    $0 < a$ (by NonzeroPositive).
+    $a + 0 < a + a$ (by LessAdd, AddCommutative).
+    $a + 0 = a$ (by AddCommutative, ZeroAdd).
+    Hence $a < a + a$.
+    Hence $a \neq a + a$ (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[PushExists]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    Then there exists a multiplicity sequence $p$ such that (for all natural numbers $r,q$ if $m(a)$ splits into $r$ and $q$ then $p(a) = r$ and $p(a + a) = m(a + a) + q$) and ($p(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$).
+  \end{lemma}
+  \begin{proof}
+    (1) $a + a$ is a natural number and $a \neq a + a$ (by DoubleIndex).
+    (2) $m(a)$ is a natural number and $m(a + a)$ is a natural number (by MultiplicityValue).
+    Take natural numbers $u,v$ such that $m(a)$ splits into $u$ and $v$ (by SplitExists).
+    (3) $m(a + a) + v$ is a natural number (by SumNatural).
+    (4) For all natural numbers $k$ $m(k)$ is a natural number (by MultiplicityValue).
+    Define \[ p(k) = \begin{cases} u & : k = a \\ m(a + a) + v & : k = a + a \\ m(k) & : k \neq a \wedge k \neq a + a \end{cases} \] for $k \in \mathbb{N}$.
+
+    $\mathbb{N}$ is a set (by NaturalsSet).
+    $p$ is a function (by FunctionExistence).
+    For all natural numbers $k$ $p(k)$ is a natural number (by 3, 4, NaturalNumber).
+    Hence $p$ is a multiplicity sequence (by MultiplicitySequence).
+    (5) $p(a) = u$ and $p(a + a) = m(a + a) + v$ (by 1, NaturalNumber).
+    For all natural numbers $r,q$ if $m(a)$ splits into $r$ and $q$ then $r = u$ and $q = v$ (by SplitUnique).
+    For all natural numbers $k$ if $k \neq a$ and $k \neq a + a$ then $p(k) = m(k)$ (by NaturalNumber).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{definition}[Push]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    $\Push{m}{a}$ is a multiplicity sequence $p$ such that (for all natural numbers $r,q$ if $m(a)$ splits into $r$ and $q$ then $p(a) = r$ and $p(a + a) = m(a + a) + q$) and ($p(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$).
+  \end{definition}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[PullExists]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    Then there exists a multiplicity sequence $p$ such that $p(a) = m(a) + (2 * m(a + a))$ and $p(a + a) = 0$ and ($p(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$).
+  \end{lemma}
+  \begin{proof}
+    (1) $a + a$ is a natural number and $a \neq a + a$ (by DoubleIndex).
+    (2) $m(a)$ is a natural number and $m(a + a)$ is a natural number (by MultiplicityValue).
+    $2 * m(a + a)$ is a natural number (by TwoNatural, ProductNatural).
+    (3) $m(a) + (2 * m(a + a))$ is a natural number (by SumNatural).
+    (4) For all natural numbers $k$ $m(k)$ is a natural number (by MultiplicityValue).
+    $0$ is a natural number (by ZeroNatural).
+    Define \[ p(k) = \begin{cases} m(a) + (2 * m(a + a)) & : k = a \\ 0 & : k = a + a \\ m(k) & : k \neq a \wedge k \neq a + a \end{cases} \] for $k \in \mathbb{N}$.
+
+    $\mathbb{N}$ is a set (by NaturalsSet).
+    $p$ is a function (by FunctionExistence).
+    For all natural numbers $k$ $p(k)$ is a natural number (by 3, 4, NaturalNumber).
+    Hence $p$ is a multiplicity sequence (by MultiplicitySequence).
+    $p(a) = m(a) + (2 * m(a + a))$ and $p(a + a) = 0$ (by 1, NaturalNumber).
+    For all natural numbers $k$ if $k \neq a$ and $k \neq a + a$ then $p(k) = m(k)$ (by NaturalNumber).
+  \end{proof}
+
+  \begin{definition}[Pull]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    $\Pull{m}{a}$ is a multiplicity sequence $p$ such that $p(a) = m(a) + (2 * m(a + a))$ and $p(a + a) = 0$ and ($p(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$).
+  \end{definition}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[PushValues]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    Let $r,q$ be natural numbers such that $m(a)$ splits into $r$ and $q$.
+    Then $\Push{m}{a}$ is a multiplicity sequence and $\Push{m}{a}(a) = r$ and $\Push{m}{a}(a + a) = m(a + a) + q$ and $\Push{m}{a}(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Push).
+  \end{proof}
+
+  \begin{lemma}[PushOfPull]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    Assume $m(a) \leq 1$.
+    Then $\Push{\Pull{m}{a}}{a} = m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a + a$ is a natural number and $a \neq a + a$ (by DoubleIndex).
+    (2) $m(a)$ is a natural number and $m(a + a)$ is a natural number (by MultiplicityValue).
+    (3) $\Pull{m}{a}$ is a multiplicity sequence and $\Pull{m}{a}(a) = m(a) + (2 * m(a + a))$ and $\Pull{m}{a}(a + a) = 0$ and $\Pull{m}{a}(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$ (by Pull).
+
+    (4) $m(a) + (2 * m(a + a))$ splits into $m(a)$ and $m(a + a)$ (by 2, SmallSplit).
+    (5) $\Push{\Pull{m}{a}}{a}$ is a multiplicity sequence and $\Push{\Pull{m}{a}}{a}(a) = m(a)$ and $\Push{\Pull{m}{a}}{a}(a + a) = \Pull{m}{a}(a + a) + m(a + a)$ and $\Push{\Pull{m}{a}}{a}(k) = \Pull{m}{a}(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$ (by 2, 3, 4, PushValues).
+    (6) $0 + m(a + a) = m(a + a)$ (by ZeroAdd).
+    $\dom(\Push{\Pull{m}{a}}{a}) = \mathbb{N}$ and $\dom(m) = \mathbb{N}$ (by MultiplicitySequence).
+
+    For all $k \in \dom(m)$ we have $\Push{\Pull{m}{a}}{a}(k) = m(k)$.
+    Proof.
+    Let $k \in \dom(m)$.
+    $k$ is a natural number (by NaturalNumber).
+    Case $k = a$. Hence the thesis (by 5). End.
+    Case $k = a + a$. Hence the thesis (by 3, 5, 6). End.
+    Case $k \neq a$ and $k \neq a + a$. Hence the thesis (by 3, 5). End.
+    Qed.
+
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[PullOfPush]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    Assume $m(a + a) = 0$.
+    Then $\Pull{\Push{m}{a}}{a} = m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a + a$ is a natural number and $a \neq a + a$ (by DoubleIndex).
+    (2) $m(a)$ is a natural number (by MultiplicityValue).
+    Take natural numbers $u,v$ such that $m(a)$ splits into $u$ and $v$ (by SplitExists).
+    (3) $u \leq 1$ and $m(a) = u + (2 * v)$ (by Splits).
+
+    (4) $\Push{m}{a}$ is a multiplicity sequence and $\Push{m}{a}(a) = u$ and $\Push{m}{a}(a + a) = m(a + a) + v$ and $\Push{m}{a}(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$ (by PushValues).
+    (5) $m(a + a) + v = v$ (by ZeroAdd).
+    (6) $\Pull{\Push{m}{a}}{a}$ is a multiplicity sequence and $\Pull{\Push{m}{a}}{a}(a) = \Push{m}{a}(a) + (2 * \Push{m}{a}(a + a))$ and $\Pull{\Push{m}{a}}{a}(a + a) = 0$ and $\Pull{\Push{m}{a}}{a}(k) = \Push{m}{a}(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$ (by 4, Pull).
+    $\dom(\Pull{\Push{m}{a}}{a}) = \mathbb{N}$ and $\dom(m) = \mathbb{N}$ (by MultiplicitySequence).
+
+    For all $k \in \dom(m)$ we have $\Pull{\Push{m}{a}}{a}(k) = m(k)$.
+    Proof.
+    Let $k \in \dom(m)$.
+    $k$ is a natural number (by NaturalNumber).
+    Case $k = a$. Hence the thesis (by 3, 4, 5, 6). End.
+    Case $k = a + a$. Hence the thesis (by 6). End.
+    Case $k \neq a$ and $k \neq a + a$. Hence the thesis (by 4, 6). End.
+    Qed.
+
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{The weight is preserved}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[PushAlgebra]
+    Let $a,M$ be real numbers.
+    Let $u,v,x$ be natural numbers.
+    Assume that $x$ splits into $u$ and $v$.
+    Then $((a * u) - (a * x)) + (((a + a) * (M + v)) - ((a + a) * M)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $x = u + (2 * v)$ (by Splits).
+    $(a + a) * (M + v) = ((a + a) * M) + ((a + a) * v)$ (by Distributive).
+    (1) $(((a + a) * M) + ((a + a) * v)) - ((a + a) * M) = (a + a) * v$ (by AddSubLeft).
+    $a * (u + (2 * v)) = (a * u) + (a * (2 * v))$ (by Distributive).
+    $a * (2 * v) = (a * 2) * v$ (by MulAssociative).
+    $a * 2 = 2 * a$ (by MulCommutative).
+
+    $2 * a = a + a$ (by Double).
+    (2) Hence $a * x = (a * u) + ((a + a) * v)$ (by 0).
+    $((a * u) - (a * u)) - ((a + a) * v) = (a * u) - ((a * u) + ((a + a) * v))$ (by SubSub).
+    $(a * u) - (a * u) = 0$ (by SubSelf).
+    $0 - ((a + a) * v) = -((a + a) * v)$ (by ZeroAdd).
+    $(-((a + a) * v)) + ((a + a) * v) = 0$ (by AddCommutative, AddNegative).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[PushWeight]
+    Let $m$ be a multiplicity sequence.
+    Let $a$ be a natural number such that $a \neq 0$.
+    Let $w$ be a weighting of $m$.
+    Let $v$ be a weighting of $\Push{m}{a}$.
+    Let $N$ be a natural number such that $a + a < N$.
+    Then $\Sum{v}{N} = \Sum{w}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a + a$ is a natural number and $a < a + a$ and $a \neq a + a$ (by DoubleIndex).
+    (2) $w$ is a real sequence and $v$ is a real sequence (by Weighting).
+    Take natural numbers $c,e$ such that $m(a)$ splits into $c$ and $e$ (by MultiplicityValue, SplitExists).
+    (4) $\Push{m}{a}$ is a multiplicity sequence and $\Push{m}{a}(a) = c$ and $\Push{m}{a}(a + a) = m(a + a) + e$ and $\Push{m}{a}(k) = m(k)$ for all natural numbers $k$ such that $k \neq a$ and $k \neq a + a$ (by MultiplicityValue, PushValues).
+
+    (5) For all $k \in \mathbb{N}$ $v(k) - w(k)$ is a real number (by 2, NaturalNumber, RealSequence).
+    Define $d(k) = v(k) - w(k)$ for $k$ in $\mathbb{N}$.
+    For every natural number $k$ we have $k \in \dom(d)$ and $d(k)$ is a real number (by 5, NaturalNumber).
+    Hence $d$ is a real sequence (by RealSequence).
+    (6) For all natural numbers $k$ we have $d(k) = v(k) - w(k)$ (by NaturalNumber).
+    (7) $\Sum{d}{N} = \Sum{v}{N} - \Sum{w}{N}$ (by 2, 6, SumSub).
+
+    For all natural numbers $k$ if $k \neq a$ and $k \neq a + a$ then $d(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $k \neq a$ and $k \neq a + a$.
+    $v(k) = k * \Push{m}{a}(k)$ (by 4, Weighting).
+    $w(k) = k * m(k)$ (by Weighting).
+
+    $v(k) = w(k)$ (by 4).
+    $w(k)$ is a real number (by 2, RealSequence).
+    $w(k) - w(k) = 0$ (by SubSelf).
+    Hence the thesis (by 6).
+    Qed.
+
+    $m(a + a)$ is a natural number (by MultiplicityValue).
+    (8) $d(a) = (a * c) - (a * m(a))$ (by 4, 6, Weighting).
+    (9) $d(a + a) = ((a + a) * (m(a + a) + e)) - ((a + a) * m(a + a))$ (by 1, 4, 6, Weighting).
+    $((a * c) - (a * m(a))) + (((a + a) * (m(a + a) + e)) - ((a + a) * m(a + a))) = 0$ (by MultiplicityValue, PushAlgebra).
+    Hence $d(a) + d(a + a) = 0$ (by 8, 9).
+    Hence $\Sum{d}{N} = 0$ (by 1, TwoPointSum).
+    $\Sum{v}{N}$ and $\Sum{w}{N}$ are real numbers.
+    Hence $\Sum{v}{N} - \Sum{w}{N} = 0$ (by 7).
+    $(\Sum{v}{N} - \Sum{w}{N}) + \Sum{w}{N} = \Sum{v}{N}$ (by SubAdd).
+    $0 + \Sum{w}{N} = \Sum{w}{N}$ (by ZeroAdd).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+\section{The stages}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{definition}[Stage]
+    $\Stage{n}{J} = \{ m \mid m$ is a partition of $n$ such that (for all natural numbers $k$ if $k \leq J$ then $m(k) \leq 1$) and (for all natural numbers $k$ if $k$ is even and $J + J < k$ then $m(k) = 0$) $\}$.
+  \end{definition}
+
+  \begin{lemma}[StageElim]
+    Let $m \in \Stage{n}{J}$.
+    Then $m$ is a partition of $n$ and $m$ is a multiplicity sequence and (for all natural numbers $k$ if $k \leq J$ then $m(k) \leq 1$) and (for all natural numbers $k$ if $k$ is even and $J + J < k$ then $m(k) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Stage).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[StageArithmetic]
+    $J + 1 \neq 0$ and $J < J + 1$ and $J + J < (J + 1) + (J + 1)$ and $J + 1$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $J + 1 \neq 0$ (by SuccessorNonzero).
+    $J < J + 1$ (by LessSuccessor).
+    $J + 1$ is a natural number (by SuccessorNatural).
+    $J + J < J + (J + 1)$ (by LessAdd, AddCommutative).
+    $J + (J + 1) < (J + 1) + (J + 1)$ (by LessAdd).
+    Hence $J + J < (J + 1) + (J + 1)$ (by LessTransitive).
+  \end{proof}
+
+  \begin{lemma}[DoubleBelow]
+    Assume $k \leq n$.
+    Then $k + k < (n + 1) + (n + 1)$ and $(n + 1) + (n + 1)$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $(n + 1) + (n + 1)$ is a natural number (by SumNatural).
+    $k < n + 1$ (by LessSuccessor, LessEqLess).
+    $k + k < k + (n + 1)$ (by LessAdd, AddCommutative).
+    $k + (n + 1) < (n + 1) + (n + 1)$ (by LessAdd).
+    Hence the thesis (by LessTransitive).
+  \end{proof}
+
+  \begin{lemma}[BigPartOnce]
+    Let $m$ be a partition of $n$.
+    Let $a$ be a natural number such that $n < a + a$.
+    Let $c,e$ be natural numbers such that $m(a)$ splits into $c$ and $e$.
+    Then $e = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $c \leq 1$ and $m(a) = c + (2 * e)$ (by Splits).
+    (2) $a * m(a) \leq n$ (by PartBound).
+    Assume $e \neq 0$.
+    $1 \leq e$ (by NonzeroPositive).
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $2 * 1 \leq 2 * e$ (by LessEqMul).
+    $2 * 1 = 2$ (by MulOne).
+    $0 \leq c$ (by NaturalNonnegative).
+
+    $0 + (2 * e) \leq c + (2 * e)$ (by LessEqAdd).
+    $0 + (2 * e) = 2 * e$ (by ZeroAdd).
+    Hence $2 \leq m(a)$ (by 1, LessEqTransitive).
+    $0 \leq a$ (by NaturalNonnegative).
+    $a * 2 \leq a * m(a)$ (by LessEqMul).
+    $a * 2 = 2 * a$ (by MulCommutative).
+    $2 * a = a + a$ (by Double).
+    Hence $a + a \leq n$ (by 2, LessEqTransitive).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{definition}[Matches]
+    Let $m,p$ be multiplicity sequences.
+    $p$ matches $m$ below $N$ iff for every weighting $w$ of $m$ and every weighting $v$ of $p$ we have $\Sum{v}{N} = \Sum{w}{N}$.
+  \end{definition}
+
+  \begin{lemma}[WeightFromLargeSum]
+    Let $m,p$ be multiplicity sequences.
+    Assume that $m$ vanishes beyond $n$ and $p$ vanishes beyond $n$ and $m$ has weight $n$.
+    Assume that $p$ matches $m$ below $(n + 1) + (n + 1)$.
+    Then $p$ has weight $n$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that $\Sum{v}{n + 1} = n$ for every weighting $v$ of $p$.
+    Let $v$ be a weighting of $p$.
+    Take a weighting $w$ of $m$ (by WeightingExists).
+    (1) $w$ is a real sequence and $w(k) = 0$ for all natural numbers $k$ such that $n < k$ (by WeightVanishes).
+    (2) $v$ is a real sequence and $v(k) = 0$ for all natural numbers $k$ such that $n < k$ (by WeightVanishes).
+    (3) $\Sum{w}{(n + 1) + (n + 1)} = \Sum{w}{n + 1}$ (by 1, SumStableAt).
+
+    (4) $\Sum{v}{(n + 1) + (n + 1)} = \Sum{v}{n + 1}$ (by 2, SumStableAt).
+    (5) $\Sum{v}{(n + 1) + (n + 1)} = \Sum{w}{(n + 1) + (n + 1)}$ (by Matches).
+
+    (6) $\Sum{w}{n + 1} = n$ (by HasWeight).
+    Hence $\Sum{v}{n + 1} = n$ (by 3, 4, 5, 6).
+    End.
+    Hence the thesis (by HasWeight).
+  \end{proof}
+\end{forthel}
+
+
+\section{From one stage to the next}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{lemma}[PushIntoStage]
+    Assume $J + 1 \leq n$.
+    Let $m \in \Stage{n}{J}$.
+    Then $\Push{m}{J + 1} \in \Stage{n}{J + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a partition of $n$ and $m$ is a multiplicity sequence and (for all natural numbers $k$ if $k \leq J$ then $m(k) \leq 1$) and (for all natural numbers $k$ if $k$ is even and $J + J < k$ then $m(k) = 0$) (by StageElim).
+    (2) $J + 1 \neq 0$ and $J < J + 1$ and $J + J < (J + 1) + (J + 1)$ and $J + 1$ is a natural number (by StageArithmetic).
+    (3) $(J + 1) + (J + 1)$ is a natural number and $J + 1 < (J + 1) + (J + 1)$ and $J + 1 \neq (J + 1) + (J + 1)$ (by 2, DoubleIndex).
+    (4) $m(0) = 0$ and $m$ vanishes beyond $n$ and $m$ has weight $n$ (by 1, Partition).
+    (4a) $m(k) = 0$ for all natural numbers $k$ such that $n < k$ (by 4, VanishesBeyond).
+
+    $(J + 1) + (J + 1)$ is even (by DoubleEven).
+    (5) $m((J + 1) + (J + 1)) = 0$ (by 1, 2, 3).
+    Take natural numbers $c,e$ such that $m(J + 1)$ splits into $c$ and $e$ (by 1, 2, MultiplicityValue, SplitExists).
+    (6) $c \leq 1$ (by Splits).
+    (7) $\Push{m}{J + 1}$ is a multiplicity sequence and $\Push{m}{J + 1}(J + 1) = c$ and $\Push{m}{J + 1}((J + 1) + (J + 1)) = m((J + 1) + (J + 1)) + e$ and $\Push{m}{J + 1}(k) = m(k)$ for all natural numbers $k$ such that $k \neq J + 1$ and $k \neq (J + 1) + (J + 1)$ (by 1, 2, PushValues).
+    (8) $\Push{m}{J + 1}((J + 1) + (J + 1)) = e$ (by 5, 7, ZeroAdd).
+
+    (9) $\Push{m}{J + 1}(0) = 0$.
+    Proof.
+    $0 \neq J + 1$ (by 2).
+    $0 \leq J + 1$ (by NaturalNonnegative).
+    $0 < (J + 1) + (J + 1)$ (by 3, LessEqLess).
+    $0 \neq (J + 1) + (J + 1)$ (by LessIrreflexive).
+    $0$ is a natural number (by ZeroNatural).
+    Hence the thesis (by 4a, 7).
+    Qed.
+
+    (10) For all natural numbers $k$ if $n < k$ then $\Push{m}{J + 1}(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $n < k$.
+    $J + 1 < k$ (by LessEqLess).
+    $k \neq J + 1$ (by LessIrreflexive).
+    Case $k = (J + 1) + (J + 1)$.
+
+    $e = 0$ (by 1, BigPartOnce).
+    Hence the thesis (by 8).
+    End.
+    Case $k \neq (J + 1) + (J + 1)$.
+    Hence the thesis (by 4a, 7).
+    End.
+    Qed.
+
+    (10a) $\Push{m}{J + 1}$ vanishes beyond $n$ (by 7, 10, VanishesBeyond).
+
+    (11) $\Push{m}{J + 1}$ matches $m$ below $(n + 1) + (n + 1)$.
+    Proof.
+    $(J + 1) + (J + 1) < (n + 1) + (n + 1)$ and $(n + 1) + (n + 1)$ is a natural number (by 2, DoubleBelow).
+    For every weighting $w$ of $m$ and every weighting $v$ of $\Push{m}{J + 1}$ we have $\Sum{v}{(n + 1) + (n + 1)} = \Sum{w}{(n + 1) + (n + 1)}$ (by 1, 2, PushWeight).
+    Hence the thesis (by 1, 7, Matches).
+    Qed.
+
+    (12) $\Push{m}{J + 1}$ has weight $n$ (by 1, 4, 7, 10a, 11, WeightFromLargeSum).
+    (13) $\Push{m}{J + 1}$ is a partition of $n$ (by 7, 9, 10a, 12, Partition).
+
+    (14) For all natural numbers $k$ if $k \leq J + 1$ then $\Push{m}{J + 1}(k) \leq 1$.
+    Proof.
+    Let $k$ be a natural number such that $k \leq J + 1$.
+    Case $k = J + 1$. Hence the thesis (by 6, 7). End.
+    Case $k \neq J + 1$.
+    $k < J + 1$ (by LessEq).
+
+    $k \leq J$ (by LessSuccessorLessEq).
+    $k < (J + 1) + (J + 1)$ (by 3, LessTransitive).
+    $k \neq (J + 1) + (J + 1)$ (by LessIrreflexive).
+    $\Push{m}{J + 1}(k) = m(k)$ (by 7).
+    Hence the thesis (by 1).
+    End.
+    Qed.
+
+    (15) For all natural numbers $k$ if $k$ is even and $(J + 1) + (J + 1) < k$ then $\Push{m}{J + 1}(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $k$ is even and $(J + 1) + (J + 1) < k$.
+    $k \neq (J + 1) + (J + 1)$ (by LessIrreflexive).
+    $J + 1 < k$ (by 3, LessTransitive).
+
+    $k \neq J + 1$ (by LessIrreflexive).
+    $J + J < k$ (by 2, LessTransitive).
+    $m(k) = 0$ (by 1).
+    Hence the thesis (by 7).
+    Qed.
+
+    Hence the thesis (by 13, 14, 15, Stage).
+  \end{proof}
+
+  \begin{lemma}[PullIntoStage]
+    Assume $J + 1 \leq n$.
+    Let $m \in \Stage{n}{J + 1}$.
+    Then $\Pull{m}{J + 1} \in \Stage{n}{J}$ and $\Push{\Pull{m}{J + 1}}{J + 1} = m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a partition of $n$ and $m$ is a multiplicity sequence and (for all natural numbers $k$ if $k \leq J + 1$ then $m(k) \leq 1$) and (for all natural numbers $k$ if $k$ is even and $(J + 1) + (J + 1) < k$ then $m(k) = 0$) (by StageElim).
+    (2) $J + 1 \neq 0$ and $J < J + 1$ and $J + J < (J + 1) + (J + 1)$ and $J + 1$ is a natural number (by StageArithmetic).
+    (3) $(J + 1) + (J + 1)$ is a natural number and $J + 1 < (J + 1) + (J + 1)$ and $J + 1 \neq (J + 1) + (J + 1)$ (by 2, DoubleIndex).
+    (4) $m(0) = 0$ and $m$ vanishes beyond $n$ and $m$ has weight $n$ (by 1, Partition).
+
+    (4a) $m(k) = 0$ for all natural numbers $k$ such that $n < k$ (by 4, VanishesBeyond).
+    (5) $m(J + 1) \leq 1$ (by 1, 2, LessEqReflexive).
+    (6) $\Push{\Pull{m}{J + 1}}{J + 1} = m$ (by 1, 2, 5, PushOfPull).
+    (7) $\Pull{m}{J + 1}$ is a multiplicity sequence and $\Pull{m}{J + 1}(J + 1) = m(J + 1) + (2 * m((J + 1) + (J + 1)))$ and $\Pull{m}{J + 1}((J + 1) + (J + 1)) = 0$ and $\Pull{m}{J + 1}(k) = m(k)$ for all natural numbers $k$ such that $k \neq J + 1$ and $k \neq (J + 1) + (J + 1)$ (by 1, 2, Pull).
+
+    (8) $\Pull{m}{J + 1}(0) = 0$.
+    Proof.
+    $0 \neq J + 1$ (by 2).
+    $0 \leq J + 1$ (by NaturalNonnegative).
+    $0 < (J + 1) + (J + 1)$ (by 3, LessEqLess).
+    $0 \neq (J + 1) + (J + 1)$ (by LessIrreflexive).
+    $0$ is a natural number (by ZeroNatural).
+    Hence the thesis (by 4a, 7).
+    Qed.
+
+    (9) For all natural numbers $k$ if $n < k$ then $\Pull{m}{J + 1}(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $n < k$.
+    $J + 1 < k$ (by LessEqLess).
+    $k \neq J + 1$ (by LessIrreflexive).
+    Case $k = (J + 1) + (J + 1)$. Hence the thesis (by 7). End.
+    Case $k \neq (J + 1) + (J + 1)$. Hence the thesis (by 4a, 7). End.
+    Qed.
+
+    (9a) $\Pull{m}{J + 1}$ vanishes beyond $n$ (by 7, 9, VanishesBeyond).
+
+    (10) $\Pull{m}{J + 1}$ matches $m$ below $(n + 1) + (n + 1)$.
+    Proof.
+    $(J + 1) + (J + 1) < (n + 1) + (n + 1)$ and $(n + 1) + (n + 1)$ is a natural number (by 2, DoubleBelow).
+    For every weighting $v$ of $\Pull{m}{J + 1}$ and every weighting $w$ of $\Push{\Pull{m}{J + 1}}{J + 1}$ we have $\Sum{w}{(n + 1) + (n + 1)} = \Sum{v}{(n + 1) + (n + 1)}$ (by 2, 7, PushWeight).
+    Hence for every weighting $w$ of $m$ and every weighting $v$ of $\Pull{m}{J + 1}$ we have $\Sum{v}{(n + 1) + (n + 1)} = \Sum{w}{(n + 1) + (n + 1)}$ (by 6).
+    Hence the thesis (by 1, 7, Matches).
+    Qed.
+
+    (11) $\Pull{m}{J + 1}$ has weight $n$ (by 1, 4, 7, 9a, 10, WeightFromLargeSum).
+    (12) $\Pull{m}{J + 1}$ is a partition of $n$ (by 7, 8, 9a, 11, Partition).
+
+    (13) For all natural numbers $k$ if $k \leq J$ then $\Pull{m}{J + 1}(k) \leq 1$.
+    Proof.
+    Let $k$ be a natural number such that $k \leq J$.
+    $k < J + 1$ (by 2, LessEqLess).
+    $k \neq J + 1$ (by LessIrreflexive).
+
+    $k < (J + 1) + (J + 1)$ (by 3, LessTransitive).
+    $k \neq (J + 1) + (J + 1)$ (by LessIrreflexive).
+    $k \leq J + 1$ (by LessEq).
+    $m(k) \leq 1$ (by 1).
+    Hence the thesis (by 7).
+    Qed.
+
+    (14) For all natural numbers $k$ if $k$ is even and $J + J < k$ then $\Pull{m}{J + 1}(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $k$ is even and $J + J < k$.
+    Case $k = (J + 1) + (J + 1)$. Hence the thesis (by 7). End.
+    Case $(J + 1) + (J + 1) < k$.
+    $J + 1 < k$ (by 3, LessTransitive).
+    $k \neq J + 1$ and $k \neq (J + 1) + (J + 1)$ (by LessIrreflexive).
+
+    $m(k) = 0$ (by 1).
+    Hence the thesis (by 7).
+    End.
+    Case $k < (J + 1) + (J + 1)$.
+    $k$ is not even (by NothingBetweenDoubles).
+    Contradiction.
+    End.
+    Qed.
+
+    Hence $\Pull{m}{J + 1} \in \Stage{n}{J}$ (by 12, 13, 14, Stage).
+    Hence the thesis (by 6).
+  \end{proof}
+
+  \begin{lemma}[PullAfterPush]
+    Assume $J + 1 \leq n$.
+    Let $m \in \Stage{n}{J}$.
+    Then $\Pull{\Push{m}{J + 1}}{J + 1} = m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is a multiplicity sequence and (for all natural numbers $k$ if $k$ is even and $J + J < k$ then $m(k) = 0$) (by StageElim).
+    (2) $J + 1 \neq 0$ and $J + J < (J + 1) + (J + 1)$ and $J + 1$ is a natural number (by StageArithmetic).
+    (3) $(J + 1) + (J + 1)$ is a natural number (by 2, DoubleIndex).
+    $(J + 1) + (J + 1)$ is even (by DoubleEven).
+    $m((J + 1) + (J + 1)) = 0$ (by 1, 2, 3).
+    Hence the thesis (by 1, 2, PullOfPush).
+  \end{proof}
+\end{forthel}
+
+
+\section{Glaisher's bijection}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{theorem}[StageStep]
+    Assume $J + 1 \leq n$.
+    Then $\Stage{n}{J}$ is equinumerous to $\Stage{n}{J + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $m \in \Stage{n}{J}$ $m$ is a multiplicity sequence (by StageElim).
+    (2) $J + 1 \neq 0$ and $J + 1$ is a natural number (by StageArithmetic).
+    Define $F(m) = \Push{m}{J + 1}$ for $m \in \Stage{n}{J}$.
+
+    $F : \Stage{n}{J} \rightarrow \Stage{n}{J + 1}$.
+    Proof.
+    $\dom(F) = \Stage{n}{J}$.
+    For all $m \in \Stage{n}{J}$ we have $F(m) \in \Stage{n}{J + 1}$ (by PushIntoStage).
+    Hence the thesis (by MapFromTo).
+    Qed.
+
+    $F$ is injective.
+    Proof.
+    Let us show that for all $x,y \in \dom(F)$ if $F(x) = F(y)$ then $x = y$.
+    Let $x,y \in \dom(F)$.
+    Assume $F(x) = F(y)$.
+    $x,y \in \Stage{n}{J}$.
+
+    $\Pull{\Push{x}{J + 1}}{J + 1} = x$ (by PullAfterPush).
+    $\Pull{\Push{y}{J + 1}}{J + 1} = y$ (by PullAfterPush).
+    $F(x) = \Push{x}{J + 1}$ and $F(y) = \Push{y}{J + 1}$.
+    Hence $x = y$.
+    End.
+    Hence the thesis (by Injective).
+    Qed.
+
+    $F$ is surjective onto $\Stage{n}{J + 1}$.
+    Proof.
+    Let us show that for every $y \in \Stage{n}{J + 1}$ there exists $x \in \dom(F)$ such that $F(x) = y$.
+    Let $y \in \Stage{n}{J + 1}$.
+    $\Pull{y}{J + 1} \in \Stage{n}{J}$ and $\Push{\Pull{y}{J + 1}}{J + 1} = y$ (by PullIntoStage).
+    $F(\Pull{y}{J + 1}) = y$.
+    End.
+    Hence the thesis (by Surjective).
+    Qed.
+
+    Hence $F$ is a bijection between $\Stage{n}{J}$ and $\Stage{n}{J + 1}$ (by Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+
+  \begin{theorem}[StageChain]
+    For all natural numbers $J$ if $J \leq n$ then $\Stage{n}{0}$ is equinumerous to $\Stage{n}{J}$.
+  \end{theorem}
+  \begin{proof}[by induction on $J$]
+    Let $J$ be a natural number.
+    Assume $J \leq n$.
+
+    Case $J = 0$.
+    Hence the thesis (by EquinumerousReflexive).
+    End.
+
+    Case $J \neq 0$.
+    Take a natural number $l$ such that $l = J - 1$ (by Predecessor).
+    Then $J = l + 1$ (by SubAdd).
+    Hence $l < J$ (by LessSuccessor).
+    Hence $l \prec J$ (by InductionOrder).
+    $l \leq n$ (by LessEq, LessEqTransitive).
+    (1) $\Stage{n}{0}$ is equinumerous to $\Stage{n}{l}$.
+    (2) $\Stage{n}{l}$ is equinumerous to $\Stage{n}{l + 1}$ (by StageStep).
+    Hence the thesis (by 1, 2, EquinumerousTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The theorem}
+
+\begin{forthel}
+  Let $i,j,k,l,n,q,r,s,t,J,N$ denote natural numbers.
+
+  \begin{definition}[OddParts]
+    $\OddParts{n} = \{ m \mid m$ is a partition of $n$ such that $m(k) = 0$ for all natural numbers $k$ such that $k$ is even $\}$.
+  \end{definition}
+
+  \begin{definition}[DistinctParts]
+    $\DistinctParts{n} = \{ m \mid m$ is a partition of $n$ such that $m(k) \leq 1$ for all natural numbers $k$ $\}$.
+  \end{definition}
+
+  \begin{lemma}[OddStage]
+    $\OddParts{n} = \Stage{n}{0}$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 0 = 0$ (by ZeroAdd).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+
+    $\OddParts{n} \subseteq \Stage{n}{0}$.
+    Proof.
+    Let $m \in \OddParts{n}$.
+    (1) $m$ is a partition of $n$ and $m(k) = 0$ for all natural numbers $k$ such that $k$ is even (by OddParts).
+    (2) $m(0) = 0$ (by Partition).
+    For all natural numbers $k$ if $k \leq 0$ then $m(k) \leq 1$ (by 2, NaturalNonnegative, LessEqAntisymmetric).
+    For all natural numbers $k$ if $k$ is even and $0 + 0 < k$ then $m(k) = 0$ (by 1).
+    Hence $m \in \Stage{n}{0}$ (by 1, Stage).
+    Qed.
+
+    $\Stage{n}{0} \subseteq \OddParts{n}$.
+    Proof.
+    Let $m \in \Stage{n}{0}$.
+    (3) $m$ is a partition of $n$ and (for all natural numbers $k$ if $k$ is even and $0 + 0 < k$ then $m(k) = 0$) (by StageElim).
+    (4) $m(0) = 0$ (by Partition).
+
+    For all natural numbers $k$ if $k$ is even then $m(k) = 0$.
+    Proof.
+    Let $k$ be a natural number such that $k$ is even.
+    Case $k = 0$. Hence the thesis (by 4). End.
+    Case $k \neq 0$.
+    $0 < k$ (by NonzeroPositive).
+    Hence the thesis (by 3).
+    End.
+    Qed.
+
+    Hence $m \in \OddParts{n}$ (by 3, OddParts).
+    Qed.
+
+    Hence the thesis (by Extensionality).
+  \end{proof}
+
+  \begin{lemma}[DistinctStage]
+    $\DistinctParts{n} = \Stage{n}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $n \leq n + n$ (by DoubleNatural).
+
+    $\DistinctParts{n} \subseteq \Stage{n}{n}$.
+    Proof.
+    Let $m \in \DistinctParts{n}$.
+    (1) $m$ is a partition of $n$ and $m(k) \leq 1$ for all natural numbers $k$ (by DistinctParts).
+    (2) $m$ vanishes beyond $n$ (by Partition).
+    For all natural numbers $k$ if $k$ is even and $n + n < k$ then $m(k) = 0$.
+
+    Proof.
+    Let $k$ be a natural number such that $k$ is even and $n + n < k$.
+    $n < k$ (by LessEqLess).
+    Hence the thesis (by 2, VanishesBeyond).
+    Qed.
+    Hence $m \in \Stage{n}{n}$ (by 1, Stage).
+    Qed.
+
+    $\Stage{n}{n} \subseteq \DistinctParts{n}$.
+    Proof.
+    Let $m \in \Stage{n}{n}$.
+    (3) $m$ is a partition of $n$ and (for all natural numbers $k$ if $k \leq n$ then $m(k) \leq 1$) (by StageElim).
+    (4) $m$ vanishes beyond $n$ (by Partition).
+
+    For all natural numbers $k$ we have $m(k) \leq 1$.
+    Proof.
+    Let $k$ be a natural number.
+    Case $k \leq n$. Hence the thesis (by 3). End.
+    Case $n < k$.
+    $m(k) = 0$ (by 4, VanishesBeyond).
+    Hence the thesis.
+    End.
+    Qed.
+
+    Hence $m \in \DistinctParts{n}$ (by 3, DistinctParts).
+    Qed.
+
+    Hence the thesis (by Extensionality).
+  \end{proof}
+
+  \begin{theorem}[EulerPartitions]
+    $\OddParts{n}$ is equinumerous to $\DistinctParts{n}$.
+  \end{theorem}
+  \begin{proof}
+    $n \leq n$ (by LessEqReflexive).
+    $\Stage{n}{0}$ is equinumerous to $\Stage{n}{n}$ (by StageChain).
+    $\OddParts{n} = \Stage{n}{0}$ (by OddStage).
+    $\DistinctParts{n} = \Stage{n}{n}$ (by DistinctStage).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: that the two classes are finite (so that the theorem
+speaks of equinumerous classes, not of equal numbers); generating
+functions and Euler's product identity
+$\prod_k (1 + x^k) = \prod_k (1 - x^{2k-1})^{-1}$; Glaisher's
+generalization to parts not divisible by $d$ and parts repeated less
+than $d$ times.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item L. Euler: \emph{Introductio in analysin infinitorum}, vol.~1, 1748,
+  Chapter 16.
+\item J. W. L. Glaisher: A theorem in partitions, \emph{Messenger of
+  Mathematics} 12 (1883).
+\item G. E. Andrews: \emph{The Theory of Partitions}, 1976, Chapter 1.
+\end{itemize}
+
+\end{document}

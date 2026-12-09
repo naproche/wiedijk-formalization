@@ -1,0 +1,268 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 85:\\ The Divisibility by 3 Rule}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 85 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the rule that is taught at
+school:
+
+\begin{plan}
+  A natural number is divisible by $3$ if and only if the sum of its
+  decimal digits is divisible by $3$.
+\end{plan}
+
+\noindent
+For example $8571$ is divisible by $3$ because $8 + 5 + 7 + 1 = 21$ is.
+The reason is that $10$, and hence every power of $10$, leaves the
+remainder $1$ on division by $3$, so that a number
+$d_0 + d_1 \cdot 10 + d_2 \cdot 10^2 + \dots$ and its digit sum
+$d_0 + d_1 + d_2 + \dots$ differ by a multiple of $3$.
+
+\medskip\noindent
+\textbf{The statement.} A number with $n$ digits is given by a sequence
+$d$ whose first $n$ terms $d(0), \dots, d(n-1)$ are natural numbers,
+$d(0)$ being the last digit. Its \emph{decimal weighting} is the sequence
+$e(i) = d(i) \cdot 10^i$; the number itself is $\sum_{i<n} e(i)$ and its
+digit sum is $\sum_{i<n} d(i)$. The theorem says that $3$ divides the one
+iff it divides the other. The digits are not required to be smaller than
+$10$; the rule and its proof do not need this. Not formalized: that every
+natural number has such a representation with digits below $10$.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item $10^i = 3c + 1$ for some natural number $c$, by induction on $i$:
+  $10^0 = 3 \cdot 0 + 1$, and if $x = 10^i = 3c + 1$ then
+  $x \cdot 10 = x \cdot (3 \cdot 3) + x = 3 \cdot (x \cdot 3 + c) + 1$.
+\item $\sum_{i<n} e(i) = 3q + \sum_{i<n} d(i)$ for some natural number
+  $q$, by induction on $n$: the new term is
+  $d(n) \cdot 10^n = d(n) \cdot (3c + 1) = 3 \cdot (d(n) \cdot c) + d(n)$.
+\item Since $3$ divides $3q$, it divides $3q + D$ iff it divides $D$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{SumZero}, \emph{SumSuccessor}, \emph{NaturalSum} (sums and
+  powers): the recursion equations for sums, and that a sum of natural
+  numbers is a natural number;
+\item \emph{PowerZero}, \emph{PowerSuccessor} (sums and powers);
+\item \emph{DividesMultiple}, \emph{DividesSum}, \emph{DividesSummand}
+  (divisibility): $n$ divides $n \cdot m$; a divisor of two numbers
+  divides their sum; a divisor of a sum and of one summand divides the
+  other summand;
+\item \emph{Three}, \emph{Ten}, \emph{AddShuffle} (real numbers):
+  $3 = 2 + 1$, $10 = 3 \cdot 3 + 1$, and
+  $(x + y) + (z + w) = (x + z) + (y + w)$.
+\end{itemize}
+
+
+\section*{Powers of ten}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[ThreeNatural]
+    $3$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $2 + 1$ is a natural number (by TwoNatural, SuccessorNatural).
+    Hence the thesis (by Three).
+  \end{proof}
+
+  \begin{lemma}[PowerOfTen]
+    For all natural numbers $n$ there exists a natural number $c$ such
+    that $10^{n} = (3 * c) + 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $10^{0} = 1$ (by PowerZero).
+    $3 * 0 = 0$ (by MulZero, ThreeNatural).
+    $0 + 1 = 1$ (by ZeroAdd).
+    Hence $10^{0} = (3 * 0) + 1$.
+    Hence the thesis (by ZeroNatural).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Take a natural number $c$ such that $10^{m} = (3 * c) + 1$.
+    Take a natural number $x$ such that $x = (3 * c) + 1$ (by ProductNatural, SuccessorNatural, ThreeNatural).
+    $x * 3$ is a natural number (by ProductNatural, ThreeNatural).
+    Take a natural number $b$ such that $b = (x * 3) + c$ (by SumNatural).
+
+    (1) $x * 10 = (x * (3 * 3)) + x$.
+
+    Proof.
+    $x * ((3 * 3) + 1) = (x * (3 * 3)) + (x * 1)$ (by Distributive).
+    $x * 1 = x$ (by MulOne).
+    Hence the thesis (by Ten).
+    Qed.
+
+    (2) $x * (3 * 3) = 3 * (x * 3)$.
+
+    Proof.
+    $x * (3 * 3) = (x * 3) * 3$ (by MulAssociative).
+    $(x * 3) * 3 = 3 * (x * 3)$ (by MulCommutative).
+    Qed.
+
+    (3) $(3 * (x * 3)) + ((3 * c) + 1) = (3 * b) + 1$.
+
+    Proof.
+    $(3 * (x * 3)) + ((3 * c) + 1) = ((3 * (x * 3)) + (3 * c)) + 1$ (by AddAssociative).
+    $3 * ((x * 3) + c) = (3 * (x * 3)) + (3 * c)$ (by Distributive).
+    Qed.
+
+    $10^{m + 1} = 10^{m} * 10$ (by PowerSuccessor).
+    Hence $10^{n} = (3 * b) + 1$ (by 1, 2, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{A number and its digit sum}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[DecimalWeighting]
+    Let $d$ be a real sequence.
+    A decimal weighting of $d$ is a real sequence $e$ such that
+    $e(i) = d(i) * 10^{i}$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[DigitSumDifference]
+    Let $d$ be a real sequence.
+    Let $e$ be a decimal weighting of $d$.
+    For all natural numbers $n$ if $d$ has natural terms below $n$ then
+    there exists a natural number $q$ such that
+    $\Sum{e}{n} = (3 * q) + \Sum{d}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $d$ has natural terms below $n$.
+    $e$ is a real sequence.
+
+    Case $n = 0$.
+    $\Sum{e}{0} = 0$ (by SumZero).
+    $\Sum{d}{0} = 0$ (by SumZero).
+    $3 * 0 = 0$ (by MulZero, ThreeNatural).
+    $0 + 0 = 0$ (by AddZero).
+    Hence $\Sum{e}{0} = (3 * 0) + \Sum{d}{0}$.
+    Hence the thesis (by ZeroNatural).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $d$ has natural terms below $m$ and $d(m)$ is a natural number (by NaturalTermsShorter).
+    Take a natural number $q$ such that $\Sum{e}{m} = (3 * q) + \Sum{d}{m}$.
+    Take a natural number $c$ such that $10^{m} = (3 * c) + 1$ (by PowerOfTen).
+    Take a natural number $a$ such that $a = d(m)$.
+    Take a natural number $r$ such that $r = a * c$ (by ProductNatural).
+    Take a natural number $s$ such that $s = q + r$ (by SumNatural).
+    $\Sum{d}{m}$ is a natural number (by NaturalSum).
+
+    (1) $e(m) = (3 * r) + a$.
+
+    Proof.
+    $e(m) = a * ((3 * c) + 1)$ (by DecimalWeighting).
+    $a * ((3 * c) + 1) = (a * (3 * c)) + (a * 1)$ (by Distributive, ThreeNatural).
+    $a * 1 = a$ (by MulOne).
+    $a * (3 * c) = (a * 3) * c$ (by MulAssociative, ThreeNatural).
+    $a * 3 = 3 * a$ (by MulCommutative, ThreeNatural).
+    $(3 * a) * c = 3 * (a * c)$ (by MulAssociative, ThreeNatural).
+    Qed.
+
+    (2) $((3 * q) + \Sum{d}{m}) + ((3 * r) + a) = (3 * s) + (\Sum{d}{m} + a)$.
+
+    Proof.
+    $((3 * q) + \Sum{d}{m}) + ((3 * r) + a) = ((3 * q) + (3 * r)) + (\Sum{d}{m} + a)$ (by AddShuffle, ThreeNatural).
+    $3 * (q + r) = (3 * q) + (3 * r)$ (by Distributive, ThreeNatural).
+    Qed.
+
+    $\Sum{e}{m + 1} = \Sum{e}{m} + e(m)$ (by SumSuccessor).
+    $\Sum{d}{m + 1} = \Sum{d}{m} + d(m)$ (by SumSuccessor).
+    Hence $\Sum{e}{n} = (3 * s) + \Sum{d}{n}$ (by 1, 2).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The rule}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[DecimalValueNatural]
+    Let $d$ be a real sequence such that $d$ has natural terms below $n$.
+    Let $e$ be a decimal weighting of $d$.
+    Then $\Sum{e}{n}$ is a natural number and $\Sum{d}{n}$ is a natural
+    number.
+  \end{lemma}
+  \begin{proof}
+    $\Sum{d}{n}$ is a natural number (by NaturalSum).
+    Take a natural number $q$ such that $\Sum{e}{n} = (3 * q) + \Sum{d}{n}$ (by DigitSumDifference).
+    $3 * q$ is a natural number (by ProductNatural, ThreeNatural).
+    Hence the thesis (by SumNatural).
+  \end{proof}
+
+  \begin{theorem}[DivisibilityByThree]
+    Let $d$ be a real sequence such that $d$ has natural terms below $n$.
+    Let $e$ be a decimal weighting of $d$.
+    Let $N,D$ be natural numbers such that $\Sum{e}{n} = N$ and
+    $\Sum{d}{n} = D$.
+    Then $3$ divides $N$ iff $3$ divides $D$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $q$ such that $\Sum{e}{n} = (3 * q) + \Sum{d}{n}$ (by DigitSumDifference).
+    Then $N = (3 * q) + D$.
+    $3$ is a natural number (by ThreeNatural).
+    $3 * q$ is a natural number (by ProductNatural).
+    $3$ divides $3 * q$ (by DividesMultiple).
+
+    Let us show that if $3$ divides $N$ then $3$ divides $D$.
+
+    Assume that $3$ divides $N$.
+    Then $3$ divides $(3 * q) + D$.
+    Hence $3$ divides $D$ (by DividesSummand).
+    End.
+
+    Let us show that if $3$ divides $D$ then $3$ divides $N$.
+
+    Assume that $3$ divides $D$.
+    Then $3$ divides $(3 * q) + D$ (by DividesSum).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

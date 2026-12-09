@@ -1,0 +1,1406 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk library: The integral of a continuous function}
+\author{Preliminaries in \Naproche}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file defines the integral $\Int{f}{a}{b}$ of a continuous real map
+$f$ over a closed interval $\Icc{a}{b}$ and proves its basic properties:
+bounds, additivity over intervals, both parts of the fundamental theorem
+of calculus, linearity and monotonicity. It is the basis for theorem 15
+and is meant for further theorems that need integrals.
+
+
+\section*{Approach}
+
+There are no Riemann sums in this file. The integral is obtained in
+three steps.
+
+\begin{enumerate}
+\item \emph{Area functions.} For a bounded map $f$ on $\Icc{a}{b}$ there
+  is a map $F$ on $\Icc{a}{b}$ with $F(a) = 0$ and
+  \[ w \cdot (q - p) \leq F(q) - F(p) \leq z \cdot (q - p) \]
+  for all $p \leq q$ in $\Icc{a}{b}$ and all $w$, $z$ with
+  $w \leq f \leq z$ on $\Icc{p}{q}$ (\emph{AreaFunctionExists}). This is
+  what one expects of the area under $f$: it is additive by its form, and
+  on every subinterval it lies between the areas of the inscribed and
+  the circumscribed rectangle.
+\item \emph{Derivative.} If $f$ is continuous, every area function $F$
+  has the derivative $f(c)$ at every $c \in \Icc{a}{b}$
+  (\emph{AreaDerivative}). So $f$ has an antiderivative.
+\item \emph{Integral.} Two antiderivatives of $f$ on $\Icc{a}{b}$ differ
+  by a constant (mean value theorem, \emph{AntiderivativesDiffer}).
+  $\Int{f}{a}{b}$ is defined as the common value of $F(b) - F(a)$ for the
+  antiderivatives $F$ of $f$.
+\end{enumerate}
+
+\noindent
+For step 1 a \emph{lower function} of $f$ from $a$ to $x$ is a map $G$ on
+$\Icc{a}{x}$ with $G(a) = 0$ and
+$G(q) - G(p) \leq z \cdot (q - p)$ whenever $f \leq z$ on $\Icc{p}{q}$.
+The value $F(x)$ is the supremum of the values $G(x)$ of the lower
+functions (a construction in the style of O.~Perron). A lower function on
+$\Icc{a}{v}$ restricts to one on $\Icc{a}{u}$, which gives the upper
+estimate; a lower function on $\Icc{a}{u}$ is continued to $\Icc{a}{v}$
+by a line of slope $w \leq f$, which gives the lower estimate.
+
+The derivative of the library is taken relative to the domain of the
+map, so at the end points $a$ and $b$ it is the one-sided derivative.
+For continuous $f$ the integral defined here is the Riemann integral,
+since the Riemann integral has the properties of step 1; this is not
+proved in the file.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/cauchy-mean-value.ftl.tex}]
+
+  [synonym antiderivative/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use \emph{Completeness} and
+\emph{SupremumApproximation}; \emph{ContinuousBounded},
+\emph{MinimumAttained} and \emph{NearValues} (extreme values);
+\emph{MeanValueOn}; \emph{DifferenceDerivative}, \emph{SumDerivative},
+\emph{ScalingDerivative} and \emph{DifferentiableContinuous} (rules for
+derivatives); and the laws of the real numbers.
+
+
+\section*{Bounds of a map on an interval}
+
+\begin{forthel}
+  Let $a,b,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{definition}[BoundsAbove]
+    $z$ bounds $f$ above from $u$ to $v$ iff $\Icc{u}{v} \subseteq \dom(f)$ and $f(t) \leq z$ for all $t \in \Icc{u}{v}$.
+  \end{definition}
+
+  \begin{definition}[BoundsBelow]
+    $w$ bounds $f$ below from $u$ to $v$ iff $\Icc{u}{v} \subseteq \dom(f)$ and $w \leq f(t)$ for all $t \in \Icc{u}{v}$.
+  \end{definition}
+
+  \begin{lemma}[SubintervalInclusion]
+    Let $p,q$ be real numbers.
+    Assume $u \leq p$ and $q \leq v$.
+    Then $\Icc{p}{q} \subseteq \Icc{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that every element of $\Icc{p}{q}$ is an element of $\Icc{u}{v}$.
+
+    Let $t \in \Icc{p}{q}$.
+    Then $t$ is a real number and $p \leq t$ and $t \leq q$ (by IntervalBounds).
+    Hence $u \leq t$ and $t \leq v$ (by LessEqTransitive).
+    Hence $t \in \Icc{u}{v}$ (by IntervalElement).
+    End.
+
+    Hence the thesis (by Subclass).
+  \end{proof}
+
+  \begin{lemma}[BoundsAboveShorter]
+    Let $p,q$ be real numbers.
+    Assume that $z$ bounds $f$ above from $u$ to $v$.
+    Assume $u \leq p$ and $q \leq v$.
+    Then $z$ bounds $f$ above from $p$ to $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Icc{u}{v} \subseteq \dom(f)$ and $f(t) \leq z$ for all $t \in \Icc{u}{v}$ (by BoundsAbove).
+    (2) $\Icc{p}{q} \subseteq \Icc{u}{v}$ (by SubintervalInclusion).
+    $\Icc{p}{q} \subseteq \dom(f)$ (by 1, 2, SubclassTransitive).
+    $f(t) \leq z$ for all $t \in \Icc{p}{q}$ (by 1, 2, Subclass).
+    Hence the thesis (by BoundsAbove).
+  \end{proof}
+
+  \begin{lemma}[BoundsBelowShorter]
+    Let $p,q$ be real numbers.
+    Assume that $w$ bounds $f$ below from $u$ to $v$.
+    Assume $u \leq p$ and $q \leq v$.
+    Then $w$ bounds $f$ below from $p$ to $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Icc{u}{v} \subseteq \dom(f)$ and $w \leq f(t)$ for all $t \in \Icc{u}{v}$ (by BoundsBelow).
+    (2) $\Icc{p}{q} \subseteq \Icc{u}{v}$ (by SubintervalInclusion).
+    $\Icc{p}{q} \subseteq \dom(f)$ (by 1, 2, SubclassTransitive).
+    $w \leq f(t)$ for all $t \in \Icc{p}{q}$ (by 1, 2, Subclass).
+    Hence the thesis (by BoundsBelow).
+  \end{proof}
+
+  \begin{lemma}[BoundsCompare]
+    Assume $u \leq v$.
+    Assume that $w$ bounds $f$ below from $u$ to $v$ and $z$ bounds $f$ above from $u$ to $v$.
+    Then $w \leq z$ and $w * (v - u) \leq z * (v - u)$.
+  \end{lemma}
+  \begin{proof}
+    $u \in \Icc{u}{v}$ (by IntervalEndpoints).
+    $u \in \dom(f)$ (by BoundsAbove, Subclass).
+    $f(u)$ is a real number (by RealMapValue).
+    $w \leq f(u)$ (by BoundsBelow).
+    $f(u) \leq z$ (by BoundsAbove).
+    Hence $w \leq z$ (by LessEqTransitive).
+    $0 \leq v - u$ (by LessEqSub).
+    Hence $w * (v - u) \leq z * (v - u)$ (by LessEqMulRight).
+  \end{proof}
+
+  \begin{definition}[LowerFunction]
+    Assume $a \leq x$.
+    A lower function of $f$ from $a$ to $x$ is a real map $G$ such that $\dom(G) = \Icc{a}{x}$ and $G(a) = 0$ and for all $p,q \in \Icc{a}{x}$ and all real numbers $y$ if $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$ then $G(q) - G(p) \leq y * (q - p)$.
+  \end{definition}
+
+  \begin{definition}[LowerValues]
+    Assume $a \leq x$.
+    $\Low{f}{a}{x} = \{y \in \mathbb{R} \mid$ there exists a lower function $G$ of $f$ from $a$ to $x$ such that $y = G(x) \}$.
+  \end{definition}
+\end{forthel}
+
+
+\section*{Lower functions and their supremum}
+
+\noindent
+$\Low{f}{a}{x}$ is the class of the values $G(x)$ of the lower functions
+$G$ of $f$ from $a$ to $x$, and $\larea{f}{a}{x}$ is its supremum.
+
+\begin{forthel}
+  Let $a,b,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[LowerFunctionProperty]
+    Assume $a \leq x$.
+    Let $G$ be a lower function of $f$ from $a$ to $x$.
+    Then $G$ is a real map and $\dom(G) = \Icc{a}{x}$ and $a \in \dom(G)$ and $x \in \dom(G)$ and $G(a) = 0$ and $G(x)$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $G$ is a real map and $\dom(G) = \Icc{a}{x}$ and $G(a) = 0$ (by LowerFunction).
+    $a \in \Icc{a}{x}$ and $x \in \Icc{a}{x}$ (by IntervalEndpoints).
+    Hence $G(x)$ is a real number (by RealMapValue).
+  \end{proof}
+
+  \begin{lemma}[LowerFunctionIncrement]
+    Assume $a \leq x$.
+    Let $G$ be a lower function of $f$ from $a$ to $x$.
+    Let $p,q \in \Icc{a}{x}$.
+    Assume $p \leq q$.
+    Assume that $z$ bounds $f$ above from $p$ to $q$.
+    Then $G(q) - G(p) \leq z * (q - p)$.
+  \end{lemma}
+  \begin{proof}
+    For all $s,t \in \Icc{a}{x}$ and all real numbers $y$ if $s \leq t$ and $y$ bounds $f$ above from $s$ to $t$ then $G(t) - G(s) \leq y * (t - s)$ (by LowerFunction).
+  \end{proof}
+
+  \begin{lemma}[LinearLower]
+    Assume $a \leq x$.
+    Assume that $w$ bounds $f$ below from $a$ to $x$.
+    Then $w * (x - a) \in \Low{f}{a}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Define $G(t) = w * (t - a)$ for $t \in \Icc{a}{x}$.
+    (1) $\dom(G) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(G)$ $t$ is a real number and $G(t)$ is a real number (by IntervalBounds).
+    Hence $G$ is a real map (by 1, RealMap).
+    $a \in \Icc{a}{x}$ and $x \in \Icc{a}{x}$ (by IntervalEndpoints).
+    $a - a = 0$ (by SubSelf).
+    $w * 0 = 0$ (by MulZero).
+    Hence $G(a) = 0$.
+
+    Let us show that for all $p,q \in \Icc{a}{x}$ and all real numbers $y$ if $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$ then $G(q) - G(p) \leq y * (q - p)$.
+
+    Let $p,q \in \Icc{a}{x}$.
+    Let $y$ be a real number.
+    Assume $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$.
+    $p,q$ are real numbers and $a \leq p$ and $q \leq x$ (by IntervalBounds).
+    $w$ bounds $f$ below from $p$ to $q$ (by BoundsBelowShorter).
+    Hence $w * (q - p) \leq y * (q - p)$ (by BoundsCompare).
+    $(w * (q - a)) - (w * (p - a)) = w * ((q - a) - (p - a))$ (by SubDistributive).
+    $(q - a) - (p - a) = q - p$ (by SubSubRight).
+    Hence $G(q) - G(p) \leq y * (q - p)$.
+    End.
+
+    Hence $G$ is a lower function of $f$ from $a$ to $x$ (by LowerFunction).
+    $G(x) = w * (x - a)$.
+    $w * (x - a) \in \mathbb{R}$.
+    Hence the thesis (by LowerValues).
+  \end{proof}
+
+  \begin{lemma}[LowerValuesBounded]
+    Assume $a \leq x$.
+    Assume that $z$ bounds $f$ above from $a$ to $x$.
+    Then $\Low{f}{a}{x}$ is a subclass of $\mathbb{R}$ and $z * (x - a)$ is an upper bound of $\Low{f}{a}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\Low{f}{a}{x}$ is a subclass of $\mathbb{R}$ (by LowerValues, Subclass).
+    $a \in \Icc{a}{x}$ and $x \in \Icc{a}{x}$ (by IntervalEndpoints).
+
+    Let us show that for all $y \in \Low{f}{a}{x}$ we have $y \leq z * (x - a)$.
+
+    Let $y \in \Low{f}{a}{x}$.
+    Take a lower function $G$ of $f$ from $a$ to $x$ such that $y = G(x)$ (by LowerValues).
+    $G(a) = 0$ and $G(x)$ is a real number (by LowerFunctionProperty).
+    $G(x) - G(a) \leq z * (x - a)$ (by LowerFunctionIncrement).
+    $G(x) - 0 = G(x)$ (by SubZero).
+    Hence $y \leq z * (x - a)$.
+    End.
+
+    Hence the thesis (by UpperBound).
+  \end{proof}
+
+  \begin{definition}[BoundedOn]
+    $f$ is bounded from $a$ to $x$ iff there exist real numbers $p,q$ such that $p$ bounds $f$ below from $a$ to $x$ and $q$ bounds $f$ above from $a$ to $x$.
+  \end{definition}
+
+  \begin{lemma}[LowerSupremumExists]
+    Assume $a \leq x$.
+    Assume that $f$ is bounded from $a$ to $x$.
+    Then $\Low{f}{a}{x}$ is a subclass of $\mathbb{R}$ and $\Low{f}{a}{x}$ has a supremum.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $p$ bounds $f$ below from $a$ to $x$ and $q$ bounds $f$ above from $a$ to $x$ (by BoundedOn).
+    $\Low{f}{a}{x}$ is a subclass of $\mathbb{R}$ and $q * (x - a)$ is an upper bound of $\Low{f}{a}{x}$ (by LowerValuesBounded).
+    $p * (x - a) \in \Low{f}{a}{x}$ (by LinearLower).
+    Hence $\Low{f}{a}{x}$ is nonempty (by Nonempty).
+    Hence the thesis (by Completeness).
+  \end{proof}
+
+  \begin{definition}[LowerArea]
+    Assume $a \leq x$.
+    Assume that $f$ is bounded from $a$ to $x$.
+    $\larea{f}{a}{x}$ is a real number $s$ such that $s$ is a supremum of $\Low{f}{a}{x}$.
+  \end{definition}
+
+  \begin{lemma}[LowerAreaProperty]
+    Assume $a \leq x$.
+    Assume that $f$ is bounded from $a$ to $x$.
+    Then $\larea{f}{a}{x}$ is a real number and $\Low{f}{a}{x}$ is a subclass of $\mathbb{R}$ and $\larea{f}{a}{x}$ is a supremum of $\Low{f}{a}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\Low{f}{a}{x}$ is a subclass of $\mathbb{R}$ and $\Low{f}{a}{x}$ has a supremum (by LowerSupremumExists).
+    Hence the thesis (by LowerArea).
+  \end{proof}
+
+  \begin{lemma}[BoundedShorter]
+    Let $p,q$ be real numbers.
+    Assume that $f$ is bounded from $u$ to $v$.
+    Assume $u \leq p$ and $q \leq v$.
+    Then $f$ is bounded from $p$ to $q$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $s,t$ such that $s$ bounds $f$ below from $u$ to $v$ and $t$ bounds $f$ above from $u$ to $v$ (by BoundedOn).
+    $s$ bounds $f$ below from $p$ to $q$ (by BoundsBelowShorter).
+    $t$ bounds $f$ above from $p$ to $q$ (by BoundsAboveShorter).
+    Hence the thesis (by BoundedOn).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Restricting and continuing lower functions}
+
+\begin{forthel}
+  Let $a,b,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[LowerRestriction]
+    Assume $a \leq u$ and $u \leq v$.
+    Let $G$ be a lower function of $f$ from $a$ to $v$.
+    Then $u \in \dom(G)$ and $G(u) \in \Low{f}{a}{u}$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq v$ (by LessEqTransitive).
+    $G$ is a real map and $\dom(G) = \Icc{a}{v}$ and $G(a) = 0$ (by LowerFunctionProperty).
+    (1) $\Icc{a}{u} \subseteq \Icc{a}{v}$ (by IntervalShorter).
+    Define $H(t) = G(t)$ for $t \in \Icc{a}{u}$.
+    (2) $\dom(H) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(H)$ $H(t)$ is a real number (by 1, RealMapValue).
+    Hence $H$ is a real map (by 2, RealMap).
+    $a \in \Icc{a}{u}$ and $u \in \Icc{a}{u}$ (by IntervalEndpoints).
+    Hence $H(a) = 0$.
+
+    Let us show that for all $p,q \in \Icc{a}{u}$ and all real numbers $y$ if $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$ then $H(q) - H(p) \leq y * (q - p)$.
+
+    Let $p,q \in \Icc{a}{u}$.
+    Let $y$ be a real number.
+    Assume $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$.
+    $p,q \in \Icc{a}{v}$ (by 1).
+    Hence $G(q) - G(p) \leq y * (q - p)$ (by LowerFunctionIncrement).
+    $H(q) = G(q)$ and $H(p) = G(p)$.
+    End.
+
+    Hence $H$ is a lower function of $f$ from $a$ to $u$ (by LowerFunction).
+    $H(u) = G(u)$.
+    $u \in \dom(G)$ (by 1).
+    $G(u) \in \mathbb{R}$ (by RealMapValue).
+    Hence $G(u) \in \Low{f}{a}{u}$ (by LowerValues).
+  \end{proof}
+
+  \begin{lemma}[SumMinusMiddle]
+    Let $c,g,h$ be real numbers.
+    Then $(c + h) - g = (c - g) + h$.
+  \end{lemma}
+  \begin{proof}
+    $(c + h) + (-g) = c + (h + (-g))$ (by AddAssociative).
+    $h + (-g) = (-g) + h$ (by AddCommutative).
+    $c + ((-g) + h) = (c + (-g)) + h$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SplitIncrement]
+    Let $p,q,g,h$ be real numbers.
+    Assume $g \leq z * (u - p)$ and $h \leq z * (q - u)$.
+    Then $g + h \leq z * (q - p)$.
+  \end{lemma}
+  \begin{proof}
+    $g + h \leq (z * (u - p)) + (z * (q - u))$ (by LessEqAddBoth).
+    $(z * (u - p)) + (z * (q - u)) = z * ((u - p) + (q - u))$ (by Distributive).
+    $(u - p) + (q - u) = (q - u) + (u - p)$ (by AddCommutative).
+    $(q - u) + (u - p) = q - p$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[LowerExtension]
+    Assume $a \leq u$ and $u \leq v$.
+    Let $G$ be a lower function of $f$ from $a$ to $u$.
+    Assume that $w$ bounds $f$ below from $u$ to $v$.
+    Then $G(u)$ is a real number and $G(u) + (w * (v - u)) \in \Low{f}{a}{v}$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq v$ (by LessEqTransitive).
+    $G$ is a real map and $\dom(G) = \Icc{a}{u}$ and $u \in \dom(G)$ and $G(a) = 0$ and $G(u)$ is a real number (by LowerFunctionProperty).
+    Take a real number $c$ such that $c = G(u)$.
+
+    (1) For all $t \in \Icc{a}{v}$ $t$ is a real number and (if $t \leq u$ then $t \in \dom(G)$ and $G(t)$ is a real number).
+
+    Proof.
+    Let $t \in \Icc{a}{v}$.
+    Then $t$ is a real number and $a \leq t$ (by IntervalBounds).
+
+    Case $t \leq u$.
+    Then $t \in \Icc{a}{u}$ (by IntervalElement).
+    Hence $G(t)$ is a real number (by RealMapValue).
+    End.
+
+    Case $u < t$.
+    Then it is wrong that $t \leq u$ (by NotLessEq).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    Qed.
+
+    Define \[ E(t) = \begin{cases} G(t) & : t \leq u \\ c + (w * (t - u)) & : u < t \end{cases} \] for $t \in \Icc{a}{v}$.
+
+    (2) For all $t \in \Icc{a}{v}$ (if $t \leq u$ then $E(t) = G(t)$) and (if $u < t$ then $E(t) = c + (w * (t - u))$).
+    (3) For all $t \in \Icc{a}{v}$ $E(t)$ is a real number (by 1, 2, LessEqTotal).
+    $\dom(E) \subseteq \mathbb{R}$ (by IntervalReal).
+    Hence $E$ is a real map (by 3, RealMap).
+    $a \in \Icc{a}{v}$ and $v \in \Icc{a}{v}$ (by IntervalEndpoints).
+    Hence $E(a) = 0$ (by 2).
+
+    (4) $E(v) = c + (w * (v - u))$.
+
+    Proof.
+    Case $u < v$.
+    End.
+
+    Case $v = u$.
+    $v - u = 0$ (by SubSelf).
+    $w * 0 = 0$ (by MulZero).
+    $c + 0 = c$ (by AddZero).
+    $E(v) = G(v)$ (by 2, LessEqReflexive).
+    End.
+
+    Hence the thesis (by LessEq).
+    Qed.
+
+    Let us show that for all $p,q \in \Icc{a}{v}$ and all real numbers $y$ if $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$ then $E(q) - E(p) \leq y * (q - p)$.
+
+    Let $p,q \in \Icc{a}{v}$.
+    Let $y$ be a real number.
+    Assume $p \leq q$ and $y$ bounds $f$ above from $p$ to $q$.
+    $p,q$ are real numbers and $a \leq p$ and $a \leq q$ and $p \leq v$ and $q \leq v$ (by IntervalBounds).
+
+    Case $q \leq u$.
+    Then $p \leq u$ (by LessEqTransitive).
+    $p,q \in \Icc{a}{u}$ (by IntervalElement).
+    $G(q) - G(p) \leq y * (q - p)$ (by LowerFunctionIncrement).
+    $E(q) = G(q)$ and $E(p) = G(p)$ (by 2).
+    End.
+
+    Case $u < p$.
+    Then $u < q$ (by LessLessEq).
+    $u \leq p$ (by LessEq).
+    $w$ bounds $f$ below from $p$ to $q$ (by BoundsBelowShorter).
+    Hence $w * (q - p) \leq y * (q - p)$ (by BoundsCompare).
+    $E(q) = c + (w * (q - u))$ and $E(p) = c + (w * (p - u))$ (by 2).
+    $(c + (w * (q - u))) - (c + (w * (p - u))) = (w * (q - u)) - (w * (p - u))$ (by SubSubLeft, AddSubLeft, SubSub).
+    $(w * (q - u)) - (w * (p - u)) = w * ((q - u) - (p - u))$ (by SubDistributive).
+    $(q - u) - (p - u) = q - p$ (by SubSubRight).
+    Hence $E(q) - E(p) \leq y * (q - p)$.
+    End.
+
+    Case $p \leq u$ and $u < q$.
+    $u \leq q$ (by LessEq).
+    $p \in \Icc{a}{u}$ and $u \in \Icc{a}{u}$ (by IntervalElement, LessEqReflexive).
+    $y$ bounds $f$ above from $p$ to $u$ (by BoundsAboveShorter, LessEqReflexive).
+    (5) Hence $G(u) - G(p) \leq y * (u - p)$ (by LowerFunctionIncrement).
+    $y$ bounds $f$ above from $u$ to $q$ (by BoundsAboveShorter, LessEqReflexive).
+    $w$ bounds $f$ below from $u$ to $q$ (by BoundsBelowShorter, LessEqReflexive).
+    (6) Hence $w * (q - u) \leq y * (q - u)$ (by BoundsCompare).
+    $G(p)$ is a real number (by RealMapValue).
+    $E(q) = c + (w * (q - u))$ and $E(p) = G(p)$ (by 2).
+    $(c + (w * (q - u))) - G(p) = (c - G(p)) + (w * (q - u))$ (by SumMinusMiddle).
+    $c - G(p) \leq y * (u - p)$ (by 5).
+    Hence $(c - G(p)) + (w * (q - u)) \leq y * (q - p)$ (by 6, SplitIncrement).
+    Hence $E(q) - E(p) \leq y * (q - p)$.
+    End.
+
+    Hence $E(q) - E(p) \leq y * (q - p)$ (by LessEqTotal).
+    End.
+
+    Hence $E$ is a lower function of $f$ from $a$ to $v$ (by LowerFunction).
+    $c + (w * (v - u)) \in \mathbb{R}$.
+    Hence $c + (w * (v - u)) \in \Low{f}{a}{v}$ (by 4, LowerValues).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Area functions}
+
+\begin{forthel}
+  Let $a,b,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[AreaUpperIncrement]
+    Assume $a \leq u$ and $u \leq v$.
+    Assume that $f$ is bounded from $a$ to $v$.
+    Assume that $z$ bounds $f$ above from $u$ to $v$.
+    Then $\larea{f}{a}{v} \leq \larea{f}{a}{u} + (z * (v - u))$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq v$ (by LessEqTransitive).
+    $f$ is bounded from $a$ to $u$ (by BoundedShorter, LessEqReflexive).
+    Take a real number $s$ such that $s = \larea{f}{a}{u}$ and $s$ is a supremum of $\Low{f}{a}{u}$ (by LowerAreaProperty).
+    Take a real number $t$ such that $t = \larea{f}{a}{v}$ and $t$ is a supremum of $\Low{f}{a}{v}$ (by LowerAreaProperty).
+    $\Low{f}{a}{u}$ is a subclass of $\mathbb{R}$ and $\Low{f}{a}{v}$ is a subclass of $\mathbb{R}$ (by LowerAreaProperty).
+    $s$ is an upper bound of $\Low{f}{a}{u}$ (by Supremum).
+    $u \in \Icc{a}{v}$ and $v \in \Icc{a}{v}$ (by IntervalElement, LessEqReflexive).
+
+    Let us show that for all $y \in \Low{f}{a}{v}$ we have $y \leq s + (z * (v - u))$.
+
+    Let $y \in \Low{f}{a}{v}$.
+    Take a lower function $G$ of $f$ from $a$ to $v$ such that $y = G(v)$ (by LowerValues).
+    $u \in \dom(G)$ and $G(u) \in \Low{f}{a}{u}$ (by LowerRestriction).
+    $G$ is a real map and $v \in \dom(G)$ (by LowerFunctionProperty).
+    $G(u)$ is a real number and $G(v)$ is a real number (by RealMapValue).
+    $G(u) \leq s$ (by UpperBound).
+    $G(v) - G(u) \leq z * (v - u)$ (by LowerFunctionIncrement).
+    Hence $(G(v) - G(u)) + G(u) \leq (z * (v - u)) + s$ (by LessEqAddBoth).
+    $(G(v) - G(u)) + G(u) = G(v)$ (by SubAdd).
+    $(z * (v - u)) + s = s + (z * (v - u))$ (by AddCommutative).
+    End.
+
+    Hence $s + (z * (v - u))$ is an upper bound of $\Low{f}{a}{v}$ (by UpperBound).
+    Hence $t \leq s + (z * (v - u))$ (by Supremum).
+  \end{proof}
+
+  \begin{lemma}[AreaLowerIncrement]
+    Assume $a \leq u$ and $u \leq v$.
+    Assume that $f$ is bounded from $a$ to $v$.
+    Assume that $w$ bounds $f$ below from $u$ to $v$.
+    Then $\larea{f}{a}{u} + (w * (v - u)) \leq \larea{f}{a}{v}$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq v$ (by LessEqTransitive).
+    $f$ is bounded from $a$ to $u$ (by BoundedShorter, LessEqReflexive).
+    Take a real number $s$ such that $s = \larea{f}{a}{u}$ and $s$ is a supremum of $\Low{f}{a}{u}$ (by LowerAreaProperty).
+    Take a real number $t$ such that $t = \larea{f}{a}{v}$ and $t$ is a supremum of $\Low{f}{a}{v}$ (by LowerAreaProperty).
+    $\Low{f}{a}{u}$ is a subclass of $\mathbb{R}$ and $\Low{f}{a}{v}$ is a subclass of $\mathbb{R}$ (by LowerAreaProperty).
+    $t$ is an upper bound of $\Low{f}{a}{v}$ (by Supremum).
+    Take a real number $k$ such that $k = w * (v - u)$.
+
+    Assume the contrary.
+    Then $t < s + k$ (by LessEqTotal).
+    Hence $t - k < (s + k) - k$ (by LessAdd).
+    $(s + k) - k = s$ (by AddSub).
+    Take $y \in \Low{f}{a}{u}$ such that $t - k < y$ (by SupremumApproximation).
+    Take a lower function $G$ of $f$ from $a$ to $u$ such that $y = G(u)$ (by LowerValues).
+    $G(u)$ is a real number and $G(u) + (w * (v - u)) \in \Low{f}{a}{v}$ (by LowerExtension).
+    Hence $y + k \leq t$ (by UpperBound).
+    $(t - k) + k < y + k$ (by LessAdd).
+    $(t - k) + k = t$ (by SubAdd).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[AreaStart]
+    Assume that $f$ is bounded from $a$ to $a$.
+    Then $\larea{f}{a}{a} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq a$ (by LessEqReflexive).
+    Take a real number $s$ such that $s = \larea{f}{a}{a}$ and $s$ is a supremum of $\Low{f}{a}{a}$ (by LowerAreaProperty).
+    $\Low{f}{a}{a}$ is a subclass of $\mathbb{R}$ (by LowerAreaProperty).
+    $s$ is an upper bound of $\Low{f}{a}{a}$ (by Supremum).
+
+    (1) Every element of $\Low{f}{a}{a}$ is equal to $0$.
+
+    Proof.
+    Let $y \in \Low{f}{a}{a}$.
+    Take a lower function $G$ of $f$ from $a$ to $a$ such that $y = G(a)$ (by LowerValues).
+    $G(a) = 0$ (by LowerFunctionProperty).
+    Qed.
+
+    $0 \leq 0$ (by LessEqReflexive).
+    Hence $0$ is an upper bound of $\Low{f}{a}{a}$ (by 1, UpperBound).
+    Hence $s \leq 0$ (by Supremum).
+    Take real numbers $p,q$ such that $p$ bounds $f$ below from $a$ to $a$ and $q$ bounds $f$ above from $a$ to $a$ (by BoundedOn).
+    $p * (a - a) \in \Low{f}{a}{a}$ (by LinearLower).
+    Hence $0 \in \Low{f}{a}{a}$ (by 1).
+    Hence $0 \leq s$ (by UpperBound).
+    Hence $s = 0$ (by LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{definition}[AreaFunction]
+    Assume $a \leq b$.
+    An area function of $f$ from $a$ to $b$ is a real map $F$ such that $\dom(F) = \Icc{a}{b}$ and $F(a) = 0$ and for all $p,q \in \Icc{a}{b}$ and all real numbers $y$ if $p \leq q$ then (if $y$ bounds $f$ below from $p$ to $q$ then $y * (q - p) \leq F(q) - F(p)$) and (if $y$ bounds $f$ above from $p$ to $q$ then $F(q) - F(p) \leq y * (q - p)$).
+  \end{definition}
+
+  \begin{theorem}[AreaFunctionExists]
+    Assume $a \leq b$.
+    Assume that $f$ is bounded from $a$ to $b$.
+    Then there exists an area function of $f$ from $a$ to $b$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $t \in \Icc{a}{b}$ $t$ is a real number and $a \leq t$ and $t \leq b$ and $f$ is bounded from $a$ to $t$.
+
+    Proof.
+    Let $t \in \Icc{a}{b}$.
+    Then $t$ is a real number and $a \leq t$ and $t \leq b$ (by IntervalBounds).
+    Hence $f$ is bounded from $a$ to $t$ (by BoundedShorter, LessEqReflexive).
+    Qed.
+
+    (3) For all $t \in \Icc{a}{b}$ $\larea{f}{a}{t}$ is a real number (by 1, LowerAreaProperty).
+
+    Define $F(t) = \larea{f}{a}{t}$ for $t \in \Icc{a}{b}$.
+
+    (2) For all $t \in \Icc{a}{b}$ $F(t) = \larea{f}{a}{t}$ and $F(t)$ is a real number (by 1, LowerAreaProperty).
+    $\dom(F) \subseteq \mathbb{R}$ (by IntervalReal).
+    Hence $F$ is a real map (by 2, RealMap).
+    $a \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $f$ is bounded from $a$ to $a$ (by 1).
+    Hence $F(a) = 0$ (by 2, AreaStart).
+
+    Let us show that for all $p,q \in \Icc{a}{b}$ and all real numbers $y$ if $p \leq q$ then (if $y$ bounds $f$ below from $p$ to $q$ then $y * (q - p) \leq F(q) - F(p)$) and (if $y$ bounds $f$ above from $p$ to $q$ then $F(q) - F(p) \leq y * (q - p)$).
+
+    Let $p,q \in \Icc{a}{b}$.
+    Let $y$ be a real number.
+    Assume $p \leq q$.
+    $p,q$ are real numbers and $a \leq p$ and $f$ is bounded from $a$ to $q$ (by 1).
+    Take real numbers $s,t$ such that $s = \larea{f}{a}{p}$ and $t = \larea{f}{a}{q}$ (by 2).
+    $F(p) = s$ and $F(q) = t$ (by 2).
+    Take a real number $k$ such that $k = y * (q - p)$.
+
+    Let us show that if $y$ bounds $f$ below from $p$ to $q$ then $k \leq t - s$.
+
+    Assume that $y$ bounds $f$ below from $p$ to $q$.
+    Then $s + k \leq t$ (by AreaLowerIncrement).
+    Hence $(s + k) - s \leq t - s$ (by LessEqAdd).
+    $(s + k) - s = k$ (by AddSubLeft).
+    End.
+
+    Let us show that if $y$ bounds $f$ above from $p$ to $q$ then $t - s \leq k$.
+
+    Assume that $y$ bounds $f$ above from $p$ to $q$.
+    Then $t \leq s + k$ (by AreaUpperIncrement).
+    Hence $t - s \leq (s + k) - s$ (by LessEqAdd).
+    $(s + k) - s = k$ (by AddSubLeft).
+    End.
+    End.
+
+    Hence $F$ is an area function of $f$ from $a$ to $b$ (by AreaFunction).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Continuous maps are bounded}
+
+\begin{forthel}
+  Let $a,b,c,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[RestrictionContinuous]
+    Assume that $f$ is continuous.
+    Let $g$ be a real map such that $\dom(g) \subseteq \dom(f)$ and $g(t) = f(t)$ for all $t \in \dom(g)$.
+    Then $g$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    Let us show that $g$ is continuous at every element of $\dom(g)$.
+
+    Let $p \in \dom(g)$.
+    Then $p \in \dom(f)$ (by Subclass).
+    $f$ is continuous at $p$ (by Continuous).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $d$ such that for all $t \in \dom(g)$ if $\abs{t - p} < d$ then $\abs{g(t) - g(p)} < e$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $d$ such that for all $t \in \dom(f)$ if $\abs{t - p} < d$ then $\abs{f(t) - f(p)} < e$ (by ContinuousAt).
+
+    Let us show that for all $t \in \dom(g)$ if $\abs{t - p} < d$ then $\abs{g(t) - g(p)} < e$.
+
+    Let $t \in \dom(g)$.
+    Assume $\abs{t - p} < d$.
+    $t \in \dom(f)$ (by Subclass).
+    $g(t) = f(t)$ and $g(p) = f(p)$.
+    Hence $\abs{g(t) - g(p)} < e$.
+    End.
+    End.
+
+    Hence $g$ is continuous at $p$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+
+  \begin{lemma}[ContinuousBoundedOn]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Then $f$ is bounded from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    Define $g(t) = f(t)$ for $t \in \Icc{a}{b}$.
+    (1) $\dom(g) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(g)$ $t \in \dom(f)$ and $g(t)$ is a real number (by Subclass, RealMapValue).
+    Hence $g$ is a real map (by 1, RealMap).
+    $\dom(g) \subseteq \dom(f)$.
+    Hence $g$ is continuous (by RestrictionContinuous).
+    Take a real number $M$ such that $g(t) \leq M$ for all $t \in \Icc{a}{b}$ (by ContinuousBounded).
+    Take $q \in \Icc{a}{b}$ such that $g(q) \leq g(t)$ for all $t \in \Icc{a}{b}$ (by MinimumAttained).
+    Take a real number $m$ such that $m = g(q)$ (by RealMapValue).
+
+    $f(t) \leq M$ for all $t \in \Icc{a}{b}$.
+    Hence $M$ bounds $f$ above from $a$ to $b$ (by BoundsAbove).
+    $m \leq f(t)$ for all $t \in \Icc{a}{b}$.
+    Hence $m$ bounds $f$ below from $a$ to $b$ (by BoundsBelow).
+    Hence the thesis (by BoundedOn).
+  \end{proof}
+
+  \begin{lemma}[SandwichAbs]
+    Let $D,k,e,h$ be real numbers.
+    Assume $0 \leq h$.
+    Assume $(k - e) * h \leq D$ and $D \leq (k + e) * h$.
+    Then $\abs{D - (k * h)} \leq e * h$.
+  \end{lemma}
+  \begin{proof}
+    $(k + e) * h = (k * h) + (e * h)$ (by DistributiveRight).
+    $(k - e) * h = (k * h) - (e * h)$ (by SubDistributiveRight).
+    Take real numbers $A,B$ such that $A = k * h$ and $B = e * h$.
+    $D - A \leq (A + B) - A$ (by LessEqAdd).
+    $(A + B) - A = B$ (by AddSubLeft).
+    (1) Hence $D - A \leq B$.
+
+    $(A - B) - A \leq D - A$ (by LessEqAdd).
+    $(A - B) - A = -B$ (by SubCancelLeft).
+    Hence $-(D - A) \leq -(-B)$ (by NegLessEq).
+    $-(-B) = B$ (by NegNeg).
+    Hence $-(D - A) \leq B$.
+    Hence $\abs{D - A} \leq B$ (by 1, AbsLeastBound).
+  \end{proof}
+
+  \begin{lemma}[AreaFunctionProperty]
+    Assume $a \leq b$.
+    Let $F$ be an area function of $f$ from $a$ to $b$.
+    Then $F$ is a real map and $\dom(F) = \Icc{a}{b}$ and $a \in \dom(F)$ and $b \in \dom(F)$ and $F(a) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ and $F(a) = 0$ (by AreaFunction).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+  \end{proof}
+
+  \begin{lemma}[AreaBounds]
+    Assume $a \leq b$.
+    Let $F$ be an area function of $f$ from $a$ to $b$.
+    Let $p,q \in \Icc{a}{b}$.
+    Assume $p \leq q$.
+    Assume that $w$ bounds $f$ below from $p$ to $q$ and $z$ bounds $f$ above from $p$ to $q$.
+    Then $w * (q - p) \leq F(q) - F(p)$ and $F(q) - F(p) \leq z * (q - p)$.
+  \end{lemma}
+  \begin{proof}
+    For all $s,t \in \Icc{a}{b}$ and all real numbers $y$ if $s \leq t$ then (if $y$ bounds $f$ below from $s$ to $t$ then $y * (t - s) \leq F(t) - F(s)$) and (if $y$ bounds $f$ above from $s$ to $t$ then $F(t) - F(s) \leq y * (t - s)$) (by AreaFunction).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The derivative of an area function}
+
+\begin{forthel}
+  Let $a,b,c,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[NearBounds]
+    Assume that $f$ is continuous.
+    Let $c \in \dom(f)$.
+    Let $e$ be a positive real number.
+    Then there exists a positive real number $r$ such that for all real numbers $p,q$ if $c - r < p$ and $q < c + r$ and $\Icc{p}{q} \subseteq \dom(f)$ then $f(c) - e$ bounds $f$ below from $p$ to $q$ and $f(c) + e$ bounds $f$ above from $p$ to $q$.
+  \end{lemma}
+  \begin{proof}
+    Take a positive real number $r$ such that for all $t \in \dom(f)$ if $c - r < t$ and $t < c + r$ then $f(t) < f(c) + e$ and $f(c) - e < f(t)$ (by NearValues).
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+
+    Let us show that for all real numbers $p,q$ if $c - r < p$ and $q < c + r$ and $\Icc{p}{q} \subseteq \dom(f)$ then $f(c) - e$ bounds $f$ below from $p$ to $q$ and $f(c) + e$ bounds $f$ above from $p$ to $q$.
+
+    Let $p,q$ be real numbers.
+    Assume $c - r < p$ and $q < c + r$ and $\Icc{p}{q} \subseteq \dom(f)$.
+
+    (1) For all $t \in \Icc{p}{q}$ we have $f(t) \leq f(c) + e$ and $f(c) - e \leq f(t)$.
+
+    Proof.
+    Let $t \in \Icc{p}{q}$.
+    Then $t$ is a real number and $p \leq t$ and $t \leq q$ (by IntervalBounds).
+    $t \in \dom(f)$ (by Subclass).
+    $c - r < t$ (by LessLessEq).
+    $t < c + r$ (by LessEqLess).
+    Hence $f(t) < f(c) + e$ and $f(c) - e < f(t)$.
+    $f(t)$ is a real number (by RealMapValue).
+    Hence the thesis (by LessEq).
+    Qed.
+
+    Hence $f(c) - e$ bounds $f$ below from $p$ to $q$ (by BoundsBelow).
+    $f(c) + e$ bounds $f$ above from $p$ to $q$ (by 1, BoundsAbove).
+    End.
+  \end{proof}
+
+  \begin{theorem}[AreaDerivative]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $F$ be an area function of $f$ from $a$ to $b$.
+    Let $c \in \Icc{a}{b}$.
+    Then $c \in \dom(F)$ and $c \in \dom(f)$ and $f(c)$ is a derivative of $F$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by AreaFunctionProperty).
+    $c \in \dom(f)$ (by Subclass).
+    $c$ is a real number and $a \leq c$ and $c \leq b$ (by IntervalBounds).
+    $f(c)$ is a real number (by RealMapValue).
+    $F(c)$ is a real number (by RealMapValue).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $t \in \dom(F)$ if $\abs{t - c} < r$ then $\abs{(F(t) - F(c)) - (f(c) * (t - c))} \leq e * \abs{t - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that for all real numbers $p,q$ if $c - r < p$ and $q < c + r$ and $\Icc{p}{q} \subseteq \dom(f)$ then $f(c) - e$ bounds $f$ below from $p$ to $q$ and $f(c) + e$ bounds $f$ above from $p$ to $q$ (by NearBounds).
+    (1) $c - r < c$ and $c < c + r$ (by AddLess).
+
+    Let us show that for all $t \in \dom(F)$ if $\abs{t - c} < r$ then $\abs{(F(t) - F(c)) - (f(c) * (t - c))} \leq e * \abs{t - c}$.
+
+    Let $t \in \dom(F)$.
+    Assume $\abs{t - c} < r$.
+    $t$ is a real number and $a \leq t$ and $t \leq b$ (by IntervalBounds).
+    $F(t)$ is a real number (by RealMapValue).
+    (2) $t - c < r$ and $-(t - c) < r$ (by AbsLess).
+
+    Case $c \leq t$.
+    $(t - c) + c < r + c$ (by 2, LessAdd).
+    $(t - c) + c = t$ (by SubAdd).
+    $r + c = c + r$ (by AddCommutative).
+    Hence $t < c + r$.
+    $\Icc{c}{t} \subseteq \Icc{a}{b}$ (by SubintervalInclusion).
+    Hence $\Icc{c}{t} \subseteq \dom(f)$ (by SubclassTransitive).
+    Hence $f(c) - e$ bounds $f$ below from $c$ to $t$ and $f(c) + e$ bounds $f$ above from $c$ to $t$ (by 1).
+    Hence $(f(c) - e) * (t - c) \leq F(t) - F(c)$ and $F(t) - F(c) \leq (f(c) + e) * (t - c)$ (by AreaBounds).
+    $0 \leq t - c$ (by LessEqSub).
+    Hence $\abs{(F(t) - F(c)) - (f(c) * (t - c))} \leq e * (t - c)$ (by SandwichAbs).
+    $\abs{t - c} = t - c$ (by AbsNonnegativeArgument).
+    End.
+
+    Case $t < c$.
+    $t \leq c$ (by LessEq).
+    $-(t - c) = c - t$ (by NegSub).
+    $(c - t) + t < r + t$ (by 2, LessAdd).
+    $(c - t) + t = c$ (by SubAdd).
+    Hence $c - r < (r + t) - r$ (by LessAdd).
+    $(r + t) - r = t$ (by AddSubLeft).
+    Hence $c - r < t$.
+    $\Icc{t}{c} \subseteq \Icc{a}{b}$ (by SubintervalInclusion).
+    Hence $\Icc{t}{c} \subseteq \dom(f)$ (by SubclassTransitive).
+    Hence $f(c) - e$ bounds $f$ below from $t$ to $c$ and $f(c) + e$ bounds $f$ above from $t$ to $c$ (by 1).
+    Hence $(f(c) - e) * (c - t) \leq F(c) - F(t)$ and $F(c) - F(t) \leq (f(c) + e) * (c - t)$ (by AreaBounds).
+    $0 \leq c - t$ (by LessEqSub).
+    (3) Hence $\abs{(F(c) - F(t)) - (f(c) * (c - t))} \leq e * (c - t)$ (by SandwichAbs).
+
+    $F(t) - F(c) = -(F(c) - F(t))$ (by NegSub).
+    $t - c = -(c - t)$ (by NegSub).
+    $f(c) * (-(c - t)) = -(f(c) * (c - t))$ (by MulNegative).
+    $(-(F(c) - F(t))) - (-(f(c) * (c - t))) = -((F(c) - F(t)) - (f(c) * (c - t)))$ (by NegSubNeg).
+    $\abs{-((F(c) - F(t)) - (f(c) * (c - t)))} = \abs{(F(c) - F(t)) - (f(c) * (c - t))}$ (by AbsNeg).
+    $\abs{-(c - t)} = \abs{c - t}$ (by AbsNeg).
+    $\abs{c - t} = c - t$ (by AbsNonnegativeArgument).
+    Hence $\abs{(F(t) - F(c)) - (f(c) * (t - c))} \leq e * \abs{t - c}$ (by 3).
+    End.
+
+    Hence $\abs{(F(t) - F(c)) - (f(c) * (t - c))} \leq e * \abs{t - c}$ (by LessEqTotal).
+    End.
+    End.
+
+    Hence $f(c)$ is a derivative of $F$ at $c$ (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Antiderivatives}
+
+\begin{forthel}
+  Let $a,b,c,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{definition}[Antiderivative]
+    An antiderivative of $f$ from $a$ to $b$ is a real map $F$ such that $\dom(F) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ and for all $t \in \Icc{a}{b}$ $f(t)$ is a derivative of $F$ at $t$.
+  \end{definition}
+
+  \begin{lemma}[AntiderivativeProperty]
+    Let $F$ be an antiderivative of $f$ from $a$ to $b$.
+    Let $t \in \Icc{a}{b}$.
+    Then $F$ is a real map and $\dom(F) = \Icc{a}{b}$ and $t \in \dom(F)$ and $t \in \dom(f)$ and $f(t)$ is a derivative of $F$ at $t$ and $F(t)$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ and for all $s \in \Icc{a}{b}$ $f(s)$ is a derivative of $F$ at $s$ (by Antiderivative).
+    $t \in \dom(f)$ (by Subclass).
+    $F(t)$ is a real number (by RealMapValue).
+  \end{proof}
+
+  \begin{lemma}[AreaIsAntiderivative]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $F$ be an area function of $f$ from $a$ to $b$.
+    Then $F$ is an antiderivative of $f$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by AreaFunctionProperty).
+    For all $t \in \Icc{a}{b}$ $f(t)$ is a derivative of $F$ at $t$ (by AreaDerivative).
+    Hence the thesis (by Antiderivative).
+  \end{proof}
+
+  \begin{lemma}[AntiderivativeExists]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Then there exists an antiderivative $F$ of $f$ from $a$ to $b$ such that $F(a) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $f$ is bounded from $a$ to $b$ (by ContinuousBoundedOn).
+    Take an area function $F$ of $f$ from $a$ to $b$ (by AreaFunctionExists).
+    $F(a) = 0$ (by AreaFunctionProperty).
+    $F$ is an antiderivative of $f$ from $a$ to $b$ (by AreaIsAntiderivative).
+  \end{proof}
+
+  \begin{lemma}[EqualDifferences]
+    Let $p,q,r,s$ be real numbers.
+    Assume $p - q = r - s$.
+    Then $p - r = q - s$.
+  \end{lemma}
+  \begin{proof}
+    $(p - q) - (r - s) = 0$ (by SubSelf).
+    $(p - q) - (r - s) = (p - r) - (q - s)$ (by SubSubShuffle).
+    Hence the thesis (by SubZeroEqual).
+  \end{proof}
+
+  \begin{definition}[Flat]
+    Let $H$ be a real map.
+    $H$ is flat iff $0$ is a derivative of $H$ at $t$ for all $t \in \dom(H)$.
+  \end{definition}
+
+  \begin{lemma}[FlatEndpoints]
+    Assume $a < b$.
+    Let $H$ be a real map such that $\dom(H) = \Icc{a}{b}$.
+    Assume that $H$ is flat.
+    Then $H(b) = H(a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $t \in \dom(H)$ $0$ is a derivative of $H$ at $t$ (by Flat).
+    For all $t \in \dom(H)$ there exists a derivative of $H$ at $t$ (by 1).
+    Hence $H$ is continuous (by DifferentiableContinuous).
+    $H$ is differentiable from $a$ to $b$ (by 1, DifferentiableFromTo).
+
+    Take $p \in \Icc{a}{b}$ such that $a < p$ and $p < b$ and there exists a derivative $d$ of $H$ at $p$ such that $H(b) - H(a) = d * (b - a)$ (by MeanValueTheorem).
+    Take a derivative $d$ of $H$ at $p$ such that $H(b) - H(a) = d * (b - a)$.
+    $p$ is a real number (by IntervalBounds).
+    Take a positive real number $s$ such that for all real numbers $t$ if $p - s < t$ and $t < p + s$ then $t \in \Icc{a}{b}$ (by InteriorRadius).
+    $s$ is an inner radius of $H$ at $p$ (by InnerRadius).
+
+    $0$ is a derivative of $H$ at $p$ (by 1).
+    Hence $d = 0$ (by DerivativeUnique).
+    $0 * (b - a) = 0$ (by MulZero).
+    $a \leq b$ (by LessEq).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $H(a)$ is a real number and $H(b)$ is a real number (by RealMapValue).
+    Hence $H(b) - H(a) = 0$.
+    Hence the thesis (by SubZeroEqual).
+  \end{proof}
+
+  \begin{theorem}[AntiderivativesDiffer]
+    Assume $a \leq b$.
+    Let $F,G$ be antiderivatives of $f$ from $a$ to $b$.
+    Then $F(b) - F(a) = G(b) - G(a)$.
+  \end{theorem}
+  \begin{proof}
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ and $F(a)$ is a real number and $F(b)$ is a real number (by AntiderivativeProperty).
+    $G$ is a real map and $\dom(G) = \Icc{a}{b}$ and $G(a)$ is a real number and $G(b)$ is a real number (by AntiderivativeProperty).
+
+    Case $a = b$.
+    $F(b) - F(a) = 0$ and $G(b) - G(a) = 0$ (by SubSelf).
+    End.
+
+    Case $a < b$.
+    (1) For all $t \in \Icc{a}{b}$ $F(t)$ is a real number and $G(t)$ is a real number (by AntiderivativeProperty).
+    Define $H(t) = F(t) - G(t)$ for $t \in \Icc{a}{b}$.
+    (2) $\dom(H) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(H)$ $H(t)$ is a real number (by 1).
+    Hence $H$ is a real map (by 2, RealMap).
+    $\dom(H) \subseteq \dom(F)$ and $\dom(H) \subseteq \dom(G)$ (by SubclassReflexive).
+    Hence $H$ is a pointwise difference of $F$ and $G$ (by PointwiseDifference).
+
+    (3) For all $t \in \dom(H)$ $0$ is a derivative of $H$ at $t$.
+
+    Proof.
+    Let $t \in \dom(H)$.
+    Then $t \in \Icc{a}{b}$.
+    $t \in \dom(F)$ and $t \in \dom(G)$ and $t \in \dom(f)$ (by AntiderivativeProperty).
+    $f(t)$ is a derivative of $F$ at $t$ and $f(t)$ is a derivative of $G$ at $t$ (by AntiderivativeProperty).
+    $f(t)$ is a real number (by RealMapValue).
+    $f(t) - f(t)$ is a derivative of $H$ at $t$ (by DifferenceDerivative).
+    $f(t) - f(t) = 0$ (by SubSelf).
+    Qed.
+
+    Hence $H$ is flat (by Flat).
+    $\dom(H) = \Icc{a}{b}$.
+    Hence $H(b) = H(a)$ (by FlatEndpoints).
+    $H(b) = F(b) - G(b)$ and $H(a) = F(a) - G(a)$.
+    Hence $F(b) - G(b) = F(a) - G(a)$.
+    Hence the thesis (by EqualDifferences).
+    End.
+
+    Hence the thesis (by LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The integral}
+
+\begin{forthel}
+  Let $a,b,c,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[IntegralExists]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Then there exists a real number $y$ such that for every antiderivative $F$ of $f$ from $a$ to $b$ we have $y = F(b) - F(a)$.
+  \end{lemma}
+  \begin{proof}
+    Take an antiderivative $G$ of $f$ from $a$ to $b$ such that $G(a) = 0$ (by AntiderivativeExists).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $G(a)$ is a real number and $G(b)$ is a real number (by AntiderivativeProperty).
+    Take a real number $y$ such that $y = G(b) - G(a)$.
+    For every antiderivative $F$ of $f$ from $a$ to $b$ we have $y = F(b) - F(a)$ (by AntiderivativesDiffer).
+  \end{proof}
+
+  \begin{definition}[Integral]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    $\Int{f}{a}{b}$ is a real number $y$ such that for every antiderivative $F$ of $f$ from $a$ to $b$ we have $y = F(b) - F(a)$.
+  \end{definition}
+
+  \begin{theorem}[IntegralOfDerivative]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $F$ be an antiderivative of $f$ from $a$ to $b$.
+    Then $\Int{f}{a}{b}$ is a real number and $\Int{f}{a}{b} = F(b) - F(a)$.
+  \end{theorem}
+  \begin{proof}
+    There exists a real number $y$ such that for every antiderivative $G$ of $f$ from $a$ to $b$ we have $y = G(b) - G(a)$ (by IntegralExists).
+    Hence the thesis (by Integral).
+  \end{proof}
+
+  \begin{lemma}[IntegralReal]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Then $\Int{f}{a}{b}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Take an antiderivative $G$ of $f$ from $a$ to $b$ such that $G(a) = 0$ (by AntiderivativeExists).
+    Hence the thesis (by IntegralOfDerivative).
+  \end{proof}
+
+  \begin{theorem}[IntegralBounds]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Assume that $w$ bounds $f$ below from $a$ to $b$ and $z$ bounds $f$ above from $a$ to $b$.
+    Then $w * (b - a) \leq \Int{f}{a}{b}$ and $\Int{f}{a}{b} \leq z * (b - a)$.
+  \end{theorem}
+  \begin{proof}
+    $f$ is bounded from $a$ to $b$ (by ContinuousBoundedOn).
+    Take an area function $F$ of $f$ from $a$ to $b$ (by AreaFunctionExists).
+    $F$ is an antiderivative of $f$ from $a$ to $b$ (by AreaIsAntiderivative).
+    (1) $\Int{f}{a}{b} = F(b) - F(a)$ (by IntegralOfDerivative).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $w * (b - a) \leq F(b) - F(a)$ and $F(b) - F(a) \leq z * (b - a)$ (by AreaBounds).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[RestrictionDerivative]
+    Let $F,G$ be real maps such that $\dom(G) \subseteq \dom(F)$ and $G(t) = F(t)$ for all $t \in \dom(G)$.
+    Let $c \in \dom(G)$.
+    Assume $c \in \dom(F)$.
+    Let $d$ be a derivative of $F$ at $c$.
+    Then $d$ is a derivative of $G$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $t \in \dom(G)$ if $\abs{t - c} < r$ then $\abs{(G(t) - G(c)) - (d * (t - c))} \leq e * \abs{t - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that for all $t \in \dom(F)$ if $\abs{t - c} < r$ then $\abs{(F(t) - F(c)) - (d * (t - c))} \leq e * \abs{t - c}$ (by Derivative).
+
+    Let us show that for all $t \in \dom(G)$ if $\abs{t - c} < r$ then $\abs{(G(t) - G(c)) - (d * (t - c))} \leq e * \abs{t - c}$.
+
+    Let $t \in \dom(G)$.
+    Assume $\abs{t - c} < r$.
+    $t \in \dom(F)$ (by Subclass).
+    (1) $\abs{(F(t) - F(c)) - (d * (t - c))} \leq e * \abs{t - c}$.
+    $G(t) = F(t)$ and $G(c) = F(c)$.
+    Hence $\abs{(G(t) - G(c)) - (d * (t - c))} \leq e * \abs{t - c}$ (by 1).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{definition}[Restricts]
+    Let $F,G$ be real maps.
+    Let $A$ be a class.
+    $G$ restricts $F$ to $A$ iff $\dom(G) = A$ and $A \subseteq \dom(F)$ and $G(t) = F(t)$ for all $t \in A$.
+  \end{definition}
+
+  \begin{lemma}[AntiderivativeRestriction]
+    Let $p,q$ be real numbers such that $a \leq p$ and $q \leq b$.
+    Let $F$ be an antiderivative of $f$ from $a$ to $b$.
+    Let $G$ be a real map that restricts $F$ to $\Icc{p}{q}$.
+    Then $G$ is an antiderivative of $f$ from $p$ to $q$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ and $\Icc{a}{b} \subseteq \dom(f)$ (by Antiderivative).
+    $\dom(G) = \Icc{p}{q}$ and $G(t) = F(t)$ for all $t \in \Icc{p}{q}$ (by Restricts).
+    (1) $\Icc{p}{q} \subseteq \Icc{a}{b}$ (by SubintervalInclusion).
+    $\Icc{p}{q} \subseteq \dom(f)$ (by 1, SubclassTransitive).
+    $\dom(G) \subseteq \dom(F)$ (by 1).
+
+    Let us show that for all $t \in \Icc{p}{q}$ $f(t)$ is a derivative of $G$ at $t$.
+
+    Let $t \in \Icc{p}{q}$.
+    Then $t \in \Icc{a}{b}$ (by 1, Subclass).
+    $t \in \dom(F)$ and $f(t)$ is a derivative of $F$ at $t$ (by AntiderivativeProperty).
+    $t \in \dom(G)$.
+    Hence $f(t)$ is a derivative of $G$ at $t$ (by RestrictionDerivative).
+    End.
+
+    Hence the thesis (by Antiderivative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Subintervals and the integral as a function of the upper limit}
+
+\begin{forthel}
+  Let $a,b,c,u,v,w,x,z$ denote real numbers.
+  Let $f$ denote a real map.
+
+  \begin{lemma}[SubintervalDomain]
+    Let $p,q$ be real numbers such that $a \leq p$ and $q \leq b$.
+    Assume $\Icc{a}{b} \subseteq \dom(f)$.
+    Then $\Icc{p}{q} \subseteq \dom(f)$.
+  \end{lemma}
+  \begin{proof}
+    $\Icc{p}{q} \subseteq \Icc{a}{b}$ (by SubintervalInclusion).
+    Hence the thesis (by SubclassTransitive).
+  \end{proof}
+
+  \begin{lemma}[IntegralOnSubinterval]
+    Let $p,q$ be real numbers such that $a \leq p$ and $p \leq q$ and $q \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $F$ be an antiderivative of $f$ from $a$ to $b$.
+    Then $\Icc{p}{q} \subseteq \dom(f)$ and $p \in \dom(F)$ and $q \in \dom(F)$ and $\Int{f}{p}{q} = F(q) - F(p)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Icc{p}{q} \subseteq \dom(f)$ (by SubintervalDomain).
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by Antiderivative).
+    (2) $\Icc{p}{q} \subseteq \Icc{a}{b}$ (by SubintervalInclusion).
+    $p \in \Icc{p}{q}$ and $q \in \Icc{p}{q}$ (by IntervalEndpoints).
+    Hence $p \in \dom(F)$ and $q \in \dom(F)$ (by 2, Subclass).
+
+    Define $G(t) = F(t)$ for $t \in \Icc{p}{q}$.
+    (3) $\dom(G) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(G)$ $t \in \dom(F)$ and $G(t)$ is a real number (by 2, Subclass, RealMapValue).
+    Hence $G$ is a real map (by 3, RealMap).
+    $G$ restricts $F$ to $\Icc{p}{q}$ (by 2, Restricts).
+    Hence $G$ is an antiderivative of $f$ from $p$ to $q$ (by AntiderivativeRestriction).
+    Hence $\Int{f}{p}{q} = G(q) - G(p)$ (by 1, IntegralOfDerivative).
+    $G(q) = F(q)$ and $G(p) = F(p)$.
+  \end{proof}
+
+  \begin{theorem}[IntegralAdditive]
+    Assume $a \leq c$ and $c \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Then $\Icc{a}{c} \subseteq \dom(f)$ and $\Icc{c}{b} \subseteq \dom(f)$ and $\Int{f}{a}{c} + \Int{f}{c}{b} = \Int{f}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    $a \leq b$ (by LessEqTransitive).
+    Take an antiderivative $F$ of $f$ from $a$ to $b$ such that $F(a) = 0$ (by AntiderivativeExists).
+    $a \leq a$ and $b \leq b$ and $c \leq c$ (by LessEqReflexive).
+    (1) $\Icc{a}{c} \subseteq \dom(f)$ and $a \in \dom(F)$ and $c \in \dom(F)$ and $\Int{f}{a}{c} = F(c) - F(a)$ (by IntegralOnSubinterval).
+    (2) $\Icc{c}{b} \subseteq \dom(f)$ and $b \in \dom(F)$ and $\Int{f}{c}{b} = F(b) - F(c)$ (by IntegralOnSubinterval).
+    (3) $\Int{f}{a}{b} = F(b) - F(a)$ (by IntegralOfDerivative).
+    $F$ is a real map (by Antiderivative).
+    $F(a)$ is a real number and $F(b)$ is a real number and $F(c)$ is a real number (by 1, 2, RealMapValue).
+    $(F(c) - F(a)) + (F(b) - F(c)) = (F(b) - F(c)) + (F(c) - F(a))$ (by AddCommutative).
+    $(F(b) - F(c)) + (F(c) - F(a)) = F(b) - F(a)$ (by Telescope).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[IntegralFunction]
+    Assume that $f$ is continuous.
+    An integral function of $f$ from $a$ to $b$ is a real map $J$ such that $\dom(J) = \Icc{a}{b}$ and for all $t \in \Icc{a}{b}$ if $a \leq t$ and $\Icc{a}{t} \subseteq \dom(f)$ then $J(t) = \Int{f}{a}{t}$.
+  \end{definition}
+
+  \begin{theorem}[IntegralFunctionDerivative]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $J$ be an integral function of $f$ from $a$ to $b$.
+    Then $J$ is an antiderivative of $f$ from $a$ to $b$.
+  \end{theorem}
+  \begin{proof}
+    Take an antiderivative $F$ of $f$ from $a$ to $b$ such that $F(a) = 0$ (by AntiderivativeExists).
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by Antiderivative).
+    $J$ is a real map and $\dom(J) = \Icc{a}{b}$ (by IntegralFunction).
+    $a \leq a$ (by LessEqReflexive).
+
+    Let us show that for all $t \in \dom(J)$ we have $J(t) = F(t)$.
+
+    Let $t \in \dom(J)$.
+    Then $t \in \Icc{a}{b}$.
+    $t$ is a real number and $a \leq t$ and $t \leq b$ (by IntervalBounds).
+    $\Icc{a}{t} \subseteq \dom(f)$ and $\Int{f}{a}{t} = F(t) - F(a)$ (by IntegralOnSubinterval).
+    $J(t) = \Int{f}{a}{t}$ (by IntegralFunction).
+    $F(t)$ is a real number (by RealMapValue).
+    $F(t) - 0 = F(t)$ (by SubZero).
+    End.
+
+    Hence $J = F$ (by MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[IntegralFunctionExists]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Then there exists an integral function of $f$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    Take an antiderivative $F$ of $f$ from $a$ to $b$ such that $F(a) = 0$ (by AntiderivativeExists).
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by Antiderivative).
+    $a \leq a$ (by LessEqReflexive).
+
+    Let us show that for all $t \in \Icc{a}{b}$ if $a \leq t$ and $\Icc{a}{t} \subseteq \dom(f)$ then $F(t) = \Int{f}{a}{t}$.
+
+    Let $t \in \Icc{a}{b}$.
+    Assume $a \leq t$ and $\Icc{a}{t} \subseteq \dom(f)$.
+    $t$ is a real number and $t \leq b$ (by IntervalBounds).
+    $\Int{f}{a}{t} = F(t) - F(a)$ (by IntegralOnSubinterval).
+    $F(t)$ is a real number (by RealMapValue).
+    $F(t) - 0 = F(t)$ (by SubZero).
+    End.
+
+    Hence $F$ is an integral function of $f$ from $a$ to $b$ (by IntegralFunction).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Linearity and monotonicity}
+
+\begin{forthel}
+  Let $a,b,c,u,v,w,x,z$ denote real numbers.
+  Let $f,g$ denote real maps.
+
+  \begin{theorem}[IntegralSum]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $g$ is continuous.
+    Let $h$ be a pointwise sum of $f$ and $g$ such that $\Icc{a}{b} \subseteq \dom(h)$.
+    Then $h$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$ and $\Icc{a}{b} \subseteq \dom(g)$ and $\Int{h}{a}{b} = \Int{f}{a}{b} + \Int{g}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ (by PointwiseSum).
+    $h$ is continuous (by SumContinuous).
+    (1) $\Icc{a}{b} \subseteq \dom(f)$ and $\Icc{a}{b} \subseteq \dom(g)$ (by SubclassTransitive).
+    Take an antiderivative $F$ of $f$ from $a$ to $b$ such that $F(a) = 0$ (by 1, AntiderivativeExists).
+    Take an antiderivative $G$ of $g$ from $a$ to $b$ such that $G(a) = 0$ (by 1, AntiderivativeExists).
+    (2) For all $t \in \Icc{a}{b}$ $F(t)$ is a real number and $G(t)$ is a real number (by AntiderivativeProperty).
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by Antiderivative).
+    $G$ is a real map and $\dom(G) = \Icc{a}{b}$ (by Antiderivative).
+
+    Define $K(t) = F(t) + G(t)$ for $t \in \Icc{a}{b}$.
+    (3) $\dom(K) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(K)$ $K(t)$ is a real number (by 2).
+    Hence $K$ is a real map (by 3, RealMap).
+    $\dom(K) \subseteq \dom(F)$ and $\dom(K) \subseteq \dom(G)$ (by SubclassReflexive).
+    Hence $K$ is a pointwise sum of $F$ and $G$ (by PointwiseSum).
+
+    Let us show that for all $t \in \Icc{a}{b}$ $h(t)$ is a derivative of $K$ at $t$.
+
+    Let $t \in \Icc{a}{b}$.
+    Then $t \in \dom(K)$ and $t \in \dom(F)$ and $t \in \dom(G)$.
+    $f(t)$ is a derivative of $F$ at $t$ (by AntiderivativeProperty).
+    $g(t)$ is a derivative of $G$ at $t$ (by AntiderivativeProperty).
+    Hence $f(t) + g(t)$ is a derivative of $K$ at $t$ (by SumDerivative).
+    $t \in \dom(h)$ (by Subclass).
+    $h(t) = f(t) + g(t)$ (by PointwiseSum).
+    End.
+
+    Hence $K$ is an antiderivative of $h$ from $a$ to $b$ (by Antiderivative).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    (4) $\Int{h}{a}{b} = K(b) - K(a)$ (by IntegralOfDerivative).
+    (5) $\Int{f}{a}{b} = F(b) - F(a)$ (by 1, IntegralOfDerivative).
+    (6) $\Int{g}{a}{b} = G(b) - G(a)$ (by 1, IntegralOfDerivative).
+    $K(b) = F(b) + G(b)$ and $K(a) = F(a) + G(a)$.
+    $(F(b) + G(b)) - (F(a) + G(a)) = (F(b) - F(a)) + (G(b) - G(a))$ (by 2, AddSubShuffle).
+    Hence the thesis (by 1, 4, 5, 6).
+  \end{proof}
+
+  \begin{theorem}[IntegralScaling]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous.
+    Let $k$ be a real number.
+    Let $h$ be a scaling of $f$ by $k$ such that $\Icc{a}{b} \subseteq \dom(h)$.
+    Then $h$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$ and $\Int{h}{a}{b} = k * \Int{f}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(f)$ (by Scaling).
+    $h$ is continuous (by ScalingContinuous).
+    (1) $\Icc{a}{b} \subseteq \dom(f)$ (by SubclassTransitive).
+    Take an antiderivative $F$ of $f$ from $a$ to $b$ such that $F(a) = 0$ (by 1, AntiderivativeExists).
+    (2) For all $t \in \Icc{a}{b}$ $F(t)$ is a real number (by AntiderivativeProperty).
+    $F$ is a real map and $\dom(F) = \Icc{a}{b}$ (by Antiderivative).
+
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $F(a)$ is a real number and $F(b)$ is a real number (by 2).
+    (7) $(k * F(b)) - (k * F(a)) = k * (F(b) - F(a))$ (by SubDistributive).
+
+    Define $K(t) = k * F(t)$ for $t \in \Icc{a}{b}$.
+    (3) $\dom(K) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(K)$ $K(t)$ is a real number (by 2).
+    Hence $K$ is a real map (by 3, RealMap).
+    $\dom(K) \subseteq \dom(F)$ (by SubclassReflexive).
+    Hence $K$ is a scaling of $F$ by $k$ (by Scaling).
+
+    Let us show that for all $t \in \Icc{a}{b}$ $h(t)$ is a derivative of $K$ at $t$.
+
+    Let $t \in \Icc{a}{b}$.
+    Then $t \in \dom(K)$ and $t \in \dom(F)$.
+    $f(t)$ is a derivative of $F$ at $t$ (by AntiderivativeProperty).
+    Hence $k * f(t)$ is a derivative of $K$ at $t$ (by ScalingDerivative).
+    $t \in \dom(h)$ (by Subclass).
+    $h(t) = k * f(t)$ (by Scaling).
+    End.
+
+    Hence $K$ is an antiderivative of $h$ from $a$ to $b$ (by Antiderivative).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    (4) $\Int{h}{a}{b} = K(b) - K(a)$ (by IntegralOfDerivative).
+    (5) $\Int{f}{a}{b} = F(b) - F(a)$ (by 1, IntegralOfDerivative).
+    $K(b) = k * F(b)$ and $K(a) = k * F(a)$.
+    Hence the thesis (by 1, 4, 5, 7).
+  \end{proof}
+
+  \begin{theorem}[IntegralNonnegative]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $\Icc{a}{b} \subseteq \dom(f)$.
+    Assume that $0 \leq f(t)$ for all $t \in \Icc{a}{b}$.
+    Then $0 \leq \Int{f}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    $0$ bounds $f$ below from $a$ to $b$ (by BoundsBelow).
+    $f$ is bounded from $a$ to $b$ (by ContinuousBoundedOn).
+    Take real numbers $p,q$ such that $p$ bounds $f$ below from $a$ to $b$ and $q$ bounds $f$ above from $a$ to $b$ (by BoundedOn).
+    $0 * (b - a) \leq \Int{f}{a}{b}$ (by IntegralBounds).
+    $0 * (b - a) = 0$ (by MulZero).
+  \end{proof}
+
+  \begin{theorem}[IntegralMonotone]
+    Assume $a \leq b$.
+    Assume that $f$ is continuous and $g$ is continuous.
+    Assume $\Icc{a}{b} \subseteq \dom(f)$ and $\Icc{a}{b} \subseteq \dom(g)$.
+    Assume that $f(t) \leq g(t)$ for all $t \in \Icc{a}{b}$.
+    Then $\Int{f}{a}{b} \leq \Int{g}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $t \in \Icc{a}{b}$ $f(t)$ is a real number and $g(t)$ is a real number (by Subclass, RealMapValue).
+    Define $h(t) = g(t) - f(t)$ for $t \in \Icc{a}{b}$.
+    (2) $\dom(h) \subseteq \mathbb{R}$ (by IntervalReal).
+    For all $t \in \dom(h)$ $h(t)$ is a real number (by 1).
+    Hence $h$ is a real map (by 2, RealMap).
+    $\dom(h) \subseteq \dom(g)$ and $\dom(h) \subseteq \dom(f)$.
+    Hence $h$ is a pointwise difference of $g$ and $f$ (by PointwiseDifference).
+    Hence $h$ is continuous (by DifferenceContinuous).
+    $\Icc{a}{b} \subseteq \dom(h)$ (by SubclassReflexive).
+
+    (3) For all $t \in \Icc{a}{b}$ we have $0 \leq h(t)$.
+
+    Proof.
+    Let $t \in \Icc{a}{b}$.
+    Then $f(t) \leq g(t)$.
+    Hence $0 \leq g(t) - f(t)$ (by 1, LessEqSub).
+    Qed.
+
+    (4) $0 \leq \Int{h}{a}{b}$ (by 3, IntegralNonnegative).
+
+    $\dom(f) \subseteq \mathbb{R}$ (by RealMap).
+    Define $j(t) = h(t) + f(t)$ for $t \in \Icc{a}{b}$.
+    For all $t \in \dom(j)$ $j(t)$ is a real number (by 1).
+    Hence $j$ is a real map (by 2, RealMap).
+    $\dom(j) \subseteq \dom(h)$ and $\dom(j) \subseteq \dom(f)$.
+    Hence $j$ is a pointwise sum of $h$ and $f$ (by PointwiseSum).
+    $\Icc{a}{b} \subseteq \dom(j)$ (by SubclassReflexive).
+    (5) $\Int{j}{a}{b} = \Int{h}{a}{b} + \Int{f}{a}{b}$ (by IntegralSum).
+
+    Take an antiderivative $G$ of $g$ from $a$ to $b$ such that $G(a) = 0$ (by AntiderivativeExists).
+
+    Let us show that for all $t \in \Icc{a}{b}$ $j(t)$ is a derivative of $G$ at $t$.
+
+    Let $t \in \Icc{a}{b}$.
+    $g(t)$ is a derivative of $G$ at $t$ (by AntiderivativeProperty).
+    $j(t) = (g(t) - f(t)) + f(t)$.
+    $(g(t) - f(t)) + f(t) = g(t)$ (by 1, SubAdd).
+    End.
+
+    $G$ is a real map and $\dom(G) = \Icc{a}{b}$ (by Antiderivative).
+    Hence $G$ is an antiderivative of $j$ from $a$ to $b$ (by Antiderivative).
+    $j$ is continuous (by SumContinuous).
+    $\Int{j}{a}{b} = G(b) - G(a)$ (by IntegralOfDerivative).
+    $\Int{g}{a}{b} = G(b) - G(a)$ (by IntegralOfDerivative).
+    (6) Hence $\Int{g}{a}{b} = \Int{h}{a}{b} + \Int{f}{a}{b}$ (by 5).
+
+    $\Int{f}{a}{b}$ is a real number and $\Int{h}{a}{b}$ is a real number (by IntegralReal).
+    $0 + \Int{f}{a}{b} \leq \Int{h}{a}{b} + \Int{f}{a}{b}$ (by 4, LessEqAdd).
+    $0 + \Int{f}{a}{b} = \Int{f}{a}{b}$ (by ZeroAdd).
+    Hence the thesis (by 6).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item O. Perron: \emph{\"Uber den Integralbegriff}, Sitzungsberichte der
+  Heidelberger Akademie der Wissenschaften (1914), for integrals defined
+  by a supremum of minor functions.
+\item S. Lang: \emph{Undergraduate Analysis}, Chapter V, for the
+  characterization of the integral by additivity and bounds.
+\item W. Rudin: \emph{Principles of Mathematical Analysis}, Chapter 6.
+\end{itemize}
+
+\end{document}

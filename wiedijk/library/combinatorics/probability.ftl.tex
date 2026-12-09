@@ -1,0 +1,621 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Finite Probability}
+\author{Combinatorics}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file contains the beginnings of probability theory in the simplest
+setting, the \emph{classical} or \emph{Laplace} model: an experiment has
+finitely many outcomes, all of them equally likely. The outcomes form a
+finite nonempty class $S$, the \emph{sample space}. An \emph{event} is a
+subclass $A$ of $S$, and its probability is the proportion of favourable
+outcomes,
+\[ \Prob{S}{A} = \frac{\card{A}}{\card{S}}. \]
+In this model the rules of probability are the rules of counting
+(library files on cardinality and on two sets), divided by
+$\card{S}$:
+\begin{itemize}
+\item $0 \leq \Prob{S}{A} \leq 1$, $\Prob{S}{S} = 1$,
+  $\Prob{S}{\emptyset} = 0$;
+\item $\Prob{S}{A \cup B} = \Prob{S}{A} + \Prob{S}{B}$ for disjoint
+  events (additivity), $\Prob{S}{S \setminus A} = 1 - \Prob{S}{A}$, and
+  $\Prob{S}{A} \leq \Prob{S}{B}$ for $A \subseteq B$;
+\item $\Prob{S}{A \cup B} = (\Prob{S}{A} + \Prob{S}{B}) - \Prob{S}{A \cap B}$
+  and hence $\Prob{S}{A \cup B} \leq \Prob{S}{A} + \Prob{S}{B}$;
+\item the conditional probability
+  $\CProb{S}{A}{B} = \Prob{S}{A \cap B} / \Prob{S}{B}$, which is the
+  probability of $A \cap B$ in the sample space $B$; the product rule,
+  the law of total probability and Bayes' formula;
+\item independent events.
+\end{itemize}
+Not treated: outcomes with different weights, infinite sample spaces,
+random variables and expectations. They need sums over finite classes or
+measure theory, which the library does not have.
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/two-sets.ftl.tex}]
+
+  [synonym event/-s]
+  [synonym space/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Fractions with a common denominator}
+
+\noindent
+Four rules for fractions that are not in the file on real numbers.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[FractionSum]
+    Assume that $z$ is nonzero.
+    Then $\frac{x}{z} + \frac{y}{z} = \frac{x + y}{z}$.
+  \end{lemma}
+  \begin{proof}
+    $z * (\frac{x}{z} + \frac{y}{z}) = (z * \frac{x}{z}) + (z * \frac{y}{z})$ (by Distributive).
+    $z * \frac{x}{z} = x$ (by FractionMul).
+    $z * \frac{y}{z} = y$ (by FractionMul).
+    Hence $z * (\frac{x}{z} + \frac{y}{z}) = x + y$.
+    Hence the thesis (by FractionUnique).
+  \end{proof}
+
+  \begin{lemma}[FractionDifference]
+    Assume that $z$ is nonzero.
+    Then $\frac{x}{z} - \frac{y}{z} = \frac{x - y}{z}$.
+  \end{lemma}
+  \begin{proof}
+    $z * (\frac{x}{z} - \frac{y}{z}) = (z * \frac{x}{z}) - (z * \frac{y}{z})$ (by SubDistributive).
+    $z * \frac{x}{z} = x$ (by FractionMul).
+    $z * \frac{y}{z} = y$ (by FractionMul).
+    Hence $z * (\frac{x}{z} - \frac{y}{z}) = x - y$.
+    Hence the thesis (by FractionUnique).
+  \end{proof}
+
+  \begin{lemma}[FractionSelf]
+    Assume that $z$ is nonzero.
+    Then $\frac{z}{z} = 1$ and $\frac{0}{z} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $z * 1 = z$ (by MulOne).
+    Hence $1 = \frac{z}{z}$ (by FractionUnique).
+    $z * 0 = 0$ (by MulZero).
+    Hence $0 = \frac{0}{z}$ (by FractionUnique).
+  \end{proof}
+
+  \begin{lemma}[FractionMonotone]
+    Assume that $z$ is positive and $x \leq y$.
+    Then $z$ is nonzero and $\frac{x}{z} \leq \frac{y}{z}$.
+  \end{lemma}
+  \begin{proof}
+    $z$ is nonzero and $1/z$ is positive (by ReciprocalPositive).
+    $0 \leq 1/z$ (by LessEq).
+    Hence $(1/z) * x \leq (1/z) * y$ (by LessEqMul).
+    $\frac{x}{z} = x * (1/z)$ and $\frac{y}{z} = y * (1/z)$ (by Fraction).
+    $x * (1/z) = (1/z) * x$ and $y * (1/z) = (1/z) * y$ (by MulCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sample spaces, events and probabilities}
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{definition}[SampleSpace]
+    A sample space is a finite class $S$ such that $S$ has an element.
+  \end{definition}
+
+  \begin{definition}[Event]
+    Let $S$ be a sample space.
+    An event of $S$ is a subclass of $S$.
+  \end{definition}
+
+  \begin{lemma}[SampleSpaceSize]
+    Let $S$ be a sample space.
+    Then $\card{S}$ is a natural number and $\card{S}$ is positive and $\card{S}$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $S$ is a finite class that has an element (by SampleSpace).
+    $\card{S}$ is a natural number (by CardinalitySegment).
+    $\card{S} \neq 0$ (by CardinalityZero).
+    Hence $0 < \card{S}$ (by NonzeroPositive).
+  \end{proof}
+
+  \begin{lemma}[EventSize]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$.
+    Then $A$ is finite and $\card{A}$ is a natural number and $\card{A} \leq \card{S}$.
+  \end{lemma}
+  \begin{proof}
+    $S$ is a finite class (by SampleSpace).
+    $A$ is a subclass of $S$ (by Event).
+    Hence $A$ is finite and $\card{A} \leq \card{S}$ (by SubclassFinite).
+    Hence $\card{A}$ is a natural number (by CardinalitySegment).
+  \end{proof}
+
+  \begin{definition}[Probability]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$.
+    $\Prob{S}{A}$ is a real number $p$ such that $\card{S} * p = \card{A}$.
+  \end{definition}
+\end{forthel}
+
+\noindent
+The definition describes $\Prob{S}{A}$ by the equation
+$\card{S} \cdot p = \card{A}$, which has exactly one solution,
+$p = \card{A} / \card{S}$. This form is convenient because most proofs
+below multiply by $\card{S}$ and count.
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{lemma}[ProbabilityFormula]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$.
+    Then $\card{S}$ is nonzero and $\Prob{S}{A}$ is a real number and $\card{S} * \Prob{S}{A} = \card{A}$ and \[ \Prob{S}{A} = \frac{\card{A}}{\card{S}}. \]
+  \end{lemma}
+  \begin{proof}
+    $\card{S}$ is a real number that is nonzero (by SampleSpaceSize).
+    $\card{A}$ is a real number (by EventSize).
+    Take a real number $q$ such that $q = \frac{\card{A}}{\card{S}}$.
+    Then $\card{S} * q = \card{A}$ (by FractionMul).
+
+    Hence $\Prob{S}{A}$ is a real number and $\card{S} * \Prob{S}{A} = \card{A}$ (by Probability).
+    Hence $\Prob{S}{A} = \frac{\card{A}}{\card{S}}$ (by FractionUnique).
+  \end{proof}
+
+  \begin{lemma}[ProbabilityUnique]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$.
+    Let $p$ be a real number such that $\card{S} * p = \card{A}$.
+    Then $p = \Prob{S}{A}$.
+  \end{lemma}
+  \begin{proof}
+    $\card{S}$ is a real number that is nonzero (by SampleSpaceSize).
+    $\Prob{S}{A}$ is a real number and $\card{S} * \Prob{S}{A} = \card{A}$ (by ProbabilityFormula).
+    Hence $\card{S} * p = \card{S} * \Prob{S}{A}$.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[ProbabilityBounds]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$.
+    Then $0 \leq \Prob{S}{A}$ and $\Prob{S}{A} \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    $\card{S}$ is a natural number and $\card{S}$ is positive (by SampleSpaceSize).
+    $\card{A}$ is a natural number and $\card{A} \leq \card{S}$ (by EventSize).
+    $0 \leq \card{A}$ (by NaturalNonnegative).
+    $\Prob{S}{A} = \frac{\card{A}}{\card{S}}$ (by ProbabilityFormula).
+
+    $\frac{0}{\card{S}} \leq \frac{\card{A}}{\card{S}}$ (by FractionMonotone).
+    $\frac{\card{A}}{\card{S}} \leq \frac{\card{S}}{\card{S}}$ (by FractionMonotone).
+    $\frac{0}{\card{S}} = 0$ and $\frac{\card{S}}{\card{S}} = 1$ (by FractionSelf, SampleSpaceSize).
+  \end{proof}
+\end{forthel}
+
+
+\section{The certain and the impossible event}
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{lemma}[CertainEvent]
+    Let $S$ be a sample space.
+    Then $S$ is an event of $S$ and $\Prob{S}{S} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $S$ is a subclass of $S$ (by SubclassReflexive).
+    Hence $S$ is an event of $S$ (by Event).
+    $\card{S}$ is a real number (by SampleSpaceSize).
+    $\card{S} * 1 = \card{S}$ (by MulOne).
+    Hence the thesis (by ProbabilityUnique).
+  \end{proof}
+
+  \begin{lemma}[ImpossibleEvent]
+    Let $S$ be a sample space.
+    Then $\emptyset$ is an event of $S$ and $\Prob{S}{\emptyset} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\emptyset$ is a subclass of $S$ (by EmptySubclass).
+    Hence $\emptyset$ is an event of $S$ (by Event).
+    $\emptyset$ has no element (by EmptyClass).
+    Hence $\card{\emptyset} = 0$ (by CardinalityEmpty).
+
+    $\card{S}$ is a real number (by SampleSpaceSize).
+    $\card{S} * 0 = 0$ (by MulZero).
+    Hence the thesis (by ProbabilityUnique).
+  \end{proof}
+
+  \begin{lemma}[PositiveProbability]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$ that has an element.
+    Then $\Prob{S}{A}$ is positive and $\Prob{S}{A}$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $\card{S}$ is a natural number and $\card{S}$ is positive (by SampleSpaceSize).
+    $A$ is finite and $\card{A}$ is a natural number (by EventSize).
+    $\card{A} \neq 0$ (by CardinalityZero).
+    Hence $0 < \card{A}$ (by NonzeroPositive).
+
+    $\Prob{S}{A}$ is a real number and $\card{S} * \Prob{S}{A} = \card{A}$ (by ProbabilityFormula).
+    $0 \leq \Prob{S}{A}$ (by ProbabilityBounds).
+    $\card{S} * 0 = 0$ (by MulZero).
+    Hence $\Prob{S}{A} \neq 0$.
+    Hence $0 < \Prob{S}{A}$ (by LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Additivity}
+
+\noindent
+The events of a sample space are closed under union, intersection and
+difference.
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{lemma}[EventOperations]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Then $A \cup B$ is an event of $S$ and $A \cap B$ is an event of $S$ and $A \setminus B$ is an event of $S$ and $S \setminus A$ is an event of $S$.
+  \end{lemma}
+  \begin{proof}
+    $A$ is a subclass of $S$ and $B$ is a subclass of $S$ (by Event).
+    $A \cup B$ is a subclass of $S$ (by Union, Subclass).
+    $A \cap B$ is a subclass of $S$ (by Intersection, Subclass).
+    $A \setminus B$ is a subclass of $S$ (by Difference, Subclass).
+    $S \setminus A$ is a subclass of $S$ (by Difference, Subclass).
+    Hence the thesis (by Event).
+  \end{proof}
+
+  \begin{theorem}[Additivity]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $A$ is disjoint from $B$.
+    Then $A \cup B$ is an event of $S$ and $\Prob{S}{A \cup B} = \Prob{S}{A} + \Prob{S}{B}$.
+  \end{theorem}
+  \begin{proof}
+    $A \cup B$ is an event of $S$ (by EventOperations).
+    $A$ is finite and $B$ is finite (by EventSize).
+    Hence $\card{A \cup B} = \card{A} + \card{B}$ (by CardinalityUnion).
+
+    $\card{S}$ is a real number (by SampleSpaceSize).
+    $\Prob{S}{A}$ is a real number and $\card{S} * \Prob{S}{A} = \card{A}$ (by ProbabilityFormula).
+    $\Prob{S}{B}$ is a real number and $\card{S} * \Prob{S}{B} = \card{B}$ (by ProbabilityFormula).
+    $\card{S} * (\Prob{S}{A} + \Prob{S}{B}) = (\card{S} * \Prob{S}{A}) + (\card{S} * \Prob{S}{B})$ (by Distributive).
+
+    Hence $\card{S} * (\Prob{S}{A} + \Prob{S}{B}) = \card{A \cup B}$.
+    Hence the thesis (by ProbabilityUnique).
+  \end{proof}
+
+  \begin{theorem}[Complement]
+    Let $S$ be a sample space.
+    Let $A$ be an event of $S$.
+    Then $S \setminus A$ is an event of $S$ and $\Prob{S}{S \setminus A} = 1 - \Prob{S}{A}$.
+  \end{theorem}
+  \begin{proof}
+    $S \setminus A$ is an event of $S$ (by EventOperations).
+    $A$ is a subclass of $S$ (by Event).
+    $A$ is disjoint from $S \setminus A$ (by Disjoint, Difference).
+    $A \cup (S \setminus A) = S$ (by Union, Difference, Subclass, Extensionality).
+
+    Hence $\Prob{S}{S} = \Prob{S}{A} + \Prob{S}{S \setminus A}$ (by Additivity).
+    $\Prob{S}{S} = 1$ (by CertainEvent).
+    $\Prob{S}{A}$ is a real number and $\Prob{S}{S \setminus A}$ is a real number (by ProbabilityFormula).
+    Hence the thesis (by AddSubLeft).
+  \end{proof}
+
+  \begin{theorem}[Monotonicity]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$ such that $A \subseteq B$.
+    Then $\Prob{S}{A} \leq \Prob{S}{B}$.
+  \end{theorem}
+  \begin{proof}
+    $B$ is finite (by EventSize).
+    $A$ is a subclass of $B$.
+    Hence $\card{A} \leq \card{B}$ (by SubclassFinite).
+    $\card{A}$ is a real number and $\card{B}$ is a real number (by EventSize).
+
+    $\card{S}$ is a real number that is positive (by SampleSpaceSize).
+    Hence $\frac{\card{A}}{\card{S}} \leq \frac{\card{B}}{\card{S}}$ (by FractionMonotone).
+    $\Prob{S}{A} = \frac{\card{A}}{\card{S}}$ (by ProbabilityFormula).
+    $\Prob{S}{B} = \frac{\card{B}}{\card{S}}$ (by ProbabilityFormula).
+  \end{proof}
+\end{forthel}
+
+
+\section{The probability of a union}
+
+\noindent
+For events that are not disjoint the principle of inclusion and exclusion
+for two sets (library file on two sets, from theorem file 96) gives the
+general addition rule, and with it the
+\emph{union bound}.
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{theorem}[UnionRuleSum]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Then $\Prob{S}{A \cup B} + \Prob{S}{A \cap B} = \Prob{S}{A} + \Prob{S}{B}$.
+  \end{theorem}
+  \begin{proof}
+    $A \cup B$ is an event of $S$ and $A \cap B$ is an event of $S$ (by EventOperations).
+    $A$ is finite and $B$ is finite (by EventSize).
+    (1) $\card{A \cup B} + \card{A \cap B} = \card{A} + \card{B}$ (by InclusionExclusionSum).
+
+    Take a real number $c$ such that $c = \card{S}$ (by SampleSpaceSize).
+    Take a real number $p$ such that $p = \Prob{S}{A}$ and $c * p = \card{A}$ (by ProbabilityFormula).
+    Take a real number $q$ such that $q = \Prob{S}{B}$ and $c * q = \card{B}$ (by ProbabilityFormula).
+    Take a real number $u$ such that $u = \Prob{S}{A \cup B}$ and $c * u = \card{A \cup B}$ (by ProbabilityFormula).
+    Take a real number $v$ such that $v = \Prob{S}{A \cap B}$ and $c * v = \card{A \cap B}$ (by ProbabilityFormula).
+
+    $c * (u + v) = (c * u) + (c * v)$ (by Distributive).
+    $c * (p + q) = (c * p) + (c * q)$ (by Distributive).
+    Hence $c * (u + v) = c * (p + q)$ (by 1).
+    $c$ is nonzero (by SampleSpaceSize).
+    Hence $u + v = p + q$ (by MulCancel).
+  \end{proof}
+
+  \begin{theorem}[UnionRule]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Then $\Prob{S}{A \cup B} = (\Prob{S}{A} + \Prob{S}{B}) - \Prob{S}{A \cap B}$.
+  \end{theorem}
+  \begin{proof}
+    $A \cup B$ is an event of $S$ and $A \cap B$ is an event of $S$ (by EventOperations).
+    $\Prob{S}{A \cup B}$ is a real number and $\Prob{S}{A \cap B}$ is a real number (by ProbabilityFormula).
+    $\Prob{S}{A \cup B} + \Prob{S}{A \cap B} = \Prob{S}{A} + \Prob{S}{B}$ (by UnionRuleSum).
+    Hence the thesis (by AddSub).
+  \end{proof}
+
+  \begin{theorem}[UnionBound]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Then $\Prob{S}{A \cup B} \leq \Prob{S}{A} + \Prob{S}{B}$.
+  \end{theorem}
+  \begin{proof}
+    $A \cup B$ is an event of $S$ and $A \cap B$ is an event of $S$ (by EventOperations).
+    Take a real number $u$ such that $u = \Prob{S}{A \cup B}$ (by ProbabilityFormula).
+    Take a real number $v$ such that $v = \Prob{S}{A \cap B}$ (by ProbabilityFormula).
+    $0 \leq v$ (by ProbabilityBounds).
+
+    $u + v = \Prob{S}{A} + \Prob{S}{B}$ (by UnionRuleSum).
+    $0 + u \leq v + u$ (by LessEqAdd).
+    $0 + u = u$ (by ZeroAdd).
+    $v + u = u + v$ (by AddCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Conditional probability}
+
+\noindent
+If it is known that the event $B$ has occurred, the possible outcomes are
+the elements of $B$, and $A$ occurs for the outcomes in $A \cap B$. The
+\emph{conditional probability of $A$ given $B$} is therefore defined for
+an event $B$ that has an element.
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{definition}[ConditionalProbability]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element.
+    $\CProb{S}{A}{B}$ is a real number $p$ such that $p * \Prob{S}{B} = \Prob{S}{A \cap B}$.
+  \end{definition}
+
+  \begin{theorem}[ProductRule]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element.
+    Then $\CProb{S}{A}{B}$ is a real number and $\Prob{S}{A \cap B} = \CProb{S}{A}{B} * \Prob{S}{B}$.
+  \end{theorem}
+  \begin{proof}
+    $A \cap B$ is an event of $S$ (by EventOperations).
+    Take a real number $u$ such that $u = \Prob{S}{A \cap B}$ (by ProbabilityFormula).
+    Take a real number $q$ such that $q = \Prob{S}{B}$ (by ProbabilityFormula).
+    $q$ is nonzero (by PositiveProbability).
+
+    Take a real number $p$ such that $p = \frac{u}{q}$.
+    $q * p = u$ (by FractionMul).
+    Hence $p * q = u$ (by MulCommutative).
+    Hence the thesis (by ConditionalProbability).
+  \end{proof}
+
+  \begin{lemma}[ConditionalUnique]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element.
+    Let $p$ be a real number such that $p * \Prob{S}{B} = \Prob{S}{A \cap B}$.
+    Then $p = \CProb{S}{A}{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $q$ such that $q = \Prob{S}{B}$ (by ProbabilityFormula).
+    $q$ is nonzero (by PositiveProbability).
+    Take a real number $r$ such that $r = \CProb{S}{A}{B}$ and $\Prob{S}{A \cap B} = r * q$ (by ProductRule).
+
+    Then $p * q = r * q$.
+    $q * p = p * q$ and $q * r = r * q$ (by MulCommutative).
+    Hence $q * p = q * r$.
+    Hence $p = r$ (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[ConditionalFormula]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element.
+    Then $\Prob{S}{B}$ is nonzero and \[ \CProb{S}{A}{B} = \frac{\Prob{S}{A \cap B}}{\Prob{S}{B}}. \]
+  \end{lemma}
+  \begin{proof}
+    $A \cap B$ is an event of $S$ (by EventOperations).
+    Take a real number $u$ such that $u = \Prob{S}{A \cap B}$ (by ProbabilityFormula).
+    Take a real number $q$ such that $q = \Prob{S}{B}$ (by ProbabilityFormula).
+    $q$ is nonzero (by PositiveProbability).
+
+    Take a real number $p$ such that $p = \CProb{S}{A}{B}$ and $u = p * q$ (by ProductRule).
+    Then $q * p = u$ (by MulCommutative).
+    Hence $p = \frac{u}{q}$ (by FractionUnique).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Conditioning on $B$ means passing to the sample space $B$:
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{theorem}[ConditioningRestricts]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element.
+    Then $B$ is a sample space and $A \cap B$ is an event of $B$ and $\CProb{S}{A}{B} = \Prob{B}{A \cap B}$.
+  \end{theorem}
+  \begin{proof}
+    $B$ is finite (by EventSize).
+    Hence $B$ is a sample space (by SampleSpace).
+    $A \cap B$ is a subclass of $B$ (by Intersection, Subclass).
+    Hence $A \cap B$ is an event of $B$ (by Event).
+    $A \cap B$ is an event of $S$ (by EventOperations).
+
+    Take a real number $c$ such that $c = \card{S}$ (by SampleSpaceSize).
+    Take a real number $b$ such that $b = \card{B}$ (by EventSize).
+    Take a real number $q$ such that $q = \Prob{S}{B}$ and $c * q = b$ (by ProbabilityFormula).
+    Take a real number $u$ such that $u = \Prob{S}{A \cap B}$ and $c * u = \card{A \cap B}$ (by ProbabilityFormula).
+    Take a real number $r$ such that $r = \Prob{B}{A \cap B}$ and $b * r = \card{A \cap B}$ (by ProbabilityFormula).
+
+    $c * (r * q) = (c * q) * r$ (by MulAssociative, MulCommutative).
+    Hence $c * (r * q) = c * u$.
+    $c$ is nonzero (by SampleSpaceSize).
+    Hence $r * q = u$ (by MulCancel).
+    Hence $r = \CProb{S}{A}{B}$ (by ConditionalUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{Total probability and Bayes' formula}
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{lemma}[EventSplit]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Then $A \cap B$ is an event of $S$ and $A \cap (S \setminus B)$ is an event of $S$ and $\Prob{S}{A} = \Prob{S}{A \cap B} + \Prob{S}{A \cap (S \setminus B)}$.
+  \end{lemma}
+  \begin{proof}
+    $S \setminus B$ is an event of $S$ (by EventOperations).
+    $A \cap B$ is an event of $S$ and $A \cap (S \setminus B)$ is an event of $S$ (by EventOperations).
+    $A$ is a subclass of $S$ (by Event).
+
+    $A \cap B$ is disjoint from $A \cap (S \setminus B)$ (by Disjoint, Intersection, Difference).
+    Take a class $C$ such that $C = (A \cap B) \cup (A \cap (S \setminus B))$.
+    $C \subseteq A$ (by Union, Intersection, Subclass).
+    $A \subseteq C$ (by Union, Intersection, Difference, Subclass).
+    Hence $C = A$ (by Extensionality).
+    Hence the thesis (by Additivity).
+  \end{proof}
+
+  \begin{theorem}[TotalProbability]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element and $S \setminus B$ has an element.
+    Then $S \setminus B$ is an event of $S$ and $\Prob{S}{A} = (\CProb{S}{A}{B} * \Prob{S}{B}) + (\CProb{S}{A}{S \setminus B} * \Prob{S}{S \setminus B})$.
+  \end{theorem}
+  \begin{proof}
+    $S \setminus B$ is an event of $S$ (by EventOperations).
+    $\Prob{S}{A} = \Prob{S}{A \cap B} + \Prob{S}{A \cap (S \setminus B)}$ (by EventSplit).
+    $\Prob{S}{A \cap B} = \CProb{S}{A}{B} * \Prob{S}{B}$ (by ProductRule).
+    $\Prob{S}{A \cap (S \setminus B)} = \CProb{S}{A}{S \setminus B} * \Prob{S}{S \setminus B}$ (by ProductRule).
+  \end{proof}
+
+  \begin{theorem}[Bayes]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $A$ has an element and $B$ has an element.
+    Then $\Prob{S}{A}$ is nonzero and \[ \CProb{S}{B}{A} = \frac{\CProb{S}{A}{B} * \Prob{S}{B}}{\Prob{S}{A}}. \]
+  \end{theorem}
+  \begin{proof}
+    Take a real number $p$ such that $p = \Prob{S}{A}$ (by ProbabilityFormula).
+    Take a real number $q$ such that $q = \Prob{S}{B}$ (by ProbabilityFormula).
+    $p$ is nonzero (by PositiveProbability).
+    $B \cap A = A \cap B$ (by Intersection, Subclass, Extensionality).
+
+    Take a real number $r$ such that $r = \CProb{S}{A}{B}$ and $\Prob{S}{A \cap B} = r * q$ (by ProductRule).
+    Take a real number $t$ such that $t = \CProb{S}{B}{A}$ and $\Prob{S}{B \cap A} = t * p$ (by ProductRule).
+    Then $t * p = r * q$.
+    Hence $p * t = r * q$ (by MulCommutative).
+    Hence $t = \frac{r * q}{p}$ (by FractionUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{Independent events}
+
+\noindent
+Two events are \emph{independent} if the probability that both occur is
+the product of their probabilities. If $B$ has an element this means that
+the knowledge of $B$ does not change the probability of $A$.
+
+\begin{forthel}
+  Let $A,B,S$ denote classes.
+
+  \begin{definition}[Independent]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    $A$ is independent of $B$ in $S$ iff $\Prob{S}{A \cap B} = \Prob{S}{A} * \Prob{S}{B}$.
+  \end{definition}
+
+  \begin{lemma}[IndependentSymmetric]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $A$ is independent of $B$ in $S$.
+    Then $B$ is independent of $A$ in $S$.
+  \end{lemma}
+  \begin{proof}
+    $\Prob{S}{A \cap B} = \Prob{S}{A} * \Prob{S}{B}$ (by Independent).
+    $B \cap A = A \cap B$ (by Intersection, Subclass, Extensionality).
+    $\Prob{S}{A}$ is a real number and $\Prob{S}{B}$ is a real number (by ProbabilityFormula).
+    $\Prob{S}{A} * \Prob{S}{B} = \Prob{S}{B} * \Prob{S}{A}$ (by MulCommutative).
+    Hence $\Prob{S}{B \cap A} = \Prob{S}{B} * \Prob{S}{A}$.
+    Hence the thesis (by Independent).
+  \end{proof}
+
+  \begin{theorem}[IndependentConditional]
+    Let $S$ be a sample space.
+    Let $A,B$ be events of $S$.
+    Assume that $B$ has an element.
+    Then $A$ is independent of $B$ in $S$ iff $\CProb{S}{A}{B} = \Prob{S}{A}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $p$ such that $p = \Prob{S}{A}$ (by ProbabilityFormula).
+
+    Case $A$ is independent of $B$ in $S$.
+    Then $p * \Prob{S}{B} = \Prob{S}{A \cap B}$ (by Independent).
+    Hence $p = \CProb{S}{A}{B}$ (by ConditionalUnique).
+    End.
+
+    Case $\CProb{S}{A}{B} = \Prob{S}{A}$.
+    $\Prob{S}{A \cap B} = \CProb{S}{A}{B} * \Prob{S}{B}$ (by ProductRule).
+    Hence $\Prob{S}{A \cap B} = \Prob{S}{A} * \Prob{S}{B}$.
+    Hence $A$ is independent of $B$ in $S$ (by Independent).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,590 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Vectors of $\mathbb{R}^3$}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This is the first file of the part of the library that leads to Euler's
+polyhedron formula (\#13). Space is treated in coordinates: a
+\emph{vector} is a triple $((x,y),z)$ of real numbers, written as a pair
+whose first component is a pair, since \Naproche{} has ordered pairs but
+no triples. The coordinates of a vector $p$ are $\xco{p}$, $\yco{p}$,
+$\zco{p}$. Points of space and vectors are the same objects.
+
+The file introduces the zero vector, differences, sums and multiples of
+vectors, the \emph{mixture} $\vmix{t}{p}{q} = (1 - t)\,p + t\,q$ (the
+points of the segment from $p$ to $q$ for $0 \leq t \leq 1$) and the dot
+product $\vdot{p}{q} = \xco{p}\xco{q} + \yco{p}\yco{q} + \zco{p}\zco{q}$,
+and proves the rules of calculation that the later files use: the dot
+product is symmetric and linear in each argument, and $\vdot{p}{p} = 0$
+only for $p = \vzero$.
+
+All identities are reduced to identities between real numbers, one
+coordinate at a time. The first section collects the rearrangements of
+sums that are needed for this; the provers find them only in small steps.
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/real-numbers.ftl.tex}]
+
+  [synonym vector/-s]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Rearrangements of real numbers}
+
+\begin{forthel}
+  Let $a,b,c,d,e,f$ denote real numbers.
+  Let $u,v,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[GatherTwo]
+    $(x - y) + (z - w) = (x + z) - (y + w)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + (-y)) + (z + (-w)) = (x + z) + ((-y) + (-w))$ (by AddShuffle).
+    (2) $(-y) + (-w) = -(y + w)$ (by NegAdd).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[GatherThree]
+    $((a - b) + (c - d)) + (e - f) = ((a + c) + e) - ((b + d) + f)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a - b) + (c - d) = (a + c) - (b + d)$ (by GatherTwo).
+    (2) $((a + c) - (b + d)) + (e - f) = ((a + c) + e) - ((b + d) + f)$ (by GatherTwo).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[SplitThree]
+    $((a + b) + c) - ((d + e) + f) = ((a - d) + (b - e)) + (c - f)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by GatherThree).
+  \end{proof}
+
+  \begin{lemma}[AddThreeRotate]
+    $(x + y) + z = (y + z) + x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + y) + z = x + (y + z)$ (by AddAssociative).
+    Hence the thesis (by 1, AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[AddThreeSwap]
+    $(x + y) + z = (x + z) + y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + y) + z = x + (y + z)$ (by AddAssociative).
+    (2) $y + z = z + y$ (by AddCommutative).
+    (3) $x + (z + y) = (x + z) + y$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[AddThreeSums]
+    $((a + b) + (c + d)) + (e + f) = ((a + c) + e) + ((b + d) + f)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a + b) + (c + d) = (a + c) + (b + d)$ (by AddShuffle).
+    (2) $((a + c) + (b + d)) + (e + f) = ((a + c) + e) + ((b + d) + f)$ (by AddShuffle).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ExpandLeft]
+    $((u * v) - (w * x)) * y = (u * (v * y)) - (w * (x * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((u * v) - (w * x)) * y = ((u * v) * y) - ((w * x) * y)$ (by SubDistributiveRight).
+    (2) $(u * v) * y = u * (v * y)$ (by MulAssociative).
+    (3) $(w * x) * y = w * (x * y)$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ExpandRight]
+    $u * ((v * y) - (w * x)) = (u * (v * y)) - (u * (w * x))$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SubDistributive).
+  \end{proof}
+
+  \begin{lemma}[MulSwapFront]
+    $x * (y * z) = y * (x * z)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * (y * z) = (x * y) * z$ (by MulAssociative).
+    (2) $x * y = y * x$ (by MulCommutative).
+    (3) $(y * x) * z = y * (x * z)$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[NegSub]
+    $-(x - y) = y - x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(x + (-y)) = (-x) + (-(-y))$ (by NegAdd).
+    (2) $-(-y) = y$ (by NegNeg).
+    (3) $(-x) + y = y + (-x)$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[SubFromZero]
+    $0 - x = -x$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[SubSwapEqual]
+    Assume $x - y = 0$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x - y) + y = x$ (by SubAdd).
+    (2) $0 + y = y$ (by ZeroAdd).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[SquareNonnegative]
+    $0 \leq x * x$.
+  \end{lemma}
+  \begin{proof}
+    Case $x = 0$.
+    Then $x * x = 0$ (by MulZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $0 < x$.
+    Then $x$ is positive.
+    Hence $x * x$ is positive (by PositiveProduct).
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $x < 0$.
+    Then $-x$ is positive.
+    Hence $(-x) * (-x)$ is positive (by PositiveProduct).
+    $(-x) * (-x) = x * x$ (by MulNegNeg).
+    Hence the thesis (by LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquarePositive]
+    Assume $x \neq 0$.
+    Then $0 < x * x$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 < x$.
+    Then $x$ is positive.
+    Hence $x * x$ is positive (by PositiveProduct).
+    End.
+
+    Case $x < 0$.
+    Then $-x$ is positive.
+    Hence $(-x) * (-x)$ is positive (by PositiveProduct).
+    $(-x) * (-x) = x * x$ (by MulNegNeg).
+    End.
+  \end{proof}
+
+  \begin{lemma}[NonnegativeSumZero]
+    Assume $0 \leq x$ and $0 \leq y$ and $x + y = 0$.
+    Then $x = 0$ and $y = 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x \neq 0$ or $y \neq 0$.
+
+    Case $x \neq 0$.
+    Then $0 < x$ (by LessEq).
+    Hence $0 + y < x + y$ (by LessEqAdd, LessAdd, LessEqLess, ZeroAdd).
+    Hence $y < 0$ (by ZeroAdd).
+    Contradiction (by NotLessEq).
+    End.
+
+    Case $y \neq 0$.
+    Then $0 < y$ (by LessEq).
+    Hence $x + 0 < x + y$ (by LessAdd, AddCommutative).
+    Hence $x < 0$ (by AddZero).
+    Contradiction (by NotLessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquaresThreeZero]
+    Assume $((x * x) + (y * y)) + (z * z) = 0$.
+    Then $x = 0$ and $y = 0$ and $z = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq x * x$ and $0 \leq y * y$ and $0 \leq z * z$ (by SquareNonnegative).
+    (2) $0 \leq (x * x) + (y * y)$ (by 1, LessEqAddBoth, AddZero).
+    (3) $(x * x) + (y * y) = 0$ and $z * z = 0$ (by 1, 2, NonnegativeSumZero).
+    (4) $x * x = 0$ and $y * y = 0$ (by 1, 3, NonnegativeSumZero).
+    Hence the thesis (by 3, 4, SquarePositive, LessIrreflexive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Vectors and coordinates}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[Vector]
+    A vector is an object $p$ such that $p = ((x,y),z)$ for some real numbers $x,y,z$.
+  \end{definition}
+
+  \begin{lemma}[VectorIntro]
+    Let $x,y,z$ be real numbers.
+    Then $((x,y),z)$ is a vector.
+  \end{lemma}
+
+  \begin{definition}[FirstCoordinate]
+    Let $p$ be a vector.
+    $\xco{p}$ is a real number $x$ such that $p = ((x,y),z)$ for some real numbers $y,z$.
+  \end{definition}
+
+  \begin{definition}[SecondCoordinate]
+    Let $p$ be a vector.
+    $\yco{p}$ is a real number $y$ such that $p = ((x,y),z)$ for some real numbers $x,z$.
+  \end{definition}
+
+  \begin{definition}[ThirdCoordinate]
+    Let $p$ be a vector.
+    $\zco{p}$ is a real number $z$ such that $p = ((x,y),z)$ for some real numbers $x,y$.
+  \end{definition}
+
+  \begin{lemma}[VectorCoordinates]
+    Let $p$ be a vector.
+    Then $\xco{p}$, $\yco{p}$ and $\zco{p}$ are real numbers and $p = ((\xco{p},\yco{p}),\zco{p})$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b,c$ such that $p = ((a,b),c)$ (by Vector).
+    (1) $\xco{p} = a$ (by FirstCoordinate, OrderedPair).
+    (2) $\yco{p} = b$ (by SecondCoordinate, OrderedPair).
+    (3) $\zco{p} = c$ (by ThirdCoordinate, OrderedPair).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[CoordinatesOf]
+    Let $x,y,z$ be real numbers.
+    Then $\xco{((x,y),z)} = x$ and $\yco{((x,y),z)} = y$ and $\zco{((x,y),z)} = z$.
+  \end{lemma}
+  \begin{proof}
+    (0) $((x,y),z)$ is a vector (by VectorIntro).
+    (1) $((x,y),z) = ((\xco{((x,y),z)},\yco{((x,y),z)}),\zco{((x,y),z)})$ (by 0, VectorCoordinates).
+    Hence the thesis (by 1, OrderedPair).
+  \end{proof}
+
+  \begin{lemma}[VectorEqual]
+    Let $p,q$ be vectors.
+    Assume $\xco{p} = \xco{q}$ and $\yco{p} = \yco{q}$ and $\zco{p} = \zco{q}$.
+    Then $p = q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p = ((\xco{p},\yco{p}),\zco{p})$ (by VectorCoordinates).
+    (2) $q = ((\xco{q},\yco{q}),\zco{q})$ (by VectorCoordinates).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Operations on vectors}
+
+\begin{forthel}
+  Let $p,q,r,n$ denote vectors.
+  Let $s,t$ denote real numbers.
+
+  \begin{definition}[ZeroVector]
+    $\vzero = ((0,0),0)$.
+  \end{definition}
+
+  \begin{lemma}[ZeroVectorFacts]
+    $\vzero$ is a vector and $\xco{\vzero} = 0$ and $\yco{\vzero} = 0$ and $\zco{\vzero} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\vzero = ((0,0),0)$ (by ZeroVector).
+    (2) $((0,0),0)$ is a vector (by VectorIntro).
+    (3) $\xco{((0,0),0)} = 0$ and $\yco{((0,0),0)} = 0$ and $\zco{((0,0),0)} = 0$ (by CoordinatesOf).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[VectorDifference]
+    $\vdif{p}{q} = ((\xco{p} - \xco{q}, \yco{p} - \yco{q}), \zco{p} - \zco{q})$.
+  \end{definition}
+
+  \begin{lemma}[DifferenceFacts]
+    $\vdif{p}{q}$ is a vector and $\xco{\vdif{p}{q}} = \xco{p} - \xco{q}$ and $\yco{\vdif{p}{q}} = \yco{p} - \yco{q}$ and $\zco{\vdif{p}{q}} = \zco{p} - \zco{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$ and $\zco{q}$ are real numbers (by VectorCoordinates).
+    (1) $\vdif{p}{q} = ((\xco{p} - \xco{q}, \yco{p} - \yco{q}), \zco{p} - \zco{q})$ (by VectorDifference).
+    (2) $((\xco{p} - \xco{q}, \yco{p} - \yco{q}), \zco{p} - \zco{q})$ is a vector (by 0, VectorIntro).
+    (3) $\xco{((\xco{p} - \xco{q}, \yco{p} - \yco{q}), \zco{p} - \zco{q})} = \xco{p} - \xco{q}$ and $\yco{((\xco{p} - \xco{q}, \yco{p} - \yco{q}), \zco{p} - \zco{q})} = \yco{p} - \yco{q}$ and $\zco{((\xco{p} - \xco{q}, \yco{p} - \yco{q}), \zco{p} - \zco{q})} = \zco{p} - \zco{q}$ (by 0, CoordinatesOf).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[VectorSum]
+    $\vadd{p}{q} = ((\xco{p} + \xco{q}, \yco{p} + \yco{q}), \zco{p} + \zco{q})$.
+  \end{definition}
+
+  \begin{lemma}[SumFacts]
+    $\vadd{p}{q}$ is a vector and $\xco{\vadd{p}{q}} = \xco{p} + \xco{q}$ and $\yco{\vadd{p}{q}} = \yco{p} + \yco{q}$ and $\zco{\vadd{p}{q}} = \zco{p} + \zco{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$ and $\zco{q}$ are real numbers (by VectorCoordinates).
+    (1) $\vadd{p}{q} = ((\xco{p} + \xco{q}, \yco{p} + \yco{q}), \zco{p} + \zco{q})$ (by VectorSum).
+    (2) $((\xco{p} + \xco{q}, \yco{p} + \yco{q}), \zco{p} + \zco{q})$ is a vector (by 0, VectorIntro).
+    (3) $\xco{((\xco{p} + \xco{q}, \yco{p} + \yco{q}), \zco{p} + \zco{q})} = \xco{p} + \xco{q}$ and $\yco{((\xco{p} + \xco{q}, \yco{p} + \yco{q}), \zco{p} + \zco{q})} = \yco{p} + \yco{q}$ and $\zco{((\xco{p} + \xco{q}, \yco{p} + \yco{q}), \zco{p} + \zco{q})} = \zco{p} + \zco{q}$ (by 0, CoordinatesOf).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[VectorMultiple]
+    $\vscl{t}{p} = ((t * \xco{p}, t * \yco{p}), t * \zco{p})$.
+  \end{definition}
+
+  \begin{lemma}[MultipleFacts]
+    $\vscl{t}{p}$ is a vector and $\xco{\vscl{t}{p}} = t * \xco{p}$ and $\yco{\vscl{t}{p}} = t * \yco{p}$ and $\zco{\vscl{t}{p}} = t * \zco{p}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$ and $\zco{p}$ are real numbers (by VectorCoordinates).
+    (1) $\vscl{t}{p} = ((t * \xco{p}, t * \yco{p}), t * \zco{p})$ (by VectorMultiple).
+    (2) $((t * \xco{p}, t * \yco{p}), t * \zco{p})$ is a vector (by 0, VectorIntro).
+    (3) $\xco{((t * \xco{p}, t * \yco{p}), t * \zco{p})} = t * \xco{p}$ and $\yco{((t * \xco{p}, t * \yco{p}), t * \zco{p})} = t * \yco{p}$ and $\zco{((t * \xco{p}, t * \yco{p}), t * \zco{p})} = t * \zco{p}$ (by 0, CoordinatesOf).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[VectorMixture]
+    $\vmix{t}{p}{q} = ((((1 - t) * \xco{p}) + (t * \xco{q}), ((1 - t) * \yco{p}) + (t * \yco{q})), ((1 - t) * \zco{p}) + (t * \zco{q}))$.
+  \end{definition}
+
+  \begin{lemma}[MixtureFacts]
+    $\vmix{t}{p}{q}$ is a vector and $\xco{\vmix{t}{p}{q}} = ((1 - t) * \xco{p}) + (t * \xco{q})$ and $\yco{\vmix{t}{p}{q}} = ((1 - t) * \yco{p}) + (t * \yco{q})$ and $\zco{\vmix{t}{p}{q}} = ((1 - t) * \zco{p}) + (t * \zco{q})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$, $\zco{q}$ and $1 - t$ are real numbers (by VectorCoordinates).
+    (1) $\vmix{t}{p}{q} = ((((1 - t) * \xco{p}) + (t * \xco{q}), ((1 - t) * \yco{p}) + (t * \yco{q})), ((1 - t) * \zco{p}) + (t * \zco{q}))$ (by VectorMixture).
+    (2) $((((1 - t) * \xco{p}) + (t * \xco{q}), ((1 - t) * \yco{p}) + (t * \yco{q})), ((1 - t) * \zco{p}) + (t * \zco{q}))$ is a vector (by 0, VectorIntro).
+
+    (3) $\xco{((((1 - t) * \xco{p}) + (t * \xco{q}), ((1 - t) * \yco{p}) + (t * \yco{q})), ((1 - t) * \zco{p}) + (t * \zco{q}))} = ((1 - t) * \xco{p}) + (t * \xco{q})$ (by 0, CoordinatesOf).
+    (4) $\yco{((((1 - t) * \xco{p}) + (t * \xco{q}), ((1 - t) * \yco{p}) + (t * \yco{q})), ((1 - t) * \zco{p}) + (t * \zco{q}))} = ((1 - t) * \yco{p}) + (t * \yco{q})$ (by 0, CoordinatesOf).
+    (5) $\zco{((((1 - t) * \xco{p}) + (t * \xco{q}), ((1 - t) * \yco{p}) + (t * \yco{q})), ((1 - t) * \zco{p}) + (t * \zco{q}))} = ((1 - t) * \zco{p}) + (t * \zco{q})$ (by 0, CoordinatesOf).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[DifferenceZero]
+    Assume $\vdif{p}{q} = \vzero$.
+    Then $p = q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\xco{\vdif{p}{q}} = \xco{p} - \xco{q}$ and $\yco{\vdif{p}{q}} = \yco{p} - \yco{q}$ and $\zco{\vdif{p}{q}} = \zco{p} - \zco{q}$ (by DifferenceFacts).
+    (2) $\xco{\vzero} = 0$ and $\yco{\vzero} = 0$ and $\zco{\vzero} = 0$ (by ZeroVectorFacts).
+    (3) $\xco{p} - \xco{q} = 0$ and $\yco{p} - \yco{q} = 0$ and $\zco{p} - \zco{q} = 0$ (by 1, 2).
+    (4) $\xco{p} = \xco{q}$ and $\yco{p} = \yco{q}$ and $\zco{p} = \zco{q}$ (by 3, VectorCoordinates, SubSwapEqual).
+    Hence the thesis (by 4, VectorEqual).
+  \end{proof}
+
+  \begin{lemma}[DifferenceSelf]
+    $\vdif{p}{p} = \vzero$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\xco{\vdif{p}{p}} = \xco{p} - \xco{p}$ and $\yco{\vdif{p}{p}} = \yco{p} - \yco{p}$ and $\zco{\vdif{p}{p}} = \zco{p} - \zco{p}$ (by DifferenceFacts).
+    (2) $\xco{p} - \xco{p} = 0$ and $\yco{p} - \yco{p} = 0$ and $\zco{p} - \zco{p} = 0$ (by VectorCoordinates, SubSelf).
+    (3) $\vdif{p}{p}$ is a vector and $\vzero$ is a vector (by DifferenceFacts, ZeroVectorFacts).
+    Hence the thesis (by 1, 2, 3, ZeroVectorFacts, VectorEqual).
+  \end{proof}
+\end{forthel}
+
+
+\section{The dot product}
+
+\begin{forthel}
+  Let $p,q,r,n$ denote vectors.
+  Let $s,t$ denote real numbers.
+
+  \begin{definition}[DotProduct]
+    $\vdot{p}{q} = ((\xco{p} * \xco{q}) + (\yco{p} * \yco{q})) + (\zco{p} * \zco{q})$.
+  \end{definition}
+
+  \begin{lemma}[DotReal]
+    $\vdot{p}{q}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$ and $\zco{q}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{p} * \xco{q}$, $\yco{p} * \yco{q}$ and $\zco{p} * \zco{q}$ are real numbers (by 0).
+    (2) $((\xco{p} * \xco{q}) + (\yco{p} * \yco{q})) + (\zco{p} * \zco{q})$ is a real number (by 1).
+    (3) $\vdot{p}{q} = ((\xco{p} * \xco{q}) + (\yco{p} * \yco{q})) + (\zco{p} * \zco{q})$ (by DotProduct).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[DotSymmetric]
+    $\vdot{p}{q} = \vdot{q}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$ and $\zco{q}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{p} * \xco{q} = \xco{q} * \xco{p}$ and $\yco{p} * \yco{q} = \yco{q} * \yco{p}$ and $\zco{p} * \zco{q} = \zco{q} * \zco{p}$ (by 0, MulCommutative).
+    (2) $\vdot{p}{q} = ((\xco{p} * \xco{q}) + (\yco{p} * \yco{q})) + (\zco{p} * \zco{q})$ (by DotProduct).
+    (3) $\vdot{q}{p} = ((\xco{q} * \xco{p}) + (\yco{q} * \yco{p})) + (\zco{q} * \zco{p})$ (by DotProduct).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[DotDifference]
+    $\vdot{n}{\vdif{p}{q}} = \vdot{n}{p} - \vdot{n}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$, $\zco{q}$, $\xco{n}$, $\yco{n}$ and $\zco{n}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{\vdif{p}{q}} = \xco{p} - \xco{q}$ and $\yco{\vdif{p}{q}} = \yco{p} - \yco{q}$ and $\zco{\vdif{p}{q}} = \zco{p} - \zco{q}$ (by DifferenceFacts).
+    (2) $\vdot{n}{\vdif{p}{q}} = ((\xco{n} * (\xco{p} - \xco{q})) + (\yco{n} * (\yco{p} - \yco{q}))) + (\zco{n} * (\zco{p} - \zco{q}))$ (by 1, DifferenceFacts, DotProduct).
+
+    (3) $\xco{n} * (\xco{p} - \xco{q}) = (\xco{n} * \xco{p}) - (\xco{n} * \xco{q})$ (by 0, SubDistributive).
+    (4) $\yco{n} * (\yco{p} - \yco{q}) = (\yco{n} * \yco{p}) - (\yco{n} * \yco{q})$ (by 0, SubDistributive).
+    (5) $\zco{n} * (\zco{p} - \zco{q}) = (\zco{n} * \zco{p}) - (\zco{n} * \zco{q})$ (by 0, SubDistributive).
+
+    (6) $(((\xco{n} * \xco{p}) - (\xco{n} * \xco{q})) + ((\yco{n} * \yco{p}) - (\yco{n} * \yco{q}))) + ((\zco{n} * \zco{p}) - (\zco{n} * \zco{q})) = (((\xco{n} * \xco{p}) + (\yco{n} * \yco{p})) + (\zco{n} * \zco{p})) - (((\xco{n} * \xco{q}) + (\yco{n} * \yco{q})) + (\zco{n} * \zco{q}))$ (by 0, GatherThree).
+    (7) $\vdot{n}{p} = ((\xco{n} * \xco{p}) + (\yco{n} * \yco{p})) + (\zco{n} * \zco{p})$ (by DotProduct).
+    (8) $\vdot{n}{q} = ((\xco{n} * \xco{q}) + (\yco{n} * \yco{q})) + (\zco{n} * \zco{q})$ (by DotProduct).
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[DotSum]
+    $\vdot{n}{\vadd{p}{q}} = \vdot{n}{p} + \vdot{n}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$, $\zco{q}$, $\xco{n}$, $\yco{n}$ and $\zco{n}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{\vadd{p}{q}} = \xco{p} + \xco{q}$ and $\yco{\vadd{p}{q}} = \yco{p} + \yco{q}$ and $\zco{\vadd{p}{q}} = \zco{p} + \zco{q}$ (by SumFacts).
+    (2) $\vdot{n}{\vadd{p}{q}} = ((\xco{n} * (\xco{p} + \xco{q})) + (\yco{n} * (\yco{p} + \yco{q}))) + (\zco{n} * (\zco{p} + \zco{q}))$ (by 1, SumFacts, DotProduct).
+    (3) $\xco{n} * (\xco{p} + \xco{q}) = (\xco{n} * \xco{p}) + (\xco{n} * \xco{q})$ (by 0, Distributive).
+    (4) $\yco{n} * (\yco{p} + \yco{q}) = (\yco{n} * \yco{p}) + (\yco{n} * \yco{q})$ (by 0, Distributive).
+    (5) $\zco{n} * (\zco{p} + \zco{q}) = (\zco{n} * \zco{p}) + (\zco{n} * \zco{q})$ (by 0, Distributive).
+
+    (6) $(((\xco{n} * \xco{p}) + (\xco{n} * \xco{q})) + ((\yco{n} * \yco{p}) + (\yco{n} * \yco{q}))) + ((\zco{n} * \zco{p}) + (\zco{n} * \zco{q})) = (((\xco{n} * \xco{p}) + (\yco{n} * \yco{p})) + (\zco{n} * \zco{p})) + (((\xco{n} * \xco{q}) + (\yco{n} * \yco{q})) + (\zco{n} * \zco{q}))$ (by 0, AddThreeSums).
+    (7) $\vdot{n}{p} = ((\xco{n} * \xco{p}) + (\yco{n} * \yco{p})) + (\zco{n} * \zco{p})$ (by DotProduct).
+    (8) $\vdot{n}{q} = ((\xco{n} * \xco{q}) + (\yco{n} * \yco{q})) + (\zco{n} * \zco{q})$ (by DotProduct).
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[DotMultiple]
+    $\vdot{n}{\vscl{t}{p}} = t * \vdot{n}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{n}$, $\yco{n}$ and $\zco{n}$ are real numbers (by VectorCoordinates).
+    (1) $\xco{\vscl{t}{p}} = t * \xco{p}$ and $\yco{\vscl{t}{p}} = t * \yco{p}$ and $\zco{\vscl{t}{p}} = t * \zco{p}$ (by MultipleFacts).
+    (2) $\vdot{n}{\vscl{t}{p}} = ((\xco{n} * (t * \xco{p})) + (\yco{n} * (t * \yco{p}))) + (\zco{n} * (t * \zco{p}))$ (by 1, MultipleFacts, DotProduct).
+    (3) $\xco{n} * (t * \xco{p}) = t * (\xco{n} * \xco{p})$ and $\yco{n} * (t * \yco{p}) = t * (\yco{n} * \yco{p})$ and $\zco{n} * (t * \zco{p}) = t * (\zco{n} * \zco{p})$ (by 0, MulSwapFront).
+
+    (4) $(t * (\xco{n} * \xco{p})) + (t * (\yco{n} * \yco{p})) = t * ((\xco{n} * \xco{p}) + (\yco{n} * \yco{p}))$ (by 0, Distributive).
+    (5) $(t * ((\xco{n} * \xco{p}) + (\yco{n} * \yco{p}))) + (t * (\zco{n} * \zco{p})) = t * (((\xco{n} * \xco{p}) + (\yco{n} * \yco{p})) + (\zco{n} * \zco{p}))$ (by 0, Distributive).
+    (6) $\vdot{n}{p} = ((\xco{n} * \xco{p}) + (\yco{n} * \yco{p})) + (\zco{n} * \zco{p})$ (by DotProduct).
+    Hence the thesis (by 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[DotMixture]
+    $\vdot{n}{\vmix{t}{p}{q}} = ((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$, $\zco{p}$, $\xco{q}$, $\yco{q}$, $\zco{q}$, $\xco{n}$, $\yco{n}$, $\zco{n}$ and $1 - t$ are real numbers (by VectorCoordinates).
+    (1) $\vmix{t}{p}{q} = \vadd{\vscl{1 - t}{p}}{\vscl{t}{q}}$.
+
+    Proof.
+    (a) $\vscl{1 - t}{p}$ is a vector and $\vscl{t}{q}$ is a vector (by 0, MultipleFacts).
+    (b) $\xco{\vadd{\vscl{1 - t}{p}}{\vscl{t}{q}}} = \xco{\vscl{1 - t}{p}} + \xco{\vscl{t}{q}}$ and $\yco{\vadd{\vscl{1 - t}{p}}{\vscl{t}{q}}} = \yco{\vscl{1 - t}{p}} + \yco{\vscl{t}{q}}$ and $\zco{\vadd{\vscl{1 - t}{p}}{\vscl{t}{q}}} = \zco{\vscl{1 - t}{p}} + \zco{\vscl{t}{q}}$ (by a, SumFacts).
+    (c) $\xco{\vscl{1 - t}{p}} = (1 - t) * \xco{p}$ and $\yco{\vscl{1 - t}{p}} = (1 - t) * \yco{p}$ and $\zco{\vscl{1 - t}{p}} = (1 - t) * \zco{p}$ (by 0, MultipleFacts).
+
+    (d) $\xco{\vscl{t}{q}} = t * \xco{q}$ and $\yco{\vscl{t}{q}} = t * \yco{q}$ and $\zco{\vscl{t}{q}} = t * \zco{q}$ (by MultipleFacts).
+    (e) $\xco{\vmix{t}{p}{q}} = ((1 - t) * \xco{p}) + (t * \xco{q})$ and $\yco{\vmix{t}{p}{q}} = ((1 - t) * \yco{p}) + (t * \yco{q})$ and $\zco{\vmix{t}{p}{q}} = ((1 - t) * \zco{p}) + (t * \zco{q})$ (by MixtureFacts).
+    (f) $\vmix{t}{p}{q}$ is a vector and $\vadd{\vscl{1 - t}{p}}{\vscl{t}{q}}$ is a vector (by a, MixtureFacts, SumFacts).
+    Hence the thesis (by b, c, d, e, f, VectorEqual).
+    Qed.
+
+    (2) $\vdot{n}{\vadd{\vscl{1 - t}{p}}{\vscl{t}{q}}} = \vdot{n}{\vscl{1 - t}{p}} + \vdot{n}{\vscl{t}{q}}$ (by 0, MultipleFacts, DotSum).
+    (3) $\vdot{n}{\vscl{1 - t}{p}} = (1 - t) * \vdot{n}{p}$ (by 0, DotMultiple).
+    (4) $\vdot{n}{\vscl{t}{q}} = t * \vdot{n}{q}$ (by DotMultiple).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DotDifferenceLeft]
+    $\vdot{\vdif{p}{q}}{n} = \vdot{p}{n} - \vdot{q}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vdif{p}{q}$ is a vector (by DifferenceFacts).
+    (1) $\vdot{\vdif{p}{q}}{n} = \vdot{n}{\vdif{p}{q}}$ (by 0, DotSymmetric).
+    (2) $\vdot{n}{\vdif{p}{q}} = \vdot{n}{p} - \vdot{n}{q}$ (by DotDifference).
+    (3) $\vdot{n}{p} = \vdot{p}{n}$ and $\vdot{n}{q} = \vdot{q}{n}$ (by DotSymmetric).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[DotSumLeft]
+    $\vdot{\vadd{p}{q}}{n} = \vdot{p}{n} + \vdot{q}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vadd{p}{q}$ is a vector (by SumFacts).
+    (1) $\vdot{\vadd{p}{q}}{n} = \vdot{n}{\vadd{p}{q}}$ (by 0, DotSymmetric).
+    (2) $\vdot{n}{\vadd{p}{q}} = \vdot{n}{p} + \vdot{n}{q}$ (by DotSum).
+    (3) $\vdot{n}{p} = \vdot{p}{n}$ and $\vdot{n}{q} = \vdot{q}{n}$ (by DotSymmetric).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[DotMultipleLeft]
+    $\vdot{\vscl{t}{p}}{n} = t * \vdot{p}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vscl{t}{p}$ is a vector (by MultipleFacts).
+    (1) $\vdot{\vscl{t}{p}}{n} = \vdot{n}{\vscl{t}{p}}$ (by 0, DotSymmetric).
+    (2) $\vdot{n}{\vscl{t}{p}} = t * \vdot{n}{p}$ (by DotMultiple).
+    (3) $\vdot{n}{p} = \vdot{p}{n}$ (by DotSymmetric).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[DotZero]
+    $\vdot{n}{\vzero} = 0$ and $\vdot{\vzero}{n} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{n}$, $\yco{n}$ and $\zco{n}$ are real numbers (by VectorCoordinates).
+    (1) $\vdot{n}{\vzero} = ((\xco{n} * 0) + (\yco{n} * 0)) + (\zco{n} * 0)$ (by ZeroVectorFacts, DotProduct).
+    (2) $\xco{n} * 0 = 0$ and $\yco{n} * 0 = 0$ and $\zco{n} * 0 = 0$ (by 0, MulZero).
+    (3) $(0 + 0) + 0 = 0$ (by AddZero).
+    (4) $\vdot{n}{\vzero} = 0$ (by 1, 2, 3).
+    Hence the thesis (by 4, ZeroVectorFacts, DotSymmetric).
+  \end{proof}
+
+  \begin{lemma}[DotSelfNonnegative]
+    $0 \leq \vdot{p}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$ and $\zco{p}$ are real numbers (by VectorCoordinates).
+    (1) $\vdot{p}{p} = ((\xco{p} * \xco{p}) + (\yco{p} * \yco{p})) + (\zco{p} * \zco{p})$ (by DotProduct).
+    (2) $0 \leq \xco{p} * \xco{p}$ and $0 \leq \yco{p} * \yco{p}$ and $0 \leq \zco{p} * \zco{p}$ (by 0, SquareNonnegative).
+    (3) $0 + 0 \leq (\xco{p} * \xco{p}) + (\yco{p} * \yco{p})$ (by 0, 2, LessEqAddBoth).
+    (4) $(0 + 0) + 0 \leq ((\xco{p} * \xco{p}) + (\yco{p} * \yco{p})) + (\zco{p} * \zco{p})$ (by 0, 2, 3, LessEqAddBoth).
+    (5) $(0 + 0) + 0 = 0$ (by AddZero).
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[DotSelfZero]
+    Assume $\vdot{p}{p} = 0$.
+    Then $p = \vzero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\xco{p}$, $\yco{p}$ and $\zco{p}$ are real numbers (by VectorCoordinates).
+    (1) $((\xco{p} * \xco{p}) + (\yco{p} * \yco{p})) + (\zco{p} * \zco{p}) = 0$ (by DotProduct).
+    (2) $\xco{p} = 0$ and $\yco{p} = 0$ and $\zco{p} = 0$ (by 0, 1, SquaresThreeZero).
+    Hence the thesis (by 2, ZeroVectorFacts, VectorEqual).
+  \end{proof}
+
+  \begin{lemma}[DotSelfPositive]
+    Assume $p \neq \vzero$.
+    Then $0 < \vdot{p}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vdot{p}{p}$ is a real number (by DotReal).
+    (1) $0 \leq \vdot{p}{p}$ (by DotSelfNonnegative).
+    (2) $\vdot{p}{p} \neq 0$ (by DotSelfZero).
+    (3) $0 < \vdot{p}{p}$ or $0 = \vdot{p}{p}$ (by 0, 1, LessEq).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+\end{forthel}
+\end{document}

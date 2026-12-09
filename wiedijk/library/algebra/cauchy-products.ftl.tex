@@ -1,0 +1,612 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Cauchy Products and Polynomial Products}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+For polynomials the convolution of the coefficient sequences is the
+coefficient sequence of the product: if $F$ fades at $n$ and $G$ fades
+at $m$, then $\conv{F}{G}$ fades at $n + m$ and
+\[ \poly{\conv{F}{G}}{n + m}{t} = \poly{F}{n}{t} \cdot \poly{G}{m}{t} \]
+for all real numbers $t$ (\emph{CauchyExact}). Here
+$\poly{F}{n}{t} = F(0) + F(1) t + \dots + F(n - 1) t^{n - 1}$. With the
+identity theorem for polynomials this turns the ring laws of real
+numbers into laws for the convolution: the term $(F \ast G)(r)$ only
+depends on the terms of $F$ and $G$ below $r + 1$
+(\emph{ConvCongruence}), so one may cut $F$ and $G$ down to polynomials,
+and two polynomials with the same values have the same coefficients.
+In this way the file proves that the convolution is commutative and
+associative.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/convolution.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym delay/-s]
+
+  [synonym coincide/-s]
+
+  [synonym reflect/-s]
+
+  [synonym fade/-s]
+
+  [synonym trim/-s]
+
+  [synonym render/-s]
+
+  [synonym join/-s]
+
+  [synonym magnify/magnifies]
+
+  [synonym blend/-s]
+
+  [synonym cut/-s]
+\end{forthel}
+
+
+
+\section{The product of two polynomials}
+
+\noindent
+$H$ \emph{renders $F$ at $n$ times $G$ at $m$} if $H$ fades at
+$n + m$ and $\poly{H}{n + m}{t} = \poly{F}{n}{t} \cdot \poly{G}{m}{t}$
+for all $t$. The proof of \emph{CauchyExact} is an induction on $n$
+with \emph{ConvPeel}: if $E$ trims $F$ then
+$\conv{F}{G}$ is $F(0) \cdot G$ plus the shifted sequence
+$\conv{E}{G}$. The auxiliary notions describe these operations on
+sequences: $S$ \emph{magnifies} $G$ by $y$ if $S(c) = y \cdot G(c)$,
+$H$ \emph{joins} $S$ and $D$ if $H(c) = S(c) + D(c)$, and $H$
+\emph{blends $G$ by $y$ with $K$} if $H = y \cdot G + x \cdot K$ as
+power series.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $F,G$ denote real sequences.
+
+  \begin{definition}[Renders]
+    Let $H$ be a real sequence.
+    $H$ renders $F$ at $n$ times $G$ at $m$ iff $H$ fades at $n + m$ and for all real numbers $t$ we have $\poly{H}{n + m}{t} = \poly{F}{n}{t} * \poly{G}{m}{t}$.
+  \end{definition}
+
+  \begin{lemma}[RenderValue]
+    Let $H$ be a real sequence such that $H$ renders $F$ at $n$ times $G$ at $m$.
+    Then $H$ fades at $n + m$ and $\poly{H}{n + m}{x} = \poly{F}{n}{x} * \poly{G}{m}{x}$.
+  \end{lemma}
+
+  \begin{lemma}[SDotOfTrivial]
+    Let $u$ be a real sequence.
+    For all natural numbers $n$ if $F$ is trivial below $n$ then $\sdot{F}{u}{n} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $F$ is trivial below $n$.
+    Case $n = 0$.
+    $\sdot{F}{u}{0} = 0$ (by SDotZero).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    (0) $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    (1) $F$ is trivial below $l$.
+    Proof.
+
+    Let $c$ be a natural number such that $c < l$.
+    $c < n$ (by 0, LessTransitive).
+    Hence $F(c) = 0$ (by TrivialBelow).
+    Qed.
+    (2) $\sdot{F}{u}{l} = 0$ (by 1).
+    (3) $F(l) = 0$ (by 0, TrivialBelow).
+
+    (4) $\sdot{F}{u}{l + 1} = \sdot{F}{u}{l} + (F(l) * u(l))$ (by SDotSuccessor).
+    $u(l)$ is a real number (by RealSequence).
+    $0 * u(l) = 0$ (by MulZero).
+    $0 + 0 = 0$.
+    Hence the thesis (by 2, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ConvOfZero]
+    Assume that $F$ fades at $0$.
+    Then $\conv{F}{G}(r) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F$ is trivial below $r + 1$.
+    Proof.
+    Let $c$ be a natural number such that $c < r + 1$.
+    $0 \leq c$ (by NaturalNonnegative).
+    Hence $F(c) = 0$ (by FadeValue).
+    Qed.
+
+    Take a real sequence $u$ such that $u$ reflects $G$ at $r$ (by ReflectExists).
+    (2) $\conv{F}{G}(r) = \sdot{F}{u}{r + 1}$ (by ConvValue).
+    $\sdot{F}{u}{r + 1} = 0$ (by 1, SDotOfTrivial).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[RenderZero]
+    Assume that $F$ fades at $0$.
+    Then $\conv{F}{G}$ renders $F$ at $0$ times $G$ at $m$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\conv{F}{G}$ is a real sequence (by ConvSequence).
+    Take a real sequence $H$ such that $H = \conv{F}{G}$ (by 0).
+    (2) For all natural numbers $c$ we have $H(c) = 0$ (by ConvOfZero).
+    Take a natural number $N$ such that $N = 0 + m$.
+    (10) $N = 0 + m$.
+    (6) $H$ fades at $N$.
+    Proof.
+
+    Let $i$ be a natural number such that $N \leq i$.
+    $H(i) = 0$ (by 2).
+    Qed.
+    (5) $H$ is trivial below $N$.
+    Proof.
+    Let $c$ be a natural number such that $c < N$.
+    $H(c) = 0$ (by 2).
+    Qed.
+
+    (7) For all real numbers $t$ we have $\poly{H}{N}{t} = \poly{F}{0}{t} * \poly{G}{m}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    (8) $\poly{H}{N}{t} = 0$ (by 5, PolyOfTrivial).
+    (9) $\poly{F}{0}{t} = 0$ (by PolynomialZero).
+    Take a real number $g$ such that $g = \poly{G}{m}{t}$.
+
+    $0 * g = 0$ (by MulZero).
+    Hence the thesis (by 8, 9).
+    Qed.
+    (11) $H$ renders $F$ at $0$ times $G$ at $m$.
+    Proof.
+    $H$ fades at $0 + m$ (by 6, 10).
+    Let $t$ be a real number.
+    $\poly{H}{0 + m}{t} = \poly{F}{0}{t} * \poly{G}{m}{t}$ (by 7, 10).
+    Qed.
+  \end{proof}
+
+  \begin{definition}[Magnifies]
+    Let $S$ be a real sequence.
+    $S$ magnifies $G$ by $y$ iff $S(c) = y * G(c)$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[MagnifyExists]
+    There exists a real sequence $S$ such that $S$ magnifies $G$ by $y$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ $G(c)$ is a real number (by RealSequence).
+    Define $S(c) = y * G(c)$ for $c \in \mathbb{N}$.
+    (2) For all natural numbers $c$ $S(c)$ is a real number (by 1).
+    (3) $S$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $c$ we have $S(c) = y * G(c)$.
+    Hence $S$ magnifies $G$ by $y$ (by 3, 4, Magnifies).
+  \end{proof}
+
+  \begin{lemma}[MagnifyPoly]
+    Let $S$ be a real sequence such that $S$ magnifies $G$ by $y$.
+    Then $S(k) = y * G(k)$ and $\poly{S}{n}{x} = y * \poly{G}{n}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ we have $S(c) = y * G(c)$ (by Magnifies).
+    $\poly{S}{n}{x} = y * \poly{G}{n}{x}$ (by 1, PolyScale).
+    $S(k) = y * G(k)$ (by 1).
+  \end{proof}
+
+  \begin{definition}[Joins]
+    Let $H,S,D$ be real sequences.
+    $H$ joins $S$ and $D$ iff $H(c) = S(c) + D(c)$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[JoinPoly]
+    Let $H,S,D$ be real sequences such that $H$ joins $S$ and $D$.
+    Then $H(k) = S(k) + D(k)$ and $\poly{H}{n}{x} = \poly{S}{n}{x} + \poly{D}{n}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ we have $H(c) = S(c) + D(c)$ (by Joins).
+    $\poly{H}{n}{x} = \poly{S}{n}{x} + \poly{D}{n}{x}$ (by 1, PolyAdd).
+    $H(k) = S(k) + D(k)$ (by 1).
+  \end{proof}
+
+  \begin{definition}[Blends]
+    Let $H,K$ be real sequences.
+    $H$ blends $G$ by $y$ with $K$ iff $H(0) = y * G(0)$ and for all natural numbers $i$ we have $H(i + 1) = (y * G(i + 1)) + K(i)$.
+  \end{definition}
+
+  \begin{lemma}[BlendJoins]
+    Let $H,K,S,D$ be real sequences such that $H$ blends $G$ by $y$ with $K$.
+    Assume that $S$ magnifies $G$ by $y$ and $D$ delays $K$.
+    Then $H$ joins $S$ and $D$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D(0) = 0$ and for all natural numbers $c$ we have $D(c + 1) = K(c)$ (by Delays).
+    (2) $H(0) = y * G(0)$ and for all natural numbers $i$ we have $H(i + 1) = (y * G(i + 1)) + K(i)$ (by Blends).
+    Let $c$ be a natural number.
+    Case $c = 0$.
+    $S(0) = y * G(0)$ (by MagnifyPoly).
+    $G(0)$ is a real number (by RealSequence).
+    $(y * G(0)) + 0 = y * G(0)$.
+    Hence $H(0) = S(0) + D(0)$ (by 1, 2).
+    End.
+
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    $c = j + 1$ (by SubAdd).
+    $H(j + 1) = (y * G(j + 1)) + K(j)$ (by 2).
+    $D(j + 1) = K(j)$ (by 1).
+    $j + 1$ is a natural number.
+    $S(j + 1) = y * G(j + 1)$ (by MagnifyPoly).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BlendPoly]
+    Let $H,K$ be real sequences such that $H$ blends $G$ by $y$ with $K$.
+    Then $\poly{H}{n + 1}{x} = (y * \poly{G}{n + 1}{x}) + (x * \poly{K}{n}{x})$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $D$ such that $D$ delays $K$ (by DelayExists).
+    Take a real sequence $S$ such that $S$ magnifies $G$ by $y$ (by MagnifyExists).
+    (3) $H$ joins $S$ and $D$ (by BlendJoins).
+    (4) $\poly{H}{n + 1}{x} = \poly{S}{n + 1}{x} + \poly{D}{n + 1}{x}$ (by 3, SuccessorNatural, JoinPoly).
+    (5) $\poly{S}{n + 1}{x} = y * \poly{G}{n + 1}{x}$ (by SuccessorNatural, MagnifyPoly).
+    (6) $\poly{D}{n + 1}{x} = x * \poly{K}{n}{x}$ (by PolyTimesX).
+    Hence the thesis (by 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[TrimPoly]
+    Let $E$ be a real sequence such that $E$ trims $F$.
+    Then $\poly{F}{n + 1}{x} = F(0) + (x * \poly{E}{n}{x})$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ we have $E(i) = F(i + 1)$ (by Trims).
+    Hence the thesis (by 1, PolynomialShift).
+  \end{proof}
+
+  \begin{lemma}[RenderAlgebra]
+    Let $a,b,c$ be real numbers.
+    Then $(y * c) + (x * (b * c)) = (y + (x * b)) * c$.
+  \end{lemma}
+  \begin{proof}
+    $x * (b * c) = (x * b) * c$ (by MulAssociative).
+    $(y + (x * b)) * c = (y * c) + ((x * b) * c)$ (by DistributiveRight).
+  \end{proof}
+
+  \begin{lemma}[RenderStep]
+    Let $E$ be a real sequence such that $E$ trims $F$.
+    Assume that $F$ fades at $n + 1$ and $G$ fades at $m$.
+    Assume that $\conv{E}{G}$ renders $E$ at $n$ times $G$ at $m$.
+    Then $\conv{F}{G}$ renders $F$ at $n + 1$ times $G$ at $m$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\conv{F}{G}$ is a real sequence and $\conv{E}{G}$ is a real sequence (by ConvSequence).
+    Take real sequences $H,K$ such that $H = \conv{F}{G}$ and $K = \conv{E}{G}$ (by 0).
+    Take a real number $a$ such that $a = F(0)$ (by RealSequence).
+    (1) $H$ blends $G$ by $a$ with $K$.
+    Proof.
+    $H(0) = a * G(0)$ (by ConvPeel).
+
+    For all natural numbers $i$ we have $H(i + 1) = (a * G(i + 1)) + K(i)$ (by ConvPeel).
+    Qed.
+    (2) $K$ fades at $n + m$ (by RenderValue).
+    (3) $(n + 1) + m = (n + m) + 1$.
+    (4) $H$ fades at $(n + m) + 1$.
+    Proof.
+    Let $i$ be a natural number such that $(n + m) + 1 \leq i$.
+    $n + m$ is a natural number (by SumNatural).
+
+    $0 \leq n + m$ (by NaturalNonnegative).
+    $n + m < (n + m) + 1$ (by LessSuccessor).
+    $0 < (n + m) + 1$ (by LessEqLess).
+    $0 < i$ (by LessLessEq).
+    $i \neq 0$.
+    Take a natural number $j$ such that $j = i - 1$ (by Predecessor).
+    (5) $i = j + 1$ (by SubAdd).
+
+    $((n + m) + 1) + (-1) \leq (j + 1) + (-1)$ (by 5, LessEqAdd).
+    $((n + m) + 1) + (-1) = n + m$.
+    $(j + 1) + (-1) = j$.
+    (6) $n + m \leq j$.
+    $K(j) = 0$ (by 2, 6, FadeValue).
+    $m \leq n + m$ (by LessEqPlus).
+    $m \leq j$ (by 6, LessEqTransitive).
+
+    $j < j + 1$ (by LessSuccessor).
+    $j \leq j + 1$ (by LessEq).
+    $m \leq j + 1$ (by LessEqTransitive).
+    $G(j + 1) = 0$ (by FadeValue).
+    $H(j + 1) = (a * G(j + 1)) + K(j)$ (by 1, Blends).
+    $a * 0 = 0$ (by MulZero).
+
+    $0 + 0 = 0$.
+    Hence $H(i) = 0$ (by 5).
+    Qed.
+    (7) For all real numbers $t$ we have $\poly{H}{(n + m) + 1}{t} = \poly{F}{n + 1}{t} * \poly{G}{m}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    (8) $\poly{H}{(n + m) + 1}{t} = (a * \poly{G}{(n + m) + 1}{t}) + (t * \poly{K}{n + m}{t})$ (by 1, SumNatural, BlendPoly).
+    (9) $\poly{K}{n + m}{t} = \poly{E}{n}{t} * \poly{G}{m}{t}$ (by RenderValue).
+
+    (10a) $m + (n + 1) = (n + m) + 1$.
+    (10) $\poly{G}{(n + m) + 1}{t} = \poly{G}{m}{t}$ (by 10a, SuccessorNatural, FadeLater).
+    (11a) $\poly{F}{n + 1}{t} = F(0) + (t * \poly{E}{n}{t})$ (by TrimPoly).
+    (11) $\poly{F}{n + 1}{t} = a + (t * \poly{E}{n}{t})$ (by 11a).
+    Take real numbers $b,c$ such that $b = \poly{E}{n}{t}$ and $c = \poly{G}{m}{t}$.
+    (12) $(a * c) + (t * (b * c)) = (a + (t * b)) * c$ (by RenderAlgebra).
+    Hence the thesis (by 8, 9, 10, 11, 12).
+    Qed.
+
+    (13) $H$ renders $F$ at $n + 1$ times $G$ at $m$.
+    Proof.
+    $H$ fades at $(n + 1) + m$ (by 3, 4).
+    Let $t$ be a real number.
+    $\poly{H}{(n + 1) + m}{t} = \poly{F}{n + 1}{t} * \poly{G}{m}{t}$ (by 3, 7).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[CauchyExact]
+    Assume that $G$ fades at $m$.
+    For all natural numbers $n$ and all real sequences $F$ if $F$ fades at $n$ then $\conv{F}{G}$ renders $F$ at $n$ times $G$ at $m$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $F$ be a real sequence.
+    Assume that $F$ fades at $n$.
+    Case $n = 0$.
+    $\conv{F}{G}$ renders $F$ at $0$ times $G$ at $m$ (by RenderZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Take a real sequence $E$ such that $E$ trims $F$ (by TrimExists).
+    (1) $E$ fades at $l$ (by TrimFades).
+    (2) $\conv{E}{G}$ renders $E$ at $l$ times $G$ at $m$ (by 1).
+    $\conv{F}{G}$ renders $F$ at $l + 1$ times $G$ at $m$ (by 2, RenderStep).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Commutativity and associativity}
+
+\noindent
+A \emph{cut} of $F$ at $n$ is a sequence that agrees with $F$ below
+$n$ and fades at $n$. Two convolutions of sequences that coincide
+below $n$ coincide below $n$ (\emph{ConvCongruence}). Hence
+$\conv{F}{G}(r)$ can be computed from cuts of $F$ and $G$ at $r + 1$,
+for which \emph{CauchyExact} and the identity theorem
+(\emph{CoefficientsEqual} in the file on polynomial products) give
+\emph{ConvCommutative} and \emph{ConvAssociative}. Convolutions are
+maps with the domain $\mathbb{N}$, so that two convolutions with the
+same terms are equal.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $F,G$ denote real sequences.
+
+  \begin{definition}[Cut]
+    A cut of $F$ at $n$ is a real sequence $C$ such that $C$ fades at $n$ and $C$ coincides with $F$ below $n$.
+  \end{definition}
+
+  \begin{lemma}[CutExists]
+    There exists a real sequence $C$ such that $C$ is a cut of $F$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ $F(i)$ is a real number (by RealSequence).
+    For all natural numbers $i$ ($i < n$ or $n \leq i$).
+    Define \[ C(i) = \begin{cases} F(i) & : i < n \\ 0 & : n \leq i \end{cases} \] for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $C(i)$ is a real number.
+    Proof.
+    Let $i$ be a natural number.
+
+    Case $i < n$.
+    $C(i) = F(i)$.
+    End.
+    Case $n \leq i$.
+    $C(i) = 0$.
+    End.
+    Qed.
+
+    (3) $C$ is a real sequence (by 2, RealSequence).
+    (4) $C$ fades at $n$.
+    Proof.
+    Let $i$ be a natural number such that $n \leq i$.
+    $C(i) = 0$.
+    Qed.
+
+    (5) $C$ coincides with $F$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    $C(c) = F(c)$.
+    Qed.
+    Hence $C$ is a cut of $F$ at $n$ (by 3, 4, 5, Cut).
+  \end{proof}
+
+  \begin{lemma}[CutFacts]
+    Let $C$ be a real sequence such that $C$ is a cut of $F$ at $n$.
+    Then $C$ fades at $n$ and $C$ coincides with $F$ below $n$ and $F$ coincides with $C$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $C$ fades at $n$ and $C$ coincides with $F$ below $n$ (by Cut).
+    (2) $F$ coincides with $C$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    $C(c) = F(c)$ (by 1, CoincidesBelow).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CoincideValue]
+    Let $A,B$ be real sequences such that $A$ coincides with $B$ below $n$.
+    Assume $k < n$.
+    Then $A(k) = B(k)$.
+  \end{lemma}
+
+  \begin{lemma}[CoincideShorter]
+    Let $A,B$ be real sequences such that $A$ coincides with $B$ below $n$.
+    Assume $k \leq n$.
+    Then $A$ coincides with $B$ below $k$.
+  \end{lemma}
+  \begin{proof}
+    Let $c$ be a natural number such that $c < k$.
+    $c < n$ (by LessLessEq).
+    Hence $A(c) = B(c)$ (by CoincideValue).
+  \end{proof}
+
+  \begin{lemma}[ConvCongruence]
+    Let $A,B$ be real sequences.
+    Assume that $F$ coincides with $A$ below $n$ and $G$ coincides with $B$ below $n$.
+    Then $\conv{F}{G}$ coincides with $\conv{A}{B}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\conv{F}{G}$ is a real sequence and $\conv{A}{B}$ is a real sequence (by ConvSequence).
+    Let $c$ be a natural number such that $c < n$.
+    (1) $c + 1 \leq n$ (by LessSuccessorLessEq, Discrete).
+    Take a real sequence $u$ such that $u$ reflects $G$ at $c$ (by ReflectExists).
+    Take a real sequence $v$ such that $v$ reflects $B$ at $c$ (by ReflectExists).
+    (2) $\conv{F}{G}(c) = \sdot{F}{u}{c + 1}$ (by ConvValue).
+
+    (3) $\conv{A}{B}(c) = \sdot{A}{v}{c + 1}$ (by ConvValue).
+    (4) $F$ coincides with $A$ below $c + 1$ (by 1, SuccessorNatural, CoincideShorter).
+    (5) $u$ coincides with $v$ below $c + 1$.
+    Proof.
+    Let $i$ be a natural number such that $i < c + 1$.
+    $i \leq c$ (by LessSuccessorLessEq).
+
+    Take a natural number $j$ such that $j = c - i$ (by NaturalDifference).
+    $j + i = c$ (by NaturalDifference).
+    (6) $i + j = c$ (by AddCommutative).
+    $j \leq j + i$ (by LessEqPlus).
+    $j \leq c$.
+    (7) $j < n$ (by LessEqLess).
+
+    $u(i) = G(j)$ (by 6, ReflectValue).
+    $v(i) = B(j)$ (by 6, ReflectValue).
+    $G(j) = B(j)$ (by 7, CoincideValue).
+    Qed.
+    (8) $\sdot{F}{u}{c + 1} = \sdot{A}{u}{c + 1}$ (by 4, SuccessorNatural, SDotLeftBelow).
+    (9) $\sdot{A}{u}{c + 1} = \sdot{A}{v}{c + 1}$ (by 5, SuccessorNatural, SDotRightBelow).
+    Hence $\conv{F}{G}(c) = \conv{A}{B}(c)$ (by 2, 3, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[ConvCommutative]
+    $\conv{F}{G} = \conv{G}{F}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\conv{F}{G}$ is a real sequence and $\conv{G}{F}$ is a real sequence and $\dom(\conv{F}{G}) = \mathbb{N}$ and $\dom(\conv{G}{F}) = \mathbb{N}$ (by ConvSequence).
+    (1) $\conv{F}{G}$ is termwise equal to $\conv{G}{F}$.
+    Proof.
+    Let $c$ be a natural number.
+    Take a natural number $N$ such that $N = c + 1$ (by SuccessorNatural).
+    (2) $c < N$ (by LessSuccessor).
+    Take a real sequence $A$ such that $A$ is a cut of $F$ at $N$ (by CutExists).
+
+    Take a real sequence $B$ such that $B$ is a cut of $G$ at $N$ (by CutExists).
+    (3) $A$ fades at $N$ and $F$ coincides with $A$ below $N$ (by CutFacts).
+    (4) $B$ fades at $N$ and $G$ coincides with $B$ below $N$ (by CutFacts).
+    (5) $\conv{A}{B}$ renders $A$ at $N$ times $B$ at $N$ (by 3, 4, CauchyExact).
+    (6) $\conv{B}{A}$ renders $B$ at $N$ times $A$ at $N$ (by 3, 4, CauchyExact).
+    (7) $\conv{A}{B}$ is a real sequence and $\conv{B}{A}$ is a real sequence (by ConvSequence).
+    Take real sequences $H,K$ such that $H = \conv{A}{B}$ and $K = \conv{B}{A}$ (by 7).
+    (8) $H$ is equivalent to $K$ below $N + N$.
+
+    Proof.
+    Let $t$ be a real number.
+    $\poly{H}{N + N}{t} = \poly{A}{N}{t} * \poly{B}{N}{t}$ (by 5, RenderValue).
+    $\poly{K}{N + N}{t} = \poly{B}{N}{t} * \poly{A}{N}{t}$ (by 6, RenderValue).
+    $\poly{A}{N}{t} * \poly{B}{N}{t} = \poly{B}{N}{t} * \poly{A}{N}{t}$ (by MulCommutative).
+    Qed.
+    $N \leq N + N$ (by LessEqPlus).
+    (9) $c < N + N$ (by 2, LessLessEq).
+
+    (10) $H(c) = K(c)$ (by 8, 9, SumNatural, CoefficientsEqual).
+    (11) $\conv{F}{G}$ coincides with $\conv{A}{B}$ below $N$ (by 3, 4, ConvCongruence).
+    (12) $\conv{G}{F}$ coincides with $\conv{B}{A}$ below $N$ (by 3, 4, ConvCongruence).
+    (13) $\conv{F}{G}(c) = \conv{A}{B}(c)$ (by 0, 2, 7, 11, CoincideValue).
+    (14) $\conv{G}{F}(c) = \conv{B}{A}(c)$ (by 0, 2, 7, 12, CoincideValue).
+    Hence $\conv{F}{G}(c) = \conv{G}{F}(c)$ (by 10, 13, 14).
+    Qed.
+    Hence the thesis (by 0, 1, SequenceEquality).
+  \end{proof}
+
+  \begin{lemma}[ConvAssociative]
+    Let $E$ be a real sequence.
+    Then $\conv{\conv{E}{F}}{G} = \conv{E}{\conv{F}{G}}$.
+  \end{lemma}
+  \begin{proof}
+    (a) $\conv{E}{F}$ is a real sequence and $\conv{F}{G}$ is a real sequence (by ConvSequence).
+    Take real sequences $P,Q$ such that $P = \conv{E}{F}$ and $Q = \conv{F}{G}$ (by a).
+    (0) $\conv{P}{G}$ is a real sequence and $\conv{E}{Q}$ is a real sequence and $\dom(\conv{P}{G}) = \mathbb{N}$ and $\dom(\conv{E}{Q}) = \mathbb{N}$ (by ConvSequence).
+    (1) $\conv{P}{G}$ is termwise equal to $\conv{E}{Q}$.
+    Proof.
+    Let $c$ be a natural number.
+
+    Take a natural number $N$ such that $N = c + 1$ (by SuccessorNatural).
+    (2) $c < N$ (by LessSuccessor).
+    Take a real sequence $A$ such that $A$ is a cut of $E$ at $N$ (by CutExists).
+    Take a real sequence $B$ such that $B$ is a cut of $F$ at $N$ (by CutExists).
+    Take a real sequence $C$ such that $C$ is a cut of $G$ at $N$ (by CutExists).
+    (3) $A$ fades at $N$ and $E$ coincides with $A$ below $N$ (by CutFacts).
+
+    (4) $B$ fades at $N$ and $F$ coincides with $B$ below $N$ (by CutFacts).
+    (5) $C$ fades at $N$ and $G$ coincides with $C$ below $N$ (by CutFacts).
+    (6) $\conv{A}{B}$ is a real sequence and $\conv{B}{C}$ is a real sequence (by ConvSequence).
+    Take real sequences $U,V$ such that $U = \conv{A}{B}$ and $V = \conv{B}{C}$ (by 6).
+    (7) $U$ renders $A$ at $N$ times $B$ at $N$ (by 3, 4, CauchyExact).
+    (8) $V$ renders $B$ at $N$ times $C$ at $N$ (by 4, 5, CauchyExact).
+
+    (9) $N + N$ is a natural number (by SumNatural).
+    (10) $U$ fades at $N + N$ and $V$ fades at $N + N$ (by 7, 8, RenderValue).
+    (11) $\conv{U}{C}$ renders $U$ at $N + N$ times $C$ at $N$ (by 5, 9, 10, CauchyExact).
+    (12) $\conv{A}{V}$ renders $A$ at $N$ times $V$ at $N + N$ (by 3, 9, 10, CauchyExact).
+    (13) $\conv{U}{C}$ is a real sequence and $\conv{A}{V}$ is a real sequence (by ConvSequence).
+    Take real sequences $H,K$ such that $H = \conv{U}{C}$ and $K = \conv{A}{V}$ (by 13).
+
+    (14) $(N + N) + N = N + (N + N)$ (by AddAssociative).
+    (15) $H$ is equivalent to $K$ below $(N + N) + N$.
+    Proof.
+    Let $t$ be a real number.
+    Take real numbers $a,b,d$ such that $a = \poly{A}{N}{t}$ and $b = \poly{B}{N}{t}$ and $d = \poly{C}{N}{t}$.
+    $\poly{H}{(N + N) + N}{t} = \poly{U}{N + N}{t} * d$ (by 9, 11, RenderValue).
+
+    $\poly{U}{N + N}{t} = a * b$ (by 7, RenderValue).
+    $\poly{K}{N + (N + N)}{t} = a * \poly{V}{N + N}{t}$ (by 9, 12, RenderValue).
+    $\poly{V}{N + N}{t} = b * d$ (by 8, RenderValue).
+    $(a * b) * d = a * (b * d)$ (by MulAssociative).
+    Hence $\poly{H}{(N + N) + N}{t} = \poly{K}{(N + N) + N}{t}$ (by 14).
+    Qed.
+
+    $N \leq N + (N + N)$ (by 9, LessEqPlus).
+    (16) $c < (N + N) + N$ (by 2, 14, LessLessEq).
+    (17) $H(c) = K(c)$ (by 9, 15, 16, SumNatural, CoefficientsEqual).
+    (18) $P$ coincides with $U$ below $N$ (by 3, 4, ConvCongruence).
+    (19) $Q$ coincides with $V$ below $N$ (by 4, 5, ConvCongruence).
+    (20) $\conv{P}{G}$ coincides with $\conv{U}{C}$ below $N$ (by 5, 18, ConvCongruence).
+
+    (21) $\conv{E}{Q}$ coincides with $\conv{A}{V}$ below $N$ (by 3, 19, ConvCongruence).
+    (22) $\conv{P}{G}(c) = H(c)$ (by 0, 2, 13, 20, CoincideValue).
+    (23) $\conv{E}{Q}(c) = K(c)$ (by 0, 2, 13, 21, CoincideValue).
+    Hence $\conv{P}{G}(c) = \conv{E}{Q}(c)$ (by 17, 22, 23).
+    Qed.
+    Hence the thesis (by 0, 1, SequenceEquality).
+  \end{proof}
+\end{forthel}
+
+\end{document}

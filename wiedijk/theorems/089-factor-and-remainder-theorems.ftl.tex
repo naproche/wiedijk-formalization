@@ -1,0 +1,320 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 89:\\ The Factor and Remainder Theorems}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 89 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) consists of two theorems about
+the division of a polynomial $p$ by a linear polynomial $x - c$:
+
+\begin{plan}
+  \emph{Remainder theorem.} The remainder of the division of $p(x)$ by
+  $x - c$ is $p(c)$: there is a polynomial $q$ such that
+  $p(x) = (x - c) \cdot q(x) + p(c)$.
+
+  \emph{Factor theorem.} $x - c$ is a factor of $p(x)$ if and only if
+  $p(c) = 0$.
+\end{plan}
+
+\noindent
+The remainder theorem is often named after \'E.~B\'ezout (\emph{Th\'eorie
+g\'en\'erale des \'equations alg\'ebriques}, 1779); the factor theorem is
+implicit in R.~Descartes' \emph{La G\'eom\'etrie} (1637). The quotient
+$q$ can be computed by the scheme of P.~Ruffini and W.~G.~Horner
+(synthetic division).
+
+
+\section*{The statement}
+
+Polynomials are given by coefficient sequences as in the library file on
+polynomials: $\poly{a}{n}{x} = \sum_{i<n} a(i) \cdot x^i$. A polynomial
+of degree at most $n$ is $\poly{a}{n+1}{\cdot}$, and the quotient by
+$x - c$ has degree at most $n - 1$, so it is of the form
+$\poly{b}{n}{\cdot}$. The theorems read:
+\begin{itemize}
+\item for every real sequence $a$ there is a real sequence $b$ such that
+  $\poly{a}{n+1}{x} = (x - c) \cdot \poly{b}{n}{x} + \poly{a}{n+1}{c}$
+  for all real numbers $x$;
+\item $\poly{a}{n+1}{c} = 0$ iff there is a real sequence $b$ such that
+  $\poly{a}{n+1}{x} = (x - c) \cdot \poly{b}{n}{x}$ for all real numbers
+  $x$.
+\end{itemize}
+It is essential that $b$ does not depend on $x$; for a single $x \neq c$
+the equation could always be solved by a division. The equations are
+between values of polynomials (polynomial functions), not between formal
+polynomials; uniqueness of the quotient is not treated.
+
+
+\section*{Proof plan}
+
+By induction on $n$, for all coefficient sequences $a$ at the same time.
+
+\begin{enumerate}
+\item \emph{$n = 0$.} A constant polynomial is its own remainder; the
+  quotient is $0$.
+\item \emph{Step.} Split off the constant term:
+  $\poly{a}{n+2}{x} = a(0) + x \cdot \poly{a'}{n+1}{x}$ with
+  $a'(i) = a(i+1)$ (library lemma \emph{PolynomialShift}). By the
+  induction hypothesis for $a'$ there is $b'$ with
+  $\poly{a'}{n+1}{x} = (x - c) \cdot \poly{b'}{n}{x} + v$, where
+  $v = \poly{a'}{n+1}{c}$. Let $b$ be the sequence
+  $v, b'(0), b'(1), \dots$; then
+  $\poly{b}{n+1}{x} = v + x \cdot \poly{b'}{n}{x}$, and
+  \[ a(0) + x \cdot ((x - c) \cdot \poly{b'}{n}{x} + v)
+     \;=\; (x - c) \cdot (v + x \cdot \poly{b'}{n}{x}) + (a(0) + c \cdot v). \]
+  The last bracket is $\poly{a}{n+2}{c}$.
+\item \emph{Factor theorem.} If $p(c) = 0$ the remainder vanishes.
+  Conversely, $p(x) = (x - c) \cdot q(x)$ for all $x$ gives $p(c) = 0$
+  for $x = c$.
+\end{enumerate}
+
+\noindent
+The construction of $b$ in 2 is Horner's scheme, read from the constant
+term upwards.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use \emph{PolynomialValue},
+\emph{PolynomialZero}, \emph{PolynomialOne}, \emph{PolynomialShift}
+(polynomials) and the field laws (real numbers). The order of the real
+numbers and completeness are not used.
+
+
+\section*{Division by $x - c$}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,c$ denote real numbers.
+
+  \begin{lemma}[DivisionAlgebra]
+    Let $A,v,Q$ be real numbers.
+    Then $A + (x * (((x - c) * Q) + v)) = ((x - c) * (v + (x * Q))) + (A + (c * v))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = x - c$.
+    Take a real number $E$ such that $E = d * Q$.
+
+    (1) $A + (x * (E + v)) = (x * v) + ((x * E) + A)$.
+
+    Proof.
+    $x * (E + v) = (x * E) + (x * v)$ (by Distributive).
+    $A + ((x * E) + (x * v)) = ((x * E) + (x * v)) + A$ (by AddCommutative).
+    $(x * E) + (x * v) = (x * v) + (x * E)$ (by AddCommutative).
+    $((x * v) + (x * E)) + A = (x * v) + ((x * E) + A)$ (by AddAssociative).
+    Qed.
+
+    (2) $d * (v + (x * Q)) = ((x * v) - (c * v)) + (x * E)$.
+
+    Proof.
+    $d * (v + (x * Q)) = (d * v) + (d * (x * Q))$ (by Distributive).
+    $(x - c) * v = (x * v) - (c * v)$ (by SubDistributiveRight).
+    $d * (x * Q) = (d * x) * Q$ (by MulAssociative).
+    $d * x = x * d$ (by MulCommutative).
+    $(x * d) * Q = x * (d * Q)$ (by MulAssociative).
+    Qed.
+
+    (3) $(((x * v) - (c * v)) + (x * E)) + (A + (c * v)) = (x * v) + ((x * E) + A)$.
+
+    Proof.
+    $A + (c * v) = (c * v) + A$ (by AddCommutative).
+    $(((x * v) - (c * v)) + (x * E)) + ((c * v) + A) = (((x * v) - (c * v)) + (c * v)) + ((x * E) + A)$ (by AddShuffle).
+    $((x * v) - (c * v)) + (c * v) = x * v$ (by SubAdd).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[Division]
+    For all natural numbers $n$ and all real sequences $a$ there exists a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = ((x - c) * \poly{b}{n}{x}) + \poly{a}{n + 1}{c}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $a$ be a real sequence.
+    $a(0)$ is a real number (by RealSequence, ZeroNatural).
+
+    Case $n = 0$.
+    Let us show that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = ((x - c) * \poly{a}{n}{x}) + \poly{a}{n + 1}{c}$.
+
+    Let $x$ be a real number.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\poly{a}{1}{x} = a(0)$ and $\poly{a}{1}{c} = a(0)$ (by PolynomialOne).
+    $\poly{a}{0}{x} = 0$ (by PolynomialZero).
+    $(x - c) * 0 = 0$ (by MulZero).
+    $0 + a(0) = a(0)$ (by ZeroAdd).
+    End. End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+
+    (1) For all real sequences $f$ there exists a real sequence $g$ such that for all real numbers $x$ we have $\poly{f}{k + 1}{x} = ((x - c) * \poly{g}{k}{x}) + \poly{f}{k + 1}{c}$.
+
+    (2) For all $i \in \mathbb{N}$ $i$ is a natural number and $i + 1$ is a natural number and $a(i + 1)$ is a real number.
+
+    Proof.
+    Let $i \in \mathbb{N}$.
+    Then $i$ is a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    Hence $a(i + 1)$ is a real number (by RealSequence).
+    Qed.
+
+    Define $s(i) = a(i + 1)$ for $i$ in $\mathbb{N}$.
+
+    (3) $s$ is a real sequence and $s(i) = a(i + 1)$ for all natural numbers $i$.
+
+    Proof.
+    Let us show that for every natural number $i$ we have $i \in \dom(s)$ and $s(i)$ is a real number and $s(i) = a(i + 1)$.
+
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    $s(i) = a(i + 1)$.
+    $a(i + 1)$ is a real number (by 2).
+    End.
+
+    Hence the thesis (by RealSequence).
+    Qed.
+
+    Take a real sequence $g$ such that for all real numbers $x$ we have $\poly{s}{k + 1}{x} = ((x - c) * \poly{g}{k}{x}) + \poly{s}{k + 1}{c}$ (by 1, 3).
+    Take a real number $v$ such that $v = \poly{s}{k + 1}{c}$.
+
+    (4) For all $i \in \mathbb{N}$ if $i \neq 0$ then $i - 1$ is a natural number and $g(i - 1)$ is a real number.
+
+    Proof.
+    Let $i \in \mathbb{N}$.
+    Assume $i \neq 0$.
+    Then $i$ is a natural number.
+    Hence $i - 1$ is a natural number (by Predecessor).
+    Hence $g(i - 1)$ is a real number (by RealSequence).
+    Qed.
+
+    Define \[ b(i) = \begin{cases} v & : i = 0 \\ g(i - 1) & : i \neq 0 \end{cases} \] for $i$ in $\mathbb{N}$.
+
+    (5) $b$ is a real sequence and $b(0) = v$ and $g(i) = b(i + 1)$ for all natural numbers $i$.
+
+    Proof.
+    Let us show that for every natural number $i$ we have $i \in \dom(b)$ and $b(i)$ is a real number.
+
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+
+    Case $i = 0$.
+    Then $b(i) = v$.
+    End.
+
+    Case $i \neq 0$.
+    Then $b(i) = g(i - 1)$.
+    $g(i - 1)$ is a real number (by 4).
+    End. End.
+
+    Hence $b$ is a real sequence (by RealSequence).
+    $0 \in \mathbb{N}$ (by ZeroNatural).
+    Hence $b(0) = v$.
+
+    Let us show that $g(i) = b(i + 1)$ for all natural numbers $i$.
+
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    Hence $i + 1 \in \mathbb{N}$.
+    $i + 1 \neq 0$ (by SuccessorNonzero).
+    Hence $b(i + 1) = g((i + 1) - 1)$.
+    $(i + 1) - 1 = i$ (by AddSub).
+    End. Qed.
+
+    Let us show that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = ((x - c) * \poly{b}{n}{x}) + \poly{a}{n + 1}{c}$.
+
+    Let $x$ be a real number.
+    Take a real number $Q$ such that $Q = \poly{g}{k}{x}$.
+
+    (6) $\poly{a}{n + 1}{x} = a(0) + (x * (((x - c) * Q) + v))$.
+
+    Proof.
+    $\poly{a}{n + 1}{x} = a(0) + (x * \poly{s}{n}{x})$ (by 3, PolynomialShift).
+    $\poly{s}{k + 1}{x} = ((x - c) * \poly{g}{k}{x}) + \poly{s}{k + 1}{c}$.
+    Qed.
+
+    (7) $\poly{a}{n + 1}{c} = a(0) + (c * v)$.
+
+    Proof.
+    $\poly{a}{n + 1}{c} = a(0) + (c * \poly{s}{n}{c})$ (by 3, PolynomialShift).
+    $\poly{s}{n}{c} = v$.
+    Qed.
+
+    (8) $\poly{b}{n}{x} = v + (x * Q)$.
+
+    Proof.
+    $\poly{b}{k + 1}{x} = b(0) + (x * \poly{g}{k}{x})$ (by 5, PolynomialShift).
+    Hence the thesis (by 5).
+    Qed.
+
+    $a(0) + (x * (((x - c) * Q) + v)) = ((x - c) * (v + (x * Q))) + (a(0) + (c * v))$ (by DivisionAlgebra).
+    Hence the thesis (by 6, 7, 8).
+    End. End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The remainder theorem and the factor theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,c$ denote real numbers.
+
+  \begin{theorem}[RemainderTheorem]
+    Let $a$ be a real sequence.
+    Then there exists a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = ((x - c) * \poly{b}{n}{x}) + \poly{a}{n + 1}{c}$.
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by Division).
+  \end{proof}
+
+  \begin{theorem}[FactorTheorem]
+    Let $a$ be a real sequence.
+    Then $\poly{a}{n + 1}{c} = 0$ iff there exists a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = (x - c) * \poly{b}{n}{x}$.
+  \end{theorem}
+  \begin{proof}
+    (1) If $\poly{a}{n + 1}{c} = 0$ then there exists a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = (x - c) * \poly{b}{n}{x}$.
+
+    Proof.
+    Assume $\poly{a}{n + 1}{c} = 0$.
+    Take a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = ((x - c) * \poly{b}{n}{x}) + \poly{a}{n + 1}{c}$ (by RemainderTheorem).
+
+    Let us show that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = (x - c) * \poly{b}{n}{x}$.
+
+    Let $x$ be a real number.
+    Then $\poly{a}{n + 1}{x} = ((x - c) * \poly{b}{n}{x}) + 0$.
+    $((x - c) * \poly{b}{n}{x}) + 0 = (x - c) * \poly{b}{n}{x}$ (by AddZero).
+    End. Qed.
+
+    (2) If there exists a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = (x - c) * \poly{b}{n}{x}$ then $\poly{a}{n + 1}{c} = 0$.
+
+    Proof.
+    Assume that there exists a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = (x - c) * \poly{b}{n}{x}$.
+    Take a real sequence $b$ such that for all real numbers $x$ we have $\poly{a}{n + 1}{x} = (x - c) * \poly{b}{n}{x}$.
+    Then $\poly{a}{n + 1}{c} = (c - c) * \poly{b}{n}{c}$.
+    $c - c = 0$ (by SubSelf).
+    $0 * \poly{b}{n}{c} = 0$ (by MulZero).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+\end{document}

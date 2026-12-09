@@ -1,0 +1,960 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Laplace Values of Polynomials}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+For a polynomial $P(t) = b(0) + b(1) t + \dots + b(n-1) t^{n-1}$ the
+integral $\int_0^\infty P(t) e^{-t} \, dt$ has the value
+\[ \lap{b}{n} = b(0) \cdot 0! + b(1) \cdot 1! + \dots
+   + b(n-1) \cdot (n-1)! , \]
+because $\int_0^\infty t^i e^{-t} \, dt = i!$. In this file the sum on
+the right is taken as the definition; it is called the \emph{Laplace
+value} of the coefficient sequence $b$ at length $n$. No integral
+occurs in the formal text. Hermite's proof that $e$ is transcendental
+(Wiedijk \#67) can be carried out with these sums, and this file
+provides what the proof needs.
+
+Let $\trunc{i}{y} = 1 + y + y^2/2! + \dots + y^i/i!$ be the partial sum
+of the exponential series, and put
+\[ \shl{c}{n}{y} = \sum_{i<n} c(i) \cdot i! \cdot \trunc{i}{y} , \]
+the \emph{shifted value} of $c$. The main results are:
+\begin{itemize}
+\item \emph{TranslateLaplace}: if the polynomial with coefficients $d$
+  is the translate $t \mapsto P(t + y)$ of the polynomial with
+  coefficients $c$, then $\lap{d}{n} = \shl{c}{n}{y}$. (In terms of
+  integrals: $\int_0^\infty P(t + y) e^{-t} \, dt$ is $e^{y}
+  \int_y^\infty P(t) e^{-t} \, dt$, and the shifted value is what
+  remains of $e^{y} \cdot \lap{c}{n}$ when the exponential series are
+  cut off.)
+\item \emph{TranslateExists}: every polynomial has such a translate.
+\item \emph{LagLaplace}: if $b$ has integer terms and $d$ is $b$ with
+  $k$ zeros in front (the polynomial is $t^k \cdot Q(t)$), then
+  $\lap{d}{n+k}$ is $k!$ times an integer.
+\item \emph{LagLaplaceFirst}: more precisely, $\lap{d}{n+1+k}$ is
+  $k! \cdot b(0)$ plus $(k+1)!$ times an integer.
+\end{itemize}
+The last two statements are written with the relations ``measures''
+and ``steps from \dots{} to'' of the file on integer multiples.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/polynomial-products.ftl.tex}]
+
+  [read \path{wiedijk/theorems/044-binomial-theorem.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/integers.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/integer-multiples.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym weighting/-s]
+
+  [synonym row/-s]
+
+  [synonym translate/-s]
+\end{forthel}
+
+
+
+\section{Two lemmas on finite sums}
+
+\noindent
+The first term of a sum can be split off, and a sum can be read
+backwards: $g$ \emph{mirrors} $f$ at $n$ if $g(i) = f(n - i)$ for
+$i \leq n$, which is written without subtraction as $g(i) = f(j)$ for
+$i + j = n$.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[SumFirst]
+    Let $f,g$ be real sequences. Assume that $g(i) = f(i + 1)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{f}{n + 1} = f(0) + \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $\Sum{f}{0 + 1} = \Sum{f}{0} + f(0)$ (by SumSuccessor).
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    $0 + f(0) = f(0)$ (by ZeroAdd).
+    $f(0) + 0 = f(0)$ (by AddZero).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    (1) $\Sum{f}{l + 1} = f(0) + \Sum{g}{l}$.
+    (2) $\Sum{f}{(l + 1) + 1} = \Sum{f}{l + 1} + f(l + 1)$ (by SumSuccessor).
+    (3) $\Sum{g}{l + 1} = \Sum{g}{l} + g(l)$ (by SumSuccessor).
+    $g(l) = f(l + 1)$.
+    $(f(0) + \Sum{g}{l}) + g(l) = f(0) + (\Sum{g}{l} + g(l))$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{definition}[Mirrors]
+    Let $f,g$ be real sequences.
+    $g$ mirrors $f$ at $n$ iff for all natural numbers $i,j$ if $i + j = n$ then $g(i) = f(j)$.
+  \end{definition}
+
+  \begin{lemma}[MirrorFacts]
+    Let $f,g$ be real sequences. Assume that $g$ mirrors $f$ at $j + k$.
+    Then $g(j) = f(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $j + k$ is a natural number.
+    (1) $j + k = j + k$.
+    Hence $g(j) = f(k)$ (by 0, 1, Mirrors).
+  \end{proof}
+
+  \begin{theorem}[SumReverse]
+    For all natural numbers $n$ and all real sequences $f,g$ if $g$ mirrors $f$ at $n$ then $\Sum{g}{n + 1} = \Sum{f}{n + 1}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $f,g$ be real sequences. Assume that $g$ mirrors $f$ at $n$.
+    Case $n = 0$.
+    $0 + 0 = 0$.
+    $g(0) = f(0)$ (by Mirrors).
+    $\Sum{g}{1} = g(0)$ and $\Sum{f}{1} = f(0)$ (by SumOne).
+    $0 + 1 = 1$.
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    (1a) $g$ mirrors $f$ at $l + 1$.
+    (1) For all real sequences $d,e$ if $e$ mirrors $d$ at $l$ then $\Sum{e}{l + 1} = \Sum{d}{l + 1}$.
+    For all natural numbers $i$ $f(i + 1)$ is a real number.
+    Define $d(i) = f(i + 1)$ for $i$ in $\mathbb{N}$.
+    $d$ is a real sequence.
+    (2) $g$ mirrors $d$ at $l$.
+    Proof.
+
+    Let us show that for all natural numbers $i,j$ if $i + j = l$ then $g(i) = d(j)$.
+    Let $i,j$ be natural numbers. Assume $i + j = l$.
+    $i + (j + 1) = (i + j) + 1$ (by AddAssociative).
+    (2a) $i + (j + 1) = l + 1$ and $j + 1$ is a natural number.
+    $g(i) = f(j + 1)$ (by 1a, 2a, Mirrors).
+    $d(j) = f(j + 1)$.
+    End.
+    Hence the thesis (by Mirrors).
+    Qed.
+
+    (3) $\Sum{g}{l + 1} = \Sum{d}{l + 1}$ (by 1, 2).
+    (4) $\Sum{g}{(l + 1) + 1} = \Sum{g}{l + 1} + g(l + 1)$ (by SumSuccessor).
+    $(l + 1) + 0 = l + 1$.
+    (5) $g(l + 1) = f(0)$ (by 1a, Mirrors).
+    (6) For all natural numbers $i$ we have $d(i) = f(i + 1)$.
+    (7) $\Sum{f}{(l + 1) + 1} = f(0) + \Sum{d}{l + 1}$ (by 6, SumFirst).
+    $\Sum{d}{l + 1} + f(0) = f(0) + \Sum{d}{l + 1}$ (by AddCommutative).
+    Hence the thesis (by 3, 4, 5, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The Laplace value}
+
+\noindent
+As for the value of a polynomial, the Laplace value is defined by a
+description: it is the sum of the first $n$ terms of the sequence
+$b(i) \cdot i!$, and the lemma before the definition shows that this
+sum exists and does not depend on the sequence chosen. The Laplace
+value depends only on the first $n$ terms of $b$, and it is additive
+and homogeneous in $b$.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[FactorialWeighting]
+    Let $b$ be a real sequence.
+    A factorial weighting of $b$ is a real sequence $w$ such that $w(i) = b(i) * \fac{i}$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[FactorialWeightingExists]
+    Let $b$ be a real sequence.
+    Then there exists a factorial weighting of $b$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ $b(i) * \fac{i}$ is a real number.
+    Define $w(i) = b(i) * \fac{i}$ for $i$ in $\mathbb{N}$.
+    (1) $w$ is a real sequence and for all natural numbers $i$ we have $w(i) = b(i) * \fac{i}$.
+    Hence $w$ is a factorial weighting of $b$ (by 1, FactorialWeighting).
+  \end{proof}
+
+  \begin{lemma}[LaplaceExists]
+    Let $b$ be a real sequence.
+    Then there exists a real number $r$ such that $r = \Sum{w}{n}$ for every factorial weighting $w$ of $b$.
+  \end{lemma}
+  \begin{proof}
+    Take a factorial weighting $v$ of $b$ (by FactorialWeightingExists).
+    Take a real number $r$ such that $r = \Sum{v}{n}$.
+    Let us show that $r = \Sum{w}{n}$ for every factorial weighting $w$ of $b$.
+    Let $w$ be a factorial weighting of $b$.
+    For all natural numbers $i$ such that $i < n$ we have $v(i) = w(i)$ (by FactorialWeighting).
+    Hence $\Sum{v}{n} = \Sum{w}{n}$ (by SumCongruence).
+    End.
+  \end{proof}
+
+  \begin{definition}[Laplace]
+    Let $b$ be a real sequence.
+    $\lap{b}{n}$ is a real number $r$ such that $r = \Sum{w}{n}$ for every factorial weighting $w$ of $b$.
+  \end{definition}
+
+  \begin{lemma}[LaplaceAsSum]
+    Let $b$ be a real sequence. Let $w$ be a factorial weighting of $b$.
+    Then $\lap{b}{n} = \Sum{w}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Laplace).
+  \end{proof}
+
+  \begin{lemma}[LaplaceRules]
+    Let $b$ be a real sequence.
+    Then $\lap{b}{0} = 0$ and $\lap{b}{n + 1} = \lap{b}{n} + (b(n) * \fac{n})$.
+  \end{lemma}
+  \begin{proof}
+    Take a factorial weighting $w$ of $b$ (by FactorialWeightingExists).
+    (1a) $\lap{b}{0} = \Sum{w}{0}$ (by LaplaceAsSum, ZeroNatural).
+    (1b) $\lap{b}{n} = \Sum{w}{n}$ (by LaplaceAsSum).
+    (1c) $n + 1$ is a natural number.
+    (1d) $\lap{b}{n + 1} = \Sum{w}{n + 1}$ (by 1c, LaplaceAsSum).
+    $\Sum{w}{0} = 0$ (by SumZero).
+    $\Sum{w}{n + 1} = \Sum{w}{n} + w(n)$ (by SumSuccessor).
+    $w(n) = b(n) * \fac{n}$ (by FactorialWeighting).
+    Hence the thesis (by 1a, 1b, 1d).
+  \end{proof}
+
+  \begin{lemma}[LaplaceCongruence]
+    Let $a,b$ be real sequences. Assume that $a(i) = b(i)$ for all natural numbers $i$ such that $i < n$.
+    Then $\lap{a}{n} = \lap{b}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a factorial weighting $v$ of $a$ (by FactorialWeightingExists).
+    Take a factorial weighting $w$ of $b$ (by FactorialWeightingExists).
+    (1) For all natural numbers $i$ such that $i < n$ we have $v(i) = w(i)$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+
+    $v(i) = a(i) * \fac{i}$ and $w(i) = b(i) * \fac{i}$ (by FactorialWeighting).
+    $a(i) = b(i)$.
+    Qed.
+    $\Sum{v}{n} = \Sum{w}{n}$ (by 1, SumCongruence).
+    $\lap{a}{n} = \Sum{v}{n}$ and $\lap{b}{n} = \Sum{w}{n}$ (by LaplaceAsSum).
+  \end{proof}
+
+  \begin{lemma}[LaplaceAdd]
+    Let $f,g,h$ be real sequences. Assume that $h(i) = f(i) + g(i)$ for all natural numbers $i$.
+    Then $\lap{h}{n} = \lap{f}{n} + \lap{g}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a factorial weighting $u$ of $f$ (by FactorialWeightingExists).
+    Take a factorial weighting $v$ of $g$ (by FactorialWeightingExists).
+    Take a factorial weighting $w$ of $h$ (by FactorialWeightingExists).
+    (1) For all natural numbers $i$ we have $w(i) = u(i) + v(i)$.
+    Proof.
+    Let $i$ be a natural number.
+
+    $u(i) = f(i) * \fac{i}$ and $v(i) = g(i) * \fac{i}$ and $w(i) = h(i) * \fac{i}$ (by FactorialWeighting).
+    $(f(i) + g(i)) * \fac{i} = (f(i) * \fac{i}) + (g(i) * \fac{i})$ (by DistributiveRight).
+    $h(i) = f(i) + g(i)$.
+    Qed.
+    $\Sum{w}{n} = \Sum{u}{n} + \Sum{v}{n}$ (by 1, SumAdd).
+    $\lap{f}{n} = \Sum{u}{n}$ and $\lap{g}{n} = \Sum{v}{n}$ and $\lap{h}{n} = \Sum{w}{n}$ (by LaplaceAsSum).
+  \end{proof}
+
+  \begin{lemma}[LaplaceScale]
+    Let $f,h$ be real sequences. Assume that $h(i) = y * f(i)$ for all natural numbers $i$.
+    Then $\lap{h}{n} = y * \lap{f}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a factorial weighting $u$ of $f$ (by FactorialWeightingExists).
+    Take a factorial weighting $w$ of $h$ (by FactorialWeightingExists).
+    (1) For all natural numbers $i$ we have $w(i) = y * u(i)$.
+    Proof.
+    Let $i$ be a natural number.
+
+    $u(i) = f(i) * \fac{i}$ and $w(i) = h(i) * \fac{i}$ (by FactorialWeighting).
+    $(y * f(i)) * \fac{i} = y * (f(i) * \fac{i})$ (by MulAssociative).
+    $h(i) = y * f(i)$.
+    Qed.
+    $\Sum{w}{n} = y * \Sum{u}{n}$ (by 1, SumScale).
+    $\lap{f}{n} = \Sum{u}{n}$ and $\lap{h}{n} = \Sum{w}{n}$ (by LaplaceAsSum).
+  \end{proof}
+
+  \begin{lemma}[LaplaceExtend]
+    Let $b$ be a real sequence. Assume $b(n) = 0$.
+    Then $\lap{b}{n + 1} = \lap{b}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $\lap{b}{n + 1} = \lap{b}{n} + (b(n) * \fac{n})$ (by LaplaceRules).
+    $0 * \fac{n} = 0$ (by MulZero).
+    $\lap{b}{n} + 0 = \lap{b}{n}$ (by AddZero).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Partial sums of the exponential series}
+
+\noindent
+$\trunc{n}{y}$ is the sum of the terms $y^i/i!$ for $i \leq n$, defined
+in the same way.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[TaylorRow]
+    A Taylor row at $y$ is a real sequence $t$ such that $t(i) = y^{i} * (1/\fac{i})$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[FactorialNonzero]
+    $\fac{n}$ is a natural number and $\fac{n}$ is nonzero and $1/\fac{n}$ is a real number and $\fac{n} * (1/\fac{n}) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{n} \in \mathbb{N}$ and $\fac{n} \neq 0$ (by FactorialNatural).
+    $\fac{n} * (1/\fac{n}) = 1$ (by MulReciprocal).
+  \end{proof}
+
+  \begin{lemma}[TaylorRowExists]
+    There exists a Taylor row at $y$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ $y^{i} * (1/\fac{i})$ is a real number (by FactorialNonzero).
+    Define $t(i) = y^{i} * (1/\fac{i})$ for $i$ in $\mathbb{N}$.
+    (1) $t$ is a real sequence and for all natural numbers $i$ we have $t(i) = y^{i} * (1/\fac{i})$.
+    Hence $t$ is a Taylor row at $y$ (by 1, TaylorRow).
+  \end{proof}
+
+  \begin{lemma}[TruncationExists]
+    There exists a real number $r$ such that $r = \Sum{t}{n + 1}$ for every Taylor row $t$ at $y$.
+  \end{lemma}
+  \begin{proof}
+    Take a Taylor row $s$ at $y$ (by TaylorRowExists).
+    Take a real number $r$ such that $r = \Sum{s}{n + 1}$.
+    Let us show that $r = \Sum{t}{n + 1}$ for every Taylor row $t$ at $y$.
+    Let $t$ be a Taylor row at $y$.
+    (1) For all natural numbers $i$ such that $i < n + 1$ we have $s(i) = t(i)$ (by TaylorRow).
+    (2) $n + 1$ is a natural number.
+    Hence $\Sum{s}{n + 1} = \Sum{t}{n + 1}$ (by 1, 2, SumCongruence).
+    End.
+  \end{proof}
+
+  \begin{definition}[Truncation]
+    $\trunc{n}{y}$ is a real number $r$ such that $r = \Sum{t}{n + 1}$ for every Taylor row $t$ at $y$.
+  \end{definition}
+
+  \begin{lemma}[TruncationAsSum]
+    Let $t$ be a Taylor row at $y$.
+    Then $\trunc{n}{y} = \Sum{t}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Truncation).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The Laplace value of a translated power}
+
+\noindent
+By the binomial theorem $(y + x)^n = \sum_{j+l=n} \binom{n}{j} y^{l}
+x^{j}$. The sequence of the coefficients $\binom{n}{j} y^{l}$ of the
+powers $x^j$ is called a \emph{shift row of degree $n$ at $y$} (in
+the formal text the binomial coefficient $\binom{j+l}{j}$ is a function
+of the two numbers $j$ and $l$). Since $\binom{n}{j} \cdot j! = n!/l!$, its Laplace
+value is
+\[ \sum_{j+l=n} \frac{n!}{l!} \, y^{l} = n! \cdot \trunc{n}{y} \]
+(\emph{ShiftRowLaplace}). This is the case $P(t) = t^n$ of the main
+result.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[ShiftRow]
+    A shift row of degree $n$ at $y$ is a real sequence $b$ such that (for all natural numbers $j,l$ if $j + l = n$ then $b(j) = \Binom{j}{l} * y^{l}$) and for all natural numbers $j$ if $n < j$ then $b(j) = 0$.
+  \end{definition}
+
+  \begin{lemma}[ShiftRowFacts]
+    Let $b$ be a shift row of degree $n$ at $y$.
+    Then $b$ is a real sequence and (if $j + l = n$ then $b(j) = \Binom{j}{l} * y^{l}$) and (if $n < j$ then $b(j) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ShiftRow).
+  \end{proof}
+
+  \begin{lemma}[ShiftRowExists]
+    There exists a shift row of degree $n$ at $y$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $i \leq n$ then $n - i$ is a natural number and $\Binom{i}{n - i} * y^{n - i}$ is a real number (by NaturalDifference, BinomialMul).
+    For all natural numbers $i$ ($i \leq n$ or $n < i$).
+    Define \[ b(i) = \begin{cases} \Binom{i}{n - i} * y^{n - i} & : i \leq n \\ 0 & : n < i \end{cases} \] for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $b(i)$ is a real number.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq n$.
+
+    $b(i) = \Binom{i}{n - i} * y^{n - i}$.
+    $\Binom{i}{n - i} * y^{n - i}$ is a real number (by 1).
+    End.
+    Case $n < i$.
+    $b(i) = 0$.
+    End.
+    Qed.
+
+    (3) $b$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $j,l$ if $j + l = n$ then $b(j) = \Binom{j}{l} * y^{l}$.
+    Proof.
+    Let $j,l$ be natural numbers. Assume $j + l = n$.
+    $j \leq j + l$ (by LessEqPlus).
+    $(j + l) - j = l$ (by AddSubLeft).
+
+    $b(j) = \Binom{j}{n - j} * y^{n - j}$.
+    Qed.
+    (5) For all natural numbers $j$ if $n < j$ then $b(j) = 0$.
+    (6) $b$ is a shift row of degree $n$ at $y$.
+    Proof.
+    For all natural numbers $j,l$ if $j + l = n$ then $b(j) = \Binom{j}{l} * y^{l}$ (by 4).
+    For all natural numbers $j$ if $n < j$ then $b(j) = 0$ (by 5).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[ShiftRowValue]
+    Let $b$ be a shift row of degree $n$ at $y$.
+    Then $\poly{b}{n + 1}{x} = (y + x)^{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $b$ is a real sequence (by ShiftRowFacts).
+    Take a real sequence $c$ such that $c$ is a binomial sequence of degree $n$ for $y$ and $x$ (by BinomialSequenceExists).
+    (1a) $c$ is a real sequence.
+    (2a) $\mono{b}{x}$ is a real sequence and for all natural numbers $i$ we have $\mono{b}{x}(i) = b(i) * x^{i}$ (by 0, MonomialsSequence).
+    Take a real sequence $v$ such that $v = \mono{b}{x}$.
+    (2) For all natural numbers $i$ we have $v(i) = b(i) * x^{i}$ (by 2a).
+
+    (3) For all natural numbers $i$ such that $i < n + 1$ we have $v(i) = c(i)$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n + 1$.
+    $i \leq n$ (by LessSuccessorLessEq).
+    Take a natural number $l$ such that $l = n - i$ (by NaturalDifference).
+    $l + i = n$ (by NaturalDifference).
+    (a) $i + l = n$ (by AddCommutative).
+
+    $b(i) = \Binom{i}{l} * y^{l}$ (by a, ShiftRowFacts).
+    $c(i) = \Binom{i}{l} * (y^{l} * x^{i})$ (by a, BinomialSequence).
+    $\Binom{i}{l}$ is a real number (by BinomialMul).
+    $(\Binom{i}{l} * y^{l}) * x^{i} = \Binom{i}{l} * (y^{l} * x^{i})$ (by MulAssociative).
+    $v(i) = b(i) * x^{i}$ (by 2).
+    Qed.
+
+    (4) $n + 1$ is a natural number.
+    (4a) $v$ is a real sequence.
+    (5) $\Sum{v}{n + 1} = \Sum{c}{n + 1}$ (by 1a, 3, 4, 4a, SumCongruence).
+    (1) $(y + x)^{n} = \Sum{c}{n + 1}$ (by BinomialTheorem).
+    $\poly{b}{n + 1}{x} = \Sum{\mono{b}{x}}{n + 1}$ (by 0, 4, PolynomialValue).
+    $\poly{b}{n + 1}{x} = \Sum{v}{n + 1}$.
+    Hence the thesis (by 1, 5).
+  \end{proof}
+
+  \begin{lemma}[BinomialFactorial]
+    Assume $j + l = n$.
+    Then $\Binom{j}{l} * \fac{j} = \fac{n} * (1/\fac{l})$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b,c$ such that $a = \Binom{j}{l}$ and $b = \fac{j}$ and $c = \fac{l}$ (by BinomialMul, FactorialNonzero).
+    (1) $a * (b * c) = \fac{n}$ (by BinomialMul).
+    (2) $c$ is nonzero and $c * (1/c) = 1$ and $1/c$ is a real number (by FactorialNonzero).
+    $(a * (b * c)) * (1/c) = a * ((b * c) * (1/c))$ (by MulAssociative).
+    $(b * c) * (1/c) = b * (c * (1/c))$ (by MulAssociative).
+    $b * 1 = b$ (by MulOne).
+    Hence $(a * (b * c)) * (1/c) = a * b$ (by 2).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[ShiftRowLaplace]
+    Let $b$ be a shift row of degree $n$ at $y$.
+    Then $\lap{b}{n + 1} = \fac{n} * \trunc{n}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $b$ is a real sequence (by ShiftRowFacts).
+    Take a factorial weighting $w$ of $b$ (by 0, FactorialWeightingExists).
+    Take a Taylor row $t$ at $y$ (by TaylorRowExists).
+    (0a) $w$ is a real sequence and $t$ is a real sequence.
+    For all natural numbers $i$ $\fac{n} * t(i)$ is a real number (by FactorialNonzero).
+    Define $s(i) = \fac{n} * t(i)$ for $i$ in $\mathbb{N}$.
+    (0b) $s$ is a real sequence.
+    (1) For all natural numbers $i$ we have $s(i) = \fac{n} * t(i)$.
+
+    (2) $w$ mirrors $s$ at $n$.
+    Proof.
+    Let us show that for all natural numbers $j,l$ if $j + l = n$ then $w(j) = s(l)$.
+    Let $j,l$ be natural numbers. Assume $j + l = n$.
+    $w(j) = b(j) * \fac{j}$ (by FactorialWeighting).
+    $b(j) = \Binom{j}{l} * y^{l}$ (by ShiftRowFacts).
+    $t(l) = y^{l} * (1/\fac{l})$ (by TaylorRow).
+    Take real numbers $a,c,d,e$ such that $a = \Binom{j}{l}$ and $c = y^{l}$ and $d = \fac{j}$ and $e = 1/\fac{l}$ (by BinomialMul, FactorialNonzero).
+
+    (a) $a * d = \fac{n} * e$ (by BinomialFactorial).
+    $(a * c) * d = a * (c * d)$ (by MulAssociative).
+    $c * d = d * c$ (by MulCommutative).
+    $a * (d * c) = (a * d) * c$ (by MulAssociative).
+    $(a * c) * d = (a * d) * c$.
+    $(\fac{n} * e) * c = \fac{n} * (e * c)$ (by MulAssociative, FactorialNonzero).
+
+    $e * c = c * e$ (by MulCommutative).
+    Hence $(a * c) * d = \fac{n} * (c * e)$ (by a).
+    End.
+    Hence the thesis (by Mirrors).
+    Qed.
+
+    (3) $\Sum{w}{n + 1} = \Sum{s}{n + 1}$ (by 0a, 0b, 2, SumReverse).
+    $n + 1$ is a natural number and $\fac{n}$ is a real number (by FactorialNonzero).
+    (4) $\Sum{s}{n + 1} = \fac{n} * \Sum{t}{n + 1}$ (by 0a, 0b, 1, SumScale).
+    $\lap{b}{n + 1} = \Sum{w}{n + 1}$ (by 0, LaplaceAsSum).
+    $\trunc{n}{y} = \Sum{t}{n + 1}$ (by TruncationAsSum).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The shifted value and translates}
+
+\noindent
+The shifted value $\shl{c}{n}{y}$ is the sum of the first $n$ terms of
+$c(i) \cdot (i! \cdot \trunc{i}{y})$. A \emph{translate of $c$ below
+$n$ by $y$} is a sequence $d$ with $d(i) = 0$ for $i \geq n$ and
+$\poly{d}{n}{t} = \poly{c}{n}{t + y}$ for all real $t$. A translate is
+built by induction on $n$: if $d$ is a translate below $n$, then
+adding $c(n)$ times a shift row of degree $n$ gives a translate below
+$n + 1$, and by the last section the Laplace value grows by
+$c(n) \cdot n! \cdot \trunc{n}{y}$, exactly as the shifted value does
+(\emph{TranslateStep}). So there is a translate $d$ with
+$\lap{d}{n} = \shl{c}{n}{y}$. By the identity theorem for polynomials
+two translates have the same first $n$ coefficients, so the equation
+holds for every translate.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[ShiftWeighting]
+    Let $c$ be a real sequence.
+    A shift weighting of $c$ at $y$ is a real sequence $w$ such that $w(i) = c(i) * (\fac{i} * \trunc{i}{y})$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[ShiftWeightingExists]
+    Let $c$ be a real sequence.
+    Then there exists a shift weighting of $c$ at $y$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ $c(i) * (\fac{i} * \trunc{i}{y})$ is a real number (by FactorialNonzero).
+    Define $w(i) = c(i) * (\fac{i} * \trunc{i}{y})$ for $i$ in $\mathbb{N}$.
+    (1) $w$ is a real sequence.
+    (2) For all natural numbers $i$ we have $w(i) = c(i) * (\fac{i} * \trunc{i}{y})$.
+    Hence $w$ is a shift weighting of $c$ at $y$ (by 1, 2, ShiftWeighting).
+  \end{proof}
+
+  \begin{lemma}[ShiftValueExists]
+    Let $c$ be a real sequence.
+    Then there exists a real number $r$ such that $r = \Sum{w}{n}$ for every shift weighting $w$ of $c$ at $y$.
+  \end{lemma}
+  \begin{proof}
+    Take a shift weighting $v$ of $c$ at $y$ (by ShiftWeightingExists).
+    Take a real number $r$ such that $r = \Sum{v}{n}$.
+    Let us show that $r = \Sum{w}{n}$ for every shift weighting $w$ of $c$ at $y$.
+    Let $w$ be a shift weighting of $c$ at $y$.
+    (1) For all natural numbers $i$ such that $i < n$ we have $v(i) = w(i)$ (by ShiftWeighting).
+    Hence $\Sum{v}{n} = \Sum{w}{n}$ (by 1, SumCongruence).
+    End.
+  \end{proof}
+
+  \begin{definition}[ShiftValue]
+    Let $c$ be a real sequence.
+    $\shl{c}{n}{y}$ is a real number $r$ such that $r = \Sum{w}{n}$ for every shift weighting $w$ of $c$ at $y$.
+  \end{definition}
+
+  \begin{lemma}[ShiftValueAsSum]
+    Let $c$ be a real sequence. Let $w$ be a shift weighting of $c$ at $y$.
+    Then $\shl{c}{n}{y} = \Sum{w}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ShiftValue).
+  \end{proof}
+
+  \begin{lemma}[ShiftValueRules]
+    Let $c$ be a real sequence.
+    Then $\shl{c}{0}{y} = 0$ and $\shl{c}{n + 1}{y} = \shl{c}{n}{y} + (c(n) * (\fac{n} * \trunc{n}{y}))$.
+  \end{lemma}
+  \begin{proof}
+    Take a shift weighting $w$ of $c$ at $y$ (by ShiftWeightingExists).
+    (1a) $\shl{c}{0}{y} = \Sum{w}{0}$ (by ShiftValueAsSum, ZeroNatural).
+    (1b) $\shl{c}{n}{y} = \Sum{w}{n}$ (by ShiftValueAsSum).
+    (1c) $n + 1$ is a natural number.
+    (1d) $\shl{c}{n + 1}{y} = \Sum{w}{n + 1}$ (by 1c, ShiftValueAsSum).
+    $\Sum{w}{0} = 0$ (by SumZero).
+    $\Sum{w}{n + 1} = \Sum{w}{n} + w(n)$ (by SumSuccessor).
+    $w(n) = c(n) * (\fac{n} * \trunc{n}{y})$ (by ShiftWeighting).
+    Hence the thesis (by 1a, 1b, 1d).
+  \end{proof}
+
+  \begin{definition}[Translate]
+    Let $c$ be a real sequence.
+    A translate of $c$ below $n$ by $y$ is a real sequence $d$ such that (for all natural numbers $i$ if $n \leq i$ then $d(i) = 0$) and for all real numbers $t$ we have $\poly{d}{n}{t} = \poly{c}{n}{t + y}$.
+  \end{definition}
+
+  \begin{lemma}[TranslateFacts]
+    Let $c$ be a real sequence. Let $d$ be a translate of $c$ below $n$ by $y$.
+    Then $d$ is a real sequence and $\poly{d}{n}{x} = \poly{c}{n}{x + y}$ and for all natural numbers $i$ if $n \leq i$ then $d(i) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Translate).
+  \end{proof}
+
+  \begin{lemma}[TranslateStep]
+    Let $c$ be a real sequence. Let $d$ be a translate of $c$ below $n$ by $y$.
+    Then there exists a translate $e$ of $c$ below $n + 1$ by $y$ such that $\lap{e}{n + 1} = \lap{d}{n} + (c(n) * (\fac{n} * \trunc{n}{y}))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $d$ is a real sequence (by TranslateFacts).
+    (0a) For all natural numbers $i$ if $n \leq i$ then $d(i) = 0$ (by TranslateFacts).
+    Take a real sequence $b$ such that $b$ is a shift row of degree $n$ at $y$ (by ShiftRowExists).
+    (1) $b$ is a real sequence and $n + 1$ is a natural number and $c(n)$ is a real number.
+    For all natural numbers $i$ ($d(i)$ is a real number and $c(n) * b(i)$ is a real number).
+    Define $g(i) = c(n) * b(i)$ for $i$ in $\mathbb{N}$.
+
+    (2) $g$ is a real sequence and for all natural numbers $i$ we have $g(i) = c(n) * b(i)$.
+    For all natural numbers $i$ $g(i)$ is a real number (by 2, RealSequence).
+    For all natural numbers $i$ $d(i) + g(i)$ is a real number.
+    Define $e(i) = d(i) + g(i)$ for $i$ in $\mathbb{N}$.
+    $e$ is a real sequence.
+    (3) $e$ is a real sequence and for all natural numbers $i$ we have $e(i) = d(i) + g(i)$.
+
+    (4) For all natural numbers $i$ if $n + 1 \leq i$ then $e(i) = 0$.
+    Proof.
+    Let $i$ be a natural number. Assume $n + 1 \leq i$.
+    $n < n + 1$.
+    $n < i$ and $n \leq i$.
+
+    $d(i) = 0$ (by 0a).
+    $b(i) = 0$ (by ShiftRowFacts).
+    $c(n) * 0 = 0$ (by MulZero).
+    $0 + 0 = 0$.
+    Qed.
+
+    (5) For all real numbers $t$ we have $\poly{e}{n + 1}{t} = \poly{c}{n + 1}{t + y}$.
+    Proof.
+    Let $t$ be a real number.
+    (a) $\poly{e}{n + 1}{t} = \poly{d}{n + 1}{t} + \poly{g}{n + 1}{t}$ (by 0, 1, 2, 3, PolyAdd).
+    (b) $\poly{g}{n + 1}{t} = c(n) * \poly{b}{n + 1}{t}$ (by 1, 2, PolyScale).
+    $n \leq n$.
+    $d(n) = 0$ (by 0a).
+
+    (c) $\poly{d}{n + 1}{t} = \poly{d}{n}{t}$ (by 0, PolyExtend).
+    (d) $\poly{d}{n}{t} = \poly{c}{n}{t + y}$ (by TranslateFacts).
+    (e) $\poly{b}{n + 1}{t} = (y + t)^{n}$ (by ShiftRowValue).
+    $y + t = t + y$ (by AddCommutative).
+    (f) $\poly{c}{n + 1}{t + y} = \poly{c}{n}{t + y} + (c(n) * (t + y)^{n})$ (by PolynomialSuccessor).
+    Hence the thesis (by a, b, c, d, e, f).
+    Qed.
+
+    (6) $e$ is a translate of $c$ below $n + 1$ by $y$.
+    Proof.
+    For all natural numbers $i$ if $n + 1 \leq i$ then $e(i) = 0$ (by 4).
+    For all real numbers $t$ we have $\poly{e}{n + 1}{t} = \poly{c}{n + 1}{t + y}$ (by 5).
+    Qed.
+
+    (7) $\lap{e}{n + 1} = \lap{d}{n + 1} + \lap{g}{n + 1}$ (by 0, 1, 2, 3, LaplaceAdd).
+    (8) $\lap{g}{n + 1} = c(n) * \lap{b}{n + 1}$ (by 1, 2, LaplaceScale).
+    $d(n) = 0$ (by 0a).
+    (9) $\lap{d}{n + 1} = \lap{d}{n}$ (by 0, LaplaceExtend).
+    (10) $\lap{b}{n + 1} = \fac{n} * \trunc{n}{y}$ (by ShiftRowLaplace).
+    (11) $\lap{e}{n + 1} = \lap{d}{n} + (c(n) * (\fac{n} * \trunc{n}{y}))$ (by 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[TranslateBase]
+    Let $c$ be a real sequence.
+    Then there exists a translate $d$ of $c$ below $0$ by $y$ such that $\lap{d}{0} = \shl{c}{0}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Define $d(i) = 0$ for $i$ in $\mathbb{N}$.
+    (1) $d$ is a real sequence.
+    (2) For all natural numbers $i$ if $0 \leq i$ then $d(i) = 0$.
+    (3) For all real numbers $t$ we have $\poly{d}{0}{t} = \poly{c}{0}{t + y}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{d}{0}{t} = 0$ (by 1, PolynomialZero).
+
+    $\poly{c}{0}{t + y} = 0$ (by PolynomialZero).
+    Qed.
+    (4) $d$ is a translate of $c$ below $0$ by $y$.
+    Proof.
+    For all natural numbers $i$ if $0 \leq i$ then $d(i) = 0$ (by 2).
+    For all real numbers $t$ we have $\poly{d}{0}{t} = \poly{c}{0}{t + y}$ (by 3).
+    Qed.
+    $\lap{d}{0} = 0$ (by 1, LaplaceRules).
+    $\shl{c}{0}{y} = 0$ (by ShiftValueRules).
+  \end{proof}
+
+  \begin{theorem}[TranslateExists]
+    For all natural numbers $n$ and all real sequences $c$ there exists a translate $d$ of $c$ below $n$ by $y$ such that $\lap{d}{n} = \shl{c}{n}{y}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $c$ be a real sequence.
+    Case $n = 0$.
+    Hence the thesis (by TranslateBase).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+
+    $l \prec n$.
+    Take a translate $d$ of $c$ below $l$ by $y$ such that $\lap{d}{l} = \shl{c}{l}{y}$.
+    (1) $d$ is a translate of $c$ below $l$ by $y$ and $\lap{d}{l} = \shl{c}{l}{y}$.
+    Take a translate $e$ of $c$ below $l + 1$ by $y$ such that $\lap{e}{l + 1} = \lap{d}{l} + (c(l) * (\fac{l} * \trunc{l}{y}))$ (by 1, TranslateStep).
+    (2) $\shl{c}{l + 1}{y} = \shl{c}{l}{y} + (c(l) * (\fac{l} * \trunc{l}{y}))$ (by ShiftValueRules).
+    (3) $e$ is a translate of $c$ below $l + 1$ by $y$ and $\lap{e}{l + 1} = \shl{c}{l + 1}{y}$ (by 1, 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TranslateUnique]
+    Let $c$ be a real sequence. Let $d,e$ be translates of $c$ below $n$ by $y$.
+    Then $\lap{d}{n} = \lap{e}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $d$ is a real sequence and $e$ is a real sequence (by TranslateFacts).
+    (1) For all real numbers $t$ we have $\poly{d}{n}{t} = \poly{e}{n}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{d}{n}{t} = \poly{c}{n}{t + y}$ (by TranslateFacts).
+    $\poly{e}{n}{t} = \poly{c}{n}{t + y}$ (by TranslateFacts).
+    Qed.
+    (2) For all natural numbers $i$ such that $i < n$ we have $d(i) = e(i)$ (by 0, 1, CoefficientsUnique).
+    Hence the thesis (by 0, 2, LaplaceCongruence).
+  \end{proof}
+
+  \begin{theorem}[TranslateLaplace]
+    Let $c$ be a real sequence. Let $d$ be a translate of $c$ below $n$ by $y$.
+    Then $\lap{d}{n} = \shl{c}{n}{y}$.
+  \end{theorem}
+  \begin{proof}
+    Take a translate $e$ of $c$ below $n$ by $y$ such that $\lap{e}{n} = \shl{c}{n}{y}$ (by TranslateExists).
+    $\lap{d}{n} = \lap{e}{n}$ (by TranslateUnique).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Integer coefficients}
+
+\noindent
+A real sequence is \emph{whole} if all its terms are integers, and
+\emph{whole below $n$} if its first $n$ terms are. Let $b$ be whole and
+let $d$ lag $b$ by $k$, so that $d$ belongs to the polynomial
+$t^k \cdot Q(t)$, where $Q$ has the coefficients $b$. Every term of
+$\lap{d}{n+k}$ is of the form $b(l) \cdot (l+k)!$, and $(l+k)!$ is a
+multiple of $k!$ (\emph{FactorialMultiple}). Hence $k!$ measures
+$\lap{d}{n+k}$. All terms except the first one, $b(0) \cdot k!$, are
+even multiples of $(k+1)!$; this is \emph{LagLaplaceFirst}.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[IntegersSemiring]
+    $\mathbb{Z}$ is a numeric semiring and $\mathbb{N}$ is a numeric semiring.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mathbb{Z}$ is a numeric semiring.
+    Proof.
+    Every element of $\mathbb{Z}$ is a real number (by Integers).
+    $0$ is an integer and $1$ is an integer (by NaturalInteger, ZeroNatural, OneNatural).
+    $0 \in \mathbb{Z}$ and $1 \in \mathbb{Z}$ (by Integer).
+    Let us show that for all $u,v \in \mathbb{Z}$ we have $u + v \in \mathbb{Z}$ and $u * v \in \mathbb{Z}$.
+    Let $u,v \in \mathbb{Z}$.
+    $u$ is an integer and $v$ is an integer (by Integer, Integers).
+    $u + v$ is an integer (by SumInteger).
+
+    $u * v$ is an integer (by ProductInteger).
+    Hence the thesis (by Integer).
+    End.
+    Hence the thesis (by NumericSemiring).
+    Qed.
+    (2) $\mathbb{N}$ is a numeric semiring.
+
+    Proof.
+    Every element of $\mathbb{N}$ is a real number.
+    $0 \in \mathbb{N}$ and $1 \in \mathbb{N}$.
+    For all $u,v \in \mathbb{N}$ we have $u + v \in \mathbb{N}$ and $u * v \in \mathbb{N}$.
+    Hence the thesis (by NumericSemiring).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[FactorialMultiple]
+    For all natural numbers $j$ there exists a natural number $q$ such that $\fac{(j + k)} = \fac{k} * q$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Case $j = 0$.
+    $0 + k = k$.
+    $\fac{k} * 1 = \fac{k}$ (by MulOne, FactorialNonzero).
+    End.
+    Case $j \neq 0$.
+    Take a natural number $i$ such that $j = i + 1$.
+    $i \prec j$.
+
+    Take a natural number $q$ such that $\fac{(i + k)} = \fac{k} * q$.
+    $(i + 1) + k = (i + k) + 1$.
+    (0) $i + k$ is a natural number.
+    $\fac{((i + k) + 1)} = \fac{(i + k)} * ((i + k) + 1)$ (by 0, FactorialSuccessor).
+    $(\fac{k} * q) * ((i + k) + 1) = \fac{k} * (q * ((i + k) + 1))$ (by MulAssociative, FactorialNonzero).
+    $q * ((i + k) + 1)$ is a natural number.
+    Hence $\fac{((i + 1) + k)} = \fac{k} * (q * ((i + k) + 1))$.
+    End.
+  \end{proof}
+
+  \begin{lemma}[LaplaceOfZeros]
+    Let $d$ be a real sequence.
+    For all natural numbers $n$ if $d(i) = 0$ for all natural numbers $i$ such that $i < n$ then $\lap{d}{n} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $d(i) = 0$ for all natural numbers $i$ such that $i < n$.
+    Case $n = 0$.
+    $\lap{d}{0} = 0$ (by LaplaceRules).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+
+    $l \prec n$.
+    $l < l + 1$.
+    For all natural numbers $i$ such that $i < l$ we have $i < l + 1$ and $d(i) = 0$.
+    $\lap{d}{l} = 0$.
+    $d(l) = 0$.
+    $\lap{d}{l + 1} = \lap{d}{l}$ (by LaplaceExtend).
+    End.
+  \end{proof}
+
+  \begin{definition}[Whole]
+    Let $b$ be a real sequence.
+    $b$ is whole iff $b(i)$ is an integer for all natural numbers $i$.
+  \end{definition}
+
+  \begin{definition}[WholeBelow]
+    Let $a$ be a real sequence. Let $n$ be a natural number.
+    $a$ is whole below $n$ iff $a(i)$ is an integer for all natural numbers $i$ such that $i < n$.
+  \end{definition}
+
+  \begin{theorem}[LagLaplace]
+    Let $b,d$ be real sequences. Assume that $d$ lags $b$ by $k$.
+    Assume that $b$ is whole.
+    For all natural numbers $n$ $\fac{k}$ measures $\lap{d}{n + k}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (r) $\fac{k}$ is a real number (by FactorialNonzero).
+    (wh) For all natural numbers $i$ $b(i)$ is an integer (by Whole).
+    Case $n = 0$.
+    For all natural numbers $i$ such that $i < k$ we have $d(i) = 0$ (by LagFacts).
+    $\lap{d}{k} = 0$ (by LaplaceOfZeros).
+    $0 + k = k$.
+
+    $\fac{k}$ measures $0$ (by r, MeasuresZero).
+    Hence $\fac{k}$ measures $\lap{d}{0 + k}$.
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    (m) $\fac{k}$ measures $\lap{d}{l + k}$.
+
+    Take a natural number $q$ such that $\fac{(l + k)} = \fac{k} * q$ (by FactorialMultiple).
+    $(l + 1) + k = (l + k) + 1$.
+    (0) $l + k$ is a natural number.
+    (1) $\lap{d}{(l + k) + 1} = \lap{d}{l + k} + (d(l + k) * \fac{(l + k)})$ (by 0, LaplaceRules).
+    (2) $d(l + k) = b(l)$ (by LagFacts).
+    (3) $b(l)$ is an integer and $q$ is an integer (by wh, NaturalInteger).
+    (m1) $\fac{k}$ measures $\fac{k} * q$ (by r, 3, MeasuresMultiple).
+
+    Take a real number $v$ such that $v = \fac{k} * q$.
+    (m2) $\fac{k}$ measures $b(l) * v$ (by r, 3, m1, MeasuresScale).
+    Take a real number $u$ such that $u = \lap{d}{l + k}$.
+    (m3) $\fac{k}$ measures $u + (b(l) * v)$ (by r, m, m2, MeasuresAdd).
+    (4) $\lap{d}{(l + 1) + k} = u + (b(l) * v)$ (by 1, 2).
+    Hence $\fac{k}$ measures $\lap{d}{(l + 1) + k}$ (by m3, 4).
+    End.
+  \end{proof}
+
+  \begin{theorem}[LagLaplaceFirst]
+    Let $b,d$ be real sequences. Assume that $d$ lags $b$ by $k$.
+    Assume that $b$ is whole.
+    For all natural numbers $n$ $\fac{(k + 1)}$ steps from $\fac{k} * b(0)$ to $\lap{d}{(n + 1) + k}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\fac{k}$ is a real number and $\fac{(k + 1)}$ is a real number (by FactorialNonzero).
+    (wh) For all natural numbers $i$ $b(i)$ is an integer (by Whole).
+    Case $n = 0$.
+    For all natural numbers $i$ such that $i < k$ we have $d(i) = 0$ (by LagFacts).
+    (1) $\lap{d}{k} = 0$ (by LaplaceOfZeros).
+    (2) $\lap{d}{k + 1} = \lap{d}{k} + (d(k) * \fac{k})$ (by LaplaceRules).
+    $d(0 + k) = b(0)$ (by LagFacts).
+    $0 + k = k$ and $0 + 1 = 1$ (by ZeroAdd).
+
+    $1 + k = k + 1$ (by AddCommutative).
+    $(0 + 1) + k = k + 1$.
+    $0 + (b(0) * \fac{k}) = b(0) * \fac{k}$ (by ZeroAdd).
+    $b(0) * \fac{k} = \fac{k} * b(0)$ (by MulCommutative).
+    $\fac{(k + 1)} * 0 = 0$ (by MulZero).
+
+    $(\fac{k} * b(0)) + 0 = \fac{k} * b(0)$ (by AddZero).
+    (2a) $0$ is an integer (by NaturalInteger, ZeroNatural).
+    (2b) $\lap{d}{(0 + 1) + k} = (\fac{k} * b(0)) + (\fac{(k + 1)} * 0)$ (by 1, 2).
+    Hence $\fac{(k + 1)}$ steps from $\fac{k} * b(0)$ to $\lap{d}{(0 + 1) + k}$ (by 2a, 2b, Steps).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    (3) $(l + 1) + k$ is a natural number and $k + 1$ is a natural number and $l + 1$ is a natural number.
+    $\fac{k} * b(0)$ is a real number and $\lap{d}{(l + 1) + k}$ is a real number.
+
+    (m) $\fac{(k + 1)}$ steps from $\fac{k} * b(0)$ to $\lap{d}{(l + 1) + k}$.
+    Take a natural number $q$ such that $\fac{(l + (k + 1))} = \fac{(k + 1)} * q$ (by 3, FactorialMultiple).
+    $l + (k + 1) = (l + 1) + k$.
+    $((l + 1) + 1) + k = ((l + 1) + k) + 1$.
+    (4) $\lap{d}{((l + 1) + k) + 1} = \lap{d}{(l + 1) + k} + (d((l + 1) + k) * \fac{((l + 1) + k)})$ (by 3, LaplaceRules).
+
+    (5) $d((l + 1) + k) = b(l + 1)$ (by 3, LagFacts).
+    (6) $b(l + 1)$ is an integer and $q$ is an integer (by 3, wh, NaturalInteger).
+    (m1) $\fac{(k + 1)}$ measures $\fac{(k + 1)} * q$ (by 0, 6, MeasuresMultiple).
+    Take a real number $v$ such that $v = \fac{(k + 1)} * q$.
+    (m2) $\fac{(k + 1)}$ measures $b(l + 1) * v$ (by 0, 6, m1, MeasuresScale).
+
+    Take real numbers $a,u$ such that $a = \fac{k} * b(0)$ and $u = \lap{d}{(l + 1) + k}$.
+    (m3) $\fac{(k + 1)}$ steps from $a$ to $u + (b(l + 1) * v)$ (by 0, m, m2, StepsAdd).
+    (8) $\lap{d}{((l + 1) + 1) + k} = u + (b(l + 1) * v)$ (by 4, 5).
+    Hence $\fac{(k + 1)}$ steps from $\fac{k} * b(0)$ to $\lap{d}{((l + 1) + 1) + k}$ (by m3, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,388 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 35:\\ Taylor's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 35 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Taylor's theorem. In
+W.~Rudin's \emph{Principles of Mathematical Analysis} (Theorem 5.15) it
+reads, in slightly different notation:
+
+\begin{plan}
+  Suppose $f$ is a real function on $[a,b]$, $n$ is a positive integer,
+  $f^{(n-1)}$ is continuous on $[a,b]$, $f^{(n)}(t)$ exists for every
+  $t \in (a,b)$. Then there exists a point $c$ between $a$ and $b$ such
+  that
+  \[ f(b) = \sum_{k=0}^{n-1} \frac{f^{(k)}(a)}{k!} (b - a)^{k}
+     + \frac{f^{(n)}(c)}{n!} (b - a)^{n}. \]
+\end{plan}
+
+\noindent
+The expansion was published by B.~Taylor in his \emph{Methodus
+incrementorum directa et inversa} (1715), without a remainder term; it
+was known before to J.~Gregory. The remainder
+$\frac{f^{(n)}(c)}{n!} (b - a)^{n}$ is due to J.-L.~Lagrange
+(\emph{Th\'eorie des fonctions analytiques}, 1797). For $n = 1$ the
+theorem is the mean value theorem (Wiedijk \#75).
+
+
+\section*{The statement}
+
+The library has no notation for derivatives of a function, so the higher
+derivatives are given as a sequence of maps.
+\begin{itemize}
+\item A \emph{real family} is a sequence $F(0), F(1), F(2), \dots$ of
+  real maps.
+\item $F$ is a \emph{Taylor chain of order $n$ from $a$ to $b$} if
+  the domain of every $F(k)$ contains $[a,b]$ and, for all $k \leq n$,
+  the map $F(k)$ is continuous and $F(k+1)(c)$ is a derivative of $F(k)$
+  at $c$ for all $c$ with $a < c < b$. (The formal text says for the
+  latter that $F(k+1)$ is a \emph{slope map of $F(k)$ from $a$ to $b$};
+  slope maps are defined in the library.) So $F(0) = f$, and $F(k)$ plays the
+  role of $f^{(k)}$ for $k \leq n + 1$; the maps $F(k)$ with $k > n + 1$
+  are irrelevant.
+\item A \emph{Taylor expansion of $F$ at $a$} is the sequence of
+  Taylor coefficients $t(k) = F(k)(a) \cdot \frac{1}{k!}$.
+\end{itemize}
+The theorem says: if $a < b$, $F$ is a Taylor chain of order $n$ from
+$a$ to $b$ and $t$ is a Taylor expansion of $F$ at $a$, then there is $c$
+with $a < c < b$ and
+\[ F(0)(b) = \poly{t}{n + 1}{b - a}
+   + F(n + 1)(c) \cdot \frac{1}{(n + 1)!} \cdot (b - a)^{n + 1}, \]
+where $\poly{t}{n + 1}{x} = \sum_{k \leq n} t(k) \cdot x^{k}$ is the
+polynomial value of the library. This is Rudin's statement with $n + 1$
+in place of $n$, with the slightly stronger assumption that all $F(k)$
+with $k \leq n$ (and not only $F(n)$) are continuous on $[a,b]$, which
+follows from differentiability if the derivatives also exist at the
+endpoints. Not covered: the expansion at a point $a > b$, other forms of
+the remainder, and Taylor series.
+
+
+\section*{Proof plan}
+
+Induction on $n$, for all $b$, $F$ and $t$ simultaneously.
+\begin{enumerate}
+\item For $n = 0$ the theorem is the mean value theorem.
+\item Let $n = m + 1$. The shifted family $G(k) = F(k + 1)$ is a
+  Taylor chain of order $m$ from $a$ to every $x \leq b$, and its
+  Taylor expansion is the derived sequence $s(k) = (k + 1) \cdot t(k + 1)$
+  of $t$.
+\item Let $P(u) = \poly{t}{n + 1}{u - a}$ be the Taylor polynomial,
+  $R(u) = F(0)(u) - P(u)$ the remainder and $S(u) = (u - a)^{n + 1}$.
+  Then $R(a) = S(a) = 0$. By Cauchy's mean value theorem there is $x$
+  with $a < x < b$ and
+  $R(b) \cdot S'(x) = S(b) \cdot R'(x)$, where
+  $S'(x) = (n + 1) \cdot (x - a)^{n}$ and
+  $R'(x) = G(0)(x) - \poly{s}{n}{x - a}$ (derivatives of polynomials).
+\item By the induction hypothesis for $G$ on $[a,x]$ there is $c$ with
+  $a < c < x$ and
+  $R'(x) = F(n + 1)(c) \cdot \frac{1}{n!} \cdot (x - a)^{n}$.
+\item Cancelling $(x - a)^{n}$ and $n + 1$ gives
+  $R(b) = F(n + 1)(c) \cdot \frac{1}{(n + 1)!} \cdot (b - a)^{n + 1}$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/taylor-remainder.ftl.tex}]
+
+  [synonym family/families]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{LagrangePoint}, \emph{LagrangeRemainders},
+  \emph{LagrangeBase}, \emph{LagrangeStep}, \emph{SlopeMap},
+  \emph{SlopeMapShorter}, \emph{FactorialReal},
+  \emph{FactorialReciprocalStep}, \emph{ReciprocalOne} (the remainder of
+  a Taylor polynomial);
+\item \emph{DerivedSequence}, \emph{DerivedSequenceExists} (derivatives of
+  polynomials);
+\item \emph{IntervalShorter}, \emph{IntervalEndpoints} (Cauchy's mean
+  value theorem);
+\item rules of arithmetic and induction (real numbers, natural numbers).
+\end{itemize}
+The analytic content is in the library lemmas \emph{LagrangeBase} (the
+mean value theorem) and \emph{LagrangeStep}, which uses Cauchy's mean
+value theorem, the derivative of a polynomial and the derivative of
+$u \mapsto (u - a)^{n + 1}$. Through Rolle's theorem the proof depends on
+the completeness axiom.
+
+
+\section*{Taylor chains}
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+  Let $a,b$ denote real numbers.
+
+  \begin{definition}[RealFamily]
+    A real family is a map $F$ such that for every natural number $k$ we have $k \in \dom(F)$ and $F(k)$ is a real map.
+  \end{definition}
+
+  \begin{definition}[FamilyShift]
+    Let $F$ be a real family.
+    A shift of $F$ is a real family $G$ such that $G(k) = F(k + 1)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{definition}[TaylorChain]
+    A Taylor chain of order $n$ from $a$ to $b$ is a real family $F$ such that for all natural numbers $k$ we have $\Icc{a}{b} \subseteq \dom(F(k))$ and (if $k \leq n$ then $F(k)$ is continuous and $F(k + 1)$ is a slope map of $F(k)$ from $a$ to $b$).
+  \end{definition}
+
+  \begin{definition}[TaylorExpansion]
+    Let $F$ be a real family.
+    A Taylor expansion of $F$ at $a$ is a real sequence $t$ such that for all natural numbers $k$ we have $a \in \dom(F(k))$ and $t(k) = F(k)(a) * (1/\fac{k})$.
+  \end{definition}
+
+  \begin{lemma}[ShiftExists]
+    Let $F$ be a real family.
+    Then there exists a shift of $F$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ we have $k + 1 \in \dom(F)$ and $F(k + 1)$ is a real map (by RealFamily, SuccessorNatural).
+
+    Define $G(k) = F(k + 1)$ for $k$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $k$ we have $k \in \dom(G)$ and $G(k)$ is a real map.
+
+    Let $k$ be a natural number.
+    Then $k \in \mathbb{N}$.
+    $F(k + 1)$ is a real map (by 1).
+    End.
+
+    Hence $G$ is a real family (by RealFamily).
+    $G(k) = F(k + 1)$ for all natural numbers $k$.
+    Hence $G$ is a shift of $F$ (by FamilyShift).
+  \end{proof}
+
+  \begin{lemma}[ChainShift]
+    Let $F$ be a Taylor chain of order $m + 1$ from $a$ to $b$.
+    Let $G$ be a shift of $F$.
+    Let $x$ be a real number such that $x \leq b$.
+    Then $G$ is a Taylor chain of order $m$ from $a$ to $x$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real family (by TaylorChain).
+    $G$ is a real family (by FamilyShift).
+
+    (1) For all natural numbers $k$ we have $\Icc{a}{b} \subseteq \dom(F(k))$ (by TaylorChain).
+
+    (2) For all natural numbers $k$ if $k \leq m + 1$ then $F(k)$ is continuous and $F(k + 1)$ is a slope map of $F(k)$ from $a$ to $b$ (by TaylorChain).
+
+    (3) $G(k) = F(k + 1)$ for all natural numbers $k$ (by FamilyShift).
+
+    $\Icc{a}{x} \subseteq \Icc{a}{b}$ (by IntervalShorter).
+
+    Let us show that for all natural numbers $k$ we have $\Icc{a}{x} \subseteq \dom(G(k))$ and (if $k \leq m$ then $G(k)$ is continuous and $G(k + 1)$ is a slope map of $G(k)$ from $a$ to $x$).
+
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $(k + 1) + 1$ is a natural number (by SuccessorNatural).
+    $G(k) = F(k + 1)$ and $G(k + 1) = F((k + 1) + 1)$ (by 3).
+    $F(k + 1)$ is a real map and $F((k + 1) + 1)$ is a real map (by RealFamily).
+    $\Icc{a}{b} \subseteq \dom(F(k + 1))$ (by 1).
+    Hence $\Icc{a}{x} \subseteq \dom(G(k))$.
+
+    (4) If $k \leq m$ then $G(k)$ is continuous and $G(k + 1)$ is a slope map of $G(k)$ from $a$ to $x$.
+
+    Proof.
+    Assume $k \leq m$.
+    Then $k + 1 \leq m + 1$ (by LessEqAdd).
+    Hence $F(k + 1)$ is continuous and $F((k + 1) + 1)$ is a slope map of $F(k + 1)$ from $a$ to $b$ (by 2).
+    Hence $F((k + 1) + 1)$ is a slope map of $F(k + 1)$ from $a$ to $x$ (by SlopeMapShorter).
+    Qed.
+    End.
+
+    Hence the thesis (by TaylorChain).
+  \end{proof}
+
+  \begin{lemma}[TaylorShift]
+    Let $F$ be a real family.
+    Let $t$ be a Taylor expansion of $F$ at $a$.
+    Let $s$ be a derived sequence of $t$.
+    Let $G$ be a shift of $F$.
+    Then $s$ is a Taylor expansion of $G$ at $a$.
+  \end{lemma}
+  \begin{proof}
+    $t$ is a real sequence (by TaylorExpansion).
+    $s$ is a real sequence (by DerivedSequence).
+    $G$ is a real family (by FamilyShift).
+
+    (1) For all natural numbers $k$ we have $a \in \dom(F(k))$ and $t(k) = F(k)(a) * (1/\fac{k})$ (by TaylorExpansion).
+
+    (2) $s(k) = (k + 1) * t(k + 1)$ for all natural numbers $k$ (by DerivedSequence).
+
+    (3) $G(k) = F(k + 1)$ for all natural numbers $k$ (by FamilyShift).
+
+    Let us show that for all natural numbers $k$ we have $a \in \dom(G(k))$ and $s(k) = G(k)(a) * (1/\fac{k})$.
+
+    Let $k$ be a natural number.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $F(k + 1)$ is a real map (by RealFamily).
+    $a \in \dom(F(k + 1))$ (by 1).
+    $G(k) = F(k + 1)$ (by 3).
+    Hence $a \in \dom(G(k))$.
+    Take a real number $A$ such that $A = F(k + 1)(a)$ (by RealMapValue).
+    Take a real number $J$ such that $J = 1/\fac{(k + 1)}$ (by FactorialReal).
+    $t(k + 1) = A * J$ (by 1).
+    $s(k) = (k + 1) * (A * J)$ (by 2).
+    $(k + 1) * (A * J) = A * ((k + 1) * J)$ (by MulLeftCommuteReal).
+    $(k + 1) * J = 1/\fac{k}$ (by FactorialReciprocalStep).
+    Hence $s(k) = G(k)(a) * (1/\fac{k})$.
+    End.
+
+    Hence the thesis (by TaylorExpansion).
+  \end{proof}
+
+  \begin{lemma}[TaylorExpansionExists]
+    Let $F$ be a real family.
+    Assume that $a \in \dom(F(k))$ for all natural numbers $k$.
+    Then there exists a Taylor expansion of $F$ at $a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F(k)(a) * (1/\fac{k})$ is a real number for all natural numbers $k$.
+
+    Proof.
+    Let $k$ be a natural number.
+    $F(k)$ is a real map (by RealFamily).
+    $a \in \dom(F(k))$.
+    $F(k)(a)$ is a real number (by RealMapValue).
+    $\fac{k}$ is a real number and $\fac{k}$ is nonzero (by FactorialReal).
+    Qed.
+
+    Define $t(k) = F(k)(a) * (1/\fac{k})$ for $k$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $k$ we have $k \in \dom(t)$ and $t(k)$ is a real number.
+
+    Let $k$ be a natural number.
+    Then $k \in \mathbb{N}$.
+    $t(k) = F(k)(a) * (1/\fac{k})$.
+    Hence $t(k)$ is a real number (by 1).
+    End.
+
+    Hence $t$ is a real sequence (by RealSequence).
+    For all natural numbers $k$ we have $a \in \dom(F(k))$ and $t(k) = F(k)(a) * (1/\fac{k})$.
+    Hence $t$ is a Taylor expansion of $F$ at $a$ (by TaylorExpansion).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Taylor's theorem}
+
+In the library, a point $c$ with $a < c < b$ and
+$f(b) = \poly{t}{n}{b - a} + H(c) \cdot \frac{1}{n!} \cdot (b - a)^{n}$
+is called a \emph{Lagrange point of $f$ for $t$ and $H$ of order $n$ from
+$a$ to $b$}. The theorem is first proved in this form; the formula is
+written out in the second theorem.
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{theorem}[Taylor]
+    Let $a$ be a real number.
+    For all natural numbers $n$ and all real numbers $b$ and all real families $F$ and all real sequences $t$ if $a < b$ and $F$ is a Taylor chain of order $n$ from $a$ to $b$ and $t$ is a Taylor expansion of $F$ at $a$ then there exists a Lagrange point of $F(0)$ for $t$ and $F(n + 1)$ of order $n + 1$ from $a$ to $b$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $b$ be a real number.
+    Let $F$ be a real family.
+    Let $t$ be a real sequence.
+    Assume that $a < b$ and $F$ is a Taylor chain of order $n$ from $a$ to $b$ and $t$ is a Taylor expansion of $F$ at $a$.
+    $a \leq b$ (by LessEq).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $0 + 1$ is a natural number (by SuccessorNatural, ZeroNatural).
+
+    (1) For all natural numbers $k$ we have $\Icc{a}{b} \subseteq \dom(F(k))$ and $F(k)$ is a real map (by TaylorChain, RealFamily).
+
+    (2) $t(k) = F(k)(a) * (1/\fac{k})$ for all natural numbers $k$ (by TaylorExpansion).
+
+    Take a real map $f$ such that $f = F(0)$ (by 1, ZeroNatural).
+    Take a real map $H$ such that $H = F(n + 1)$ (by 1).
+    Take a real map $g$ such that $g = F(0 + 1)$ (by 1).
+    $0 \leq n$ (by NaturalNonnegative).
+    $f$ is continuous and $g$ is a slope map of $f$ from $a$ to $b$ (by TaylorChain, ZeroNatural).
+    $\Icc{a}{b} \subseteq \dom(f)$ and $\Icc{a}{b} \subseteq \dom(g)$ and $\Icc{a}{b} \subseteq \dom(H)$ (by 1, ZeroNatural).
+    $f(a)$ is a real number and $f(b)$ is a real number (by RealMapValue).
+
+    (3) $t(0) = f(a)$.
+
+    Proof.
+    $t(0) = F(0)(a) * (1/\fac{0})$ (by 2, ZeroNatural).
+    $\fac{0} = 1$ (by FactorialZero).
+    $1/1 = 1$ (by ReciprocalOne).
+    $f(a) * 1 = f(a)$ (by MulOne).
+    Qed.
+
+    Case $n = 0$.
+    Then $H = g$.
+    There exists a Lagrange point of $f$ for $t$ and $g$ of order $0 + 1$ from $a$ to $b$ (by 3, LagrangeBase).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Take a derived sequence $s$ of $t$ (by DerivedSequenceExists).
+    $s$ is a real sequence (by DerivedSequence).
+    Take a real family $G$ such that $G$ is a shift of $F$ (by ShiftExists, FamilyShift).
+    $G(0) = g$ (by FamilyShift, ZeroNatural).
+    $G(m + 1) = H$ (by FamilyShift, SuccessorNatural).
+    $s$ is a Taylor expansion of $G$ at $a$ (by TaylorShift).
+
+    (4) $g$ has Lagrange remainders for $s$ and $H$ of order $n$ from $a$ to $b$.
+
+    Proof.
+    Let us show that for all $y \in \dom(g)$ if $y \in \Icc{a}{b}$ and $a < y$ then there exists a Lagrange point of $g$ for $s$ and $H$ of order $n$ from $a$ to $y$.
+
+    Let $y \in \dom(g)$.
+    Assume $y \in \Icc{a}{b}$ and $a < y$.
+    $y$ is a real number and $y \leq b$ (by IntervalBounds).
+    $G$ is a Taylor chain of order $m$ from $a$ to $y$ (by ChainShift).
+    Hence there exists a Lagrange point of $G(0)$ for $s$ and $G(m + 1)$ of order $m + 1$ from $a$ to $y$.
+    End.
+
+    Hence the thesis (by LagrangeRemainders).
+    Qed.
+
+    There exists a Lagrange point of $f$ for $t$ and $H$ of order $n + 1$ from $a$ to $b$ (by 3, 4, LagrangeStep).
+    End.
+  \end{proof}
+
+  \begin{theorem}[TaylorFormula]
+    Let $a,b$ be real numbers such that $a < b$.
+    Let $F$ be a Taylor chain of order $n$ from $a$ to $b$.
+    Let $t$ be a Taylor expansion of $F$ at $a$.
+    Then there exists $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and $F(0)(b) = \poly{t}{n + 1}{b - a} + ((F(n + 1)(c) * (1/\fac{(n + 1)})) * (b - a)^{n + 1})$.
+  \end{theorem}
+  \begin{proof}
+    $F$ is a real family (by TaylorChain).
+    $t$ is a real sequence (by TaylorExpansion).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    Take a real map $f$ such that $f = F(0)$ (by RealFamily, ZeroNatural).
+    Take a real map $H$ such that $H = F(n + 1)$ (by RealFamily).
+    $a \leq b$ (by LessEq).
+    $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $\Icc{a}{b} \subseteq \dom(f)$ (by TaylorChain, ZeroNatural).
+    Hence $b \in \dom(f)$.
+    Take a Lagrange point $c$ of $f$ for $t$ and $H$ of order $n + 1$ from $a$ to $b$ (by Taylor).
+    $c$ is a real number and $a < c$ and $c < b$ and $c \in \dom(H)$ and $f(b) = \poly{t}{n + 1}{b - a} + ((H(c) * (1/\fac{(n + 1)})) * (b - a)^{n + 1})$ (by LagrangePoint).
+    $a \leq c$ and $c \leq b$ (by LessEq).
+    Hence $c \in \Icc{a}{b}$ (by IntervalElement).
+    $F(0)(b) = \poly{t}{n + 1}{b - a} + ((F(n + 1)(c) * (1/\fac{(n + 1)})) * (b - a)^{n + 1})$.
+  \end{proof}
+\end{forthel}
+\end{document}

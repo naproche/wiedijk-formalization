@@ -1,0 +1,349 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Counting a Regular Polytope}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A polytope $\hull{S}$ is \emph{regular for $m$ and $n$} if every
+two-dimensional face contains exactly $m$ edges and every vertex lies on
+exactly $n$ edges (the combinatorial notion of the Platonic solids, as in
+J. Harrison's HOL Light formalization of \#50). For such a polytope with
+$V$ vertices, $E$ edges and $F$ two-dimensional faces, this file counts
+pairs in two ways:
+\begin{itemize}
+\item the pairs (edge, two-dimensional face containing it): every face
+  has $m$ edges, every edge lies in two faces, so $F \cdot m = E \cdot 2$
+  (\emph{FacetEdgeCount});
+\item the pairs (vertex, edge containing it): every vertex lies on $n$
+  edges, every edge has two vertices, so $V \cdot n = E \cdot 2$
+  (\emph{VertexEdgeCount}).
+\end{itemize}
+Moreover $m \geq 3$ and $n \geq 3$ (\emph{DegreeBounds}): a vertex strictly
+between the summit and the base of a height lies in a two-dimensional face
+(file \texttt{crossing-count}), and the file \texttt{edge-stars} gives three
+edges in that face and three edges at that vertex.
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/edge-stars.ftl.tex}]
+
+  [read \path{wiedijk/library/polytopes/middle-vertices.ftl.tex}]
+
+  [read \path{wiedijk/library/polytopes/incidence-counts.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Regular polytopes}
+
+\begin{forthel}
+  Let $h,u,v,w,x$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $A,B,C,E$ denote objects.
+  Let $G,K,i,j$ denote objects.
+  Let $X$ denote a class.
+  Let $m,n$ denote natural numbers.
+
+  \begin{definition}[FaceRegular]
+    $S$ is faceregular with $m$ iff for all $G \in \pfaces{S}$ ($\fedges{S}{G}$ is finite and $\card{\fedges{S}{G}} = m$).
+  \end{definition}
+
+  \begin{definition}[VertexRegular]
+    $S$ is vertexregular with $n$ iff for all $v \in \pverts{S}$ ($\vedges{S}{v}$ is finite and $\card{\vedges{S}{v}} = n$).
+  \end{definition}
+
+  \begin{definition}[VertexEdgePairs]
+    $\ive{S} = \{(v,E) \mid v \in \pverts{S}$ and $E \in \pedges{S}$ and $v \in E\}$.
+  \end{definition}
+
+  \begin{lemma}[VertexEdgePairElim]
+    Let $v,E$ be objects such that $(v,E) \in \ive{S}$.
+    Then $v \in \pverts{S}$ and $E \in \pedges{S}$ and $v \in E$.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $x$ and an object $K$ such that $(v,E) = (x,K)$ and $x \in \pverts{S}$ and $K \in \pedges{S}$ and $x \in K$ (by VertexEdgePairs).
+    Then $v = x$ and $E = K$ (by OrderedPair).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[ThreefoldCount]
+    Let $X$ be a finite class such that $X$ is threefold.
+    Then $3 \leq \card{X}$.
+  \end{lemma}
+  \begin{proof}
+    Take objects $A,B,C$ such that $A \in X$ and $B \in X$ and $C \in X$ and $A \neq B$ and $A \neq C$ and $B \neq C$ (by ThreeMembers).
+    (1) $\sing{A} \cup \sing{B}$ is finite and $\card{\sing{A} \cup \sing{B}} = 2$ (by TwoClass).
+    (2) $C \notin \sing{A} \cup \sing{B}$.
+    (3) $(\sing{A} \cup \sing{B}) \cup \sing{C}$ is finite and $\card{(\sing{A} \cup \sing{B}) \cup \sing{C}} = 2 + 1$ (by 1, 2, CardinalityAdd).
+    (4) $(\sing{A} \cup \sing{B}) \cup \sing{C} \subseteq X$.
+    (5) $\card{(\sing{A} \cup \sing{B}) \cup \sing{C}} \leq \card{X}$ (by 4, SubclassFinite).
+    Hence the thesis (by 3, 5, Three).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sections of the pairs}
+
+\begin{forthel}
+  Let $h,u,v,w,x$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $A,B,C,E$ denote objects.
+  Let $G,K,i,j$ denote objects.
+  Let $X$ denote a class.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[FaceEdgeSection]
+    Let $G$ be a face of $S$ such that $G$ is twodimensional.
+    Then $\psect{\pswap{\ief{S}}}{G} = \fedges{S}{G}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $G \in \pfaces{S}$ (by FaceSet, Facets).
+    (1) $\psect{\pswap{\ief{S}}}{G} \subseteq \fedges{S}{G}$.
+
+    Proof.
+    Let $E$ be an element of $\psect{\pswap{\ief{S}}}{G}$.
+    (a) $(G,E) \in \pswap{\ief{S}}$ (by PairSection).
+    (b) $(E,G) \in \ief{S}$ (by a, SwapMember).
+    (c) $E \in \pedges{S}$ and $E \subseteq G$ (by b, FaceSet, EdgeFacetPairElim).
+    (d) $E$ is a face of $S$ and $E$ is onedimensional (by c, Edges).
+    Hence $E \in \fedges{S}{G}$ (by c, d, FaceSet, FaceEdgeClass).
+    Qed.
+    (2) $\fedges{S}{G} \subseteq \psect{\pswap{\ief{S}}}{G}$.
+
+    Proof.
+    Let $E$ be an element of $\fedges{S}{G}$.
+    (a) $E$ is a face of $S$ and $E$ is onedimensional and $E \subseteq G$ (by FaceEdgeClass).
+    (b) $E \in \pedges{S}$ (by a, FaceSet, Edges).
+    (c) $(E,G) \in \ief{S}$ (by 0, a, b, EdgeFacetPairs).
+    (d) $(G,E) \in \pswap{\ief{S}}$ (by c, SwapMember).
+    Hence $E \in \psect{\pswap{\ief{S}}}{G}$ (by d, PairSection).
+    Qed.
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[VertexEdgeSection]
+    Let $v$ be a vertex of $S$.
+    Then $\psect{\ive{S}}{v} = \vedges{S}{v}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $v \in \pverts{S}$ (by Vertices).
+    (1) $\psect{\ive{S}}{v} \subseteq \vedges{S}{v}$.
+
+    Proof.
+    Let $E$ be an element of $\psect{\ive{S}}{v}$.
+    (a) $(v,E) \in \ive{S}$ (by PairSection).
+    (b) $E \in \pedges{S}$ and $v \in E$ (by a, VertexEdgePairElim).
+    (c) $E$ is a face of $S$ and $E$ is onedimensional (by b, Edges).
+    Hence $E \in \vedges{S}{v}$ (by b, c, FaceSet, VertexEdgeClass).
+    Qed.
+    (2) $\vedges{S}{v} \subseteq \psect{\ive{S}}{v}$.
+
+    Proof.
+    Let $E$ be an element of $\vedges{S}{v}$.
+    (a) $E$ is a face of $S$ and $E$ is onedimensional and $v \in E$ (by VertexEdgeClass).
+    (b) $E \in \pedges{S}$ (by a, FaceSet, Edges).
+    (c) $(v,E) \in \ive{S}$ (by 0, a, b, VertexEdgePairs).
+    Hence $E \in \psect{\ive{S}}{v}$ (by c, PairSection).
+    Qed.
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[EdgeVertexSection]
+    Let $E$ be a face of $S$ such that $E$ is onedimensional.
+    Then $\psect{\pswap{\ive{S}}}{E} = \vin{S}{E}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $E \in \pedges{S}$ (by FaceSet, Edges).
+    (1) $\psect{\pswap{\ive{S}}}{E} \subseteq \vin{S}{E}$.
+
+    Proof.
+    Let $v$ be an element of $\psect{\pswap{\ive{S}}}{E}$.
+    (a) $(E,v) \in \pswap{\ive{S}}$ (by PairSection).
+    (b) $(v,E) \in \ive{S}$ (by a, SwapMember).
+    (c) $v \in \pverts{S}$ and $v \in E$ (by b, VertexEdgePairElim).
+    (d) $v$ is a vertex of $S$ (by c, Vertices).
+    Hence $v \in \vin{S}{E}$ (by c, d, VerticesIn).
+    Qed.
+    (2) $\vin{S}{E} \subseteq \psect{\pswap{\ive{S}}}{E}$.
+
+    Proof.
+    Let $v$ be an element of $\vin{S}{E}$.
+    (a) $v$ is a vertex of $S$ and $v \in E$ (by VerticesIn).
+    (b) $v \in \pverts{S}$ (by a, Vertices).
+    (c) $(v,E) \in \ive{S}$ (by 0, a, b, VertexEdgePairs).
+    (d) $(E,v) \in \pswap{\ive{S}}$ (by c, SwapMember).
+    Hence $v \in \psect{\pswap{\ive{S}}}{E}$ (by d, PairSection).
+    Qed.
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{The two counts}
+
+\begin{forthel}
+  Let $h,u,v,w,x$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $A,B,C,E$ denote objects.
+  Let $G,K,i,j$ denote objects.
+  Let $X$ denote a class.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[FacetEdgeCount]
+    Assume $S$ is not coplanar.
+    Assume $\pedges{S}$ is finite and $\pfaces{S}$ is finite.
+    Assume $S$ is faceregular with $m$.
+    Then $\card{\pfaces{S}} * m = \card{\pedges{S}} * 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ief{S}$ is finite and $\card{\ief{S}} = \card{\pedges{S}} * 2$ (by EdgeFacetCountTotal).
+    (2) $\ief{S}$ consists of pairs.
+
+    Proof.
+    Let $i$ be an element of $\ief{S}$.
+    Take objects $E,G$ such that $i = (E,G)$ and $E \in \pedges{S}$ (by EdgeFacetPairs).
+    Hence $i$ is a pair (by ComponentsOf).
+    Qed.
+    (3) $\pswap{\ief{S}}$ is finite and $\card{\pswap{\ief{S}}} = \card{\ief{S}}$ (by 1, 2, SwapCount).
+    (4) $\pswap{\ief{S}}$ is paired over $\pfaces{S}$.
+
+    Proof.
+    Let $i$ be an element of $\pswap{\ief{S}}$.
+    Take objects $G,E$ such that $i = (G,E)$ and $(E,G) \in \ief{S}$ (by PairSwap).
+    (a) $G \in \pfaces{S}$ (by EdgeFacetPairElim).
+    (b) $i$ is a pair and $\pfst{i} = G$ (by ComponentsOf).
+    Hence the thesis (by a, b).
+    Qed.
+    (5) $\pswap{\ief{S}}$ has sections of size $m$ over $\pfaces{S}$.
+
+    Proof.
+    Let $G$ be an element of $\pfaces{S}$.
+    (a) $G$ is a face of $S$ and $G$ is twodimensional (by Facets).
+    (b) $\psect{\pswap{\ief{S}}}{G} = \fedges{S}{G}$ (by a, FaceEdgeSection).
+    (c) $\fedges{S}{G}$ is finite and $\card{\fedges{S}{G}} = m$ (by FaceRegular).
+    Hence $\psect{\pswap{\ief{S}}}{G}$ is finite and $\card{\psect{\pswap{\ief{S}}}{G}} = m$ (by b, c).
+    Qed.
+    (6) $\card{\pswap{\ief{S}}} = \card{\pfaces{S}} * m$ (by 4, 5, SectionCount).
+    Hence the thesis (by 1, 3, 6).
+  \end{proof}
+
+  \begin{lemma}[VertexEdgeCount]
+    Assume $\pedges{S}$ is finite.
+    Assume $S$ is vertexregular with $n$.
+    Then $\pverts{S}$ is finite and $\card{\pverts{S}} * n = \card{\pedges{S}} * 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pverts{S}$ is finite (by VerticesFinite).
+    (2) $\ive{S}$ is paired over $\pverts{S}$.
+
+    Proof.
+    Let $i$ be an element of $\ive{S}$.
+    Take a vector $v$ and an object $E$ such that $i = (v,E)$ and $v \in \pverts{S}$ (by VertexEdgePairs).
+    (a) $i$ is a pair and $\pfst{i} = v$ (by ComponentsOf).
+    Hence the thesis (by a).
+    Qed.
+    (3) $\ive{S}$ has sections of size $n$ over $\pverts{S}$.
+
+    Proof.
+    Let $v$ be an element of $\pverts{S}$.
+    (a) $v$ is a vertex of $S$ (by Vertices).
+    (b) $\psect{\ive{S}}{v} = \vedges{S}{v}$ (by a, VertexEdgeSection).
+
+    (c) $\vedges{S}{v}$ is finite and $\card{\vedges{S}{v}} = n$ (by VertexRegular).
+    Hence $\psect{\ive{S}}{v}$ is finite and $\card{\psect{\ive{S}}{v}} = n$ (by b, c).
+    Qed.
+    (4) $\ive{S}$ is finite and $\card{\ive{S}} = \card{\pverts{S}} * n$ (by 1, 2, 3, SectionCount).
+    (5) $\ive{S}$ consists of pairs (by 2, PairedOver, PairClass).
+    (6) $\pswap{\ive{S}}$ is finite and $\card{\pswap{\ive{S}}} = \card{\ive{S}}$ (by 4, 5, SwapCount).
+    (7) $\pswap{\ive{S}}$ is paired over $\pedges{S}$.
+
+    Proof.
+    Let $i$ be an element of $\pswap{\ive{S}}$.
+    Take an object $E$ and a vector $v$ such that $i = (E,v)$ and $(v,E) \in \ive{S}$ (by PairSwap).
+    (a) $E \in \pedges{S}$ (by VertexEdgePairElim).
+    (b) $i$ is a pair and $\pfst{i} = E$ (by ComponentsOf).
+    Hence the thesis (by a, b).
+    Qed.
+    (8) $\pswap{\ive{S}}$ has sections of size $2$ over $\pedges{S}$.
+
+    Proof.
+    Let $E$ be an element of $\pedges{S}$.
+    (a) $E$ is a face of $S$ and $E$ is onedimensional (by Edges).
+    (b) $\psect{\pswap{\ive{S}}}{E} = \vin{S}{E}$ (by a, EdgeVertexSection).
+    (c) $\vin{S}{E}$ is finite and $\card{\vin{S}{E}} = 2$ (by a, EdgeVertexCount).
+    Hence $\psect{\pswap{\ive{S}}}{E}$ is finite and $\card{\psect{\pswap{\ive{S}}}{E}} = 2$ (by b, c).
+    Qed.
+    (9) $\card{\pswap{\ive{S}}} = \card{\pedges{S}} * 2$ (by 7, 8, TwoNatural, SectionCount).
+    Hence the thesis (by 1, 4, 6, 9).
+  \end{proof}
+\end{forthel}
+
+
+\section{At least three}
+
+\begin{forthel}
+  Let $h,u,v,w,x$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $A,B,C,E$ denote objects.
+  Let $G,K,i,j$ denote objects.
+  Let $X$ denote a class.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[FaceAtVertex]
+    Assume $S$ is not coplanar.
+    Then there exists a vertex $x$ of $S$ such that there exists an object $G$ such that $G$ is a face of $S$ and $G$ is twodimensional and $x \in G$.
+  \end{lemma}
+  \begin{proof}
+    Take a height $h$ of $S$ (by HeightExists).
+    (1) $S$ has an element.
+
+    Proof.
+    Assume the contrary.
+    (a) For all vectors $A,B$ if $A \in S$ and $B \in S$ then $A = B$.
+    (b) $S$ is collinear (by a, Configuration, FewPointsCollinear).
+    (c) $S$ is coplanar (by b, CollinearCoplanar).
+    Contradiction.
+    Qed.
+    Take a summit $u$ of $S$ for $h$ (by 1, SummitExists).
+
+    Take a base $w$ of $S$ for $h$ (by 1, BaseExists).
+    Take a vertex $x$ of $S$ such that $\vdot{h}{w} < \vdot{h}{x}$ and $\vdot{h}{x} < \vdot{h}{u}$ (by MiddleVertexExists).
+    (2) $u \in S$ and $w \in S$ (by VertexInConfiguration).
+    (3) $\xfacets{S}{h}{x}$ is finite and $\card{\xfacets{S}{h}{x}} = 2$ (by 2, FacetCrossingCount).
+    (4) $\card{\xfacets{S}{h}{x}} \neq 0$ (by 3, TwoPositive, LessIrreflexive).
+    (5) $\xfacets{S}{h}{x}$ has an element (by 3, 4, NonzeroCardinalityElement).
+    Take an element $G$ of $\xfacets{S}{h}{x}$ (by 5).
+    (6) $G$ is a face of $S$ and $G$ is twodimensional and $x \in G$ (by CrossingFacets).
+    Hence the thesis (by 6).
+  \end{proof}
+
+  \begin{lemma}[DegreeBounds]
+    Assume $S$ is not coplanar.
+    Assume $S$ is faceregular with $m$ and $S$ is vertexregular with $n$.
+    Then $3 \leq m$ and $3 \leq n$.
+  \end{lemma}
+  \begin{proof}
+    Take a vertex $x$ of $S$ such that there exists an object $G$ such that $G$ is a face of $S$ and $G$ is twodimensional and $x \in G$ (by FaceAtVertex).
+    Take an object $G$ such that $G$ is a face of $S$ and $G$ is twodimensional and $x \in G$.
+    (1) $G \in \pfaces{S}$ and $x \in \pverts{S}$ (by FaceSet, Facets, Vertices).
+    (2) $\fedges{S}{G}$ is finite and $\card{\fedges{S}{G}} = m$ (by 1, FaceRegular).
+    (3) $\vedges{S}{x}$ is finite and $\card{\vedges{S}{x}} = n$ (by 1, VertexRegular).
+    (4) $\fedges{S}{G}$ is threefold (by FaceThreeEdges).
+    (5) $\vedges{S}{x}$ is threefold (by VertexThreeEdges).
+
+    (6) $3 \leq \card{\fedges{S}{G}}$ (by 2, 4, ThreefoldCount).
+    (7) $3 \leq \card{\vedges{S}{x}}$ (by 3, 5, ThreefoldCount).
+    Hence the thesis (by 2, 3, 6, 7).
+  \end{proof}
+\end{forthel}
+\end{document}

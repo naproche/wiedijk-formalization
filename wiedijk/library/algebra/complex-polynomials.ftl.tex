@@ -1,0 +1,424 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Polynomials with Complex Coefficients}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A \emph{complex sequence} is a sequence $a(0), a(1), \dots$ of complex
+numbers. Such a sequence is used as the list of coefficients of
+polynomials, and there are two ways to read it:
+\begin{itemize}
+\item with the leading coefficient first, evaluated by the scheme of
+  Horner:
+  \[ \cpoly{a}{n}{z} = a(0) z^{n-1} + a(1) z^{n-2} + \dots + a(n-1) , \]
+  defined by $\cpoly{a}{0}{z} = \czero$ and
+  $\cpoly{a}{n+1}{z} = \cadd{\cmul{z}{\cpoly{a}{n}{z}}}{a(n)}$;
+\item with the constant coefficient first, as a sum of powers:
+  $\cpsum{c}{0}{z} = \czero$ and
+  $\cpsum{c}{n+1}{z} = \cadd{\cpsum{c}{n}{z}}{\cmul{c(n)}{\cpow{z}{n}}}$.
+\end{itemize}
+Both recursions are instances of the recursion theorem of the library.
+The first form is convenient for proofs: the intermediate values
+$q(k) = \cpoly{a}{k+1}{w}$ of Horner's scheme at a point $w$ are the
+coefficients of the quotient of the polynomial by $z - w$ (the
+\emph{Horner quotient}), see the factor theorem in the library file on
+polynomial bounds. The two forms are connected by reversing the list of
+coefficients: $a$ \emph{mirrors} $c$ at $n$ if $a(k) = c(j)$ whenever
+$k + j = n$. The file only reads the library file on complex numbers.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/complex-numbers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Evaluation by Horner's scheme}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[ComplexSequence]
+    A complex sequence is a map $a$ such that $\dom(a) = \mathbb{N}$ and $a(k) \in \mathbb{C}$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[Coefficient]
+    Let $a$ be a complex sequence.
+    Then $a(n)$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    $a(n) \in \mathbb{C}$ (by ComplexSequence).
+    Hence the thesis (by ComplexNumber).
+  \end{proof}
+
+  \begin{definition}[HornerSequence]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    A Horner sequence of $a$ at $z$ is a map $H$ such that $\dom(H) = \mathbb{N}$ and $H(0) = \czero$
+    and for all natural numbers $n$ we have $H(n) \in \mathbb{C}$ and $H(n + 1) = \cadd{\cmul{z}{H(n)}}{a(n)}$.
+  \end{definition}
+
+  \begin{lemma}[HornerSequenceExists]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    Then there exists a Horner sequence of $a$ at $z$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $n \in \mathbb{N}$ and all $w \in \mathbb{C}$ we have $\cadd{\cmul{z}{w}}{a(n)} \in \mathbb{C}$.
+
+    Proof.
+    Let $n \in \mathbb{N}$ and $w \in \mathbb{C}$.
+    $w$ is a complex number (by ComplexNumber).
+    $a(n)$ is a complex number (by Coefficient).
+    $\cmul{z}{w}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{w}}{a(n)}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $h(n,w) = \cadd{\cmul{z}{w}}{a(n)}$ for $(n,w)$ in $\mathbb{N} \times \mathbb{C}$.
+
+    (1) $h$ is a step map on $\mathbb{C}$.
+
+    Proof.
+    Let us show that for all $n \in \mathbb{N}$ and all $w \in \mathbb{C}$ we have $(n,w) \in \dom(h)$ and $h(n,w) \in \mathbb{C}$.
+
+    Let $n \in \mathbb{N}$ and $w \in \mathbb{C}$.
+    Then $(n,w) \in \dom(h)$.
+    $h(n,w) = \cadd{\cmul{z}{w}}{a(n)}$.
+    Hence $h(n,w) \in \mathbb{C}$ (by 0).
+    End. Qed.
+
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+    Take a recursion $H$ from $\czero$ via $h$ in $\mathbb{C}$ (by RecursionExistence, ComplexSet, 1).
+
+    Let us show that $H$ is a Horner sequence of $a$ at $z$.
+
+    $\dom(H) = \mathbb{N}$ and $H(0) = \czero$ (by Recursion, 1).
+
+    Let us show that for all natural numbers $n$ we have $H(n) \in \mathbb{C}$ and $H(n + 1) = \cadd{\cmul{z}{H(n)}}{a(n)}$.
+
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $H(n) \in \mathbb{C}$ and $H(n + 1) = h(n,H(n))$ (by Recursion, 1).
+    $h(n,H(n)) = \cadd{\cmul{z}{H(n)}}{a(n)}$.
+    End. End.
+  \end{proof}
+
+  \begin{lemma}[HornerSequenceUnique]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    Let $H,K$ be Horner sequences of $a$ at $z$.
+    Then $H = K$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{k \in \mathbb{N} \mid H(k) = K(k)\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $H(0) = \czero$ and $K(0) = \czero$ (by HornerSequence).
+    Qed.
+
+    (2) For all $k \in A$ we have $k + 1 \in A$.
+
+    Proof.
+    Let $k \in A$.
+    Then $H(k) = K(k)$.
+    $H(k + 1) = \cadd{\cmul{z}{H(k)}}{a(k)}$ (by HornerSequence).
+    $K(k + 1) = \cadd{\cmul{z}{K(k)}}{a(k)}$ (by HornerSequence).
+    $k + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$.
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+    $\dom(H) = \mathbb{N}$ and $\dom(K) = \mathbb{N}$ (by HornerSequence).
+    Hence $H(u) = K(u)$ for all $u \in \dom(H)$.
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+
+  \begin{definition}[HornerMap]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    $\chorner{a}{z}$ is a map $H$ such that $H$ is a Horner sequence of $a$ at $z$.
+  \end{definition}
+
+  \begin{definition}[ComplexPolynomial]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    $\cpoly{a}{n}{z}$ is a complex number $w$ such that $w = \chorner{a}{z}(n)$.
+  \end{definition}
+
+  \begin{theorem}[PolynomialRules]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    Then $\cpoly{a}{0}{z} = \czero$ and $\cpoly{a}{n}{z}$ is a complex number and $\cpoly{a}{n + 1}{z} = \cadd{\cmul{z}{\cpoly{a}{n}{z}}}{a(n)}$.
+  \end{theorem}
+  \begin{proof}
+    $\chorner{a}{z}$ is a Horner sequence of $a$ at $z$ (by HornerMap).
+    $0$ is a natural number (by ZeroNatural).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\chorner{a}{z}(0) = \czero$ (by HornerSequence).
+    $\chorner{a}{z}(n + 1) = \cadd{\cmul{z}{\chorner{a}{z}(n)}}{a(n)}$ (by HornerSequence).
+    $\cpoly{a}{0}{z} = \chorner{a}{z}(0)$ (by ComplexPolynomial).
+    $\cpoly{a}{n}{z} = \chorner{a}{z}(n)$ (by ComplexPolynomial).
+    $\cpoly{a}{n + 1}{z} = \chorner{a}{z}(n + 1)$ (by ComplexPolynomial).
+  \end{proof}
+\end{forthel}
+
+
+\section{The Horner quotient}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[HornerQuotient]
+    Let $a$ be a complex sequence and $w$ be a complex number.
+    A Horner quotient of $a$ at $w$ is a complex sequence $q$ such that $q(k) = \cpoly{a}{k + 1}{w}$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[HornerQuotientExists]
+    Let $a$ be a complex sequence and $w$ be a complex number.
+    Then there exists a Horner quotient of $a$ at $w$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ we have $k + 1 \in \mathbb{N}$ and $\cpoly{a}{k + 1}{w} \in \mathbb{C}$.
+
+    Proof.
+    Let $k \in \mathbb{N}$.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $k + 1 \in \mathbb{N}$.
+    $\cpoly{a}{k + 1}{w}$ is a complex number (by PolynomialRules).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $q(k) = \cpoly{a}{k + 1}{w}$ for $k$ in $\mathbb{N}$.
+
+    Let us show that $q$ is a complex sequence.
+    $\dom(q) = \mathbb{N}$.
+    For all natural numbers $k$ we have $q(k) \in \mathbb{C}$ (by 1).
+    End.
+
+    For all natural numbers $k$ we have $q(k) = \cpoly{a}{k + 1}{w}$.
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums of powers}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[PowerSumSequence]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    A power sum sequence of $c$ at $z$ is a map $S$ such that $\dom(S) = \mathbb{N}$ and $S(0) = \czero$
+    and for all natural numbers $n$ we have $S(n) \in \mathbb{C}$ and $S(n + 1) = \cadd{S(n)}{\cmul{c(n)}{\cpow{z}{n}}}$.
+  \end{definition}
+
+  \begin{lemma}[PowerSumSequenceExists]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    Then there exists a power sum sequence of $c$ at $z$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $n \in \mathbb{N}$ and all $w \in \mathbb{C}$ we have $\cadd{w}{\cmul{c(n)}{\cpow{z}{n}}} \in \mathbb{C}$.
+
+    Proof.
+    Let $n \in \mathbb{N}$ and $w \in \mathbb{C}$.
+    $w$ is a complex number (by ComplexNumber).
+    $c(n)$ is a complex number (by Coefficient).
+    $\cpow{z}{n}$ is a complex number (by ComplexPowerRules).
+    $\cmul{c(n)}{\cpow{z}{n}}$ is a complex number (by ComplexClosed).
+    $\cadd{w}{\cmul{c(n)}{\cpow{z}{n}}}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $h(n,w) = \cadd{w}{\cmul{c(n)}{\cpow{z}{n}}}$ for $(n,w)$ in $\mathbb{N} \times \mathbb{C}$.
+
+    (1) $h$ is a step map on $\mathbb{C}$.
+
+    Proof.
+    Let us show that for all $n \in \mathbb{N}$ and all $w \in \mathbb{C}$ we have $(n,w) \in \dom(h)$ and $h(n,w) \in \mathbb{C}$.
+
+    Let $n \in \mathbb{N}$ and $w \in \mathbb{C}$.
+    Then $(n,w) \in \dom(h)$.
+    $h(n,w) = \cadd{w}{\cmul{c(n)}{\cpow{z}{n}}}$.
+    Hence $h(n,w) \in \mathbb{C}$ (by 0).
+    End. Qed.
+
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+    Take a recursion $S$ from $\czero$ via $h$ in $\mathbb{C}$ (by RecursionExistence, ComplexSet, 1).
+
+    Let us show that $S$ is a power sum sequence of $c$ at $z$.
+
+    $\dom(S) = \mathbb{N}$ and $S(0) = \czero$ (by Recursion, 1).
+
+    Let us show that for all natural numbers $n$ we have $S(n) \in \mathbb{C}$ and $S(n + 1) = \cadd{S(n)}{\cmul{c(n)}{\cpow{z}{n}}}$.
+
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $S(n) \in \mathbb{C}$ and $S(n + 1) = h(n,S(n))$ (by Recursion, 1).
+    $h(n,S(n)) = \cadd{S(n)}{\cmul{c(n)}{\cpow{z}{n}}}$.
+    End. End.
+  \end{proof}
+
+  \begin{lemma}[PowerSumSequenceUnique]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    Let $S,T$ be power sum sequences of $c$ at $z$.
+    Then $S = T$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{k \in \mathbb{N} \mid S(k) = T(k)\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $S(0) = \czero$ and $T(0) = \czero$ (by PowerSumSequence).
+    Qed.
+
+    (2) For all $k \in A$ we have $k + 1 \in A$.
+
+    Proof.
+    Let $k \in A$.
+    Then $S(k) = T(k)$.
+    $S(k + 1) = \cadd{S(k)}{\cmul{c(k)}{\cpow{z}{k}}}$ (by PowerSumSequence).
+    $T(k + 1) = \cadd{T(k)}{\cmul{c(k)}{\cpow{z}{k}}}$ (by PowerSumSequence).
+    $k + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$.
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+    $\dom(S) = \mathbb{N}$ and $\dom(T) = \mathbb{N}$ (by PowerSumSequence).
+    Hence $S(u) = T(u)$ for all $u \in \dom(S)$.
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+
+  \begin{definition}[PowerSums]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    $\cpsums{c}{z}$ is a map $S$ such that $S$ is a power sum sequence of $c$ at $z$.
+  \end{definition}
+
+  \begin{definition}[PowerSum]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    $\cpsum{c}{n}{z}$ is a complex number $w$ such that $w = \cpsums{c}{z}(n)$.
+  \end{definition}
+
+  \begin{theorem}[PowerSumRules]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    Then $\cpsum{c}{0}{z} = \czero$ and $\cpsum{c}{n}{z}$ is a complex number and $\cpsum{c}{n + 1}{z} = \cadd{\cpsum{c}{n}{z}}{\cmul{c(n)}{\cpow{z}{n}}}$.
+  \end{theorem}
+  \begin{proof}
+    $\cpsums{c}{z}$ is a power sum sequence of $c$ at $z$ (by PowerSums).
+    $0$ is a natural number (by ZeroNatural).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\cpsums{c}{z}(0) = \czero$ (by PowerSumSequence).
+    $\cpsums{c}{z}(n + 1) = \cadd{\cpsums{c}{z}(n)}{\cmul{c(n)}{\cpow{z}{n}}}$ (by PowerSumSequence).
+    $\cpsum{c}{0}{z} = \cpsums{c}{z}(0)$ (by PowerSum).
+    $\cpsum{c}{n}{z} = \cpsums{c}{z}(n)$ (by PowerSum).
+    $\cpsum{c}{n + 1}{z} = \cpsums{c}{z}(n + 1)$ (by PowerSum).
+  \end{proof}
+\end{forthel}
+
+
+\section{Shifted coefficients}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[CoefficientShift]
+    Let $c$ be a complex sequence.
+    A coefficient shift of $c$ is a complex sequence $d$ such that $d(k) = c(k + 1)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[CoefficientShiftExists]
+    Let $c$ be a complex sequence.
+    Then there exists a coefficient shift of $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ we have $k + 1 \in \mathbb{N}$ and $c(k + 1) \in \mathbb{C}$.
+
+    Proof.
+    Let $k \in \mathbb{N}$.
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $k + 1 \in \mathbb{N}$.
+    Hence the thesis (by ComplexSequence).
+    Qed.
+
+    Define $d(k) = c(k + 1)$ for $k$ in $\mathbb{N}$.
+
+    Let us show that $d$ is a complex sequence.
+    $\dom(d) = \mathbb{N}$.
+    For all natural numbers $k$ we have $d(k) \in \mathbb{C}$ (by 1).
+    End.
+
+    For all natural numbers $k$ we have $d(k) = c(k + 1)$.
+  \end{proof}
+\end{forthel}
+
+
+\section{Mirrored coefficients}
+
+For $k \leq n$ the mirrored sequence has the value $a(k) = c(n - k)$;
+the values for $k > n$ do not matter.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[Mirrors]
+    Let $a,c$ be complex sequences.
+    $a$ mirrors $c$ at $n$ iff for all natural numbers $k,j$ such that $k + j = n$ we have $a(k) = c(j)$.
+  \end{definition}
+
+  \begin{lemma}[MirrorExists]
+    Let $c$ be a complex sequence.
+    Then there exists a complex sequence $a$ such that $a$ mirrors $c$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ there exists a complex number $w$ such that for all natural numbers $j$ if $k + j = n$ then $w = c(j)$.
+
+    Proof.
+    Let $k \in \mathbb{N}$.
+    $k$ is a natural number.
+
+    Case $k \leq n$.
+    Take a natural number $i$ such that $i = n - k$ (by DifferenceNatural).
+    Take a complex number $w$ such that $w = c(i)$ (by Coefficient).
+
+    Let us show that for all natural numbers $j$ if $k + j = n$ then $w = c(j)$.
+    Let $j$ be a natural number. Assume $k + j = n$.
+    $(k + j) - k = j$ (by AddSubLeft).
+    Hence $j = i$.
+    End.
+    End.
+
+    Case $n < k$.
+    Take a complex number $w$ such that $w = \czero$ (by ConstantsComplex).
+
+    Let us show that for all natural numbers $j$ if $k + j = n$ then $w = c(j)$.
+    Let $j$ be a natural number. Assume $k + j = n$.
+    $0 \leq j$ (by NaturalNonnegative).
+    $k + 0 \leq k + j$ (by LessEqReflexive, LessEqAddBoth).
+    $k \leq n$ (by AddZero).
+    Contradiction (by NotLessEq).
+    End.
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    Qed.
+
+    Define $a(k) =$ choose a complex number $w$ such that for all natural numbers $j$ if $k + j = n$ then $w = c(j)$ in $w$ for $k$ in $\mathbb{N}$.
+
+    Let us show that $a$ is a complex sequence.
+    $\dom(a) = \mathbb{N}$.
+    For all natural numbers $k$ we have $a(k) \in \mathbb{C}$ (by ComplexNumber).
+    End.
+
+    For all natural numbers $k,j$ such that $k + j = n$ we have $a(k) = c(j)$.
+    Hence $a$ mirrors $c$ at $n$ (by Mirrors).
+  \end{proof}
+\end{forthel}
+
+\end{document}

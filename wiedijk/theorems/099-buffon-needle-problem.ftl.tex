@@ -1,0 +1,583 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 99:\\ Buffon's Needle Problem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 99 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the needle problem of
+G.-L.~Leclerc, Comte de Buffon:
+
+\begin{plan}
+  A needle of length $l$ is dropped on a floor that is ruled with
+  parallel lines at the distance $d$. If $l \leq d$, the probability
+  that the needle crosses a line is $\dfrac{2l}{\pi d}$; if $l \geq d$,
+  it is
+  $\dfrac{2l}{\pi d} - \dfrac{2}{\pi d}\bigl(\sqrt{l^2 - d^2}
+  + d \arcsin \frac{d}{l}\bigr) + 1$.
+\end{plan}
+
+
+\section*{The model}
+
+The position of the needle relative to the lines is described by two
+numbers: the angle $t \in [0,\pi]$ between the needle and the lines, and
+the distance $x \in [0, \frac{d}{2}]$ of the midpoint of the needle from
+the nearest line. The needle crosses a line if and only if
+\[ x \leq \tfrac{l}{2} \sin t . \]
+``Dropped at random'' means that $(t,x)$ is uniformly distributed in the
+rectangle $\nspace{d} = [0,\pi] \times [0,\frac{d}{2}]$: the probability
+of a measurable set $E \subseteq \nspace{d}$ is
+$(\lam \otimes \lam)(E) / (\lam \otimes \lam)(\nspace{d})$, where
+$\lam \otimes \lam$ is the plane Lebesgue measure of the library. The
+crossing event is the set $\ncross{l}{d}$ of the points of the rectangle
+with $x \leq \frac{l}{2} \sin t$.
+
+The theorems are in the second and the fourth file of \#99:
+\texttt{099b-buffon-needle-probability} shows that the uniform
+distribution is a probability measure on the measurable subsets of
+$\nspace{d}$, that the crossing event is measurable, and that its
+probability is $\frac{2l}{\pi d}$ for $l \leq d$ (\emph{BuffonNeedle});
+\texttt{099d-buffon-long-needle-probability} gives the formula above for
+$l \geq d$ (\emph{BuffonLongNeedle}). This file and the third one
+(\texttt{099c-buffon-long-needle-integral}) prepare them. The crossing
+event is the region below the graph of
+$m(t) = \min(\frac{l}{2} \sin t, \frac{d}{2})$,
+$\{(t,x) \mid 0 \leq t \leq \pi,\ 0 \leq x \leq m(t)\}$
+(\emph{CrossingPoints}). For $l \leq d$, $m$ is the map
+$h(t) = \frac{l}{2} \sin t$ (\emph{CappedShort}), and the area of the
+region is $\int_0^\pi h = l$ (\emph{CrossingArea}). For $l \geq d$ the
+integral of $m$ is computed in the fourth file with
+$\alpha = \arcsin\frac{d}{l}$ (\emph{CappedIntegral}).
+
+
+\section*{Proof plan}
+
+The map $t \mapsto -\cos t$ has the derivative $\sin t$, so
+$\int_p^q \sin = \cos p - \cos q$ for $0 \leq p \leq q \leq \pi$ by the
+fundamental theorem. Hence $\int_0^\pi h = \frac{l}{2} \cdot 2 = l$, and
+for $l \geq d$
+\[ \int_0^\pi m = \tfrac{l}{2}(1 - \cos\alpha)
+   + (\pi - 2\alpha)\tfrac{d}{2} + \tfrac{l}{2}(1 - \cos\alpha), \]
+since $m = h$ on $[0,\alpha]$ and $[\pi - \alpha, \pi]$ and
+$m = \frac{d}{2}$ on $[\alpha, \pi - \alpha]$; finally
+$l \cos \alpha = \sqrt{l^2 - d^2}$ (fourth file). The area of the
+rectangle is $\pi \cdot \frac{d}{2}$, and the quotients are computed in
+\emph{CrossingRatio} and \emph{LongAlgebra} (fourth file). The files are
+separate because the measure library together with all of them needs more
+memory than a check allows.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/integral.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/pi.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/continuous-minima.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/integral-pieces.ftl.tex}]
+
+  [synonym antiderivative/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The sine between $0$ and $\pi$}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[AngleInterval]
+    $\pi$ is a real number and $0 < \pi$ and $0 \leq \pi$ and $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ and $\Icc{0}{\pi} \subseteq \mathbb{R}$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number and $0 < \pi$ (by PiPositive).
+    $0 \leq \pi$ (by LessEq).
+    $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ (by IntervalEndpoints).
+    $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by IntervalReal).
+  \end{proof}
+
+  \begin{lemma}[SineOnAngles]
+    Let $t \in \Icc{0}{\pi}$.
+    Then $t$ is a real number and $0 \leq \sin(t)$ and $\sin(t) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by AngleInterval).
+    $t$ is a real number and $0 \leq t$ and $t \leq \pi$ (by IntervalBounds).
+    $\sin(t)$ is a real number (by SinValue).
+    $\sin(t) \leq 1$ (by CosBounds).
+
+    Case $t = 0$.
+    $\sin(0) = 0$ (by ValuesAtZero).
+    Hence $0 \leq \sin(t)$ (by LessEqReflexive).
+    End.
+
+    Case $t = \pi$.
+    $\sin(\pi) = 0$ (by ValuesAtPi).
+    Hence $0 \leq \sin(t)$ (by LessEqReflexive).
+    End.
+
+    Case $t \neq 0$ and $t \neq \pi$.
+    Then $0 < t$ and $t < \pi$ (by LessEq).
+    Hence $0 < \sin(t)$ (by SinPositive).
+    Hence $0 \leq \sin(t)$ (by LessEq).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The integral of the sine}
+
+A \emph{cosine primitive} is the map $t \mapsto (-1) \cdot \cos t$ on
+$\Icc{0}{\pi}$.
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{definition}[CosinePrimitive]
+    A cosine primitive is a real map $F$ such that $\dom(F) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $F(u) = (-1) * \cos(u)$.
+  \end{definition}
+
+  \begin{lemma}[CosinePrimitiveExists]
+    There exists a cosine primitive.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $\cos(u)$ is a real number (by AngleInterval, IntervalBounds, CosValue).
+    (2) $(-1) * \cos(u)$ is a real number for all $u \in \Icc{0}{\pi}$ (by 1).
+    Define $F(u) = (-1) * \cos(u)$ for $u \in \Icc{0}{\pi}$.
+    $\dom(F) \subseteq \mathbb{R}$ (by AngleInterval).
+    For all $u \in \dom(F)$ $F(u)$ is a real number (by 2).
+    Hence $F$ is a real map (by RealMap).
+    Hence $F$ is a cosine primitive (by CosinePrimitive).
+  \end{proof}
+
+  \begin{lemma}[PrimitiveStep]
+    Let $F$ be a scaling of $\cos$ by $-1$.
+    Let $c \in \dom(F)$.
+    Then $\sin(c)$ is a derivative of $F$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real map (by Scaling).
+    $c$ is a real number (by RealMapValue).
+    $\sin(c)$ is a real number (by SinValue).
+    $\cos$ is a real map and $c \in \dom(\cos)$ (by CosValue).
+    (1) $-\sin(c)$ is a derivative of $\cos$ at $c$ (by CosDerivative).
+    (2) $(-1) * (-\sin(c))$ is a derivative of $F$ at $c$ (by 1, ScalingDerivative).
+    $(-1) * (-\sin(c)) = 1 * \sin(c)$ (by MulNegNeg).
+    $1 * \sin(c) = \sin(c)$ (by OneMul).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[PrimitiveOfSine]
+    Let $F$ be a cosine primitive.
+    Then $F$ is an antiderivative of $\sin$ from $0$ to $\pi$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real map (by CosinePrimitive).
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ (by CosValue).
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by SinValue).
+
+    Let us show that $F$ is a scaling of $\cos$ by $-1$.
+    (1) $\dom(F) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $F(u) = (-1) * \cos(u)$ (by CosinePrimitive).
+    $\dom(F) \subseteq \dom(\cos)$ (by 1, AngleInterval).
+    For all $u \in \dom(F)$ we have $F(u) = (-1) * \cos(u)$ (by 1).
+    Hence the thesis (by Scaling).
+    End.
+
+    Let us show that for all $u \in \Icc{0}{\pi}$ $\sin(u)$ is a derivative of $F$ at $u$.
+    Let $u \in \Icc{0}{\pi}$.
+    $u \in \dom(F)$ (by CosinePrimitive).
+    Hence $\sin(u)$ is a derivative of $F$ at $u$ (by PrimitiveStep).
+    End.
+
+    $\dom(F) = \Icc{0}{\pi}$ (by CosinePrimitive).
+    $\Icc{0}{\pi} \subseteq \dom(\sin)$ (by AngleInterval).
+    Hence the thesis (by Antiderivative).
+  \end{proof}
+
+  \begin{theorem}[IntegralOfSine]
+    $\sin$ is continuous and $\Icc{0}{\pi} \subseteq \dom(\sin)$ and $\Int{\sin}{0}{\pi} = 2$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\pi$ is a real number and $0 \leq \pi$ and $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ and $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by AngleInterval).
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by SinValue).
+    (2) $\sin$ is continuous (by ElementaryContinuous).
+    (3) $\Icc{0}{\pi} \subseteq \dom(\sin)$ (by 1).
+    Take a real map $F$ such that $F$ is a cosine primitive (by CosinePrimitive, CosinePrimitiveExists).
+    $F$ is an antiderivative of $\sin$ from $0$ to $\pi$ (by PrimitiveOfSine).
+    (4) $\Int{\sin}{0}{\pi} = F(\pi) - F(0)$ (by 1, 2, 3, IntegralOfDerivative).
+
+    (5) $F(\pi) = (-1) * \cos(\pi)$ and $F(0) = (-1) * \cos(0)$ (by 1, CosinePrimitive).
+    $\cos(\pi) = -1$ (by ValuesAtPi).
+    $\cos(0) = 1$ (by ValuesAtZero).
+    $(-1) * (-1) = 1 * 1$ (by MulNegNeg).
+    $1 * 1 = 1$ (by MulOne).
+
+    $(-1) * 1 = -1$ (by MulOne).
+    $1 - (-1) = 1 + (-(-1))$.
+    $-(-1) = 1$ (by NegNeg).
+    $1 + 1 = 2$.
+    Hence $F(\pi) - F(0) = 2$ (by 5).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{The region of the crossings}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{definition}[CrossingBound]
+    A crossing bound of $l$ is a real map $h$ such that $\dom(h) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $h(u) = (l * (1/2)) * \sin(u)$.
+  \end{definition}
+
+  \begin{lemma}[CrossingBoundExists]
+    There exists a crossing bound of $l$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero (by HalfFacts).
+    (1) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $\sin(u)$ is a real number (by AngleInterval, IntervalBounds, SinValue).
+    (2) $(l * (1/2)) * \sin(u)$ is a real number for all $u \in \Icc{0}{\pi}$ (by 1).
+    Define $h(u) = (l * (1/2)) * \sin(u)$ for $u \in \Icc{0}{\pi}$.
+    $\dom(h) \subseteq \mathbb{R}$ (by AngleInterval).
+    For all $u \in \dom(h)$ $h(u)$ is a real number (by 2).
+    Hence $h$ is a real map (by RealMap).
+    Hence $h$ is a crossing bound of $l$ (by CrossingBound).
+  \end{proof}
+
+  \begin{lemma}[CrossingBoundRange]
+    Assume $0 \leq l$ and $l \leq d$.
+    Let $h$ be a crossing bound of $l$.
+    Let $t \in \Icc{0}{\pi}$.
+    Then $0 \leq h(t)$ and $h(t) \leq d * (1/2)$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero and $0 < 1/2$ (by HalfFacts).
+    $0 \leq 1/2$ (by LessEq).
+    (1) $t$ is a real number and $0 \leq \sin(t)$ and $\sin(t) \leq 1$ (by SineOnAngles).
+    $\sin(t)$ is a real number (by SinValue).
+    (2) $0 \leq l * (1/2)$ (by ProductNonnegative).
+    (3) $l * (1/2) \leq d * (1/2)$ (by LessEqMulRight).
+    $h(t) = (l * (1/2)) * \sin(t)$ (by CrossingBound).
+
+    $0 \leq (l * (1/2)) * \sin(t)$ (by 1, 2, ProductNonnegative).
+    $(l * (1/2)) * \sin(t) \leq (l * (1/2)) * 1$ (by 1, 2, LessEqMul).
+    $(l * (1/2)) * 1 = l * (1/2)$ (by MulOne).
+    Hence $(l * (1/2)) * \sin(t) \leq d * (1/2)$ (by 3, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[CrossingArea]
+    Let $h$ be a crossing bound of $l$.
+    Then $h$ is continuous and $\Icc{0}{\pi} \subseteq \dom(h)$ and $\Int{h}{0}{\pi} = l$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero and $(1/2) * 2 = 1$ (by HalfFacts).
+    $l * (1/2)$ is a real number.
+    $h$ is a real map (by CrossingBound).
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by SinValue).
+    (1) $\sin$ is continuous and $\Int{\sin}{0}{\pi} = 2$ (by IntegralOfSine).
+    (2) $0 \leq \pi$ (by AngleInterval).
+
+    Let us show that $h$ is a scaling of $\sin$ by $l * (1/2)$.
+    (3) $\dom(h) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $h(u) = (l * (1/2)) * \sin(u)$ (by CrossingBound).
+    $\dom(h) \subseteq \dom(\sin)$ (by 3, AngleInterval).
+    For all $u \in \dom(h)$ we have $h(u) = (l * (1/2)) * \sin(u)$ (by 3).
+    Hence the thesis (by Scaling).
+    End.
+
+    (4) $\Icc{0}{\pi} \subseteq \dom(h)$ (by CrossingBound, SubclassReflexive).
+    (5) $h$ is continuous and $\Int{h}{0}{\pi} = (l * (1/2)) * \Int{\sin}{0}{\pi}$ (by 1, 2, 4, IntegralScaling).
+    $(l * (1/2)) * 2 = l * ((1/2) * 2)$ (by MulAssociative).
+    $l * 1 = l$ (by MulOne).
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{The capped crossing bound}
+
+A needle with $l > d$ may cross a line even if the midpoint lies above
+the graph of $h$: the condition is $x \leq \frac{l}{2}\sin t$ and
+$x \leq \frac{d}{2}$, that is $x \leq m(t)$ with
+$m(t) = \min(\frac{l}{2} \sin t, \frac{d}{2})$, a \emph{capped crossing
+bound} (\emph{CappedBoundExists}). For $l \leq d$ it is $h$
+(\emph{CappedShort}).
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[BelowMinimum]
+    Let $z$ be a real number.
+    Then $z \leq \rmin{x}{y}$ iff $z \leq x$ and $z \leq y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rmin{x}{y} \leq x$ and $\rmin{x}{y} \leq y$ and ($\rmin{x}{y} = x$ or $\rmin{x}{y} = y$) (by MinimumFacts).
+    Hence the thesis (by 1, LessEqTransitive).
+  \end{proof}
+
+  \begin{definition}[CappedBound]
+    A capped crossing bound of $l$ and $d$ is a real map $m$ such that $\dom(m) = \Icc{0}{\pi}$ and $m$ is continuous and for all $u \in \Icc{0}{\pi}$ we have $m(u) = \rmin{(l * (1/2)) * \sin(u)}{d * (1/2)}$.
+  \end{definition}
+
+  \begin{lemma}[CappedBoundExists]
+    There exists a capped crossing bound of $l$ and $d$.
+  \end{lemma}
+  \begin{proof}
+    Take a real map $h$ such that $h$ is a crossing bound of $l$ (by CrossingBound, CrossingBoundExists).
+    (1) $h$ is continuous and $\dom(h) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ $h(u) = (l * (1/2)) * \sin(u)$ (by CrossingArea, CrossingBound).
+    (2) $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by AngleInterval).
+    Define $k(u) = d * (1/2)$ for $u \in \Icc{0}{\pi}$.
+    (3) $k$ is a real map (by 2, RealMap).
+
+    (4) $k$ is continuous (by 3, ConstantContinuous).
+    (5) $\dom(h) \subseteq \dom(k)$ (by 1, SubclassReflexive).
+    Take a real map $m$ such that $m$ is a pointwise minimum of $h$ and $k$ (by 5, PointwiseMinimumExists).
+    (6) $m$ is continuous (by 1, 4, MinimumContinuous).
+    (7) $\dom(m) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ $m(u) = \rmin{h(u)}{k(u)}$ (by 1, PointwiseMinimum).
+
+    (8) $m$ is a capped crossing bound of $l$ and $d$.
+
+    Proof.
+    $\dom(m) = \Icc{0}{\pi}$ (by 7).
+    $m$ is continuous (by 6).
+    For all $u \in \Icc{0}{\pi}$ we have $m(u) = \rmin{(l * (1/2)) * \sin(u)}{d * (1/2)}$ (by 1, 7).
+    Hence the thesis (by CappedBound).
+    Qed.
+
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{lemma}[CappedShort]
+    Assume $0 \leq l$ and $l \leq d$.
+    Let $m$ be a capped crossing bound of $l$ and $d$. Let $h$ be a crossing bound of $l$.
+    Let $t \in \Icc{0}{\pi}$.
+    Then $m(t) = h(t)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h(t) = (l * (1/2)) * \sin(t)$ (by CrossingBound).
+    (2) $h(t) \leq d * (1/2)$ (by CrossingBoundRange).
+    (3) $m(t) = \rmin{(l * (1/2)) * \sin(t)}{d * (1/2)}$ (by CappedBound).
+    Hence the thesis (by 1, 2, 3, MinimumFacts).
+  \end{proof}
+\end{forthel}
+
+
+\section{The quotients of the areas}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{lemma}[ProbabilityAlgebra]
+    Let $p$ be a real number.
+    Assume $0 < p$ and $0 < d$.
+    Then $p * (d * (1/2))$ is nonzero and $p * d$ is nonzero and $(p * (d * (1/2))) * \frac{2 * l}{p * d} = l$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero and $0 < 1/2$ and $(1/2) * 2 = 1$ (by HalfFacts).
+    $p,d$ are positive.
+    $p * d$ is positive (by PositiveProduct).
+    $d * (1/2)$ is positive (by PositiveProduct).
+    $p * (d * (1/2))$ is positive (by PositiveProduct).
+    (1) $p * d$ is nonzero and $p * (d * (1/2))$ is nonzero.
+    $\frac{2 * l}{p * d}$ is a real number.
+    (2) $(p * d) * \frac{2 * l}{p * d} = 2 * l$ (by 1, FractionMul).
+
+    $p * (d * (1/2)) = (p * d) * (1/2)$ (by MulAssociative).
+    $(p * d) * (1/2) = (1/2) * (p * d)$ (by MulCommutative).
+    $((1/2) * (p * d)) * \frac{2 * l}{p * d} = (1/2) * ((p * d) * \frac{2 * l}{p * d})$ (by MulAssociative).
+    $(1/2) * (2 * l) = ((1/2) * 2) * l$ (by MulAssociative).
+    $1 * l = l$ (by OneMul).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CrossingRatio]
+    Assume $0 \leq l$ and $l \leq d$ and $0 < d$.
+    Let $h$ be a crossing bound of $l$.
+    Then $h$ is continuous and $\Icc{0}{\pi} \subseteq \dom(h)$ and $\pi * (d * (1/2))$ is nonzero and $\pi * d$ is nonzero and $\frac{\Int{h}{0}{\pi}}{\pi * (d * (1/2))} = \frac{2 * l}{\pi * d}$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number and $0 < \pi$ (by AngleInterval).
+    $2$ is nonzero (by HalfFacts).
+    (1) $h$ is continuous and $\Icc{0}{\pi} \subseteq \dom(h)$ and $\Int{h}{0}{\pi} = l$ (by CrossingArea).
+    (2) $\pi * (d * (1/2))$ is nonzero and $\pi * d$ is nonzero and $(\pi * (d * (1/2))) * \frac{2 * l}{\pi * d} = l$ (by ProbabilityAlgebra).
+    $\frac{2 * l}{\pi * d}$ is a real number (by 2).
+    $\frac{2 * l}{\pi * d} = \frac{l}{\pi * (d * (1/2))}$ (by 2, FractionUnique).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The sample space and the crossing event}
+
+The needle is dropped at random: its position $(t,x)$ is a point of the
+rectangle $\nspace{d} = [0, \pi] \times [0, \frac{d}{2}]$, uniformly
+distributed. The needle crosses a line if and only if
+$x \leq \frac{l}{2} \sin t$; the crossing event is
+\[ \ncross{l}{d} = \{(t,x) \in \nspace{d} \mid x \leq \tfrac{l}{2} \sin t\}
+   = \{(t,x) \mid 0 \leq t \leq \pi,\ 0 \leq x \leq m(t)\} \]
+with the capped crossing bound $m$ (\emph{CrossingPoints}). The
+probability of the event is computed in the second and third files of \#99.
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{definition}[NeedleSpace]
+    $\nspace{d} = \Icc{0}{\pi} \times \Icc{0}{d * (1/2)}$.
+  \end{definition}
+
+  \begin{definition}[CrossingEvent]
+    $\ncross{l}{d} = \{(u,v) \mid u \in \Icc{0}{\pi} \wedge v \in \Icc{0}{d * (1/2)} \wedge v \leq (l * (1/2)) * \sin(u)\}$.
+  \end{definition}
+
+  \begin{lemma}[CrossingMember]
+    Let $z \in \ncross{l}{d}$.
+    Then there exist real numbers $u,v$ such that $z = (u,v)$ and $u \in \Icc{0}{\pi}$ and $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$.
+  \end{lemma}
+  \begin{proof}
+    Take objects $u,v$ such that $z = (u,v)$ and $u \in \Icc{0}{\pi}$ and $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$ (by CrossingEvent).
+    (1) $u$ is a real number and $v$ is a real number (by IntervalBounds).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CrossingIntro]
+    Let $u \in \Icc{0}{\pi}$. Let $v \in \Icc{0}{d * (1/2)}$. Assume $v \leq (l * (1/2)) * \sin(u)$.
+    Then $(u,v) \in \ncross{l}{d}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CrossingEvent).
+  \end{proof}
+
+  \begin{theorem}[CrossingPoints]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Let $u \in \Icc{0}{\pi}$. Let $v$ be a real number.
+    Then $0 \leq m(u)$ and ($(u,v) \in \ncross{l}{d}$ iff $0 \leq v$ and $v \leq m(u)$) and ($(u,v) \in \ncross{l}{d}$ iff $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$).
+  \end{theorem}
+  \begin{proof}
+    (1) $m(u) = \rmin{(l * (1/2)) * \sin(u)}{d * (1/2)}$ (by CappedBound).
+    (2) $0 \leq \sin(u)$ (by SineOnAngles).
+    (3) $0 < d * (1/2)$ (by HalfFacts, PositiveProduct).
+    (4) $0 \leq l * (1/2)$ (by HalfFacts, LessEq, ProductNonnegative).
+    (5) $0 \leq (l * (1/2)) * \sin(u)$ (by 2, 4, ProductNonnegative).
+    (6) $\sin(u)$ is a real number and $(l * (1/2)) * \sin(u)$ is a real number (by SinValue).
+    (7) $0 \leq m(u)$ (by 1, 3, 5, 6, MinimumFacts, LessEq).
+    (8) $v \leq m(u)$ iff $v \leq (l * (1/2)) * \sin(u)$ and $v \leq d * (1/2)$ (by 1, 6, BelowMinimum).
+
+    (9) $(u,v) \in \ncross{l}{d}$ iff $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$.
+
+    Proof.
+    If $(u,v) \in \ncross{l}{d}$ then $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$ (by CrossingMember, OrderedPair).
+    If $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$ then $(u,v) \in \ncross{l}{d}$ (by CrossingIntro).
+    Hence the thesis.
+    Qed.
+
+    (10) $v \in \Icc{0}{d * (1/2)}$ iff $0 \leq v$ and $v \leq d * (1/2)$ (by IntervalBounds, IntervalElement).
+    Hence the thesis (by 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[CappedRange]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Then $\dom(m) = \Icc{0}{\pi}$ and $m$ is continuous and for all $u \in \Icc{0}{\pi}$ ($m(u)$ is a real number and $0 \leq m(u)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(m) = \Icc{0}{\pi}$ and $m$ is continuous (by CappedBound).
+    (2) For all $u \in \Icc{0}{\pi}$ ($m(u)$ is a real number and $0 \leq m(u)$).
+
+    Proof.
+    Let $u \in \Icc{0}{\pi}$.
+    (a1) $m(u)$ is a real number (by 1, RealMapValue).
+    (a2) $0 \leq m(u)$ (by CrossingPoints, LessEqReflexive).
+    Hence the thesis (by a1, a2).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CrossingPlane]
+    $\ncross{l}{d} \subseteq \mathbb{R} \times \mathbb{R}$.
+  \end{lemma}
+  \begin{proof}
+    Let $z \in \ncross{l}{d}$.
+    Take real numbers $u,v$ such that $z = (u,v)$ and $u \in \Icc{0}{\pi}$ and $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$ (by CrossingMember).
+    (1) $u \in \mathbb{R}$ and $v \in \mathbb{R}$ (by Reals).
+    Hence $z \in \mathbb{R} \times \mathbb{R}$ (by 1, ProductElements).
+  \end{proof}
+
+  \begin{lemma}[CrossingInSpace]
+    $\ncross{l}{d} \subseteq \nspace{d}$.
+  \end{lemma}
+  \begin{proof}
+    Let $z \in \ncross{l}{d}$.
+    Take real numbers $u,v$ such that $z = (u,v)$ and $u \in \Icc{0}{\pi}$ and $v \in \Icc{0}{d * (1/2)}$ and $v \leq (l * (1/2)) * \sin(u)$ (by CrossingMember).
+    (1) $z \in \Icc{0}{\pi} \times \Icc{0}{d * (1/2)}$ (by ProductElements).
+    Hence $z \in \nspace{d}$ (by 1, NeedleSpace).
+  \end{proof}
+
+  \begin{lemma}[CrossingBelow]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Let $u,v$ be real numbers. Assume $(u,v) \in \ncross{l}{d}$.
+    Then $u \in \Icc{0}{\pi}$ and $0 \leq v$ and $v \leq m(u)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $(u,v) = (p,q)$ and $p \in \Icc{0}{\pi}$ and $q \in \Icc{0}{d * (1/2)}$ and $q \leq (l * (1/2)) * \sin(p)$ (by CrossingMember).
+    (1) $u = p$ and $v = q$ (by OrderedPair).
+    (2) $u \in \Icc{0}{\pi}$ (by 1).
+    (3) $0 \leq v$ and $v \leq m(u)$ (by 2, CrossingPoints).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[CrossingAbove]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Let $u \in \Icc{0}{\pi}$. Let $v$ be a real number. Assume $0 \leq v$ and $v \leq m(u)$.
+    Then $(u,v) \in \ncross{l}{d}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CrossingPoints).
+  \end{proof}
+
+  \begin{lemma}[ZeroOnAngles]
+    There exists a real map $o$ such that $\dom(o) = \Icc{0}{\pi}$ and $o$ is continuous and for all $u \in \Icc{0}{\pi}$ $o(u) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by AngleInterval).
+    Define $o(u) = 0$ for $u \in \Icc{0}{\pi}$.
+    (2) $o$ is a real map (by 1, RealMap).
+    (3) For all $u \in \dom(o)$ $o(u) = 0$.
+    (4) $o$ is continuous (by 2, 3, ConstantContinuous).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Not formalized: the plane, the needle and the lines, and the
+equivalence of ``the needle crosses a line'' with
+$x \leq \frac{l}{2} \sin t$ (the model is that of the textbooks).
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item G.-L. Leclerc de Buffon: \emph{Essai d'arithm\'etique morale},
+  Suppl\'ement \`a l'Histoire Naturelle, vol.~4, 1777.
+\item M. Aigner and G. M. Ziegler: \emph{Proofs from THE BOOK}, chapter
+  ``Buffon's needle problem'' (which also has Barbier's proof without
+  an integral).
+\end{itemize}
+
+\end{document}

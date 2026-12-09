@@ -1,0 +1,511 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 65:\\ The Isosceles Triangle Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 65 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the isosceles triangle
+theorem, Proposition~5 of the first book of Euclid's \emph{Elements}, the
+\emph{pons asinorum}; Proclus ascribes it to Thales.
+
+\begin{plan}
+  In an isosceles triangle the angles at the base are equal: if
+  $|AC| = |BC|$ then $\ang{C}{A}{B} = \ang{C}{B}{A}$. Conversely, if
+  two angles of a triangle are equal, the sides opposite to them are
+  equal (Proposition~6).
+\end{plan}
+
+
+\section*{The statement}
+
+Points are pairs of real numbers. For $P \neq Q$ and $R \neq Q$ the angle
+$\ang{P}{Q}{R}$ at $Q$ is the number in $[0,\pi]$ whose cosine is the
+inner product of $P - Q$ and $R - Q$ divided by the product of the
+lengths (theorem file 94 and the library file on angles). The theorem
+reads:
+\begin{itemize}
+\item \emph{IsoscelesTriangle}: let $A$, $B$, $C$ be pairwise different
+  points with $\sqdist{A}{C} = \sqdist{B}{C}$. Then
+  $\ang{C}{A}{B} = \ang{C}{B}{A}$.
+\item \emph{IsoscelesConverseTriangle} (Euclid I.6): let $A$, $B$, $C$
+  be points that do not lie on a line, i.e. $\crs{A}{B}{C} \neq 0$ (the
+  determinant of the library file on points on a line). If
+  $\ang{C}{A}{B} = \ang{C}{B}{A}$ then $\sqdist{A}{C} = \sqdist{B}{C}$.
+\end{itemize}
+The hypothesis of the first theorem and the conclusion of the second
+are stated with squared distances; they are equivalent to
+$|AC| = |BC|$. The points of the first theorem need not be in general
+position: it also holds if $C$ is the midpoint of $A$ and $B$ (both
+angles are $0$). For the converse such points must be excluded: if $C$
+lies between $A$ and $B$, both angles are $0$ for every position of $C$.
+The converse is first proved in the slightly stronger form
+\emph{IsoscelesConverse}, with the hypothesis that the equal angles
+are not $0$ in place of $\crs{A}{B}{C} \neq 0$.
+
+
+\section*{Proof plan}
+
+Let $c = |AB|$ and $p = |AC| = |BC|$.
+\begin{enumerate}
+\item The law of cosines for the angle $\alpha$ at $A$ and for the angle
+  $\beta$ at $B$ gives
+  \[ p^2 = c^2 + p^2 - 2 c p \cos\alpha, \qquad
+     p^2 = c^2 + p^2 - 2 c p \cos\beta. \]
+\item Hence $2 c p \cos\alpha = 2 c p \cos\beta$, and
+  $\cos\alpha = \cos\beta$ since $c \neq 0$ and $p \neq 0$.
+\item The cosine is injective on $[0,\pi]$, so $\alpha = \beta$.
+\end{enumerate}
+Euclid's proof extends the equal sides and compares triangles; Pappus
+compares the triangle with its mirror image. The proof here is the
+computational version of Pappus' argument.
+
+For the converse let $c = |AB|$, $p = |AC|$, $q = |BC|$ and let
+$g$ be the common cosine of the two angles.
+\begin{enumerate}
+\item The law of cosines at $A$ and at $B$ gives
+  $q^2 + 2 p c g = c^2 + p^2$ and $p^2 + 2 q c g = c^2 + q^2$. The sum
+  of the two equations gives $(p + q) \, c g = c^2$, and then the first
+  one gives $q^2 - p^2 = (q - p) \, c g$.
+\item If $p \neq q$, then $p + q = c g$, hence $(p + q)^2 = c^2$ and
+  $p + q = c$, so $c g = c$ and $g = 1$. Then the angle is $0$
+  (\emph{BaseAnglesAlgebra}, \emph{IsoscelesConverse}).
+\item If the angle at $A$ is $0$, its cosine is $1$, so
+  $\langle C - A, B - A \rangle = |AC| \, |AB|$; by Lagrange's identity
+  the determinant of $C - A$ and $B - A$ is $0$, and this determinant is
+  $\pm \crs{A}{B}{C}$ (\emph{ZeroAngleFlat}).
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/angles.ftl.tex}]
+
+  [read \path{wiedijk/library/geometry/lines.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From theorem file 94 the proof uses \emph{Length}, \emph{LengthExists},
+\emph{LengthPositive}, \emph{NonnegativeRootUnique},
+\emph{AngleProperty} and \emph{LawOfCosinesAngle}; from the file on
+$\pi$ \emph{CosInjective}; from the file on the coordinate plane
+\emph{PointCoordinates} and \emph{SquaredDistanceFormula}. The
+converse uses in addition \emph{LagrangeIdentity}, \emph{Cosine} and
+\emph{InnerProductFormula} (theorem file 94 and the file on the plane),
+\emph{ValuesAtZero}, and the determinant of the file on points on a line
+(\emph{DeterminantFormula}, \emph{DeterminantSwap},
+\emph{DeterminantCyclic}).
+
+
+\section*{Distances are symmetric}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[SquareOfDifferenceSymmetric]
+    $(x - y) * (x - y) = (y - x) * (y - x)$.
+  \end{lemma}
+  \begin{proof}
+    $-(x - y) = y - x$ (by NegSub).
+    $(-(x - y)) * (-(x - y)) = (x - y) * (x - y)$ (by MulNegNeg).
+  \end{proof}
+
+  \begin{lemma}[SquaredDistanceSymmetric]
+    Let $P,Q$ be points.
+    Then $\sqdist{P}{Q} = \sqdist{Q}{P}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $P = (a,b)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $Q = (c,d)$ (by PointCoordinates).
+    $\sqdist{P}{Q} = ((a - c) * (a - c)) + ((b - d) * (b - d))$ (by SquaredDistanceFormula).
+    $\sqdist{Q}{P} = ((c - a) * (c - a)) + ((d - b) * (d - b))$ (by SquaredDistanceFormula).
+    $(a - c) * (a - c) = (c - a) * (c - a)$ (by SquareOfDifferenceSymmetric).
+    $(b - d) * (b - d) = (d - b) * (d - b)$ (by SquareOfDifferenceSymmetric).
+  \end{proof}
+
+  \begin{lemma}[LengthSymmetric]
+    Let $P,Q$ be points.
+    Let $d$ be a length of $P$ and $Q$.
+    Then $d$ is a length of $Q$ and $P$.
+  \end{lemma}
+  \begin{proof}
+    $d$ is a real number and $0 \leq d$ and $d * d = \sqdist{P}{Q}$ (by Length).
+    $\sqdist{P}{Q} = \sqdist{Q}{P}$ (by SquaredDistanceSymmetric).
+    Hence the thesis (by Length).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Equal cosines}
+
+\noindent
+The algebraic core: if the law of cosines holds with the same three
+sides for two cosines, the cosines are equal.
+
+\begin{forthel}
+  \begin{lemma}[EqualCosines]
+    Let $c,p,g,h$ be real numbers.
+    Assume $c \neq 0$ and $p \neq 0$.
+    Assume $p * p = ((c * c) + (p * p)) - (2 * ((c * p) * g))$.
+    Assume $p * p = ((c * c) + (p * p)) - (2 * ((c * p) * h))$.
+    Then $g = h$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a real number (by Two).
+    Take a real number $s$ such that $s = (c * c) + (p * p)$.
+    $s - (s - (2 * ((c * p) * g))) = 2 * ((c * p) * g)$ (by SubSubCancel).
+    $s - (s - (2 * ((c * p) * h))) = 2 * ((c * p) * h)$ (by SubSubCancel).
+    Hence $2 * ((c * p) * g) = 2 * ((c * p) * h)$.
+
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    Hence $(c * p) * g = (c * p) * h$ (by MulCancel).
+    $c * p \neq 0$ (by MulZero, MulCancel).
+    $c * p$ is nonzero.
+    Hence $g = h$ (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  \begin{theorem}[IsoscelesTriangle]
+    Let $A,B,C$ be points such that $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Assume $\sqdist{A}{C} = \sqdist{B}{C}$.
+    Then $\ang{C}{A}{B} = \ang{C}{B}{A}$.
+  \end{theorem}
+  \begin{proof}
+    Take a length $c$ of $A$ and $B$ (by LengthExists).
+    Take a length $p$ of $A$ and $C$ (by LengthExists).
+    Take a length $q$ of $B$ and $C$ (by LengthExists).
+    $c \neq 0$ and $p \neq 0$ (by LengthPositive).
+    (1) $p = q$.
+
+    Proof.
+    $p$ is a real number and $0 \leq p$ and $p * p = \sqdist{A}{C}$ (by Length).
+    $q$ is a real number and $0 \leq q$ and $q * q = \sqdist{B}{C}$ (by Length).
+    Hence $p * p = q * q$.
+    Hence the thesis (by NonnegativeRootUnique).
+    Qed.
+
+    $c$ is a length of $B$ and $A$ (by LengthSymmetric).
+    $p$ is a length of $C$ and $A$ (by LengthSymmetric).
+    $q$ is a length of $C$ and $B$ (by LengthSymmetric).
+    $p$ is a length of $C$ and $B$ (by 1).
+    (2) $p * p = ((c * c) + (p * p)) - (2 * ((c * p) * \cos(\ang{C}{A}{B})))$ (by LawOfCosinesAngle).
+    (3) $p * p = ((c * c) + (p * p)) - (2 * ((c * p) * \cos(\ang{C}{B}{A})))$ (by LawOfCosinesAngle).
+
+    $\ang{C}{A}{B}$ is a real number and $0 \leq \ang{C}{A}{B}$ and $\ang{C}{A}{B} \leq \pi$ (by AngleProperty).
+    $\ang{C}{B}{A}$ is a real number and $0 \leq \ang{C}{B}{A}$ and $\ang{C}{B}{A} \leq \pi$ (by AngleProperty).
+    $c$ is a real number and $p$ is a real number (by Length).
+    $\cos(\ang{C}{A}{B})$ is a real number and $\cos(\ang{C}{B}{A})$ is a real number (by CosValue).
+    Hence $\cos(\ang{C}{A}{B}) = \cos(\ang{C}{B}{A})$ (by EqualCosines, 2, 3).
+    Hence the thesis (by CosInjective).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The converse: algebra}
+
+\noindent
+Two rules for real numbers and the algebraic core of the converse: if
+the law of cosines holds at $A$ and at $B$ with the same cosine $g$,
+then $p = q$ or $g = 1$.
+
+\begin{forthel}
+  Let $x,y,a,b$ denote real numbers.
+
+  \begin{lemma}[SquareDifferenceFactor]
+    $(x - y) * (x + y) = (x * x) - (y * y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((x * x) - (x * y)) + ((x * y) - (y * y)) = (x * x) - (y * y)$ (by Telescope).
+    (2) $(x - y) * (x + y) = ((x - y) * x) + ((x - y) * y)$ (by Distributive).
+    (3) $(x - y) * x = (x * x) - (y * x)$ (by SubDistributiveRight).
+    (4) $(x - y) * y = (x * y) - (y * y)$ (by SubDistributiveRight).
+    $y * x = x * y$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SumsSwap]
+    Assume $x + a = y + b$.
+    Then $x - y = b - a$.
+  \end{lemma}
+  \begin{proof}
+    $(x + a) - (y + a) = (x - y) + (a - a)$ (by SubPairsRule).
+    $(y + b) - (y + a) = (y - y) + (b - a)$ (by SubPairsRule).
+    $a - a = 0$ and $y - y = 0$ (by SubSelf).
+    $(x - y) + 0 = x - y$ (by AddZero).
+    $0 + (b - a) = b - a$ (by ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $a,b,e,x,y$ denote real numbers.
+
+  \begin{lemma}[EquationSum]
+    Assume $a + (2 * x) = e + b$ and $b + (2 * y) = e + a$.
+    Then $x + y = e$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a real number (by Two).
+    (3a) $((2 * x) + (2 * y)) + (a + b) = (e + e) + (a + b)$.
+    proof.
+    (1) $(a + (2 * x)) + (b + (2 * y)) = (a + b) + ((2 * x) + (2 * y))$ (by AddShuffle).
+    (2) $(e + b) + (e + a) = (e + e) + (b + a)$ (by AddShuffle).
+    $b + a = a + b$ (by AddCommutative).
+    Hence $(a + b) + ((2 * x) + (2 * y)) = (e + e) + (a + b)$ (by 1, 2).
+    Hence the thesis (by AddCommutative).
+
+    end.
+    (3) $(2 * x) + (2 * y) = e + e$ (by 3a, AddCancel).
+    (4) $(2 * x) + (2 * y) = 2 * (x + y)$ (by Distributive).
+    (5) $e + e = 2 * e$ (by Double).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by 3, 4, 5, MulCancel).
+  \end{proof}
+
+  \begin{lemma}[EquationDifference]
+    Assume $a + (2 * x) = (x + y) + b$.
+    Then $a + x = b + y$.
+  \end{lemma}
+  \begin{proof}
+    $2 * x = x + x$ (by Double).
+    (1) $a + (x + x) = (a + x) + x$ (by AddAssociative).
+    (2) $(x + y) + b = (b + y) + x$.
+    proof.
+    $(x + y) + b = b + (x + y)$ (by AddCommutative).
+
+    $x + y = y + x$ (by AddCommutative).
+    $b + (y + x) = (b + y) + x$ (by AddAssociative).
+    end.
+    Hence $(a + x) + x = (b + y) + x$ (by 1, 2).
+    Hence the thesis (by AddCancel).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  \begin{lemma}[BaseAnglesSums]
+    Let $c,p,q,k$ be real numbers.
+    Assume $0 \leq c$ and $0 \leq p$ and $0 \leq q$ and $p \neq q$.
+    Assume $(q * q) + (2 * (p * k)) = (c * c) + (p * p)$.
+    Assume $(p * p) + (2 * (q * k)) = (c * c) + (q * q)$.
+    Then $p + q = c$ and $q + p = k$.
+  \end{lemma}
+  \begin{proof}
+    $q * q$ is a real number and $p * p$ is a real number and $c * c$ is a real number.
+    $p * k$ is a real number and $q * k$ is a real number.
+    (3) $(p * k) + (q * k) = c * c$ (by EquationSum).
+    (4a) $(q * q) + (2 * (p * k)) = ((p * k) + (q * k)) + (p * p)$ (by 3).
+    (4) $(q * q) + (p * k) = (p * p) + (q * k)$ (by 4a, EquationDifference).
+    (5) $(q * q) - (p * p) = (q * k) - (p * k)$ (by 4, SumsSwap).
+    (5a) $(q - p) * (q + p) = (q * q) - (p * p)$ (by SquareDifferenceFactor).
+    (5b) $(q - p) * k = (q * k) - (p * k)$ (by SubDistributiveRight).
+    (5c) $(q - p) * (q + p) = (q - p) * k$ (by 5, 5a, 5b).
+
+    $q - p$ is nonzero (by SubNonzero).
+    (6) $q + p = k$ (by 5c, MulCancel).
+    $(p * k) + (q * k) = (p + q) * k$ (by DistributiveRight).
+    $p + q = q + p$ (by AddCommutative).
+    (7) $(p + q) * (p + q) = c * c$ (by 3, 6).
+    $0 + 0 \leq p + q$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by ZeroAdd).
+    (8) $p + q = c$ (by 7, NonnegativeRootUnique).
+    Hence the thesis (by 6, 8).
+  \end{proof}
+
+  \begin{lemma}[BaseAnglesAlgebra]
+    Let $c,p,q,g$ be real numbers.
+    Assume $0 \leq c$ and $0 \leq p$ and $0 \leq q$ and $c \neq 0$ and $g \neq 1$.
+    Assume $q * q = ((c * c) + (p * p)) - (2 * ((c * p) * g))$.
+    Assume $p * p = ((c * c) + (q * q)) - (2 * ((c * q) * g))$.
+    Then $p = q$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a real number (by Two).
+    $(c * p) * g = p * (c * g)$ and $(c * q) * g = q * (c * g)$ (by MulCommutative, MulAssociative).
+    Take a real number $k$ such that $k = c * g$.
+    (1) $(q * q) + (2 * (p * k)) = (c * c) + (p * p)$ (by SubAdd).
+    (2) $(p * p) + (2 * (q * k)) = (c * c) + (q * q)$ (by SubAdd).
+
+    Assume the contrary.
+    (3) $p + q = c$ and $q + p = k$ (by 1, 2, BaseAnglesSums).
+    $c * g = c * 1$ (by 3, MulOne, AddCommutative).
+    Hence $g = 1$ (by MulCancel).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The converse}
+
+\begin{forthel}
+  \begin{theorem}[IsoscelesConverse]
+    Let $A,B,C$ be points such that $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Assume $\ang{C}{A}{B} = \ang{C}{B}{A}$ and $\ang{C}{A}{B} \neq 0$.
+    Then $\sqdist{A}{C} = \sqdist{B}{C}$.
+  \end{theorem}
+  \begin{proof}
+    Take a length $c$ of $A$ and $B$ (by LengthExists).
+    Take a length $p$ of $A$ and $C$ (by LengthExists).
+    Take a length $q$ of $B$ and $C$ (by LengthExists).
+    $c \neq 0$ (by LengthPositive).
+    $c$ is a length of $B$ and $A$ (by LengthSymmetric).
+    $p$ is a length of $C$ and $A$ (by LengthSymmetric).
+
+    $q$ is a length of $C$ and $B$ (by LengthSymmetric).
+    (1) $q * q = ((c * c) + (p * p)) - (2 * ((c * p) * \cos(\ang{C}{A}{B})))$ (by LawOfCosinesAngle).
+    (2) $p * p = ((c * c) + (q * q)) - (2 * ((c * q) * \cos(\ang{C}{B}{A})))$ (by LawOfCosinesAngle).
+    $\ang{C}{A}{B}$ is a real number and $0 \leq \ang{C}{A}{B}$ and $\ang{C}{A}{B} \leq \pi$ (by AngleProperty).
+    Take a real number $g$ such that $g = \cos(\ang{C}{A}{B})$ (by CosValue).
+    (3) $g \neq 1$.
+
+    proof.
+    Assume the contrary.
+    $\cos(0) = 1$ (by ValuesAtZero).
+    $0 < \pi$ (by PiPositive).
+    $0 \leq 0$ and $0 \leq \pi$ (by LessEq).
+    Hence $\ang{C}{A}{B} = 0$ (by CosInjective).
+
+    Contradiction.
+    end.
+    $c$ is a real number and $p$ is a real number and $q$ is a real number (by Length).
+    $0 \leq c$ and $0 \leq p$ and $0 \leq q$ (by Length).
+    (4) $p = q$ (by 1, 2, 3, BaseAnglesAlgebra).
+    $p * p = \sqdist{A}{C}$ and $q * q = \sqdist{B}{C}$ (by Length).
+    Hence the thesis (by 4).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Triangles}
+
+\noindent
+An angle $0$ at a vertex of three points means that they lie on a line:
+the cosine $1$ turns the inner product of $C - A$ and $B - A$ into the
+product of the lengths, and Lagrange's identity then gives a vanishing
+determinant.
+
+\begin{forthel}
+  Let $x$ denote a real number.
+
+  \begin{lemma}[SquareVanishes]
+    Assume $x * x = 0$.
+    Then $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x$ is nonzero.
+    $x * 0 = 0$ (by MulZero).
+    Hence $x * x = x * 0$.
+    Hence $x = 0$ (by MulCancel).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[CoincidentDeterminant]
+    Let $A,B$ be points.
+    Then $\crs{A}{A}{B} = 0$ and $\crs{A}{B}{B} = 0$ and $\crs{A}{B}{A} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    (1) $\crs{A}{B}{A} = ((x - x) * (v - y)) - ((y - y) * (u - x))$ (by DeterminantFormula).
+    (2) $\crs{A}{B}{B} = ((x - u) * (v - v)) - ((y - v) * (u - u))$ (by DeterminantFormula).
+    (3) $\crs{B}{A}{A} = ((u - x) * (y - y)) - ((v - y) * (x - x))$ (by DeterminantFormula).
+    (4) $\crs{A}{A}{B} = \crs{B}{A}{A}$ (by DeterminantCyclic).
+
+    $x - x = 0$ and $y - y = 0$ and $u - u = 0$ and $v - v = 0$ (by SubSelf).
+    $0 * (v - y) = 0$ and $0 * (u - x) = 0$ (by MulZero).
+    $(x - u) * 0 = 0$ and $(y - v) * 0 = 0$ (by MulZero).
+    $(u - x) * 0 = 0$ and $(v - y) * 0 = 0$ (by MulZero).
+    $0 - 0 = 0$ (by SubSelf).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[ZeroAngleFlat]
+    Let $A,B,C$ be points such that $A \neq B$ and $A \neq C$.
+    Assume $\ang{C}{A}{B} = 0$.
+    Then $\crs{A}{B}{C} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\cos(\ang{C}{A}{B})$ is a cosine of $C$ and $B$ at $A$ (by AngleProperty).
+    $\cos(0) = 1$ (by ValuesAtZero).
+    (1) $1$ is a cosine of $C$ and $B$ at $A$.
+    Take a length $p$ of $C$ and $A$ (by LengthExists).
+    Take a length $c$ of $B$ and $A$ (by LengthExists).
+    $p$ is a real number and $0 \leq p$ and $p * p = \sqdist{C}{A}$ (by Length).
+    $c$ is a real number and $0 \leq c$ and $c * c = \sqdist{B}{A}$ (by Length).
+
+    (2) $(p * c) * 1 = \dotp{C}{B}{A}$ (by 1, Cosine).
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $g,h$ such that $B = (g,h)$ (by PointCoordinates).
+    Take real numbers $e,f$ such that $C = (e,f)$ (by PointCoordinates).
+    (3) $\sqdist{C}{A} = ((e - a) * (e - a)) + ((f - b) * (f - b))$ (by SquaredDistanceFormula).
+    (4) $\sqdist{B}{A} = ((g - a) * (g - a)) + ((h - b) * (h - b))$ (by SquaredDistanceFormula).
+    (5) $\dotp{C}{B}{A} = ((e - a) * (g - a)) + ((f - b) * (h - b))$ (by InnerProductFormula).
+    (6) $\crs{C}{B}{A} = ((e - a) * (h - b)) - ((f - b) * (g - a))$ (by DeterminantFormula).
+
+    Take real numbers $s,t,u,v$ such that $s = e - a$ and $t = f - b$ and $u = g - a$ and $v = h - b$.
+    Take real numbers $D,w$ such that $D = (s * u) + (t * v)$ and $w = (s * v) - (t * u)$.
+    (7) $((s * s) + (t * t)) * ((u * u) + (v * v)) = (D * D) + (w * w)$ (by LagrangeIdentity).
+    (8) $D = p * c$ (by 2, 5, MulOne).
+    (9) $((s * s) + (t * t)) * ((u * u) + (v * v)) = (p * p) * (c * c)$ (by 3, 4).
+    $(p * p) * (c * c) = (p * c) * (p * c)$ (by MulShuffle).
+    Hence $(D * D) + (w * w) = (D * D) + 0$ (by 7, 8, 9, AddZero).
+    Hence $(w * w) + (D * D) = 0 + (D * D)$ (by AddCommutative).
+    Hence $w * w = 0$ (by AddCancel).
+
+    (10) $w = 0$ (by SquareVanishes).
+    (11) $\crs{C}{B}{A} = 0$ (by 6, 10).
+    $\crs{C}{B}{A} = -\crs{B}{C}{A}$ (by DeterminantSwap).
+    $\crs{B}{C}{A} = \crs{A}{B}{C}$ (by DeterminantCyclic).
+    $-(-\crs{A}{B}{C}) = \crs{A}{B}{C}$ (by NegNeg).
+    $-0 = 0$ (by NegZero).
+    Hence the thesis (by 11).
+  \end{proof}
+
+  \begin{theorem}[IsoscelesConverseTriangle]
+    Let $A,B,C$ be points.
+    Assume $\crs{A}{B}{C} \neq 0$.
+    Assume $\ang{C}{A}{B} = \ang{C}{B}{A}$.
+    Then $\sqdist{A}{C} = \sqdist{B}{C}$.
+  \end{theorem}
+  \begin{proof}
+    $\crs{A}{A}{C} = 0$ and $\crs{A}{C}{C} = 0$ and $\crs{A}{B}{A} = 0$ (by CoincidentDeterminant).
+    $\crs{B}{B}{C} = 0$ (by CoincidentDeterminant).
+    (1) $A \neq B$ and $A \neq C$ and $B \neq C$.
+    $\ang{C}{A}{B} \neq 0$.
+    proof.
+
+    Assume the contrary.
+    Then $\crs{A}{B}{C} = 0$ (by 1, ZeroAngleFlat).
+    Contradiction.
+    end.
+    Hence the thesis (by 1, IsoscelesConverse).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item Euclid: \emph{Elements}, Book I, Propositions 5 and 6 (Heath's
+  translation, with the proof of Pappus in the commentary).
+\item Proclus: \emph{A Commentary on the First Book of Euclid's
+  Elements} (on Thales and on Pappus' proof).
+\end{itemize}
+
+\end{document}

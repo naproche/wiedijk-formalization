@@ -1,0 +1,556 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Signs, Squares and the Absolute Value}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This is the first file of the part of the library that is devoted to
+analysis. It works in the ordered field of real numbers of the general
+basis and does not use completeness. It collects rules about signs
+(negation reverses the order, squares are nonnegative, a product of
+nonnegative numbers is nonnegative), the expansion of the square of a
+difference, and it introduces the absolute value $\abs{x}$ with its basic
+properties:
+\[ 0 \leq \abs{x}, \qquad x \leq \abs{x}, \qquad -x \leq \abs{x}, \qquad
+   \abs{x} \leq c \text{ if } x \leq c \text{ and } -x \leq c. \]
+The last property says that $\abs{x}$ is the least upper bound of $x$ and
+$-x$; with it, inequalities for absolute values can be proved without
+distinguishing cases.
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/real-numbers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Negation and order}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[NegZero]
+    $-0 = 0$.
+  \end{lemma}
+  \begin{proof}
+    $0 + (-0) = 0$ (by AddNegative).
+    $0 + (-0) = -0$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[NegSub]
+    $-(x - y) = y - x$.
+  \end{lemma}
+  \begin{proof}
+    $-(x + (-y)) = (-x) + (-(-y))$ (by NegAdd).
+    $-(-y) = y$ (by NegNeg).
+    $(-x) + y = y + (-x)$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[NegLess]
+    If $x < y$ then $-y < -x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x < y$.
+    Take a real number $c$ such that $c = (-x) + (-y)$.
+    Then $x + c < y + c$ (by LessAdd).
+
+    (1) $x + c = -y$.
+
+    Proof.
+    $x + ((-x) + (-y)) = (x + (-x)) + (-y)$ (by AddAssociative).
+    $x + (-x) = 0$ (by AddNegative).
+    $0 + (-y) = -y$ (by ZeroAdd).
+    Qed.
+
+    (2) $y + c = -x$.
+
+    Proof.
+    $(-x) + (-y) = (-y) + (-x)$ (by AddCommutative).
+    $y + ((-y) + (-x)) = (y + (-y)) + (-x)$ (by AddAssociative).
+    $y + (-y) = 0$ (by AddNegative).
+    $0 + (-x) = -x$ (by ZeroAdd).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[NegLessEq]
+    If $x \leq y$ then $-y \leq -x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq y$.
+    Then $x < y$ or $x = y$ (by LessEq).
+    Hence $-y < -x$ or $-y = -x$ (by NegLess).
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[NegNegative]
+    If $x < 0$ then $0 < -x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x < 0$.
+    Then $-0 < -x$ (by NegLess).
+    Hence the thesis (by NegZero).
+  \end{proof}
+
+  \begin{lemma}[SubLessEq]
+    If $0 \leq y - x$ then $x \leq y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 \leq y - x$.
+    Then $0 + x \leq (y - x) + x$ (by LessEqAdd).
+    $0 + x = x$ (by ZeroAdd).
+    $(y - x) + x = y$ (by SubAdd).
+  \end{proof}
+\end{forthel}
+
+
+\section{Products and squares}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ProductNonnegative]
+    If $0 \leq x$ and $0 \leq y$ then $0 \leq x * y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 \leq x$ and $0 \leq y$.
+    Then $x * 0 \leq x * y$ (by LessEqMul).
+    $x * 0 = 0$ (by MulZero).
+  \end{proof}
+
+  \begin{lemma}[SumNonnegativeReals]
+    If $0 \leq x$ and $0 \leq y$ then $0 \leq x + y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 \leq x$ and $0 \leq y$.
+    Then $0 + 0 \leq x + y$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[SquareNonnegative]
+    $0 \leq x * x$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq x$.
+    Then $0 \leq x * x$ (by ProductNonnegative).
+    End.
+
+    Case $x < 0$.
+    Then $0 < -x$ (by NegNegative).
+    Hence $0 < (-x) * (-x)$ (by PositiveProduct).
+    $(-x) * (-x) = x * x$ (by MulNegNeg).
+    Hence the thesis (by LessEq).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[PositiveFactor]
+    If $0 < x$ and $0 \leq x * y$ then $0 \leq y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 < x$ and $0 \leq x * y$.
+    Assume that it is wrong that $0 \leq y$.
+    Then $y < 0$ (by LessEqTotal).
+    Hence $x * y < x * 0$ (by LessMul).
+    $x * 0 = 0$ (by MulZero).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+Multiplication by a positive number preserves and reflects the order;
+squaring is strictly increasing on the nonnegative numbers.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[MulReciprocalCancel]
+    If $z$ is nonzero then $z * (x * (1/z)) = x$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $z$ is nonzero.
+    $z * (x * (1/z)) = (z * x) * (1/z)$ (by MulAssociative).
+    $z * x = x * z$ (by MulCommutative).
+    $(x * z) * (1/z) = x * (z * (1/z))$ (by MulAssociative).
+    $z * (1/z) = 1$ (by MulReciprocal).
+    $x * 1 = x$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[LessMulRight]
+    If $x < y$ and $0 < z$ then $x * z < y * z$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x < y$ and $0 < z$.
+    Then $z * x < z * y$ (by LessMul).
+    $z * x = x * z$ and $z * y = y * z$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[LessEqMulRight]
+    If $x \leq y$ and $0 \leq z$ then $x * z \leq y * z$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq y$ and $0 \leq z$.
+    Then $z * x \leq z * y$ (by LessEqMul).
+    $z * x = x * z$ and $z * y = y * z$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[LessCancel]
+    If $0 < z$ and $z * x < z * y$ then $x < y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 < z$ and $z * x < z * y$.
+    Assume that it is wrong that $x < y$.
+    Then $y \leq x$ (by LessEqTotal).
+    $0 \leq z$ (by LessEq).
+    Hence $z * y \leq z * x$ (by LessEqMul).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[LessEqCancel]
+    If $0 < z$ and $z * x \leq z * y$ then $x \leq y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 < z$ and $z * x \leq z * y$.
+    Assume that it is wrong that $x \leq y$.
+    Then $y < x$ (by LessEqTotal).
+    Hence $z * y < z * x$ (by LessMul).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[SquareIncreasing]
+    If $0 \leq x$ and $x < y$ then $x * x < y * y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 \leq x$ and $x < y$.
+    Then $x \leq y$ (by LessEq).
+    Hence $x * x \leq x * y$ (by LessEqMul).
+    $0 < y$ (by LessEqLess).
+    Hence $y * x < y * y$ (by LessMul).
+    $y * x = x * y$ (by MulCommutative).
+    Hence the thesis (by LessEqLess).
+  \end{proof}
+
+  \begin{lemma}[SubSubCancel]
+    $x - (x - y) = y$.
+  \end{lemma}
+  \begin{proof}
+    $-(x - y) = y - x$ (by NegSub).
+    $x + (y - x) = y + (x - x)$ (by AddSubSwap).
+    $x - x = 0$ (by SubSelf).
+    $y + 0 = y$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[SubNonnegative]
+    If $0 \leq y$ then $x - y \leq x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 \leq y$.
+    Then $-y \leq -0$ (by NegLessEq).
+    $-0 = 0$ (by NegZero).
+    $x \leq x$ (by LessEqReflexive).
+    Hence $x + (-y) \leq x + 0$ (by LessEqAddBoth).
+    $x + 0 = x$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[SubPositive]
+    If $0 < y$ then $x - y < x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 < y$.
+    Then $-y < -0$ (by NegLess).
+    $-0 = 0$ (by NegZero).
+    Hence $(-y) + x < 0 + x$ (by LessAdd).
+    $(-y) + x = x + (-y)$ (by AddCommutative).
+    $0 + x = x$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[SubCancelLeft]
+    $(x - y) - x = -y$.
+  \end{lemma}
+  \begin{proof}
+    $x + (-y) = (-y) + x$ (by AddCommutative).
+    $((-y) + x) + (-x) = (-y) + (x + (-x))$ (by AddAssociative).
+    $x + (-x) = 0$ (by AddNegative).
+    $(-y) + 0 = -y$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[AddSubCancel]
+    $x + (y - x) = y$.
+  \end{lemma}
+  \begin{proof}
+    $x + (y - x) = y + (x - x)$ (by AddSubSwap).
+    $x - x = 0$ (by SubSelf).
+    $y + 0 = y$ (by AddZero).
+  \end{proof}
+\end{forthel}
+
+The square of a sum, in the form $(x + y)^2 = x^2 + (2x + y) \cdot y$
+that is convenient for estimates, and the square of a difference,
+$(x - y)^2 = (x^2 + y^2) - 2xy$:
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[SquareOfSum]
+    $(x + y) * (x + y) = (x * x) + (((2 * x) + y) * y)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $p$ such that $p = x * x$.
+    Take a real number $q$ such that $q = y * y$.
+    Take a real number $r$ such that $r = x * y$.
+
+    (1) $(x + y) * (x + y) = (p + r) + (r + q)$.
+
+    Proof.
+    $(x + y) * (x + y) = ((x + y) * x) + ((x + y) * y)$ (by Distributive).
+    $(x + y) * x = (x * x) + (y * x)$ (by DistributiveRight).
+    $(x + y) * y = (x * y) + (y * y)$ (by DistributiveRight).
+    $y * x = x * y$ (by MulCommutative).
+    Qed.
+
+    (2) $((2 * x) + y) * y = (r + r) + q$.
+
+    Proof.
+    $((2 * x) + y) * y = ((2 * x) * y) + (y * y)$ (by DistributiveRight).
+    $(2 * x) * y = 2 * (x * y)$ (by MulAssociative).
+    $2 * r = r + r$ (by Double).
+    Qed.
+
+    (3) $(p + r) + (r + q) = p + ((r + r) + q)$.
+
+    Proof.
+    $(p + r) + (r + q) = p + (r + (r + q))$ (by AddAssociative).
+    $r + (r + q) = (r + r) + q$ (by AddAssociative).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[SquareOfDifference]
+    $(x - y) * (x - y) = ((x * x) + (y * y)) - (2 * (x * y))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $p$ such that $p = x * x$.
+    Take a real number $q$ such that $q = y * y$.
+    Take a real number $r$ such that $r = x * y$.
+
+    (1) $(x - y) * (x - y) = (p - r) - (r - q)$.
+
+    Proof.
+    $(x - y) * (x - y) = ((x - y) * x) - ((x - y) * y)$ (by SubDistributive).
+    $(x - y) * x = (x * x) - (y * x)$ (by SubDistributiveRight).
+    $(x - y) * y = (x * y) - (y * y)$ (by SubDistributiveRight).
+    $y * x = x * y$ (by MulCommutative).
+    Qed.
+
+    (2) $(p - r) - (r - q) = (p + q) - (r + r)$.
+
+    Proof.
+    $-(r - q) = q - r$ (by NegSub).
+    Hence $(p - r) - (r - q) = (p + (-r)) + (q + (-r))$.
+    $(p + (-r)) + (q + (-r)) = (p + q) + ((-r) + (-r))$ (by AddShuffle).
+    $-(r + r) = (-r) + (-r)$ (by NegAdd).
+    Qed.
+
+    $2 * r = r + r$ (by Double).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The absolute value}
+
+The absolute value of $x$ is $x$ if $0 \leq x$, and $-x$ if $x < 0$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[AbsoluteValueExists]
+    There exists a real number $y$ such that (if $0 \leq x$ then $y = x$) and (if $x < 0$ then $y = -x$).
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq x$.
+    Then it is wrong that $x < 0$ (by NotLessEq).
+    End.
+
+    Case $x < 0$.
+    Then it is wrong that $0 \leq x$ (by NotLessEq).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[AbsoluteValueUnique]
+    Let $y,z$ be real numbers.
+    Assume (if $0 \leq x$ then $y = x$) and (if $x < 0$ then $y = -x$).
+    Assume (if $0 \leq x$ then $z = x$) and (if $x < 0$ then $z = -x$).
+    Then $y = z$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x$ or $x < 0$ (by LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[AbsoluteValue]
+    $\abs{x}$ is a real number $y$ such that (if $0 \leq x$ then $y = x$) and (if $x < 0$ then $y = -x$).
+  \end{definition}
+
+  \begin{lemma}[AbsNonnegativeArgument]
+    If $0 \leq x$ then $\abs{x} = x$.
+  \end{lemma}
+
+  \begin{lemma}[AbsNegativeArgument]
+    If $x \leq 0$ then $\abs{x} = -x$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq 0$.
+
+    Case $x < 0$.
+    Then $\abs{x} = -x$ (by AbsoluteValue).
+    End.
+
+    Case $x = 0$.
+    Then $0 \leq x$ (by LessEqReflexive).
+    Hence $\abs{x} = 0$ (by AbsoluteValue).
+    $-0 = 0$ (by NegZero).
+    End.
+
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[AbsNonnegative]
+    $0 \leq \abs{x}$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq x$.
+    Then $\abs{x} = x$ (by AbsNonnegativeArgument).
+    End.
+
+    Case $x < 0$.
+    Then $\abs{x} = -x$ (by AbsoluteValue).
+    $0 < -x$ (by NegNegative).
+    Hence the thesis (by LessEq).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[AbsUpperBound]
+    $x \leq \abs{x}$ and $-x \leq \abs{x}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+
+    Case $0 \leq x$.
+    Then $\abs{x} = x$ (by AbsNonnegativeArgument).
+    $x \leq x$ (by LessEqReflexive).
+    $-x \leq -0$ (by NegLessEq).
+    Hence $-x \leq 0$ (by NegZero).
+    Hence $-x \leq \abs{x}$ (by LessEqTransitive).
+    End.
+
+    Case $x < 0$.
+    Then $\abs{x} = -x$ (by AbsoluteValue).
+    $-x \leq -x$ (by LessEqReflexive).
+    $x \leq 0$ (by LessEq).
+    Hence $x \leq \abs{x}$ (by LessEqTransitive).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[AbsLeastBound]
+    If $x \leq z$ and $-x \leq z$ then $\abs{x} \leq z$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq z$ and $-x \leq z$.
+    $\abs{x} = x$ or $\abs{x} = -x$ (by AbsoluteValue, LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[AbsZero]
+    $\abs{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 0$ (by LessEqReflexive).
+    Hence the thesis (by AbsNonnegativeArgument).
+  \end{proof}
+
+  \begin{lemma}[AbsNeg]
+    $\abs{-x} = \abs{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{-x} \leq \abs{x}$.
+
+    Proof.
+    $-x \leq \abs{x}$ (by AbsUpperBound).
+    $-(-x) = x$ (by NegNeg).
+    $x \leq \abs{x}$ (by AbsUpperBound).
+    Hence the thesis (by AbsLeastBound).
+    Qed.
+
+    (2) $\abs{x} \leq \abs{-x}$.
+
+    Proof.
+    $-x \leq \abs{-x}$ and $-(-x) \leq \abs{-x}$ (by AbsUpperBound).
+    $-(-x) = x$ (by NegNeg).
+    Hence the thesis (by AbsLeastBound).
+    Qed.
+
+    Hence the thesis (by 1, 2, LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{lemma}[AbsMul]
+    $\abs{x * y} = \abs{x} * \abs{y}$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq x$ and $0 \leq y$.
+    Then $0 \leq x * y$ (by ProductNonnegative).
+    Hence $\abs{x * y} = x * y$ (by AbsNonnegativeArgument).
+    $\abs{x} = x$ and $\abs{y} = y$ (by AbsNonnegativeArgument).
+    End.
+
+    Case $0 \leq x$ and $y \leq 0$.
+    Then $x * y \leq x * 0$ (by LessEqMul).
+    $x * 0 = 0$ (by MulZero).
+    Hence $\abs{x * y} = -(x * y)$ (by AbsNegativeArgument).
+    $\abs{x} = x$ (by AbsNonnegativeArgument).
+    $\abs{y} = -y$ (by AbsNegativeArgument).
+    $x * (-y) = -(x * y)$ (by MulNegative).
+    End.
+
+    Case $x \leq 0$ and $0 \leq y$.
+    Then $y * x \leq y * 0$ (by LessEqMul).
+    $y * 0 = 0$ (by MulZero).
+    $y * x = x * y$ (by MulCommutative).
+    Hence $\abs{x * y} = -(x * y)$ (by AbsNegativeArgument).
+    $\abs{y} = y$ (by AbsNonnegativeArgument).
+    $\abs{x} = -x$ (by AbsNegativeArgument).
+    $(-x) * y = -(x * y)$ (by NegMul).
+    End.
+
+    Case $x \leq 0$ and $y \leq 0$.
+    Then $-0 \leq -x$ and $-0 \leq -y$ (by NegLessEq).
+    $-0 = 0$ (by NegZero).
+    Hence $0 \leq (-x) * (-y)$ (by ProductNonnegative).
+    $(-x) * (-y) = x * y$ (by MulNegNeg).
+    Hence $\abs{x * y} = x * y$ (by AbsNonnegativeArgument).
+    $\abs{x} = -x$ and $\abs{y} = -y$ (by AbsNegativeArgument).
+    End.
+
+    $0 \leq x$ or $x \leq 0$ (by LessEqTotal, LessEq).
+    $0 \leq y$ or $y \leq 0$ (by LessEqTotal, LessEq).
+  \end{proof}
+\end{forthel}
+\end{document}

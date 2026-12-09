@@ -1,0 +1,467 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 77:\\ The Sum of $k$-th Powers}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 77 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the formula for the sums of
+$k$-th powers
+\[ \psum{k}{n} = 0^{k} + 1^{k} + \dots + (n - 1)^{k}. \]
+For every $k$ this is a polynomial in $n$ of degree $k + 1$. Its
+coefficients were given for $k \leq 17$ by J.~Faulhaber
+(\emph{Academia Algebrae}, 1631) and in general, with the Bernoulli
+numbers, by Jacob Bernoulli (\emph{Ars conjectandi}, 1713). B.~Pascal
+(\emph{Potestatum numericarum summa}, 1654) had shown how to compute the
+sums one after the other:
+
+\begin{plan}
+  For all $k$ and $n$,
+  \[ n^{k + 1} = \sum_{j = 0}^{k} \binom{k + 1}{j} \cdot \psum{j}{n}, \]
+  that is,
+  \[ (k + 1) \cdot \psum{k}{n}
+     = n^{k + 1} - \sum_{j = 0}^{k - 1} \binom{k + 1}{j} \cdot \psum{j}{n}. \]
+\end{plan}
+
+
+\section*{The statement}
+
+What is formalized is Pascal's identity, in both forms. It determines
+$\psum{k}{n}$ from the sums with smaller exponents and is the recursion
+behind Faulhaber's and Bernoulli's formulas. The closed formula with
+Bernoulli numbers is not formalized; the library has no Bernoulli
+numbers.
+\begin{itemize}
+\item $\psum{j}{n}$ is the sum of the first $n$ terms of the sequence
+  $i \mapsto i^{j}$; it satisfies $\psum{j}{0} = 0$ and
+  $\psum{j}{n + 1} = \psum{j}{n} + n^{j}$. Note that $0^{0} = 1$, so
+  that $\psum{0}{n} = n$.
+\item The library writes binomial coefficients as
+  $\Binom{k}{l} = \frac{(k + l)!}{k! \cdot l!}$. A \emph{binomial row for
+  $K$} is a sequence $c$ with $c(k) = \Binom{k}{l}$ whenever
+  $k + l = K$, i.e.\ $c(k) = \binom{K}{k}$ for $k \leq K$.
+\item \emph{Pascal's identity.} If $c$ is a binomial row for
+  $k + 1$ and $t(j) = c(j) \cdot \psum{j}{n}$ for all $j$, then
+  $n^{k + 1} = \sum_{j < k + 1} t(j)$.
+\item \emph{Recursion.} Under the same assumptions,
+  $(k + 1) \cdot \psum{k}{n} = n^{k + 1} - \sum_{j < k} t(j)$.
+\item As an example, $2 \cdot \psum{1}{n} = n^{2} - n$ (compare Wiedijk
+  \#68).
+\end{itemize}
+
+
+\section*{Proof plan}
+
+Induction on $n$. For $n = 0$ both sides are $0$. For the step from $m$
+to $m + 1$ the binomial theorem (Wiedijk \#44) gives
+\[ (m + 1)^{k + 1} = \sum_{j < k + 2} \binom{k + 1}{j} \cdot m^{j}
+   = m^{k + 1} + \sum_{j < k + 1} \binom{k + 1}{j} \cdot m^{j}, \]
+and $m^{k + 1}$ is $\sum_{j < k + 1} \binom{k + 1}{j} \cdot \psum{j}{m}$
+by the induction hypothesis. Adding the two sums term by term gives
+$\sum_{j < k + 1} \binom{k + 1}{j} \cdot \psum{j}{m + 1}$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/044-binomial-theorem.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From theorem file 44 the proofs use \emph{BinomialSequence} and
+\emph{BinomialTheorem}. From the library they use \emph{SumZero},
+\emph{SumSuccessor}, \emph{SumAdd}, \emph{SumScale}, \emph{PowerZero},
+\emph{PowerSuccessor}, \emph{PowerOne} (sums and powers),
+\emph{PowerOfOne}, \emph{PowerOfZero} (powers), \emph{BinomialZero},
+\emph{BinomialMul}, \emph{FactorialSuccessor}, \emph{FactorialNatural}
+(binomial coefficients), and the rules of arithmetic and induction.
+
+
+\section*{Sums of powers}
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SumCongruent]
+    Let $f,g$ be real sequences.
+    Assume that $f(i) = g(i)$ for all natural numbers $i$.
+    For all natural numbers $n$ we have $\Sum{f}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Sum{f}{m} = \Sum{g}{m}$.
+    $f(m) = g(m)$.
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    End.
+  \end{proof}
+
+  \begin{definition}[PowerList]
+    A power list for $j$ is a real sequence $p$ such that $p(i) = i^{j}$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[PowerListExists]
+    There exists a power list for $j$.
+  \end{lemma}
+  \begin{proof}
+    Define $p(i) = i^{j}$ for $i$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $i$ we have $i \in \dom(p)$ and $p(i)$ is a real number.
+
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    $p(i) = i^{j}$.
+    End.
+
+    Hence $p$ is a real sequence (by RealSequence).
+    $p(i) = i^{j}$ for all natural numbers $i$.
+    Hence $p$ is a power list for $j$ (by PowerList).
+  \end{proof}
+
+  \begin{lemma}[PowerListSums]
+    Let $p$ be a power list for $j$.
+    Let $q$ be a power list for $j$.
+    Then $\Sum{p}{n} = \Sum{q}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real sequence and $q$ is a real sequence (by PowerList).
+
+    (1) $p(i) = q(i)$ for all natural numbers $i$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $p(i) = i^{j}$ (by PowerList).
+    $q(i) = i^{j}$ (by PowerList).
+    Qed.
+
+    Hence the thesis (by 1, SumCongruent).
+  \end{proof}
+
+  \begin{definition}[PowerSum]
+    $\psum{j}{n}$ is a real number $s$ such that $s = \Sum{p}{n}$ for every power list $p$ for $j$.
+  \end{definition}
+
+  \begin{lemma}[PowerSumFormula]
+    Let $p$ be a power list for $j$.
+    Then $\psum{j}{n}$ is a real number and $\psum{j}{n} = \Sum{p}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PowerSum).
+  \end{proof}
+
+  \begin{lemma}[PowerSumZero]
+    $\psum{j}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a power list $p$ for $j$ (by PowerListExists).
+    $p$ is a real sequence (by PowerList).
+    $\psum{j}{0} = \Sum{p}{0}$ (by PowerSumFormula, ZeroNatural).
+    $\Sum{p}{0} = 0$ (by SumZero).
+  \end{proof}
+
+  \begin{lemma}[PowerSumSuccessor]
+    $\psum{j}{n + 1} = \psum{j}{n} + n^{j}$.
+  \end{lemma}
+  \begin{proof}
+    Take a power list $p$ for $j$ (by PowerListExists).
+    $p$ is a real sequence (by PowerList).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\psum{j}{n + 1} = \Sum{p}{n + 1}$ (by PowerSumFormula).
+    $\psum{j}{n} = \Sum{p}{n}$ (by PowerSumFormula).
+    $\Sum{p}{n + 1} = \Sum{p}{n} + p(n)$ (by SumSuccessor).
+    $p(n) = n^{j}$ (by PowerList).
+  \end{proof}
+
+  \begin{lemma}[PowerSumReal]
+    $\psum{j}{n}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Take a power list $p$ for $j$ (by PowerListExists).
+    Hence the thesis (by PowerSumFormula).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Binomial rows}
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[BinomialRow]
+    A binomial row for $n$ is a real sequence $c$ such that for all natural numbers $k,l$ if $k + l = n$ then $c(k) = \Binom{k}{l}$.
+  \end{definition}
+
+  \begin{lemma}[BinomialRowPowers]
+    Let $c$ be a binomial row for $n$.
+    Let $y$ be a real number.
+    Let $b$ be a real sequence such that $b(i) = c(i) * y^{i}$ for all natural numbers $i$.
+    Then $(1 + y)^{n} = \Sum{b}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a real sequence (by BinomialRow).
+
+    Let us show that for all natural numbers $k,l$ if $k + l = n$ then $b(k) = \Binom{k}{l} * (1^{l} * y^{k})$.
+
+    Let $k,l$ be natural numbers.
+    Assume $k + l = n$.
+    $c(k) = \Binom{k}{l}$ (by BinomialRow).
+    $b(k) = c(k) * y^{k}$.
+    $1^{l} = 1$ (by PowerOfOne).
+    $1 * y^{k} = y^{k}$ (by OneMul).
+    End.
+
+    Hence $b$ is a binomial sequence of degree $n$ for $1$ and $y$ (by BinomialSequence).
+    Hence the thesis (by BinomialTheorem).
+  \end{proof}
+
+  \begin{lemma}[BinomialRowLast]
+    Let $c$ be a binomial row for $n$.
+    Then $c(n) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $n + 0 = n$ (by AddZero).
+    $c(n) = \Binom{n}{0}$ (by BinomialRow, ZeroNatural).
+    Hence the thesis (by BinomialZero).
+  \end{proof}
+
+  \begin{lemma}[BinomialRowSecondLast]
+    Let $c$ be a binomial row for $k + 1$.
+    Then $c(k) = k + 1$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $c(k) = \Binom{k}{1}$ (by BinomialRow).
+    Take a real number $B$ such that $B = \Binom{k}{1}$ (by BinomialMul).
+    $B * (\fac{k} * \fac{1}) = \fac{(k + 1)}$ (by BinomialMul).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\fac{(0 + 1)} = \fac{0} * (0 + 1)$ (by FactorialSuccessor, ZeroNatural).
+    $\fac{0} = 1$ (by FactorialZero).
+    $1 * 1 = 1$ (by MulOne).
+    Hence $\fac{1} = 1$.
+    $\fac{k} \in \mathbb{N}$ and $\fac{k} \neq 0$ (by FactorialNatural).
+    Take a real number $F$ such that $F = \fac{k}$.
+    $F * 1 = F$ (by MulOne).
+    $\fac{(k + 1)} = F * (k + 1)$ (by FactorialSuccessor).
+    $B * F = F * B$ (by MulCommutative).
+    Hence $F * B = F * (k + 1)$.
+    Hence $B = k + 1$ (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[BinomialRowExists]
+    There exists a binomial row for $n$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number.
+    Take a real sequence $b$ such that $b$ is a binomial sequence of degree $n$ for $1$ and $1$ (by BinomialSequenceExists, BinomialSequence).
+
+    Let us show that for all natural numbers $k,l$ if $k + l = n$ then $b(k) = \Binom{k}{l}$.
+
+    Let $k,l$ be natural numbers.
+    Assume $k + l = n$.
+    $b(k) = \Binom{k}{l} * (1^{l} * 1^{k})$ (by BinomialSequence).
+    $1^{l} = 1$ and $1^{k} = 1$ (by PowerOfOne).
+    $1 * 1 = 1$ (by MulOne).
+    $\Binom{k}{l}$ is a real number (by BinomialMul).
+    $\Binom{k}{l} * 1 = \Binom{k}{l}$ (by MulOne).
+    End.
+
+    Hence $b$ is a binomial row for $n$ (by BinomialRow).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Pascal's identity}
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[ZeroSequenceSum]
+    Let $t$ be a real sequence such that $t(i) = 0$ for all natural numbers $i$.
+    Then $\Sum{t}{n} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $t(i) = 0 * t(i)$ for all natural numbers $i$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $t(i)$ is a real number (by RealSequence).
+    $0 * t(i) = 0$ (by MulZero).
+    Qed.
+
+    $\Sum{t}{n} = 0 * \Sum{t}{n}$ (by 1, SumScale).
+    $0 * \Sum{t}{n} = 0$ (by MulZero).
+  \end{proof}
+
+  \begin{theorem}[PascalIdentity]
+    Let $c$ be a binomial row for $k + 1$.
+    For all natural numbers $n$ and all real sequences $t$ if $t(j) = c(j) * \psum{j}{n}$ for all natural numbers $j$ then $n^{k + 1} = \Sum{t}{k + 1}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $t$ be a real sequence.
+    Assume that $t(j) = c(j) * \psum{j}{n}$ for all natural numbers $j$.
+    $c$ is a real sequence (by BinomialRow).
+    $k + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $c(j)$ is a real number for all natural numbers $j$ (by RealSequence).
+
+    Case $n = 0$.
+    (2) $t(i) = 0$ for all natural numbers $i$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $t(i) = c(i) * \psum{i}{0}$.
+    $\psum{i}{0} = 0$ (by PowerSumZero).
+    $c(i)$ is a real number (by 1).
+    $c(i) * 0 = 0$ (by MulZero).
+    Qed.
+
+    $\Sum{t}{k + 1} = 0$ (by 2, ZeroSequenceSum).
+    $0^{k + 1} = 0$ (by PowerOfZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+
+    (3) For all natural numbers $j$ we have $\psum{j}{m + 1} = \psum{j}{m} + m^{j}$ and $\psum{j}{m}$ is a real number and $m^{j}$ is a real number (by PowerSumReal, PowerSumSuccessor).
+
+    Define $u(j) = c(j) * \psum{j}{m}$ for $j$ in $\mathbb{N}$.
+    Define $b(j) = c(j) * m^{j}$ for $j$ in $\mathbb{N}$.
+
+    (4) For all natural numbers $j$ we have $j \in \dom(u)$ and $j \in \dom(b)$ and $u(j) = c(j) * \psum{j}{m}$ and $b(j) = c(j) * m^{j}$ and $u(j)$ is a real number and $b(j)$ is a real number.
+
+    Proof.
+    Let $j$ be a natural number.
+    Then $j \in \mathbb{N}$.
+    $c(j)$ is a real number (by 1).
+    $\psum{j}{m}$ is a real number and $m^{j}$ is a real number (by 3).
+    Qed.
+
+    $u$ is a real sequence and $b$ is a real sequence (by 4, RealSequence).
+    $m^{k + 1} = \Sum{u}{k + 1}$ (by 4).
+
+    (5) $(1 + m)^{k + 1} = \Sum{b}{(k + 1) + 1}$ (by 4, BinomialRowPowers).
+
+    (6) $t(j) = u(j) + b(j)$ for all natural numbers $j$.
+
+    Proof.
+    Let $j$ be a natural number.
+    $t(j) = c(j) * \psum{j}{m + 1}$.
+    $c(j)$ is a real number (by 1).
+    $\psum{j}{m}$ is a real number and $m^{j}$ is a real number and $\psum{j}{m + 1} = \psum{j}{m} + m^{j}$ (by 3).
+    $c(j) * (\psum{j}{m} + m^{j}) = (c(j) * \psum{j}{m}) + (c(j) * m^{j})$ (by Distributive).
+    Hence the thesis (by 4).
+    Qed.
+
+    $\Sum{t}{k + 1} = \Sum{u}{k + 1} + \Sum{b}{k + 1}$ (by 6, SumAdd).
+    $\Sum{b}{(k + 1) + 1} = \Sum{b}{k + 1} + b(k + 1)$ (by SumSuccessor).
+    $b(k + 1) = c(k + 1) * m^{k + 1}$ (by 4).
+    $c(k + 1) = 1$ (by BinomialRowLast).
+    $1 * m^{k + 1} = m^{k + 1}$ (by OneMul).
+    $\Sum{b}{k + 1} + m^{k + 1} = m^{k + 1} + \Sum{b}{k + 1}$ (by AddCommutative).
+    $1 + m = m + 1$ (by AddCommutative).
+    Hence $n^{k + 1} = \Sum{t}{k + 1}$ (by 5).
+    End.
+  \end{proof}
+
+  \begin{theorem}[PowerSumRecursion]
+    Let $c$ be a binomial row for $k + 1$.
+    Let $t$ be a real sequence such that $t(j) = c(j) * \psum{j}{n}$ for all natural numbers $j$.
+    Then $(k + 1) * \psum{k}{n} = n^{k + 1} - \Sum{t}{k}$.
+  \end{theorem}
+  \begin{proof}
+    $n^{k + 1} = \Sum{t}{k + 1}$ (by PascalIdentity).
+    $\Sum{t}{k + 1} = \Sum{t}{k} + t(k)$ (by SumSuccessor).
+    $t(k) = c(k) * \psum{k}{n}$.
+    $c(k) = k + 1$ (by BinomialRowSecondLast).
+    $\psum{k}{n}$ is a real number (by PowerSumReal).
+    $(\Sum{t}{k} + t(k)) - \Sum{t}{k} = t(k)$ (by AddSubLeft).
+  \end{proof}
+
+  \begin{theorem}[SumOfFirstPowers]
+    $2 * \psum{1}{n} = n^{1 + 1} - n$.
+  \end{theorem}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Take a binomial row $c$ for $1 + 1$ (by BinomialRowExists, SuccessorNatural).
+    $c$ is a real sequence (by BinomialRow).
+
+    (1) $c(j) * \psum{j}{n}$ is a real number for all natural numbers $j$.
+
+    Proof.
+    Let $j$ be a natural number.
+    $c(j)$ is a real number (by RealSequence).
+    $\psum{j}{n}$ is a real number (by PowerSumReal).
+    Qed.
+
+    Define $t(j) = c(j) * \psum{j}{n}$ for $j$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $j$ we have $j \in \dom(t)$ and $t(j)$ is a real number.
+
+    Let $j$ be a natural number.
+    Then $j \in \mathbb{N}$.
+    $t(j) = c(j) * \psum{j}{n}$.
+    Hence $t(j)$ is a real number (by 1).
+    End.
+
+    Hence $t$ is a real sequence (by RealSequence).
+    $t(j) = c(j) * \psum{j}{n}$ for all natural numbers $j$.
+    $(1 + 1) * \psum{1}{n} = n^{1 + 1} - \Sum{t}{1}$ (by PowerSumRecursion).
+    $2 = 1 + 1$ (by Two).
+    $\Sum{t}{1} = t(0)$ (by SumOne).
+    $t(0) = c(0) * \psum{0}{n}$ (by ZeroNatural).
+    $0 + (1 + 1) = 1 + 1$ (by ZeroAdd).
+    $1 + 1$ is a natural number (by SuccessorNatural).
+    $c(0) = \Binom{0}{1 + 1}$ (by BinomialRow, ZeroNatural).
+    $\Binom{0}{1 + 1} = 1$ (by BinomialZero).
+
+    (2) For all natural numbers $m$ we have $\psum{0}{m} = m$.
+
+    Proof by induction on $m$.
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    $\psum{0}{0} = 0$ (by PowerSumZero, ZeroNatural).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+    Hence $\psum{0}{l} = l$.
+    $\psum{0}{l + 1} = \psum{0}{l} + l^{0}$ (by PowerSumSuccessor, ZeroNatural).
+    $l^{0} = 1$ (by PowerZero).
+    End.
+    Qed.
+
+    $\psum{0}{n} = n$ (by 2).
+    $1 * n = n$ (by OneMul).
+  \end{proof}
+\end{forthel}
+\end{document}

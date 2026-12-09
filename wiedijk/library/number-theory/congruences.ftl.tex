@@ -1,0 +1,491 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Congruences of Integers}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Two real numbers $x, y$ are \emph{congruent modulo $p$} if
+$x - y = p \cdot c$ for an integer $c$. The relation is used for
+integers; it allows to compute with negative numbers, in particular
+with $-1$, modulo a natural number $p$. The file proves that it is an
+equivalence relation compatible with sums, products and powers, links
+it to the remainder $\rem{a}{p}$ and to divisibility of natural
+numbers, and proves the cancellation rule modulo a prime. A \emph{sign}
+is one of the numbers $1$ and $-1$; two signs that are congruent modulo
+some $p > 2$ are equal. The last lemma is about products of sequences
+whose terms are congruent.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/residues.ftl.tex}]
+
+  [synonym sign/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The congruence relation}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+  Let $p,n,k$ denote natural numbers.
+
+  \begin{definition}[Congruent]
+    $x$ is congruent to $y$ modulo $p$ iff there exists an integer $c$ such that $x - y = p * c$.
+  \end{definition}
+
+  \begin{lemma}[CongruentReflexive]
+    $x$ is congruent to $x$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    $x - x = 0$ (by SubSelf).
+    $p * 0 = 0$ (by MulZero).
+    $0$ is an integer (by ZeroNatural, NaturalInteger).
+    Hence the thesis (by Congruent).
+  \end{proof}
+
+  \begin{lemma}[CongruentSymmetric]
+    Assume that $x$ is congruent to $y$ modulo $p$.
+    Then $y$ is congruent to $x$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Take an integer $c$ such that $x - y = p * c$ (by Congruent).
+    $-c$ is an integer (by NegInteger).
+    $-(x - y) = y - x$ (by NegSub).
+    $p * (-c) = -(p * c)$ (by MulNegative).
+    $y - x = p * (-c)$.
+    Hence the thesis (by Congruent).
+  \end{proof}
+
+  \begin{lemma}[Telescope]
+    $(x - y) + (y - z) = x - z$.
+  \end{lemma}
+  \begin{proof}
+    $(x + (-y)) + (y + (-z)) = (x + y) + ((-y) + (-z))$ (by AddShuffle).
+    $(x + y) + ((-y) + (-z)) = x + (y + ((-y) + (-z)))$ (by AddAssociative).
+    $y + ((-y) + (-z)) = (y + (-y)) + (-z)$ (by AddAssociative).
+    $y + (-y) = 0$ (by AddNegative).
+    $0 + (-z) = -z$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[CongruentTransitive]
+    Assume that $x$ is congruent to $y$ modulo $p$ and $y$ is congruent to $z$ modulo $p$.
+    Then $x$ is congruent to $z$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Take an integer $c$ such that $x - y = p * c$ (by Congruent).
+    Take an integer $d$ such that $y - z = p * d$ (by Congruent).
+    $c + d$ is an integer (by SumInteger).
+    $(x - y) + (y - z) = x - z$ (by Telescope).
+    $p * (c + d) = (p * c) + (p * d)$ (by Distributive).
+    $x - z = p * (c + d)$.
+    Hence the thesis (by Congruent).
+  \end{proof}
+
+  \begin{lemma}[SumDifference]
+    $(x + u) - (y + v) = (x - y) + (u - v)$.
+  \end{lemma}
+  \begin{proof}
+    $-(y + v) = (-y) + (-v)$ (by NegAdd).
+    $(x + u) + ((-y) + (-v)) = (x + (-y)) + (u + (-v))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[CongruentAdd]
+    Assume that $x$ is congruent to $y$ modulo $p$ and $u$ is congruent to $v$ modulo $p$.
+    Then $x + u$ is congruent to $y + v$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Take an integer $c$ such that $x - y = p * c$ (by Congruent).
+    Take an integer $d$ such that $u - v = p * d$ (by Congruent).
+    $c + d$ is an integer (by SumInteger).
+    $(x + u) - (y + v) = (x - y) + (u - v)$ (by SumDifference).
+    $p * (c + d) = (p * c) + (p * d)$ (by Distributive).
+    $(x + u) - (y + v) = p * (c + d)$.
+    Hence the thesis (by Congruent).
+  \end{proof}
+
+  \begin{lemma}[ProductDifference]
+    $(x * u) - (y * v) = ((x - y) * u) + (y * (u - v))$.
+  \end{lemma}
+  \begin{proof}
+    $(x - y) * u = (x * u) - (y * u)$ (by SubDistributiveRight).
+    $y * (u - v) = (y * u) - (y * v)$ (by SubDistributive).
+    $((x * u) - (y * u)) + ((y * u) - (y * v)) = (x * u) - (y * v)$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[CongruentMul]
+    Let $y,u$ be integers.
+    Assume that $x$ is congruent to $y$ modulo $p$ and $u$ is congruent to $v$ modulo $p$.
+    Then $x * u$ is congruent to $y * v$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    Take an integer $c$ such that $x - y = p * c$ (by Congruent).
+    Take an integer $d$ such that $u - v = p * d$ (by Congruent).
+    $c * u$ is an integer and $y * d$ is an integer (by ProductInteger).
+    $(c * u) + (y * d)$ is an integer (by SumInteger).
+    (1) $(x * u) - (y * v) = ((x - y) * u) + (y * (u - v))$ (by ProductDifference).
+    $(p * c) * u = p * (c * u)$ (by MulAssociative).
+
+    $y * (p * d) = (y * p) * d$ (by MulAssociative).
+    $y * p = p * y$ (by MulCommutative).
+    $(p * y) * d = p * (y * d)$ (by MulAssociative).
+    $p * ((c * u) + (y * d)) = (p * (c * u)) + (p * (y * d))$ (by Distributive).
+    $(x * u) - (y * v) = p * ((c * u) + (y * d))$ (by 1).
+    Hence the thesis (by Congruent).
+  \end{proof}
+\end{forthel}
+
+
+\section{Powers}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+  Let $p,n,k$ denote natural numbers.
+
+  \begin{lemma}[IntegerFacts]
+    $0$ is an integer and $1$ is an integer and $-1$ is an integer and $p$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    $0$ is an integer and $1$ is an integer and $p$ is an integer (by ZeroNatural, OneNatural, NaturalInteger).
+    Hence the thesis (by NegInteger).
+  \end{proof}
+
+  \begin{lemma}[IntegerPower]
+    Let $a$ be an integer.
+    For all natural numbers $n$ $a^{n}$ is an integer.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $a^{0} = 1$ (by PowerZero).
+    Hence the thesis (by IntegerFacts).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $a^{i}$ is an integer.
+    $a^{i + 1} = a^{i} * a$ (by PowerSuccessor).
+    Hence the thesis (by 0, ProductInteger).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CongruentPower]
+    Let $a,b$ be integers such that $a$ is congruent to $b$ modulo $p$.
+    For all natural numbers $n$ $a^{n}$ is congruent to $b^{n}$ modulo $p$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $a^{0} = 1$ and $b^{0} = 1$ (by PowerZero).
+    Hence the thesis (by CongruentReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $a^{i}$ is congruent to $b^{i}$ modulo $p$.
+    $a^{i + 1} = a^{i} * a$ and $b^{i + 1} = b^{i} * b$ (by PowerSuccessor).
+    $b^{i}$ is an integer (by IntegerPower).
+    $a^{i} * a$ is congruent to $b^{i} * b$ modulo $p$ (by 0, CongruentMul).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Remainders and divisibility}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+  Let $p,n,k$ denote natural numbers.
+
+  \begin{lemma}[CongruentRem]
+    Assume $p \neq 0$.
+    Let $a$ be a natural number.
+    Then $a$ is congruent to $\rem{a}{p}$ modulo $p$ and $\rem{a}{p}$ is congruent to $a$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rem{a}{p}$ is a natural number and $a$ has remainder $\rem{a}{p}$ modulo $p$ (by RemProperty).
+    Take a natural number $r$ such that $r = \rem{a}{p}$ (by 1).
+    Take a natural number $c$ such that $a = (p * c) + r$ (by 1, Remainder).
+    $c$ is an integer (by NaturalInteger).
+    $((p * c) + r) - r = p * c$ (by AddSub).
+    $a$ is congruent to $r$ modulo $p$ (by Congruent).
+    Hence the thesis (by CongruentSymmetric).
+  \end{proof}
+
+  \begin{lemma}[CongruentDivides]
+    Let $a$ be a natural number.
+    Then $p$ divides $a$ iff $a$ is congruent to $0$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    $a - 0 = a$ (by SubZero).
+
+    Let us show that if $p$ divides $a$ then $a$ is congruent to $0$ modulo $p$.
+    Assume that $p$ divides $a$.
+    Take a natural number $c$ such that $a = p * c$ (by Divides).
+    $c$ is an integer (by NaturalInteger).
+    Hence the thesis (by Congruent).
+    End.
+
+    Let us show that if $a$ is congruent to $0$ modulo $p$ then $p$ divides $a$.
+    Assume that $a$ is congruent to $0$ modulo $p$.
+    Take an integer $c$ such that $a - 0 = p * c$ (by Congruent).
+    (1) $a = p * c$.
+    $c$ is a natural number or $-c$ is a natural number (by IntegerCases).
+
+    Case $c$ is a natural number.
+    Hence the thesis (by 1, Divides).
+    End.
+
+    Case $-c$ is a natural number.
+    $p * (-c) = -(p * c)$ (by MulNegative).
+    $p * (-c)$ is a natural number (by ProductNatural).
+    $0 \leq a$ and $0 \leq -a$ (by 1, NaturalNonnegative).
+    $-(-a) \leq -0$ (by NegLessEq).
+    $-(-a) = a$ (by NegNeg).
+    $-0 = 0$ (by NegZero).
+    $a = 0$ (by LessEqAntisymmetric).
+    $p * 0 = 0$ (by MulZero).
+    Hence the thesis (by ZeroNatural, Divides).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[CongruentSmall]
+    Let $a,b$ be natural numbers such that $a < p$ and $b < p$.
+    Assume that $a$ is congruent to $b$ modulo $p$.
+    Then $a = b$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq a$ (by NaturalNonnegative).
+    (1) $p \neq 0$ (by NotLessEq).
+    (2) $\rem{a}{p} = a$ and $\rem{b}{p} = b$ (by RemSmall).
+
+    (3) For all natural numbers $s,t$ if $t \leq s$ and $s < p$ and $s$ is congruent to $t$ modulo $p$ then $s = t$.
+    Proof.
+    Let $s,t$ be natural numbers.
+    Assume $t \leq s$ and $s < p$ and $s$ is congruent to $t$ modulo $p$.
+    Take a natural number $d$ such that $d = s - t$ (by DifferenceNatural).
+    Take an integer $c$ such that $s - t = p * c$ (by Congruent).
+    $d - 0 = d$ (by SubZero).
+    $d$ is congruent to $0$ modulo $p$ (by Congruent).
+
+    (4) $p$ divides $d$ (by CongruentDivides).
+    $d + t = s$ (by SubAdd).
+    $0 \leq t$ (by NaturalNonnegative).
+    $d + 0 \leq d + t$ (by LessEqAdd, AddCommutative).
+    $d + 0 = d$ (by AddZero).
+    (5) $d < p$ (by LessEqLess).
+    $d = 0$ (by 4, 5, DivisorLessEq, NotLessEq).
+    $0 + t = t$ (by ZeroAdd).
+    Qed.
+
+    Case $b \leq a$.
+    Hence the thesis (by 3).
+    End.
+
+    Case $a < b$.
+    $a \leq b$ (by LessEq).
+    $b$ is congruent to $a$ modulo $p$ (by CongruentSymmetric).
+    Hence the thesis (by 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Signs}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+  Let $p,n,k$ denote natural numbers.
+
+  \begin{definition}[Sign]
+    A sign is a real number $e$ such that $e = 1$ or $e = -1$.
+  \end{definition}
+
+  \begin{lemma}[SignFacts]
+    Let $e,d$ be signs.
+    Then $e$ is an integer and $e * e = 1$ and $e * d$ is a sign and $1$ is a sign and $-1$ is a sign and $-e$ is a sign.
+  \end{lemma}
+  \begin{proof}
+    (1) ($e = 1$ or $e = -1$) and ($d = 1$ or $d = -1$) (by Sign).
+    (2) $1$ is an integer and $-1$ is an integer (by IntegerFacts).
+    (3) $1 * 1 = 1$ and $1 * (-1) = -1$ and $(-1) * 1 = -1$ (by MulOne, OneMul).
+    (4) $(-1) * (-1) = 1 * 1$ (by MulNegNeg).
+    (5) $-(-1) = 1$ (by NegNeg).
+    $e * d = 1$ or $e * d = -1$ (by 1, 3, 4).
+    $-e = 1$ or $-e = -1$ (by 1, 5).
+    Hence the thesis (by 1, 2, 3, 4, Sign).
+  \end{proof}
+
+  \begin{lemma}[SignsCongruent]
+    Assume $2 < p$.
+    Let $e,d$ be signs such that $e$ is congruent to $d$ modulo $p$.
+    Then $e = d$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) ($e = 1$ or $e = -1$) and ($d = 1$ or $d = -1$) (by Sign).
+    $d$ is congruent to $e$ modulo $p$ (by CongruentSymmetric).
+    ($e = 1$ and $d = -1$) or ($d = 1$ and $e = -1$) (by 1).
+    (2) $1$ is congruent to $-1$ modulo $p$.
+    Take an integer $c$ such that $1 - (-1) = p * c$ (by 2, Congruent).
+    $-(-1) = 1$ (by NegNeg).
+    $1 + 1 = 2$ (by Two).
+
+    (3) $2$ is a natural number (by Two, OneNatural, SumNatural).
+    $2 - 0 = 2$ (by SubZero).
+    $2$ is congruent to $0$ modulo $p$ (by Congruent).
+    $p$ divides $2$ (by 3, CongruentDivides).
+    $0 < 2$ (by TwoPositive).
+    $2 \neq 0$ (by LessIrreflexive).
+    $p \leq 2$ (by 3, DivisorLessEq).
+    Contradiction (by 3, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Cancellation modulo a prime}
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+  Let $p,n,k$ denote natural numbers.
+
+  \begin{lemma}[PrimeBasics]
+    Let $q$ be a prime number.
+    Then $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 < q$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    (2) $0 < q$ (by 1, LessTransitive).
+    $q \neq 0$ (by 2, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[InverseCongruent]
+    Let $q$ be a prime number.
+    Let $a$ be a natural number such that $q$ does not divide $a$.
+    Then there exists a natural number $w$ such that $w * a$ is congruent to $1$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $\rem{a}{q}$ is a natural number and $\rem{a}{q} < q$ and $a$ has remainder $\rem{a}{q}$ modulo $q$ (by 1, RemProperty).
+    Take a natural number $r$ such that $r = \rem{a}{q}$ (by 2).
+    Take a natural number $c$ such that $a = (q * c) + r$ (by 1, 2, Remainder).
+    $(q * c) + 0 = q * c$ (by AddZero).
+
+    $r \neq 0$ (by 1, Divides).
+    Take a natural number $w$ such that $w < q$ and $r * w$ has remainder $1$ modulo $q$ (by 2, InverseExists).
+    $r * w$ is a natural number (by ProductNatural).
+    Take a natural number $d$ such that $r * w = (q * d) + 1$ (by 1, Remainder).
+    $((q * c) + r) * w = ((q * c) * w) + (r * w)$ (by DistributiveRight).
+
+    $(q * c) * w = q * (c * w)$ (by MulAssociative).
+    $(q * (c * w)) + ((q * d) + 1) = ((q * (c * w)) + (q * d)) + 1$ (by AddAssociative).
+    $q * ((c * w) + d) = (q * (c * w)) + (q * d)$ (by Distributive).
+    (3) $a * w = (q * ((c * w) + d)) + 1$.
+    $c * w$ is a natural number (by ProductNatural).
+
+    $(c * w) + d$ is a natural number (by SumNatural).
+    $(c * w) + d$ is an integer (by NaturalInteger).
+    $((q * ((c * w) + d)) + 1) - 1 = q * ((c * w) + d)$ (by AddSub).
+    $w * a = a * w$ (by MulCommutative).
+    $(w * a) - 1 = q * ((c * w) + d)$ (by 3).
+    Hence $w * a$ is congruent to $1$ modulo $q$ (by 1, Congruent).
+  \end{proof}
+
+  \begin{lemma}[CongruentCancel]
+    Let $q$ be a prime number.
+    Let $a$ be a natural number such that $q$ does not divide $a$.
+    Let $s,t$ be integers such that $a * s$ is congruent to $a * t$ modulo $q$.
+    Then $s$ is congruent to $t$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number (by PrimeBasics).
+    Take a natural number $w$ such that $w * a$ is congruent to $1$ modulo $q$ (by InverseCongruent).
+    (2) $w$ is an integer and $a$ is an integer and $1$ is an integer (by NaturalInteger, OneNatural).
+    (3) $a * s$ is an integer and $a * t$ is an integer (by 2, ProductInteger).
+    (4) $w$ is congruent to $w$ modulo $q$ and $s$ is congruent to $s$ modulo $q$ and $t$ is congruent to $t$ modulo $q$ (by 1, CongruentReflexive).
+    (5) $w * (a * s)$ is congruent to $w * (a * t)$ modulo $q$ (by 1, 2, 3, 4, CongruentMul).
+    $w * (a * s) = (w * a) * s$ and $w * (a * t) = (w * a) * t$ (by MulAssociative).
+
+    (6) $(w * a) * s$ is congruent to $(w * a) * t$ modulo $q$ (by 5).
+    (7) $(w * a) * s$ is congruent to $1 * s$ modulo $q$ (by 1, 2, 4, CongruentMul).
+    (8) $(w * a) * t$ is congruent to $1 * t$ modulo $q$ (by 1, 2, 4, CongruentMul).
+    $1 * s = s$ and $1 * t = t$ (by OneMul).
+    (9) $s$ is congruent to $(w * a) * s$ modulo $q$ (by 1, 7, CongruentSymmetric).
+    (10) $s$ is congruent to $(w * a) * t$ modulo $q$ (by 1, 6, 9, CongruentTransitive).
+    Hence the thesis (by 1, 8, 10, CongruentTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Products of congruent sequences}
+
+The sequence $f$ \emph{is congruent to $g$ below $n$ modulo $p$} if
+$f(k)$ and $g(k)$ are congruent integers for all $k < n$.
+
+\begin{forthel}
+  Let $x,y,z,u,v$ denote real numbers.
+  Let $p,n,k$ denote natural numbers.
+
+  \begin{definition}[CongruentBelow]
+    Let $f,g$ be real sequences.
+    $f$ is congruent to $g$ below $n$ modulo $p$ iff for all natural numbers $k$ if $k < n$ then $f(k)$ is an integer and $g(k)$ is an integer and $f(k)$ is congruent to $g(k)$ modulo $p$.
+  \end{definition}
+
+  \begin{lemma}[CongruentProd]
+    Let $f,g$ be real sequences.
+    For all natural numbers $n$ if $f$ is congruent to $g$ below $n$ modulo $p$ then $\Prod{f}{n}$ is an integer and $\Prod{g}{n}$ is an integer and $\Prod{f}{n}$ is congruent to $\Prod{g}{n}$ modulo $p$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f$ is congruent to $g$ below $n$ modulo $p$.
+
+    Case $n = 0$.
+    $\Prod{f}{0} = 1$ and $\Prod{g}{0} = 1$ (by ProdZero).
+    $1$ is an integer (by IntegerFacts).
+    Hence the thesis (by CongruentReflexive).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (1) $n = i + 1$ (by SubAdd).
+    (2) $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) If $f$ is congruent to $g$ below $i$ modulo $p$ then $\Prod{f}{i}$ is an integer and $\Prod{g}{i}$ is an integer and $\Prod{f}{i}$ is congruent to $\Prod{g}{i}$ modulo $p$.
+
+    $f$ is congruent to $g$ below $i$ modulo $p$.
+    Proof.
+    Let $k$ be a natural number such that $k < i$.
+    $k < n$ (by 2, LessTransitive).
+    Hence $f(k)$ is an integer and $g(k)$ is an integer and $f(k)$ is congruent to $g(k)$ modulo $p$ (by CongruentBelow).
+    Qed.
+
+    (3) $\Prod{f}{i}$ is an integer and $\Prod{g}{i}$ is an integer and $\Prod{f}{i}$ is congruent to $\Prod{g}{i}$ modulo $p$ (by 0).
+    (4) $f(i)$ is an integer and $g(i)$ is an integer and $f(i)$ is congruent to $g(i)$ modulo $p$ (by 2, CongruentBelow).
+    (5) $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ and $\Prod{g}{i + 1} = \Prod{g}{i} * g(i)$ (by ProdSuccessor).
+    (6) $\Prod{f}{i} * f(i)$ is an integer and $\Prod{g}{i} * g(i)$ is an integer (by 3, 4, ProductInteger).
+    (7) $\Prod{f}{i} * f(i)$ is congruent to $\Prod{g}{i} * g(i)$ modulo $p$ (by 3, 4, CongruentMul).
+    Hence the thesis (by 1, 5, 6, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

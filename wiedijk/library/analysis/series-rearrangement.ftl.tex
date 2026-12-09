@@ -1,0 +1,929 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Merging Countably Many Series}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Countable subadditivity of an outer measure needs two facts about
+series with terms in $[0,\infty]$. First, countably many series
+$\sum_i M(n,i)$ can be merged into a single series $\sum_k d(k)$ by
+placing $M(n,i)$ at the position $\pcode{n}{i} = 2^n(2i+1)$; then
+$\sum_k d(k) \leq \sum_n s(n)$ whenever $\sum_i M(n,i) \leq s(n)$ for
+all $n$. Second, a positive number $e$ can be distributed over the
+natural numbers: there are $\delta(n) > 0$ with
+$\sum_{n<N} \delta(n) < e$ for all $N$. The file belongs to the measure
+library (for theorem file~86).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/extended-numbers.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/double-sums.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/pairing.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{A sum with a single term}
+
+\begin{forthel}
+  Let $i,j,k,m,n,K,N$ denote natural numbers.
+
+  \begin{definition}[Concentrated]
+    Let $f$ be a real sequence.
+    $f$ is concentrated at $j$ iff for all natural numbers $k$ if $k \neq j$ then $f(k) = 0$.
+  \end{definition}
+
+  \begin{lemma}[SingleTermSum]
+    Let $f$ be a real sequence that is concentrated at $j$.
+    For all natural numbers $n$ (if $j < n$ then $\Sum{f}{n} = f(j)$) and (if $n \leq j$ then $\Sum{f}{n} = 0$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) For all natural numbers $k$ if $k \neq j$ then $f(k) = 0$ (by Concentrated).
+    Case $n = 0$.
+    (1) $\Sum{f}{0} = 0$ (by SumZero).
+    (2) $0 \leq j$ (by NaturalNonnegative).
+    (3) It is wrong that $j < 0$ (by 2, NotLessEq).
+    Hence the thesis (by 1, 3).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (c1) $n = m + 1$ (by SubAdd).
+    (c2) $m < n$ (by c1, LessSuccessor).
+    (c3) $m \prec n$ (by c2, InductionOrder).
+    (4) (If $j < m$ then $\Sum{f}{m} = f(j)$) and (if $m \leq j$ then $\Sum{f}{m} = 0$) (by c3).
+    (5) $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    (6) $f(j)$ is a real number (by RealSequence).
+
+    Case $j < m$.
+    (a) $\Sum{f}{m} = f(j)$ (by 4).
+    (b) $m \neq j$ (by LessIrreflexive).
+    (c) $f(m) = 0$ (by 0, b).
+    (d) $f(j) + 0 = f(j)$ (by 6, AddZero).
+    (e) $j < n$ (by c2, LessTransitive).
+    (f) It is wrong that $n \leq j$ (by e, NotLessEq).
+    Hence the thesis (by c1, 5, a, c, d, e, f).
+    End.
+
+    Case $j = m$.
+    (a) $m \leq j$ (by LessEq).
+    (b) $\Sum{f}{m} = 0$ (by 4, a).
+    (c) $0 + f(j) = f(j)$ (by 6, ZeroAdd).
+    (d) $j < n$ (by c2).
+    (e) It is wrong that $n \leq j$ (by d, NotLessEq).
+    Hence the thesis (by c1, 5, b, c, d, e).
+    End.
+
+    Case $m < j$.
+    (a) $m \leq j$ (by LessEq).
+    (b) $\Sum{f}{m} = 0$ (by 4, a).
+    (c) $m \neq j$ (by LessIrreflexive).
+    (d) $f(m) = 0$ (by 0, c).
+
+    (e) $0 + 0 = 0$ (by ZeroAdd).
+    (f) $n \leq j$ (by c1, Discrete).
+    (g) It is wrong that $j < n$ (by f, NotLessEq).
+    Hence the thesis (by c1, 5, b, d, e, f, g).
+    End.
+
+    Hence the thesis (by LessEqTotal, LessEq).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Spreading a series along a row of codes}
+
+\noindent
+Fix $n$. A sequence $r$ \emph{spreads} the sequence $a$ in row $n$ if
+$r(\pcode{n}{i}) = a(i)$ for all $i$ and $r(k) = 0$ for all $k$ that are
+not of the form $\pcode{n}{i}$. Since $i \mapsto \pcode{n}{i}$ is
+strictly increasing, the partial sum $\sum_{k<K} r(k)$ is a partial sum
+$\sum_{i<m} a(i)$ with $m \leq K$: the number $m$ \emph{marks} $K$, that
+is $\pcode{n}{i} < K$ iff $i < m$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,K,N$ denote natural numbers.
+
+  \begin{definition}[LiesInRow]
+    $k$ is placed in row $n$ iff there exists a natural number $i$ such that $k = \pcode{n}{i}$.
+  \end{definition}
+
+  \begin{definition}[Copies]
+    Let $a,r$ be real sequences.
+    $r$ copies $a$ to row $n$ iff for all natural numbers $i$ $r(\pcode{n}{i}) = a(i)$.
+  \end{definition}
+
+  \begin{definition}[Vanishes]
+    Let $r$ be a real sequence.
+    $r$ vanishes off row $n$ iff for all natural numbers $k$ if $k$ is not placed in row $n$ then $r(k) = 0$.
+  \end{definition}
+
+  \begin{definition}[Spreads]
+    Let $a,r$ be real sequences.
+    $r$ spreads $a$ in row $n$ iff $r$ copies $a$ to row $n$ and $r$ vanishes off row $n$.
+  \end{definition}
+
+  \begin{definition}[Marks]
+    $m$ marks $K$ in row $n$ iff for all natural numbers $i$ $\pcode{n}{i} < K$ iff $i < m$.
+  \end{definition}
+
+  \begin{lemma}[MarkZero]
+    $0$ marks $0$ in row $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ $\pcode{n}{i} < 0$ iff $i < 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $0 \leq i$ and $0 \leq \pcode{n}{i}$ (by NaturalNonnegative).
+    (b) It is wrong that $i < 0$ (by a, NotLessEq).
+    (c) It is wrong that $\pcode{n}{i} < 0$ (by a, NotLessEq).
+    Hence the thesis (by b, c).
+    Qed.
+
+    Hence the thesis (by 1, ZeroNatural, Marks).
+  \end{proof}
+
+  \begin{lemma}[MarkHit]
+    Assume that $m$ marks $K$ in row $n$. Assume $K = \pcode{n}{i}$.
+    Then $i = m$ and $m + 1$ marks $K + 1$ in row $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $j$ $\pcode{n}{j} < K$ iff $j < m$ (by Marks).
+
+    (1) $i = m$.
+
+    Proof.
+    (a) It is wrong that $\pcode{n}{i} < K$ (by LessIrreflexive).
+    (b) It is wrong that $i < m$ (by 0, a).
+    (c) It is wrong that $m < i$.
+
+    Proof.
+    Assume $m < i$.
+    $\pcode{n}{m} < \pcode{n}{i}$ (by PairCodeIncreasing).
+    $\pcode{n}{m} < K$.
+    $m < m$ (by 0).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Hence the thesis (by b, c, LessEqTotal, LessEq).
+    Qed.
+
+    (2) For all natural numbers $j$ $\pcode{n}{j} < K + 1$ iff $j < m + 1$.
+
+    Proof.
+    Let $j$ be a natural number.
+    (a) If $\pcode{n}{j} < K + 1$ then $j < m + 1$.
+
+    Proof.
+    Assume $\pcode{n}{j} < K + 1$.
+    (a1) $\pcode{n}{j} \leq K$ (by LessSuccessorLessEq).
+    (a2) $m < m + 1$ (by LessSuccessor).
+    Case $\pcode{n}{j} < K$.
+    $j < m$ (by 0).
+    Hence the thesis (by a2, LessTransitive).
+    End.
+
+    Case $\pcode{n}{j} = K$.
+    $\pcode{n}{j} = \pcode{n}{i}$.
+    $j = i$ (by PairCodeInjective).
+    Hence the thesis (by 1, a2).
+    End.
+    Hence the thesis (by a1, LessEq).
+    Qed.
+
+    (b) If $j < m + 1$ then $\pcode{n}{j} < K + 1$.
+
+    Proof.
+    Assume $j < m + 1$.
+    (b1) $j \leq m$ (by LessSuccessorLessEq).
+    (b2) $K < K + 1$ (by LessSuccessor).
+    Case $j < m$.
+    $\pcode{n}{j} < K$ (by 0).
+    Hence the thesis (by b2, LessTransitive).
+    End.
+
+    Case $j = m$.
+    $\pcode{n}{j} = K$ (by 1).
+    Hence the thesis (by b2).
+    End.
+    Hence the thesis (by b1, LessEq).
+    Qed.
+
+    Hence the thesis (by a, b).
+    Qed.
+
+    (3) $m + 1$ is a natural number and $K + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by 1, 2, 3, Marks).
+  \end{proof}
+
+  \begin{lemma}[MarkMiss]
+    Assume that $m$ marks $K$ in row $n$. Assume that $K$ is not placed in row $n$.
+    Then $m$ marks $K + 1$ in row $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $j$ $\pcode{n}{j} < K$ iff $j < m$ (by Marks).
+
+    (1) For all natural numbers $j$ $\pcode{n}{j} < K + 1$ iff $j < m$.
+
+    Proof.
+    Let $j$ be a natural number.
+    (a) $\pcode{n}{j} \neq K$ (by LiesInRow).
+    (b) If $\pcode{n}{j} < K + 1$ then $\pcode{n}{j} < K$ (by a, LessSuccessorLessEq, LessEq).
+    (c) $K < K + 1$ (by LessSuccessor).
+    (d) If $\pcode{n}{j} < K$ then $\pcode{n}{j} < K + 1$ (by c, LessTransitive).
+    Hence the thesis (by 0, b, d).
+    Qed.
+
+    (2) $K + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by 1, 2, Marks).
+  \end{proof}
+
+  \begin{lemma}[SpreadSum]
+    Let $a,r$ be real sequences such that $r$ spreads $a$ in row $n$.
+    For all natural numbers $K$ there exists a natural number $m$ such that $m \leq K$ and $m$ marks $K$ in row $n$ and $\Sum{r}{K} = \Sum{a}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    (0) For all natural numbers $i$ $r(\pcode{n}{i}) = a(i)$ (by Spreads, Copies).
+    (0a) For all natural numbers $k$ if $k$ is not placed in row $n$ then $r(k) = 0$ (by Spreads, Vanishes).
+    Case $K = 0$.
+    (1) $\Sum{r}{0} = 0$ and $\Sum{a}{0} = 0$ (by SumZero).
+    (2) $0$ marks $0$ in row $n$ (by MarkZero).
+    (3) $0 \leq 0$ (by LessEqReflexive).
+    Hence the thesis (by 1, 2, 3, ZeroNatural).
+    End.
+
+    Case $K \neq 0$.
+    Take a natural number $L$ such that $L = K - 1$ (by Predecessor).
+    (c1) $K = L + 1$ (by SubAdd).
+    (c2) $L < K$ (by c1, LessSuccessor).
+    (c3) $L \prec K$ (by c2, InductionOrder).
+    Take a natural number $m$ such that $m \leq L$ and $m$ marks $L$ in row $n$ and $\Sum{r}{L} = \Sum{a}{m}$ (by c3).
+    (4) $\Sum{r}{L + 1} = \Sum{r}{L} + r(L)$ (by SumSuccessor).
+
+    Case $L$ is placed in row $n$.
+    Take a natural number $i$ such that $L = \pcode{n}{i}$ (by LiesInRow).
+    (a) $i = m$ and $m + 1$ marks $L + 1$ in row $n$ (by MarkHit).
+    (b) $r(L) = a(m)$ (by 0, a).
+    (c) $\Sum{a}{m + 1} = \Sum{a}{m} + a(m)$ (by SumSuccessor).
+    (d) $m + 1 \leq L + 1$ (by LessEqAdd).
+    (e) $m + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by c1, 4, a, b, c, d, e).
+    End.
+
+    Case $L$ is not placed in row $n$.
+    (a) $m$ marks $L + 1$ in row $n$ (by MarkMiss).
+    (b) $r(L) = 0$ (by 0a).
+    (c) $\Sum{r}{L}$ is a real number (by Sum).
+    (d) $\Sum{r}{L} + 0 = \Sum{r}{L}$ (by c, AddZero).
+    (e) $m \leq L + 1$ (by c1, c2, LessEq, LessEqLess).
+    Hence the thesis (by c1, 4, a, b, d, e).
+    End.
+    End.
+  \end{proof}
+
+  \begin{theorem}[SpreadBound]
+    Let $a,r$ be real sequences such that $r$ spreads $a$ in row $n$.
+    Assume that $0 \leq a(i)$ for all natural numbers $i$.
+    Then $\Sum{r}{K} \leq \Sum{a}{K}$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $m$ such that $m \leq K$ and $m$ marks $K$ in row $n$ and $\Sum{r}{K} = \Sum{a}{m}$ (by SpreadSum).
+    $\Sum{a}{m} \leq \Sum{a}{K}$ (by SumIncreasing).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+\section{Extended matrices and merged series}
+
+\noindent
+An extended matrix $M$ assigns a number $M(n,i) \in [0,\infty]$ to all
+natural numbers $n,i$; its $n$-th row is the extended sequence
+$\erow{M}{n}$. A coded number $k$ is decoded by $k = \pcode{\prow{k}}{\pcol{k}}$.
+A sequence $d$ \emph{merges} $M$ if
+$d(\pcode{n}{i}) = M(n,i)$ (it \emph{lists} $M$) and $d(k) = 0$ at all
+$k$ that are not codes (it is \emph{idle}).
+A sequence $s$ \emph{tops} $M$ if the $n$-th row has a series sum
+$\leq s(n)$, for all $n$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,K,N$ denote natural numbers.
+
+  \begin{definition}[ExtendedMatrix]
+    An extended matrix is a map $M$ such that $\dom(M) = \mathbb{N} \times \mathbb{N}$ and for all natural numbers $n,i$ we have $(n,i) \in \dom(M)$ and $M(n,i)$ is an extended number.
+  \end{definition}
+
+  \begin{lemma}[ExtendedRowExists]
+    Let $M$ be an extended matrix.
+    Then there exists a map $a$ such that $\dom(a) = \mathbb{N}$ and for all natural numbers $i$ $a(i) = M(n,i)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $(n,i) \in \dom(M)$ (by ExtendedMatrix).
+    Define $a(i) = M(n,i)$ for $i \in \mathbb{N}$.
+    (2) $\dom(a) = \mathbb{N}$.
+    (3) For all natural numbers $i$ $a(i) = M(n,i)$.
+  \end{proof}
+
+  \begin{definition}[ExtendedRow]
+    Let $M$ be an extended matrix.
+    $\erow{M}{n}$ is a map $a$ such that $\dom(a) = \mathbb{N}$ and for all natural numbers $i$ $a(i) = M(n,i)$.
+  \end{definition}
+
+  \begin{lemma}[ExtendedRowFacts]
+    Let $M$ be an extended matrix.
+    Then $\erow{M}{n}$ is an extended sequence and $\erow{M}{n}(i) = M(n,i)$ and $M(n,i)$ is an extended number.
+  \end{lemma}
+  \begin{proof}
+    Take a map $a$ such that $a = \erow{M}{n}$ (by ExtendedRow).
+    (1) $\dom(a) = \mathbb{N}$ (by ExtendedRow).
+    (2) For all natural numbers $j$ $a(j) = M(n,j)$ (by ExtendedRow).
+    (3) For all natural numbers $j$ $M(n,j)$ is an extended number (by ExtendedMatrix).
+    (4) For every natural number $j$ we have $j \in \dom(a)$ and $a(j)$ is an extended number (by 1, 2, 3).
+    (5) $a$ is an extended sequence (by 4, ExtendedSequence).
+    Hence the thesis (by 2, 3, 5).
+  \end{proof}
+
+  \begin{definition}[IsCode]
+    $k$ is coded iff there exists a natural number $n$ such that $k$ is placed in row $n$.
+  \end{definition}
+
+  \begin{lemma}[RowIndexExists]
+    There exists a natural number $n$ such that (if $k$ is coded then $k$ is placed in row $n$) and (if $k$ is not coded then $n = 0$).
+  \end{lemma}
+  \begin{proof}
+    Case $k$ is coded.
+    Take a natural number $n$ such that $k$ is placed in row $n$ (by IsCode).
+    Hence the thesis.
+    End.
+    Case $k$ is not coded.
+    $0$ is a natural number (by ZeroNatural).
+    Hence the thesis.
+    End.
+  \end{proof}
+
+  \begin{definition}[RowIndex]
+    $\prow{k}$ is a natural number $n$ such that (if $k$ is coded then $k$ is placed in row $n$) and (if $k$ is not coded then $n = 0$).
+  \end{definition}
+
+  \begin{lemma}[ColumnIndexExists]
+    There exists a natural number $i$ such that (if $k$ is coded then $k = \pcode{\prow{k}}{i}$) and (if $k$ is not coded then $i = 0$).
+  \end{lemma}
+  \begin{proof}
+    Case $k$ is coded.
+    $k$ is placed in row $\prow{k}$ (by RowIndex).
+    Take a natural number $i$ such that $k = \pcode{\prow{k}}{i}$ (by LiesInRow).
+    Hence the thesis.
+    End.
+    Case $k$ is not coded.
+    $0$ is a natural number (by ZeroNatural).
+    Hence the thesis.
+    End.
+  \end{proof}
+
+  \begin{definition}[ColumnIndex]
+    $\pcol{k}$ is a natural number $i$ such that (if $k$ is coded then $k = \pcode{\prow{k}}{i}$) and (if $k$ is not coded then $i = 0$).
+  \end{definition}
+
+  \begin{lemma}[Decode]
+    $\pcode{n}{i}$ is coded and $\prow{\pcode{n}{i}} = n$ and $\pcol{\pcode{n}{i}} = i$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k = \pcode{n}{i}$.
+    (1) $k$ is placed in row $n$ (by LiesInRow).
+    (2) $k$ is coded (by 1, IsCode).
+    (3) $k = \pcode{\prow{k}}{\pcol{k}}$ (by 2, ColumnIndex).
+    (4) $\pcode{\prow{k}}{\pcol{k}} = \pcode{n}{i}$ (by 3).
+    (5) $\prow{k} = n$ and $\pcol{k} = i$ (by 4, PairCodeInjective).
+    Hence the thesis (by 2, 5).
+  \end{proof}
+
+  \begin{definition}[Lists]
+    Let $M$ be an extended matrix. Let $d$ be an extended sequence.
+    $d$ lists $M$ iff for all natural numbers $n,i$ $d(\pcode{n}{i}) = M(n,i)$.
+  \end{definition}
+
+  \begin{definition}[Idle]
+    Let $d$ be an extended sequence.
+    $d$ is idle iff for all natural numbers $k$ if $k$ is not coded then $d(k) = 0$.
+  \end{definition}
+
+  \begin{definition}[Merges]
+    Let $M$ be an extended matrix. Let $d$ be an extended sequence.
+    $d$ merges $M$ iff $d$ lists $M$ and $d$ is idle.
+  \end{definition}
+
+  \begin{lemma}[MergeTerms]
+    Let $M$ be an extended matrix. Let $d$ be an extended sequence that merges $M$.
+    Then $d(\pcode{n}{i}) = M(n,i)$ and if $k$ is not coded then $d(k) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d$ lists $M$ and $d$ is idle (by Merges).
+    (2) $d(\pcode{n}{i}) = M(n,i)$ (by 1, Lists).
+    (3) If $k$ is not coded then $d(k) = 0$ (by 1, Idle).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[Tops]
+    Let $M$ be an extended matrix. Let $s$ be an extended sequence.
+    $s$ tops $M$ iff for all natural numbers $n$ $\esum{\erow{M}{n}} \eleq s(n)$.
+  \end{definition}
+
+  \begin{lemma}[ToppedRows]
+    Let $M$ be an extended matrix. Let $s$ be an extended sequence such that $s$ is a real sequence and $s$ tops $M$.
+    Then $\erow{M}{n}$ is a real sequence and $M(n,i)$ is a real number and $0 \leq M(n,i)$ and $\Sum{\erow{M}{n}}{K} \leq s(n)$.
+  \end{lemma}
+  \begin{proof}
+    Take an extended sequence $a$ such that $a = \erow{M}{n}$ (by ExtendedRowFacts).
+    (1) $s(n)$ is a real number and $s(n)$ is an extended number (by RealSequence, ExtendedSequenceTerm).
+    (2) $s(n) \neq \oo$ and $0 \leq s(n)$ (by 1, InfinityNotReal, ExtendedCases).
+    (3) $\esum{a} \eleq s(n)$ (by Tops).
+    (4) $\esum{a}$ is a real number and $\esum{a} \leq s(n)$ (by 1, 2, 3, ExtendedBelowReal).
+
+    (5) $\esum{a} \neq \oo$ (by 4, InfinityNotReal).
+    (6) $a$ is a real sequence and $0 \leq a(i)$ and $\Sum{a}{K} \leq \esum{a}$ (by 5, SeriesFinite).
+    (7) $a(i) = M(n,i)$ and $a(i)$ is a real number (by 6, ExtendedRowFacts, RealSequence).
+    (8) $\Sum{a}{K} \leq s(n)$ (by 4, 6, LessEqTransitive).
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[MergedReal]
+    Let $M$ be an extended matrix. Let $s$ be an extended sequence such that $s$ is a real sequence and $s$ tops $M$.
+    Let $d$ be an extended sequence that merges $M$.
+    Then $d$ is a real sequence.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $n,i$ $d(\pcode{n}{i}) = M(n,i)$ (by MergeTerms).
+    (0a) For all natural numbers $k$ if $k$ is not coded then $d(k) = 0$ (by MergeTerms).
+
+    (1) For every natural number $k$ we have $k \in \dom(d)$ and $d(k)$ is a real number.
+
+    Proof.
+    Let $k$ be a natural number.
+    (a) $k \in \dom(d)$ (by ExtendedSequenceTerm).
+    Case $k$ is coded.
+    Take a natural number $n$ such that $k$ is placed in row $n$ (by IsCode).
+    Take a natural number $i$ such that $k = \pcode{n}{i}$ (by LiesInRow).
+    $d(k) = M(n,i)$ (by 0).
+
+    $M(n,i)$ is a real number (by ToppedRows).
+    Hence the thesis (by a).
+    End.
+    Case $k$ is not coded.
+    $d(k) = 0$ (by 0a).
+    Hence the thesis (by a).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, RealSequence).
+  \end{proof}
+\end{forthel}
+
+\noindent
+For the comparison of partial sums the terms $d(k)$ are sorted into a
+real matrix $F$: the entry $F(n,k)$ is $d(k)$ if $k$ is placed in row
+$n$, and $0$ otherwise. The $k$-th column of $F$ has at most one
+nonzero entry, namely $d(k)$, and the $n$-th row spreads the $n$-th row
+of $M$. The finite Fubini theorem of the library on double sums
+compares the two ways of summing $F$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,K,N$ denote natural numbers.
+
+  \begin{definition}[Files]
+    Let $d$ be a real sequence. Let $y$ be a real number.
+    $y$ files $d$ at $k$ in row $n$ iff (if $k$ is placed in row $n$ then $y = d(k)$) and (if $k$ is not placed in row $n$ then $y = 0$).
+  \end{definition}
+
+  \begin{definition}[Sorting]
+    Let $d$ be a real sequence.
+    A sorting of $d$ is a real matrix $F$ such that for all natural numbers $n,k$ $F(n,k)$ files $d$ at $k$ in row $n$.
+  \end{definition}
+
+  \begin{lemma}[SortingExists]
+    Let $d$ be a real sequence.
+    Then there exists a sorting of $d$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n,k$ there exists a real number $y$ such that $y$ files $d$ at $k$ in row $n$.
+
+    Proof.
+    Let $n,k$ be natural numbers.
+    Case $k$ is placed in row $n$.
+    $d(k)$ is a real number (by RealSequence).
+
+    $d(k)$ files $d$ at $k$ in row $n$ (by Files).
+    End.
+    Case $k$ is not placed in row $n$.
+    $0$ is a real number.
+    $0$ files $d$ at $k$ in row $n$ (by Files).
+    End.
+    Qed.
+
+    Define $F(n,k) =$ choose a real number $y$ such that $y$ files $d$ at $k$ in row $n$ in $y$ for $(n,k)$ in $\mathbb{N} \times \mathbb{N}$.
+    (3) For all natural numbers $n,k$ we have $(n,k) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    (4) For all natural numbers $n,k$ we have $(n,k) \in \dom(F)$ and $F(n,k)$ is a real number (by 3).
+    (5) $\dom(F) = \mathbb{N} \times \mathbb{N}$.
+    (6) $F$ is a real matrix (by 4, 5, MatrixIntro).
+    (7) For all natural numbers $n,k$ $F(n,k)$ files $d$ at $k$ in row $n$ (by 3).
+    Hence the thesis (by 6, 7, Sorting).
+  \end{proof}
+
+  \begin{lemma}[SortingEntry]
+    Let $d$ be a real sequence. Let $F$ be a sorting of $d$.
+    Then $F$ is a real matrix and (if $k$ is placed in row $n$ then $F(n,k) = d(k)$) and (if $k$ is not placed in row $n$ then $F(n,k) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) $F$ is a real matrix (by Sorting).
+    (2) $F(n,k)$ is a real number (by 1, MatrixEntry).
+    (3) $F(n,k)$ files $d$ at $k$ in row $n$ (by Sorting).
+    Hence the thesis (by 1, 2, 3, Files).
+  \end{proof}
+
+  \begin{lemma}[SortingRow]
+    Let $M$ be an extended matrix. Let $s$ be an extended sequence such that $s$ is a real sequence and $s$ tops $M$.
+    Let $d$ be an extended sequence that merges $M$. Assume that $d$ is a real sequence.
+    Let $F$ be a sorting of $d$.
+    Then $\row{F}{n}$ is a real sequence and $\Sum{\row{F}{n}}{K} \leq s(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\row{F}{n}$ is a real sequence and $\erow{M}{n}$ is a real sequence (by Sorting, RowFacts, ToppedRows).
+    (0a) $F$ is a real matrix (by Sorting).
+    (2) For all natural numbers $i$ $0 \leq \erow{M}{n}(i)$ (by ExtendedRowFacts, ToppedRows).
+
+    (3) For all natural numbers $i$ $\row{F}{n}(\pcode{n}{i}) = \erow{M}{n}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a natural number $k$ such that $k = \pcode{n}{i}$.
+    (a) $k$ is placed in row $n$ (by LiesInRow).
+    (b) $F(n,k) = d(k)$ (by a, SortingEntry).
+
+    (c) $d(k) = M(n,i)$ (by MergeTerms).
+    (d) $\row{F}{n}(k) = F(n,k)$ (by 0a, RowFacts).
+    (e) $\erow{M}{n}(i) = M(n,i)$ (by ExtendedRowFacts).
+    Hence the thesis (by b, c, d, e).
+    Qed.
+
+    (4) For all natural numbers $k$ if $k$ is not placed in row $n$ then $\row{F}{n}(k) = 0$.
+
+    Proof.
+    Let $k$ be a natural number. Assume that $k$ is not placed in row $n$.
+    (a) $\row{F}{n}(k) = F(n,k)$ (by 0a, RowFacts).
+    (b) $F(n,k) = 0$ (by SortingEntry).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (5a) $\row{F}{n}$ copies $\erow{M}{n}$ to row $n$ (by 0, 3, Copies).
+    (5b) $\row{F}{n}$ vanishes off row $n$ (by 0, 4, Vanishes).
+    (5) $\row{F}{n}$ spreads $\erow{M}{n}$ in row $n$ (by 0, 5a, 5b, Spreads).
+    (6) $\Sum{\row{F}{n}}{K} \leq \Sum{\erow{M}{n}}{K}$ (by 0, 2, 5, SpreadBound).
+    (7) $\Sum{\erow{M}{n}}{K} \leq s(n)$ (by ToppedRows).
+    Hence the thesis (by 0, 6, 7, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[SortingColumn]
+    Let $M$ be an extended matrix.
+    Let $d$ be an extended sequence that merges $M$. Assume that $d$ is a real sequence.
+    Let $F$ be a sorting of $d$.
+    Assume $k < K$.
+    Then $\col{F}{k}$ is a real sequence and $\Sum{\col{F}{k}}{K} = d(k)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that $c = \col{F}{k}$ (by Sorting, ColumnFacts).
+    (1) For all natural numbers $n$ $c(n) = F(n,k)$ (by Sorting, ColumnFacts).
+
+    Case $k$ is coded.
+    Take a natural number $l$ such that $k$ is placed in row $l$ (by IsCode).
+    Take a natural number $i$ such that $k = \pcode{l}{i}$ (by LiesInRow).
+
+    (2) For all natural numbers $n$ if $n \neq l$ then $c(n) = 0$.
+
+    Proof.
+    Let $n$ be a natural number. Assume $n \neq l$.
+    (a) $k$ is not placed in row $n$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $j$ such that $k = \pcode{n}{j}$ (by LiesInRow).
+    $\pcode{n}{j} = \pcode{l}{i}$.
+    $n = l$ (by PairCodeInjective).
+    Contradiction.
+    Qed.
+
+    $F(n,k) = 0$ (by a, SortingEntry).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) $c$ is concentrated at $l$ (by 2, Concentrated).
+    (4) $l < k$ (by PairCodeBounds).
+    (5) $l < K$ (by 4, LessTransitive).
+    (6) $\Sum{c}{K} = c(l)$ (by 3, 5, SingleTermSum).
+    (7) $k$ is placed in row $l$ (by LiesInRow).
+    (8) $F(l,k) = d(k)$ (by 7, SortingEntry).
+    Hence the thesis (by 1, 6, 8).
+    End.
+
+    Case $k$ is not coded.
+    (2) For all natural numbers $n$ $c(n) = 0$.
+
+    Proof.
+    Let $n$ be a natural number.
+    (a) $k$ is not placed in row $n$ (by IsCode).
+    $F(n,k) = 0$ (by a, SortingEntry).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) For all natural numbers $j$ such that $j < K$ $c(j) = 0$ (by 2).
+    (4) $\Sum{c}{K} = 0$ (by 3, SumOfZeros).
+    (5) $d(k) = 0$ (by MergeTerms).
+    Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MergedPartialSum]
+    Let $M$ be an extended matrix. Let $s$ be an extended sequence such that $s$ is a real sequence and $s$ tops $M$.
+    Let $d$ be an extended sequence that merges $M$.
+    Then $d$ is a real sequence and $\Sum{d}{K} \leq \Sum{s}{K}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $d$ is a real sequence (by MergedReal).
+    Take a sorting $F$ of $d$ (by 0, SortingExists).
+    (0a) $F$ is a real matrix (by 0, Sorting).
+    Take a real sequence $u$ such that $u = \rsums{F}{K}$ (by 0a, RowSumsFacts).
+    (1) For all natural numbers $n$ $u(n) = \Sum{\row{F}{n}}{K}$ (by 0a, RowSumsFacts).
+    (2) For all natural numbers $n$ such that $n < K$ $u(n) = \Sum{\row{F}{n}}{K}$ (by 1).
+
+    (3) $u$ totals $F$ rowwise below $K$ up to $K$ (by 0a, 2, SumsRows).
+    (4) For all natural numbers $k$ such that $k < K$ $d(k) = \Sum{\col{F}{k}}{K}$ (by 0, SortingColumn).
+    (5) $d$ totals $F$ columnwise below $K$ up to $K$ (by 0, 0a, 4, SumsColumns).
+    (6) $\Sum{u}{K} = \Sum{d}{K}$ (by 0, 0a, 3, 5, Fubini).
+    (7) For all natural numbers $n$ $u(n) \leq s(n)$ (by 0, 1, SortingRow).
+    (8) $\Sum{u}{K} \leq \Sum{s}{K}$ (by 7, SumCompare).
+    Hence the thesis (by 0, 6, 8).
+  \end{proof}
+
+  \begin{theorem}[MergedSeries]
+    Let $M$ be an extended matrix. Let $s$ be an extended sequence that tops $M$.
+    Let $d$ be an extended sequence that merges $M$.
+    Then $\esum{d} \eleq \esum{s}$.
+  \end{theorem}
+  \begin{proof}
+    Case $\esum{s} = \oo$.
+    Hence the thesis (by ExtendedTop).
+    End.
+
+    Case $\esum{s} \neq \oo$.
+    (1) $\esum{s}$ is a real number and $s$ is a real sequence (by SeriesFinite).
+    (2) For all natural numbers $K$ $\Sum{s}{K} \leq \esum{s}$ (by SeriesFinite).
+    (3) $d$ is a real sequence (by 1, MergedPartialSum).
+    (4) For all natural numbers $K$ $\Sum{d}{K} \leq \Sum{s}{K}$ (by 1, MergedPartialSum).
+    (5) For all natural numbers $K$ $\Sum{d}{K} \leq \esum{s}$ (by 2, 4, LessEqTransitive).
+    Hence the thesis (by 1, 3, 5, SeriesRealBound).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Distributing a positive number}
+
+\noindent
+For $e > 0$ let $t(n) = e / 2^n$ and $\delta(n) = t(n+1)$. Then
+$\sum_{n<N} \delta(n) + t(N) = e$, hence all partial sums of $\delta$
+are smaller than $e$. Such a sequence $\delta$ is called an
+\emph{allowance} of $e$. If $w(n) \leq u(n) + \delta(n)$ for all $n$
+then $\sum_n w(n) \leq \sum_n u(n) + e$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,K,N$ denote natural numbers.
+
+  \begin{definition}[Allowance]
+    Let $e$ be a positive real number.
+    An allowance of $e$ is an extended sequence $\delta$ such that $\delta$ is a real sequence and for all natural numbers $n$ we have $0 < \delta(n)$ and $\Sum{\delta}{n} < e$.
+  \end{definition}
+
+  \begin{definition}[Halving]
+    Let $e$ be a real number. Let $t$ be a real sequence.
+    $t$ halves $e$ iff $t(0) = e$ and for all natural numbers $n$ we have $0 < t(n)$ and $t(n + 1) + t(n + 1) = t(n)$.
+  \end{definition}
+
+  \begin{definition}[Shifts]
+    Let $t,\delta$ be real sequences.
+    $\delta$ shifts $t$ iff for all natural numbers $n$ $\delta(n) = t(n + 1)$.
+  \end{definition}
+
+  \begin{lemma}[HalvingSum]
+    Let $e$ be a real number. Let $t,\delta$ be real sequences such that $t$ halves $e$ and $\delta$ shifts $t$.
+    For all natural numbers $N$ $\Sum{\delta}{N} + t(N) = e$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Case $N = 0$.
+    (1) $\Sum{\delta}{0} = 0$ (by SumZero).
+    (2) $t(0) = e$ (by Halving).
+    (3) $0 + e = e$ (by ZeroAdd).
+    Hence the thesis (by 1, 2, 3).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    (c1) $N = m + 1$ (by SubAdd).
+    (c2) $m < N$ (by c1, LessSuccessor).
+    (c3) $m \prec N$ (by c2, InductionOrder).
+    (4) $\Sum{\delta}{m} + t(m) = e$ (by c3).
+    (5) $\Sum{\delta}{m + 1} = \Sum{\delta}{m} + \delta(m)$ (by SumSuccessor).
+
+    (6) $\delta(m) = t(m + 1)$ (by Shifts).
+    (7) $t(m + 1) + t(m + 1) = t(m)$ (by Halving).
+    Take a real number $x$ such that $x = t(m + 1)$ (by SuccessorNatural, RealSequence).
+    Take a real number $S$ such that $S = \Sum{\delta}{m}$.
+    (8) $(S + x) + x = S + (x + x)$ (by AddAssociative).
+    Hence the thesis (by c1, 4, 5, 6, 7, 8).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HalvingExists]
+    Let $e$ be a positive real number.
+    Then there exists a real sequence $t$ such that $t$ halves $e$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ $2^{n}$ is a natural number and $2^{n}$ is nonzero and $0 < 2^{n}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    (a) $2^{n}$ is a natural number and $2^{n}$ is nonzero (by CodePowerOfTwo).
+    (b) $n < 2^{n}$ (by CodePowerAbove).
+    (c) $0 \leq n$ (by NaturalNonnegative).
+    Hence the thesis (by a, b, c, LessEqLess).
+    Qed.
+
+    (2) For all natural numbers $n$ there exists a real number $y$ such that $2^{n} * y = e$ and $0 < y$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Take a natural number $p$ such that $p = 2^{n}$ (by 1).
+    (a) $p$ is positive (by 1).
+    (b) $p$ is nonzero and $1/p$ is positive (by a, ReciprocalPositive).
+    Take a real number $w$ such that $w = 1/p$ (by b).
+
+    (c) $p * w = 1$ (by b, MulReciprocal).
+    (d) $e * w$ is positive (by b, PositiveProduct).
+    (e) $p * (e * w) = e * (p * w)$ (by MulAssociative, MulCommutative).
+    (f) $e * 1 = e$ (by MulOne).
+    Hence the thesis (by c, d, e, f).
+    Qed.
+
+    (2a) For all $n \in \mathbb{N}$ there exists a real number $y$ such that $2^{n} * y = e$ and $0 < y$ (by 2).
+    Define $t(n) =$ choose a real number $y$ such that $2^{n} * y = e$ and $0 < y$ in $y$ for $n \in \mathbb{N}$.
+    (3) For all natural numbers $n$ $t(n)$ is a real number and $2^{n} * t(n) = e$ and $0 < t(n)$.
+
+    (4) $t$ is a real sequence (by 3, RealSequence).
+
+    (5) $t(0) = e$.
+
+    Proof.
+    (a) $2^{0} = 1$ (by PowerZero).
+    (b) $2^{0} * t(0) = e$ (by 3, ZeroNatural).
+    (c) $1 * t(0) = t(0)$ (by 3, ZeroNatural, OneMul).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (6) For all natural numbers $n$ $t(n + 1) + t(n + 1) = t(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Take a natural number $p$ such that $p = 2^{n}$ (by 1).
+    Take a real number $x$ such that $x = t(n + 1)$ (by 3, SuccessorNatural).
+    Take a real number $y$ such that $y = t(n)$ (by 3).
+    (a) $2^{n + 1} = p * 2$ (by PowerSuccessor).
+    (b) $(p * 2) * x = e$ (by a, 3, SuccessorNatural).
+
+    (c) $p * y = e$ (by 3).
+    (d) $(p * 2) * x = p * (2 * x)$ (by MulAssociative).
+    (e) $p$ is nonzero (by 1).
+    (f) $2 * x = y$ (by b, c, d, e, MulCancel).
+    (g) $2 * x = x + x$ (by CodeDoubling).
+    Hence the thesis (by f, g).
+    Qed.
+
+    (7) $t$ halves $e$ (by 3, 4, 5, 6, Halving).
+  \end{proof}
+
+  \begin{theorem}[AllowanceExists]
+    Let $e$ be a positive real number.
+    Then there exists an allowance of $e$.
+  \end{theorem}
+  \begin{proof}
+    Take a real sequence $t$ such that $t$ halves $e$ (by HalvingExists).
+    (1) For all natural numbers $n$ $0 < t(n)$ (by Halving).
+    (2) For all $n \in \mathbb{N}$ $n + 1$ is a natural number (by SuccessorNatural).
+    Define $\delta(n) = t(n + 1)$ for $n \in \mathbb{N}$.
+    (3) For all natural numbers $n$ $\delta(n) = t(n + 1)$ and $\delta(n)$ is a real number and $0 < \delta(n)$ (by 1, 2, RealSequence).
+    (4) $\delta$ is a real sequence (by 3, RealSequence).
+    (5) $\delta$ shifts $t$ (by 3, 4, Shifts).
+
+    (6) For all natural numbers $n$ $\Sum{\delta}{n} < e$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Take a real number $S$ such that $S = \Sum{\delta}{n}$ (by 4, Sum).
+    Take a real number $x$ such that $x = t(n)$ (by RealSequence).
+    (a) $S + x = e$ (by 4, 5, HalvingSum).
+
+    (b) $0 < x$ (by 1).
+    (c) $0 + S < x + S$ (by b, LessAdd).
+    (d) $0 + S = S$ (by ZeroAdd).
+    (e) $x + S = S + x$ (by AddCommutative).
+    Hence the thesis (by a, c, d, e).
+    Qed.
+
+    (7) For every natural number $n$ we have $n \in \dom(\delta)$ and $\delta(n)$ is an extended number.
+
+    Proof.
+    Let $n$ be a natural number.
+    (a) $n \in \dom(\delta)$ and $\delta(n)$ is a real number (by 4, RealSequence).
+    (b) $0 \leq \delta(n)$ (by 3, LessEq).
+    Hence the thesis (by a, b, ExtendedIntro).
+    Qed.
+
+    (8) $\delta$ is an extended sequence (by 7, ExtendedSequence).
+    Hence the thesis (by 3, 4, 6, 8, Allowance).
+  \end{proof}
+
+  \begin{theorem}[SeriesSlack]
+    Let $e$ be a positive real number. Let $\delta$ be an allowance of $e$.
+    Let $u,w$ be extended sequences.
+    Assume that for all natural numbers $n$ $w(n) \eleq \eplus{u(n)}{\delta(n)}$.
+    Then $\esum{w} \eleq \eplus{\esum{u}}{e}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $0 \leq e$ and $e$ is an extended number (by LessEq, ExtendedIntro).
+    (0a) $\delta$ is a real sequence (by Allowance).
+    (0b) For all natural numbers $n$ $0 < \delta(n)$ and $\Sum{\delta}{n} < e$ (by Allowance).
+
+    Case $\eplus{\esum{u}}{e} = \oo$.
+    Hence the thesis (by ExtendedTop).
+    End.
+
+    Case $\eplus{\esum{u}}{e} \neq \oo$.
+    (1) $\esum{u}$ is a real number and $0 \leq \esum{u}$ and $\eplus{\esum{u}}{e} = \esum{u} + e$ (by 0, SumFinite).
+    (2) $\esum{u} \neq \oo$ (by 1, InfinityNotReal).
+    (3) $u$ is a real sequence (by 2, SeriesFinite).
+    (4) For all natural numbers $n$ $0 \leq u(n)$ and $\Sum{u}{n} \leq \esum{u}$ (by 2, SeriesFinite).
+    (5) For all $n \in \mathbb{N}$ $u(n)$ is a real number and $\delta(n)$ is a real number (by 3, 0a, RealSequence).
+    Define $h(n) = u(n) + \delta(n)$ for $n \in \mathbb{N}$.
+    (6) For all natural numbers $n$ $h(n) = u(n) + \delta(n)$ and $h(n)$ is a real number (by 5).
+    (7) $h$ is a real sequence (by 6, RealSequence).
+
+    (8) For every natural number $n$ we have $n \in \dom(w)$ and $w(n)$ is a real number and $w(n) \leq h(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Take a real number $x$ such that $x = u(n)$ (by 5).
+    Take a real number $y$ such that $y = \delta(n)$ (by 5).
+    (a) $0 \leq x$ and $0 \leq y$ (by 4, 0b, LessEq).
+
+    (b) $\eplus{x}{y} = x + y$ and $0 \leq x + y$ (by a, SumOfReals).
+    (c) $w(n) \eleq \eplus{x}{y}$.
+    (d) $n \in \dom(w)$ and $w(n)$ is an extended number (by ExtendedSequenceTerm).
+    (e) $w(n)$ is a real number and $w(n) \leq x + y$ (by b, c, d, ExtendedBelowReal).
+    Hence the thesis (by 6, d, e).
+    Qed.
+
+    (9) $w$ is a real sequence (by 8, RealSequence).
+    Take a real number $z$ such that $z = \esum{u} + e$ (by 1).
+
+    (10) For all natural numbers $N$ $\Sum{w}{N} \leq z$.
+
+    Proof.
+    Let $N$ be a natural number.
+    (a) $\Sum{w}{N} \leq \Sum{h}{N}$ (by 7, 8, 9, SumCompare).
+    (b) $\Sum{h}{N} = \Sum{u}{N} + \Sum{\delta}{N}$ (by 3, 0a, 6, 7, SumAdd).
+    (c) $\Sum{u}{N} \leq \esum{u}$ (by 4).
+    (d) $\Sum{\delta}{N} \leq e$ (by 0b, LessEq).
+    (e) $\Sum{u}{N} + \Sum{\delta}{N} \leq \esum{u} + e$ (by c, d, LessEqAddBoth).
+    Hence the thesis (by a, b, e, LessEqTransitive).
+    Qed.
+
+    (11) $\esum{w} \eleq z$ (by 9, 10, SeriesRealBound).
+    Hence the thesis (by 1, 11).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

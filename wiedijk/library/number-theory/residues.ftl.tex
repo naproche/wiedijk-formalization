@@ -1,0 +1,368 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Residues and Invertibility Modulo $n$}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For $n \neq 0$ every natural number $a$ can be written as
+$a = n \cdot c + r$ with exactly one $r < n$ (division with remainder).
+This $r$ is the \emph{residue} $\rem{a}{n}$ of $a$ modulo $n$. The
+residue of a product depends only on the residues of the factors. A
+number $a$ is \emph{invertible modulo $n$} if some multiple $a \cdot s$
+has remainder $1$ modulo $n$. The main result of the file is that, for
+$n > 1$, $a$ is invertible modulo $n$ if and only if $\gcd(a,n) = 1$.
+This generalizes the existence of inverses modulo a prime (library file
+on remainders and inverses modulo a prime).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/modular-inverses.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The residue of a number}
+
+\begin{forthel}
+  Let $a,b,n,r,s$ denote natural numbers.
+
+  \begin{lemma}[RemainderExists]
+    Assume $n \neq 0$.
+    Then there exists a natural number $t$ such that $t < n$ and $a$ has remainder $t$ modulo $n$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $q,t$ such that $a = (n * q) + t$ and $t < n$ (by DivisionWithRemainder).
+    Then $a$ has remainder $t$ modulo $n$ (by Remainder).
+  \end{proof}
+
+  \begin{definition}[Rem]
+    Assume $n \neq 0$.
+    $\rem{a}{n}$ is a natural number $t$ such that $t < n$ and $a$ has remainder $t$ modulo $n$.
+  \end{definition}
+
+  \begin{lemma}[RemProperty]
+    Assume $n \neq 0$.
+    Then $\rem{a}{n}$ is a natural number and $\rem{a}{n} < n$ and $a$ has remainder $\rem{a}{n}$ modulo $n$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Rem).
+  \end{proof}
+
+  \begin{lemma}[RemUnique]
+    Assume $n \neq 0$.
+    Assume $r < n$ and $a$ has remainder $r$ modulo $n$.
+    Then $\rem{a}{n} = r$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $t$ such that $t = \rem{a}{n}$ (by RemProperty).
+    $t < n$ and $a$ has remainder $t$ modulo $n$ (by RemProperty).
+    Take a natural number $c$ such that $a = (n * c) + r$ (by Remainder).
+    Take a natural number $d$ such that $a = (n * d) + t$ (by Remainder).
+    Hence $t = r$ (by RemainderUnique).
+  \end{proof}
+
+  \begin{lemma}[RemSmall]
+    Assume $a < n$.
+    Then $n \neq 0$ and $\rem{a}{n} = a$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq a$ (by NaturalNonnegative).
+    Hence $n \neq 0$ (by NotLessEq).
+    Take a natural number $z$ such that $z = 0$ (by ZeroNatural).
+    $n * z = 0$ (by MulZero).
+    $0 + a = a$ (by ZeroAdd).
+    Hence $a = (n * z) + a$.
+    Hence $a$ has remainder $a$ modulo $n$ (by Remainder).
+    Hence the thesis (by RemUnique).
+  \end{proof}
+
+  \begin{lemma}[RemMulLeft]
+    Assume $n \neq 0$.
+    Then $\rem{a * b}{n} = \rem{\rem{a}{n} * b}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $u$ such that $u = \rem{a}{n}$ (by RemProperty).
+    $a$ has remainder $u$ modulo $n$ (by RemProperty).
+    Take a natural number $c$ such that $a = (n * c) + u$ (by Remainder).
+    $u * b$ is a natural number (by ProductNatural).
+    Take a natural number $t$ such that $t = \rem{u * b}{n}$ (by RemProperty).
+    $t < n$ and $u * b$ has remainder $t$ modulo $n$ (by RemProperty).
+    Take a natural number $d$ such that $u * b = (n * d) + t$ (by Remainder).
+    Take a natural number $e$ such that $e = (c * b) + d$ (by ProductNatural, SumNatural).
+
+    (1) $a * b = (n * e) + t$.
+
+    Proof.
+    $((n * c) + u) * b = ((n * c) * b) + (u * b)$ (by DistributiveRight).
+    $(n * c) * b = n * (c * b)$ (by MulAssociative).
+    $(n * (c * b)) + ((n * d) + t) = ((n * (c * b)) + (n * d)) + t$ (by AddAssociative).
+    $n * ((c * b) + d) = (n * (c * b)) + (n * d)$ (by Distributive).
+    Qed.
+
+    $a * b$ is a natural number (by ProductNatural).
+    Hence $a * b$ has remainder $t$ modulo $n$ (by 1, Remainder).
+    Hence the thesis (by RemUnique).
+  \end{proof}
+
+  \begin{lemma}[RemMulRight]
+    Assume $n \neq 0$.
+    Then $\rem{a * b}{n} = \rem{a * \rem{b}{n}}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $u$ such that $u = \rem{b}{n}$ (by RemProperty).
+    $a * b = b * a$ (by MulCommutative).
+    $\rem{b * a}{n} = \rem{u * a}{n}$ (by RemMulLeft).
+    $u * a = a * u$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[RemOne]
+    Let $w$ be a natural number.
+    Assume $1 < n$.
+    Then $n \neq 0$ and ($w$ has remainder $1$ modulo $n$ iff $\rem{w}{n} = 1$).
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $n \neq 0$ (by RemSmall).
+
+    (1) If $w$ has remainder $1$ modulo $n$ then $\rem{w}{n} = 1$ (by RemUnique).
+
+    (2) If $\rem{w}{n} = 1$ then $w$ has remainder $1$ modulo $n$ (by RemProperty).
+  \end{proof}
+
+  \begin{lemma}[RemPower]
+    Assume $n \neq 0$.
+    For all natural numbers $k$ we have $\rem{a^{k}}{n} = \rem{\rem{a}{n}^{k}}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Take a natural number $u$ such that $u = \rem{a}{n}$ (by RemProperty).
+
+    Case $k = 0$.
+    $a^{0} = 1$ and $u^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    Then $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+    Hence $\rem{a^{m}}{n} = \rem{u^{m}}{n}$.
+    $a^{m}$ is a natural number and $u^{m}$ is a natural number (by PowerNatural).
+    $a^{m + 1} = a^{m} * a$ and $u^{m + 1} = u^{m} * u$ (by PowerSuccessor).
+    $\rem{a^{m} * a}{n} = \rem{\rem{a^{m}}{n} * a}{n}$ (by RemMulLeft).
+    Take a natural number $v$ such that $v = \rem{u^{m}}{n}$ (by RemProperty).
+    $\rem{v * a}{n} = \rem{v * u}{n}$ (by RemMulRight).
+    $\rem{u^{m} * u}{n} = \rem{v * u}{n}$ (by RemMulLeft).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Invertible numbers}
+
+\begin{forthel}
+  Let $a,b,n,r,s$ denote natural numbers.
+
+  \begin{definition}[Invertible]
+    $a$ is invertible modulo $n$ iff there exists a natural number $k$ such that $a * k$ has remainder $1$ modulo $n$.
+  \end{definition}
+
+  \begin{lemma}[InvertibleCoprime]
+    Assume that $a$ is invertible modulo $n$.
+    Then $\gcd(a,n) = 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $a * k$ has remainder $1$ modulo $n$ (by Invertible).
+    Take a natural number $c$ such that $a * k = (n * c) + 1$ (by Remainder).
+    Take a natural number $d$ such that $d = \gcd(a,n)$.
+    $d$ is a greatest common divisor of $a$ and $n$ (by GCD).
+    $d$ divides $a$ and $d$ divides $n$ (by GreatestCommonDivisor).
+    $d$ divides $a * k$ and $d$ divides $n * c$ (by DividesProduct).
+    $n * c$ is a natural number (by ProductNatural).
+    $1$ is a natural number (by OneNatural).
+    Hence $d$ divides $1$ (by DividesSummand).
+    Hence $d = 1$ (by DividesOne).
+  \end{proof}
+
+  \begin{lemma}[CoprimeInvertible]
+    Assume $1 < n$ and $\gcd(a,n) = 1$.
+    Then $a$ is invertible modulo $n$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $1$ is a greatest common divisor of $a$ and $n$ (by GCD).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $n \neq 0$ (by LessTransitive, LessIrreflexive).
+
+    (1) $a \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $z$ such that $z = 0$ (by ZeroNatural).
+    $n * z = 0$ (by MulZero).
+    Hence $n$ divides $a$ (by Divides).
+    $n$ divides $n$ (by DividesReflexive).
+    Hence $n$ is a common divisor of $a$ and $n$.
+    Hence $n$ divides $1$ (by GreatestCommonDivisor).
+    Hence $n = 1$ (by DividesOne).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Define $M = \{t \in \mathbb{N} \mid t \neq 0$ and there exists a natural number $k$ such that $a * k$ has remainder $t$ modulo $n \}$.
+
+    (2) $a \in M$.
+
+    Proof.
+    Take a natural number $z$ such that $z = 0$ (by ZeroNatural).
+    $n * z = 0$ (by MulZero).
+    $0 + a = a$ (by ZeroAdd).
+    $a * 1 = a$ (by MulOne).
+    Hence $a * 1 = (n * z) + a$.
+    Hence $a * 1$ has remainder $a$ modulo $n$ (by Remainder).
+    Qed.
+
+    $M$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $t$ of $M$ (by LeastElementPrinciple).
+    Then $t \in M$ (by LeastElement).
+    $t$ is a natural number and $t \neq 0$.
+    Take a natural number $k$ such that $a * k$ has remainder $t$ modulo $n$.
+    Take a natural number $c$ such that $a * k = (n * c) + t$ (by Remainder).
+
+    (3) $t$ divides $n$.
+
+    Proof.
+    Take natural numbers $q,s$ such that $n = (t * q) + s$ and $s < t$ (by DivisionWithRemainder).
+
+    (a) $s = 0$.
+
+    Proof.
+    Assume the contrary.
+    $0 < s$ (by NonzeroPositive).
+    $s \leq t$ (by LessEq).
+    Take a natural number $u$ such that $u = t - s$ (by DifferenceNatural).
+    $u$ is positive (by LessSub).
+    Hence $u \neq 0$ (by LessIrreflexive).
+    $u + s = t$ (by SubAdd).
+    $s + u = u + s$ (by AddCommutative).
+    $0 + u < s + u$ (by LessAdd).
+    $0 + u = u$ (by ZeroAdd).
+    Hence $u < t$.
+    Take a natural number $v$ such that $v = q + 1$ (by SuccessorNatural).
+
+    (b) $t * v = n + u$.
+
+    Proof.
+    $t * (q + 1) = (t * q) + (t * 1)$ (by Distributive).
+    $t * 1 = t$ (by MulOne).
+    $(t * q) + (s + u) = ((t * q) + s) + u$ (by AddAssociative).
+    Qed.
+
+    Take a natural number $w$ such that $w = c * v$ (by ProductNatural).
+
+    (c) $a * (k * v) = (n * (w + 1)) + u$.
+
+    Proof.
+    $a * (k * v) = (a * k) * v$ (by MulAssociative).
+    $((n * c) + t) * v = ((n * c) * v) + (t * v)$ (by DistributiveRight).
+    $(n * c) * v = n * (c * v)$ (by MulAssociative).
+    Hence $a * (k * v) = (n * w) + (n + u)$ (by b).
+    $(n * w) + (n + u) = ((n * w) + n) + u$ (by AddAssociative).
+    $n * (w + 1) = (n * w) + (n * 1)$ (by Distributive).
+    $n * 1 = n$ (by MulOne).
+    Qed.
+
+    $k * v$ is a natural number (by ProductNatural).
+    $w + 1$ is a natural number (by SuccessorNatural).
+    Hence $a * (k * v)$ has remainder $u$ modulo $n$ (by c, Remainder).
+    Hence $u \in M$.
+    Hence $t \leq u$ (by LeastElement).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $(t * q) + 0 = t * q$ (by AddZero).
+    Hence $n = t * q$ (by a).
+    Hence the thesis (by Divides).
+    Qed.
+
+    (4) $t$ divides $a$.
+
+    Proof.
+    Take natural numbers $q,s$ such that $a = (t * q) + s$ and $s < t$ (by DivisionWithRemainder).
+
+    (a) $s = 0$.
+
+    Proof.
+    Assume the contrary.
+    Take a natural number $z$ such that $z = n - 1$ (by Predecessor).
+    Then $z + 1 = n$ (by SubAdd).
+    Take a natural number $j$ such that $j = q * z$ (by ProductNatural).
+    Take a natural number $K$ such that $K = 1 + (k * j)$ (by ProductNatural, SumNatural, OneNatural).
+    Take a natural number $C$ such that $C = (c * j) + (t * q)$ (by ProductNatural, SumNatural).
+    Take a natural number $g$ such that $g = t * q$ (by ProductNatural).
+
+    (b) $(t * j) + g = n * g$.
+
+    Proof.
+    $t * (q * z) = (t * q) * z$ (by MulAssociative).
+    $g * (z + 1) = (g * z) + (g * 1)$ (by Distributive).
+    $g * 1 = g$ (by MulOne).
+    $g * n = n * g$ (by MulCommutative).
+    Qed.
+
+    (c) $a * K = a + ((n * (c * j)) + (t * j))$.
+
+    Proof.
+    $a * (1 + (k * j)) = (a * 1) + (a * (k * j))$ (by Distributive).
+    $a * 1 = a$ (by MulOne).
+    $a * (k * j) = (a * k) * j$ (by MulAssociative).
+    $((n * c) + t) * j = ((n * c) * j) + (t * j)$ (by DistributiveRight).
+    $(n * c) * j = n * (c * j)$ (by MulAssociative).
+    Qed.
+
+    (d) $(a * K) + g = ((n * C) + s) + g$.
+
+    Proof.
+    Take a natural number $h$ such that $h = n * (c * j)$ (by ProductNatural).
+    Take a natural number $i$ such that $i = t * j$ (by ProductNatural).
+    $(a + (h + i)) + g = a + ((h + i) + g)$ (by AddAssociative).
+    $(h + i) + g = h + (i + g)$ (by AddAssociative).
+    Hence $(a * K) + g = a + (h + (n * g))$ (by b, c).
+    $n * ((c * j) + g) = (n * (c * j)) + (n * g)$ (by Distributive).
+    Hence $(a * K) + g = a + (n * C)$.
+    $a + (n * C) = (n * C) + a$ (by AddCommutative).
+    $a = g + s$.
+    $g + s = s + g$ (by AddCommutative).
+    $(n * C) + (s + g) = ((n * C) + s) + g$ (by AddAssociative).
+    Qed.
+
+    $a * K$ is a natural number and $n * C$ is a natural number (by ProductNatural).
+    Hence $a * K = (n * C) + s$ (by d, AddCancel).
+    Hence $a * K$ has remainder $s$ modulo $n$ (by Remainder).
+    Hence $s \in M$.
+    Hence $t \leq s$ (by LeastElement).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $(t * q) + 0 = t * q$ (by AddZero).
+    Hence $a = t * q$ (by a).
+    Hence the thesis (by Divides).
+    Qed.
+
+    $t$ is a common divisor of $a$ and $n$ (by 3, 4).
+    Hence $t$ divides $1$ (by GreatestCommonDivisor).
+    Hence $t = 1$ (by DividesOne).
+    Hence $a * k$ has remainder $1$ modulo $n$.
+    Hence the thesis (by Invertible).
+  \end{proof}
+\end{forthel}
+\end{document}

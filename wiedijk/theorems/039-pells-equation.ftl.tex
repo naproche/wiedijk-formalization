@@ -1,0 +1,1667 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 39:\\ Solutions to Pell's Equation}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 39 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the solvability of Pell's
+equation:
+
+\begin{plan}
+  If the natural number $d$ is not a square then there are natural
+  numbers $x, y$ with $y \neq 0$ and
+  \[ x^2 = d \cdot y^2 + 1 . \]
+\end{plan}
+
+\noindent
+The proof below is the classical one of Lagrange in the form given by
+Dirichlet: the pigeonhole principle yields good rational approximations
+of $\sqrt{d}$, these yield infinitely many pairs $(p,q)$ with a bounded
+value of $p^2 - d q^2$, and two such pairs that agree in enough respects
+are combined to a solution by Brahmagupta's identity. Continued
+fractions are not used.
+
+
+\section*{Proof plan}
+
+Let $s = \sqrt{d}$; it is irrational since $d$ is not a square.
+\begin{enumerate}
+\item \emph{Dirichlet's approximation theorem.} For every $N \geq 1$
+  there are natural numbers $p, q$ with $1 \leq q \leq N$ and
+  $N \cdot |p - q s| < 1$: among the $N + 1$ numbers
+  $\lfloor N \cdot (i s - \lfloor i s \rfloor) \rfloor < N$,
+  $i = 0, \dots, N$, two are equal.
+\item \emph{Small norms.} For such $p, q$ the integer
+  $k = p^2 - d q^2 = (p - q s)(p + q s)$ satisfies $k \neq 0$ and
+  $|k| < 2 d + 1$. Moreover $N < 1 + 2 d q$ since
+  $1 \leq |k| = |p - qs| \cdot (p + qs)$.
+\item \emph{Infinitely many pairs.} Let $c = 2 d + 1$ and choose such a
+  pair $(P_i, Q_i)$ for $N = c^i$, for every $i$. Then
+  $Q_i \leq c^i$ and $c^{i+1} < 1 + 2 d \, Q_{i+1}$ imply
+  $Q_i < Q_{i+1}$.
+\item \emph{A collision.} Let $m \neq 0$ be a common multiple of
+  $1, \dots, c$. The triple consisting of $k_i = P_i^2 - d Q_i^2$ and
+  of the remainders of $P_i$ and $Q_i$ modulo $m$ takes less than
+  $2 c \cdot m \cdot m$ values. By the pigeonhole principle there are
+  $a < b$ with the same triple.
+\item \emph{Brahmagupta's identity.} Write $(p,q) = (P_a, Q_a)$,
+  $(u,v) = (P_b, Q_b)$ and $k = k_a = k_b$. Since $|k|$ divides $m$ we
+  have $u = p + k \alpha$ and $v = q + k \beta$ with integers
+  $\alpha, \beta$. The identity
+  \[ (p u - d q v)^2 - d (p v - u q)^2 = (p^2 - d q^2)(u^2 - d v^2) = k^2 \]
+  and $p u - d q v = k \cdot (1 + \alpha p - d \beta q)$,
+  $p v - u q = k \cdot (p \beta - \alpha q)$ give integers $X, Y$ with
+  $X^2 - d Y^2 = 1$. Here $Y \neq 0$, since otherwise $p v = u q$ and
+  then $q^2 = v^2$, contradicting $q < v$.
+\end{enumerate}
+Finally $x = |X|$ and $y = |Y|$.
+
+
+\section*{What is imported}
+
+Square roots come from the library file on roots, remainders
+$a \bmod n$ from the file on residues, which also loads the integers,
+divisibility and powers.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/residues.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The integer part}
+
+For a real number $x \geq 0$ the integer part $\floor{x}$ is the natural
+number $m$ with $m \leq x < m + 1$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N$ denote natural numbers.
+
+  \begin{lemma}[FloorExists]
+    Assume $0 \leq x$.
+    Then there exists a natural number $m$ such that $m \leq x$ and $x < m + 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $x < n$ (by Archimedean).
+    Define $X = \{ k \in \mathbb{N} \mid x < k \}$.
+    $n \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $t$ of $X$ (by LeastElementPrinciple).
+    (1) $t \in X$ and $t \leq l$ for all $l \in X$ (by LeastElement).
+    (2) $t$ is a natural number and $x < t$ (by 1, NaturalNumber).
+
+    $t \neq 0$ (by 2, NotLessEq).
+    Take a natural number $m$ such that $m = t - 1$ (by 2, Predecessor).
+    Then $t = m + 1$ (by 2, SubAdd).
+    $m < t$ (by LessSuccessor).
+    $m \notin X$ (by 1, 2, NotLessEq).
+    $m \in \mathbb{N}$ (by NaturalNumber).
+    It is wrong that $x < m$.
+    $m \leq x$ (by LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[Floor]
+    Assume $0 \leq x$.
+    $\floor{x}$ is a natural number $m$ such that $m \leq x$ and $x < m + 1$.
+  \end{definition}
+
+  \begin{lemma}[FloorProperty]
+    Assume $0 \leq x$.
+    Then $\floor{x}$ is a natural number and $\floor{x} \leq x$ and $x < \floor{x} + 1$ and $0 \leq x - \floor{x}$ and $x - \floor{x} < 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\floor{x}$ is a natural number and $\floor{x} \leq x$ and $x < \floor{x} + 1$ (by Floor).
+    $0 \leq x - \floor{x}$ (by 1, LessEqSub).
+    $x + (-\floor{x}) < (\floor{x} + 1) + (-\floor{x})$ (by 1, LessAdd).
+    $(\floor{x} + 1) - \floor{x} = 1$ (by 1, AddSubLeft).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[FloorMonotone]
+    Assume $0 \leq x$ and $x \leq y$.
+    Then $0 \leq y$ and $\floor{x} \leq \floor{y}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq y$ (by LessEqTransitive).
+    (1) $\floor{x}$ is a natural number and $\floor{x} \leq x$ (by FloorProperty).
+    (2) $\floor{y}$ is a natural number and $y < \floor{y} + 1$ (by FloorProperty).
+    $\floor{x} \leq y$ (by 1, LessEqTransitive).
+    $\floor{x} < \floor{y} + 1$ (by 1, 2, LessEqLess).
+    Hence the thesis (by 1, 2, LessSuccessorLessEq).
+  \end{proof}
+
+  \begin{lemma}[FloorBelow]
+    Assume $0 \leq x$ and $x < N$.
+    Then $\floor{x} < N$.
+  \end{lemma}
+  \begin{proof}
+    $\floor{x}$ is a natural number and $\floor{x} \leq x$ (by FloorProperty).
+    Hence the thesis (by LessEqLess).
+  \end{proof}
+
+  \begin{lemma}[SameFloor]
+    Assume $0 \leq x$ and $0 \leq y$ and $\floor{x} = \floor{y}$.
+    Then $\abs{x - y} < 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\floor{x}$ is a natural number and $\floor{x} \leq x$ and $x < \floor{x} + 1$ (by FloorProperty).
+    (2) $\floor{y}$ is a natural number and $\floor{y} \leq y$ and $y < \floor{y} + 1$ (by FloorProperty).
+    Take a real number $m$ such that $m = \floor{x}$.
+    (3) $x < m + 1$ and $m \leq y$ and $y < m + 1$ and $m \leq x$ (by 1, 2).
+
+    $x - y < 1$.
+    Proof.
+    $x + (-m) < (m + 1) + (-m)$ (by 3, LessAdd).
+    $(m + 1) - m = 1$ (by AddSubLeft).
+    $x - m < 1$.
+
+    $-y \leq -m$ (by 3, NegLessEq).
+    $(-y) + x \leq (-m) + x$ (by LessEqAdd).
+    $x - y \leq x - m$ (by AddCommutative).
+    Hence the thesis (by LessEqLess).
+    Qed.
+
+    $y - x < 1$.
+    Proof.
+    $y + (-m) < (m + 1) + (-m)$ (by 3, LessAdd).
+    $(m + 1) - m = 1$ (by AddSubLeft).
+    $y - m < 1$.
+
+    $-x \leq -m$ (by 3, NegLessEq).
+    $(-x) + y \leq (-m) + y$ (by LessEqAdd).
+    $y - x \leq y - m$ (by AddCommutative).
+    Hence the thesis (by LessEqLess).
+    Qed.
+
+    $-(x - y) = y - x$ (by NegSub).
+    Hence the thesis (by AbsLessCriterion).
+  \end{proof}
+\end{forthel}
+
+
+\section{A pigeonhole principle for sequences}
+
+A sequence $g$ \emph{stays below} $N$ if $g(0), \dots, g(N)$ are natural
+numbers less than $N$. Then two of these $N + 1$ values agree. The proof
+is by induction on $N$: if the value $c = g(N)$ is not taken before,
+remove it by passing to the sequence with the values $g(i)$ or
+$g(i) - 1$, according as $g(i) < c$ or $g(i) > c$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N$ denote natural numbers.
+
+  \begin{definition}[StaysBelow]
+    Let $g$ be a real sequence.
+    $g$ stays below $N$ iff for all natural numbers $i$ if $i \leq N$ then $g(i)$ is a natural number and $g(i) < N$.
+  \end{definition}
+
+  \begin{definition}[Shrinks]
+    Let $a,c$ be natural numbers.
+    $x$ shrinks $a$ at $c$ iff (if $a < c$ then $x = a$) and (if $c \leq a$ then $x = a - 1$).
+  \end{definition}
+
+  \begin{lemma}[ShrinkValue]
+    Let $a,b,c$ be natural numbers.
+    Assume $a \neq c$ and $b \neq c$.
+    Let $u$ be a real number such that $u$ shrinks $a$ at $c$ and $u$ shrinks $b$ at $c$.
+    Then $a = b$.
+  \end{lemma}
+  \begin{proof}
+    (If $a < c$ then $u = a$) and (if $c \leq a$ then $u = a - 1$) (by Shrinks).
+    (If $b < c$ then $u = b$) and (if $c \leq b$ then $u = b - 1$) (by Shrinks).
+    Case $a < c$ and $b < c$. End.
+
+    Case $c \leq a$ and $c \leq b$.
+    $(a - 1) + 1 = a$ and $(b - 1) + 1 = b$ (by SubAdd).
+    End.
+
+    Case $a < c$ and $c \leq b$.
+    $c < b$ (by LessEq).
+    $c + 1 \leq b$ (by Discrete).
+    $(c + 1) + (-1) \leq b + (-1)$ (by LessEqAdd).
+    $(c + 1) - 1 = c$ (by AddSub).
+    $a < b - 1$ (by LessLessEq).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Case $c \leq a$ and $b < c$.
+    $c < a$ (by LessEq).
+    $c + 1 \leq a$ (by Discrete).
+    $(c + 1) + (-1) \leq a + (-1)$ (by LessEqAdd).
+    $(c + 1) - 1 = c$ (by AddSub).
+    $b < a - 1$ (by LessLessEq).
+    Contradiction (by LessIrreflexive).
+    End.
+  \end{proof}
+
+  \begin{theorem}[SequencePigeonhole]
+    For all natural numbers $N$ and all real sequences $g$ if $g$ stays below $N$ then there exist natural numbers $a,b$ such that $a < b$ and $b \leq N$ and $g(a) = g(b)$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Let $g$ be a real sequence.
+    Assume that $g$ stays below $N$.
+    (1) For all natural numbers $i$ if $i \leq N$ then $g(i)$ is a natural number and $g(i) < N$ (by StaysBelow).
+    (2) $g(N)$ is a natural number and $g(N) < N$ (by 1, LessEqReflexive).
+    $N \neq 0$ (by 2, NaturalNonnegative, NotLessEq).
+
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+    (0) For all real sequences $f$ if $f$ stays below $l$ then there exist natural numbers $a,b$ such that $a < b$ and $b \leq l$ and $f(a) = f(b)$ (by InductionOrder).
+    Take a natural number $c$ such that $c = g(N)$ (by 2).
+    (3) $c \leq l$ (by 2, LessSuccessorLessEq).
+
+    Case there exists a natural number $i$ such that $i \leq l$ and $g(i) = c$.
+    Take a natural number $i$ such that $i \leq l$ and $g(i) = c$.
+    $i < N$ (by LessEqLess).
+    $N \leq N$ (by LessEqReflexive).
+    End.
+
+    Case there exists no natural number $i$ such that $i \leq l$ and $g(i) = c$.
+    (4) For all natural numbers $i$ if $i \leq l$ then $g(i)$ is a natural number and $g(i) < l + 1$ and $g(i) \neq c$.
+    Proof.
+    Let $i$ be a natural number such that $i \leq l$.
+    $i \leq N$ (by LessEq, LessEqTransitive).
+    Hence the thesis (by 1).
+    Qed.
+
+    (5) For all $i \in \mathbb{N}$ $g(i)$ is a real number and $g(i) - 1$ is a real number (by NaturalNumber, RealSequence).
+    Define \[ h(i) = \begin{cases} g(i) & : g(i) < c \\ g(i) - 1 & : c \leq g(i) \end{cases} \] for $i \in \mathbb{N}$.
+
+    (6) For all natural numbers $i$ we have $i \in \dom(h)$ and (if $g(i) < c$ then $h(i) = g(i)$) and (if $c \leq g(i)$ then $h(i) = g(i) - 1$) (by NaturalNumber).
+    For every natural number $i$ we have $i \in \dom(h)$ and $h(i)$ is a real number (by 5, 6, NaturalNumber, RealSequence, LessEqTotal).
+    Hence $h$ is a real sequence (by RealSequence).
+
+    (7) For all natural numbers $i$ if $i \leq l$ then $h(i)$ is a natural number and $h(i) < l$.
+    Proof.
+    Let $i$ be a natural number such that $i \leq l$.
+    (8) $g(i)$ is a natural number and $g(i) < l + 1$ and $g(i) \neq c$ (by 4).
+
+    Case $g(i) < c$.
+    $h(i) = g(i)$ (by 6).
+    $g(i) < l$ (by 3, 8, LessLessEq).
+    End.
+
+    Case $c \leq g(i)$.
+    $h(i) = g(i) - 1$ (by 6).
+    $c < g(i)$ (by 8, LessEq).
+    $0 \leq c$ (by NaturalNonnegative).
+    $g(i) \neq 0$ (by 8, LessEqLess, LessIrreflexive).
+
+    $g(i) - 1$ is a natural number (by 8, Predecessor).
+    $g(i) + (-1) < (l + 1) + (-1)$ (by 8, LessAdd).
+    $(l + 1) - 1 = l$ (by AddSub).
+    End.
+    Qed.
+
+    (12) $h$ stays below $l$ (by 7, StaysBelow).
+    Take natural numbers $a,b$ such that $a < b$ and $b \leq l$ and $h(a) = h(b)$ (by 0, 12).
+    (9) $a \leq l$ (by LessEq, LessEqTransitive).
+    (10) $g(a)$ is a natural number and $g(a) \neq c$ and $g(b)$ is a natural number and $g(b) \neq c$ (by 4, 9).
+    $h(a)$ and $h(b)$ are real numbers (by RealSequence).
+    (11) $h(a)$ shrinks $g(a)$ at $c$ (by 6, 10, Shrinks).
+    $h(b)$ shrinks $g(b)$ at $c$ (by 6, 10, Shrinks).
+    (13) $h(a)$ shrinks $g(b)$ at $c$.
+    $g(a) = g(b)$ (by 10, 11, 13, ShrinkValue).
+    $b \leq N$ (by LessEq, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The square root of a nonsquare is irrational}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{definition}[Nonsquare]
+    $d$ is nonsquare iff there exists no natural number $r$ such that $r * r = d$.
+  \end{definition}
+
+  \begin{definition}[RootOf]
+    A root of $d$ is a real number $s$ such that $0 \leq s$ and $s * s = d$.
+  \end{definition}
+
+  \begin{lemma}[RootOfExists]
+    There exists a root of $d$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq d$ (by NaturalNonnegative).
+    $\sqroot{d}$ is a real number and $0 \leq \sqroot{d}$ and $\sqroot{d} * \sqroot{d} = d$ (by SquareRootProperty).
+    Hence $\sqroot{d}$ is a root of $d$ (by RootOf).
+  \end{proof}
+
+  \begin{lemma}[RootFacts]
+    Assume that $d$ is nonsquare.
+    Let $s$ be a root of $d$.
+    Then $0 \leq s$ and $s * s = d$ and $1 < s$ and $0 < s$ and $s \leq d$ and $1 < d$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq s$ and $s * s = d$ (by RootOf).
+    $0 * 0 = 0$ (by MulZero).
+    $1 * 1 = 1$ (by MulOne).
+    $0$ is a natural number and $1$ is a natural number (by ZeroNatural, OneNatural).
+    $d \neq 0$ and $d \neq 1$ (by Nonsquare).
+    $1 \leq d$ (by NonzeroPositive).
+    (2) $1 < d$ (by LessEq).
+
+    (3) $1 < s$.
+    Proof.
+    Assume the contrary.
+    Then $s \leq 1$ (by LessEqTotal).
+    $s * s \leq 1 * 1$ (by 1, ProductMonotone).
+    $d \leq 1$ (by 1).
+    Contradiction (by 2, NotLessEq).
+    Qed.
+
+    $0 < 1$ (by ZeroLessOne).
+    (4) $0 < s$ (by 3, LessTransitive).
+    $1 \leq s$ (by 3, LessEq).
+    $s * 1 \leq s * s$ (by 1, LessEqMul).
+    $s * 1 = s$ (by MulOne).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The irrationality is proved by descent: if $t \neq 0$ is the least
+natural number such that $t \cdot s$ is a natural number, then
+$t \cdot (s - \floor{s})$ is a smaller one.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{lemma}[DescentAlgebra]
+    Let $s,t,m$ be real numbers.
+    Then $(t * s) - (m * t) = t * (s - m)$ and $(t * (s - m)) * s = (t * (s * s)) - (m * (t * s))$.
+  \end{lemma}
+  \begin{proof}
+    $t * (s - m) = (t * s) - (t * m)$ (by SubDistributive).
+    $t * m = m * t$ (by MulCommutative).
+    (1) Hence $(t * s) - (m * t) = t * (s - m)$.
+
+    $(t * (s - m)) * s = t * ((s - m) * s)$ (by MulAssociative).
+    $(s - m) * s = (s * s) - (m * s)$ (by SubDistributiveRight).
+    $t * ((s * s) - (m * s)) = (t * (s * s)) - (t * (m * s))$ (by SubDistributive).
+    $t * (m * s) = (t * m) * s$ (by MulAssociative).
+    $(m * t) * s = m * (t * s)$ (by MulAssociative).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[RootIrrational]
+    Assume that $d$ is nonsquare.
+    Let $s$ be a root of $d$.
+    Let $q$ be a natural number such that $q \neq 0$.
+    Then $q * s$ is not a natural number.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $0 \leq s$ and $s * s = d$ and $0 < s$ (by RootFacts).
+    Define $X = \{ k \in \mathbb{N} \mid k \neq 0 \wedge k * s \in \mathbb{N} \}$.
+    $q \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $t$ of $X$ (by LeastElementPrinciple).
+    (2) $t \in X$ and $t \leq l$ for all $l \in X$ (by LeastElement).
+    (3) $t$ is a natural number and $t \neq 0$ and $t * s$ is a natural number (by 2, NaturalNumber).
+    (4) $0 < t$ (by 3, NonzeroPositive).
+
+    (5) $\floor{s}$ is a natural number and $\floor{s} \leq s$ and $s - \floor{s} < 1$ (by 1, FloorProperty).
+    Take a natural number $m$ such that $m = \floor{s}$ (by 5).
+    $m * m \neq d$ (by Nonsquare).
+    $m \neq s$ (by 1).
+    $m < s$ (by 5, LessEq).
+    (6) $0 < s - m$ and $s - m < 1$ (by 5, LessSub).
+
+    (7) $(t * s) - (m * t) = t * (s - m)$ and $(t * (s - m)) * s = (t * (s * s)) - (m * (t * s))$ (by DescentAlgebra).
+    $t$ is positive and $s - m$ is positive and $s$ is positive.
+    (8) $0 < t * (s - m)$ (by PositiveProduct).
+    $t * (s - m) < t * 1$ (by 6, LessMul).
+    $t * 1 = t$ (by MulOne).
+    (9) $t * (s - m) < t$.
+    $t * (s - m)$ is positive.
+    (10) $0 < (t * (s - m)) * s$ (by PositiveProduct).
+
+    $m * t$ is a natural number and $t * d$ is a natural number and $m * (t * s)$ is a natural number (by 3, ProductNatural).
+    $(t * s) - (m * t)$ is positive (by 7, 8).
+    $m * t < t * s$ (by SubLess).
+    $m * t \leq t * s$ (by LessEq).
+    (11) $(t * s) - (m * t)$ is a natural number (by 3, DifferenceNatural).
+    $(t * d) - (m * (t * s))$ is positive (by 1, 7, 10).
+    $m * (t * s) < t * d$ (by SubLess).
+    $m * (t * s) \leq t * d$ (by LessEq).
+    (12) $(t * d) - (m * (t * s))$ is a natural number (by DifferenceNatural).
+
+    Take a natural number $u$ such that $u = t * (s - m)$ (by 7, 11).
+    $u \neq 0$ (by 8, LessIrreflexive).
+    $u * s$ is a natural number (by 1, 7, 12).
+    $u \in X$ (by NaturalNumber).
+    $t \leq u$ (by 2).
+    Contradiction (by 9, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Dirichlet's approximation theorem}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{lemma}[FractionalPart]
+    Let $s$ be a real number such that $0 \leq s$.
+    Assume $N \neq 0$.
+    Then $0 \leq i * s$ and $\floor{i * s}$ is a natural number and $0 \leq N * ((i * s) - \floor{i * s})$ and $N * ((i * s) - \floor{i * s}) < N$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq i$ (by NaturalNonnegative).
+    (1) $0 \leq i * s$ (by ProductNonnegative).
+    (2) $\floor{i * s}$ is a natural number and $0 \leq (i * s) - \floor{i * s}$ and $(i * s) - \floor{i * s} < 1$ (by 1, FloorProperty).
+    $0 < N$ (by NonzeroPositive).
+    $0 \leq N$ (by LessEq).
+
+    (3) $0 \leq N * ((i * s) - \floor{i * s})$ (by 2, ProductNonnegative).
+    $N$ is positive.
+    $N * ((i * s) - \floor{i * s}) < N * 1$ (by 2, LessMul).
+    $N * 1 = N$ (by MulOne).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[DifferenceOfParts]
+    Let $F,G,A,B$ be real numbers.
+    Then $(F - G) - (B - A) = -((B - F) - (A - G))$.
+  \end{lemma}
+  \begin{proof}
+    $-((B - F) - (A - G)) = (A - G) - (B - F)$ (by NegSub).
+    $(A - G) - (B - F) = (A + (-G)) + (-(B - F))$.
+    $-(B - F) = F - B$ (by NegSub).
+    $(A + (-G)) + (F + (-B)) = (A + F) + ((-G) + (-B))$ (by AddShuffle).
+    $(F + (-G)) + (A + (-B)) = (F + A) + ((-G) + (-B))$ (by AddShuffle).
+    $A + F = F + A$ (by AddCommutative).
+    $-(B - A) = A - B$ (by NegSub).
+  \end{proof}
+
+  \begin{lemma}[ScaledDistance]
+    Assume $0 \leq z$.
+    Then $z * \abs{x - y} = \abs{(z * x) - (z * y)}$.
+  \end{lemma}
+  \begin{proof}
+    $\abs{z} = z$ (by AbsNonnegativeArgument).
+    $\abs{z * (x - y)} = \abs{z} * \abs{x - y}$ (by AbsMul).
+    $z * (x - y) = (z * x) - (z * y)$ (by SubDistributive).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{theorem}[Dirichlet]
+    Let $s$ be a real number such that $0 \leq s$.
+    Assume $N \neq 0$.
+    Then there exist natural numbers $p,q$ such that $q \neq 0$ and $q \leq N$ and $N * \abs{p - (q * s)} < 1$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all natural numbers $i$ we have $0 \leq i * s$ and $\floor{i * s}$ is a natural number and $0 \leq N * ((i * s) - \floor{i * s})$ and $N * ((i * s) - \floor{i * s}) < N$ (by FractionalPart).
+    (2) For all $i \in \mathbb{N}$ $i$ is a natural number and $i * s$ is a real number and $0 \leq i * s$ and $\floor{i * s}$ is a real number and $N * ((i * s) - \floor{i * s})$ is a real number and $0 \leq N * ((i * s) - \floor{i * s})$ (by 1, NaturalNumber).
+    (15) For all $i \in \mathbb{N}$ $\floor{N * ((i * s) - \floor{i * s})}$ is a natural number (by 2, FloorProperty).
+    Define $g(i) = \floor{N * ((i * s) - \floor{i * s})}$ for $i$ in $\mathbb{N}$.
+
+    (3) For all natural numbers $i$ we have $i \in \dom(g)$ and $g(i) = \floor{N * ((i * s) - \floor{i * s})}$ (by NaturalNumber).
+    (4) For all natural numbers $i$ $g(i)$ is a natural number and $g(i) < N$.
+    Proof.
+    Let $i$ be a natural number.
+    $0 \leq N * ((i * s) - \floor{i * s})$ and $N * ((i * s) - \floor{i * s}) < N$ (by 1).
+    $\floor{N * ((i * s) - \floor{i * s})}$ is a natural number (by FloorProperty).
+    $\floor{N * ((i * s) - \floor{i * s})} < N$ (by FloorBelow).
+    Hence the thesis (by 3).
+    Qed.
+
+    For every natural number $i$ we have $i \in \dom(g)$ and $g(i)$ is a real number (by 3, 4).
+    Hence $g$ is a real sequence (by RealSequence).
+    $g$ stays below $N$ (by 4, StaysBelow).
+    Take natural numbers $a,b$ such that $a < b$ and $b \leq N$ and $g(a) = g(b)$ (by SequencePigeonhole).
+
+    (5) $0 \leq a * s$ and $\floor{a * s}$ is a natural number and $0 \leq N * ((a * s) - \floor{a * s})$ (by 1).
+    (6) $0 \leq b * s$ and $\floor{b * s}$ is a natural number and $0 \leq N * ((b * s) - \floor{b * s})$ (by 1).
+    $\floor{N * ((a * s) - \floor{a * s})} = \floor{N * ((b * s) - \floor{b * s})}$ (by 3).
+    (7) $\abs{(N * ((a * s) - \floor{a * s})) - (N * ((b * s) - \floor{b * s}))} < 1$ (by 5, 6, SameFloor).
+
+    (8) $a \leq b$ (by LessEq).
+    $b - a$ is a natural number (by 8, DifferenceNatural).
+    $b - a$ is positive (by LessSub).
+    (9) $b - a \neq 0$ (by LessIrreflexive).
+    $0 \leq a$ (by NaturalNonnegative).
+
+    $b - a \leq b$ (by SubNonnegative).
+    (10) $b - a \leq N$ (by LessEqTransitive).
+    $a * s \leq b * s$ (by 8, LessEqMulRight).
+    $\floor{a * s} \leq \floor{b * s}$ (by 5, FloorMonotone).
+    (11) $\floor{b * s} - \floor{a * s}$ is a natural number (by 5, 6, DifferenceNatural).
+
+    $(b - a) * s = (b * s) - (a * s)$ (by SubDistributiveRight).
+    (12) $(\floor{b * s} - \floor{a * s}) - ((b * s) - (a * s)) = -(((b * s) - \floor{b * s}) - ((a * s) - \floor{a * s}))$ (by 5, 6, DifferenceOfParts).
+    $\abs{-(((b * s) - \floor{b * s}) - ((a * s) - \floor{a * s}))} = \abs{((b * s) - \floor{b * s}) - ((a * s) - \floor{a * s})}$ (by 5, 6, AbsNeg).
+    $\abs{((b * s) - \floor{b * s}) - ((a * s) - \floor{a * s})} = \abs{((a * s) - \floor{a * s}) - ((b * s) - \floor{b * s})}$ (by 5, 6, AbsSymmetric).
+    (13) Hence $\abs{(\floor{b * s} - \floor{a * s}) - ((b - a) * s)} = \abs{((a * s) - \floor{a * s}) - ((b * s) - \floor{b * s})}$ (by 12).
+    $0 \leq N$ (by NaturalNonnegative).
+    (14) $N * \abs{((a * s) - \floor{a * s}) - ((b * s) - \floor{b * s})} = \abs{(N * ((a * s) - \floor{a * s})) - (N * ((b * s) - \floor{b * s}))}$ (by 5, 6, ScaledDistance).
+    $N * \abs{(\floor{b * s} - \floor{a * s}) - ((b - a) * s)} < 1$ (by 7, 13, 14).
+    Hence the thesis (by 9, 10, 11).
+  \end{proof}
+\end{forthel}
+
+
+\section{Pairs with small norm}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{lemma}[SumTimesDifference]
+    $(x - y) * (x + y) = (x * x) - (y * y)$.
+  \end{lemma}
+  \begin{proof}
+    $(x - y) * (x + y) = ((x - y) * x) + ((x - y) * y)$ (by Distributive).
+    $(x - y) * x = (x * x) - (y * x)$ (by SubDistributiveRight).
+    $(x - y) * y = (x * y) - (y * y)$ (by SubDistributiveRight).
+    $y * x = x * y$ (by MulCommutative).
+    $((x * x) - (x * y)) + ((x * y) - (y * y)) = (x * x) - (y * y)$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[NormFactor]
+    Let $p,q,s$ be real numbers.
+    Then $(p - (q * s)) * (p + (q * s)) = (p * p) - ((s * s) * (q * q))$.
+  \end{lemma}
+  \begin{proof}
+    $(p - (q * s)) * (p + (q * s)) = (p * p) - ((q * s) * (q * s))$ (by SumTimesDifference).
+    $(q * s) * (q * s) = (q * q) * (s * s)$ (by MulShuffle).
+    $(q * q) * (s * s) = (s * s) * (q * q)$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[ZeroFactor]
+    Assume $x * y = 0$ and $y \neq 0$.
+    Then $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    $y$ is nonzero.
+    $(x * y) * (1/y) = x * (y * (1/y))$ (by MulAssociative).
+    $y * (1/y) = 1$ (by MulReciprocal).
+    $x * 1 = x$ (by MulOne).
+    $0 * (1/y) = 0$ (by MulZero).
+  \end{proof}
+
+  \begin{lemma}[NaturalGap]
+    Let $a,b$ be natural numbers such that $a \neq b$.
+    Then $1 \leq \abs{a - b}$.
+  \end{lemma}
+  \begin{proof}
+    Case $a < b$.
+    $a + 1 \leq b$ (by Discrete).
+    $(a + 1) + (-a) \leq b + (-a)$ (by LessEqAdd).
+    $(a + 1) - a = 1$ (by AddSubLeft).
+    $1 \leq b - a$.
+    $b - a \leq \abs{b - a}$ (by AbsUpperBound).
+    $\abs{b - a} = \abs{a - b}$ (by AbsSymmetric).
+    Hence the thesis (by LessEqTransitive).
+    End.
+
+    Case $b < a$.
+    $b + 1 \leq a$ (by Discrete).
+    $(b + 1) + (-b) \leq a + (-b)$ (by LessEqAdd).
+    $(b + 1) - b = 1$ (by AddSubLeft).
+    $1 \leq a - b$.
+    $a - b \leq \abs{a - b}$ (by AbsUpperBound).
+    Hence the thesis (by LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+In the next lemma $e$ stands for the error $|p - q s|$ of the
+approximation.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{lemma}[ErrorBounds]
+    Let $e,q,s,M,D$ be real numbers.
+    Assume $0 \leq e$ and $0 < s$ and $s \leq D$ and $1 \leq q$ and $q \leq M$ and $M * e < 1$.
+    Then $e * (e + (2 * (q * s))) < 1 + (2 * D)$ and $M * (e * (e + (2 * (q * s)))) < 1 + ((2 * D) * q)$ and $0 \leq e + (2 * (q * s))$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    (1) $0 < q$ and $1 \leq M$ and $0 \leq q$ (by LessLessEq, LessEqTransitive, LessEq).
+    $1 * e \leq M * e$ (by 1, LessEqMulRight).
+    $1 * e = e$ (by OneMul).
+    (2) $e < 1$ (by LessEqLess).
+    $e * q \leq e * M$ (by LessEqMul).
+
+    $e * M = M * e$ (by MulCommutative).
+    (3) $e * q < 1$ (by LessEqLess).
+    $e \leq 1$ (by 2, LessEq).
+    $e * e \leq e * 1$ (by LessEqMul).
+    $e * 1 = e$ (by MulOne).
+    (4) $e * e < 1$ (by 2, LessEqLess).
+
+    $(e * q) * s < 1 * s$ (by 3, LessMulRight).
+    $1 * s = s$ (by OneMul).
+    (5) $(e * q) * s < D$ (by LessLessEq).
+    $2$ is positive (by TwoPositive).
+    (6) $2 * ((e * q) * s) < 2 * D$ (by 5, LessMul).
+    (13) $(e * e) + (2 * ((e * q) * s)) < 1 + (2 * D)$ (by 4, 6, LessAddBoth).
+
+    $e * (2 * (q * s)) = (e * 2) * (q * s)$ (by MulAssociative).
+    $e * 2 = 2 * e$ (by MulCommutative).
+    $(2 * e) * (q * s) = 2 * (e * (q * s))$ (by MulAssociative).
+    $e * (q * s) = (e * q) * s$ (by MulAssociative).
+    (7) Hence $e * (2 * (q * s)) = 2 * ((e * q) * s)$.
+    $e * (e + (2 * (q * s))) = (e * e) + (e * (2 * (q * s)))$ (by Distributive).
+    (8) Hence $e * (e + (2 * (q * s))) < 1 + (2 * D)$ (by 7, 13).
+
+    $q$ is positive and $s$ is positive.
+    $q * s$ is positive (by PositiveProduct).
+    $2 * (q * s)$ is positive (by PositiveProduct).
+    $0 + 0 < 1 + 0$ (by LessAdd).
+    (9) $0 < 2 * (q * s)$.
+    $0 + (2 * (q * s)) \leq e + (2 * (q * s))$ (by LessEqAdd).
+
+    $0 + (2 * (q * s)) = 2 * (q * s)$ (by ZeroAdd).
+    (10) $0 < e + (2 * (q * s))$ (by 9, LessLessEq).
+    $M * (e * (e + (2 * (q * s)))) = (M * e) * (e + (2 * (q * s)))$ (by MulAssociative).
+    $(M * e) * (e + (2 * (q * s))) < 1 * (e + (2 * (q * s)))$ (by 10, LessMulRight).
+    $1 * (e + (2 * (q * s))) = e + (2 * (q * s))$ (by OneMul).
+    (11) Hence $M * (e * (e + (2 * (q * s)))) < e + (2 * (q * s))$.
+
+    $q * s \leq q * D$ (by 1, LessEqMul).
+    $0 \leq 2$ (by TwoPositive, LessEq).
+    $2 * (q * s) \leq 2 * (q * D)$ (by LessEqMul).
+    $2 * (q * D) = (2 * q) * D$ (by MulAssociative).
+    $2 * q = q * 2$ (by MulCommutative).
+    $(q * 2) * D = q * (2 * D)$ (by MulAssociative).
+    $q * (2 * D) = (2 * D) * q$ (by MulCommutative).
+    (12) $2 * (q * s) \leq (2 * D) * q$.
+    $e + (2 * (q * s)) < 1 + (2 * (q * s))$ (by 2, LessAdd).
+    $(2 * (q * s)) + 1 \leq ((2 * D) * q) + 1$ (by 12, LessEqAdd).
+    $1 + (2 * (q * s)) \leq 1 + ((2 * D) * q)$ (by AddCommutative).
+    $e + (2 * (q * s)) < 1 + ((2 * D) * q)$ (by LessLessEq).
+    Hence $M * (e * (e + (2 * (q * s)))) < 1 + ((2 * D) * q)$ (by 11, LessTransitive).
+    Hence the thesis (by 8, 10, LessEq).
+  \end{proof}
+
+  \begin{lemma}[SumNearDifference]
+    Let $p,r$ be real numbers such that $0 \leq r$.
+    Then $\abs{p + r} \leq \abs{p - r} + (2 * r)$.
+  \end{lemma}
+  \begin{proof}
+    $(p - r) + (r + r) = ((p - r) + r) + r$ (by AddAssociative).
+    $(p - r) + r = p$ (by SubAdd).
+    $\abs{(p - r) + (r + r)} \leq \abs{p - r} + \abs{r + r}$ (by TriangleInequality).
+    $2 * r = r + r$ (by Double).
+    $0 \leq r + r$ (by SumNonnegativeReals).
+    $\abs{r + r} = r + r$ (by AbsNonnegativeArgument).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,k,l,N,d$ denote natural numbers.
+
+  \begin{theorem}[GoodPair]
+    Assume that $d$ is nonsquare.
+    Assume $N \neq 0$.
+    Then there exist natural numbers $p,q$ such that $q \neq 0$ and $q \leq N$ and $N < 1 + ((2 * d) * q)$ and $(p * p) - (d * (q * q)) \neq 0$ and $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$.
+  \end{theorem}
+  \begin{proof}
+    Take a root $s$ of $d$ (by RootOfExists).
+    (1) $0 \leq s$ and $s * s = d$ and $0 < s$ and $s \leq d$ (by RootFacts).
+    Take natural numbers $p,q$ such that $q \neq 0$ and $q \leq N$ and $N * \abs{p - (q * s)} < 1$ (by 1, Dirichlet).
+    (2) $1 \leq q$ and $0 < q$ (by NonzeroPositive).
+    (3) $0 \leq \abs{p - (q * s)}$ (by AbsNonnegative).
+    (4) $\abs{p - (q * s)} * (\abs{p - (q * s)} + (2 * (q * s))) < 1 + (2 * d)$ and $N * (\abs{p - (q * s)} * (\abs{p - (q * s)} + (2 * (q * s)))) < 1 + ((2 * d) * q)$ and $0 \leq \abs{p - (q * s)} + (2 * (q * s))$ (by 1, 2, 3, ErrorBounds).
+
+    $q$ is positive and $s$ is positive.
+    (5) $0 < q * s$ (by PositiveProduct).
+    $0 \leq q * s$ (by 5, LessEq).
+    (6) $\abs{p + (q * s)} \leq \abs{p - (q * s)} + (2 * (q * s))$ (by SumNearDifference).
+    (7) $(p - (q * s)) * (p + (q * s)) = (p * p) - ((s * s) * (q * q))$ (by NormFactor).
+    (8) $\abs{(p - (q * s)) * (p + (q * s))} = \abs{p - (q * s)} * \abs{p + (q * s)}$ (by AbsMul).
+    (9) $\abs{p - (q * s)} * \abs{p + (q * s)} \leq \abs{p - (q * s)} * (\abs{p - (q * s)} + (2 * (q * s)))$ (by 3, 6, LessEqMul).
+    (10) $\abs{(p * p) - (d * (q * q))} \leq \abs{p - (q * s)} * (\abs{p - (q * s)} + (2 * (q * s)))$ (by 1, 7, 8, 9).
+    (11) $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$ (by 4, 10, LessEqLess).
+
+    (12) $(p * p) - (d * (q * q)) \neq 0$.
+    Proof.
+    Assume the contrary.
+    Then $(p - (q * s)) * (p + (q * s)) = 0$ (by 1, 7).
+    $0 \leq p$ (by NaturalNonnegative).
+    $0 + (q * s) \leq p + (q * s)$ (by LessEqAdd).
+    $0 + (q * s) = q * s$ (by ZeroAdd).
+
+    $0 < p + (q * s)$ (by 5, LessLessEq).
+    $p + (q * s) \neq 0$ (by LessIrreflexive).
+    $p - (q * s) = 0$ (by ZeroFactor).
+    $(p - (q * s)) + (q * s) = p$ (by SubAdd).
+    $0 + (q * s) = p$.
+    $q * s$ is a natural number.
+    Contradiction (by RootIrrational).
+    Qed.
+
+    $p * p$ is a natural number and $q * q$ is a natural number (by ProductNatural).
+    $d * (q * q)$ is a natural number (by ProductNatural).
+    $(p * p) - (d * (q * q)) = 0$ or $p * p \neq d * (q * q)$ (by SubSelf).
+    $p * p \neq d * (q * q)$ (by 12).
+    (13) $1 \leq \abs{(p * p) - (d * (q * q))}$ (by NaturalGap).
+    $0 \leq N$ (by NaturalNonnegative).
+    $N * 1 \leq N * \abs{(p * p) - (d * (q * q))}$ (by 13, LessEqMul).
+    $N * 1 = N$ (by MulOne).
+    $N * \abs{(p * p) - (d * (q * q))} \leq N * (\abs{p - (q * s)} * (\abs{p - (q * s)} + (2 * (q * s))))$ (by 10, LessEqMul).
+    $N \leq N * (\abs{p - (q * s)} * (\abs{p - (q * s)} + (2 * (q * s))))$ (by LessEqTransitive).
+    (14) $N < 1 + ((2 * d) * q)$ (by 4, LessEqLess).
+    Hence the thesis (by 11, 12, 14).
+  \end{proof}
+\end{forthel}
+
+
+\section{Brahmagupta's identity}
+
+The number $z$ \emph{norms $x$ with $y$ over $D$} if
+$x^2 - D y^2 = z$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $p,q,u,v,D,K$ denote real numbers.
+
+  \begin{definition}[Norms]
+    $z$ norms $x$ with $y$ over $D$ iff $(x * x) - (D * (y * y)) = z$.
+  \end{definition}
+
+  \begin{lemma}[FourTerms]
+    $(x - y) - (z - w) = (x + w) - (y + z)$.
+  \end{lemma}
+  \begin{proof}
+    $-(z - w) = w - z$ (by NegSub).
+    $(x + (-y)) + (w + (-z)) = (x + w) + ((-y) + (-z))$ (by AddShuffle).
+    $-(y + z) = (-y) + (-z)$ (by NegAdd).
+  \end{proof}
+
+  \begin{lemma}[SwapFactor]
+    $x * (D * y) = D * (x * y)$.
+  \end{lemma}
+  \begin{proof}
+    $x * (D * y) = (x * D) * y$ (by MulAssociative).
+    $x * D = D * x$ (by MulCommutative).
+    $(D * x) * y = D * (x * y)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[CrossTerms]
+    $2 * ((p * u) * (D * (q * v))) = D * (2 * ((p * v) * (u * q)))$ and $(p * u) * (p * u) = (p * p) * (u * u)$ and $(D * (q * v)) * (D * (q * v)) = (D * (q * q)) * (D * (v * v))$ and $D * ((p * v) * (p * v)) = (p * p) * (D * (v * v))$ and $D * ((u * q) * (u * q)) = (D * (q * q)) * (u * u)$.
+  \end{lemma}
+  \begin{proof}
+    $(p * v) * (u * q) = (p * u) * (v * q)$ (by MulShuffle).
+    $v * q = q * v$ (by MulCommutative).
+    $(p * u) * (D * (q * v)) = D * ((p * u) * (q * v))$ (by SwapFactor).
+    $2 * (D * ((p * u) * (q * v))) = D * (2 * ((p * u) * (q * v)))$ (by SwapFactor).
+    (1) Hence $2 * ((p * u) * (D * (q * v))) = D * (2 * ((p * v) * (u * q)))$.
+
+    (2) $(p * u) * (p * u) = (p * p) * (u * u)$ (by MulShuffle).
+    $(D * (q * v)) * (D * (q * v)) = (D * D) * ((q * v) * (q * v))$ (by MulShuffle).
+    $(q * v) * (q * v) = (q * q) * (v * v)$ (by MulShuffle).
+    $(D * (q * q)) * (D * (v * v)) = (D * D) * ((q * q) * (v * v))$ (by MulShuffle).
+    (3) Hence $(D * (q * v)) * (D * (q * v)) = (D * (q * q)) * (D * (v * v))$.
+
+    $(p * v) * (p * v) = (p * p) * (v * v)$ (by MulShuffle).
+    $(p * p) * (D * (v * v)) = D * ((p * p) * (v * v))$ (by SwapFactor).
+    (4) Hence $D * ((p * v) * (p * v)) = (p * p) * (D * (v * v))$.
+
+    $(u * q) * (u * q) = (u * u) * (q * q)$ (by MulShuffle).
+    $(u * u) * (q * q) = (q * q) * (u * u)$ (by MulCommutative).
+    $(D * (q * q)) * (u * u) = D * ((q * q) * (u * u))$ (by MulAssociative).
+    Hence $D * ((u * q) * (u * q)) = (D * (q * q)) * (u * u)$.
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[ProductOfDifferences]
+    Let $A,B,C,E$ be real numbers.
+    Then $(A - B) * (C - E) = ((A * C) + (B * E)) - ((A * E) + (B * C))$.
+  \end{lemma}
+  \begin{proof}
+    $(A - B) * (C - E) = (A * (C - E)) - (B * (C - E))$ (by SubDistributiveRight).
+    $A * (C - E) = (A * C) - (A * E)$ (by SubDistributive).
+    $B * (C - E) = (B * C) - (B * E)$ (by SubDistributive).
+    $((A * C) - (A * E)) - ((B * C) - (B * E)) = ((A * C) + (B * E)) - ((A * E) + (B * C))$ (by FourTerms).
+  \end{proof}
+
+  \begin{theorem}[Brahmagupta]
+    $(((p * u) - (D * (q * v))) * ((p * u) - (D * (q * v)))) - (D * (((p * v) - (u * q)) * ((p * v) - (u * q)))) = ((p * p) - (D * (q * q))) * ((u * u) - (D * (v * v)))$.
+  \end{theorem}
+  \begin{proof}
+    (1) $((p * u) - (D * (q * v))) * ((p * u) - (D * (q * v))) = (((p * u) * (p * u)) + ((D * (q * v)) * (D * (q * v)))) - (2 * ((p * u) * (D * (q * v))))$ (by SquareOfDifference).
+    (2) $((p * v) - (u * q)) * ((p * v) - (u * q)) = (((p * v) * (p * v)) + ((u * q) * (u * q))) - (2 * ((p * v) * (u * q)))$ (by SquareOfDifference).
+    (3) $D * ((((p * v) * (p * v)) + ((u * q) * (u * q))) - (2 * ((p * v) * (u * q)))) = (D * (((p * v) * (p * v)) + ((u * q) * (u * q)))) - (D * (2 * ((p * v) * (u * q))))$ (by SubDistributive).
+
+    (4) $D * (((p * v) * (p * v)) + ((u * q) * (u * q))) = (D * ((p * v) * (p * v))) + (D * ((u * q) * (u * q)))$ (by Distributive).
+    (5) $((((p * u) * (p * u)) + ((D * (q * v)) * (D * (q * v)))) - (D * (2 * ((p * v) * (u * q))))) - (((D * ((p * v) * (p * v))) + (D * ((u * q) * (u * q)))) - (D * (2 * ((p * v) * (u * q))))) = (((p * u) * (p * u)) + ((D * (q * v)) * (D * (q * v)))) - ((D * ((p * v) * (p * v))) + (D * ((u * q) * (u * q))))$ (by SubSubRight).
+    (6) $((p * p) - (D * (q * q))) * ((u * u) - (D * (v * v))) = (((p * p) * (u * u)) + ((D * (q * q)) * (D * (v * v)))) - (((p * p) * (D * (v * v))) + ((D * (q * q)) * (u * u)))$ (by ProductOfDifferences).
+
+    (7) $2 * ((p * u) * (D * (q * v))) = D * (2 * ((p * v) * (u * q)))$ and $(p * u) * (p * u) = (p * p) * (u * u)$ and $(D * (q * v)) * (D * (q * v)) = (D * (q * q)) * (D * (v * v))$ and $D * ((p * v) * (p * v)) = (p * p) * (D * (v * v))$ and $D * ((u * q) * (u * q)) = (D * (q * q)) * (u * u)$ (by CrossTerms).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $p,q,u,v,D,K$ denote real numbers.
+
+  \begin{lemma}[NormProduct]
+    Let $k,l$ be real numbers.
+    Assume that $k$ norms $p$ with $q$ over $D$ and $l$ norms $u$ with $v$ over $D$.
+    Then $k * l$ norms $(p * u) - (D * (q * v))$ with $(p * v) - (u * q)$ over $D$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((p * u) - (D * (q * v))) * ((p * u) - (D * (q * v)))) - (D * (((p * v) - (u * q)) * ((p * v) - (u * q)))) = ((p * p) - (D * (q * q))) * ((u * u) - (D * (v * v)))$ (by Brahmagupta).
+    $(p * p) - (D * (q * q)) = k$ and $(u * u) - (D * (v * v)) = l$ (by Norms).
+    Hence the thesis (by 1, Norms).
+  \end{proof}
+
+  \begin{lemma}[NormCancel]
+    Assume $K \neq 0$.
+    Assume that $K * K$ norms $K * x$ with $K * y$ over $D$.
+    Then $1$ norms $x$ with $y$ over $D$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((K * x) * (K * x)) - (D * ((K * y) * (K * y))) = K * K$ (by Norms).
+    $(K * x) * (K * x) = (K * K) * (x * x)$ (by MulShuffle).
+    $(K * y) * (K * y) = (K * K) * (y * y)$ (by MulShuffle).
+    $D * ((K * K) * (y * y)) = (K * K) * (D * (y * y))$ (by SwapFactor).
+    $(K * K) * ((x * x) - (D * (y * y))) = ((K * K) * (x * x)) - ((K * K) * (D * (y * y)))$ (by SubDistributive).
+
+    (2) Hence $(K * K) * ((x * x) - (D * (y * y))) = K * K$ (by 1).
+    $(K * K) * 1 = K * K$ (by MulOne).
+    $K * K \neq 0$ (by ZeroFactor).
+    $K * K$ is nonzero.
+    $(x * x) - (D * (y * y)) = 1$ (by 2, MulCancel).
+    Hence the thesis (by Norms).
+  \end{proof}
+
+  \begin{lemma}[SameNormProportional]
+    Let $k$ be a real number such that $k \neq 0$.
+    Assume that $k$ norms $p$ with $q$ over $D$ and $k$ norms $u$ with $v$ over $D$.
+    Assume $p * v = u * q$.
+    Then $q * q = v * v$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(p * p) - (D * (q * q)) = k$ and $(u * u) - (D * (v * v)) = k$ (by Norms).
+    (2) $((p * p) - (D * (q * q))) * (v * v) = ((p * p) * (v * v)) - ((D * (q * q)) * (v * v))$ (by SubDistributiveRight).
+    (3) $((u * u) - (D * (v * v))) * (q * q) = ((u * u) * (q * q)) - ((D * (v * v)) * (q * q))$ (by SubDistributiveRight).
+    $(p * v) * (p * v) = (p * p) * (v * v)$ (by MulShuffle).
+    $(u * q) * (u * q) = (u * u) * (q * q)$ (by MulShuffle).
+    (4) $(p * p) * (v * v) = (u * u) * (q * q)$.
+
+    $(D * (q * q)) * (v * v) = D * ((q * q) * (v * v))$ (by MulAssociative).
+    $(D * (v * v)) * (q * q) = D * ((v * v) * (q * q))$ (by MulAssociative).
+    $(q * q) * (v * v) = (v * v) * (q * q)$ (by MulCommutative).
+    (5) $(D * (q * q)) * (v * v) = (D * (v * v)) * (q * q)$.
+    $k * (v * v) = k * (q * q)$ (by 1, 2, 3, 4, 5).
+    $k$ is nonzero.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $p,q,u,v,D,K$ denote real numbers.
+
+  \begin{lemma}[ShiftedProducts]
+    Let $a,b$ be real numbers.
+    Then $(p * (p + (K * a))) - (D * (q * (q + (K * b)))) = ((p * p) - (D * (q * q))) + (K * ((a * p) - (D * (b * q))))$ and $(p * (q + (K * b))) - ((p + (K * a)) * q) = K * ((p * b) - (a * q))$.
+  \end{lemma}
+  \begin{proof}
+    $p * (p + (K * a)) = (p * p) + (p * (K * a))$ (by Distributive).
+    $q * (q + (K * b)) = (q * q) + (q * (K * b))$ (by Distributive).
+    $D * ((q * q) + (q * (K * b))) = (D * (q * q)) + (D * (q * (K * b)))$ (by Distributive).
+    (1) $((p * p) + (p * (K * a))) - ((D * (q * q)) + (D * (q * (K * b)))) = ((p * p) - (D * (q * q))) + ((p * (K * a)) - (D * (q * (K * b))))$ (by AddSubShuffle).
+    $p * (K * a) = K * (p * a)$ (by SwapFactor).
+
+    $p * a = a * p$ (by MulCommutative).
+    $q * (K * b) = K * (q * b)$ (by SwapFactor).
+    $q * b = b * q$ (by MulCommutative).
+    $D * (K * (b * q)) = K * (D * (b * q))$ (by SwapFactor).
+    $K * ((a * p) - (D * (b * q))) = (K * (a * p)) - (K * (D * (b * q)))$ (by SubDistributive).
+    (2) Hence $(p * (p + (K * a))) - (D * (q * (q + (K * b)))) = ((p * p) - (D * (q * q))) + (K * ((a * p) - (D * (b * q))))$ (by 1).
+
+    $p * (q + (K * b)) = (p * q) + (p * (K * b))$ (by Distributive).
+    $(p + (K * a)) * q = (p * q) + ((K * a) * q)$ (by DistributiveRight).
+    (3) $((p * q) + (p * (K * b))) - ((p * q) + ((K * a) * q)) = ((p * q) - (p * q)) + ((p * (K * b)) - ((K * a) * q))$ (by AddSubShuffle).
+    $(p * q) - (p * q) = 0$ (by SubSelf).
+    $p * (K * b) = K * (p * b)$ (by SwapFactor).
+    $(K * a) * q = K * (a * q)$ (by MulAssociative).
+    $K * ((p * b) - (a * q)) = (K * (p * b)) - (K * (a * q))$ (by SubDistributive).
+    $0 + ((K * (p * b)) - (K * (a * q))) = (K * (p * b)) - (K * (a * q))$ (by ZeroAdd).
+    Hence $(p * (q + (K * b))) - ((p + (K * a)) * q) = K * ((p * b) - (a * q))$ (by 3).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Two congruent pairs of the same norm}
+
+The integer $a$ \emph{carries $x$ to $y$ along $k$} if $y = x + k a$,
+and $m$ is \emph{tied to} $k$ if $m$ is a multiple of $|k|$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{lemma}[AbsInteger]
+    Let $a$ be an integer.
+    Then $\abs{a}$ is a natural number and ($a = \abs{a}$ or $a = -\abs{a}$).
+  \end{lemma}
+  \begin{proof}
+    $a$ is a natural number or $-a$ is a natural number (by IntegerCases).
+
+    Case $a$ is a natural number.
+    $0 \leq a$ (by NaturalNonnegative).
+    $\abs{a} = a$ (by AbsNonnegativeArgument).
+    End.
+
+    Case $-a$ is a natural number.
+    $0 \leq -a$ (by NaturalNonnegative).
+    $-(-a) \leq -0$ (by NegLessEq).
+    $-(-a) = a$ (by NegNeg).
+    $-0 = 0$ (by NegZero).
+    $a \leq 0$.
+    $\abs{a} = -a$ (by AbsNegativeArgument).
+    End.
+  \end{proof}
+
+  \begin{lemma}[NormInteger]
+    Let $p,q$ be natural numbers.
+    Then $(p * p) - (d * (q * q))$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    $p * p$ is a natural number and $q * q$ is a natural number (by ProductNatural).
+    $d * (q * q)$ is a natural number (by ProductNatural).
+    Hence the thesis (by DifferenceInteger).
+  \end{proof}
+
+  \begin{definition}[Carries]
+    Let $a,k$ be real numbers.
+    $a$ carries $x$ to $y$ along $k$ iff $y = x + (k * a)$.
+  \end{definition}
+
+  \begin{definition}[Tied]
+    Let $k$ be a real number.
+    $m$ is tied to $k$ iff there exists a natural number $e$ such that $m = \abs{k} * e$.
+  \end{definition}
+
+  \begin{lemma}[CongruentShift]
+    Assume $m \neq 0$.
+    Let $a,b$ be natural numbers such that $\rem{a}{m} = \rem{b}{m}$.
+    Let $k$ be an integer.
+    Assume that $m$ is tied to $k$.
+    Then there exists an integer $t$ such that $t$ carries $a$ to $b$ along $k$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $e$ such that $m = \abs{k} * e$ (by Tied).
+    (1) $\rem{a}{m}$ is a natural number and $a$ has remainder $\rem{a}{m}$ modulo $m$ (by RemProperty).
+    (2) $b$ has remainder $\rem{b}{m}$ modulo $m$ (by RemProperty).
+    Take a natural number $r$ such that $r = \rem{a}{m}$ (by 1).
+    Take a natural number $c$ such that $a = (m * c) + r$ (by 1, Remainder).
+
+    Take a natural number $g$ such that $b = (m * g) + r$ (by 2, Remainder).
+    (3) $g - c$ is an integer (by DifferenceInteger).
+    $e$ is an integer (by NaturalInteger).
+    (4) $e * (g - c)$ is an integer (by 3, ProductInteger).
+    (5) $\abs{k}$ is a natural number and ($k = \abs{k}$ or $k = -\abs{k}$) (by AbsInteger).
+
+    $((m * g) + r) - ((m * c) + r) = ((m * g) - (m * c)) + (r - r)$ (by AddSubShuffle).
+    $r - r = 0$ (by SubSelf).
+    $((m * g) - (m * c)) + 0 = (m * g) - (m * c)$ (by AddCommutative, ZeroAdd).
+    $m * (g - c) = (m * g) - (m * c)$ (by SubDistributive).
+    $(\abs{k} * e) * (g - c) = \abs{k} * (e * (g - c))$ (by 5, MulAssociative).
+    (6) Hence $b - a = \abs{k} * (e * (g - c))$.
+    (7) $a + (b - a) = b$ (by AddSubCancel).
+
+    Case $k = \abs{k}$.
+    $b = a + (k * (e * (g - c)))$ (by 6, 7).
+    Hence $e * (g - c)$ carries $a$ to $b$ along $k$ (by Carries).
+    End.
+
+    Case $k = -\abs{k}$.
+    $-(e * (g - c))$ is an integer (by 4, NegInteger).
+    $(-\abs{k}) * (-(e * (g - c))) = \abs{k} * (e * (g - c))$ (by 5, MulNegNeg).
+    $b = a + (k * (-(e * (g - c))))$ (by 6, 7).
+    Hence $-(e * (g - c))$ carries $a$ to $b$ along $k$ (by Carries).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+The number $k$ \emph{links} the pairs $(p,q)$ and $(u,v)$ if both have
+the norm $k \neq 0$, if $q < v$, and if $u$ and $v$ arise from $p$ and
+$q$ by adding integer multiples of $k$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{definition}[Links]
+    Let $p,q,u,v$ be natural numbers.
+    Let $k$ be a real number.
+    $k$ links $p$ with $q$ to $u$ with $v$ over $d$ iff $k \neq 0$ and $q < v$ and $k$ norms $p$ with $q$ over $d$ and $k$ norms $u$ with $v$ over $d$ and there exist integers $a,b$ such that $a$ carries $p$ to $u$ along $k$ and $b$ carries $q$ to $v$ along $k$.
+  \end{definition}
+
+  \begin{theorem}[PellFromCollision]
+    Let $p,q,u,v$ be natural numbers.
+    Let $k$ be a real number such that $k$ links $p$ with $q$ to $u$ with $v$ over $d$.
+    Then there exist integers $X,Y$ such that $Y \neq 0$ and $1$ norms $X$ with $Y$ over $d$.
+  \end{theorem}
+  \begin{proof}
+    $k \neq 0$ and $q < v$ and $k$ norms $p$ with $q$ over $d$ and $k$ norms $u$ with $v$ over $d$ (by Links).
+    Take integers $a,b$ such that $a$ carries $p$ to $u$ along $k$ and $b$ carries $q$ to $v$ along $k$ (by Links).
+    (1) $(p * (p + (k * a))) - (d * (q * (q + (k * b)))) = ((p * p) - (d * (q * q))) + (k * ((a * p) - (d * (b * q))))$ and $(p * (q + (k * b))) - ((p + (k * a)) * q) = k * ((p * b) - (a * q))$ (by ShiftedProducts).
+    (2) $k * (1 + ((a * p) - (d * (b * q)))) = (k * 1) + (k * ((a * p) - (d * (b * q))))$ (by Distributive).
+    (3) $k * k$ norms $(p * u) - (d * (q * v))$ with $(p * v) - (u * q)$ over $d$ (by NormProduct).
+
+    $k * 1 = k$ (by MulOne).
+    (4) $(p * p) - (d * (q * q)) = k$ (by Norms).
+    (5) $u = p + (k * a)$ and $v = q + (k * b)$ (by Carries).
+    (6) $(p * u) - (d * (q * v)) = k * (1 + ((a * p) - (d * (b * q))))$ (by 1, 2, 4, 5).
+    (7) $(p * v) - (u * q) = k * ((p * b) - (a * q))$ (by 1, 5).
+
+    (8) $k * k$ norms $k * (1 + ((a * p) - (d * (b * q))))$ with $k * ((p * b) - (a * q))$ over $d$ (by 3, 6, 7).
+    (9) $1$ norms $1 + ((a * p) - (d * (b * q)))$ with $(p * b) - (a * q)$ over $d$ (by 8, NormCancel).
+
+    (10) $(p * b) - (a * q) \neq 0$.
+    Proof.
+    Assume the contrary.
+    $k * 0 = 0$ (by MulZero).
+    $(p * v) - (u * q) = 0$ (by 7).
+    $((p * v) - (u * q)) + (u * q) = p * v$ (by SubAdd).
+
+    $0 + (u * q) = u * q$ (by ZeroAdd).
+    $p * v = u * q$.
+    $q * q = v * v$ (by SameNormProportional).
+    $0 \leq q$ (by NaturalNonnegative).
+    $q * q < v * v$ (by SquareIncreasing).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $p,q,d$ are integers (by NaturalInteger).
+    $1$ is an integer (by OneNatural, NaturalInteger).
+    $a * p$ is an integer and $b * q$ is an integer and $p * b$ is an integer and $a * q$ is an integer (by ProductInteger).
+    $d * (b * q)$ is an integer (by ProductInteger).
+    $-(d * (b * q))$ is an integer and $-(a * q)$ is an integer (by NegInteger).
+    $(a * p) - (d * (b * q))$ is an integer and $(p * b) - (a * q)$ is an integer (by SumInteger).
+    $1 + ((a * p) - (d * (b * q)))$ is an integer (by SumInteger).
+    Hence the thesis (by 9, 10).
+  \end{proof}
+\end{forthel}
+
+\noindent
+We call $d$ \emph{solvable} if Pell's equation for $d$ has a solution
+in natural numbers with $y \neq 0$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{definition}[Solvable]
+    $d$ is solvable iff there exist natural numbers $g,h$ such that $h \neq 0$ and $g * g = (d * (h * h)) + 1$.
+  \end{definition}
+
+  \begin{lemma}[PellNatural]
+    Let $X,Y$ be integers such that $Y \neq 0$ and $1$ norms $X$ with $Y$ over $d$.
+    Then $d$ is solvable.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $g$ such that $g * g = X * X$ (by IntegerSquare).
+    Take a natural number $h$ such that $h * h = Y * Y$ (by IntegerSquare).
+    $Y * Y \neq 0$ (by ZeroFactor).
+    $0 * 0 = 0$ (by MulZero).
+    $h \neq 0$.
+
+    $(X * X) - (d * (Y * Y)) = 1$ (by Norms).
+    $((X * X) - (d * (Y * Y))) + (d * (Y * Y)) = X * X$ (by SubAdd).
+    $1 + (d * (Y * Y)) = (d * (Y * Y)) + 1$ (by AddCommutative).
+    $g * g = (d * (h * h)) + 1$.
+    Hence the thesis (by Solvable).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{lemma}[RadixBound]
+    Let $A,B,r$ be natural numbers.
+    Assume $A < B$ and $r < m$.
+    Then $(A * m) + r < B * m$.
+  \end{lemma}
+  \begin{proof}
+    $A + 1$ is a natural number (by SuccessorNatural).
+    $A + 1 \leq B$ (by Discrete).
+    $0 \leq m$ (by NaturalNonnegative).
+    (1) $(A + 1) * m \leq B * m$ (by LessEqMulRight).
+    $(A + 1) * m = (A * m) + (1 * m)$ (by DistributiveRight).
+
+    $1 * m = m$ (by OneMul).
+    $r + (A * m) < m + (A * m)$ (by LessAdd).
+    $r + (A * m) = (A * m) + r$ and $m + (A * m) = (A * m) + m$ (by AddCommutative).
+    $(A * m) + r < (A + 1) * m$.
+    Hence the thesis (by 1, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[RadixUnique]
+    Let $A,B,r,s$ be natural numbers.
+    Assume $r < m$ and $s < m$.
+    Assume $(A * m) + r = (B * m) + s$.
+    Then $A = B$ and $r = s$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq r$ (by NaturalNonnegative).
+    $m \neq 0$ (by NotLessEq).
+    Take a natural number $t$ such that $t = (A * m) + r$ (by ProductNatural, SumNatural).
+    $A * m = m * A$ and $B * m = m * B$ (by MulCommutative).
+    $t = (m * A) + r$ and $t = (m * B) + s$.
+    $t$ has remainder $r$ modulo $m$ and $t$ has remainder $s$ modulo $m$ (by Remainder).
+
+    $\rem{t}{m} = r$ and $\rem{t}{m} = s$ (by RemUnique).
+    Hence $r = s$.
+    $(m * A) + r = (m * B) + r$.
+    $m * A = m * B$ (by AddCancel).
+    $m$ is nonzero.
+    Hence $A = B$ (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{lemma}[GrowthStep]
+    Let $q,v$ be natural numbers.
+    Assume $1 \leq q$ and $q \leq N$.
+    Assume $N * ((2 * d) + 1) < 1 + ((2 * d) * v)$.
+    Then $q < v$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $v \leq q$ (by LessEqTotal).
+    $2$ is a natural number (by Two, OneNatural, SumNatural).
+    Take a natural number $e$ such that $e = 2 * d$ (by ProductNatural).
+    $e + 1$ is a natural number (by SuccessorNatural).
+    $0 \leq e$ and $0 \leq e + 1$ (by NaturalNonnegative).
+
+    (1) $e * v \leq e * q$ (by LessEqMul).
+    (2) $q * (e + 1) \leq N * (e + 1)$ (by LessEqMulRight).
+    $q * (e + 1) = (q * e) + (q * 1)$ (by Distributive).
+    $q * 1 = q$ (by MulOne).
+    $q * e = e * q$ (by MulCommutative).
+    (3) $(e * q) + q \leq N * (e + 1)$ (by 2).
+
+    (4) $(e * v) + 1 \leq (e * q) + 1$ (by 1, LessEqAdd).
+    $1 + (e * v) = (e * v) + 1$ (by AddCommutative).
+    $N * (e + 1) < (e * v) + 1$.
+    $(e * q) + q < (e * v) + 1$ (by 3, LessEqLess).
+    (5) $(e * q) + q < (e * q) + 1$ (by 4, LessLessEq).
+    $(e * q) + q = q + (e * q)$ and $(e * q) + 1 = 1 + (e * q)$ (by AddCommutative).
+    $q + (e * q) < 1 + (e * q)$ (by 5).
+    $(q + (e * q)) + (-(e * q)) < (1 + (e * q)) + (-(e * q))$ (by LessAdd).
+    $(q + (e * q)) - (e * q) = q$ and $(1 + (e * q)) - (e * q) = 1$ (by AddSub).
+    $q < 1$.
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{definition}[Joins]
+    Let $p,q,u,v$ be natural numbers.
+    Let $k$ be a real number.
+    Assume $m \neq 0$.
+    $k$ joins $p$ with $q$ to $u$ with $v$ over $d$ modulo $m$ iff $k \neq 0$ and $\abs{k} < 1 + (2 * d)$ and $q < v$ and $k$ norms $p$ with $q$ over $d$ and $k$ norms $u$ with $v$ over $d$ and $\rem{p}{m} = \rem{u}{m}$ and $\rem{q}{m} = \rem{v}{m}$.
+  \end{definition}
+
+  \begin{lemma}[JoinsLinks]
+    Let $p,q,u,v$ be natural numbers.
+    Assume $m \neq 0$.
+    Let $k$ be an integer such that $m$ is tied to $k$.
+    Assume that $k$ joins $p$ with $q$ to $u$ with $v$ over $d$ modulo $m$.
+    Then $k$ links $p$ with $q$ to $u$ with $v$ over $d$.
+  \end{lemma}
+  \begin{proof}
+    $k$ is a real number (by Integer).
+    (1) $\rem{p}{m} = \rem{u}{m}$ and $\rem{q}{m} = \rem{v}{m}$ (by Joins).
+    Take an integer $a$ such that $a$ carries $p$ to $u$ along $k$ (by 1, CongruentShift).
+    Take an integer $b$ such that $b$ carries $q$ to $v$ along $k$ (by 1, CongruentShift).
+    $k \neq 0$ and $q < v$ (by Joins).
+    $k$ norms $p$ with $q$ over $d$ and $k$ norms $u$ with $v$ over $d$ (by Joins).
+    Hence the thesis (by Links).
+  \end{proof}
+
+  \begin{theorem}[Collision]
+    Let $p,q,u,v$ be natural numbers.
+    Let $m$ be a joint multiple up to $(2 * d) + 1$.
+    Let $k$ be a real number such that $k$ joins $p$ with $q$ to $u$ with $v$ over $d$ modulo $m$.
+    Then $d$ is solvable.
+  \end{theorem}
+  \begin{proof}
+    $m$ is a natural number and $m \neq 0$ (by JointMultiple).
+    $k \neq 0$ and $\abs{k} < 1 + (2 * d)$ and $q < v$ (by Joins).
+    $k$ norms $p$ with $q$ over $d$ and $k$ norms $u$ with $v$ over $d$ (by Joins).
+    $\rem{p}{m} = \rem{u}{m}$ and $\rem{q}{m} = \rem{v}{m}$ (by Joins).
+    $(p * p) - (d * (q * q))$ is an integer (by NormInteger).
+
+    $(p * p) - (d * (q * q)) = k$ (by Norms).
+    $k$ is an integer.
+    (1) $\abs{k}$ is a natural number and ($k = \abs{k}$ or $k = -\abs{k}$) (by AbsInteger).
+    $-0 = 0$ (by NegZero).
+    $\abs{k} \neq 0$ (by 1).
+
+    (2) $1 \leq \abs{k}$ (by 1, NonzeroPositive).
+    $2$ is a natural number (by Two, OneNatural, SumNatural).
+    $2 * d$ is a natural number (by ProductNatural).
+    $(2 * d) + 1$ is a natural number (by SuccessorNatural).
+    $1 + (2 * d) = (2 * d) + 1$ (by AddCommutative).
+
+    $\abs{k} < (2 * d) + 1$.
+    (3) $\abs{k} \leq (2 * d) + 1$ (by LessEq).
+    (4) $m \neq 0$ and for all natural numbers $n$ if $1 \leq n$ and $n \leq (2 * d) + 1$ then $n$ divides $m$ (by JointMultiple).
+    $\abs{k}$ divides $m$ (by 1, 2, 3, 4).
+    Take a natural number $e$ such that $m = \abs{k} * e$ (by 1, Divides).
+    $m$ is tied to $k$ (by Tied).
+
+    $m \neq 0$ (by 4).
+    $k$ links $p$ with $q$ to $u$ with $v$ over $d$ (by JoinsLinks).
+    Take integers $X,Y$ such that $Y \neq 0$ and $1$ norms $X$ with $Y$ over $d$ (by PellFromCollision).
+    Hence the thesis (by PellNatural).
+  \end{proof}
+\end{forthel}
+
+
+\section{Growing denominators and codes}
+
+The pair $(p,q)$ \emph{fits at $N$} if it has the properties of the
+theorem \emph{GoodPair} for $N$.
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{definition}[Fits]
+    Let $p,q$ be natural numbers.
+    $p$ fits $q$ at $N$ over $d$ iff $q \neq 0$ and $q \leq N$ and $N < 1 + ((2 * d) * q)$ and $(p * p) - (d * (q * q)) \neq 0$ and $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$.
+  \end{definition}
+
+  \begin{lemma}[FitsGrowth]
+    Let $p,q,u,v$ be natural numbers.
+    Assume that $p$ fits $q$ at $N$ over $d$.
+    Assume that $u$ fits $v$ at $N * ((2 * d) + 1)$ over $d$.
+    Then $q < v$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ and $q \leq N$ (by Fits).
+    $1 \leq q$ (by NonzeroPositive).
+    $2$ is a natural number (by Two, OneNatural, SumNatural).
+    $2 * d$ is a natural number (by ProductNatural).
+    $(2 * d) + 1$ is a natural number (by SuccessorNatural).
+    $N * ((2 * d) + 1)$ is a natural number (by ProductNatural).
+    $N * ((2 * d) + 1) < 1 + ((2 * d) * v)$ (by Fits).
+    Hence the thesis (by GrowthStep).
+  \end{proof}
+
+  \begin{lemma}[BaseFacts]
+    $(2 * d) + 1$ is a natural number and $((2 * d) + 1)^{i}$ is a natural number and $((2 * d) + 1)^{i} \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by Two, OneNatural, SumNatural).
+    $2 * d$ is a natural number (by ProductNatural).
+    (1) $(2 * d) + 1$ is a natural number (by SuccessorNatural).
+    $0 \leq 2 * d$ (by NaturalNonnegative).
+    $2 * d < (2 * d) + 1$ (by LessSuccessor).
+    (2) $0 < (2 * d) + 1$ (by LessEqLess).
+    $((2 * d) + 1)^{i}$ is a natural number (by 1, PowerNatural).
+    $0 < ((2 * d) + 1)^{i}$ (by 2, PowerPositive).
+    Hence $((2 * d) + 1)^{i} \neq 0$ (by LessIrreflexive).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{definition}[Climbs]
+    Let $g$ be a real sequence.
+    $g$ climbs iff for all natural numbers $i$ we have $g(i) < g(i + 1)$.
+  \end{definition}
+
+  \begin{lemma}[ClimbMonotone]
+    Let $g$ be a real sequence that climbs.
+    For all natural numbers $j$ and all natural numbers $i$ if $i < j$ then $g(i) < g(j)$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Let $i$ be a natural number.
+    Assume $i < j$.
+    $0 \leq i$ (by NaturalNonnegative).
+    $j \neq 0$ (by NotLessEq).
+    Take a natural number $l$ such that $l = j - 1$ (by Predecessor).
+
+    Then $j = l + 1$ (by SubAdd).
+    $l < j$ (by LessSuccessor).
+    $l \prec j$ (by InductionOrder).
+    (0) For all natural numbers $n$ if $n < l$ then $g(n) < g(l)$.
+    $g(i),g(l),g(j)$ are real numbers (by RealSequence).
+    (1) $g(l) < g(j)$ (by Climbs).
+    $i \leq l$ (by LessSuccessorLessEq).
+
+    Case $i = l$.
+    End.
+
+    Case $i \neq l$.
+    $i < l$ (by LessEq).
+    $g(i) < g(l)$ (by 0).
+    Hence the thesis (by 1, LessTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+A pair $(p,q)$ is coded by the number
+$t = ((k + c) \cdot m + (p \bmod m)) \cdot m + (q \bmod m)$ where
+$k = p^2 - d q^2$ and $c = 2 d + 1$.
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{lemma}[ShiftNatural]
+    Let $k$ be an integer such that $\abs{k} < 1 + (2 * d)$.
+    Then $k + ((2 * d) + 1)$ is a natural number and $k + ((2 * d) + 1) < ((2 * d) + 1) + ((2 * d) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (2 * d) + 1$ (by BaseFacts).
+    $1 + (2 * d) = (2 * d) + 1$ (by AddCommutative).
+    (1) $\abs{k}$ is a natural number and ($k = \abs{k}$ or $k = -\abs{k}$) (by AbsInteger).
+    (2) $\abs{k} < c$.
+    (3) $\abs{k} + c < c + c$ (by 2, LessAdd).
+
+    Case $k = \abs{k}$.
+    $k + c$ is a natural number (by 1, SumNatural).
+    End.
+
+    Case $k = -\abs{k}$.
+    $\abs{k} \leq c$ (by 2, LessEq).
+    $c - \abs{k}$ is a natural number (by 1, DifferenceNatural).
+    $(-\abs{k}) + c = c + (-\abs{k})$ (by AddCommutative).
+    Hence $k + c$ is a natural number.
+    $0 \leq \abs{k}$ (by 1, NaturalNonnegative).
+    $-\abs{k} \leq -0$ (by NegLessEq).
+    $-0 = 0$ (by NegZero).
+    $k \leq \abs{k}$ (by LessEqTransitive).
+    $k + c \leq \abs{k} + c$ (by LessEqAdd).
+    Hence $k + c < c + c$ (by 3, LessEqLess).
+    End.
+  \end{proof}
+
+  \begin{definition}[Codes]
+    Let $t$ be a real number.
+    Let $p,q$ be natural numbers.
+    Assume $m \neq 0$.
+    $t$ codes $p$ with $q$ over $d$ modulo $m$ iff $t = ((((((p * p) - (d * (q * q))) + ((2 * d) + 1)) * m) + \rem{p}{m}) * m) + \rem{q}{m}$.
+  \end{definition}
+
+  \begin{lemma}[CodeBound]
+    Let $p,q$ be natural numbers.
+    Assume $m \neq 0$.
+    Assume $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$.
+    Let $t$ be a real number such that $t$ codes $p$ with $q$ over $d$ modulo $m$.
+    Then $t$ is a natural number and $t < ((((2 * d) + 1) + ((2 * d) + 1)) * m) * m$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (2 * d) + 1$ (by BaseFacts).
+    Take an integer $k$ such that $k = (p * p) - (d * (q * q))$ (by NormInteger).
+    Take a natural number $A$ such that $A = k + c$ (by ShiftNatural).
+    (1) $A < c + c$ (by ShiftNatural).
+    Take a natural number $r$ such that $r = \rem{p}{m}$ and $r < m$ (by RemProperty).
+    Take a natural number $s$ such that $s = \rem{q}{m}$ and $s < m$ (by RemProperty).
+
+    $c + c$ is a natural number (by SumNatural).
+    Take a natural number $B$ such that $B = (A * m) + r$ (by ProductNatural, SumNatural).
+    Take a natural number $C$ such that $C = (c + c) * m$ (by ProductNatural).
+    (2) $B < C$ (by 1, RadixBound).
+    (3) $(B * m) + s < C * m$ (by 2, RadixBound).
+    $(B * m) + s$ is a natural number (by ProductNatural, SumNatural).
+    $t = (B * m) + s$ (by Codes).
+  \end{proof}
+
+  \begin{definition}[Merges]
+    Let $p,q,u,v$ be natural numbers.
+    Assume $m \neq 0$.
+    $m$ merges $p$ with $q$ to $u$ with $v$ over $d$ iff $(p * p) - (d * (q * q)) = (u * u) - (d * (v * v))$ and $\rem{p}{m} = \rem{u}{m}$ and $\rem{q}{m} = \rem{v}{m}$.
+  \end{definition}
+
+  \begin{lemma}[CodeInjective]
+    Let $p,q,u,v$ be natural numbers.
+    Assume $m \neq 0$.
+    Assume $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$ and $\abs{(u * u) - (d * (v * v))} < 1 + (2 * d)$.
+    Let $t$ be a real number such that $t$ codes $p$ with $q$ over $d$ modulo $m$ and $t$ codes $u$ with $v$ over $d$ modulo $m$.
+    Then $m$ merges $p$ with $q$ to $u$ with $v$ over $d$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (2 * d) + 1$ (by BaseFacts).
+    Take an integer $k$ such that $k = (p * p) - (d * (q * q))$ (by NormInteger).
+    Take an integer $K$ such that $K = (u * u) - (d * (v * v))$ (by NormInteger).
+    Take a natural number $A$ such that $A = k + c$ (by ShiftNatural).
+    Take a natural number $E$ such that $E = K + c$ (by ShiftNatural).
+
+    Take a natural number $r$ such that $r = \rem{p}{m}$ and $r < m$ (by RemProperty).
+    Take a natural number $s$ such that $s = \rem{q}{m}$ and $s < m$ (by RemProperty).
+    Take a natural number $f$ such that $f = \rem{u}{m}$ and $f < m$ (by RemProperty).
+    Take a natural number $h$ such that $h = \rem{v}{m}$ and $h < m$ (by RemProperty).
+    Take a natural number $B$ such that $B = (A * m) + r$ (by ProductNatural, SumNatural).
+
+    Take a natural number $F$ such that $F = (E * m) + f$ (by ProductNatural, SumNatural).
+    $t = (B * m) + s$ (by Codes).
+    $t = (F * m) + h$ (by Codes).
+    (1) $(B * m) + s = (F * m) + h$.
+    (2) $B = F$ and $s = h$ (by 1, RadixUnique).
+
+    (3) $(A * m) + r = (E * m) + f$ (by 2).
+    (4) $A = E$ and $r = f$ (by 3, RadixUnique).
+    $k + c = K + c$ (by 4).
+    $k = K$ (by AddCancel).
+    $\rem{p}{m} = \rem{u}{m}$ and $\rem{q}{m} = \rem{v}{m}$ (by 2, 4).
+    Hence the thesis (by Merges).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{theorem}[FitsCollision]
+    Let $p,q,u,v$ be natural numbers.
+    Let $M$ be a natural number.
+    Assume that $p$ fits $q$ at $N$ over $d$ and $u$ fits $v$ at $M$ over $d$.
+    Assume $q < v$.
+    Let $m$ be a joint multiple up to $(2 * d) + 1$.
+    Let $t$ be a real number such that $t$ codes $p$ with $q$ over $d$ modulo $m$ and $t$ codes $u$ with $v$ over $d$ modulo $m$.
+    Then $d$ is solvable.
+  \end{theorem}
+  \begin{proof}
+    $m$ is a natural number and $m \neq 0$ (by JointMultiple).
+    (1) $(p * p) - (d * (q * q)) \neq 0$ (by Fits).
+    (4) $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$ (by Fits).
+    (2) $\abs{(u * u) - (d * (v * v))} < 1 + (2 * d)$ (by Fits).
+    $m$ merges $p$ with $q$ to $u$ with $v$ over $d$ (by 2, 4, CodeInjective).
+
+    (3) $(p * p) - (d * (q * q)) = (u * u) - (d * (v * v))$ and $\rem{p}{m} = \rem{u}{m}$ and $\rem{q}{m} = \rem{v}{m}$ (by Merges).
+    Take a real number $k$ such that $k = (p * p) - (d * (q * q))$.
+    $k$ norms $p$ with $q$ over $d$ and $k$ norms $u$ with $v$ over $d$ (by 3, Norms).
+    $k \neq 0$ and $\abs{k} < 1 + (2 * d)$ (by 1, 4).
+    $k$ joins $p$ with $q$ to $u$ with $v$ over $d$ modulo $m$ (by 3, Joins).
+    Hence the thesis (by Collision).
+  \end{proof}
+\end{forthel}
+
+
+\section{Pell's equation}
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{lemma}[FitExists]
+    Assume that $d$ is nonsquare.
+    Then there exists a natural number $q$ such that there exists a natural number $p$ such that $p$ fits $q$ at $((2 * d) + 1)^{i}$ over $d$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $N$ such that $N = ((2 * d) + 1)^{i}$ (by BaseFacts).
+    $N \neq 0$ (by BaseFacts).
+    Take natural numbers $p,q$ such that $q \neq 0$ and $q \leq N$ and $N < 1 + ((2 * d) * q)$ and $(p * p) - (d * (q * q)) \neq 0$ and $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$ (by GoodPair).
+    $p$ fits $q$ at $N$ over $d$ (by Fits).
+  \end{proof}
+
+  \begin{lemma}[CodeExists]
+    Let $p,q$ be natural numbers.
+    Assume $m \neq 0$.
+    Then there exists a real number $t$ such that $t$ codes $p$ with $q$ over $d$ modulo $m$.
+  \end{lemma}
+  \begin{proof}
+    $\rem{p}{m}$ is a natural number and $\rem{q}{m}$ is a natural number (by RemProperty).
+    $(2 * d) + 1$ is a natural number (by BaseFacts).
+    $(p * p) - (d * (q * q))$ is an integer (by NormInteger).
+    Take a real number $k$ such that $k = ((p * p) - (d * (q * q))) + ((2 * d) + 1)$.
+    Take a real number $t$ such that $t = (((k * m) + \rem{p}{m}) * m) + \rem{q}{m}$.
+    Then $t$ codes $p$ with $q$ over $d$ modulo $m$ (by Codes).
+  \end{proof}
+
+  \begin{lemma}[FitsCodeBound]
+    Let $p,q$ be natural numbers.
+    Assume $m \neq 0$.
+    Assume that $p$ fits $q$ at $N$ over $d$.
+    Let $t$ be a real number such that $t$ codes $p$ with $q$ over $d$ modulo $m$.
+    Then $t$ is a natural number and $t < ((((2 * d) + 1) + ((2 * d) + 1)) * m) * m$.
+  \end{lemma}
+  \begin{proof}
+    $\abs{(p * p) - (d * (q * q))} < 1 + (2 * d)$ (by Fits).
+    Hence the thesis (by CodeBound).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{lemma}[PellSolvable]
+    Assume that $d$ is nonsquare.
+    Then $d$ is solvable.
+  \end{lemma}
+  \begin{proof}
+    $(2 * d) + 1$ is a natural number (by BaseFacts).
+    Take a natural number $m$ such that $m$ is a joint multiple up to $(2 * d) + 1$ (by JointMultipleExists, JointMultiple).
+    $m$ is a natural number and $m \neq 0$ (by JointMultiple).
+
+    (1) For all natural numbers $i$ we have $((2 * d) + 1)^{i} \in \mathbb{N}$ (by BaseFacts).
+
+    (2) For all $i \in \mathbb{N}$ there exists a natural number $q$ such that there exists a natural number $p$ such that $p$ fits $q$ at $((2 * d) + 1)^{i}$ over $d$ (by FitExists).
+
+    Define $Q(i) =$ choose a natural number $q$ such that
+    (there exists a natural number $p$ such that $p$ fits $q$ at $((2 * d) + 1)^{i}$ over $d$)
+    in $q$ for $i$ in $\mathbb{N}$.
+
+    (3) For all $i \in \mathbb{N}$ $Q(i)$ is a natural number and there exists a natural number $p$ such that $p$ fits $Q(i)$ at $((2 * d) + 1)^{i}$ over $d$.
+
+    Define $P(i) =$ choose a natural number $p$ such that
+    $p$ fits $Q(i)$ at $((2 * d) + 1)^{i}$ over $d$
+    in $p$ for $i$ in $\mathbb{N}$.
+
+    (4) For all natural numbers $i$ $P(i)$ is a natural number and $Q(i)$ is a natural number and $P(i)$ fits $Q(i)$ at $((2 * d) + 1)^{i}$ over $d$.
+
+    $Q$ is a real sequence (by RealSequence).
+
+    Let us show that $Q$ climbs.
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $((2 * d) + 1)^{i + 1} = ((2 * d) + 1)^{i} * ((2 * d) + 1)$ (by PowerSuccessor).
+    Take a natural number $N$ such that $N = ((2 * d) + 1)^{i}$ (by 1).
+
+    $P(i)$ fits $Q(i)$ at $N$ over $d$ (by 4).
+    $P(i + 1)$ fits $Q(i + 1)$ at $N * ((2 * d) + 1)$ over $d$ (by 4).
+    $P(i),Q(i),P(i + 1),Q(i + 1)$ are natural numbers (by 4).
+    Hence $Q(i) < Q(i + 1)$ (by FitsGrowth).
+    End.
+
+    (5) For all $i \in \mathbb{N}$ there exists a real number $t$ such that $t$ codes $P(i)$ with $Q(i)$ over $d$ modulo $m$ (by 4, CodeExists).
+
+    Define $g(i) =$ choose a real number $t$ such that
+    $t$ codes $P(i)$ with $Q(i)$ over $d$ modulo $m$
+    in $t$ for $i$ in $\mathbb{N}$.
+
+    (6) For all natural numbers $i$ $g(i)$ is a real number and $g(i)$ codes $P(i)$ with $Q(i)$ over $d$ modulo $m$.
+
+    $g$ is a real sequence (by RealSequence).
+    (7) For all natural numbers $i$ $g(i)$ is a natural number and $g(i) < ((((2 * d) + 1) + ((2 * d) + 1)) * m) * m$.
+    Proof.
+    Let $i$ be a natural number.
+    $P(i),Q(i)$ are natural numbers (by 4).
+
+    $((2 * d) + 1)^{i}$ is a natural number (by BaseFacts).
+    $P(i)$ fits $Q(i)$ at $((2 * d) + 1)^{i}$ over $d$ (by 4).
+    $g(i)$ is a real number and $g(i)$ codes $P(i)$ with $Q(i)$ over $d$ modulo $m$ (by 6).
+    Hence the thesis (by FitsCodeBound).
+    Qed.
+
+    $((2 * d) + 1) + ((2 * d) + 1)$ is a natural number (by SumNatural).
+    $(((2 * d) + 1) + ((2 * d) + 1)) * m$ is a natural number (by ProductNatural).
+    Take a natural number $C$ such that $C = ((((2 * d) + 1) + ((2 * d) + 1)) * m) * m$ (by ProductNatural).
+    $g$ stays below $C$ (by 7, StaysBelow).
+    Take natural numbers $a,b$ such that $a < b$ and $b \leq C$ and $g(a) = g(b)$ (by SequencePigeonhole).
+    (8) $Q(a) < Q(b)$ (by ClimbMonotone).
+    $P(a),Q(a),P(b),Q(b)$ are natural numbers (by 4).
+    $g(a)$ is a real number (by 6).
+    $((2 * d) + 1)^{a}$ is a natural number and $((2 * d) + 1)^{b}$ is a natural number (by BaseFacts).
+    $P(a)$ fits $Q(a)$ at $((2 * d) + 1)^{a}$ over $d$ and $P(b)$ fits $Q(b)$ at $((2 * d) + 1)^{b}$ over $d$ (by 4).
+    $g(a)$ codes $P(a)$ with $Q(a)$ over $d$ modulo $m$ and $g(a)$ codes $P(b)$ with $Q(b)$ over $d$ modulo $m$ (by 6).
+    Hence the thesis (by 8, FitsCollision).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,l,N,d,m$ denote natural numbers.
+
+  \begin{theorem}[Pell]
+    Assume that $d$ is nonsquare.
+    Then there exist natural numbers $x,y$ such that $y \neq 0$ and $x * x = (d * (y * y)) + 1$.
+  \end{theorem}
+  \begin{proof}
+    $d$ is solvable (by PellSolvable).
+    Hence the thesis (by Solvable).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: that there are infinitely many solutions, the
+fundamental solution and the group structure of the set of solutions,
+the connection with the continued fraction of $\sqrt{d}$, and the
+converse that there is no solution with $y \neq 0$ if $d$ is a square.
+
+\end{document}

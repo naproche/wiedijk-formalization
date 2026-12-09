@@ -1,0 +1,403 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 44:\\ The Binomial Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 44 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the binomial theorem:
+
+\begin{plan}
+  For all real numbers $x$, $y$ and every natural number $n$,
+  \[ (x + y)^n \;=\; \sum_{k=0}^{n} \binom{n}{k}\, x^{n-k}\, y^{k}. \]
+\end{plan}
+
+\noindent
+For small exponents the formula was known in antiquity; the triangle of
+the coefficients is described by al-Karaji (about 1000), Yang Hui (1261)
+and Pascal (\emph{Trait\'e du triangle arithm\'etique}, 1654). The proof
+by induction on $n$ multiplies the expansion of $(x+y)^n$ by $x + y$ and
+collects the terms with the same powers by means of Pascal's rule
+$\binom{n+1}{k+1} = \binom{n}{k} + \binom{n}{k+1}$.
+
+\medskip\noindent
+\textbf{The statement.} The library writes the binomial coefficient with
+the two arguments $k$ and $l = n - k$, as
+$\binom{k+l}{k} = \frac{(k+l)!}{k! \cdot l!}$, to avoid subtraction. The
+terms of the expansion form a sequence $b$ with
+\[ b(k) = \binom{k+l}{k} \cdot (x^{l} \cdot y^{k})
+   \qquad \text{whenever } k + l = n, \]
+called a \emph{binomial sequence of degree $n$ for $x$ and $y$}; this is
+$\binom{n}{k} x^{n-k} y^k$ for $k \leq n$, and nothing is required of
+$b(k)$ for $k > n$. The theorem says
+$(x + y)^n = \sum_{k<n+1} b(k)$ for every such sequence, and a lemma
+shows that such sequences exist. The coefficients are real numbers
+defined by the factorial formula; that they are natural numbers is not
+proved.
+
+
+\section*{Proof plan}
+
+Let $a$ be a binomial sequence of degree $n$ and $b$ one of degree
+$n + 1$.
+\begin{enumerate}
+\item \emph{Terms.} For $k + l = n$, Pascal's rule and
+  $x^{l+1} = x^l \cdot x$, $y^{k+1} = y^k \cdot y$ give
+  \[ b(k+1) = x \cdot a(k+1) + y \cdot a(k) \qquad (k + 1 \leq n). \]
+  Moreover $b(0) = x \cdot a(0)$ and $b(n+1) = y \cdot a(n)$.
+\item \emph{Partial sums.} By induction on $N \leq n$,
+  \[ \sum_{k<N+1} b(k) = x \cdot \sum_{k<N+1} a(k) + y \cdot \sum_{k<N} a(k). \]
+  This replaces the usual shift of the summation index.
+\item \emph{The theorem}, by induction on the degree. With $N = n$ and
+  the last term $b(n+1) = y \cdot a(n)$,
+  \[ \sum_{k<n+2} b(k) = x \cdot \sum_{k<n+1} a(k) + y \cdot \sum_{k<n+1} a(k)
+     = (x + y) \cdot (x + y)^n = (x+y)^{n+1}. \]
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{Pascal}, \emph{BinomialZero} (binomial coefficients):
+  $\binom{(k+1)+(l+1)}{k+1} = \binom{k+(l+1)}{k} + \binom{(k+1)+l}{k+1}$
+  and $\binom{k+0}{k} = 1 = \binom{0+l}{0}$;
+\item \emph{SumZero}, \emph{SumSuccessor}, \emph{SumOne},
+  \emph{PowerZero}, \emph{PowerSuccessor} (sums and powers);
+\item \emph{DifferenceNatural} (natural numbers) and the ring laws of the
+  real numbers, in particular \emph{AddShuffle}.
+\end{itemize}
+
+
+\section*{Binomial sequences}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[BinomialSequence]
+    A binomial sequence of degree $n$ for $x$ and $y$ is a real sequence
+    $b$ such that for all natural numbers $k,l$ if $k + l = n$ then
+    $b(k) = \Binom{k}{l} * (x^{l} * y^{k})$.
+  \end{definition}
+
+  \begin{lemma}[BinomialSequenceExists]
+    There exists a binomial sequence of degree $n$ for $x$ and $y$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ b(k) = \begin{cases} \Binom{k}{n - k} * (x^{n - k} * y^{k}) & : k \leq n \\ 0 & : n < k \end{cases} \] for $k$ in $\mathbb{N}$.
+
+    (1) $b$ is a real sequence.
+
+    Proof.
+    Let us show that for every natural number $k$ we have $k \in \dom(b)$ and $b(k) \in \mathbb{R}$.
+
+    Let $k$ be a natural number.
+    Then $k \in \dom(b)$.
+
+    Case $k \leq n$.
+    Then $n - k$ is a natural number (by DifferenceNatural).
+    $\Binom{k}{n - k}$ is a real number (by BinomialMul).
+    $x^{n - k} * y^{k}$ is a real number.
+    $b(k) = \Binom{k}{n - k} * (x^{n - k} * y^{k})$.
+    End.
+
+    Case $n < k$.
+    Then $b(k) = 0$.
+    End. End. Qed.
+
+    Let us show that for all natural numbers $k,l$ if $k + l = n$ then $b(k) = \Binom{k}{l} * (x^{l} * y^{k})$.
+
+    Let $k,l$ be natural numbers such that $k + l = n$.
+    $0 \leq l$ (by NaturalNonnegative).
+    Hence $0 + k \leq l + k$ (by LessEqAdd).
+    $0 + k = k$ (by ZeroAdd).
+    $l + k = k + l$ (by AddCommutative).
+    Hence $k \leq n$.
+    $(k + l) - k = l$ (by AddSubLeft).
+    Hence $n - k = l$.
+    End.
+
+    Hence the thesis (by 1, BinomialSequence).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The terms of two consecutive rows}
+
+\begin{forthel}
+  \begin{lemma}[TermRearrangement]
+    Let $c,u,v,x,y$ be real numbers.
+    Then $x * (c * (u * (v * y))) = c * ((u * x) * (v * y))$ and
+    $y * (c * ((u * x) * v)) = c * ((u * x) * (v * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * (c * (u * (v * y))) = c * (x * (u * (v * y)))$.
+
+    Proof.
+    $x * (c * (u * (v * y))) = (x * c) * (u * (v * y))$ (by MulAssociative).
+    $x * c = c * x$ (by MulCommutative).
+    $(c * x) * (u * (v * y)) = c * (x * (u * (v * y)))$ (by MulAssociative).
+    Qed.
+
+    (2) $x * (u * (v * y)) = (u * x) * (v * y)$.
+
+    Proof.
+    $x * (u * (v * y)) = (x * u) * (v * y)$ (by MulAssociative).
+    $x * u = u * x$ (by MulCommutative).
+    Qed.
+
+    (3) $y * (c * ((u * x) * v)) = c * (y * ((u * x) * v))$.
+
+    Proof.
+    $y * (c * ((u * x) * v)) = (y * c) * ((u * x) * v)$ (by MulAssociative).
+    $y * c = c * y$ (by MulCommutative).
+    $(c * y) * ((u * x) * v) = c * (y * ((u * x) * v))$ (by MulAssociative).
+    Qed.
+
+    (4) $y * ((u * x) * v) = (u * x) * (v * y)$.
+
+    Proof.
+    $y * ((u * x) * v) = ((u * x) * v) * y$ (by MulCommutative).
+    $((u * x) * v) * y = (u * x) * (v * y)$ (by MulAssociative).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[FirstTerm]
+    Let $a$ be a binomial sequence of degree $n$ for $x$ and $y$.
+    Then $a(0) = x^{n}$.
+  \end{lemma}
+  \begin{proof}
+    $0 + n = n$ (by ZeroAdd).
+    Hence $a(0) = \Binom{0}{n} * (x^{n} * y^{0})$ (by BinomialSequence, ZeroNatural).
+    $\Binom{0}{n} = 1$ (by BinomialZero).
+    $y^{0} = 1$ (by PowerZero).
+    $x^{n} * 1 = x^{n}$ (by MulOne).
+    $1 * x^{n} = x^{n}$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[LastTerm]
+    Let $a$ be a binomial sequence of degree $n$ for $x$ and $y$.
+    Then $a(n) = y^{n}$.
+  \end{lemma}
+  \begin{proof}
+    $n + 0 = n$ (by AddZero).
+    Hence $a(n) = \Binom{n}{0} * (x^{0} * y^{n})$ (by BinomialSequence, ZeroNatural).
+    $\Binom{n}{0} = 1$ (by BinomialZero).
+    $x^{0} = 1$ (by PowerZero).
+    $1 * y^{n} = y^{n}$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[MiddleTerm]
+    Let $a$ be a binomial sequence of degree $n$ for $x$ and $y$.
+    Let $b$ be a binomial sequence of degree $n + 1$ for $x$ and $y$.
+    Assume $k + 1 \leq n$.
+    Then $b(k + 1) = (x * a(k + 1)) + (y * a(k))$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $N$ such that $N = k + 1$ (by SuccessorNatural).
+    Take a natural number $l$ such that $l = n - N$ (by DifferenceNatural).
+    Take a natural number $j$ such that $j = l + 1$ (by SuccessorNatural).
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $N + l = n$ and $N + j = n + 1$ and $k + j = n$.
+
+    Proof.
+    $(n - N) + N = n$ (by SubAdd).
+    $l + N = N + l$ (by AddCommutative).
+    $N + (l + 1) = (N + l) + 1$ (by AddAssociative).
+    $k + (l + 1) = k + (1 + l)$ (by AddCommutative).
+    $k + (1 + l) = (k + 1) + l$ (by AddAssociative).
+    Qed.
+
+    Take a real number $u$ such that $u = x^{l}$.
+    Take a real number $v$ such that $v = y^{k}$.
+    $x^{l + 1} = u * x$ (by PowerSuccessor).
+    $y^{k + 1} = v * y$ (by PowerSuccessor).
+    Take a real number $P$ such that $P = (u * x) * (v * y)$.
+    Take a real number $c$ such that $c = \Binom{N}{l}$ (by BinomialMul).
+    Take a real number $d$ such that $d = \Binom{k}{j}$ (by BinomialMul).
+
+    (2) $a(N) = c * (u * (v * y))$ (by 1, BinomialSequence).
+
+    (3) $a(k) = d * ((u * x) * v)$ (by 1, BinomialSequence).
+
+    (4) $b(N) = \Binom{N}{j} * P$ (by 1, BinomialSequence).
+
+    $\Binom{k + 1}{l + 1} = \Binom{k}{l + 1} + \Binom{k + 1}{l}$ (by Pascal).
+    Hence $b(N) = (d + c) * P$ (by 4).
+    $(d + c) * P = (d * P) + (c * P)$ (by DistributiveRight).
+    $x * a(N) = c * P$ (by 2, TermRearrangement).
+    $y * a(k) = d * P$ (by 3, TermRearrangement).
+    $(d * P) + (c * P) = (c * P) + (d * P)$ (by AddCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Partial sums of two consecutive rows}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[RowStep]
+    Let $a$ be a binomial sequence of degree $n$ for $x$ and $y$.
+    Let $b$ be a binomial sequence of degree $n + 1$ for $x$ and $y$.
+    For all natural numbers $N$ if $N \leq n$ then
+    $\Sum{b}{N + 1} = (x * \Sum{a}{N + 1}) + (y * \Sum{a}{N})$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number such that $N \leq n$.
+    $a$ is a real sequence and $b$ is a real sequence.
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    Case $N = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{b}{1} = b(0)$ (by SumOne).
+    $\Sum{a}{1} = a(0)$ (by SumOne).
+    $\Sum{a}{0} = 0$ (by SumZero).
+    $y * 0 = 0$ (by MulZero).
+    $a(0) = x^{n}$ (by FirstTerm).
+    $b(0) = x^{n + 1}$ (by FirstTerm).
+    $x^{n + 1} = x^{n} * x$ (by PowerSuccessor).
+    $x^{n} * x = x * x^{n}$ (by MulCommutative).
+    $(x * x^{n}) + 0 = x * x^{n}$ (by AddZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $M$ such that $M = N - 1$ (by Predecessor).
+    Then $N = M + 1$ (by SubAdd).
+    Hence $M < N$ (by LessSuccessor).
+    Hence $M \prec N$ (by InductionOrder).
+    $M \leq n$ (by LessLessEq, LessEq).
+    Hence $\Sum{b}{M + 1} = (x * \Sum{a}{M + 1}) + (y * \Sum{a}{M})$.
+    Take a real number $s$ such that $s = \Sum{a}{N}$.
+    Take a real number $t$ such that $t = \Sum{a}{M}$.
+    Take a real number $p$ such that $p = a(N)$ (by RealSequence).
+    Take a real number $q$ such that $q = a(M)$ (by RealSequence).
+
+    $M + 1 \leq n$.
+    Hence $b(M + 1) = (x * a(M + 1)) + (y * a(M))$ (by MiddleTerm).
+
+    (1) $b(N) = (x * p) + (y * q)$.
+
+    (2) $\Sum{b}{N + 1} = ((x * s) + (y * t)) + ((x * p) + (y * q))$.
+
+    Proof.
+    $\Sum{b}{N + 1} = \Sum{b}{N} + b(N)$ (by SumSuccessor).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) $\Sum{a}{N + 1} = s + p$ (by SumSuccessor).
+
+    (4) $s = t + q$ (by SumSuccessor).
+
+    (5) $(x * (s + p)) + (y * (t + q)) = ((x * s) + (y * t)) + ((x * p) + (y * q))$.
+
+    Proof.
+    $x * (s + p) = (x * s) + (x * p)$ (by Distributive).
+    $y * (t + q) = (y * t) + (y * q)$ (by Distributive).
+    $((x * s) + (x * p)) + ((y * t) + (y * q)) = ((x * s) + (y * t)) + ((x * p) + (y * q))$ (by AddShuffle).
+    Qed.
+
+    Hence the thesis (by 2, 3, 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The binomial theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[BinomialTheorem]
+    For all natural numbers $n$ and all real sequences $b$ if $b$ is a
+    binomial sequence of degree $n$ for $x$ and $y$ then
+    $(x + y)^{n} = \Sum{b}{n + 1}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $b$ be a real sequence such that $b$ is a binomial sequence of degree $n$ for $x$ and $y$.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{b}{1} = b(0)$ (by SumOne).
+    $b(0) = x^{0}$ (by FirstTerm, ZeroNatural).
+    $x^{0} = 1$ (by PowerZero).
+    $(x + y)^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Take a real sequence $a$ such that $a$ is a binomial sequence of degree $m$ for $x$ and $y$ (by BinomialSequenceExists).
+    Then $(x + y)^{m} = \Sum{a}{m + 1}$.
+    Take a real number $s$ such that $s = \Sum{a}{m + 1}$.
+    Take a real number $t$ such that $t = \Sum{a}{m}$.
+    Take a real number $q$ such that $q = a(m)$ (by RealSequence).
+
+    (1) $\Sum{b}{m + 1} = (x * s) + (y * t)$.
+
+    Proof.
+    $m \leq m$ (by LessEqReflexive).
+    $b$ is a binomial sequence of degree $m + 1$ for $x$ and $y$.
+    Hence $\Sum{b}{m + 1} = (x * \Sum{a}{m + 1}) + (y * \Sum{a}{m})$ (by RowStep).
+    Qed.
+
+    (2) $b(n) = y * q$.
+
+    Proof.
+    $b(n) = y^{n}$ (by LastTerm).
+    $q = y^{m}$ (by LastTerm).
+    $y^{m + 1} = y^{m} * y$ (by PowerSuccessor).
+    $y^{m} * y = y * y^{m}$ (by MulCommutative).
+    Qed.
+
+    (3) $s = t + q$ (by SumSuccessor).
+
+    (4) $\Sum{b}{n + 1} = (x + y) * s$.
+
+    Proof.
+    $\Sum{b}{n + 1} = \Sum{b}{n} + b(n)$ (by SumSuccessor).
+    Hence $\Sum{b}{n + 1} = ((x * s) + (y * t)) + (y * q)$ (by 1, 2).
+    $((x * s) + (y * t)) + (y * q) = (x * s) + ((y * t) + (y * q))$ (by AddAssociative).
+    $y * (t + q) = (y * t) + (y * q)$ (by Distributive).
+    $(x + y) * s = (x * s) + (y * s)$ (by DistributiveRight).
+    Hence the thesis (by 3).
+    Qed.
+
+    $(x + y)^{m + 1} = (x + y)^{m} * (x + y)$ (by PowerSuccessor).
+    $s * (x + y) = (x + y) * s$ (by MulCommutative).
+    Hence $(x + y)^{n} = \Sum{b}{n + 1}$ (by 4).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

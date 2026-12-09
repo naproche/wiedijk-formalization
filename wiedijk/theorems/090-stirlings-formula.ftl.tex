@@ -1,0 +1,1288 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 90:\\ Stirling's Formula}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 90 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Stirling's formula
+(J.~Stirling 1730, A.~de~Moivre):
+
+\begin{plan}
+  \[ n! \sim \sqrt{2 \pi n} \left( \frac{n}{e} \right)^{n} . \]
+\end{plan}
+
+
+\section*{The statement}
+
+\noindent
+The formula says that the quotient of $n!$ and
+$\sqrt{2 \pi n} \, (n/e)^n$ tends to $1$. The quotient is not formed by
+a term; instead $s$ is any real sequence with
+\[ s(n) \cdot \sqrt{(\pi + \pi) \, n} \cdot \left(n \cdot \tfrac{1}{e}\right)^{n} = n!
+   \qquad \text{for } n \neq 0 , \]
+where $e = \exp(1)$; the value $s(0)$ is arbitrary. \emph{Stirling}
+states that $1$ is a limit of $s$. On the way we get the explicit
+error bound $|s(n) - 1| \leq 1/n$ (\emph{StirlingBound}).
+
+
+\section*{Proof plan}
+
+\noindent
+The proof is elementary; it uses Wallis integrals instead of Wallis'
+product and no logarithms. Let $d(n) = (n!)^2 e^{2n} / n^{2n+1}$ for
+$n \geq 1$, so that $s(n)^2 = d(n)/(2 \pi)$.
+\begin{enumerate}
+\item With $c = 2n + 1$ we have $d(n+1) (n+1)^c = d(n) \, e^2 n^c$
+  (\emph{StirlingRecurrence}), and $e^2 n^c \leq (n+1)^c$, so $d$ is
+  decreasing. The second exponential estimate of the library file on
+  bounds for the exponential function shows that $q(n) = d(n) e^{-2/n}$
+  is increasing (\emph{AdjustedIncreasing}).
+\item Hence $d(2n) \leq d(n) \leq e^{1/n} d(2n)$ (\emph{DoubleBounds}).
+\end{enumerate}
+
+\begin{enumerate}
+\setcounter{enumi}{2}
+\item The Wallis integrals $\wal{m} = \int_0^{\pi/2} \cos^m t \, dt$
+  satisfy $\wal{2n} (2^n n!)^2 = \frac{\pi}{2} (2n)!$, hence
+  $n \, \wal{2n}^2 \, d(n)^2 = 2 (\frac{\pi}{2})^2 \, d(2n)$
+  (\emph{StirlingWallisIdentity}), and
+  $2n \, \wal{2n}^2 \leq \frac{\pi}{2} \leq (2n + 1) \, \wal{2n}^2$
+  (\emph{WallisSquareBounds}).
+\item Together: $(1 - \frac1n) \, 2 \pi \leq d(n)$ and
+  $n \, d(n) \leq (2n + 1) \pi$ (\emph{StirlingDBounds}), that is
+  $1 - \frac1n \leq s(n)^2 \leq 1 + \frac{1}{2n}$, and so
+  $|s(n) - 1| \leq \frac1n$.
+\end{enumerate}
+
+
+\section*{What is imported}
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/exponential-bounds.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/wallis-products.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\noindent
+The library file on bounds for the exponential function provides
+\emph{StepPowerLower}, \emph{StepPowerUpper}, \emph{ExpReciprocalBound}
+and \emph{ExpPower}; the library file on products of Wallis integrals
+provides \emph{WallisProduct}, \emph{WallisDecreasing},
+\emph{WallisIntegralPositive} and \emph{WallisClosedForm}. The square
+root is taken from the library file on roots, the limit of a sequence
+and \emph{ReciprocalsSmall} from the files on convergence and
+completeness.
+
+
+
+\section*{The sequence $d$}
+
+\noindent
+A \emph{Stirling sequence} is a real sequence $d$ with
+$d(k) \cdot k^{2k+1} = (k!)^2 \, e^{2k}$ for $k \neq 0$. It exists by
+a definition by cases, and its terms are positive.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[StirlingTermsReal]
+    Assume $k \neq 0$.
+    Then $(k + k) + 1$ is a natural number and $0 < k^{(k + k) + 1}$ and $k^{(k + k) + 1} \neq 0$ and $0 < (\fac{k} * \fac{k}) * \exp(k + k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(k + k) + 1$ is a natural number (by SumNatural, SuccessorNatural).
+    (2) $0 < k$ (by NonzeroPositive).
+    (3) $0 < k^{(k + k) + 1}$ (by 1, 2, PowerPositive).
+    $k^{(k + k) + 1} \neq 0$ (by 3, LessIrreflexive).
+    $\fac{k} \in \mathbb{N}$ and $\fac{k} \neq 0$ (by FactorialNatural).
+
+    $\fac{k}$ is a natural number (by NaturalNumber).
+    $0 < \fac{k}$ (by NonzeroPositive).
+    $0 < \fac{k} * \fac{k}$ (by PositiveProduct).
+    $k + k$ is a real number.
+    $0 < \exp(k + k)$ (by NaturalNonnegative, SumNonnegativeReals, ExpAtLeastOne).
+    Hence the thesis (by 1, 3, PositiveProduct).
+  \end{proof}
+
+  \begin{definition}[StirlingSequence]
+    A Stirling sequence is a real sequence $d$ such that for all natural numbers $k$ if $k \neq 0$ then $d(k) * k^{(k + k) + 1} = (\fac{k} * \fac{k}) * \exp(k + k)$.
+  \end{definition}
+
+  \begin{lemma}[StirlingSequenceExists]
+    There exists a Stirling sequence.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $i \neq 0$ then $(i + i) + 1$ is a natural number and $0 < i^{(i + i) + 1}$ and $i^{(i + i) + 1} \neq 0$ and $0 < (\fac{i} * \fac{i}) * \exp(i + i)$ (by StirlingTermsReal).
+    Define \[ d(i) = \begin{cases} ((\fac{i} * \fac{i}) * \exp(i + i)) * (1/i^{(i + i) + 1}) & : i \neq 0 \\ 0 & : i = 0 \end{cases} \] for $i$ in $\mathbb{N}$.
+    Let us show that for every natural number $i$ we have $i \in \dom(d)$ and $d(i)$ is a real number.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    Case $i = 0$. Then $d(i) = 0$. End.
+
+    Case $i \neq 0$.
+    Then $d(i) = ((\fac{i} * \fac{i}) * \exp(i + i)) * (1/i^{(i + i) + 1})$.
+    $i^{(i + i) + 1} \neq 0$ (by 1).
+    End.
+    End.
+    Hence $d$ is a real sequence (by RealSequence).
+
+    Let us show that for all natural numbers $i$ if $i \neq 0$ then $d(i) * i^{(i + i) + 1} = (\fac{i} * \fac{i}) * \exp(i + i)$.
+    Let $i$ be a natural number. Assume $i \neq 0$.
+    Then $i \in \mathbb{N}$.
+    Take real numbers $X,Y$ such that $X = (\fac{i} * \fac{i}) * \exp(i + i)$ and $Y = i^{(i + i) + 1}$ (by 1).
+    $Y \neq 0$ (by 1).
+
+    $d(i) = X * (1/Y)$.
+    $Y * (X * (1/Y)) = X$ (by MulReciprocalCancel).
+    Hence the thesis (by MulCommutative).
+    End.
+    Hence $d$ is a Stirling sequence (by StirlingSequence).
+  \end{proof}
+
+  \begin{lemma}[StirlingPositive]
+    Let $d$ be a Stirling sequence.
+    Assume $k \neq 0$.
+    Then $d(k)$ is a real number and $0 < d(k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(k + k) + 1$ is a natural number and $0 < k^{(k + k) + 1}$ and $k^{(k + k) + 1} \neq 0$ and $0 < (\fac{k} * \fac{k}) * \exp(k + k)$ (by StirlingTermsReal).
+    (2) $d(k) * k^{(k + k) + 1} = (\fac{k} * \fac{k}) * \exp(k + k)$ (by StirlingSequence).
+    (3) $d(k)$ is a real number (by StirlingSequence, RealSequence).
+    Assume the contrary.
+    Then $d(k) \leq 0$ (by 3, LessEqTotal).
+    $d(k) * k^{(k + k) + 1} \leq 0 * k^{(k + k) + 1}$ (by 1, LessEq, LessEqMulRight).
+    $0 * k^{(k + k) + 1} = 0$ (by MulZero).
+    Hence $(\fac{k} * \fac{k}) * \exp(k + k) \leq 0$ (by 2).
+    Contradiction (by 1, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The recurrence and the monotonicity of $d$}
+
+\noindent
+From $(k + 1)! = k! \, (k + 1)$ and $(k+1)^{c+2} = (k+1)^c (k+1)^2$
+with $c = 2k + 1$ we get $d(k+1) (k+1)^c = d(k) \, e^2 k^c$. Since
+$e^2 k^c \leq (k+1)^c$ (\emph{StepPowerLower}), the sequence $d$ is
+decreasing from $1$ on.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[FactorShuffle]
+    Let $A,B,E,X$ be real numbers.
+    Then $(A * B) * (E * X) = ((A * E) * X) * B$.
+  \end{lemma}
+  \begin{proof}
+    $(A * B) * (E * X) = (A * E) * (B * X)$ (by MulShuffle).
+    $B * X = X * B$ (by MulCommutative).
+    $(A * E) * (X * B) = ((A * E) * X) * B$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[RecurrenceAlgebra]
+    Let $D,M,K,F,E,X,C,Q$ be real numbers.
+    Assume $K \neq 0$.
+    Assume $D * ((M * K) * K) = ((F * K) * (F * K)) * (E * X)$.
+    Assume $C * Q = (F * F) * E$.
+    Then $D * M = C * (X * Q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D * ((M * K) * K) = (D * M) * (K * K)$ (by MulAssociative).
+    (2) $(F * K) * (F * K) = (F * F) * (K * K)$ (by MulShuffle).
+    (3) $((F * F) * (K * K)) * (E * X) = (((F * F) * E) * X) * (K * K)$ (by FactorShuffle).
+    $(C * Q) * X = C * (Q * X)$ (by MulAssociative).
+    (4) $(((F * F) * E) * X) = C * (X * Q)$ (by MulCommutative).
+
+    (5) $(D * M) * (K * K) = (C * (X * Q)) * (K * K)$ (by 1, 2, 3, 4).
+    $K * K \neq 0$ (by MulZero, MulCancel).
+    $(D * M) * (K * K) = (K * K) * (D * M)$ (by MulCommutative).
+    $(C * (X * Q)) * (K * K) = (K * K) * (C * (X * Q))$ (by MulCommutative).
+    $(K * K) * (D * M) = (K * K) * (C * (X * Q))$ (by 5).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[StirlingRecurrence]
+    Let $d$ be a Stirling sequence.
+    Assume $k \neq 0$.
+    Then $d(k + 1) * (k + 1)^{(k + k) + 1} = d(k) * (\exp(2) * k^{(k + k) + 1})$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (k + k) + 1$ (by SumNatural, SuccessorNatural).
+    (0) $k + 1$ is a natural number and $k + 1 \neq 0$ and $c + 1$ is a natural number (by SuccessorNatural, SuccessorNonzero).
+    (1) $d(k) * k^{c} = (\fac{k} * \fac{k}) * \exp(k + k)$ (by StirlingSequence).
+    (2) $d(k + 1) * (k + 1)^{((k + 1) + (k + 1)) + 1} = (\fac{(k + 1)} * \fac{(k + 1)}) * \exp((k + 1) + (k + 1))$ (by 0, StirlingSequence).
+    (3) $(k + 1) + (k + 1) = c + 1$ (by DoubleSuccessor).
+    (3b) $(k + 1) + (k + 1) = (k + k) + (1 + 1)$ (by AddShuffle).
+    (3c) $1 + 1 = 2$ (by Two).
+    (3a) $\exp((k + k) + 2) = \exp(k + k) * \exp(2)$ (by ExpAdd).
+
+    Take real numbers $D,M,K,F,E,X,C,Q$ such that $D = d(k + 1)$ and $M = (k + 1)^{c}$ and $K = k + 1$ and $F = \fac{k}$ and $E = \exp(k + k)$ and $X = \exp(2)$ and $C = d(k)$ and $Q = k^{c}$ (by StirlingPositive).
+    $(k + 1)^{c + 1} = M * K$ (by PowerSuccessor).
+    (4) $(k + 1)^{(c + 1) + 1} = (M * K) * K$ (by PowerSuccessor).
+    (5) $\fac{(k + 1)} = F * K$ (by FactorialSuccessor).
+    (6) $\exp((k + 1) + (k + 1)) = E * X$ (by 3a, 3b, 3c).
+    (7) $D * ((M * K) * K) = ((F * K) * (F * K)) * (E * X)$ (by 2, 3, 4, 5, 6).
+    (8) $C * Q = (F * F) * E$ (by 1).
+    Hence $D * M = C * (X * Q)$ (by 0, 7, 8, RecurrenceAlgebra).
+  \end{proof}
+
+  \begin{lemma}[StirlingDecreasing]
+    Let $d$ be a Stirling sequence.
+    Assume $k \neq 0$.
+    Then $d(k + 1) \leq d(k)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $c = (k + k) + 1$ (by SumNatural, SuccessorNatural).
+    (0) $k + 1$ is a natural number and $k + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    (3) $d(k)$ is a real number and $0 < d(k)$ and $d(k + 1)$ is a real number (by 0, StirlingPositive).
+    Take real numbers $L,K,X$ such that $L = (k + 1)^{c}$ and $K = k^{c}$ and $X = \exp(2)$ (by ExpValue).
+    (1) $d(k + 1) * L = d(k) * (X * K)$ (by StirlingRecurrence).
+
+    (2) $X * K \leq L$ (by StepPowerLower).
+    (4) $d(k) * (X * K) \leq d(k) * L$ (by 2, 3, LessEq, LessEqMul).
+    $0 < k + 1$ (by 0, NonzeroPositive).
+    (5) $0 < L$ (by PowerPositive).
+    $L * d(k + 1) \leq L * d(k)$ (by 1, 4, MulCommutative).
+    Hence the thesis (by 5, LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+A sequence that decreases (increases) from $1$ on satisfies
+$f(n + j) \leq f(n)$ ($f(n) \leq f(n + j)$) for $n \neq 0$, by
+induction on $j$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[DecreasingIteration]
+    Let $f$ be a real sequence such that for all natural numbers $k$ if $k \neq 0$ then $f(k + 1) \leq f(k)$.
+    Assume $n \neq 0$.
+    Then for all natural numbers $j$ we have $f(n + j) \leq f(n)$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Case $j = 0$.
+    $n + 0 = n$ (by AddZero).
+    $f(n)$ is a real number (by RealSequence).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $j = l + 1$ (by Predecessor, SubAdd).
+    $l \prec j$.
+    (1) $f(n + l) \leq f(n)$.
+
+    $n + l$ is a natural number (by SumNatural).
+    $0 < n$ (by NonzeroPositive).
+    $0 \leq l$ (by NaturalNonnegative).
+    $0 < n + l$ (by LessEqAdd, ZeroAdd, LessLessEq, AddCommutative).
+    $n + l \neq 0$ (by LessIrreflexive).
+
+    (2) $f((n + l) + 1) \leq f(n + l)$.
+    $n + j = (n + l) + 1$ (by AddAssociative).
+    $f(n + j)$ is a real number and $f(n + l)$ is a real number and $f(n)$ is a real number (by SumNatural, RealSequence).
+    Hence the thesis (by 1, 2, LessEqTransitive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[IncreasingIteration]
+    Let $f$ be a real sequence such that for all natural numbers $k$ if $k \neq 0$ then $f(k) \leq f(k + 1)$.
+    Assume $n \neq 0$.
+    Then for all natural numbers $j$ we have $f(n) \leq f(n + j)$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Case $j = 0$.
+    $n + 0 = n$ (by AddZero).
+    $f(n)$ is a real number (by RealSequence).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $l$ such that $j = l + 1$ (by Predecessor, SubAdd).
+    $l \prec j$.
+    (1) $f(n) \leq f(n + l)$.
+
+    $n + l$ is a natural number (by SumNatural).
+    $0 < n$ (by NonzeroPositive).
+    $0 \leq l$ (by NaturalNonnegative).
+    $0 < n + l$ (by LessEqAdd, ZeroAdd, LessLessEq, AddCommutative).
+    $n + l \neq 0$ (by LessIrreflexive).
+
+    (2) $f(n + l) \leq f((n + l) + 1)$.
+    $n + j = (n + l) + 1$ (by AddAssociative).
+    $f(n + j)$ is a real number and $f(n + l)$ is a real number and $f(n)$ is a real number (by SumNatural, RealSequence).
+    Hence the thesis (by 1, 2, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The adjusted sequence}
+
+\noindent
+An \emph{adjusted sequence} $q$ of $d$ satisfies
+$q(k) \, e^{2/k} = d(k)$ for $k \neq 0$. By \emph{StepPowerUpper},
+$(k+1)^c e^{2/(k+1)} \leq e^2 k^c e^{2/k}$; multiplied by $q(k)$ and
+combined with the recurrence this gives $q(k) \leq q(k + 1)$. For
+$k = n$ and $k = 2n$ we have $e^{2/n} = (e^{1/n})^2$ and
+$e^{2/(2n)} = e^{1/n}$, so $d(n) \leq e^{1/n} d(2n)$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{definition}[AdjustedSequence]
+    Let $d$ be a Stirling sequence.
+    An adjusted sequence of $d$ is a real sequence $q$ such that for all natural numbers $k$ if $k \neq 0$ then $q(k) * \exp(2 * (1/k)) = d(k)$.
+  \end{definition}
+
+  \begin{lemma}[AdjustedSequenceExists]
+    Let $d$ be a Stirling sequence.
+    Then there exists an adjusted sequence of $d$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $i \neq 0$ then $d(i)$ is a real number and $\exp(-(2 * (1/i)))$ is a real number (by StirlingPositive, ExpValue).
+    Define \[ q(i) = \begin{cases} d(i) * \exp(-(2 * (1/i))) & : i \neq 0 \\ 0 & : i = 0 \end{cases} \] for $i$ in $\mathbb{N}$.
+    Let us show that for every natural number $i$ we have $i \in \dom(q)$ and $q(i)$ is a real number.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+
+    Case $i = 0$. Then $q(i) = 0$. End.
+    Case $i \neq 0$. Then $q(i) = d(i) * \exp(-(2 * (1/i)))$. End.
+    End.
+    Hence $q$ is a real sequence (by RealSequence).
+    Let us show that for all natural numbers $i$ if $i \neq 0$ then $q(i) * \exp(2 * (1/i)) = d(i)$.
+
+    Let $i$ be a natural number. Assume $i \neq 0$.
+    Then $i \in \mathbb{N}$.
+    Take real numbers $D,a$ such that $D = d(i)$ and $a = 2 * (1/i)$ (by 1).
+    $q(i) = D * \exp(-a)$.
+    (2) $\exp(a) * \exp(-a) = 1$ (by ExpNegative).
+
+    Take real numbers $E,G$ such that $E = \exp(a)$ and $G = \exp(-a)$ (by ExpValue).
+    $(D * G) * E = D * (G * E)$ (by MulAssociative).
+    $G * E = E * G$ (by MulCommutative).
+    Hence the thesis (by 2, MulOne).
+    End.
+    Hence $q$ is an adjusted sequence of $d$ (by AdjustedSequence).
+  \end{proof}
+
+  \begin{lemma}[RotateFactors]
+    Let $a,u,v$ be real numbers.
+    Then $(a * u) * v = a * (v * u)$.
+  \end{lemma}
+  \begin{proof}
+    $(a * u) * v = a * (u * v)$ (by MulAssociative).
+    $u * v = v * u$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[AdjustedIncreasing]
+    Let $d$ be a Stirling sequence.
+    Let $q$ be an adjusted sequence of $d$.
+    Assume $k \neq 0$.
+    Then $q(k) \leq q(k + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number and $k + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    $q$ is a real sequence (by AdjustedSequence).
+    (1r) $q(k) * \exp(2 * (1/k)) = d(k)$ (by AdjustedSequence).
+    (2r) $q(k + 1) * \exp(2 * (1/(k + 1))) = d(k + 1)$ (by 0, AdjustedSequence).
+    Take real numbers $a,b,A,B$ such that $a = q(k)$ and $b = q(k + 1)$ and $A = d(k)$ and $B = d(k + 1)$ (by 0, StirlingPositive, RealSequence).
+    Take real numbers $U,V,L,K,X$ such that $U = \exp(2 * (1/k))$ and $V = \exp(2 * (1/(k + 1)))$ and $L = (k + 1)^{(k + k) + 1}$ and $K = k^{(k + k) + 1}$ and $X = \exp(2)$ (by ExpValue).
+    (1) $a * U = A$ (by 1r).
+    (2) $b * V = B$ (by 2r).
+    (3) $B * L = A * (X * K)$ (by StirlingRecurrence).
+
+    (4) $L * V \leq (X * K) * U$ (by StepPowerUpper).
+    (5) $0 < A$ (by StirlingPositive).
+    $0 < k$ and $0 < k + 1$ (by 0, NonzeroPositive).
+    $1/k$ is positive and $1/(k + 1)$ is positive (by ReciprocalPositive).
+    $0 \leq 2 * (1/k)$ and $0 \leq 2 * (1/(k + 1))$ (by TwoPositive, LessEq, ProductNonnegative).
+    $0 < U$ and $0 < V$ (by ExpAtLeastOne).
+    $0 \leq a$.
+    proof.
+    Assume the contrary.
+
+    Then $a < 0$ (by LessEqTotal).
+    $a * U < 0 * U$ (by LessMulRight).
+    $0 * U = 0$ (by MulZero).
+    Hence $A < 0$ (by 1).
+    Contradiction (by 5, LessTransitive, LessIrreflexive).
+    end.
+    $(L * V) * b = L * (V * b)$ (by MulAssociative).
+    $V * b = b * V$ (by MulCommutative).
+    $L * B = A * (X * K)$ (by 3, MulCommutative).
+
+    $(a * U) * (X * K) = a * ((X * K) * U)$ (by RotateFactors).
+    (6) $(L * V) * b = a * ((X * K) * U)$ (by 1, 2).
+    (7) $a * (L * V) \leq a * ((X * K) * U)$ (by 4, LessEqMul).
+    (8) $(L * V) * a \leq (L * V) * b$ (by 6, 7, MulCommutative).
+    $0 < k + 1$ (by 0, NonzeroPositive).
+
+    $(k + k) + 1$ is a natural number (by SumNatural, SuccessorNatural).
+    $0 < L$ (by PowerPositive).
+    $0 < L * V$ (by PositiveProduct).
+    (9) $a \leq b$ (by 8, LessEqCancel).
+    Hence the thesis (by 9).
+  \end{proof}
+\end{forthel}
+
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[HalfReciprocal]
+    Assume $0 < x$.
+    Then $x + x \neq 0$ and $2 * (1/(x + x)) = 1/x$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a real number (by Two).
+    $x \neq 0$ (by LessIrreflexive).
+    $0 < x + x$ (by LessAdd, ZeroAdd, LessTransitive).
+    (1) $x + x \neq 0$ (by LessIrreflexive).
+    (3a) $(x + x) * (1/x) = (x + x) * (2 * (1/(x + x)))$.
+    proof.
+    (2) $(x + x) * (2 * (1/(x + x))) = 2$ (by 1, MulReciprocalCancel).
+    $x * (1/x) = 1$ (by MulReciprocal).
+
+    $(x + x) * (1/x) = (x * (1/x)) + (x * (1/x))$ (by DistributiveRight).
+    (3) $(x + x) * (1/x) = 2$ (by Two).
+    Hence the thesis (by 2, 3).
+    end.
+    Take real numbers $w,u,v$ such that $w = x + x$ and $u = 1/x$ and $v = 2 * (1/(x + x))$.
+    (3b) $w * u = w * v$ (by 3a).
+    (3c) $w \neq 0$ (by 1).
+    (4) $u = v$ (by 3b, 3c, MulCancel).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[DoubleBounds]
+    Let $d$ be a Stirling sequence.
+    Assume $n \neq 0$.
+    Then $d(n + n) \leq d(n)$ and $d(n) \leq \exp(1/n) * d(n + n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + n$ is a natural number and $0 < n$ (by SumNatural, NonzeroPositive).
+    $0 < n + n$ (by LessAdd, ZeroAdd, LessTransitive).
+    (0a) $n + n \neq 0$ (by LessIrreflexive).
+    $d$ is a real sequence (by StirlingSequence).
+    (1) For all natural numbers $k$ if $k \neq 0$ then $d(k + 1) \leq d(k)$ (by StirlingDecreasing).
+    (2) $d(n + n) \leq d(n)$ (by 1, DecreasingIteration).
+    Take an adjusted sequence $q$ of $d$ (by AdjustedSequenceExists).
+
+    $q$ is a real sequence (by AdjustedSequence).
+    (3) For all natural numbers $k$ if $k \neq 0$ then $q(k) \leq q(k + 1)$ (by AdjustedIncreasing).
+    (4) $q(n) \leq q(n + n)$ (by 3, IncreasingIteration).
+    (5r) $q(n) * \exp(2 * (1/n)) = d(n)$ (by AdjustedSequence).
+    (6r) $q(n + n) * \exp(2 * (1/(n + n))) = d(n + n)$ (by 0, 0a, AdjustedSequence).
+    (8r) $\exp((1/n) + (1/n)) = \exp(1/n) * \exp(1/n)$ (by ExpAdd).
+    Take real numbers $a,b,A,B,t$ such that $a = q(n)$ and $b = q(n + n)$ and $A = d(n)$ and $B = d(n + n)$ and $t = 1/n$ (by 0, StirlingPositive, RealSequence).
+
+    (4a) $a \leq b$ (by 4).
+    (5) $a * \exp(2 * t) = A$ (by 5r).
+    (6) $b * \exp(2 * (1/(n + n))) = B$ (by 6r).
+    (7) $2 * (1/(n + n)) = t$ (by HalfReciprocal).
+    Take a real number $E$ such that $E = \exp(t)$ (by ExpValue).
+    $2 * t = t + t$ (by Double).
+    (8) $\exp(2 * t) = E * E$ (by 8r).
+
+    $0 \leq t$ (by ReciprocalPositive, LessEq).
+    $0 < E$ (by ExpAtLeastOne).
+    $0 < E * E$ (by PositiveProduct).
+    (9) $a * (E * E) \leq b * (E * E)$ (by 4a, LessEq, LessEqMulRight).
+    $b * (E * E) = (b * E) * E$ (by MulAssociative).
+    (10) $A \leq B * E$ (by 5, 6, 7, 8, 9).
+    Hence the thesis (by 2, 10, MulCommutative).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{Wallis integrals}
+
+\noindent
+From $(m + 1) \, \wal{m} \wal{m+1} = \frac{\pi}{2}$ and
+$\wal{m+1} \leq \wal{m}$, used for $m = 2n$ and $m = 2n - 1$, we get
+$2n \, \wal{2n}^2 \leq \frac{\pi}{2} \leq (2n + 1) \, \wal{2n}^2$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[WallisSquareBounds]
+    Assume $n \neq 0$.
+    Then $\hpi \leq ((n + n) + 1) * (\wal{n + n} * \wal{n + n})$ and $(n + n) * (\wal{n + n} * \wal{n + n}) \leq \hpi$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + n$ is a natural number and $(n + n) + 1$ is a natural number (by SumNatural, SuccessorNatural).
+    Take real numbers $W,V$ such that $W = \wal{n + n}$ and $V = \wal{(n + n) + 1}$ (by WallisNonnegative).
+    (2) $V \leq W$ (by WallisDecreasing).
+    $0 < W$ (by WallisIntegralPositive).
+    $0 \leq (n + n) + 1$ (by NaturalNonnegative).
+
+    (2a) $W * V \leq W * W$ (by 2, LessEq, LessEqMul).
+    (2b) $((n + n) + 1) * (W * V) \leq ((n + n) + 1) * (W * W)$ (by 2a, LessEqMul).
+    (1) $((n + n) + 1) * (W * V) = \hpi$ (by WallisProduct).
+    (3) $\hpi \leq ((n + n) + 1) * (W * W)$ (by 1, 2b).
+    Take a natural number $l$ such that $n = l + 1$ (by Predecessor, SubAdd).
+
+    Take a natural number $m$ such that $m = l + n$ (by SumNatural).
+    (4) $m + 1 = n + n$ (by AddAssociative, AddCommutative).
+    Take real numbers $A,C$ such that $A = \wal{m}$ and $C = \wal{m + 1}$ (by WallisNonnegative).
+    (6) $C \leq A$ (by WallisDecreasing).
+    $0 < C$ (by WallisIntegralPositive).
+
+    (6a) $C * C \leq A * C$ (by 6, LessEq, LessEqMulRight).
+    $0 \leq m + 1$ (by SuccessorNatural, NaturalNonnegative).
+    (6b) $(m + 1) * (C * C) \leq (m + 1) * (A * C)$ (by 6a, LessEqMul).
+    (5) $(m + 1) * (A * C) = \hpi$ (by WallisProduct).
+    (7) $(m + 1) * (C * C) \leq \hpi$ (by 5, 6b).
+    Hence the thesis (by 3, 4, 7).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+Let $N = n^n$, $P = 2^n$, $F = n!$, $E = e^n$ and $G = (2n)!$. The
+definition of $d$ at $n$ and at $2n$ and the closed form of
+$\wal{2n}$ give
+\[ d(n) N^2 n = F^2 E^2 , \quad
+   d(2n) \cdot 2 P^4 \cdot N^4 n = G^2 E^4 , \quad
+   \wal{2n} P^2 F^2 = \tfrac{\pi}{2} G . \]
+Eliminating $F$, $E$ and $G$ gives \emph{StirlingWallisIdentity}:
+$n \, \wal{2n}^2 \, d(n)^2 = 2 (\frac{\pi}{2})^2 \, d(2n)$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[CancelRight]
+    Assume $z \neq 0$ and $x * z = y * z$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    $z * x = z * y$ (by MulCommutative).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[RegroupOne]
+    Let $P,F,E$ be real numbers.
+    Then $((P * F) * (P * F)) * (E * E) = (P * P) * ((F * E) * (F * E))$.
+  \end{lemma}
+  \begin{proof}
+    $(P * F) * (P * F) = (P * P) * (F * F)$ (by MulShuffle).
+    $((P * P) * (F * F)) * (E * E) = (P * P) * ((F * F) * (E * E))$ (by MulAssociative).
+    $(F * F) * (E * E) = (F * E) * (F * E)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[RegroupTwo]
+    Let $h,b,Q,M,n$ be real numbers.
+    Then $(h * h) * (b * ((Q * 2) * (M * n))) = ((2 * (h * h)) * b) * (Q * (M * n))$.
+  \end{lemma}
+  \begin{proof}
+    $(Q * 2) * (M * n) = 2 * (Q * (M * n))$ (by MulAssociative, MulCommutative).
+    Take a real number $Z$ such that $Z = Q * (M * n)$.
+    $b * (2 * Z) = (2 * b) * Z$ (by MulAssociative, MulCommutative).
+    $(h * h) * ((2 * b) * Z) = ((h * h) * (2 * b)) * Z$ (by MulAssociative).
+    $(h * h) * (2 * b) = (2 * (h * h)) * b$ (by MulAssociative, MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[RegroupThree]
+    Let $P,a,N,n$ be real numbers.
+    Then $((P * P) * (a * ((N * N) * n))) * ((P * P) * (a * ((N * N) * n))) = ((P * P) * (P * P)) * ((a * a) * (((N * N) * (N * N)) * (n * n)))$.
+  \end{lemma}
+  \begin{proof}
+    $((P * P) * (a * ((N * N) * n))) * ((P * P) * (a * ((N * N) * n))) = ((P * P) * (P * P)) * ((a * ((N * N) * n)) * (a * ((N * N) * n)))$ (by MulShuffle).
+    $(a * ((N * N) * n)) * (a * ((N * N) * n)) = (a * a) * (((N * N) * n) * ((N * N) * n))$ (by MulShuffle).
+    $((N * N) * n) * ((N * N) * n) = ((N * N) * (N * N)) * (n * n)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[RegroupFour]
+    Let $V,Q,A,M,n$ be real numbers.
+    Then $V * (Q * (A * (M * (n * n)))) = (n * (V * A)) * (Q * (M * n))$.
+  \end{lemma}
+  \begin{proof}
+    $M * (n * n) = (M * n) * n$ (by MulAssociative).
+    $A * ((M * n) * n) = (A * (M * n)) * n$ (by MulAssociative).
+    $Q * ((A * (M * n)) * n) = (Q * (A * (M * n))) * n$ (by MulAssociative).
+    $Q * (A * (M * n)) = (Q * A) * (M * n)$ (by MulAssociative).
+    $Q * A = A * Q$ (by MulCommutative).
+
+    $(A * Q) * (M * n) = A * (Q * (M * n))$ (by MulAssociative).
+    $V * ((A * (Q * (M * n))) * n) = (V * (A * (Q * (M * n)))) * n$ (by MulAssociative).
+    $V * (A * (Q * (M * n))) = (V * A) * (Q * (M * n))$ (by MulAssociative).
+    $((V * A) * (Q * (M * n))) * n = n * ((V * A) * (Q * (M * n)))$ (by MulCommutative).
+    $n * ((V * A) * (Q * (M * n))) = (n * (V * A)) * (Q * (M * n))$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[DoublePowers]
+    Let $x$ be a real number.
+    Then $x^{(n + n) + 1} = (x^{n} * x^{n}) * x$ and $x^{((n + n) + (n + n)) + 1} = ((x^{n} * x^{n}) * (x^{n} * x^{n})) * x$.
+  \end{lemma}
+  \begin{proof}
+    $n + n$ is a natural number and $(n + n) + (n + n)$ is a natural number (by SumNatural).
+    $x^{(n + n) + 1} = x^{n + n} * x$ (by PowerSuccessor).
+    (1) $x^{n + n} = x^{n} * x^{n}$ (by PowerOfSum).
+    $x^{((n + n) + (n + n)) + 1} = x^{(n + n) + (n + n)} * x$ (by PowerSuccessor).
+    $x^{(n + n) + (n + n)} = x^{n + n} * x^{n + n}$ (by PowerOfSum).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[StirlingWallisCore]
+    Assume $n \neq 0$.
+    Let $a,b,W$ be real numbers.
+    Assume $a * n^{(n + n) + 1} = (\fac{n} * \fac{n}) * \exp(n + n)$.
+    Assume $b * (n + n)^{((n + n) + (n + n)) + 1} = (\fac{(n + n)} * \fac{(n + n)}) * \exp((n + n) + (n + n))$.
+    Assume $W * ((2^{n} * \fac{n}) * (2^{n} * \fac{n})) = \hpi * \fac{(n + n)}$.
+    Then $n * ((W * W) * (a * a)) = (2 * (\hpi * \hpi)) * b$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + n$ is a natural number and $0 < n$ (by SumNatural, NonzeroPositive).
+    Take real numbers $N,F,E,P,G,h$ such that $N = n^{n}$ and $F = \fac{n}$ and $E = \exp(n)$ and $P = 2^{n}$ and $G = \fac{(n + n)}$ and $h = \hpi$ (by ExpValue, FactorialNatural, HalfInterval).
+    (2) $n^{(n + n) + 1} = (N * N) * n$ (by DoublePowers).
+    (3) $\exp(n + n) = E * E$ (by ExpAdd).
+    (A) $a * ((N * N) * n) = (F * F) * (E * E)$ (by 2, 3).
+
+    $((n + n) + (n + n)) + 1$ is a natural number (by SumNatural, SuccessorNatural).
+    $n + n = 2 * n$ (by Double).
+    (5) $(2 * n)^{((n + n) + (n + n)) + 1} = 2^{((n + n) + (n + n)) + 1} * n^{((n + n) + (n + n)) + 1}$ (by PowerOfProduct).
+    (6) $2^{((n + n) + (n + n)) + 1} = ((P * P) * (P * P)) * 2$ (by DoublePowers).
+    (7) $n^{((n + n) + (n + n)) + 1} = ((N * N) * (N * N)) * n$ (by DoublePowers).
+    (8) $\exp((n + n) + (n + n)) = \exp(n + n) * \exp(n + n)$ (by ExpAdd).
+
+    (B) $b * ((((P * P) * (P * P)) * 2) * (((N * N) * (N * N)) * n)) = (G * G) * ((E * E) * (E * E))$ (by 3, 5, 6, 7, 8).
+    (C) $W * ((P * F) * (P * F)) = h * G$.
+    $0 < N$ and $0 < P$ (by 0, TwoPositive, PowerPositive).
+    (14) $((2 * (h * h)) * b) * (((P * P) * (P * P)) * (((N * N) * (N * N)) * n)) = (n * ((W * W) * (a * a))) * (((P * P) * (P * P)) * (((N * N) * (N * N)) * n))$.
+    proof.
+    (r1) $((P * F) * (P * F)) * (E * E) = (P * P) * ((F * E) * (F * E))$ (by RegroupOne).
+
+    (r2) $(h * h) * (b * ((((P * P) * (P * P)) * 2) * (((N * N) * (N * N)) * n))) = ((2 * (h * h)) * b) * (((P * P) * (P * P)) * (((N * N) * (N * N)) * n))$ (by RegroupTwo).
+    (r3) $((P * P) * (a * ((N * N) * n))) * ((P * P) * (a * ((N * N) * n))) = ((P * P) * (P * P)) * ((a * a) * (((N * N) * (N * N)) * (n * n)))$ (by RegroupThree).
+    (r4) $(W * W) * (((P * P) * (P * P)) * ((a * a) * (((N * N) * (N * N)) * (n * n)))) = (n * ((W * W) * (a * a))) * (((P * P) * (P * P)) * (((N * N) * (N * N)) * n))$ (by RegroupFour).
+    (r5) $(F * F) * (E * E) = (F * E) * (F * E)$ (by MulShuffle).
+    (r6) $(G * G) * ((E * E) * (E * E)) = (G * (E * E)) * (G * (E * E))$ (by MulShuffle).
+    (r7) $(h * (G * (E * E))) * (h * (G * (E * E))) = (h * h) * ((G * (E * E)) * (G * (E * E)))$ (by MulShuffle).
+
+    (r8) $(W * ((P * P) * (a * ((N * N) * n)))) * (W * ((P * P) * (a * ((N * N) * n)))) = (W * W) * (((P * P) * (a * ((N * N) * n))) * ((P * P) * (a * ((N * N) * n))))$ (by MulShuffle).
+    Take real numbers $U,R$ such that $R = (P * P) * (a * ((N * N) * n))$ and $U = (h * G) * (E * E)$.
+    (4) $U = (W * ((P * F) * (P * F))) * (E * E)$.
+    $(W * ((P * F) * (P * F))) * (E * E) = W * (((P * F) * (P * F)) * (E * E))$ (by MulAssociative).
+    (5) $U = W * R$ (by r1, r5, 4).
+
+    (7) $(h * G) * (E * E) = h * (G * (E * E))$ (by MulAssociative).
+    (9) $(h * h) * (b * ((((P * P) * (P * P)) * 2) * (((N * N) * (N * N)) * n))) = U * U$ (by B, r6, r7, 7).
+    (11) $U * U = (W * W) * (R * R)$ (by 5, r8).
+    Hence the thesis (by r2, r3, r4, 9, 11).
+    end.
+    $2$ is a real number (by Two).
+
+    $(2 * (h * h)) * b$ is a real number.
+    $n * ((W * W) * (a * a))$ is a real number.
+    $(P * P) * (P * P)$ is a real number.
+    $((N * N) * (N * N)) * n$ is a real number.
+    $((P * P) * (P * P)) * (((N * N) * (N * N)) * n)$ is a real number.
+    $0 < P * P$ and $0 < N * N$ (by PositiveProduct).
+
+    $0 < (P * P) * (P * P)$ and $0 < (N * N) * (N * N)$ (by PositiveProduct).
+    $0 < ((N * N) * (N * N)) * n$ (by PositiveProduct).
+    $0 < ((P * P) * (P * P)) * (((N * N) * (N * N)) * n)$ (by PositiveProduct).
+    (1) $((P * P) * (P * P)) * (((N * N) * (N * N)) * n) \neq 0$ (by LessIrreflexive).
+    (15) $(2 * (h * h)) * b = n * ((W * W) * (a * a))$ (by 1, 14, CancelRight).
+    Hence the thesis (by 15).
+  \end{proof}
+
+  \begin{theorem}[StirlingWallisIdentity]
+    Let $d$ be a Stirling sequence.
+    Assume $n \neq 0$.
+    Then $n * ((\wal{n + n} * \wal{n + n}) * (d(n) * d(n))) = (2 * (\hpi * \hpi)) * d(n + n)$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + n$ is a natural number and $0 < n$ (by SumNatural, NonzeroPositive).
+    $0 < n + n$ (by LessAdd, ZeroAdd, LessTransitive).
+    (0a) $n + n \neq 0$ (by LessIrreflexive).
+    Take real numbers $a,b,W$ such that $a = d(n)$ and $b = d(n + n)$ and $W = \wal{n + n}$ (by 0, 0a, StirlingPositive, WallisNonnegative).
+    (1) $a * n^{(n + n) + 1} = (\fac{n} * \fac{n}) * \exp(n + n)$ (by StirlingSequence).
+    (2) $b * (n + n)^{((n + n) + (n + n)) + 1} = (\fac{(n + n)} * \fac{(n + n)}) * \exp((n + n) + (n + n))$ (by 0, 0a, StirlingSequence).
+    (3) $W * ((2^{n} * \fac{n}) * (2^{n} * \fac{n})) = \hpi * \fac{(n + n)}$ (by WallisClosedForm).
+    Hence $n * ((W * W) * (a * a)) = (2 * (\hpi * \hpi)) * b$ (by 1, 2, 3, StirlingWallisCore).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{Bounds for $d(n)$}
+
+\noindent
+Let $a = d(n)$, $b = d(2n)$, $h = \frac{\pi}{2}$ and $W = \wal{2n}$.
+From $2n W^2 \leq h$ and the identity: $4 h b \leq a^2$. From
+$h \leq (2n + 1) W^2$, the identity and $b \leq a$:
+$n a \leq (2n + 1) \cdot 2h$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[SwapFactor]
+    Let $u,h,v$ be real numbers.
+    Then $u * (h * v) = h * (u * v)$.
+  \end{lemma}
+  \begin{proof}
+    $u * (h * v) = (u * h) * v$ (by MulAssociative).
+    $u * h = h * u$ (by MulCommutative).
+    $(h * u) * v = h * (u * v)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[DoubleFactor]
+    Let $n,v$ be real numbers.
+    Then $(n + n) * v = 2 * (n * v)$.
+  \end{lemma}
+  \begin{proof}
+    $n + n = 2 * n$ (by Double).
+    $(2 * n) * v = 2 * (n * v)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[RegroupFive]
+    Let $h,b$ be real numbers.
+    Then $2 * ((2 * (h * h)) * b) = h * ((2 * 2) * (h * b))$.
+  \end{lemma}
+  \begin{proof}
+    $(2 * (h * h)) * b = 2 * ((h * h) * b)$ (by MulAssociative).
+    $(h * h) * b = h * (h * b)$ (by MulAssociative).
+    $2 * (2 * (h * (h * b))) = (2 * 2) * (h * (h * b))$ (by MulAssociative).
+    $(2 * 2) * (h * (h * b)) = h * ((2 * 2) * (h * b))$ (by SwapFactor).
+  \end{proof}
+
+  \begin{lemma}[RegroupSix]
+    Let $c,h,b$ be real numbers.
+    Then $c * ((2 * (h * h)) * b) = h * (c * (2 * (h * b)))$.
+  \end{lemma}
+  \begin{proof}
+    $(2 * (h * h)) * b = 2 * ((h * h) * b)$ (by MulAssociative).
+    $(h * h) * b = h * (h * b)$ (by MulAssociative).
+    $2 * (h * (h * b)) = h * (2 * (h * b))$ (by SwapFactor).
+    $c * (h * (2 * (h * b))) = h * (c * (2 * (h * b)))$ (by SwapFactor).
+  \end{proof}
+
+  \begin{lemma}[RegroupSeven]
+    Let $c,V,n,A$ be real numbers.
+    Then $(c * V) * (n * A) = c * (n * (V * A))$.
+  \end{lemma}
+  \begin{proof}
+    $(c * V) * (n * A) = c * (V * (n * A))$ (by MulAssociative).
+    $V * (n * A) = n * (V * A)$ (by SwapFactor).
+  \end{proof}
+
+  \begin{lemma}[RegroupEight]
+    Let $c,h,a$ be real numbers.
+    Then $c * (2 * (h * a)) = a * (c * (2 * h))$.
+  \end{lemma}
+  \begin{proof}
+    $2 * (h * a) = (2 * h) * a$ (by MulAssociative).
+    $c * ((2 * h) * a) = (c * (2 * h)) * a$ (by MulAssociative).
+    $(c * (2 * h)) * a = a * (c * (2 * h))$ (by MulCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[LowerRegroup]
+    Let $n,V,A$ be real numbers.
+    Then $((n + n) * V) * A = 2 * (n * (V * A))$.
+  \end{lemma}
+  \begin{proof}
+    $(n + n) * V = 2 * (n * V)$ (by DoubleFactor).
+    $(2 * (n * V)) * A = 2 * ((n * V) * A)$ (by MulAssociative).
+    $(n * V) * A = n * (V * A)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[LowerIdentity]
+    Let $n,W,a,b,h$ be real numbers.
+    Assume $n * ((W * W) * (a * a)) = (2 * (h * h)) * b$.
+    Then $((n + n) * (W * W)) * (a * a) = h * ((2 * 2) * (h * b))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((n + n) * (W * W)) * (a * a) = 2 * (n * ((W * W) * (a * a)))$ (by LowerRegroup).
+    (2) $2 * ((2 * (h * h)) * b) = h * ((2 * 2) * (h * b))$ (by RegroupFive).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[UpperIdentity]
+    Let $n,W,a,b,h$ be real numbers.
+    Assume $n * ((W * W) * (a * a)) = (2 * (h * h)) * b$.
+    Then $(((n + n) + 1) * (W * W)) * (n * (a * a)) = h * (((n + n) + 1) * (2 * (h * b)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((n + n) + 1) * (W * W)) * (n * (a * a)) = ((n + n) + 1) * (n * ((W * W) * (a * a)))$ (by RegroupSeven).
+    (2) $((n + n) + 1) * ((2 * (h * h)) * b) = h * (((n + n) + 1) * (2 * (h * b)))$ (by RegroupSix).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[UpperFinish]
+    Let $n,a,b,h,c$ be real numbers.
+    Assume $0 < a$ and $0 \leq c$ and $0 \leq h$ and $b \leq a$.
+    Assume $n * (a * a) \leq c * (2 * (h * b))$.
+    Then $n * a \leq c * (2 * h)$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 2 * h$ (by TwoPositive, LessEq, ProductNonnegative).
+    $(2 * h) * b \leq (2 * h) * a$ (by LessEqMul).
+    $2 * (h * b) \leq 2 * (h * a)$ (by MulAssociative).
+    (1) $c * (2 * (h * b)) \leq c * (2 * (h * a))$ (by LessEqMul).
+    (2) $c * (2 * (h * a)) = a * (c * (2 * h))$ (by RegroupEight).
+    (3) $n * (a * a) = a * (n * a)$ (by SwapFactor).
+    (4) $a * (n * a) \leq a * (c * (2 * h))$ (by 1, 2, 3, LessEqTransitive).
+    Hence the thesis (by 4, LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+With $a \leq e^{1/n} b$ the first bound gives $4h \leq e^{1/n} a$, and
+with $(1 - \frac1n) e^{1/n} \leq 1$ (\emph{ExpReciprocalBound}) it
+gives $(1 - \frac1n) \cdot 4h \leq a$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[RegroupNine]
+    Let $F,h,E,b$ be real numbers.
+    Then $(F * h) * (E * b) = E * (F * (h * b))$.
+  \end{lemma}
+  \begin{proof}
+    $(F * h) * (E * b) = F * (h * (E * b))$ (by MulAssociative).
+    $h * (E * b) = E * (h * b)$ (by SwapFactor).
+    $F * (E * (h * b)) = E * (F * (h * b))$ (by SwapFactor).
+  \end{proof}
+
+  \begin{lemma}[LowerFinish]
+    Let $a,b,E,h,t$ be real numbers.
+    Assume $0 < a$ and $0 < E$ and $0 < h$.
+    Assume $a \leq E * b$ and $(2 * 2) * (h * b) \leq a * a$ and $(1 - t) * E \leq 1$.
+    Then $(1 - t) * ((2 * 2) * h) \leq a$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $F$ such that $F = 2 * 2$.
+    $0 < 2$ (by TwoPositive).
+    $0 < F$ (by PositiveProduct).
+    $0 < F * h$ (by PositiveProduct).
+    (1) $(F * h) * a \leq (F * h) * (E * b)$ (by LessEq, LessEqMul).
+    (2) $(F * h) * (E * b) = E * (F * (h * b))$ (by RegroupNine).
+    (3) $E * (F * (h * b)) \leq E * (a * a)$ (by LessEq, LessEqMul).
+    (4) $E * (a * a) = a * (E * a)$ (by SwapFactor).
+
+    (5) $(F * h) * a = a * (F * h)$ (by MulCommutative).
+    (6) $a * (F * h) \leq a * (E * a)$ (by 1, 2, 3, 4, 5, LessEqTransitive).
+    (7) $F * h \leq E * a$ (by 6, LessEqCancel).
+    (8) $((1 - t) * E) * (F * h) \leq 1 * (F * h)$ (by LessEq, LessEqMulRight).
+    $1 * (F * h) = F * h$ (by OneMul).
+    (9) $((1 - t) * E) * (F * h) = E * ((1 - t) * (F * h))$ (by MulAssociative, SwapFactor).
+    (10) $E * ((1 - t) * (F * h)) \leq E * a$ (by 7, 8, 9, LessEqTransitive).
+    Hence the thesis (by 10, LessEqCancel).
+  \end{proof}
+
+  \begin{theorem}[StirlingDBounds]
+    Let $d$ be a Stirling sequence.
+    Assume $n \neq 0$.
+    Then $(1 - (1/n)) * ((2 * 2) * \hpi) \leq d(n)$ and $n * d(n) \leq ((n + n) + 1) * (2 * \hpi)$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + n$ is a natural number and $0 < n$ (by SumNatural, NonzeroPositive).
+    $0 < n + n$ (by LessAdd, ZeroAdd, LessTransitive).
+    (0a) $n + n \neq 0$ (by LessIrreflexive).
+    $2$ is a real number (by Two).
+    $d(n)$ is a real number and $d(n + n)$ is a real number (by 0, 0a, StirlingPositive).
+
+    $\wal{n + n}$ is a real number (by 0, WallisNonnegative).
+    (1r) $n * ((\wal{n + n} * \wal{n + n}) * (d(n) * d(n))) = (2 * (\hpi * \hpi)) * d(n + n)$ (by StirlingWallisIdentity).
+    (2r) $\hpi \leq ((n + n) + 1) * (\wal{n + n} * \wal{n + n})$ and $(n + n) * (\wal{n + n} * \wal{n + n}) \leq \hpi$ (by WallisSquareBounds).
+    (3r) $d(n + n) \leq d(n)$ and $d(n) \leq \exp(1/n) * d(n + n)$ (by DoubleBounds).
+    Take real numbers $a,b,W,h,t$ such that $a = d(n)$ and $b = d(n + n)$ and $W = \wal{n + n}$ and $h = \hpi$ and $t = 1/n$ (by 0, 0a, StirlingPositive, WallisNonnegative, HalfInterval).
+
+    Take a real number $E$ such that $E = \exp(t)$ (by ExpValue).
+    (1) $n * ((W * W) * (a * a)) = (2 * (h * h)) * b$ (by 1r).
+    (2) $h \leq ((n + n) + 1) * (W * W)$ and $(n + n) * (W * W) \leq h$ (by 2r).
+    (3) $b \leq a$ and $a \leq E * b$ (by 3r).
+    (4) $0 < a$ (by StirlingPositive).
+    (5) $0 < h$ (by HalfPiProperties).
+    $0 \leq a * a$ (by 4, LessEq, ProductNonnegative).
+    (6b) $((n + n) * (W * W)) * (a * a) \leq h * (a * a)$ (by 2, LessEqMulRight).
+    $0 \leq n * (a * a)$ (by 0, 4, LessEq, ProductNonnegative).
+
+    (7b) $h * (n * (a * a)) \leq (((n + n) + 1) * (W * W)) * (n * (a * a))$ (by 2, LessEqMulRight).
+    (6a) $((n + n) * (W * W)) * (a * a) = h * ((2 * 2) * (h * b))$ (by 1, LowerIdentity).
+    (6) $(2 * 2) * (h * b) \leq a * a$ (by 5, 6a, 6b, LessEqCancel).
+    (7a) $(((n + n) + 1) * (W * W)) * (n * (a * a)) = h * (((n + n) + 1) * (2 * (h * b)))$ (by 1, UpperIdentity).
+    (7c) $n * (a * a) \leq ((n + n) + 1) * (2 * (h * b))$ (by 5, 7a, 7b, LessEqCancel).
+    $0 \leq (n + n) + 1$ (by 0, SuccessorNatural, NaturalNonnegative).
+    (7) $n * a \leq ((n + n) + 1) * (2 * h)$ (by 3, 4, 5, 7c, LessEq, UpperFinish).
+    (8) $0 < t$ and $t \leq 1$.
+    proof.
+
+    $t$ is positive (by 0, ReciprocalPositive).
+    $1 \leq n$ (by NonzeroPositive).
+    $1/n \leq 1/1$ (by ZeroLessOne, ReciprocalAntitone).
+    $1 * 1 = 1$ (by MulOne).
+    $1/1 = 1$ (by ZeroNotOne, ReciprocalUnique).
+
+    end.
+    (9) $(1 - t) * E \leq 1$ (by 8, LessEq, ExpReciprocalBound).
+    (10) $0 < E$ (by 8, LessEq, ExpAtLeastOne).
+    (11) $(1 - t) * ((2 * 2) * h) \leq a$ (by 3, 4, 5, 6, 9, 10, LowerFinish).
+    Hence the thesis (by 7, 11).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{Stirling's formula}
+
+\noindent
+Let $t \cdot \sqrt{(\pi + \pi) n} \cdot (n/e)^n = n!$. Since
+$(n/e)^n e^n = n^n$, squaring gives
+$t^2 \cdot (\pi + \pi) \, n \cdot n^{2n} = (n!)^2 e^{2n} = d(n) \, n^{2n+1}$,
+so $t^2 \cdot 4 \cdot \frac{\pi}{2} = d(n)$ (\emph{SquareRelation});
+moreover $t > 0$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[RegroupTen]
+    Let $t,R,N$ be real numbers.
+    Then $(t * (R * N)) * (t * (R * N)) = (t * t) * ((R * R) * (N * N))$.
+  \end{lemma}
+  \begin{proof}
+    $(t * (R * N)) * (t * (R * N)) = (t * t) * ((R * N) * (R * N))$ (by MulShuffle).
+    $(R * N) * (R * N) = (R * R) * (N * N)$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[RegroupEleven]
+    Let $u,H,n,M$ be real numbers.
+    Then $u * ((H * n) * M) = (u * H) * (M * n)$.
+  \end{lemma}
+  \begin{proof}
+    $(H * n) * M = H * (n * M)$ (by MulAssociative).
+    $n * M = M * n$ (by MulCommutative).
+    $u * (H * (M * n)) = (u * H) * (M * n)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[RegroupTwelve]
+    Let $t,R,Q,E$ be real numbers.
+    Then $(t * (R * Q)) * E = t * (R * (Q * E))$.
+  \end{lemma}
+  \begin{proof}
+    $(t * (R * Q)) * E = t * ((R * Q) * E)$ (by MulAssociative).
+    $(R * Q) * E = R * (Q * E)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalPower]
+    Let $e$ be a real number such that $0 < e$.
+    Then $(1/e)^{n} * e^{n} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $e \neq 0$ (by LessIrreflexive).
+    $(1/e) * e = 1$ (by MulReciprocal, MulCommutative).
+    $((1/e) * e)^{n} = (1/e)^{n} * e^{n}$ (by PowerOfProduct).
+    $1^{n} = 1$ (by PowerOfOne).
+  \end{proof}
+
+  \begin{lemma}[SquareRelation]
+    Let $d$ be a Stirling sequence.
+    Assume $n \neq 0$.
+    Let $t$ be a real number such that $t * (\sqroot{(\pi + \pi) * n} * (n * (1/\exp(1)))^{n}) = \fac{n}$.
+    Then $0 < t$ and $(t * t) * ((2 * 2) * \hpi) = d(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < n$ (by NonzeroPositive).
+    (12r) $d(n) * n^{(n + n) + 1} = (\fac{n} * \fac{n}) * \exp(n + n)$ (by StirlingSequence).
+    (1) $\pi$ is a real number and $0 < \pi$ and $\pi = 2 * \hpi$ (by PiPositive).
+    Take a real number $H$ such that $H = (2 * 2) * \hpi$.
+    $\pi + \pi = 2 * \pi$ (by Double).
+    (2) $\pi + \pi = H$ (by 1, MulAssociative).
+
+    $0 < \pi + \pi$ (by 1, LessAdd, ZeroAdd, LessTransitive).
+    (3) $0 < H * n$ (by 0, 2, PositiveProduct).
+    Take a real number $R$ such that $R = \sqroot{H * n}$ (by 3, LessEq, SquareRootProperty).
+    (4) $0 \leq R$ and $R * R = H * n$ (by 3, LessEq, SquareRootProperty).
+    Take real numbers $e,N,F,E,a$ such that $e = \exp(1)$ and $N = n^{n}$ and $F = \fac{n}$ and $E = \exp(n)$ and $a = d(n)$ (by ExpValue, FactorialNatural, StirlingPositive).
+    (5) $0 < e$ (by ZeroLessOne, LessEq, ExpAtLeastOne).
+    $e \neq 0$ (by LessIrreflexive).
+
+    Take a real number $c$ such that $c = 1/e$.
+    $(n * c)^{n} = n^{n} * c^{n}$ (by PowerOfProduct).
+    Take a real number $Q$ such that $Q = (n * c)^{n}$.
+    (6) $Q = N * c^{n}$.
+    (7) $E = e^{n}$ (by ExpNatural).
+    (8) $c^{n} * e^{n} = 1$ (by 5, ReciprocalPower).
+    $(N * c^{n}) * e^{n} = N * (c^{n} * e^{n})$ (by MulAssociative).
+
+    (9) $Q * E = N$ (by 6, 7, 8, MulOne).
+    (10a) $(t * (R * Q)) * E = t * (R * (Q * E))$ (by RegroupTwelve).
+    (10) $t * (R * Q) = F$ (by 2).
+    (11) $t * (R * N) = F * E$ (by 9, 10, 10a).
+    (12) $a * n^{(n + n) + 1} = (F * F) * \exp(n + n)$ (by 12r).
+    $n^{(n + n) + 1} = (N * N) * n$ (by DoublePowers).
+    $\exp(n + n) = E * E$ (by ExpAdd).
+
+    (13) $a * ((N * N) * n) = (F * F) * (E * E)$ (by 12).
+    (14) $(F * E) * (F * E) = (F * F) * (E * E)$ (by MulShuffle).
+    (15) $(t * (R * N)) * (t * (R * N)) = (t * t) * ((R * R) * (N * N))$ (by RegroupTen).
+    (16) $(t * t) * ((H * n) * (N * N)) = ((t * t) * H) * ((N * N) * n)$ (by RegroupEleven).
+    (17) $((t * t) * H) * ((N * N) * n) = a * ((N * N) * n)$ (by 4, 11, 13, 14, 15, 16).
+    $0 < N$ (by 0, PowerPositive).
+
+    $0 < N * N$ (by PositiveProduct).
+    $0 < (N * N) * n$ (by 0, PositiveProduct).
+    (18) $(N * N) * n \neq 0$ (by LessIrreflexive).
+    (19) $(t * t) * H = a$ (by 17, 18, CancelRight).
+    (20) $0 < t$.
+    proof.
+    $c$ is positive (by 5, ReciprocalPositive).
+
+    $0 < n * c$ (by 0, PositiveProduct).
+    $0 < Q$ (by PowerPositive).
+    $0 \leq R * Q$ (by 4, LessEq, ProductNonnegative).
+    $F \in \mathbb{N}$ and $F \neq 0$ (by FactorialNatural).
+    $F$ is a natural number (by NaturalNumber).
+    $0 < F$ (by NonzeroPositive).
+    Assume the contrary.
+
+    Then $t \leq 0$ (by LessEqTotal).
+    $t * (R * Q) \leq 0 * (R * Q)$ (by LessEqMulRight).
+    $0 * (R * Q) = 0$ (by MulZero).
+    Hence $F \leq 0$ (by 10).
+    Contradiction (by NotLessEq).
+    end.
+    Hence the thesis (by 19, 20).
+  \end{proof}
+\end{forthel}
+
+
+
+\noindent
+If $t > 0$ and $|t^2 - 1| \leq \varepsilon$, then
+$|t - 1| \leq |t - 1| (t + 1) = |t^2 - 1| \leq \varepsilon$
+(\emph{SquareCloseness}). The bounds for $d(n)$ give
+$1 - \frac1n \leq t^2$ and $2 n t^2 \leq 2n + 1$, hence
+$|t^2 - 1| \leq \frac1n$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{lemma}[DifferenceOfSquares]
+    $(x - 1) * (x + 1) = (x * x) - 1$ and $(1 - x) * (1 + x) = 1 - (x * x)$.
+  \end{lemma}
+  \begin{proof}
+    $(x - 1) * (x + 1) = ((x - 1) * x) + ((x - 1) * 1)$ (by Distributive).
+    $(x - 1) * x = (x * x) - (1 * x)$ (by SubDistributiveRight).
+    $(x - 1) * 1 = x - 1$ (by MulOne).
+    $1 * x = x$ (by OneMul).
+    $((x * x) - x) + (x - 1) = (x * x) - 1$ (by Telescope).
+    $(1 - x) * (1 + x) = ((1 - x) * 1) + ((1 - x) * x)$ (by Distributive).
+    $(1 - x) * 1 = 1 - x$ (by MulOne).
+    $(1 - x) * x = (1 * x) - (x * x)$ (by SubDistributiveRight).
+    $(1 - x) + (x - (x * x)) = 1 - (x * x)$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[SquareCloseness]
+    Let $t,e$ be real numbers.
+    Assume $0 < t$ and $0 \leq e$.
+    Assume $(t * t) - 1 \leq e$ and $1 - (t * t) \leq e$.
+    Then $\abs{t - 1} \leq e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(t - 1) * (t + 1) = (t * t) - 1$ and $(1 - t) * (1 + t) = 1 - (t * t)$ (by DifferenceOfSquares).
+    $0 + 1 \leq t + 1$ (by LessEq, LessEqAdd).
+    (2) $1 \leq t + 1$ and $1 \leq 1 + t$ (by ZeroAdd, AddCommutative).
+    $-(t - 1) = 1 - t$ (by NegSub).
+    Case $1 \leq t$.
+
+    $0 \leq t - 1$ (by LessEqSub).
+    $(t - 1) * 1 \leq (t - 1) * (t + 1)$ (by 2, LessEqMul).
+    $(t - 1) * 1 = t - 1$ (by MulOne).
+    $t - 1 \leq e$ (by 1, LessEqTransitive).
+    $1 - t \leq 0$ (by LessEqAdd, AddCommutative, AddNegative).
+
+    $1 - t \leq e$ (by LessEqTransitive).
+    Hence the thesis (by AbsLeastBound).
+    End.
+    Case $t < 1$.
+    $0 \leq 1 - t$ (by LessEq, LessEqSub).
+    $(1 - t) * 1 \leq (1 - t) * (1 + t)$ (by 2, LessEqMul).
+
+    $(1 - t) * 1 = 1 - t$ (by MulOne).
+    $1 - t \leq e$ (by 1, LessEqTransitive).
+    $t - 1 \leq 0$ (by LessEq, LessEqAdd, AddNegative).
+    $t - 1 \leq e$ (by LessEqTransitive).
+    Hence the thesis (by AbsLeastBound).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[UpperSquareAlgebra]
+    Let $u,v,h$ be real numbers.
+    Then $u * (v * ((2 * 2) * h)) = (2 * h) * (2 * (u * v))$.
+  \end{lemma}
+  \begin{proof}
+    $(2 * 2) * h = 2 * (2 * h)$ (by MulAssociative).
+    $v * (2 * (2 * h)) = 2 * (v * (2 * h))$ (by SwapFactor).
+    $v * (2 * h) = (2 * h) * v$ (by MulCommutative).
+    $2 * ((2 * h) * v) = (2 * h) * (2 * v)$ (by SwapFactor).
+    $u * ((2 * h) * (2 * v)) = (2 * h) * (u * (2 * v))$ (by SwapFactor).
+    $u * (2 * v) = 2 * (u * v)$ (by SwapFactor).
+  \end{proof}
+
+  \begin{lemma}[LowerSquareBound]
+    Let $q,u,H$ be real numbers.
+    Assume $0 < H$ and $(1 - u) * H \leq q * H$.
+    Then $1 - q \leq u$.
+  \end{lemma}
+  \begin{proof}
+    $H * (1 - u) \leq H * q$ (by MulCommutative).
+    $1 - u \leq q$ (by LessEqCancel).
+    $(1 - u) + u \leq q + u$ (by LessEqAdd).
+    $(1 - u) + u = 1$ (by SubAdd).
+    $1 \leq q + u$.
+    $1 - q \leq (q + u) - q$ (by LessEqAdd).
+    $(q + u) - q = u$ (by AddSubLeft).
+  \end{proof}
+
+  \begin{lemma}[UpperSquareBound]
+    Let $n,q,h$ be real numbers.
+    Assume $0 < n$ and $0 < h$.
+    Assume $n * (q * ((2 * 2) * h)) \leq ((n + n) + 1) * (2 * h)$.
+    Then $q - 1 \leq 1/n$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 2$ (by TwoPositive).
+    $0 < 2 * h$ (by PositiveProduct).
+    (1) $n * (q * ((2 * 2) * h)) = (2 * h) * (2 * (n * q))$ (by UpperSquareAlgebra).
+    $((n + n) + 1) * (2 * h) = (2 * h) * ((n + n) + 1)$ (by MulCommutative).
+    $(2 * h) * (2 * (n * q)) \leq (2 * h) * ((n + n) + 1)$ (by 1).
+
+    (2) $2 * (n * q) \leq (n + n) + 1$ (by LessEqCancel).
+    $1 \leq 2$ (by TwoPositive, LessEq).
+    $(n + n) + 1 \leq (n + n) + 2$ (by LessEqAdd, AddCommutative).
+    $2 * (n + 1) = (n + 1) + (n + 1)$ (by Double).
+    $(n + 1) + (n + 1) = (n + n) + (1 + 1)$ (by AddShuffle).
+
+    $(n + n) + 2 = 2 * (n + 1)$ (by Two).
+    $2 * (n * q) \leq 2 * (n + 1)$ (by 2, LessEqTransitive).
+    (3) $n * q \leq n + 1$ (by LessEqCancel).
+    $n * (q - 1) = (n * q) - (n * 1)$ (by SubDistributive).
+    $n * 1 = n$ (by MulOne).
+
+    $(n * q) - n \leq (n + 1) - n$ (by 3, LessEqAdd).
+    $(n + 1) - n = 1$ (by AddSubLeft).
+    $n \neq 0$ (by LessIrreflexive).
+    $n * (1/n) = 1$ (by MulReciprocal).
+    (4) $n * (q - 1) \leq n * (1/n)$.
+    Hence the thesis (by 4, LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[StirlingBound]
+    Assume $n \neq 0$.
+    Let $t$ be a real number such that $t * (\sqroot{(\pi + \pi) * n} * (n * (1/\exp(1)))^{n}) = \fac{n}$.
+    Then $\abs{t - 1} \leq 1/n$.
+  \end{lemma}
+  \begin{proof}
+    Take a Stirling sequence $d$ (by StirlingSequenceExists).
+    (0) $0 < n$ (by NonzeroPositive).
+    (1r) $0 < t$ and $(t * t) * ((2 * 2) * \hpi) = d(n)$ (by SquareRelation).
+    (2r) $(1 - (1/n)) * ((2 * 2) * \hpi) \leq d(n)$ and $n * d(n) \leq ((n + n) + 1) * (2 * \hpi)$ (by StirlingDBounds).
+    Take real numbers $a,h,u$ such that $a = d(n)$ and $h = \hpi$ and $u = 1/n$ (by StirlingPositive, HalfInterval).
+
+    Take a real number $q$ such that $q = t * t$.
+    (3) $0 < h$ (by HalfPiProperties).
+    (6a) $n * (q * ((2 * 2) * h)) \leq ((n + n) + 1) * (2 * h)$ (by 1r, 2r).
+    (6) $q - 1 \leq u$ (by 0, 3, 6a, UpperSquareBound).
+    Take a real number $H$ such that $H = (2 * 2) * h$.
+
+    (1) $0 < t$ and $q * H = a$ (by 1r).
+    (2) $(1 - u) * H \leq a$ (by 2r).
+    $0 < 2$ (by TwoPositive).
+    $0 < 2 * h$ (by PositiveProduct).
+    (4) $0 < H$ (by PositiveProduct).
+
+    (5a) $(1 - u) * H \leq q * H$ (by 1, 2).
+    (5) $1 - q \leq u$ (by 4, 5a, LowerSquareBound).
+    (7) $0 \leq u$ (by 0, ReciprocalPositive, LessEq).
+    (8) $(t * t) - 1 \leq u$ and $1 - (t * t) \leq u$ (by 5, 6).
+    $\abs{t - 1} \leq u$ (by 1, 7, 8, SquareCloseness).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The theorem}
+
+\noindent
+Given $\varepsilon > 0$ take $M$ with $\frac{1}{m+1} < \varepsilon$ for
+$m \geq M$ (\emph{ReciprocalsSmall}); for $n \geq M + 1$ we get
+$|s(n) - 1| \leq \frac1n < \varepsilon$.
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,n$ denote natural numbers.
+
+  \begin{theorem}[Stirling]
+    Let $s$ be a real sequence such that for all natural numbers $n$ if $n \neq 0$ then $s(n) * (\sqroot{(\pi + \pi) * n} * (n * (1/\exp(1)))^{n}) = \fac{n}$.
+    Then $1$ is a limit of $s$.
+  \end{theorem}
+  \begin{proof}
+    Let us show that for every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $\abs{s(n) - 1} < e$.
+    Let $e$ be a positive real number.
+    Take a natural number $M$ such that for all natural numbers $m$ if $M \leq m$ then $1 * (1/(m + 1)) < e$ (by ReciprocalsSmall).
+    Take a natural number $N$ such that $N = M + 1$ (by SuccessorNatural).
+    Let $n$ be a natural number such that $N \leq n$.
+
+    $0 \leq M$ (by NaturalNonnegative).
+    $0 < N$ (by LessSuccessor, LessEqLess, ZeroAdd, LessEqAdd).
+    (1) $n \neq 0$ (by LessLessEq, LessIrreflexive).
+    Take a natural number $m$ such that $n = m + 1$ (by Predecessor, SubAdd).
+    $M < M + 1$ (by LessSuccessor).
+
+    $M < m + 1$ (by LessLessEq).
+    $M \leq m$ (by LessSuccessorLessEq).
+    (2) $1 * (1/n) < e$.
+    (2a) $s(n) * (\sqroot{(\pi + \pi) * n} * (n * (1/\exp(1)))^{n}) = \fac{n}$ (by 1).
+    $s(n)$ is a real number (by RealSequence).
+
+    (3) $\abs{s(n) - 1} \leq 1/n$ (by 1, 2a, StirlingBound).
+    $1/n$ is a real number (by 1).
+    Hence $\abs{s(n) - 1} < e$ (by 2, 3, OneMul, LessEqLess).
+    End.
+    Hence the thesis (by Limit).
+  \end{proof}
+\end{forthel}
+
+
+\end{document}

@@ -1,0 +1,525 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Factor Theorem and Bounds for Complex Polynomials}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file proves three facts about the polynomial
+$\cpoly{a}{n}{z} = a(0) z^{n-1} + \dots + a(n-1)$ with complex
+coefficients, evaluated by Horner's scheme:
+\begin{itemize}
+\item the \emph{factor theorem}
+  \[ \cpoly{a}{n+1}{z} = \cadd{\cmul{\csub{z}{w}}{\cpoly{q}{n}{z}}}{\cpoly{a}{n+1}{w}} , \]
+  where $q$ is the Horner quotient of $a$ at $w$; the quotient has the
+  same leading coefficient $q(0) = a(0)$;
+\item bounds on a disc: for every $R \geq 0$ and $n$ there is a
+  constant $L$ with $\cabs{\cpoly{a}{n}{z}} \leq L$ and
+  $\cabs{\csub{\cpoly{a}{n}{z}}{\cpoly{a}{n}{w}}} \leq L \cdot \cabs{\csub{z}{w}}$
+  for all $z, w$ of modulus at most $R$ (\emph{ControlExists});
+\item growth: if $a(0) \neq \czero$ then a polynomial of degree at
+  least $1$ exceeds every bound $M$ outside a disc
+  (\emph{PolynomialGrowth}).
+\end{itemize}
+All three are proved by induction along Horner's scheme.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/complex-modulus.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/complex-polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Constant polynomials}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[ConstantPolynomial]
+    Let $a$ be a complex sequence and $z$ be a complex number.
+    Then $\cpoly{a}{1}{z} = a(0)$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $\cpoly{a}{0}{z} = \czero$ and $\cpoly{a}{0 + 1}{z} = \cadd{\cmul{z}{\cpoly{a}{0}{z}}}{a(0)}$ (by PolynomialRules).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cmul{z}{\czero} = \czero$ (by ComplexZeroLaws).
+    $a(0)$ is a complex number (by Coefficient).
+    $\cadd{\czero}{a(0)} = a(0)$ (by ComplexZeroLaws).
+  \end{proof}
+\end{forthel}
+
+
+\section{The factor theorem}
+
+Write $d = \csub{z}{w}$. If
+$\cpoly{a}{i+1}{z} = \cadd{\cmul{d}{Q}}{A}$ with
+$A = \cpoly{a}{i+1}{w} = q(i)$, then one more step of Horner's scheme
+gives the same form for $i + 1$; this is the identity
+\emph{HornerAlgebra}.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[HornerAlgebra]
+    Let $z,w,Q,A,c$ be complex numbers.
+    Then $\cadd{\cmul{z}{\cadd{\cmul{\csub{z}{w}}{Q}}{A}}}{c} = \cadd{\cmul{\csub{z}{w}}{\cadd{\cmul{z}{Q}}{A}}}{\cadd{\cmul{w}{A}}{c}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $d$ such that $d = \csub{z}{w}$ (by DifferenceComplex).
+    (1) $\cadd{d}{w} = z$ (by DifferenceComplex).
+    Take a complex number $X$ such that $X = \cmul{d}{\cmul{z}{Q}}$ (by ComplexClosed).
+    Take a complex number $Y$ such that $Y = \cmul{d}{A}$ (by ComplexClosed).
+    Take a complex number $W$ such that $W = \cmul{w}{A}$ (by ComplexClosed).
+    (2) $\cmul{d}{Q}$ is a complex number and $\cmul{z}{Q}$ is a complex number (by ComplexClosed).
+    (3) $\cmul{z}{\cadd{\cmul{d}{Q}}{A}} = \cadd{\cmul{z}{\cmul{d}{Q}}}{\cmul{z}{A}}$ (by 2, ComplexDistributive).
+    $\cmul{\cmul{z}{d}}{Q} = \cmul{z}{\cmul{d}{Q}}$ (by ComplexProductAssociative).
+    $\cmul{z}{d} = \cmul{d}{z}$ (by ComplexProductCommutative).
+
+    $\cmul{\cmul{d}{z}}{Q} = \cmul{d}{\cmul{z}{Q}}$ (by ComplexProductAssociative).
+    (4) $\cmul{z}{\cmul{d}{Q}} = X$.
+    $\cmul{\cadd{d}{w}}{A} = \cadd{\cmul{d}{A}}{\cmul{w}{A}}$ (by ComplexDistributiveRight).
+    (5) $\cmul{z}{A} = \cadd{Y}{W}$ (by 1).
+    (6) $\cmul{d}{\cadd{\cmul{z}{Q}}{A}} = \cadd{X}{Y}$ (by 2, ComplexDistributive).
+    (7) $\cadd{X}{Y}$ is a complex number and $\cadd{Y}{W}$ is a complex number and $\cadd{\cadd{X}{Y}}{W} = \cadd{X}{\cadd{Y}{W}}$ (by ComplexSumAssociative).
+    (8) $\cadd{\cadd{\cadd{X}{Y}}{W}}{c} = \cadd{\cadd{X}{Y}}{\cadd{W}{c}}$ (by 7, ComplexSumAssociative).
+    $\cmul{z}{\cadd{\cmul{d}{Q}}{A}} = \cadd{X}{\cadd{Y}{W}}$ (by 3, 4, 5).
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+
+  \begin{theorem}[ComplexFactorTheorem]
+    Let $a$ be a complex sequence and $z,w$ be complex numbers.
+    Let $q$ be a Horner quotient of $a$ at $w$.
+    For all natural numbers $n$ we have $\cpoly{a}{n + 1}{z} = \cadd{\cmul{\csub{z}{w}}{\cpoly{q}{n}{z}}}{\cpoly{a}{n + 1}{w}}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $q$ is a complex sequence (by HornerQuotient).
+    (10) $\csub{z}{w}$ is a complex number (by DifferenceComplex).
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cpoly{a}{1}{z} = a(0)$ and $\cpoly{a}{1}{w} = a(0)$ (by ConstantPolynomial).
+    $\cpoly{q}{0}{z} = \czero$ (by PolynomialRules).
+    $\cmul{\csub{z}{w}}{\czero} = \czero$ (by 10, ComplexZeroLaws).
+    $0$ is a natural number (by ZeroNatural).
+    $a(0)$ is a complex number (by Coefficient).
+    $\cadd{\czero}{a(0)} = a(0)$ (by ComplexZeroLaws).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\cpoly{a}{i + 1}{z} = \cadd{\cmul{\csub{z}{w}}{\cpoly{q}{i}{z}}}{\cpoly{a}{i + 1}{w}}$.
+    (1) $i + 1$ is a natural number (by SuccessorNatural).
+    Take a complex number $Q$ such that $Q = \cpoly{q}{i}{z}$ (by PolynomialRules).
+    Take a complex number $A$ such that $A = \cpoly{a}{i + 1}{w}$ (by 1, PolynomialRules).
+    Take a complex number $c$ such that $c = a(i + 1)$ (by 1, Coefficient).
+    (2) $\cpoly{a}{(i + 1) + 1}{z} = \cadd{\cmul{z}{\cpoly{a}{i + 1}{z}}}{a(i + 1)}$ (by 1, PolynomialRules).
+    (3) $\cpoly{a}{(i + 1) + 1}{w} = \cadd{\cmul{w}{A}}{c}$ (by 1, PolynomialRules).
+    (4) $\cpoly{q}{i + 1}{z} = \cadd{\cmul{z}{Q}}{q(i)}$ (by PolynomialRules).
+    (5) $q(i) = A$ (by HornerQuotient).
+    (6) $\cadd{\cmul{z}{\cadd{\cmul{\csub{z}{w}}{Q}}{A}}}{c} = \cadd{\cmul{\csub{z}{w}}{\cadd{\cmul{z}{Q}}{A}}}{\cadd{\cmul{w}{A}}{c}}$ (by HornerAlgebra).
+    $\cpoly{a}{(i + 1) + 1}{z} = \cadd{\cmul{z}{\cadd{\cmul{\csub{z}{w}}{Q}}{A}}}{c}$ (by 0, 2).
+    Hence the thesis (by 3, 4, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[QuotientLead]
+    Let $a$ be a complex sequence and $w$ be a complex number.
+    Let $q$ be a Horner quotient of $a$ at $w$.
+    Then $q$ is a complex sequence and $q(0) = a(0)$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $q(0) = \cpoly{a}{0 + 1}{w}$ (by HornerQuotient).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cpoly{a}{1}{w} = a(0)$ (by ConstantPolynomial).
+    Hence the thesis (by HornerQuotient).
+  \end{proof}
+\end{forthel}
+
+
+\section{Two estimates for real numbers}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[ControlBound]
+    Let $R,L,p,t,c$ be real numbers.
+    Assume $0 \leq p$ and $p \leq R$ and $0 \leq t$ and $t \leq L$ and $0 \leq c$.
+    Then $(p * t) + c \leq ((R * L) + c) + L$ and $0 \leq ((R * L) + c) + L$ and $(R * L) + L \leq ((R * L) + c) + L$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq R$ and $0 \leq L$ (by LessEqTransitive).
+    $p * t \leq R * t$ (by LessEqMulRight).
+    $R * t \leq R * L$ (by 1, LessEqMul).
+    $p * t \leq R * L$ (by LessEqTransitive).
+    (2) $(p * t) + c \leq (R * L) + c$ (by LessEqAdd).
+    (3) $0 \leq R * L$ (by 1, ProductNonnegative).
+    (4) $0 \leq (R * L) + c$ (by 3, SumNonnegativeReals).
+    $(R * L) + c \leq (R * L) + c$ (by LessEqReflexive).
+
+    $((R * L) + c) + 0 \leq ((R * L) + c) + L$ (by 1, LessEqAddBoth).
+    (5) $(R * L) + c \leq ((R * L) + c) + L$ (by AddZero).
+    (6) $(p * t) + c \leq ((R * L) + c) + L$ (by 2, 5, LessEqTransitive).
+    (7) $0 \leq ((R * L) + c) + L$ (by 1, 4, SumNonnegativeReals).
+    $R * L \leq R * L$ (by LessEqReflexive).
+    $(R * L) + 0 \leq (R * L) + c$ (by LessEqAddBoth).
+    $R * L \leq (R * L) + c$ (by AddZero).
+    (8) $(R * L) + L \leq ((R * L) + c) + L$ (by LessEqAdd).
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[ControlSlope]
+    Let $R,L,e,p,q,t,c$ be real numbers.
+    Assume $0 \leq p$ and $p \leq R$ and $0 \leq q$ and $q \leq L * e$ and $0 \leq t$ and $t \leq L$.
+    Assume $0 \leq e$ and $0 \leq c$.
+    Then $(p * q) + (e * t) \leq (((R * L) + c) + L) * e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq R$ and $0 \leq L$ (by LessEqTransitive).
+    $p * q \leq R * q$ (by LessEqMulRight).
+    $R * q \leq R * (L * e)$ (by 1, LessEqMul).
+    $R * (L * e) = (R * L) * e$ (by MulAssociative).
+    (2) $p * q \leq (R * L) * e$ (by LessEqTransitive).
+    $e * t \leq e * L$ (by LessEqMul).
+
+    $e * L = L * e$ (by MulCommutative).
+    (3) $e * t \leq L * e$.
+    (4) $(p * q) + (e * t) \leq ((R * L) * e) + (L * e)$ (by 2, 3, LessEqAddBoth).
+    (5) $((R * L) * e) + (L * e) = ((R * L) + L) * e$ (by DistributiveRight).
+    $(R * L) + L \leq ((R * L) + c) + L$ (by ControlBound).
+    (6) $((R * L) + L) * e \leq (((R * L) + c) + L) * e$ (by LessEqMulRight).
+    Hence the thesis (by 4, 5, 6, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bounds on a disc}
+
+The number $L$ \emph{controls $a$ up to $n$ within $R$} if $L \geq 0$
+is a bound and a Lipschitz constant for $\cpoly{a}{n}{z}$ on the disc
+of radius $R$. If $L$ controls $a$ up to $n$, then
+$R \cdot L + \cabs{a(n)} + L$ controls $a$ up to $n + 1$.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[Controls]
+    Let $a$ be a complex sequence. Let $L,R$ be real numbers.
+    $L$ controls $a$ up to $n$ within $R$ iff $0 \leq L$ and for all complex numbers $z,w$ such that $\cabs{z} \leq R$ and $\cabs{w} \leq R$
+    we have $\cabs{\cpoly{a}{n}{z}} \leq L$ and $\cabs{\csub{\cpoly{a}{n}{z}}{\cpoly{a}{n}{w}}} \leq L * \cabs{\csub{z}{w}}$.
+  \end{definition}
+
+  \begin{lemma}[ControlStep]
+    Let $a$ be a complex sequence. Let $L,R$ be real numbers.
+    Assume $0 \leq R$.
+    Assume that $L$ controls $a$ up to $n$ within $R$.
+    Then $((R * L) + \cabs{a(n)}) + L$ controls $a$ up to $n + 1$ within $R$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $c$ such that $c = a(n)$ (by Coefficient).
+    Take a real number $C$ such that $C = \cabs{c}$ (by ModulusReal).
+    (1) $0 \leq C$ (by ModulusReal).
+    Take a real number $M$ such that $M = ((R * L) + C) + L$.
+    (2) $0 \leq L$ (by Controls).
+    (20) $n + 1$ is a natural number (by SuccessorNatural).
+    (21) $0 \leq R * L$ (by 2, ProductNonnegative).
+    (22) $0 \leq (R * L) + C$ (by 1, 21, SumNonnegativeReals).
+
+    Let us show that for all complex numbers $z,w$ such that $\cabs{z} \leq R$ and $\cabs{w} \leq R$
+    we have $\cabs{\cpoly{a}{n + 1}{z}} \leq M$ and $\cabs{\csub{\cpoly{a}{n + 1}{z}}{\cpoly{a}{n + 1}{w}}} \leq M * \cabs{\csub{z}{w}}$.
+
+    Let $z,w$ be complex numbers.
+    Assume $\cabs{z} \leq R$ and $\cabs{w} \leq R$.
+    Take a complex number $A$ such that $A = \cpoly{a}{n}{z}$ (by PolynomialRules).
+    Take a complex number $B$ such that $B = \cpoly{a}{n}{w}$ (by PolynomialRules).
+    (3) $\cabs{A} \leq L$ and $\cabs{\csub{A}{B}} \leq L * \cabs{\csub{z}{w}}$ (by Controls).
+
+    (4) $\cabs{B} \leq L$ (by Controls).
+    Take a real number $p$ such that $p = \cabs{z}$ (by ModulusReal).
+    Take a real number $t$ such that $t = \cabs{A}$ (by ModulusReal).
+    Take a real number $s$ such that $s = \cabs{B}$ (by ModulusReal).
+    (5) $0 \leq p$ and $0 \leq t$ and $0 \leq s$ (by ModulusReal).
+
+    (6) $\cpoly{a}{n + 1}{z} = \cadd{\cmul{z}{A}}{c}$ (by PolynomialRules).
+    (7) $\cpoly{a}{n + 1}{w} = \cadd{\cmul{w}{B}}{c}$ (by PolynomialRules).
+    Take a complex number $F$ such that $F = \cmul{z}{A}$ (by ComplexClosed).
+    Take a complex number $G$ such that $G = \cmul{w}{B}$ (by ComplexClosed).
+    Take a complex number $S$ such that $S = \cmul{z}{B}$ (by ComplexClosed).
+
+    (8) $\cabs{\cadd{F}{c}} \leq \cabs{F} + \cabs{c}$ (by ModulusTriangle).
+    (9) $\cabs{F} = p * t$ (by ModulusProduct).
+    (10) $(p * t) + C \leq M$ (by 1, 3, 5, ControlBound).
+    $\cadd{F}{c}$ is a complex number (by ComplexClosed).
+    $\cabs{\cadd{F}{c}}$ is a real number (by ModulusReal).
+    (11) $\cabs{\cpoly{a}{n + 1}{z}} \leq M$ (by 6, 8, 9, 10, LessEqTransitive).
+
+    (12) $\cadd{F}{c}$ is a complex number and $\cadd{G}{c}$ is a complex number and $\csub{\cadd{F}{c}}{\cadd{G}{c}} = \csub{F}{G}$ (by DifferenceCancel).
+    (13) $\csub{F}{S}$ is a complex number and $\csub{S}{G}$ is a complex number and $\csub{F}{G} = \cadd{\csub{F}{S}}{\csub{S}{G}}$ (by DifferenceTelescope).
+    (14) $\csub{A}{B}$ is a complex number and $\cmul{z}{\csub{A}{B}} = \csub{\cmul{z}{A}}{\cmul{z}{B}}$ (by DifferenceTimes).
+    (15) $\csub{z}{w}$ is a complex number and $\cmul{\csub{z}{w}}{B} = \csub{\cmul{z}{B}}{\cmul{w}{B}}$ (by DifferenceTimes).
+    Take a complex number $U$ such that $U = \cmul{z}{\csub{A}{B}}$ (by 14, ComplexClosed).
+
+    Take a complex number $V$ such that $V = \cmul{\csub{z}{w}}{B}$ (by 15, ComplexClosed).
+    (16) $\csub{\cpoly{a}{n + 1}{z}}{\cpoly{a}{n + 1}{w}} = \cadd{U}{V}$ (by 6, 7, 12, 13, 14, 15).
+    Take a real number $e$ such that $e = \cabs{\csub{z}{w}}$ (by 15, ModulusReal).
+    Take a real number $q$ such that $q = \cabs{\csub{A}{B}}$ (by 14, ModulusReal).
+    (17) $0 \leq e$ and $0 \leq q$ (by 14, 15, ModulusReal).
+    (18) $\cabs{\cadd{U}{V}} \leq \cabs{U} + \cabs{V}$ (by ModulusTriangle).
+
+    $\cabs{U} = p * q$ (by 14, ModulusProduct).
+    $\cabs{V} = e * s$ (by 15, ModulusProduct).
+    (171) $q \leq L * e$ (by 3).
+    (172) $p \leq R$.
+    (173) $s \leq L$ (by 4).
+    (174) $(p * q) + (e * s) \leq (((R * L) + C) + L) * e$ (by 1, 5, 17, 171, 172, 173, ControlSlope).
+
+    (19) $(p * q) + (e * s) \leq M * e$ (by 174).
+    $\cadd{U}{V}$ is a complex number (by ComplexClosed).
+    $\cabs{\cadd{U}{V}}$ is a real number (by ModulusReal).
+    $\cabs{\cadd{U}{V}} \leq M * e$ (by 18, 19, LessEqTransitive).
+    Hence the thesis (by 11, 16).
+    End.
+
+    $0 \leq M$ (by 2, 22, SumNonnegativeReals).
+    Hence $M$ controls $a$ up to $n + 1$ within $R$ (by 20, Controls).
+  \end{proof}
+
+  \begin{theorem}[ControlExists]
+    Let $a$ be a complex sequence. Let $R$ be a real number such that $0 \leq R$.
+    For all natural numbers $n$ there exists a real number $L$ such that $L$ controls $a$ up to $n$ within $R$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Let us show that for all complex numbers $z,w$ such that $\cabs{z} \leq R$ and $\cabs{w} \leq R$
+    we have $\cabs{\cpoly{a}{0}{z}} \leq 0$ and $\cabs{\csub{\cpoly{a}{0}{z}}{\cpoly{a}{0}{w}}} \leq 0 * \cabs{\csub{z}{w}}$.
+
+    Let $z,w$ be complex numbers.
+    $\cpoly{a}{0}{z} = \czero$ and $\cpoly{a}{0}{w} = \czero$ (by PolynomialRules).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\csub{\czero}{\czero} = \czero$ (by DifferenceComplex).
+    $\cabs{\czero} = 0$ (by ModulusOfConstants).
+
+    $\csub{z}{w}$ is a complex number (by DifferenceComplex).
+    $\cabs{\csub{z}{w}}$ is a real number (by ModulusReal).
+    $0 * \cabs{\csub{z}{w}} = 0$ (by MulZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    $0 \leq 0$ (by LessEqReflexive).
+    $0$ controls $a$ up to $0$ within $R$ (by Controls).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    Take a real number $L$ such that $L$ controls $a$ up to $i$ within $R$.
+    $a(i)$ is a complex number (by Coefficient).
+    $\cabs{a(i)}$ is a real number (by ModulusReal).
+    $((R * L) + \cabs{a(i)}) + L$ controls $a$ up to $i + 1$ within $R$ (by ControlStep).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Growth: one step}
+
+The sequence $a$ \emph{exceeds $M$ beyond $R$ at $n$} if
+$\cabs{\cpoly{a}{n}{z}} \geq M$ for all $z$ with $\cabs{z} \geq R$. If
+$a$ exceeds some $d > 0$ beyond $R$ at $n$, then
+$\cabs{\cpoly{a}{n+1}{z}} \geq \cabs{z} \cdot d - \cabs{a(n)}$ exceeds
+any given $M \geq 0$ beyond $R + (M + \cabs{a(n)})/d$.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[Exceeds]
+    Let $a$ be a complex sequence. Let $M,R$ be real numbers.
+    $a$ exceeds $M$ beyond $R$ at $n$ iff for all complex numbers $z$ such that $R \leq \cabs{z}$ we have $M \leq \cabs{\cpoly{a}{n}{z}}$.
+  \end{definition}
+
+  \begin{lemma}[GrowthArithmetic]
+    Let $M,C,d,R,p,t$ be real numbers.
+    Assume $0 < d$ and $0 \leq R$ and $0 \leq M$ and $0 \leq C$.
+    Assume $R + ((M + C) * (1/d)) \leq p$ and (if $R \leq p$ then $d \leq t$).
+    Then $M + C \leq p * t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d$ is positive and $d$ is nonzero and $1/d$ is positive (by ReciprocalPositive).
+    Take a real number $K$ such that $K = (M + C) * (1/d)$.
+    (2) $0 \leq M + C$ (by SumNonnegativeReals).
+    (3) $0 \leq 1/d$ (by 1, LessEq).
+    (4) $0 \leq K$ (by 2, 3, ProductNonnegative).
+    $R + 0 \leq R + K$ (by 4, LessEqReflexive, LessEqAddBoth).
+    $R \leq R + K$ (by AddZero).
+    (5) $R \leq p$ (by LessEqTransitive).
+    $0 + K \leq R + K$ (by LessEqAdd).
+
+    $K \leq R + K$ (by ZeroAdd).
+    (6) $K \leq p$ (by LessEqTransitive).
+    (7) $d \leq t$ (by 5).
+    (8) $0 \leq p$ (by 4, 6, LessEqTransitive).
+    (9) $0 \leq d$ (by LessEq).
+
+    $d * K = M + C$ (by 1, MulReciprocalCancel).
+    $K * d = M + C$ (by MulCommutative).
+    $K * d \leq p * d$ (by 6, 9, LessEqMulRight).
+    $p * d \leq p * t$ (by 7, 8, LessEqMul).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[GrowthStep]
+    Let $a$ be a complex sequence. Let $M,R,d$ be real numbers.
+    Assume $0 < d$ and $0 \leq R$ and $0 \leq M$.
+    Assume that $a$ exceeds $d$ beyond $R$ at $n$.
+    Then $a$ exceeds $M$ beyond $R + ((M + \cabs{a(n)}) * (1/d))$ at $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $c$ such that $c = a(n)$ (by Coefficient).
+    Take a real number $C$ such that $C = \cabs{c}$ (by ModulusReal).
+    (1) $0 \leq C$ (by ModulusReal).
+    (2) $d$ is nonzero and $1/d$ is positive (by ReciprocalPositive).
+    Take a real number $S$ such that $S = R + ((M + C) * (1/d))$ (by 2).
+    (3) $n + 1$ is a natural number (by SuccessorNatural).
+
+    Let us show that for all complex numbers $z$ such that $S \leq \cabs{z}$ we have $M \leq \cabs{\cpoly{a}{n + 1}{z}}$.
+
+    Let $z$ be a complex number.
+    Assume $S \leq \cabs{z}$.
+    Take a complex number $A$ such that $A = \cpoly{a}{n}{z}$ (by PolynomialRules).
+    Take a real number $p$ such that $p = \cabs{z}$ (by ModulusReal).
+    Take a real number $t$ such that $t = \cabs{A}$ (by ModulusReal).
+
+    (4) If $R \leq p$ then $d \leq t$ (by Exceeds).
+    (5) $R + ((M + C) * (1/d)) \leq p$.
+    (6) $M + C \leq p * t$ (by 1, 4, 5, GrowthArithmetic).
+    Take a complex number $F$ such that $F = \cmul{z}{A}$ (by ComplexClosed).
+    (7) $\cabs{F} = p * t$ (by ModulusProduct).
+    (8) $\cpoly{a}{n + 1}{z} = \cadd{F}{c}$ (by PolynomialRules).
+
+    Take a complex number $W$ such that $W = \cadd{F}{c}$ (by ComplexClosed).
+    (81) $\csub{W}{c} = F$ (by DifferenceComplex).
+    (82) $\cabs{\csub{W}{c}} \leq \cabs{W} + \cabs{c}$ (by ModulusDifference).
+    Take a real number $r$ such that $r = \cabs{W}$ (by ModulusReal).
+    (83) $p * t \leq r + C$ (by 7, 81, 82).
+
+    (9) $M + C \leq r + C$ (by 6, 83, LessEqTransitive).
+    $(M + C) + (-C) \leq (r + C) + (-C)$ (by 9, LessEqAdd).
+    $(M + C) - C = M$ and $(r + C) - C = r$ (by AddSub).
+    $M \leq r$.
+    Hence the thesis (by 8).
+    End.
+
+    Hence $a$ exceeds $M$ beyond $S$ at $n + 1$ (by 3, Exceeds).
+  \end{proof}
+\end{forthel}
+
+
+\section{Growth of polynomials}
+
+The constant polynomial $\cpoly{a}{1}{z} = a(0)$ exceeds
+$\cabs{a(0)} > 0$ everywhere; by the step lemma every
+$\cpoly{a}{n+1}{z}$ exceeds some positive bound outside a disc, and
+every $\cpoly{a}{n+2}{z}$ exceeds an arbitrary bound outside a disc.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[EventuallyLarge]
+    Let $a$ be a complex sequence.
+    $a$ is eventually large at $n$ iff there exist real numbers $d,R$ such that $0 < d$ and $0 \leq R$ and $a$ exceeds $d$ beyond $R$ at $n$.
+  \end{definition}
+
+  \begin{lemma}[LeadingTermDominates]
+    Let $a$ be a complex sequence such that $a(0) \neq \czero$.
+    $a$ is eventually large at $n + 1$ for all natural numbers $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $0$ is a natural number (by ZeroNatural).
+    (1) $a(0)$ is a complex number (by Coefficient).
+    Take a real number $d$ such that $d = \cabs{a(0)}$ (by 1, ModulusReal).
+    (2) $0 < d$ (by 1, ModulusPositive).
+    $0 + 1 = 1$ (by ZeroAdd).
+
+    (3) $1$ is a natural number (by OneNatural).
+    For all complex numbers $z$ such that $0 \leq \cabs{z}$ we have $d \leq \cabs{\cpoly{a}{1}{z}}$ (by ConstantPolynomial, LessEqReflexive).
+    (4) $a$ exceeds $d$ beyond $0$ at $1$ (by 3, Exceeds).
+    $0 \leq 0$ (by LessEqReflexive).
+    Hence $a$ is eventually large at $1$ (by 2, 3, 4, EventuallyLarge).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (5) $a$ is eventually large at $i + 1$.
+    (6) $i + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $d,R$ such that $0 < d$ and $0 \leq R$ and $a$ exceeds $d$ beyond $R$ at $i + 1$ (by 5, 6, EventuallyLarge).
+    $a(i + 1)$ is a complex number (by 6, Coefficient).
+    $\cabs{a(i + 1)}$ is a real number (by ModulusReal).
+    $d$ is nonzero and $1/d$ is positive (by ReciprocalPositive).
+    Take a real number $S$ such that $S = R + ((1 + \cabs{a(i + 1)}) * (1/d))$.
+    (7) $0 \leq 1$ and $0 < 1$ (by ZeroLessOne, LessEq).
+    (8) $a$ exceeds $1$ beyond $S$ at $(i + 1) + 1$ (by 6, 7, GrowthStep).
+    $0 \leq \cabs{a(i + 1)}$ (by 6, Coefficient, ModulusReal).
+    $0 \leq 1 + \cabs{a(i + 1)}$ (by 7, SumNonnegativeReals).
+    $0 \leq 1/d$ (by LessEq).
+    $0 \leq (1 + \cabs{a(i + 1)}) * (1/d)$ (by ProductNonnegative).
+    (9) $0 \leq S$ (by SumNonnegativeReals).
+    $(i + 1) + 1$ is a natural number (by 6, SuccessorNatural).
+    Hence $a$ is eventually large at $(i + 1) + 1$ (by 7, 8, 9, EventuallyLarge).
+    End.
+  \end{proof}
+
+  \begin{definition}[Outgrows]
+    Let $a$ be a complex sequence. Let $M$ be a real number.
+    $a$ outgrows $M$ at $n$ iff there exists a real number $S$ such that $0 \leq S$ and $a$ exceeds $M$ beyond $S$ at $n$.
+  \end{definition}
+
+  \begin{theorem}[PolynomialGrowth]
+    Let $a$ be a complex sequence such that $a(0) \neq \czero$.
+    Let $M$ be a real number such that $0 \leq M$.
+    Then $a$ outgrows $M$ at $(n + 1) + 1$.
+  \end{theorem}
+  \begin{proof}
+    (1) $a$ is eventually large at $n + 1$ (by LeadingTermDominates).
+    (2) $n + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $d,R$ such that $0 < d$ and $0 \leq R$ and $a$ exceeds $d$ beyond $R$ at $n + 1$ (by 1, 2, EventuallyLarge).
+    (3) $a(n + 1)$ is a complex number (by 2, Coefficient).
+    (4) $\cabs{a(n + 1)}$ is a real number and $0 \leq \cabs{a(n + 1)}$ (by 3, ModulusReal).
+    (5) $d$ is nonzero and $1/d$ is positive (by ReciprocalPositive).
+    Take a real number $S$ such that $S = R + ((M + \cabs{a(n + 1)}) * (1/d))$ (by 4, 5).
+
+    (6) $a$ exceeds $M$ beyond $S$ at $(n + 1) + 1$ (by 2, GrowthStep).
+    $0 \leq M + \cabs{a(n + 1)}$ (by 4, SumNonnegativeReals).
+    $0 \leq 1/d$ (by 5, LessEq).
+    $0 \leq (M + \cabs{a(n + 1)}) * (1/d)$ (by 4, 5, ProductNonnegative).
+    (7) $0 \leq S$ (by 4, 5, SumNonnegativeReals).
+    (8) $(n + 1) + 1$ is a natural number (by 2, SuccessorNatural).
+    Hence the thesis (by 6, 7, 8, Outgrows).
+  \end{proof}
+\end{forthel}
+
+\end{document}

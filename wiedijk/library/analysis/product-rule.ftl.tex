@@ -1,0 +1,551 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk library: Product rule and reciprocal rule}
+\author{Preliminaries in \Naproche}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file adds three rules to the rules for derivatives in the library:
+the product rule, the derivative of $u \mapsto 1/g(u)$ for a map $g$
+with positive values, and the derivative $1$ of the identity. They are
+used for theorem 26 (Leibniz's series), where they give the derivative
+of the tangent.
+
+As for the other rules, the maps are described by notions. A
+\emph{pointwise product} of $f$ and $g$ is a real map $h$ with
+$\dom(h) \subseteq \dom(f)$, $\dom(h) \subseteq \dom(g)$ and
+$h(u) = f(u) \cdot g(u)$. A \emph{pointwise reciprocal} of $g$ is a real
+map $h$ with $\dom(h) \subseteq \dom(g)$, $g(u) > 0$ and
+$h(u) \cdot g(u) = 1$ for all $u \in \dom(h)$. Derivatives are taken
+relative to the domains.
+
+
+\section*{Proof plans}
+
+\emph{Product rule.} With $A = f(u) - f(c)$, $B = g(u) - g(c)$ and
+$t = u - c$,
+\[ (f(u) g(u) - f(c) g(c)) - (d \, g(c) + f(c) D) \, t
+   = g(c) (A - d t) + f(c) (B - D t) + A B . \]
+The first two terms are small by the two derivatives. For the third,
+$|A| \leq (|d| + 1) |t|$ near $c$, and $|B|$ is small since $g$ is
+continuous at $c$.
+
+\emph{Reciprocal rule.} A \emph{reciprocal map} is a real map $r$ on a
+class of positive numbers with $r(v) \cdot v = 1$. For $a = 1/u$ and
+$k = 1/c$,
+\[ (a - k) + k^2 (u - c) = (u - c)^2 \, a k^2 . \]
+If $|u - c| < \frac{c}{2}$ then $a < 2k$, so the right side is at most
+$|u - c| \cdot 2 k^3 \cdot |u - c|$. This gives the derivative $-k^2$ of
+$r$ at $c$, and the rule for $1/g$ follows with the chain rule.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/chain-rule.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The product rule}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[BilinearIncrement]
+    Let $F,G,A,B$ be real numbers.
+    Then $((F + A) * (G + B)) - (F * G) = (((G * A) + (F * B)) + (A * B))$.
+  \end{lemma}
+  \begin{proof}
+    $(F + A) * (G + B) = (F * (G + B)) + (A * (G + B))$ (by DistributiveRight).
+    $F * (G + B) = (F * G) + (F * B)$ (by Distributive).
+    $A * (G + B) = (A * G) + (A * B)$ (by Distributive).
+    $((F * G) + (F * B)) + ((A * G) + (A * B)) = (F * G) + ((F * B) + ((A * G) + (A * B)))$ (by AddAssociative).
+    $((F * G) + ((F * B) + ((A * G) + (A * B)))) - (F * G) = (F * B) + ((A * G) + (A * B))$ (by AddSubLeft).
+
+    $(F * B) + ((A * G) + (A * B)) = ((F * B) + (A * G)) + (A * B)$ (by AddAssociative).
+    $(F * B) + (A * G) = (A * G) + (F * B)$ (by AddCommutative).
+    $A * G = G * A$ (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[ProductError]
+    Let $F,G,A,B,d,D,t$ be real numbers.
+    Then $(((G * A) + (F * B)) + (A * B)) - (((d * G) + (F * D)) * t) = ((G * (A - (d * t))) + (F * (B - (D * t)))) + (A * B)$.
+  \end{lemma}
+  \begin{proof}
+    $G * (A - (d * t)) = (G * A) - (G * (d * t))$ (by SubDistributive).
+    $F * (B - (D * t)) = (F * B) - (F * (D * t))$ (by SubDistributive).
+    (1) $((G * A) + (F * B)) - ((G * (d * t)) + (F * (D * t))) = ((G * A) - (G * (d * t))) + ((F * B) - (F * (D * t)))$ (by AddSubShuffle).
+
+    $G * (d * t) = (G * d) * t$ (by MulAssociative).
+    $G * d = d * G$ (by MulCommutative).
+    $F * (D * t) = (F * D) * t$ (by MulAssociative).
+    $((d * G) + (F * D)) * t = ((d * G) * t) + ((F * D) * t)$ (by DistributiveRight).
+    (2) Hence $((G * A) + (F * B)) - (((d * G) + (F * D)) * t) = (G * (A - (d * t))) + (F * (B - (D * t)))$ (by 1).
+
+    $((G * A) + (F * B)) + (A * B) = (A * B) + ((G * A) + (F * B))$ (by AddCommutative).
+    $((A * B) + ((G * A) + (F * B))) - (((d * G) + (F * D)) * t) = (A * B) + (((G * A) + (F * B)) - (((d * G) + (F * D)) * t))$ (by AddAssociative).
+    $(A * B) + ((G * (A - (d * t))) + (F * (B - (D * t)))) = ((G * (A - (d * t))) + (F * (B - (D * t)))) + (A * B)$ (by AddCommutative).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[ProductSplit]
+    Let $F,G,p,q,d,D,t$ be real numbers.
+    Then $((p * q) - (F * G)) - (((d * G) + (F * D)) * t) = ((G * ((p - F) - (d * t))) + (F * ((q - G) - (D * t)))) + ((p - F) * (q - G))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((F + (p - F)) * (G + (q - G))) - (F * G) = ((G * (p - F)) + (F * (q - G))) + ((p - F) * (q - G))$ (by BilinearIncrement).
+    (2) $(((G * (p - F)) + (F * (q - G))) + ((p - F) * (q - G))) - (((d * G) + (F * D)) * t) = ((G * ((p - F) - (d * t))) + (F * ((q - G) - (D * t)))) + ((p - F) * (q - G))$ (by ProductError).
+    $F + (p - F) = p$ and $G + (q - G) = q$ (by AddSubCancel).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CrossTermBound]
+    Let $A,B,J,q,m$ be real numbers.
+    Assume $0 < J$ and $0 < q$ and $0 \leq m$.
+    Assume $\abs{A} \leq J * m$ and $\abs{B} \leq q * (1/J)$.
+    Then $\abs{A * B} \leq q * m$.
+  \end{lemma}
+  \begin{proof}
+    $J$ is positive.
+    $J$ is nonzero and $1/J$ is positive (by ReciprocalPositive).
+    $0 \leq \abs{A}$ and $0 \leq \abs{B}$ (by AbsNonnegative).
+    $\abs{A * B} = \abs{A} * \abs{B}$ (by AbsMul).
+    (1) $\abs{A} * \abs{B} \leq (J * m) * (q * (1/J))$ (by ProductMonotone).
+
+    $q * (1/J) = (1/J) * q$ (by MulCommutative).
+    $(J * m) * ((1/J) * q) = (J * (1/J)) * (m * q)$ (by MulShuffle).
+    $J * (1/J) = 1$ (by MulReciprocal).
+    $1 * (m * q) = m * q$ (by OneMul).
+    $m * q = q * m$ (by MulCommutative).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{definition}[PointwiseProduct]
+    Let $f,g$ be real maps.
+    A pointwise product of $f$ and $g$ is a real map $h$ such that $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ and $h(u) = f(u) * g(u)$ for all $u \in \dom(h)$.
+  \end{definition}
+
+  \begin{theorem}[ProductDerivative]
+    Let $f,g$ be real maps.
+    Let $h$ be a pointwise product of $f$ and $g$.
+    Let $c \in \dom(h)$.
+    Assume $c \in \dom(f)$ and $c \in \dom(g)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $D$ be a derivative of $g$ at $c$.
+    Then $(d * g(c)) + (f(c) * D)$ is a derivative of $h$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    (1) $h$ is a real map and $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ and $h(u) = f(u) * g(u)$ for all $u \in \dom(h)$ (by PointwiseProduct).
+    $c$ is a real number and $f(c)$ is a real number and $g(c)$ is a real number (by RealMapValue).
+    $d,D$ are real numbers.
+    $g$ is continuous at $c$ (by DerivativeContinuous).
+    $(d * g(c)) + (f(c) * D)$ is a real number.
+    (12) For all real numbers $p,q,t$ we have $((p * q) - (f(c) * g(c))) - (((d * g(c)) + (f(c) * D)) * t) = ((g(c) * ((p - f(c)) - (d * t))) + (f(c) * ((q - g(c)) - (D * t)))) + ((p - f(c)) * (q - g(c)))$ (by ProductSplit).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - (((d * g(c)) + (f(c) * D)) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/2)$ (by HalfPositive).
+    $0 < (e * (1/2)) * (1/2)$ (by HalfPositive).
+    $e * (1/2)$ is positive and $(e * (1/2)) * (1/2)$ is positive.
+    Take a real number $K$ such that $K = \abs{g(c)} + 1$.
+    Take a real number $L$ such that $L = \abs{f(c)} + 1$.
+
+    Take a real number $J$ such that $J = \abs{d} + 1$.
+    (2) $0 < K$ and $\abs{g(c)} \leq K$ and $0 < L$ and $\abs{f(c)} \leq L$ and $0 < J$ (by AbsBoundPlusOne).
+    $K,L,J$ are positive.
+    $1/K$ is positive and $1/L$ is positive and $1/J$ is positive (by ReciprocalPositive).
+    $((e * (1/2)) * (1/2)) * (1/K)$ is positive and $((e * (1/2)) * (1/2)) * (1/L)$ is positive and $(e * (1/2)) * (1/J)$ is positive (by PositiveProduct).
+    $1$ is positive (by ZeroLessOne).
+
+    Take a positive real number $P$ such that for all $u \in \dom(f)$ if $\abs{u - c} < P$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq (((e * (1/2)) * (1/2)) * (1/K)) * \abs{u - c}$ (by Derivative).
+    Take a positive real number $Q$ such that for all $u \in \dom(f)$ if $\abs{u - c} < Q$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq 1 * \abs{u - c}$ (by Derivative).
+    Take a positive real number $R$ such that for all $u \in \dom(g)$ if $\abs{u - c} < R$ then $\abs{(g(u) - g(c)) - (D * (u - c))} \leq (((e * (1/2)) * (1/2)) * (1/L)) * \abs{u - c}$ (by Derivative).
+    Take a positive real number $C$ such that for all $u \in \dom(g)$ if $\abs{u - c} < C$ then $\abs{g(u) - g(c)} < (e * (1/2)) * (1/J)$ (by ContinuousAt).
+
+    Take a positive real number $s$ such that $s < P$ and $s < Q$ (by SmallerPositive).
+    Take a positive real number $s'$ such that $s' < R$ and $s' < C$ (by SmallerPositive).
+    Take a positive real number $r$ such that $r < s$ and $r < s'$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - (((d * g(c)) + (f(c) * D)) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(h)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$ and $u \in \dom(g)$ (by 1, Subclass).
+    $h(u) = f(u) * g(u)$ and $h(c) = f(c) * g(c)$ (by 1).
+    $u$ is a real number and $f(u)$ is a real number and $g(u)$ is a real number (by RealMapValue).
+
+    $\abs{u - c} < s$ and $\abs{u - c} < s'$ (by LessTransitive).
+    $\abs{u - c} < P$ and $\abs{u - c} < Q$ and $\abs{u - c} < R$ and $\abs{u - c} < C$ (by LessTransitive).
+    (14) $\abs{(f(u) - f(c)) - (d * (u - c))} \leq (((e * (1/2)) * (1/2)) * (1/K)) * \abs{u - c}$.
+    (15) $\abs{(f(u) - f(c)) - (d * (u - c))} \leq 1 * \abs{u - c}$.
+    (16) $\abs{(g(u) - g(c)) - (D * (u - c))} \leq (((e * (1/2)) * (1/2)) * (1/L)) * \abs{u - c}$.
+    (17) $\abs{g(u) - g(c)} < (e * (1/2)) * (1/J)$.
+
+    $0 \leq \abs{u - c}$ (by AbsNonnegative).
+    (7) $\abs{g(c) * ((f(u) - f(c)) - (d * (u - c)))} \leq ((e * (1/2)) * (1/2)) * \abs{u - c}$ (by 2, 14, ScaledLessEq).
+    (8) $\abs{f(c) * ((g(u) - g(c)) - (D * (u - c)))} \leq ((e * (1/2)) * (1/2)) * \abs{u - c}$ (by 2, 16, ScaledLessEq).
+    $\abs{f(u) - f(c)} \leq J * \abs{u - c}$ (by 15, IncrementBound).
+    $\abs{g(u) - g(c)} \leq (e * (1/2)) * (1/J)$ (by 17, LessEq).
+    (9) Hence $\abs{(f(u) - f(c)) * (g(u) - g(c))} \leq (e * (1/2)) * \abs{u - c}$ (by 2, CrossTermBound).
+
+    (10) $\abs{(g(c) * ((f(u) - f(c)) - (d * (u - c)))) + (f(c) * ((g(u) - g(c)) - (D * (u - c))))} \leq (e * (1/2)) * \abs{u - c}$ (by 7, 8, HalfBoundLessEq).
+    (11) $\abs{((g(c) * ((f(u) - f(c)) - (d * (u - c)))) + (f(c) * ((g(u) - g(c)) - (D * (u - c))))) + ((f(u) - f(c)) * (g(u) - g(c)))} \leq e * \abs{u - c}$ (by 9, 10, HalfBoundLessEq).
+    (13) $((f(u) * g(u)) - (f(c) * g(c))) - (((d * g(c)) + (f(c) * D)) * (u - c)) = ((g(c) * ((f(u) - f(c)) - (d * (u - c)))) + (f(c) * ((g(u) - g(c)) - (D * (u - c))))) + ((f(u) - f(c)) * (g(u) - g(c)))$ (by 12).
+    Hence $\abs{(h(u) - h(c)) - (((d * g(c)) + (f(c) * D)) * (u - c))} \leq e * \abs{u - c}$ (by 11, 13).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Reciprocals of nearby numbers}
+
+In the following lemmas $a$ and $k$ stand for the reciprocals of $u$
+and $c$, and $t$ for $u - c$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[ReciprocalGap]
+    Let $u,c,a,k$ be real numbers.
+    Assume $u * a = 1$ and $c * k = 1$.
+    Then $k - a = (a * k) * (u - c)$.
+  \end{lemma}
+  \begin{proof}
+    $(a * k) * (u - c) = ((a * k) * u) - ((a * k) * c)$ (by SubDistributive).
+    $(a * k) * c = a * (k * c)$ (by MulAssociative).
+    $k * c = c * k$ (by MulCommutative).
+    $a * 1 = a$ (by MulOne).
+    (1) Hence $(a * k) * c = a$.
+
+    $a * k = k * a$ (by MulCommutative).
+    $(k * a) * u = k * (a * u)$ (by MulAssociative).
+    $a * u = u * a$ (by MulCommutative).
+    $k * 1 = k$ (by MulOne).
+    Hence $(a * k) * u = k$.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalError]
+    Let $a,k,t$ be real numbers.
+    Assume $k - a = (a * k) * t$.
+    Then $(a - k) - ((-(k * k)) * t) = (t * t) * (a * (k * k))$.
+  \end{lemma}
+  \begin{proof}
+    $(-(k * k)) * t = -((k * k) * t)$ (by NegMul).
+    $-(-((k * k) * t)) = (k * k) * t$ (by NegNeg).
+    $-(k - a) = a - k$ (by NegSub).
+    $(-(k - a)) + ((k * k) * t) = ((k * k) * t) + (-(k - a))$ (by AddCommutative).
+    (1) Hence $(a - k) - ((-(k * k)) * t) = ((k * k) * t) - (k - a)$.
+
+    $((k * k) - (a * k)) * t = ((k * k) * t) - ((a * k) * t)$ (by SubDistributiveRight).
+    $(k - a) * k = (k * k) - (a * k)$ (by SubDistributiveRight).
+    (2) Hence $((k * k) * t) - (k - a) = ((k - a) * k) * t$.
+
+    $((a * k) * t) * k = (a * k) * (t * k)$ (by MulAssociative).
+    $t * k = k * t$ (by MulCommutative).
+    $(a * k) * (k * t) = ((a * k) * k) * t$ (by MulAssociative).
+    $(a * k) * k = a * (k * k)$ (by MulAssociative).
+    (3) Hence $(k - a) * k = (a * (k * k)) * t$.
+
+    $((a * (k * k)) * t) * t = (a * (k * k)) * (t * t)$ (by MulAssociative).
+    $(a * (k * k)) * (t * t) = (t * t) * (a * (k * k))$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[NearbyReciprocal]
+    Let $u,c,a,k,s$ be real numbers.
+    Assume $0 < c$ and $0 < u$ and $u * a = 1$ and $c * k = 1$.
+    Assume $\abs{u - c} < s$ and $s < c * (1/2)$.
+    Then $0 < k$ and $0 < a$ and $a < 2 * k$.
+  \end{lemma}
+  \begin{proof}
+    $c,u$ are positive.
+    $c$ is nonzero and $1/c$ is positive (by ReciprocalPositive).
+    $u$ is nonzero and $1/u$ is positive (by ReciprocalPositive).
+    $k = 1/c$ (by ReciprocalUnique).
+    $a = 1/u$ (by ReciprocalUnique).
+    (1) $0 < k$ and $0 < a$.
+
+    $2$ is nonzero and $(c * (1/2)) + (c * (1/2)) = c$ (by Half).
+    $\abs{u - c} = \abs{c - u}$ (by AbsSymmetric).
+    $c - u \leq \abs{c - u}$ (by AbsUpperBound).
+    $c - u < c * (1/2)$ (by LessEqLess, LessTransitive).
+    $((c * (1/2)) + (c * (1/2))) - (c * (1/2)) = c * (1/2)$ (by AddSub).
+
+    $(c - u) + u = c$ (by SubAdd).
+    $(c - u) + u < (c * (1/2)) + u$ (by LessAdd).
+    $c - (c * (1/2)) < ((c * (1/2)) + u) - (c * (1/2))$ (by LessAdd).
+    $((c * (1/2)) + u) - (c * (1/2)) = u$ (by AddSubLeft).
+    (2) Hence $c * (1/2) < u$.
+
+    $a * (c * (1/2)) < a * u$ (by 1, 2, LessMul).
+    $a * u = u * a$ (by MulCommutative).
+    (3) Hence $a * (c * (1/2)) < 1$.
+    $0 < 2$ (by TwoPositive).
+    $0 < 2 * k$ (by 1, PositiveProduct).
+    (4) $(a * (c * (1/2))) * (2 * k) < 1 * (2 * k)$ (by 3, LessMulRight).
+
+    $(c * (1/2)) * (2 * k) = (c * 2) * ((1/2) * k)$ (by MulShuffle).
+    $(c * 2) * ((1/2) * k) = (c * k) * (2 * (1/2))$ (by MulShuffle, MulCommutative).
+    $2 * (1/2) = 1$ (by MulReciprocal).
+    $1 * 1 = 1$ (by MulOne).
+    $(a * (c * (1/2))) * (2 * k) = a * ((c * (1/2)) * (2 * k))$ (by MulAssociative).
+    $a * 1 = a$ (by MulOne).
+    $1 * (2 * k) = 2 * k$ (by OneMul).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalErrorBound]
+    Let $t,a,k,s,e$ be real numbers.
+    Assume $0 < k$ and $0 < a$ and $a < 2 * k$.
+    Assume $\abs{t} < s$ and $s * ((2 * k) * (k * k)) < e$.
+    Then $\abs{(t * t) * (a * (k * k))} \leq e * \abs{t}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < k * k$ (by PositiveProduct).
+    $0 \leq k * k$ (by LessEq).
+    $a \leq 2 * k$ (by LessEq).
+    (1) $a * (k * k) \leq (2 * k) * (k * k)$ (by LessEqMulRight).
+    $0 < a * (k * k)$ (by PositiveProduct).
+
+    (2) $0 \leq a * (k * k)$ (by LessEq).
+    $0 \leq \abs{t}$ (by AbsNonnegative).
+    $\abs{t} \leq s$ (by LessEq).
+    (3) $\abs{t} * (a * (k * k)) \leq s * ((2 * k) * (k * k))$ (by 1, 2, ProductMonotone).
+    $\abs{t} * (a * (k * k)) \leq e$ (by 3, LessEqLess, LessEq).
+    (4) $\abs{t} * (\abs{t} * (a * (k * k))) \leq \abs{t} * e$ (by LessEqMul).
+
+    $\abs{(t * t) * (a * (k * k))} = \abs{t * t} * \abs{a * (k * k)}$ (by AbsMul).
+    $\abs{t * t} = \abs{t} * \abs{t}$ (by AbsMul).
+    $\abs{a * (k * k)} = a * (k * k)$ (by 2, AbsNonnegativeArgument).
+    $(\abs{t} * \abs{t}) * (a * (k * k)) = \abs{t} * (\abs{t} * (a * (k * k)))$ (by MulAssociative).
+    $\abs{t} * e = e * \abs{t}$ (by MulCommutative).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{lemma}[SmallRadiusBelow]
+    Let $c,v,e$ be positive real numbers.
+    Then there exists a positive real number $s$ such that $s < c * (1/2)$ and $s * v < e$.
+  \end{lemma}
+  \begin{proof}
+    $0 < c * (1/2)$ (by HalfPositive).
+    $c * (1/2)$ is positive.
+    $v$ is nonzero and $1/v$ is positive (by ReciprocalPositive).
+    $e * (1/v)$ is positive (by PositiveProduct).
+    Take a positive real number $s$ such that $s < c * (1/2)$ and $s < e * (1/v)$ (by SmallerPositive).
+
+    $s * v < (e * (1/v)) * v$ (by LessMulRight).
+    $(e * (1/v)) * v = e * ((1/v) * v)$ (by MulAssociative).
+    $(1/v) * v = v * (1/v)$ (by MulCommutative).
+    $v * (1/v) = 1$ (by MulReciprocal).
+    $e * 1 = e$ (by MulOne).
+  \end{proof}
+\end{forthel}
+
+
+\section{Reciprocal maps}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{definition}[ReciprocalMap]
+    A reciprocal map is a real map $r$ such that for all $v \in \dom(r)$ $v$ is a positive real number and $r(v) * v = 1$.
+  \end{definition}
+
+  \begin{lemma}[ReciprocalMapValue]
+    Let $r$ be a reciprocal map.
+    Let $v \in \dom(r)$.
+    Then $v$ is a positive real number and $v$ is nonzero and $r(v)$ is a real number and $v * r(v) = 1$ and $r(v) = 1/v$.
+  \end{lemma}
+  \begin{proof}
+    $r$ is a real map (by ReciprocalMap).
+    $v$ is a positive real number and $r(v) * v = 1$ (by ReciprocalMap).
+    $r(v)$ is a real number (by RealMapValue).
+    $v$ is nonzero (by ReciprocalPositive).
+    $v * r(v) = 1$ (by MulCommutative).
+    Hence the thesis (by ReciprocalUnique).
+  \end{proof}
+
+  \begin{theorem}[ReciprocalMapDerivative]
+    Let $r$ be a reciprocal map.
+    Let $c \in \dom(r)$.
+    Then $-(r(c) * r(c))$ is a derivative of $r$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    $r$ is a real map (by ReciprocalMap).
+    (1) $c$ is a positive real number and $r(c)$ is a real number and $c * r(c) = 1$ (by ReciprocalMapValue).
+    $0 < c$.
+    $-(r(c) * r(c))$ is a real number.
+
+    Let us show that for every positive real number $e$ there exists a positive real number $s$ such that for all $u \in \dom(r)$ if $\abs{u - c} < s$ then $\abs{(r(u) - r(c)) - ((-(r(c) * r(c))) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    $0 < c * (1/2)$ (by HalfPositive).
+    (2) $0 < r(c)$.
+
+    Proof.
+    Assume the contrary.
+    Then $r(c) \leq 0$ (by LessEqTotal).
+    $0 \leq c$ (by LessEq).
+    $c * r(c) \leq c * 0$ (by LessEqMul).
+    $c * 0 = 0$ (by MulZero).
+    $0 < 1$ (by ZeroLessOne).
+    Contradiction (by 1, NotLessEq).
+    Qed.
+
+    $0 < 2$ (by TwoPositive).
+    $0 < 2 * r(c)$ and $0 < r(c) * r(c)$ (by 2, PositiveProduct).
+    $0 < (2 * r(c)) * (r(c) * r(c))$ (by PositiveProduct).
+    $(2 * r(c)) * (r(c) * r(c))$ is positive.
+    Take a positive real number $s$ such that $s < c * (1/2)$ and $s * ((2 * r(c)) * (r(c) * r(c))) < e$ (by SmallRadiusBelow).
+
+    Let us show that for all $u \in \dom(r)$ if $\abs{u - c} < s$ then $\abs{(r(u) - r(c)) - ((-(r(c) * r(c))) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(r)$.
+    Assume $\abs{u - c} < s$.
+    (3) $u$ is a positive real number and $r(u)$ is a real number and $u * r(u) = 1$ (by ReciprocalMapValue).
+    $0 < u$.
+    (4) $0 < r(u)$ and $r(u) < 2 * r(c)$ (by 1, 3, NearbyReciprocal).
+
+    (5) $\abs{((u - c) * (u - c)) * (r(u) * (r(c) * r(c)))} \leq e * \abs{u - c}$ (by 2, 4, ReciprocalErrorBound).
+    (6) $r(c) - r(u) = (r(u) * r(c)) * (u - c)$ (by 1, 3, ReciprocalGap).
+    $(r(u) - r(c)) - ((-(r(c) * r(c))) * (u - c)) = ((u - c) * (u - c)) * (r(u) * (r(c) * r(c)))$ (by 6, ReciprocalError).
+    Hence $\abs{(r(u) - r(c)) - ((-(r(c) * r(c))) * (u - c))} \leq e * \abs{u - c}$ (by 5).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section{The reciprocal rule}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[ReciprocalMapExists]
+    There exists a reciprocal map $r$ such that every positive real number is an element of $\dom(r)$.
+  \end{lemma}
+  \begin{proof}
+    Define $P = \{ v \in \mathbb{R} \mid 0 < v \}$.
+    (1) For all $v \in P$ $v$ is a positive real number and $v$ is nonzero (by ReciprocalPositive).
+    Define $r(v) = 1/v$ for $v \in P$.
+    $\dom(r) \subseteq \mathbb{R}$.
+    For all $v \in \dom(r)$ $r(v)$ is a real number (by 1).
+    Hence $r$ is a real map (by RealMap).
+
+    For all $v \in \dom(r)$ $v$ is a positive real number and $r(v) * v = 1$.
+    Proof.
+    Let $v \in \dom(r)$.
+    $v$ is a positive real number and $v$ is nonzero (by 1).
+    $v * (1/v) = 1$ (by MulReciprocal).
+    $(1/v) * v = v * (1/v)$ (by MulCommutative).
+    Qed.
+
+    Hence $r$ is a reciprocal map (by ReciprocalMap).
+    Every positive real number is an element of $P$.
+  \end{proof}
+
+  \begin{definition}[PointwiseReciprocal]
+    Let $g$ be a real map.
+    A pointwise reciprocal of $g$ is a real map $h$ such that $\dom(h) \subseteq \dom(g)$ and for all $u \in \dom(h)$ we have $0 < g(u)$ and $h(u) * g(u) = 1$.
+  \end{definition}
+
+  \begin{theorem}[ReciprocalDerivative]
+    Let $g$ be a real map.
+    Let $h$ be a pointwise reciprocal of $g$.
+    Let $c \in \dom(h)$.
+    Assume $c \in \dom(g)$.
+    Let $D$ be a derivative of $g$ at $c$.
+    Then $(-(h(c) * h(c))) * D$ is a derivative of $h$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    (1) $h$ is a real map and $\dom(h) \subseteq \dom(g)$ and for all $u \in \dom(h)$ we have $0 < g(u)$ and $h(u) * g(u) = 1$ (by PointwiseReciprocal).
+    Take a reciprocal map $r$ such that every positive real number is an element of $\dom(r)$ (by ReciprocalMapExists).
+    $r$ is a real map (by ReciprocalMap).
+
+    Let us show that for all $u \in \dom(h)$ we have $g(u) \in \dom(r)$ and $h(u) = r(g(u))$.
+    Let $u \in \dom(h)$.
+    $u \in \dom(g)$ (by 1, Subclass).
+    $g(u)$ is a real number and $h(u)$ is a real number (by RealMapValue).
+    $0 < g(u)$ and $h(u) * g(u) = 1$ (by 1).
+
+    $g(u)$ is a positive real number.
+    $g(u) \in \dom(r)$.
+    $g(u)$ is nonzero and $r(g(u)) = 1/g(u)$ (by ReciprocalMapValue).
+    $g(u) * h(u) = 1$ (by MulCommutative).
+    $h(u) = 1/g(u)$ (by ReciprocalUnique).
+    End.
+
+    Hence $h$ is a composition of $r$ after $g$ (by 1, Composition).
+    (2) $g(c) \in \dom(r)$ and $h(c) = r(g(c))$.
+    (3) $-(r(g(c)) * r(g(c)))$ is a derivative of $r$ at $g(c)$ (by 2, ReciprocalMapDerivative).
+    $(-(r(g(c)) * r(g(c)))) * D$ is a derivative of $h$ at $c$ (by 2, 3, ChainRule).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The identity}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[IdentityMapDerivative]
+    Let $p$ be a real map such that $p(u) = u$ for all $u \in \dom(p)$.
+    Let $c \in \dom(p)$.
+    Then $1$ is a derivative of $p$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a real number and $p(c)$ is a real number (by RealMapValue).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - (1 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that $r = 1$ (by ZeroLessOne).
+
+    Let us show that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - (1 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(p)$.
+    Assume $\abs{u - c} < r$.
+    $u$ is a real number (by RealMapValue).
+    $p(u) = u$ and $p(c) = c$.
+    $1 * (u - c) = u - c$ (by OneMul).
+
+    $(u - c) - (u - c) = 0$ (by SubSelf).
+    Hence $(p(u) - p(c)) - (1 * (u - c)) = 0$.
+    $\abs{0} \leq e * \abs{u - c}$ (by ZeroBound).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item G. W. Leibniz 1675/1684; W. Rudin: \emph{Principles of
+  Mathematical Analysis}, Theorem 5.3.
+\end{itemize}
+
+\end{document}

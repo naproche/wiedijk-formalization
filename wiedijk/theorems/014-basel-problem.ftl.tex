@@ -1,0 +1,680 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 14:\\ The Basel Problem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 14 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the sum of the reciprocals
+of the squares, found by L.~Euler in 1734/35 (the ``Basel problem''):
+
+\begin{plan}
+  \[ \zeta(2) = \sum_{k=1}^{\infty} \frac{1}{k^2}
+     = 1 + \frac{1}{4} + \frac{1}{9} + \frac{1}{16} + \dots
+     = \frac{\pi^2}{6} . \]
+\end{plan}
+
+
+\section*{The statement}
+
+A \emph{Basel sequence} is a real sequence $a$ with
+$a(k) \cdot ((k + 1) \cdot (k + 1)) = 1$ for all natural numbers $k$,
+that is $a(k) = \frac{1}{(k+1)^2}$; such a sequence exists
+(\emph{BaselSequenceExists}). The number $\pi$ is twice the first
+positive zero $\hpi$ of the cosine (library file on $\pi$). The theorem
+\emph{BaselProblem} says that
+\[ \frac{\pi \cdot \pi}{2 \cdot 3} \]
+is an infinite sum of $a$: the partial sums
+$\Sum{a}{n} = a(0) + \dots + a(n-1)$ have this number as their limit.
+More precisely
+$0 \leq \frac{\pi^2}{6} - \Sum{a}{n+1} \leq \frac{2}{n+1}$
+(\emph{BaselError}). The Riemann zeta function is not introduced.
+
+
+\section*{Proof plan}
+
+The proof follows Y.~Matsuoka (1961). It uses the integrals
+\[ \wal{m} = \int_0^{\pi/2} \cos^m t \, dt , \qquad
+   \bas{m} = \int_0^{\pi/2} t^2 \cos^m t \, dt \]
+of three library files, which provide
+\begin{itemize}
+\item $\wal{0} = \hpi$ and $(m+2) \cdot \wal{m+2} = (m+1) \cdot \wal{m}$
+  (\emph{WallisZero}, \emph{WallisStep});
+\item $3 \cdot \bas{0} = \hpi^3$ and
+  $2 \cdot \wal{m+2} + (m+2) \cdot ((m+2) \cdot \bas{m+2}
+   - (m+1) \cdot \bas{m}) = 0$
+  (\emph{BaselZero}, \emph{BaselStep});
+\item $0 \leq \bas{m+2} \leq \wal{m} - \wal{m+2}$
+  (\emph{BaselValue}, \emph{BaselBound}).
+\end{itemize}
+For even indices $m = 2n$, $N = n + 1$, the two recursions give
+\[ \frac{1}{N^2} = \frac{2 \bas{2n}}{\wal{2n}}
+                 - \frac{2 \bas{2N}}{\wal{2N}} , \]
+and $\frac{2 \bas{0}}{\wal{0}} = \frac{2}{3} \hpi^2 = \frac{\pi^2}{6}$.
+So the sum telescopes:
+\[ \Bigl( \frac{\pi^2}{6} - \sum_{k=1}^{n} \frac{1}{k^2} \Bigr)
+   \cdot \wal{2n} = 2 \cdot \bas{2n} \]
+(\emph{BaselPartialSums}; the formal proof avoids the quotients). By
+the bound and the first recursion,
+$(2n + 1) \cdot \bas{2n+2} \leq (2n+1) \cdot (\wal{2n} - \wal{2n+2})
+ = \wal{2n+2}$, so the error after $n + 1$ terms is at most
+$\frac{2}{2n+1} \leq \frac{2}{n+1}$.
+
+In the formal text $2n$ is written as $n + n$ and $m + 2$ as
+$(m + 1) + 1$. A \emph{Basel number} is a real number $P$ with
+$3 \cdot P = 2 \cdot (\hpi \cdot \hpi)$; the number
+$\frac{\pi \cdot \pi}{2 \cdot 3}$ is a Basel number
+(\emph{BaselConstant}).
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/tangent-inequality.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym antiderivative/-s]
+
+  [synonym blend/-s]
+\end{forthel}
+
+
+
+\section{The algebra of one step}
+
+\noindent
+Let $W = \wal{2n}$, $V = \wal{2n+2}$, $B = \bas{2n}$, $C = \bas{2n+2}$,
+$N = n + 1$, $K = N + N$, $J = K - 1$, and let $z$ be the term
+$\frac{1}{N^2}$. If $d \cdot W = 2 B$, then
+$(d - z) \cdot V = 2 C$ (\emph{TelescopeStep}). For the proof both
+sides are multiplied by $K \cdot K$: we have
+$K K \cdot d V = K J \cdot d W = 2 K J B$ by the first recursion,
+$K K \cdot z V = 4 V$, and $4 V = 2 K J B - 2 K K C$ by the second
+recursion. The predicate ``$K$ doubles $N$ against $z$'' collects the
+assumptions on $K$, $N$ and $z$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[EvenIndex]
+    $n + n$ is a natural number and $(n + n) + 1$ is a natural number and $((n + n) + 1) + 1 = (n + 1) + (n + 1)$ and $0 < (n + n) + 1$ and $(n + 1) + (n + 1)$ is nonzero and $n + 1 \leq (n + n) + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + n$ is a natural number (by SumNatural).
+    (2) $(n + n) + 1$ is a natural number (by 1, SuccessorNatural).
+    $(n + 1) + (n + 1) = ((n + 1) + n) + 1$ (by AddAssociative).
+    $(n + 1) + n = (n + n) + 1$.
+    (3) $((n + n) + 1) + 1 = (n + 1) + (n + 1)$.
+    (4) $0 < (n + n) + 1$ (by 1, SuccessorReciprocal).
+
+    $0 < ((n + n) + 1) + 1$ and $((n + n) + 1) + 1$ is nonzero (by 2, SuccessorReciprocal).
+    (5) $(n + 1) + (n + 1)$ is nonzero (by 3).
+    $0 \leq n$ (by NaturalNonnegative).
+    $0 + (n + 1) \leq n + (n + 1)$ (by LessEqAdd).
+    $0 + (n + 1) = n + 1$.
+    $n + (n + 1) = (n + n) + 1$ (by AddAssociative).
+    Hence $n + 1 \leq (n + n) + 1$.
+  \end{proof}
+
+  \begin{lemma}[TelescopeOne]
+    Let $K,d,V,J,W,T$ be real numbers.
+    Assume $K * V = J * W$ and $d * W = T$.
+    Then $(K * K) * (d * V) = K * (J * T)$.
+  \end{lemma}
+  \begin{proof}
+    $(K * K) * (d * V) = K * (K * (d * V))$ (by MulAssociative).
+    $K * (d * V) = (K * d) * V$ (by MulAssociative).
+    $(K * d) * V = (d * K) * V$ (by MulCommutative).
+    $(d * K) * V = d * (K * V)$ (by MulAssociative).
+    (1) $K * (d * V) = d * (J * W)$.
+
+    $d * (J * W) = (d * J) * W$ (by MulAssociative).
+    $(d * J) * W = (J * d) * W$ (by MulCommutative).
+    $(J * d) * W = J * (d * W)$ (by MulAssociative).
+    (2) $d * (J * W) = J * T$.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[TelescopeTwo]
+    Let $N,K,V$ be real numbers.
+    Assume $K = N + N$ and $z * (N * N) = 1$.
+    Then $(K * K) * (z * V) = 2 * (2 * V)$.
+  \end{lemma}
+  \begin{proof}
+    $K = 2 * N$ (by Double).
+    Take real numbers $q,M$ such that $q = 2 * 2$ and $M = N * N$.
+    $(2 * N) * (2 * N) = (2 * 2) * (N * N)$.
+    (1) $K * K = q * M$.
+    $(q * M) * z = q * (M * z)$ (by MulAssociative).
+    $M * z = z * M$ (by MulCommutative).
+
+    $q * 1 = q$ (by MulOne).
+    (2) $(K * K) * z = q$ (by 1).
+    Take a real number $P$ such that $P = K * K$.
+    $P * (z * V) = (P * z) * V$ (by MulAssociative).
+    (3) $(K * K) * (z * V) = q * V$ (by 2).
+    $(2 * 2) * V = 2 * (2 * V)$ (by MulAssociative).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[TelescopeThree]
+    Let $E,F,U$ be real numbers.
+    Assume $U + (F - E) = 0$.
+    Then $(2 * E) - (2 * U) = 2 * F$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $G$ such that $G = F - E$.
+    $-G = E - F$.
+    $(U + G) + (-G) = U + (G + (-G))$ (by AddAssociative).
+    $G + (-G) = 0$.
+    $U + 0 = U$.
+
+    $0 + (-G) = -G$ (by ZeroAdd).
+    (1) $U = E - F$.
+    $2 * (E - F) = (2 * E) - (2 * F)$.
+    $(2 * E) - ((2 * E) - (2 * F)) = 2 * F$.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[Doubles]
+    Let $K,N$ be real numbers.
+    $K$ doubles $N$ against $z$ iff $K = N + N$ and $z * (N * N) = 1$ and $K$ is nonzero.
+  \end{definition}
+
+  \begin{lemma}[TelescopeStep]
+    Let $d,N,K,J,W,V,B,C$ be real numbers.
+    Assume that $K$ doubles $N$ against $z$.
+    Assume $d * W = 2 * B$ and $K * V = J * W$.
+    Assume $(2 * V) + (K * ((K * C) - (J * B))) = 0$.
+    Then $(d - z) * V = 2 * C$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $T$ such that $T = 2 * B$.
+    $d * W = T$.
+    (1) $(K * K) * (d * V) = K * (J * T)$ (by TelescopeOne).
+    Take real numbers $E,F$ such that $E = K * (J * B)$ and $F = K * (K * C)$.
+    $J * (2 * B) = 2 * (J * B)$.
+
+    $K * (2 * (J * B)) = 2 * (K * (J * B))$.
+    (2) $(K * K) * (d * V) = 2 * E$ (by 1).
+    (0) $K = N + N$ and $z * (N * N) = 1$ and $K$ is nonzero (by Doubles).
+    (3) $(K * K) * (z * V) = 2 * (2 * V)$ (by 0, TelescopeTwo).
+    $K * ((K * C) - (J * B)) = (K * (K * C)) - (K * (J * B))$.
+
+    (4) $(2 * V) + (F - E) = 0$.
+    Take a real number $U$ such that $U = 2 * V$.
+    (5) $(2 * E) - (2 * U) = 2 * F$ (by 4, TelescopeThree).
+    $(d - z) * V = (d * V) - (z * V)$.
+    $(K * K) * ((d * V) - (z * V)) = ((K * K) * (d * V)) - ((K * K) * (z * V))$.
+
+    (6) $(K * K) * ((d - z) * V) = 2 * F$ (by 2, 3, 5).
+    $2 * (K * (K * C)) = K * (K * (2 * C))$.
+    $K * (K * (2 * C)) = (K * K) * (2 * C)$ (by MulAssociative).
+    (7) $(K * K) * ((d - z) * V) = (K * K) * (2 * C)$ (by 6).
+    $K * K$ is nonzero.
+    Hence the thesis (by 7, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The integrals with even index}
+
+\noindent
+All integrals $\wal{2n}$ are positive, by induction with the first
+recursion.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[IntegralsReal]
+    $\wal{m}$ is a real number and $\bas{m}$ is a real number and $0 \leq \bas{m}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real map $p$ such that $p$ is a cosine power of degree $m$ (by CosinePower, CosinePowerExists).
+    $\wal{m}$ is a real number (by WallisValue).
+    Take a real map $q$ such that $q$ is a weighted cosine power of degree $m$ (by WeightedCosinePower, WeightedCosinePowerExists).
+    $\bas{m}$ is a real number and $0 \leq \bas{m}$ (by BaselValue).
+  \end{proof}
+
+  \begin{lemma}[PositiveQuotient]
+    Let $K,J,W,V$ be real numbers.
+    Assume $0 < K$ and $0 < J$ and $0 < W$ and $K * V = J * W$.
+    Then $0 < V$.
+  \end{lemma}
+  \begin{proof}
+    $J$ is positive and $W$ is positive.
+    $J * W$ is positive (by PositiveProduct).
+    (1) $0 < K * V$.
+    Assume the contrary.
+    Then $V \leq 0$.
+
+    $0 \leq K$ (by LessEq).
+    $K * V \leq K * 0$ (by LessEqMul).
+    $K * 0 = 0$ (by MulZero).
+    $K * V \leq 0$.
+    Contradiction (by 1, NotLessEq).
+  \end{proof}
+
+  \begin{theorem}[WallisPositive]
+    For all natural numbers $n$ we have $0 < \wal{n + n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $0 + 0 = 0$.
+    $\wal{0} = \hpi$ (by WallisZero).
+
+    $0 < \hpi$ (by HalfPiProperties).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+
+    Take a natural number $i$ such that $i = l + l$ (by SumNatural).
+    (1) $i + 1$ is a natural number and $(i + 1) + 1 = n + n$ and $0 < i + 1$ (by EvenIndex).
+    (2) $0 < (i + 1) + 1$ (by 1, SuccessorReciprocal).
+    (3) $0 < \wal{i}$.
+    (4) $((i + 1) + 1) * \wal{(i + 1) + 1} = (i + 1) * \wal{i}$ (by WallisStep).
+    (5) $(i + 1) + 1$ is a natural number (by 1, SuccessorNatural).
+    (6) $\wal{i}$ is a real number and $\wal{(i + 1) + 1}$ is a real number (by 5, IntegralsReal).
+    $0 < \wal{(i + 1) + 1}$ (by 1, 2, 3, 4, 6, PositiveQuotient).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The sequence and its partial sums}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $m,n$ denote natural numbers.
+
+  \begin{definition}[BaselSequence]
+    A Basel sequence is a real sequence $a$ such that $a(k) * ((k + 1) * (k + 1)) = 1$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[BaselTerm]
+    Let $a$ be a Basel sequence.
+    Then $a(n)$ is a real number and $a(n) * ((n + 1) * (n + 1)) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a real sequence (by BaselSequence).
+    $a(n)$ is a real number (by RealSequence).
+    $a(n) * ((n + 1) * (n + 1)) = 1$ (by BaselSequence).
+  \end{proof}
+
+  \begin{lemma}[BaselSequenceExists]
+    There exists a Basel sequence.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $(k + 1) * (k + 1)$ is a real number and $(k + 1) * (k + 1)$ is nonzero.
+    Proof.
+    Let $k$ be a natural number.
+    $0 < k + 1$ (by SuccessorReciprocal).
+    $k + 1$ is positive.
+
+    $(k + 1) * (k + 1)$ is positive (by PositiveProduct).
+    Hence $(k + 1) * (k + 1)$ is nonzero (by ReciprocalPositive).
+    Qed.
+    (2) For all $k \in \mathbb{N}$ $k$ is a natural number and $(k + 1) * (k + 1)$ is nonzero (by 1).
+    Define $a(k) = 1/((k + 1) * (k + 1))$ for $k$ in $\mathbb{N}$.
+
+    For every natural number $k$ we have $k \in \dom(a)$ and $a(k)$ is a real number (by 1).
+    Hence $a$ is a real sequence (by RealSequence).
+    For all natural numbers $k$ we have $a(k) * ((k + 1) * (k + 1)) = 1$.
+    Proof.
+    Let $k$ be a natural number.
+    Take a real number $q$ such that $q = (k + 1) * (k + 1)$.
+
+    $q$ is nonzero (by 1).
+    $a(k) = 1/q$.
+    $(1/q) * q = q * (1/q)$ (by MulCommutative).
+    $q * (1/q) = 1$ (by MulReciprocal).
+    Qed.
+    Hence $a$ is a Basel sequence (by BaselSequence).
+  \end{proof}
+
+  \begin{definition}[BaselNumber]
+    A Basel number is a real number $P$ such that $3 * P = 2 * (\hpi * \hpi)$.
+  \end{definition}
+
+  \begin{lemma}[BaselBase]
+    Let $P$ be a Basel number.
+    Then $P * \wal{0} = 2 * \bas{0}$.
+  \end{lemma}
+  \begin{proof}
+    $P$ is a real number and $3 * P = 2 * (\hpi * \hpi)$ (by BaselNumber).
+    Take a real number $h$ such that $h = \hpi$ (by HalfPiProperties).
+    $0$ is a natural number (by ZeroNatural).
+    Take a real number $B$ such that $B = \bas{0}$ (by IntegralsReal).
+    (1) $\wal{0} = h$ (by WallisZero).
+    Take real numbers $g,u,v$ such that $g = h * h$ and $u = P * h$ and $v = 2 * B$.
+    (2) $3 * B = g * h$ (by BaselZero).
+    $3 * (P * h) = (3 * P) * h$ (by MulAssociative).
+
+    $(2 * g) * h = 2 * (g * h)$ (by MulAssociative).
+    (3) $3 * u = 2 * (3 * B)$ (by 2).
+    $2 * (3 * B) = (2 * 3) * B$ (by MulAssociative).
+    $2 * 3 = 3 * 2$ (by MulCommutative).
+    $(3 * 2) * B = 3 * (2 * B)$ (by MulAssociative).
+    (4) $3 * u = 3 * v$ (by 3).
+    $3$ is nonzero.
+    $u = v$ (by 4, MulCancel).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{theorem}[BaselPartialSums]
+    Let $a$ be a Basel sequence.
+    Let $P$ be a Basel number.
+    For all natural numbers $n$ we have $(P - \Sum{a}{n}) * \wal{n + n} = 2 * \bas{n + n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $a$ is a real sequence (by BaselSequence).
+    $P$ is a real number (by BaselNumber).
+    Case $n = 0$.
+    $0 + 0 = 0$.
+    $\Sum{a}{0} = 0$ (by SumZero).
+    $P - 0 = P$.
+
+    $P * \wal{0} = 2 * \bas{0}$ (by BaselBase).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Take a natural number $i$ such that $i = l + l$ (by SumNatural).
+    (1) $i + 1$ is a natural number and $(i + 1) + 1 = n + n$ and $(l + 1) + (l + 1)$ is nonzero (by EvenIndex).
+    (5) $(i + 1) + 1$ is a natural number (by 1, SuccessorNatural).
+
+    Take real numbers $W,B$ such that $W = \wal{i}$ and $B = \bas{i}$ (by IntegralsReal).
+    Take real numbers $V,C$ such that $V = \wal{(i + 1) + 1}$ and $C = \bas{(i + 1) + 1}$ (by 5, IntegralsReal).
+    Take real numbers $K,J,N$ such that $K = (i + 1) + 1$ and $J = i + 1$ and $N = l + 1$.
+    Take real numbers $d,t$ such that $d = P - \Sum{a}{l}$ and $t = a(l)$ (by BaselTerm).
+    (2) $K = N + N$ and $K$ is nonzero (by 1).
+    (3) $t * (N * N) = 1$ (by BaselTerm).
+    (11) $K$ doubles $N$ against $t$ (by 2, 3, Doubles).
+    $(P - \Sum{a}{l}) * \wal{l + l} = 2 * \bas{l + l}$.
+    (4) $d * W = 2 * B$.
+
+    (6) $K * V = J * W$ (by WallisStep).
+    (7) $(2 * V) + (K * ((K * C) - (J * B))) = 0$ (by BaselStep).
+    (8) $(d - t) * V = 2 * C$ (by 11, 4, 6, 7, TelescopeStep).
+    (9) $\Sum{a}{l + 1} = \Sum{a}{l} + a(l)$ (by SumSuccessor).
+    Take a real number $S$ such that $S = \Sum{a}{l}$.
+    $(P - S) - t = P - (S + t)$ (by SubSub).
+    (10) $P - \Sum{a}{n} = d - t$ (by 9).
+    Hence the thesis (by 1, 8, 10).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The error}
+
+\noindent
+Let $d = P - \Sum{a}{n+1}$, $V = \wal{2n+2}$, $W = \wal{2n}$,
+$C = \bas{2n+2}$ and $J = 2n + 1$, so that $d \cdot V = 2 C$. Then
+$d \geq 0$ since $V > 0$ and $C \geq 0$. From
+$(J + 1) \cdot V = J \cdot W$ we get $J \cdot (W - V) = V$, hence
+$J \cdot C \leq V$ and $(d \cdot J) \cdot V = 2 \cdot (J \cdot C)
+\leq 2 \cdot V$, that is $d \cdot J \leq 2$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[ErrorSign]
+    Let $d,V,C$ be real numbers.
+    Assume $0 < V$ and $0 \leq C$ and $d * V = 2 * C$.
+    Then $0 \leq d$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 2$.
+    (1) $0 \leq 2 * C$ (by ProductNonnegative).
+    Assume the contrary.
+    Then $d < 0$.
+    $d * V < 0 * V$ (by LessMulRight).
+    $0 * V = 0$ (by MulZero).
+    $d * V < 0$.
+    Contradiction (by 1, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[ErrorGap]
+    Let $J,W,V$ be real numbers.
+    Assume $(J + 1) * V = J * W$.
+    Then $J * (W - V) = V$.
+  \end{lemma}
+  \begin{proof}
+    $J * (W - V) = (J * W) - (J * V)$.
+    $(J + 1) * V = (J * V) + (1 * V)$.
+    $1 * V = V$.
+    (1) $J * W = (J * V) + V$.
+    $((J * V) + V) - (J * V) = V$.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[ErrorSize]
+    Let $d,J,W,V,C$ be real numbers.
+    Assume $0 < V$ and $0 < J$ and $C \leq W - V$ and $J * (W - V) = V$ and $d * V = 2 * C$.
+    Then $d * J \leq 2$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $G$ such that $G = W - V$.
+    $0 \leq J$ (by LessEq).
+    (1) $J * C \leq J * G$ (by LessEqMul).
+    (2) $J * C \leq V$ (by 1).
+    $0 \leq 2$.
+    (3) $2 * (J * C) \leq 2 * V$ (by 2, LessEqMul).
+    $(d * J) * V = d * (J * V)$ (by MulAssociative).
+    $J * V = V * J$ (by MulCommutative).
+    $d * (V * J) = (d * V) * J$ (by MulAssociative).
+
+    $(2 * C) * J = 2 * (C * J)$ (by MulAssociative).
+    $C * J = J * C$ (by MulCommutative).
+    (4) $(d * J) * V = 2 * (J * C)$.
+    (5) $(d * J) * V \leq 2 * V$ (by 3, 4).
+    Take a real number $X$ such that $X = d * J$.
+
+    (6) $X * V \leq 2 * V$ (by 5).
+    Assume the contrary.
+    Then $2 < X$.
+    $2 * V < X * V$ (by LessMulRight).
+    Contradiction (by 6, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[ErrorQuotient]
+    Let $d,N$ be real numbers.
+    Assume $0 < N$ and $d * N \leq 2$.
+    Then $N$ is nonzero and $d \leq 2 * (1/N)$.
+  \end{lemma}
+  \begin{proof}
+    $N$ is positive.
+    (1) $N$ is nonzero and $1/N$ is positive (by ReciprocalPositive).
+    $0 < 1/N$.
+    $0 \leq 1/N$ (by LessEq).
+    (2) $(d * N) * (1/N) \leq 2 * (1/N)$ (by LessEqMulRight).
+    $(d * N) * (1/N) = d * (N * (1/N))$ (by MulAssociative).
+    $N * (1/N) = 1$ (by 1, MulReciprocal).
+    $d * 1 = d$ (by MulOne).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[BaselRelation]
+    Let $a$ be a Basel sequence.
+    Let $P$ be a Basel number.
+    Then $(P - \Sum{a}{n}) * \wal{n + n} = 2 * \bas{n + n}$ and $0 < \wal{n + n}$.
+  \end{lemma}
+  \begin{proof}
+    $(P - \Sum{a}{n}) * \wal{n + n} = 2 * \bas{n + n}$ (by BaselPartialSums).
+    $0 < \wal{n + n}$ (by WallisPositive).
+  \end{proof}
+
+  \begin{theorem}[BaselError]
+    Let $a$ be a Basel sequence.
+    Let $P$ be a Basel number.
+    Then $n + 1$ is nonzero and $0 \leq P - \Sum{a}{n + 1}$ and $P - \Sum{a}{n + 1} \leq 2 * (1/(n + 1))$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is a real sequence (by BaselSequence).
+    $P$ is a real number (by BaselNumber).
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $i$ such that $i = n + n$ (by SumNatural).
+    (1) $i + 1$ is a natural number and $(i + 1) + 1 = (n + 1) + (n + 1)$ and $0 < i + 1$ and $n + 1 \leq i + 1$ (by EvenIndex).
+    (2) $(i + 1) + 1$ is a natural number (by 1, SuccessorNatural).
+    Take real numbers $W,V,C$ such that $W = \wal{i}$ and $V = \wal{(i + 1) + 1}$ and $C = \bas{(i + 1) + 1}$ (by 2, IntegralsReal).
+
+    Take real numbers $K,J,N$ such that $K = (i + 1) + 1$ and $J = i + 1$ and $N = n + 1$.
+    Take a real number $d$ such that $d = P - \Sum{a}{n + 1}$ (by 0).
+    Take a natural number $v$ such that $v = n + 1$ (by 0).
+    (3) $(P - \Sum{a}{v}) * \wal{v + v} = 2 * \bas{v + v}$ (by BaselRelation).
+    (4) $d * V = 2 * C$ (by 1, 3).
+    (5) $0 < \wal{v + v}$ (by BaselRelation).
+    (6) $0 < V$ (by 1, 5).
+
+    (7) $0 \leq C$ (by 2, IntegralsReal).
+    (8) $0 \leq d$ (by 4, 6, 7, ErrorSign).
+    (9) $K * V = J * W$ (by WallisStep).
+    (16) $(J + 1) * V = J * W$ (by 9).
+    (10) $J * (W - V) = V$ (by 16, ErrorGap).
+    (11) $C \leq W - V$ (by BaselBound).
+    (12) $d * J \leq 2$ (by 1, 4, 6, 10, 11, ErrorSize).
+
+    (13) $d * N \leq d * J$ (by 1, 8, LessEqMul).
+    (14) $d * N \leq 2$ (by 12, 13, LessEqTransitive).
+    (15) $0 < N$ (by SuccessorReciprocal).
+    (17) $N$ is nonzero and $d \leq 2 * (1/N)$ (by 14, 15, ErrorQuotient).
+    $n + 1$ is nonzero (by 17).
+    $0 \leq P - \Sum{a}{n + 1}$ (by 8).
+    $P - \Sum{a}{n + 1} \leq 2 * (1/(n + 1))$ (by 17).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The theorem}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[BaselConstant]
+    $2 * 3$ is nonzero and $\frac{\pi * \pi}{2 * 3}$ is a real number and $3 * \frac{\pi * \pi}{2 * 3} = 2 * (\hpi * \hpi)$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is positive and $3$ is positive.
+    $2 * 3$ is positive (by PositiveProduct).
+    (1) $2 * 3$ is nonzero (by ReciprocalPositive).
+    Take real numbers $h,H,Q$ such that $h = \hpi$ and $H = h * h$ and $Q = 2 * 3$ (by HalfPiProperties).
+    (2) $\pi$ is a real number and $\pi = 2 * h$ (by PiPositive).
+    Take a real number $R$ such that $R = \pi * \pi$ (by 2).
+
+    Take a real number $P$ such that $P = R * (1/Q)$ (by 1).
+    (3) $\frac{R}{Q} = P$ (by 1, Fraction).
+    $Q * (R * (1/Q)) = (Q * R) * (1/Q)$ (by 1, MulAssociative).
+    $Q * R = R * Q$ (by MulCommutative).
+    $(R * Q) * (1/Q) = R * (Q * (1/Q))$ (by 1, MulAssociative).
+    $Q * (1/Q) = 1$ (by 1, MulReciprocal).
+
+    $R * 1 = R$ (by MulOne).
+    (4) $Q * P = R$.
+    $(2 * h) * (2 * h) = (2 * 2) * (h * h)$.
+    $(2 * 2) * H = 2 * (2 * H)$ (by MulAssociative).
+    (5) $R = 2 * (2 * H)$ (by 2).
+    $(2 * 3) * P = 2 * (3 * P)$ (by MulAssociative).
+
+    Take real numbers $u,v$ such that $u = 3 * P$ and $v = 2 * H$.
+    (6) $2 * u = 2 * v$ (by 4, 5).
+    $2$ is nonzero.
+    (7) $u = v$ (by 6, MulCancel).
+    $\frac{\pi * \pi}{2 * 3}$ is a real number (by 3).
+    $3 * \frac{\pi * \pi}{2 * 3} = 2 * (\hpi * \hpi)$ (by 3, 7).
+  \end{proof}
+
+  \begin{theorem}[BaselProblem]
+    Let $a$ be a Basel sequence.
+    Then $\frac{\pi * \pi}{2 * 3}$ is an infinite sum of $a$.
+  \end{theorem}
+  \begin{proof}
+    (0) $a$ is a real sequence (by BaselSequence).
+    (1) $2 * 3$ is nonzero and $\frac{\pi * \pi}{2 * 3}$ is a real number and $3 * \frac{\pi * \pi}{2 * 3} = 2 * (\hpi * \hpi)$ (by BaselConstant).
+    Take a real number $P$ such that $P = \frac{\pi * \pi}{2 * 3}$ (by 1).
+    (2) $P$ is a Basel number (by 1, BaselNumber).
+
+    (9) For every positive real number $e$ there exists a natural number $N$ such that for all natural numbers $k$ if $N \leq k$ then $\abs{\Sum{a}{k} - P} < e$.
+    Proof.
+    Let $e$ be a positive real number.
+    $0 < e$.
+    Take a natural number $M$ such that for all natural numbers $k$ if $M \leq k$ then $2 * (1/(k + 1)) < e$ (by ReciprocalsSmall).
+    Take a natural number $N$ such that $N = M + 1$ (by SuccessorNatural).
+
+    Let us show that for all natural numbers $k$ if $N \leq k$ then $\abs{\Sum{a}{k} - P} < e$.
+    Let $k$ be a natural number.
+    Assume $N \leq k$.
+    $0 < M + 1$ (by SuccessorReciprocal).
+    $0 < k$ (by LessLessEq).
+
+    $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    (3) $k = j + 1$ (by SubAdd).
+    $(M + 1) + (-1) \leq (j + 1) + (-1)$ (by 3, LessEqAdd).
+    $(M + 1) + (-1) = M$.
+    $(j + 1) + (-1) = j$.
+
+    (4) $M \leq j$.
+    (5) $j + 1$ is nonzero and $0 \leq P - \Sum{a}{j + 1}$ and $P - \Sum{a}{j + 1} \leq 2 * (1/(j + 1))$ (by 2, BaselError).
+    (6) $2 * (1/(j + 1)) < e$ (by 4).
+    Take a real number $S$ such that $S = \Sum{a}{k}$.
+    (7) $0 \leq P - S$ and $P - S \leq 2 * (1/(j + 1))$ (by 3, 5).
+    $1/(j + 1)$ is a real number (by 5).
+
+    (8) $P - S < e$ (by 6, 7, LessEqLess).
+    $\abs{S - P} = \abs{P - S}$ (by AbsSymmetric).
+    $\abs{P - S} = P - S$ (by 7, AbsNonnegativeArgument).
+    Hence $\abs{\Sum{a}{k} - P} < e$ (by 8).
+    End.
+    Qed.
+
+    Hence $P$ is an infinite sum of $a$ (by 0, 9, InfiniteSumCriterion).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Not formalized: the zeta function, Euler's product for the sine and
+his original argument, and the values $\zeta(4), \zeta(6), \dots$
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item L. Euler: \emph{De summis serierum reciprocarum}, Commentarii
+  academiae scientiarum Petropolitanae 7 (1740), read in 1735.
+\item Y. Matsuoka: \emph{An elementary proof of the formula
+  $\sum_{k=1}^{\infty} 1/k^2 = \pi^2/6$}, American Mathematical Monthly
+  68 (1961), 485--487.
+\end{itemize}
+
+\end{document}

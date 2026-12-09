@@ -1,0 +1,484 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 27:\\ Sum of the Angles of a Triangle}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 27 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Proposition~32 of the first
+book of Euclid's \emph{Elements}:
+
+\begin{plan}
+  The sum of the angles of a triangle is equal to two right angles:
+  $\alpha + \beta + \gamma = \pi$.
+\end{plan}
+
+
+\section*{The statement}
+
+Points are pairs of real numbers, and for $P \neq Q$, $R \neq Q$ the
+angle $\ang{P}{Q}{R}$ at $Q$ is the number $w$ in $[0,\pi]$ such that
+$|PQ| \cdot |RQ| \cdot \cos w$ is the inner product of the vectors from
+$Q$ to $P$ and from $Q$ to $R$ (theorem file 94). The theorem reads:
+\begin{itemize}
+\item \emph{AngleSum}: for pairwise different points $A$, $B$, $C$
+  \[ \ang{B}{A}{C} + \ang{A}{B}{C} + \ang{A}{C}{B} = \pi . \]
+\end{itemize}
+The three points may lie on a line; then two of the angles are $0$ and
+the third is $\pi$.
+
+
+\section*{Proof plan}
+
+In Euclid's geometry the theorem follows from the parallel postulate. In
+the coordinate plane the angles are defined by their cosines, and the
+theorem becomes a statement about the cosine function. Let $a$, $b$, $c$
+be the sides, $\alpha$, $\beta$, $\gamma$ the angles and $p$, $q$, $r$
+the inner products at $A$, $B$, $C$.
+\begin{enumerate}
+\item $(b c \sin\alpha)^2 = b^2 c^2 - p^2 = (p + r)(p + q) - p^2
+  = p q + r (p + q)$, and $(a c \sin\beta)^2$ is the same number. The
+  sines are not negative, so
+  $(b c \sin\alpha)(a c \sin\beta) = p q + r (p + q)$.
+\item With the addition theorem
+  $(b c)(a c) \cos(\alpha + \beta) = p q - (p q + r (p + q)) = - r c^2
+  = - (b c)(a c) \cos\gamma$. Hence
+  $\cos(\alpha + \beta) = - \cos\gamma = \cos(\pi - \gamma)$.
+\item $a p + b q = (a + b)(a b - r) \geq 0$ since
+  $r = a b \cos\gamma \leq a b$; the left hand side is
+  $a b c (\cos\alpha + \cos\beta)$. Hence
+  $\cos\alpha + \cos\beta \geq 0$ and therefore
+  $\alpha + \beta \leq \pi$.
+\item The cosine is injective on $[0,\pi]$, so
+  $\alpha + \beta = \pi - \gamma$.
+\end{enumerate}
+Step 3 is needed because $\cos(\alpha + \beta) = \cos(\pi - \gamma)$
+alone would also allow $\alpha + \beta = \pi + \gamma$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/065-isosceles-triangle.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+Theorem file 65 is read for \emph{LengthSymmetric}; through it the file
+on angles and theorem file 94 (\emph{Length}, \emph{LengthExists},
+\emph{LengthPositive}, \emph{CosineEquation}, \emph{AngleProperty},
+\emph{NonnegativeRootUnique}), the file on $\pi$ (\emph{SinPositive},
+\emph{ValuesAtPi}, \emph{ShiftByPi}, \emph{CosDecreasing},
+\emph{CosInjective}, \emph{CosBounds}) and the file on trigonometric
+identities (\emph{Pythagoras}, \emph{AdditionTheorems},
+\emph{NegativeArguments}).
+
+
+\section*{Sine and cosine between $0$ and $\pi$}
+
+\noindent
+Four facts about the functions of the library file on $\pi$: the sine is
+not negative on $[0,\pi]$; $\cos(\pi - x) = -\cos x$; two numbers of
+$[0,\pi]$ whose cosines have a nonnegative sum add up to at most $\pi$
+(because the cosine is decreasing); and $u^2 \sin^2 x = u^2 - (u \cos x)^2$.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote real numbers.
+
+  \begin{lemma}[SinNonnegative]
+    Assume $0 \leq x$ and $x \leq \pi$.
+    Then $0 \leq \sin(x)$.
+  \end{lemma}
+  \begin{proof}
+    Case $x = 0$.
+    $\sin(0) = 0$ (by ValuesAtZero).
+    End.
+
+    Case $x = \pi$.
+    $\sin(\pi) = 0$ (by ValuesAtPi).
+    End.
+
+    Case $x \neq 0$ and $x \neq \pi$.
+    $\pi$ is a real number (by PiPositive).
+    Then $0 < x$ and $x < \pi$ (by LessEq).
+    Hence $0 < \sin(x)$ (by SinPositive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CosOfSupplement]
+    $\cos(\pi - x) = -\cos(x)$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    $\pi - x = (-x) + \pi$ (by AddCommutative).
+    $\cos((-x) + \pi) = -\cos(-x)$ (by ShiftByPi).
+    $\cos(-x) = \cos(x)$ (by NegativeArguments).
+  \end{proof}
+
+  \begin{lemma}[SumAtMostPi]
+    Assume $0 \leq x$ and $x \leq \pi$ and $0 \leq y$ and $y \leq \pi$.
+    Assume $0 \leq \cos(x) + \cos(y)$.
+    Then $x + y \leq \pi$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    Assume the contrary.
+    Then $\pi < x + y$ (by LessEqTotal).
+    Hence $\pi - y < (x + y) - y$ (by LessAdd).
+    $(x + y) - y = x$ (by AddSub).
+    Hence $\pi - y < x$.
+    $0 \leq \pi - y$ (by LessEqSub).
+
+    Hence $\cos(x) < \cos(\pi - y)$ (by CosDecreasing).
+    $\cos(\pi - y) = -\cos(y)$ (by CosOfSupplement).
+    Hence $\cos(x) + \cos(y) < (-\cos(y)) + \cos(y)$ (by LessAdd).
+    $(-\cos(y)) + \cos(y) = 0$ (by AddCommutative, AddNegative).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[SineSquare]
+    $(u * \sin(x)) * (u * \sin(x)) = (u * u) - ((u * \cos(x)) * (u * \cos(x)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $s,c$ such that $s = \sin(x)$ and $c = \cos(x)$.
+    $(s * s) + (c * c) = 1$ (by Pythagoras).
+    $(u * s) * (u * s) = (u * u) * (s * s)$ (by MulShuffle).
+    $(u * c) * (u * c) = (u * u) * (c * c)$ (by MulShuffle).
+    $(u * u) * ((s * s) + (c * c)) = ((u * u) * (s * s)) + ((u * u) * (c * c))$ (by Distributive).
+    $(u * u) * 1 = u * u$ (by MulOne).
+    Hence $u * u = ((u * s) * (u * s)) + ((u * c) * (u * c))$.
+    Hence the thesis (by AddSub).
+  \end{proof}
+\end{forthel}
+
+\section*{Algebraic identities}
+
+\begin{forthel}
+  Let $a,b,p,q,r$ denote real numbers.
+
+  \begin{lemma}[TriangleAlgebra]
+    $((p + r) * (p + q)) - (p * p) = (p * q) + (r * (p + q))$ and $((q + r) * (p + q)) - (q * q) = (p * q) + (r * (p + q))$.
+  \end{lemma}
+  \begin{proof}
+    $(p + r) * (p + q) = (p * (p + q)) + (r * (p + q))$ (by DistributiveRight).
+    $p * (p + q) = (p * p) + (p * q)$ (by Distributive).
+    $((p * p) + (p * q)) + (r * (p + q)) = (p * p) + ((p * q) + (r * (p + q)))$ (by AddAssociative).
+    Hence $((p + r) * (p + q)) - (p * p) = (p * q) + (r * (p + q))$ (by AddSubLeft).
+
+    $(q + r) * (p + q) = (q * (p + q)) + (r * (p + q))$ (by DistributiveRight).
+    $q * (p + q) = (q * p) + (q * q)$ (by Distributive).
+    $(q * p) + (q * q) = (q * q) + (p * q)$ (by AddCommutative, MulCommutative).
+    $((q * q) + (p * q)) + (r * (p + q)) = (q * q) + ((p * q) + (r * (p + q)))$ (by AddAssociative).
+    Hence $((q + r) * (p + q)) - (q * q) = (p * q) + (r * (p + q))$ (by AddSubLeft).
+  \end{proof}
+
+  \begin{lemma}[SubSwapPairs]
+    Let $x,y,z,w$ be real numbers.
+    Then $(x - z) + (y - w) = (y - z) + (x - w)$.
+  \end{lemma}
+  \begin{proof}
+    $(x + (-z)) + (y + (-w)) = (x + y) + ((-z) + (-w))$ (by AddShuffle).
+    $(y + (-z)) + (x + (-w)) = (y + x) + ((-z) + (-w))$ (by AddShuffle).
+    $x + y = y + x$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[ProjectionAlgebra]
+    $(a * ((b * b) - r)) + (b * ((a * a) - r)) = (a + b) * ((a * b) - r)$.
+  \end{lemma}
+  \begin{proof}
+    $a * ((b * b) - r) = (a * (b * b)) - (a * r)$ (by SubDistributive).
+    $b * ((a * a) - r) = (b * (a * a)) - (b * r)$ (by SubDistributive).
+    $(a + b) * ((a * b) - r) = (a * ((a * b) - r)) + (b * ((a * b) - r))$ (by DistributiveRight).
+    $a * ((a * b) - r) = (a * (a * b)) - (a * r)$ (by SubDistributive).
+    $b * ((a * b) - r) = (b * (a * b)) - (b * r)$ (by SubDistributive).
+
+    $a * (a * b) = b * (a * a)$ (by MulAssociative, MulCommutative).
+    $b * (a * b) = a * (b * b)$ (by MulAssociative, MulCommutative).
+    $((b * (a * a)) - (a * r)) + ((a * (b * b)) - (b * r)) = ((a * (b * b)) - (a * r)) + ((b * (a * a)) - (b * r))$ (by SubSwapPairs).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[SumOfTwoProducts]
+    $((y - x) * (z - x)) + ((x - y) * (z - y)) = (x - y) * (x - y)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,e,f$ such that $d = x - y$ and $e = z - y$ and $f = z - x$.
+    $y - x = -d$ (by NegSub).
+    $(-d) * f = -(d * f)$ (by NegMul).
+    $(-(d * f)) + (d * e) = (d * e) - (d * f)$ (by AddCommutative).
+    $(d * e) - (d * f) = d * (e - f)$ (by SubDistributive).
+    Hence $((y - x) * (z - x)) + ((x - y) * (z - y)) = d * (e - f)$.
+
+    $-(z - x) = x - z$ (by NegSub).
+    $(z - y) + (x - z) = (x - z) + (z - y)$ (by AddCommutative).
+    $(x - z) + (z - y) = x - y$ (by Telescope).
+    Hence $e - f = d$.
+  \end{proof}
+\end{forthel}
+
+\section*{The inner products in a triangle}
+
+\noindent
+For the inner products $p$, $q$, $r$ at the vertices $A$, $B$, $C$ and
+the sides $a$, $b$, $c$: $p + q = c^2$, $p + r = b^2$, $q + r = a^2$, and
+$p = b c \cos\alpha$, $q = a c \cos\beta$, $r = a b \cos\gamma$ by the
+definition of the angles.
+
+\begin{forthel}
+  Let $A,B,C$ denote points.
+
+  \begin{lemma}[InnerProductSum]
+    $\dotp{B}{C}{A} + \dotp{A}{C}{B} = \sqdist{A}{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $x,y$ such that $A = (x,y)$ (by PointCoordinates).
+    Take real numbers $u,v$ such that $B = (u,v)$ (by PointCoordinates).
+    Take real numbers $m,n$ such that $C = (m,n)$ (by PointCoordinates).
+    $\dotp{B}{C}{A} = ((u - x) * (m - x)) + ((v - y) * (n - y))$ (by InnerProductFormula).
+    $\dotp{A}{C}{B} = ((x - u) * (m - u)) + ((y - v) * (n - v))$ (by InnerProductFormula).
+    $\sqdist{A}{B} = ((x - u) * (x - u)) + ((y - v) * (y - v))$ (by SquaredDistanceFormula).
+
+    $((u - x) * (m - x)) + ((x - u) * (m - u)) = (x - u) * (x - u)$ (by SumOfTwoProducts).
+    $((v - y) * (n - y)) + ((y - v) * (n - v)) = (y - v) * (y - v)$ (by SumOfTwoProducts).
+    $(((u - x) * (m - x)) + ((v - y) * (n - y))) + (((x - u) * (m - u)) + ((y - v) * (n - v))) = (((u - x) * (m - x)) + ((x - u) * (m - u))) + (((v - y) * (n - y)) + ((y - v) * (n - v)))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[TriangleData]
+    Assume $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Let $a$ be a length of $B$ and $C$.
+    Let $b$ be a length of $A$ and $C$.
+    Let $c$ be a length of $A$ and $B$.
+    Then $\dotp{B}{C}{A} = (b * c) * \cos(\ang{B}{A}{C})$ and $\dotp{A}{C}{B} = (a * c) * \cos(\ang{A}{B}{C})$ and $\dotp{A}{B}{C} = (a * b) * \cos(\ang{A}{C}{B})$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a length of $C$ and $B$ (by LengthSymmetric).
+    $b$ is a length of $C$ and $A$ (by LengthSymmetric).
+    $c$ is a length of $B$ and $A$ (by LengthSymmetric).
+
+    $\cos(\ang{B}{A}{C})$ is a cosine of $B$ and $C$ at $A$ (by AngleProperty).
+    Hence $(b * c) * \cos(\ang{B}{A}{C}) = \dotp{B}{C}{A}$ (by CosineEquation).
+
+    $\cos(\ang{A}{B}{C})$ is a cosine of $A$ and $C$ at $B$ (by AngleProperty).
+    Hence $(a * c) * \cos(\ang{A}{B}{C}) = \dotp{A}{C}{B}$ (by CosineEquation).
+
+    $\cos(\ang{A}{C}{B})$ is a cosine of $A$ and $B$ at $C$ (by AngleProperty).
+    Hence $(a * b) * \cos(\ang{A}{C}{B}) = \dotp{A}{B}{C}$ (by CosineEquation).
+  \end{proof}
+
+  \begin{lemma}[TriangleSquares]
+    Let $a$ be a length of $B$ and $C$.
+    Let $b$ be a length of $A$ and $C$.
+    Let $c$ be a length of $A$ and $B$.
+    Then $\dotp{B}{C}{A} + \dotp{A}{C}{B} = c * c$ and $\dotp{B}{C}{A} + \dotp{A}{B}{C} = b * b$ and $\dotp{A}{C}{B} + \dotp{A}{B}{C} = a * a$.
+  \end{lemma}
+  \begin{proof}
+    $a * a = \sqdist{B}{C}$ and $b * b = \sqdist{A}{C}$ and $c * c = \sqdist{A}{B}$ (by Length).
+    $\dotp{B}{C}{A} + \dotp{A}{C}{B} = \sqdist{A}{B}$ (by InnerProductSum).
+    $\dotp{C}{B}{A} + \dotp{A}{B}{C} = \sqdist{A}{C}$ (by InnerProductSum).
+    $\dotp{C}{A}{B} + \dotp{B}{A}{C} = \sqdist{B}{C}$ (by InnerProductSum).
+    $\dotp{C}{B}{A} = \dotp{B}{C}{A}$ and $\dotp{C}{A}{B} = \dotp{A}{C}{B}$ and $\dotp{B}{A}{C} = \dotp{A}{B}{C}$ (by InnerProductSymmetric).
+  \end{proof}
+\end{forthel}
+
+\section*{The computation}
+
+\noindent
+The relations of the last section are collected in one predicate
+$\Tri{x}{y}{z}{a}{b}{c}{p}{q}{r}$ for nine real numbers: three angles,
+three sides, three inner products. The rest of the proof is about real
+numbers only.
+
+\begin{forthel}
+  Let $x,y,z,a,b,c,p,q,r$ denote real numbers.
+
+  \begin{lemma}[SubFromSum]
+    $x - (x + y) = -y$.
+  \end{lemma}
+  \begin{proof}
+    $(x - x) - y = x - (x + y)$ (by SubSub).
+    $x - x = 0$ (by SubSelf).
+    $0 + (-y) = -y$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[SwapLastFactors]
+    $(x * z) * y = (x * y) * z$.
+  \end{lemma}
+  \begin{proof}
+    $(x * z) * y = x * (z * y)$ (by MulAssociative).
+    $z * y = y * z$ (by MulCommutative).
+    $x * (y * z) = (x * y) * z$ (by MulAssociative).
+  \end{proof}
+
+  \begin{definition}[TriangleConfiguration]
+    $\Tri{x}{y}{z}{a}{b}{c}{p}{q}{r}$ iff $0 \leq x$ and $x \leq \pi$ and $0 \leq y$ and $y \leq \pi$ and $0 \leq z$ and $z \leq \pi$ and $0 < a$ and $0 < b$ and $0 < c$ and $p + q = c * c$ and $p + r = b * b$ and $q + r = a * a$ and $p = (b * c) * \cos(x)$ and $q = (a * c) * \cos(y)$ and $r = (a * b) * \cos(z)$.
+  \end{definition}
+
+  \begin{lemma}[EqualSineTerms]
+    Assume $\Tri{x}{y}{z}{a}{b}{c}{p}{q}{r}$.
+    Then $((b * c) * \sin(x)) * ((a * c) * \sin(y)) = (p * q) + (r * (p + q))$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x$ and $x \leq \pi$ and $0 \leq y$ and $y \leq \pi$ (by TriangleConfiguration).
+    $0 < a$ and $0 < b$ and $0 < c$ (by TriangleConfiguration).
+    $p + q = c * c$ and $p + r = b * b$ and $q + r = a * a$ (by TriangleConfiguration).
+    $p = (b * c) * \cos(x)$ and $q = (a * c) * \cos(y)$ (by TriangleConfiguration).
+
+    Take real numbers $u,v$ such that $u = b * c$ and $v = a * c$.
+    $0 < u$ and $0 < v$ (by PositiveProduct).
+    $0 \leq u$ and $0 \leq v$ (by LessEq).
+    Take a real number $G$ such that $G = (p * q) + (r * (p + q))$.
+
+    $(u * \sin(x)) * (u * \sin(x)) = (u * u) - ((u * \cos(x)) * (u * \cos(x)))$ (by SineSquare).
+    $(b * c) * (b * c) = (b * b) * (c * c)$ (by MulShuffle).
+    $((p + r) * (p + q)) - (p * p) = (p * q) + (r * (p + q))$ (by TriangleAlgebra).
+    (1) $(u * \sin(x)) * (u * \sin(x)) = G$.
+
+    $(v * \sin(y)) * (v * \sin(y)) = (v * v) - ((v * \cos(y)) * (v * \cos(y)))$ (by SineSquare).
+    $(a * c) * (a * c) = (a * a) * (c * c)$ (by MulShuffle).
+    $((q + r) * (p + q)) - (q * q) = (p * q) + (r * (p + q))$ (by TriangleAlgebra).
+    (2) $(v * \sin(y)) * (v * \sin(y)) = G$.
+
+    $0 \leq \sin(x)$ and $0 \leq \sin(y)$ (by SinNonnegative).
+    $0 \leq u * \sin(x)$ and $0 \leq v * \sin(y)$ (by ProductNonnegative).
+    Hence $u * \sin(x) = v * \sin(y)$ (by 1, 2, NonnegativeRootUnique).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CosinesSum]
+    Assume $\Tri{x}{y}{z}{a}{b}{c}{p}{q}{r}$.
+    Then $0 \leq \cos(x) + \cos(y)$.
+  \end{lemma}
+  \begin{proof}
+    $0 < a$ and $0 < b$ and $0 < c$ (by TriangleConfiguration).
+    $p + r = b * b$ and $q + r = a * a$ (by TriangleConfiguration).
+    $p = (b * c) * \cos(x)$ and $q = (a * c) * \cos(y)$ and $r = (a * b) * \cos(z)$ (by TriangleConfiguration).
+
+    $p = (b * b) - r$ and $q = (a * a) - r$ (by AddSub).
+    $(a * ((b * b) - r)) + (b * ((a * a) - r)) = (a + b) * ((a * b) - r)$ (by ProjectionAlgebra).
+    (1) $(a * p) + (b * q) = (a + b) * ((a * b) - r)$.
+
+    $0 < a * b$ (by PositiveProduct).
+    $0 \leq a * b$ (by LessEq).
+    $\cos(z) \leq 1$ (by CosBounds).
+    Hence $(a * b) * \cos(z) \leq (a * b) * 1$ (by LessEqMul).
+    $(a * b) * 1 = a * b$ (by MulOne).
+    Hence $0 \leq (a * b) - r$ (by LessEqSub).
+
+    $0 \leq a$ and $0 \leq b$ (by LessEq).
+    $0 \leq a + b$ (by SumNonnegativeReals).
+    (2) $0 \leq (a * p) + (b * q)$ (by 1, ProductNonnegative).
+
+    Take a real number $w$ such that $w = (a * b) * c$.
+    $0 < w$ (by PositiveProduct).
+    $a * ((b * c) * \cos(x)) = (a * (b * c)) * \cos(x)$ (by MulAssociative).
+    $a * (b * c) = (a * b) * c$ (by MulAssociative).
+    (3) $a * p = w * \cos(x)$.
+
+    $b * ((a * c) * \cos(y)) = (b * (a * c)) * \cos(y)$ (by MulAssociative).
+    $b * (a * c) = (b * a) * c$ (by MulAssociative).
+    $b * a = a * b$ (by MulCommutative).
+    (4) $b * q = w * \cos(y)$.
+
+    $w * (\cos(x) + \cos(y)) = (w * \cos(x)) + (w * \cos(y))$ (by Distributive).
+    Hence $0 \leq w * (\cos(x) + \cos(y))$ (by 2, 3, 4).
+    Hence the thesis (by PositiveFactor).
+  \end{proof}
+
+  \begin{lemma}[AngleSumCore]
+    Assume $\Tri{x}{y}{z}{a}{b}{c}{p}{q}{r}$.
+    Then $(x + y) + z = \pi$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    $0 \leq x$ and $x \leq \pi$ and $0 \leq y$ and $y \leq \pi$ and $0 \leq z$ and $z \leq \pi$ (by TriangleConfiguration).
+    $0 < a$ and $0 < b$ and $0 < c$ (by TriangleConfiguration).
+    $p + q = c * c$ (by TriangleConfiguration).
+    $p = (b * c) * \cos(x)$ and $q = (a * c) * \cos(y)$ and $r = (a * b) * \cos(z)$ (by TriangleConfiguration).
+
+    (0) $((b * c) * \sin(x)) * ((a * c) * \sin(y)) = (p * q) + (r * (p + q))$ (by EqualSineTerms).
+    Take real numbers $u,v$ such that $u = b * c$ and $v = a * c$.
+    Take a real number $G$ such that $G = (p * q) + (r * (p + q))$.
+    (1) $(u * \sin(x)) * (v * \sin(y)) = G$ (by 0).
+    (2) $(u * \cos(x)) * (v * \cos(y)) = p * q$.
+
+    $(u * \cos(x)) * (v * \cos(y)) = (u * v) * (\cos(x) * \cos(y))$ (by MulShuffle).
+    $(u * \sin(x)) * (v * \sin(y)) = (u * v) * (\sin(x) * \sin(y))$ (by MulShuffle).
+    $\cos(x + y) = (\cos(x) * \cos(y)) - (\sin(x) * \sin(y))$ (by AdditionTheorems).
+    $(u * v) * ((\cos(x) * \cos(y)) - (\sin(x) * \sin(y))) = ((u * v) * (\cos(x) * \cos(y))) - ((u * v) * (\sin(x) * \sin(y)))$ (by SubDistributive).
+    Hence $(u * v) * \cos(x + y) = (p * q) - G$ (by 1, 2).
+    $(p * q) - ((p * q) + (r * (p + q))) = -(r * (p + q))$ (by SubFromSum).
+    (3) $(u * v) * \cos(x + y) = -(r * (c * c))$.
+
+    $(b * c) * (a * c) = (b * a) * (c * c)$ (by MulShuffle).
+    $b * a = a * b$ (by MulCommutative).
+    $((a * b) * \cos(z)) * (c * c) = ((a * b) * (c * c)) * \cos(z)$ (by SwapLastFactors).
+    Hence $r * (c * c) = (u * v) * \cos(z)$.
+    $-((u * v) * \cos(z)) = (u * v) * (-\cos(z))$ (by MulNegative).
+    (4) $(u * v) * \cos(x + y) = (u * v) * (-\cos(z))$ (by 3).
+
+    $0 < u$ and $0 < v$ (by PositiveProduct).
+    $0 < u * v$ (by PositiveProduct).
+    $u * v$ is nonzero (by LessIrreflexive).
+    Hence $\cos(x + y) = -\cos(z)$ (by 4, MulCancel).
+    (5) $\cos(x + y) = \cos(\pi - z)$ (by CosOfSupplement).
+
+    $0 \leq \cos(x) + \cos(y)$ (by CosinesSum).
+    Hence $x + y \leq \pi$ (by SumAtMostPi).
+    $0 \leq x + y$ (by SumNonnegativeReals).
+    $0 \leq \pi - z$ (by LessEqSub).
+    $\pi - z \leq \pi$ (by SubNonnegative).
+
+    Hence $x + y = \pi - z$ (by 5, CosInjective).
+    Hence the thesis (by SubAdd).
+  \end{proof}
+\end{forthel}
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $A,B,C$ denote points.
+
+  \begin{theorem}[AngleSum]
+    Assume $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Then $(\ang{B}{A}{C} + \ang{A}{B}{C}) + \ang{A}{C}{B} = \pi$.
+  \end{theorem}
+  \begin{proof}
+    Take a length $a$ of $B$ and $C$ (by LengthExists).
+    Take a length $b$ of $A$ and $C$ (by LengthExists).
+    Take a length $c$ of $A$ and $B$ (by LengthExists).
+    $0 < a$ and $0 < b$ and $0 < c$ (by LengthPositive).
+
+    (1) $\dotp{B}{C}{A} + \dotp{A}{C}{B} = c * c$ and $\dotp{B}{C}{A} + \dotp{A}{B}{C} = b * b$ and $\dotp{A}{C}{B} + \dotp{A}{B}{C} = a * a$ (by TriangleSquares).
+    (2) $\dotp{B}{C}{A} = (b * c) * \cos(\ang{B}{A}{C})$ and $\dotp{A}{C}{B} = (a * c) * \cos(\ang{A}{B}{C})$ and $\dotp{A}{B}{C} = (a * b) * \cos(\ang{A}{C}{B})$ (by TriangleData).
+
+    (3) $\ang{B}{A}{C}$ is a real number and $0 \leq \ang{B}{A}{C}$ and $\ang{B}{A}{C} \leq \pi$ (by AngleProperty).
+    (4) $\ang{A}{B}{C}$ is a real number and $0 \leq \ang{A}{B}{C}$ and $\ang{A}{B}{C} \leq \pi$ (by AngleProperty).
+    (5) $\ang{A}{C}{B}$ is a real number and $0 \leq \ang{A}{C}{B}$ and $\ang{A}{C}{B} \leq \pi$ (by AngleProperty).
+
+    Hence $\Tri{\ang{B}{A}{C}}{\ang{A}{B}{C}}{\ang{A}{C}{B}}{a}{b}{c}{\dotp{B}{C}{A}}{\dotp{A}{C}{B}}{\dotp{A}{B}{C}}$ (by 1, 2, 3, 4, 5, TriangleConfiguration).
+    Hence the thesis (by AngleSumCore).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item Euclid: \emph{Elements}, Book I, Proposition 32.
+\item Proclus: \emph{A Commentary on the First Book of Euclid's
+  Elements} (attribution of the theorem to the Pythagoreans).
+\end{itemize}
+
+\end{document}

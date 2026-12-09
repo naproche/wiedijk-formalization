@@ -1,0 +1,625 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Powers of a Polynomial and the Lowering Operator}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Hermite's proof of the transcendence of $e$, and Lindemann's proof for
+$\pi$ (Wiedijk \#53), use the polynomials $f(x) = x^{q} \cdot g(x)^{q + 1}$
+and all their derivatives. In this development polynomials are real
+sequences that fade, products are convolutions, and a polynomial of
+degree $M$ is written with \emph{descending} exponents:
+the sequence $K$ stands for $K(0) x^{M} + K(1) x^{M - 1} + \dots + K(M)$.
+Then the derivative has the coefficients $(M - i) \cdot K(i)$. For a
+real number $y$, a sequence $L$ \emph{lowers $F$ from $y$} if
+$L(i) = (y - i) \cdot F(i)$ for all $i$ (file on recursions for
+coefficients).
+
+This file introduces the powers of a sequence $a$, as a \emph{power
+tower} $W$ with $W(0)$ a unit sequence and
+$W(c + 1) = \conv{W(c)}{a}$, and proves two facts. First, degrees add:
+if $a$ fades at $m + 1$ then $W(c)$ fades at $c \cdot m + 1$, with the
+last coefficient $a(m)^c$ (\emph{TowerDegree}). Second, the lowering
+operator is a derivation (\emph{LowerLeibniz}), so that lowering a
+power $W(c + 1)$ from $0$ gives a multiple of $W(c)$
+(\emph{LowerPower}): this is the rule
+$(g^{c + 1})' = g^{c} \cdot (c + 1) g'$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/series-tools.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/class-recursion.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym coincide/-s]
+
+  [synonym reflect/-s]
+
+  [synonym fade/-s]
+
+  [synonym trim/-s]
+
+  [synonym join/-s]
+\end{forthel}
+
+
+
+\section{Power towers}
+
+\noindent
+The tower is constructed by recursion on the class $\RSq$ of all real
+sequences with the domain $\mathbb{N}$. \emph{TopDegree} is the sharp
+degree formula for a product: if $F$ fades at $c + 1$ and $G$ fades at
+$m + 1$ then $\conv{F}{G}(c + m) = F(c) \cdot G(m)$ and all later
+terms vanish. \emph{ConvJoin} is the distributive law, and $F$
+\emph{mimics} $A$ if the two sequences have the same terms (they need
+not be equal as maps).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[RealSequences]
+    $\RSq = \{ F \mid F$ is a real sequence and $\dom(F) = \mathbb{N}$ $\}$.
+  \end{definition}
+
+  \begin{lemma}[RealSequencesElements]
+    Let $F$ be a real sequence such that $\dom(F) = \mathbb{N}$. Then $F \in \RSq$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a map and $\dom(F) = \mathbb{N}$.
+    $\mathbb{N}$ is a set.
+    $F$ is a function (by FunctionExistence).
+    $F$ is an object.
+    Hence the thesis (by RealSequences).
+  \end{proof}
+
+  \begin{lemma}[PowerTowerExists]
+    Let $a$ be a real sequence.
+    Then there exists a map $W$ such that $\dom(W) = \mathbb{N}$ and $W(0)$ is a unit sequence and for all natural numbers $c$ ($W(c)$ is a real sequence and $W(c + 1) = \conv{W(c)}{a}$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all $X \in \RSq$ $X$ is a real sequence (by RealSequences).
+    (2) For all real sequences $X$ ($\conv{X}{a}$ is a real sequence and $\dom(\conv{X}{a}) = \mathbb{N}$ and $\conv{X}{a} \in \RSq$) (by ConvSequence, RealSequencesElements).
+    (3) For all objects $c,X$ such that $(c,X) \in \mathbb{N} \times \RSq$ ($c$ is a natural number and $X$ is a real sequence).
+    Proof.
+    Let $c,X$ be objects such that $(c,X) \in \mathbb{N} \times \RSq$.
+
+    Take objects $u,v$ such that $(c,X) = (u,v)$ and $u \in \mathbb{N}$ and $v \in \RSq$ (by Product).
+    $c = u$ and $X = v$ (by OrderedPair).
+    $c$ is a natural number.
+    Hence the thesis (by 1).
+    Qed.
+
+    Define $h(c,X) = \conv{X}{a}$ for $(c,X)$ in $\mathbb{N} \times \RSq$.
+    (4) For all $c \in \mathbb{N}$ and all $X \in \RSq$ we have $(c,X) \in \dom(h)$ and $h(c,X) \in \RSq$.
+    Proof.
+    Let $c \in \mathbb{N}$ and $X \in \RSq$.
+    $(c,X) \in \mathbb{N} \times \RSq$ (by ProductElements).
+
+    $h(c,X) = \conv{X}{a}$.
+    Hence the thesis (by 1, 2).
+    Qed.
+    (5) $h$ is a step map on $\RSq$ (by 4, StepMap).
+    Take a real sequence $V$ such that $V$ is a unit sequence (by UnitSequenceExists).
+
+    (v) $V$ is a real sequence and $V$ is a unit sequence.
+    (5a) $\conv{V}{V}$ is a real sequence and $\dom(\conv{V}{V}) = \mathbb{N}$ (by v, ConvSequence).
+    (5b) For all natural numbers $c$ we have $\conv{V}{V}(c) = V(c)$ (by v, ConvUnit).
+    (5c) $V(0) = 1$ and for all natural numbers $c$ we have $V(c + 1) = 0$ (by v, UnitSequence).
+    (5d) $\conv{V}{V}(0) = 1$ and for all natural numbers $c$ we have $\conv{V}{V}(c + 1) = 0$ (by 5b, 5c, ZeroNatural, SuccessorNatural).
+
+    (5e) $\conv{V}{V}$ is a unit sequence (by 5a, 5d, UnitSequence).
+    Take a real sequence $U$ such that $U = \conv{V}{V}$ (by 5a).
+    (6) $U \in \RSq$ and $U$ is a unit sequence (by 5a, 5e, RealSequencesElements).
+    Take a recursion $W$ from $U$ via $h$ in $\RSq$ (by 5, 6, ClassRecursion).
+    (7) $\dom(W) = \mathbb{N}$ and $W(0) = U$ and for all $c \in \mathbb{N}$ we have $W(c) \in \RSq$ and $W(c + 1) = h(c,W(c))$ (by 5, 6, Recursion).
+
+    (8) For all natural numbers $c$ ($W(c)$ is a real sequence and $W(c + 1) = \conv{W(c)}{a}$).
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+    $W(c) \in \RSq$ and $W(c + 1) = h(c,W(c))$ (by 7).
+
+    $W(c)$ is a real sequence (by 1).
+    $(c,W(c)) \in \mathbb{N} \times \RSq$ (by ProductElements).
+    $h(c,W(c)) = \conv{W(c)}{a}$.
+    Qed.
+    Hence the thesis (by 7, 8).
+  \end{proof}
+
+  \begin{definition}[PowerTower]
+    Let $a$ be a real sequence.
+    A power tower of $a$ is a map $W$ such that $\dom(W) = \mathbb{N}$ and $W(0)$ is a unit sequence and for all natural numbers $c$ ($W(c)$ is a real sequence and $W(c + 1) = \conv{W(c)}{a}$).
+  \end{definition}
+
+  \begin{lemma}[PowerTowerFacts]
+    Let $a$ be a real sequence. Let $W$ be a power tower of $a$.
+    Then $W(0)$ is a unit sequence and $W(k)$ is a real sequence and $W(k + 1) = \conv{W(k)}{a}$.
+  \end{lemma}
+
+  \begin{lemma}[TopDegree]
+    Let $G$ be a real sequence such that $G$ fades at $m + 1$.
+    For all natural numbers $c$ and all real sequences $F$ if $F$ fades at $c + 1$ then $\conv{F}{G}(c + m) = F(c) * G(m)$ and for all natural numbers $i$ such that $c + m < i$ we have $\conv{F}{G}(i) = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    Let $F$ be a real sequence. Assume that $F$ fades at $c + 1$.
+    (g) $G$ is a real sequence and $G$ fades at $m + 1$ and $m + 1$ is a natural number (by SuccessorNatural).
+    (g1) For all natural numbers $i$ such that $m < i$ we have $G(i) = 0$.
+    Proof.
+    Let $i$ be a natural number such that $m < i$.
+    $m + 1 \leq i$ (by Discrete).
+    Hence the thesis (by g, FadeValue).
+    Qed.
+
+    Case $c = 0$.
+    (1) $0 + 1 = 1$ and $F$ fades at $1$.
+    (2) For all natural numbers $i$ we have $\conv{F}{G}(i) = F(0) * G(i)$ (by 1, ConvHead).
+    (3) $0 + m = m$ (by ZeroAdd).
+    (4) $F(0)$ is a real number and $F(0) * 0 = 0$ (by ZeroNatural, RealSequence, MulZero).
+
+    (5) For all natural numbers $i$ such that $0 + m < i$ we have $\conv{F}{G}(i) = 0$ (by 2, 3, 4, g1).
+    Hence the thesis (by 2, 3, 5).
+    End.
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+
+    (c1) $c = j + 1$ (by SubAdd).
+    Hence $j < c$ (by LessSuccessor).
+    Hence $j \prec c$ (by InductionOrder).
+    Take a real sequence $E$ such that $E$ trims $F$ (by TrimExists).
+    (e) $E$ is a real sequence and $E$ trims $F$.
+
+    (6) $F$ fades at $(j + 1) + 1$ (by c1).
+    (7) $E$ fades at $j + 1$ (by e, 6, SuccessorNatural, TrimFades).
+    (8) $\conv{E}{G}(j + m) = E(j) * G(m)$ and for all natural numbers $i$ such that $j + m < i$ we have $\conv{E}{G}(i) = 0$ (by e, 7).
+    (9) $E(j) = F(j + 1)$ (by e, TrimValue).
+    (10) $j + m$ is a natural number and $(j + m) + 1 = (j + 1) + m$.
+    Proof.
+
+    $j + m$ is a natural number (by SumNatural).
+    $(j + m) + 1 = j + (m + 1)$ (by AddAssociative).
+    $m + 1 = 1 + m$ (by AddCommutative).
+    $j + (1 + m) = (j + 1) + m$ (by AddAssociative).
+    Qed.
+
+    (11) $F(0)$ is a real number and $F(0) * 0 = 0$ (by ZeroNatural, RealSequence, MulZero).
+    (12) For all natural numbers $r$ we have $\conv{F}{G}(r + 1) = (F(0) * G(r + 1)) + \conv{E}{G}(r)$ (by e, ConvPeel).
+    (13) $\conv{F}{G}((j + m) + 1) = F(j + 1) * G(m)$.
+    Proof.
+    (131) $\conv{F}{G}((j + m) + 1) = (F(0) * G((j + m) + 1)) + \conv{E}{G}(j + m)$ (by 10, 12).
+    (132) $m < (j + m) + 1$.
+
+    Proof.
+    $m \leq j + m$ (by LessEqPlus).
+    $j + m < (j + m) + 1$ (by 10, LessSuccessor).
+    Hence the thesis (by 10, LessEqLess, SuccessorNatural).
+    Qed.
+
+    (133) $G((j + m) + 1) = 0$ (by 10, 132, g1, SuccessorNatural).
+    (134) $0 + (E(j) * G(m)) = E(j) * G(m)$.
+    Hence the thesis (by 131, 133, 11, 8, 9, 134).
+    Qed.
+    (14) For all natural numbers $i$ such that $c + m < i$ we have $\conv{F}{G}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number such that $c + m < i$.
+    (141) $(j + m) + 1 < i$ (by c1, 10).
+    (142) $i \neq 0$.
+    Proof.
+
+    $0 \leq (j + m) + 1$ (by 10, SuccessorNatural, NaturalNonnegative).
+    Qed.
+    Take a natural number $r$ such that $r = i - 1$ (by 142, Predecessor).
+    (143) $i = r + 1$ (by SubAdd).
+    (144) $j + m < r$.
+
+    Proof.
+    $(j + m) + 1 < r + 1$ (by 141, 143).
+    $(j + m) + 1 \leq r$ (by 10, SuccessorNatural, LessSuccessorLessEq).
+    $j + m < (j + m) + 1$ (by 10, LessSuccessor).
+    Hence the thesis (by 10, SuccessorNatural, LessLessEq).
+    Qed.
+
+    (145) $\conv{E}{G}(r) = 0$ (by 8, 144).
+    (146) $m < r + 1$.
+    Proof.
+    $m \leq j + m$ (by LessEqPlus).
+
+    $m < r$ (by 10, 144, LessEqLess).
+    $r < r + 1$ (by LessSuccessor).
+    Hence the thesis (by LessTransitive, SuccessorNatural).
+    Qed.
+    (147) $G(r + 1) = 0$ (by 146, g1, SuccessorNatural).
+
+    (148) $\conv{F}{G}(r + 1) = (F(0) * G(r + 1)) + \conv{E}{G}(r)$ (by 12).
+    $0 + 0 = 0$.
+    Hence the thesis (by 143, 145, 147, 148, 11).
+    Qed.
+    Hence the thesis (by c1, 10, 13, 14).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ConvJoin]
+    Let $E,F,G,H$ be real sequences such that $H$ joins $F$ and $G$.
+    Then $\conv{E}{H}(k) = \conv{E}{F}(k) + \conv{E}{G}(k)$ and $\conv{H}{E}(k) = \conv{F}{E}(k) + \conv{G}{E}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (h) $E$ is a real sequence and $F$ is a real sequence and $G$ is a real sequence and $H$ is a real sequence and $H$ joins $F$ and $G$.
+    Take a real sequence $u$ such that $u$ reflects $F$ at $k$ (by ReflectExists).
+    (u) $u$ is a real sequence and $u$ reflects $F$ at $k$.
+    Take a real sequence $v$ such that $v$ reflects $G$ at $k$ (by ReflectExists).
+    (v) $v$ is a real sequence and $v$ reflects $G$ at $k$.
+    Take a real sequence $w$ such that $w$ reflects $H$ at $k$ (by ReflectExists).
+    (w) $w$ is a real sequence and $w$ reflects $H$ at $k$.
+    (0) $k + 1$ is a natural number (by SuccessorNatural).
+
+    (1) $\conv{E}{F}(k) = \sdot{E}{u}{k + 1}$ and $\conv{E}{G}(k) = \sdot{E}{v}{k + 1}$ and $\conv{E}{H}(k) = \sdot{E}{w}{k + 1}$ (by h, u, v, w, ConvValue).
+    (2) $\tprod{E}{u}$ is a real sequence and $\tprod{E}{v}$ is a real sequence and $\tprod{E}{w}$ is a real sequence (by h, u, v, w, TProdFacts).
+    (3) For all natural numbers $i$ such that $i < k + 1$ we have $\tprod{E}{u}(i) + (1 * \tprod{E}{v}(i)) = 1 * \tprod{E}{w}(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < k + 1$.
+    (ii) $i$ is a natural number and $i < k + 1$.
+    (30) $i \leq k$ (by ii, LessSuccessorLessEq).
+    Take a natural number $j$ such that $j = k - i$ (by 30, NaturalDifference).
+    (31) $j + i = k$ (by 30, NaturalDifference).
+
+    (32) $j$ is a natural number and $i + j = k$ (by 31, AddCommutative).
+    (33) $u$ reflects $F$ at $i + j$ and $v$ reflects $G$ at $i + j$ and $w$ reflects $H$ at $i + j$ (by u, v, w, 32).
+    (34) $u(i) = F(j)$ and $v(i) = G(j)$ and $w(i) = H(j)$ (by h, u, v, w, ii, 32, 33, ReflectAt).
+    (35) $H(j) = F(j) + G(j)$ (by h, 32, JoinPoly).
+    (36) $\tprod{E}{u}(i) = E(i) * u(i)$ and $\tprod{E}{v}(i) = E(i) * v(i)$ and $\tprod{E}{w}(i) = E(i) * w(i)$ (by h, u, v, w, ii, TProdFacts).
+
+    Take real numbers $p,q,s$ such that $p = E(i)$ and $q = F(j)$ and $s = G(j)$ (by h, ii, 32, RealSequence).
+    (37) $p * (q + s) = (p * q) + (p * s)$ (by Distributive).
+    (38) $1 * (p * s) = p * s$ and $1 * (p * (q + s)) = p * (q + s)$ (by OneMul).
+    Hence the thesis (by 34, 35, 36, 37, 38).
+    Qed.
+
+    (4) $1$ is a real number.
+    (5) $\tprod{E}{w}$ gathers $\tprod{E}{u}$ and $\tprod{E}{v}$ with $1$ by $1$ below $k + 1$ (by 0, 2, 3, 4, Gathers).
+    (6) $\sdot{E}{u}{k + 1} + (1 * \sdot{E}{v}{k + 1}) = 1 * \sdot{E}{w}{k + 1}$ (by h, u, v, w, 0, 4, 5, SDotGather).
+    Take real numbers $A,B,C$ such that $A = \sdot{E}{u}{k + 1}$ and $B = \sdot{E}{v}{k + 1}$ and $C = \sdot{E}{w}{k + 1}$.
+    (7) $1 * B = B$ and $1 * C = C$ (by OneMul).
+    (8) $\conv{E}{H}(k) = \conv{E}{F}(k) + \conv{E}{G}(k)$ (by 1, 6, 7).
+    (9) $\conv{H}{E} = \conv{E}{H}$ and $\conv{F}{E} = \conv{E}{F}$ and $\conv{G}{E} = \conv{E}{G}$ (by h, ConvCommutative).
+    Hence the thesis (by 8, 9).
+  \end{proof}
+
+  \begin{definition}[Mimics]
+    Let $F,A$ be real sequences.
+    $F$ mimics $A$ iff $F(i) = A(i)$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[MimicConv]
+    Let $F,A,G$ be real sequences such that $F$ mimics $A$.
+    Then $\conv{F}{G}(k) = \conv{A}{G}(k)$ and $\conv{G}{F}(k) = \conv{G}{A}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (h) $F$ is a real sequence and $A$ is a real sequence and $G$ is a real sequence and $F$ mimics $A$.
+    (0) $k + 1$ is a natural number and $k < k + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $F$ coincides with $A$ below $k + 1$.
+    Proof.
+    For all natural numbers $c$ such that $c < k + 1$ we have $F(c) = A(c)$ (by h, Mimics).
+    Hence the thesis (by h, 0, CoincidesBelow).
+    Qed.
+    (2) $G$ coincides with $G$ below $k + 1$.
+
+    Proof.
+    For all natural numbers $c$ such that $c < k + 1$ we have $G(c) = G(c)$.
+    Hence the thesis (by h, 0, CoincidesBelow).
+    Qed.
+    (3) $\conv{F}{G}$ coincides with $\conv{A}{G}$ below $k + 1$ (by h, 1, 2, ConvCongruence).
+    (4) $\conv{F}{G}$ is a real sequence and $\conv{A}{G}$ is a real sequence (by h, ConvSequence).
+    (5) $\conv{F}{G}(k) = \conv{A}{G}(k)$ (by 0, 3, 4, CoincideValue).
+    (6) $\conv{G}{F} = \conv{F}{G}$ and $\conv{G}{A} = \conv{A}{G}$ (by h, ConvCommutative).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The lowering operator}
+
+\noindent
+If $D$ lowers $F$ from $x$, $E$ lowers $G$ from $y$ and $L$ lowers
+$\conv{F}{G}$ from $x + y$, then $L = D \ast G + F \ast E$ termwise
+(\emph{LowerLeibniz}). $Y$ \emph{steers $F$ through $E$} if every
+sequence that lowers $F$ from $0$ mimics $\conv{E}{Y}$.
+\emph{LowerPower}: for every $c$ there is a $Y$ that fades at $m + 1$
+and steers $W(c + 1)$ through $W(c)$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[LowerExists]
+    Let $F$ be a real sequence.
+    Then there exists a real sequence $L$ such that $L$ lowers $F$ from $y$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ ($F(i)$ is a real number and $(y - i) * F(i)$ is a real number) (by RealSequence).
+    Define $L(i) = (y - i) * F(i)$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ ($L(i) = (y - i) * F(i)$ and $L(i)$ is a real number) (by 1).
+    (3) $L$ is a real sequence (by 2, RealSequence).
+    Hence $L$ lowers $F$ from $y$ (by 2, 3, Lowers).
+  \end{proof}
+
+  \begin{lemma}[LowerValue]
+    Let $F,L$ be real sequences such that $L$ lowers $F$ from $y$.
+    Then $L(k) = (y - k) * F(k)$.
+  \end{lemma}
+
+  \begin{lemma}[LowerFades]
+    Let $F,L$ be real sequences such that $L$ lowers $F$ from $y$. Assume that $F$ fades at $n$.
+    Then $L$ fades at $n$.
+  \end{lemma}
+  \begin{proof}
+    Let $i$ be a natural number such that $n \leq i$.
+    (1) $F(i) = 0$ (by FadeValue).
+    (2) $L(i) = (y - i) * F(i)$ (by LowerValue).
+    (3) $(y - i) * 0 = 0$ (by MulZero).
+    Hence $L(i) = 0$ (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[LowerAlgebra]
+    Let $a,b,p,q$ be real numbers.
+    Then $(((x - a) * p) * q) + (1 * (p * ((y - b) * q))) = ((x + y) - (a + b)) * (p * q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((x - a) * p) * q = (x - a) * (p * q)$ (by MulAssociative).
+    (2) $p * ((y - b) * q) = (y - b) * (p * q)$ (by LeftSwap).
+    (3) $1 * ((y - b) * (p * q)) = (y - b) * (p * q)$ (by OneMul).
+    (4) $((x - a) + (y - b)) * (p * q) = ((x - a) * (p * q)) + ((y - b) * (p * q))$ (by DistributiveRight).
+    (5) $(x + (-a)) + (y + (-b)) = (x + y) + ((-a) + (-b))$ (by AddShuffle).
+    (6) $-(a + b) = (-a) + (-b)$ (by NegAdd).
+    (7) $(x - a) + (y - b) = (x + y) - (a + b)$ (by 5, 6).
+    Hence the thesis (by 1, 2, 3, 4, 7).
+  \end{proof}
+
+  \begin{theorem}[LowerLeibniz]
+    Let $F,G,D,E,L$ be real sequences.
+    Assume that $D$ lowers $F$ from $x$ and $E$ lowers $G$ from $y$ and $L$ lowers $\conv{F}{G}$ from $x + y$.
+    Then $L(k) = \conv{D}{G}(k) + \conv{F}{E}(k)$.
+  \end{theorem}
+  \begin{proof}
+    (h) $F$ is a real sequence and $G$ is a real sequence and $D$ is a real sequence and $E$ is a real sequence and $L$ is a real sequence.
+    (h1) $D$ lowers $F$ from $x$ and $E$ lowers $G$ from $y$ and $L$ lowers $\conv{F}{G}$ from $x + y$.
+    Take a real sequence $u$ such that $u$ reflects $G$ at $k$ (by ReflectExists).
+    (u) $u$ is a real sequence and $u$ reflects $G$ at $k$.
+    Take a real sequence $v$ such that $v$ reflects $E$ at $k$ (by ReflectExists).
+    (v) $v$ is a real sequence and $v$ reflects $E$ at $k$.
+    (0) $k + 1$ is a natural number and $\conv{F}{G}$ is a real sequence (by SuccessorNatural, ConvSequence).
+    (1) $\conv{D}{G}(k) = \sdot{D}{u}{k + 1}$ and $\conv{F}{E}(k) = \sdot{F}{v}{k + 1}$ and $\conv{F}{G}(k) = \sdot{F}{u}{k + 1}$ (by h, u, v, ConvValue).
+
+    (2) $\tprod{D}{u}$ is a real sequence and $\tprod{F}{v}$ is a real sequence and $\tprod{F}{u}$ is a real sequence (by h, u, v, TProdFacts).
+    (3) For all natural numbers $i$ such that $i < k + 1$ we have $\tprod{D}{u}(i) + (1 * \tprod{F}{v}(i)) = ((x + y) - k) * \tprod{F}{u}(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < k + 1$.
+    (ii) $i$ is a natural number and $i < k + 1$.
+    (30) $i \leq k$ (by ii, LessSuccessorLessEq).
+    Take a natural number $j$ such that $j = k - i$ (by 30, NaturalDifference).
+    (31) $j + i = k$ (by 30, NaturalDifference).
+
+    (32) $j$ is a natural number and $i + j = k$ (by 31, AddCommutative).
+    (33) $u$ reflects $G$ at $i + j$ and $v$ reflects $E$ at $i + j$ (by u, v, 32).
+    (34) $u(i) = G(j)$ and $v(i) = E(j)$ (by h, u, v, ii, 32, 33, ReflectAt).
+    (35) $D(i) = (x - i) * F(i)$ and $E(j) = (y - j) * G(j)$ (by h, h1, ii, 32, LowerValue).
+    (36) $\tprod{D}{u}(i) = D(i) * u(i)$ and $\tprod{F}{v}(i) = F(i) * v(i)$ and $\tprod{F}{u}(i) = F(i) * u(i)$ (by h, u, v, ii, TProdFacts).
+    Take real numbers $p,q$ such that $p = F(i)$ and $q = G(j)$ (by h, ii, 32, RealSequence).
+    (37) $(((x - i) * p) * q) + (1 * (p * ((y - j) * q))) = ((x + y) - (i + j)) * (p * q)$ (by ii, 32, LowerAlgebra).
+    Hence the thesis (by 32, 34, 35, 36, 37).
+    Qed.
+
+    (4) $1$ is a real number and $(x + y) - k$ is a real number.
+    (5) $\tprod{F}{u}$ gathers $\tprod{D}{u}$ and $\tprod{F}{v}$ with $1$ by $(x + y) - k$ below $k + 1$ (by 0, 2, 3, 4, Gathers).
+    (6) $\sdot{D}{u}{k + 1} + (1 * \sdot{F}{v}{k + 1}) = ((x + y) - k) * \sdot{F}{u}{k + 1}$ (by h, u, v, 0, 4, 5, SDotGather).
+    (7) $L(k) = ((x + y) - k) * \conv{F}{G}(k)$ (by h, h1, 0, LowerValue).
+    Take real numbers $A,B$ such that $A = \sdot{D}{u}{k + 1}$ and $B = \sdot{F}{v}{k + 1}$.
+    (8) $1 * B = B$ (by OneMul).
+    Hence the thesis (by 1, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[UnitFades]
+    Let $U$ be a unit sequence.
+    Then $U$ is a real sequence and $U(0) = 1$ and $U$ fades at $1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $U$ is a real sequence and $U(0) = 1$ and for all natural numbers $c$ we have $U(c + 1) = 0$ (by UnitSequence).
+    (2) $U$ fades at $1$.
+    Proof.
+    Let $i$ be a natural number such that $1 \leq i$.
+    $i \neq 0$.
+
+    Take a natural number $j$ such that $j = i - 1$ (by Predecessor).
+    $i = j + 1$ (by SubAdd).
+    Hence $U(i) = 0$ (by 1).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[TowerDegree]
+    Let $a$ be a real sequence such that $a$ fades at $m + 1$. Let $W$ be a power tower of $a$.
+    For all natural numbers $c$ ($W(c)$ fades at $(c * m) + 1$ and $W(c)(c * m) = a(m)^{c}$).
+  \end{theorem}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    (h) $a$ is a real sequence and $a$ fades at $m + 1$ and $W$ is a power tower of $a$.
+    (am) $a(m)$ is a real number (by h, RealSequence).
+    Case $c = 0$.
+    (1) $W(0)$ is a unit sequence (by h, PowerTowerFacts).
+    (2) $W(0)$ is a real sequence and $W(0)(0) = 1$ and $W(0)$ fades at $1$ (by 1, UnitFades).
+    (3) $0 * m = 0$ (by MulZero).
+    (4) $0 + 1 = 1$.
+
+    (5) $a(m)^{0} = 1$ (by am, PowerZero).
+    Hence the thesis (by 2, 3, 4, 5).
+    End.
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+
+    (c1) $c = j + 1$ (by SubAdd).
+    Hence $j < c$ (by LessSuccessor).
+    Hence $j \prec c$ (by InductionOrder).
+    (6) $W(j)$ fades at $(j * m) + 1$ and $W(j)(j * m) = a(m)^{j}$.
+    (7) $W(j)$ is a real sequence and $W(j + 1) = \conv{W(j)}{a}$ (by h, PowerTowerFacts).
+
+    (8) $j * m$ is a natural number (by ProductNatural).
+    (9) $\conv{W(j)}{a}((j * m) + m) = W(j)(j * m) * a(m)$ and for all natural numbers $i$ such that $(j * m) + m < i$ we have $\conv{W(j)}{a}(i) = 0$ (by h, 6, 7, 8, TopDegree).
+    (10) $(j + 1) * m = (j * m) + m$.
+    Proof.
+    $(j + 1) * m = (j * m) + (1 * m)$ (by DistributiveRight).
+    $1 * m = m$ (by OneMul).
+    Qed.
+    (11) $a(m)^{j + 1} = a(m)^{j} * a(m)$ (by am, PowerSuccessor).
+    (12) $(j * m) + m$ is a natural number (by 8, SumNatural).
+
+    (13) $\conv{W(j)}{a}$ fades at $((j * m) + m) + 1$.
+    Proof.
+    Let $i$ be a natural number such that $((j * m) + m) + 1 \leq i$.
+    $(j * m) + m < ((j * m) + m) + 1$ (by 12, LessSuccessor).
+    $(j * m) + m < i$ (by 12, SuccessorNatural, LessLessEq).
+    Hence $\conv{W(j)}{a}(i) = 0$ (by 9).
+    Qed.
+    Hence the thesis (by c1, 6, 7, 9, 10, 11, 13).
+    End.
+  \end{proof}
+
+  \begin{definition}[Steers]
+    Let $F,E,Y$ be real sequences.
+    $Y$ steers $F$ through $E$ iff for all real sequences $L$ such that $L$ lowers $F$ from $0$ $L$ mimics $\conv{E}{Y}$.
+  \end{definition}
+
+  \begin{lemma}[SteerValue]
+    Let $F,E,Y,L$ be real sequences. Assume that $Y$ steers $F$ through $E$ and $L$ lowers $F$ from $0$.
+    Then $L$ mimics $\conv{E}{Y}$.
+  \end{lemma}
+
+  \begin{lemma}[SteerBase]
+    Let $a$ be a real sequence. Let $W$ be a power tower of $a$. Let $Y$ be a real sequence such that $Y$ lowers $a$ from $0$.
+    Then $Y$ steers $W(0 + 1)$ through $W(0)$.
+  \end{lemma}
+  \begin{proof}
+    (h) $a$ is a real sequence and $W$ is a power tower of $a$ and $Y$ is a real sequence and $Y$ lowers $a$ from $0$.
+    (1) $W(0)$ is a unit sequence and $W(0)$ is a real sequence and $W(0 + 1) = \conv{W(0)}{a}$ (by h, ZeroNatural, PowerTowerFacts).
+    (2) $\conv{W(0)}{a}$ is a real sequence and $\conv{W(0)}{Y}$ is a real sequence (by h, 1, ConvSequence).
+    (3) For all real sequences $L$ such that $L$ lowers $W(0 + 1)$ from $0$ $L$ mimics $\conv{W(0)}{Y}$.
+    Proof.
+    Let $L$ be a real sequence such that $L$ lowers $W(0 + 1)$ from $0$.
+    (l) $L$ is a real sequence and $L$ lowers $\conv{W(0)}{a}$ from $0$ (by 1).
+    (31) For all natural numbers $i$ we have $L(i) = \conv{W(0)}{Y}(i)$.
+    Proof.
+
+    Let $i$ be a natural number.
+    (311) $L(i) = (0 - i) * \conv{W(0)}{a}(i)$ (by l, 2, LowerValue).
+    (312) $\conv{W(0)}{a}(i) = a(i)$ and $\conv{W(0)}{Y}(i) = Y(i)$ (by h, 1, ConvUnit).
+
+    (313) $Y(i) = (0 - i) * a(i)$ (by h, LowerValue).
+    Hence the thesis (by 311, 312, 313).
+    Qed.
+    Hence the thesis (by l, 2, 31, Mimics).
+    Qed.
+    (4) $W(0 + 1)$ is a real sequence (by 1, 2).
+    Hence the thesis (by h, 1, 3, 4, Steers).
+  \end{proof}
+
+  \begin{lemma}[SteerStep]
+    Let $a$ be a real sequence. Let $W$ be a power tower of $a$. Let $Y,Z,H$ be real sequences.
+    Assume that $Z$ lowers $a$ from $0$ and $Y$ steers $W(n + 1)$ through $W(n)$ and $H$ joins $Y$ and $Z$.
+    Then $H$ steers $W((n + 1) + 1)$ through $W(n + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (h) $a$ is a real sequence and $W$ is a power tower of $a$ and $Y$ is a real sequence and $Z$ is a real sequence and $H$ is a real sequence.
+    (h1) $Z$ lowers $a$ from $0$ and $Y$ steers $W(n + 1)$ through $W(n)$ and $H$ joins $Y$ and $Z$.
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $W(n)$ is a real sequence and $W(n + 1)$ is a real sequence and $W(n + 1) = \conv{W(n)}{a}$ and $W((n + 1) + 1) = \conv{W(n + 1)}{a}$ (by h, 0, PowerTowerFacts).
+
+    Take a real sequence $D$ such that $D$ lowers $W(n + 1)$ from $0$ (by 1, LowerExists).
+    (d) $D$ is a real sequence and $D$ lowers $W(n + 1)$ from $0$.
+    (2) $D$ mimics $\conv{W(n)}{Y}$ (by h, h1, 1, d, SteerValue).
+    (3) $\conv{W(n)}{Y}$ is a real sequence and $\conv{W(n + 1)}{H}$ is a real sequence and $\conv{W(n + 1)}{a}$ is a real sequence (by h, 1, ConvSequence).
+
+    (4) $\conv{\conv{W(n)}{Y}}{a} = \conv{W(n + 1)}{Y}$.
+    Proof.
+    (41) $\conv{\conv{W(n)}{Y}}{a} = \conv{W(n)}{\conv{Y}{a}}$ (by h, 1, ConvAssociative).
+    (42) $\conv{Y}{a} = \conv{a}{Y}$ (by h, ConvCommutative).
+    (43) $\conv{\conv{W(n)}{a}}{Y} = \conv{W(n)}{\conv{a}{Y}}$ (by h, 1, ConvAssociative).
+    Hence the thesis (by 1, 41, 42, 43).
+    Qed.
+    (5) For all real sequences $L$ such that $L$ lowers $W((n + 1) + 1)$ from $0$ $L$ mimics $\conv{W(n + 1)}{H}$.
+
+    Proof.
+    Let $L$ be a real sequence such that $L$ lowers $W((n + 1) + 1)$ from $0$.
+    (l0) $0 + 0 = 0$.
+    (l1) $L$ lowers $\conv{W(n + 1)}{a}$ from $0$ (by 1).
+    (l) $L$ is a real sequence and $L$ lowers $\conv{W(n + 1)}{a}$ from $0 + 0$ (by l0, l1).
+    (51) For all natural numbers $i$ we have $L(i) = \conv{W(n + 1)}{H}(i)$.
+    Proof.
+    Let $i$ be a natural number.
+
+    (511) $L(i) = \conv{D}{a}(i) + \conv{W(n + 1)}{Z}(i)$ (by h, h1, 1, d, l, LowerLeibniz).
+    (512) $\conv{D}{a}(i) = \conv{\conv{W(n)}{Y}}{a}(i)$ (by h, d, 2, 3, MimicConv).
+    (513) $\conv{W(n + 1)}{H}(i) = \conv{W(n + 1)}{Y}(i) + \conv{W(n + 1)}{Z}(i)$ (by h, h1, 1, ConvJoin).
+    Hence the thesis (by 4, 511, 512, 513).
+    Qed.
+    Hence the thesis (by l, 3, 51, Mimics).
+    Qed.
+    (6) $W((n + 1) + 1)$ is a real sequence (by 1, 3).
+    Hence the thesis (by h, 1, 5, 6, Steers).
+  \end{proof}
+
+  \begin{theorem}[LowerPower]
+    Let $a$ be a real sequence such that $a$ fades at $m + 1$. Let $W$ be a power tower of $a$.
+    For all natural numbers $c$ there exists a real sequence $Y$ such that $Y$ fades at $m + 1$ and $Y$ steers $W(c + 1)$ through $W(c)$.
+  \end{theorem}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    (h) $a$ is a real sequence and $a$ fades at $m + 1$ and $W$ is a power tower of $a$.
+    Take a real sequence $Z$ such that $Z$ lowers $a$ from $0$ (by LowerExists).
+    (z) $Z$ is a real sequence and $Z$ lowers $a$ from $0$.
+    (1) $Z$ fades at $m + 1$ (by h, z, SuccessorNatural, LowerFades).
+    Case $c = 0$.
+
+    $Z$ steers $W(0 + 1)$ through $W(0)$ (by h, z, SteerBase).
+    Hence the thesis (by z, 1).
+    End.
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    (c1) $c = j + 1$ (by SubAdd).
+    Hence $j < c$ (by LessSuccessor).
+    Hence $j \prec c$ (by InductionOrder).
+
+    Take a real sequence $Y$ such that $Y$ fades at $m + 1$ and $Y$ steers $W(j + 1)$ through $W(j)$.
+    (y) $Y$ is a real sequence and $Y$ fades at $m + 1$ and $Y$ steers $W(j + 1)$ through $W(j)$.
+    Take a real sequence $H$ such that $H$ joins $Y$ and $Z$ (by JoinExists).
+    (hh) $H$ is a real sequence and $H$ joins $Y$ and $Z$.
+    (2) $H$ steers $W((j + 1) + 1)$ through $W(j + 1)$ (by h, y, z, hh, SteerStep).
+    (3) $H$ fades at $m + 1$.
+    Proof.
+
+    Let $i$ be a natural number such that $m + 1 \leq i$.
+    (31) $Y(i) = 0$ and $Z(i) = 0$ (by y, z, 1, SuccessorNatural, FadeValue).
+    (32) $H(i) = Y(i) + Z(i)$ (by y, z, hh, JoinPoly).
+    $0 + 0 = 0$.
+    Hence $H(i) = 0$ (by 31, 32).
+    Qed.
+    Hence the thesis (by c1, hh, 2, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,817 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 54:\\ The K\"onigsberg Bridges Problem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 54 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the K\"onigsberg bridges
+problem. In K\"onigsberg the river Pregel flowed around the island
+Kneiphof and divided into two arms. Seven bridges connected the four
+parts of the town: two led from the Kneiphof to the northern bank
+(Altstadt), two from the Kneiphof to the southern bank (Vorstadt), one
+from the Kneiphof to the eastern island (Lomse), and one from each bank
+to the Lomse. Leonhard Euler showed in \emph{Solutio problematis ad
+geometriam situs pertinentis} (1736, published 1741):
+
+\begin{plan}
+  There is no walk through K\"onigsberg that crosses each of the seven
+  bridges exactly once.
+\end{plan}
+
+\noindent
+Euler's argument is the first theorem of graph theory: a walk that uses
+every bridge exactly once enters and leaves every part of the town which
+is neither its start nor its end equally often, so that an even number of
+bridges leads to such a part. In K\"onigsberg an odd number of bridges
+leads to each of the four parts.
+
+
+\section*{The statement}
+
+A \emph{graph} is given by a map $c$: the elements of $\dom(c)$ are the
+edges (bridges), and $c(b) = \unp{x}{y}$ is the unordered pair of the
+ends of the edge $b$. Several edges may have the same ends. The graph is
+\emph{loopless} if no $c(b)$ has the form $\unp{x}{x}$. An edge $b$
+\emph{touches} $X$ if $c(b) = \unp{X}{y}$ for some $y$, and
+$\BrAt{c}{X}$ is the class of all edges that touch $X$.
+
+A walk of length $N$ consists of edges $e(1), \dots, e(N)$ and places
+$v(0), \dots, v(N)$ such that the edge $e(k+1)$ has the ends $v(k)$ and
+$v(k+1)$ for all $k < N$; we say that $v$ \emph{traverses} $e$ in $c$ up
+to $N$. (For simplicity $v$ is required to be defined on all natural
+numbers; the values after $v(N)$ do not matter.) The walk uses every edge
+exactly once if $e$ is a bijection between $\Seq{1}{N}$ and $\dom(c)$.
+
+\begin{itemize}
+\item \emph{EulerCondition}: if $c$ is loopless, $e$ is a bijection
+  between $\Seq{1}{N}$ and $\dom(c)$, $v$ traverses $e$ in $c$ up to $N$,
+  and $X$ is different from $v(0)$ and $v(N)$, then $\BrAt{c}{X}$ is
+  finite and $\card{\BrAt{c}{X}}$ is even.
+\item \emph{Koenigsberg}: let $K, A, V, L$ be pairwise different (the
+  Kneiphof, the Altstadt, the Vorstadt, the Lomse), let the domain of $c$
+  consist of seven objects $p,q,r,u,x,y,z$ with $p \neq q$, $r \neq u$ and
+  \[ c(p) = c(q) = \unp{K}{A}, \quad c(r) = c(u) = \unp{K}{V}, \quad
+     c(x) = \unp{K}{L}, \quad c(y) = \unp{A}{L}, \quad
+     c(z) = \unp{V}{L}. \]
+  Then there are no $M$, $e$, $v$ such that $e$ is a bijection between
+  $\Seq{1}{M}$ and $\dom(c)$ and $v$ traverses $e$ in $c$ up to $M$.
+\end{itemize}
+Not formalized: the converse, that a connected graph with at most two
+places of odd degree has such a walk (Hierholzer 1873).
+
+
+\section*{Proof plan}
+
+Fix $X \neq v(0)$ and write $U_n$ for the class of those edges among
+$e(1), \dots, e(n)$ that touch $X$.
+\begin{enumerate}
+\item $U_0 = \emptyset$. The edge $e(n+1)$ is not in $U_n$ since $e$ is
+  injective, and it touches $X$ if and only if $X = v(n)$ or
+  $X = v(n+1)$; not both, since the graph is loopless.
+\item By induction on $n \leq N$: $\card{U_n}$ is odd if $v(n) = X$ and
+  even if $v(n) \neq X$. In the step, the number grows by $1$ exactly if
+  the walk arrives at $X$ or leaves $X$.
+\item Since $e$ is surjective, $U_N = \BrAt{c}{X}$. This proves the Euler
+  condition.
+\item In K\"onigsberg three bridges lead to each of $A$, $V$ and $L$.
+  One of these three places is neither $v(0)$ nor $v(M)$, but $3$ is not
+  even.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [synonym touch/-es]
+  [synonym traverse/-s]
+  [synonym balance/-s]
+  [synonym trail/-s]
+\end{forthel}
+
+\noindent
+From the cardinality file the proofs use \emph{CardinalityEmpty},
+\emph{CardinalityAdd}, \emph{CardinalitySingleton},
+\emph{SegmentEmpty}, \emph{SegmentSuccessor} and \emph{SegmentLast}; from
+the files on divisibility and parity \emph{DividesSum},
+\emph{DividesSummand}, \emph{DividesOne} and the definition of even
+numbers.
+
+
+\section*{Unordered pairs}
+
+\begin{forthel}
+  Let $a,b,d,u,w,x,y,X$ denote objects.
+
+  \begin{lemma}[PairFirst]
+    Assume $\unp{x}{y} = \unp{u}{w}$.
+    Then $u = x$ or $u = y$.
+  \end{lemma}
+  \begin{proof}
+    $u \in \unp{u}{w}$ (by UnorderedPair).
+    Hence $u \in \unp{x}{y}$.
+    Hence the thesis (by UnorderedPair).
+  \end{proof}
+
+  \begin{lemma}[PairSwap]
+    $\unp{x}{y} = \unp{y}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\unp{x}{y} \subseteq \unp{y}{x}$.
+
+    Proof.
+    Let us show that every element of $\unp{x}{y}$ is an element of $\unp{y}{x}$.
+
+    Let $a \in \unp{x}{y}$.
+    Then $a = x$ or $a = y$ (by UnorderedPair).
+    Hence $a \in \unp{y}{x}$ (by UnorderedPair).
+    End. Qed.
+
+    (2) $\unp{y}{x} \subseteq \unp{x}{y}$.
+
+    Proof.
+    Let us show that every element of $\unp{y}{x}$ is an element of $\unp{x}{y}$.
+
+    Let $a \in \unp{y}{x}$.
+    Then $a = y$ or $a = x$ (by UnorderedPair).
+    Hence $a \in \unp{x}{y}$ (by UnorderedPair).
+    End. Qed.
+
+    Hence the thesis (by Extensionality, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[PairLoop]
+    Assume $\unp{x}{y} = \unp{u}{u}$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    $x \in \unp{x}{y}$ and $y \in \unp{x}{y}$ (by UnorderedPair).
+    Hence $x \in \unp{u}{u}$ and $y \in \unp{u}{u}$.
+    Hence $x = u$ and $y = u$ (by UnorderedPair).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Graphs and walks}
+
+\begin{forthel}
+  Let $a,b,d,u,w,x,y,X$ denote objects.
+  Let $c,e,v$ denote maps.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{definition}[Loopless]
+    $c$ is loopless iff for all $b \in \dom(c)$ and all objects $x$ we have $c(b) \neq \unp{x}{x}$.
+  \end{definition}
+
+  \begin{definition}[Touches]
+    $b$ touches $X$ under $c$ iff $b \in \dom(c)$ and there exists an object $y$ such that $c(b) = \unp{X}{y}$.
+  \end{definition}
+
+  \begin{definition}[EdgesAt]
+    $\BrAt{c}{X} = \{b \in \dom(c) \mid b \text{ touches } X \text{ under } c\}$.
+  \end{definition}
+
+  \begin{lemma}[TouchPair]
+    Assume $b \in \dom(c)$ and $c(b) = \unp{x}{y}$.
+    Then $b$ touches $X$ under $c$ iff $X = x$ or $X = y$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $b$ touches $X$ under $c$ then $X = x$ or $X = y$.
+
+    Proof.
+    Assume that $b$ touches $X$ under $c$.
+    Take an object $w$ such that $c(b) = \unp{X}{w}$ (by Touches).
+    Then $\unp{x}{y} = \unp{X}{w}$.
+    Hence the thesis (by PairFirst).
+    Qed.
+
+    (2) If $X = x$ then $b$ touches $X$ under $c$ (by Touches).
+
+    (3) If $X = y$ then $b$ touches $X$ under $c$.
+
+    Proof.
+    Assume $X = y$.
+    $\unp{x}{y} = \unp{y}{x}$ (by PairSwap).
+    Hence $c(b) = \unp{X}{x}$.
+    Hence the thesis (by Touches).
+    Qed.
+  \end{proof}
+
+  \begin{definition}[Traverses]
+    $v$ traverses $e$ in $c$ up to $N$ iff
+    (every natural number is an element of $\dom(v)$)
+    and (for all $k \in \Seq{1}{N}$ we have $k \in \dom(e)$ and $e(k) \in \dom(c)$)
+    and (for all natural numbers $k$ such that $k < N$ we have $k + 1 \in \Seq{1}{N}$ and $c(e(k + 1)) = \unp{v(k)}{v(k + 1)}$).
+  \end{definition}
+
+  \begin{lemma}[WalkStep]
+    Assume that $v$ traverses $e$ in $c$ up to $N$.
+    Assume $k < N$.
+    Then $k + 1 \in \dom(e)$ and $e(k + 1) \in \dom(c)$ and $k \in \dom(v)$ and $k + 1 \in \dom(v)$
+    and $c(e(k + 1)) = \unp{v(k)}{v(k + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $k \in \dom(v)$ and $k + 1 \in \dom(v)$ (by Traverses).
+    $k + 1 \in \Seq{1}{N}$ (by Traverses).
+    $k + 1 \in \dom(e)$ and $e(k + 1) \in \dom(c)$ (by Traverses).
+    $c(e(k + 1)) = \unp{v(k)}{v(k + 1)}$ (by Traverses).
+  \end{proof}
+
+  \begin{lemma}[StepTouch]
+    Assume that $c$ is loopless and $v$ traverses $e$ in $c$ up to $N$.
+    Assume $k < N$.
+    Then $k + 1 \in \dom(e)$ and $k \in \dom(v)$ and $k + 1 \in \dom(v)$ and $v(k) \neq v(k + 1)$
+    and ($e(k + 1)$ touches $X$ under $c$ iff $X = v(k)$ or $X = v(k + 1)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $k + 1 \in \dom(e)$ and $e(k + 1) \in \dom(c)$ and $k \in \dom(v)$ and $k + 1 \in \dom(v)$
+    and $c(e(k + 1)) = \unp{v(k)}{v(k + 1)}$ (by WalkStep).
+    $c(e(k + 1)) \neq \unp{v(k)}{v(k)}$ (by Loopless, 1).
+    Hence $v(k) \neq v(k + 1)$ (by 1).
+    $e(k + 1)$ touches $X$ under $c$ iff $X = v(k)$ or $X = v(k + 1)$ (by TouchPair, 1).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The edges used up to a given step}
+
+\noindent
+$\Used{e}{n}{A}$ is the class of those elements of $A$ that occur among
+$e(1), \dots, e(n)$.
+
+\begin{forthel}
+  Let $a,b,d,u,w,x,y,X$ denote objects.
+  Let $c,e,v$ denote maps.
+  Let $k,n,N$ denote natural numbers.
+  Let $A,E$ denote classes.
+
+  \begin{definition}[Used]
+    $\Used{e}{n}{A} = \{b \in A \mid$ there exists $k \in \Seq{1}{n}$ such that $k \in \dom(e)$ and $e(k) = b \}$.
+  \end{definition}
+
+  \begin{lemma}[UsedZero]
+    $\Used{e}{0}{A}$ has no element.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take an element $b$ of $\Used{e}{0}{A}$.
+    Take $k \in \Seq{1}{0}$ such that $k \in \dom(e)$ and $e(k) = b$ (by Used).
+    Contradiction (by SegmentEmpty).
+  \end{proof}
+
+  \begin{lemma}[UsedMonotone]
+    $\Used{e}{n}{A} \subseteq \Used{e}{n + 1}{A}$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\Seq{1}{n + 1} = \Seq{1}{n} \cup \sing{n + 1}$ (by SegmentSuccessor).
+    Let us show that every element of $\Used{e}{n}{A}$ is an element of $\Used{e}{n + 1}{A}$.
+
+    Let $b \in \Used{e}{n}{A}$.
+    Then $b \in A$ (by Used).
+    Take $k \in \Seq{1}{n}$ such that $k \in \dom(e)$ and $e(k) = b$ (by Used).
+    Then $k \in \Seq{1}{n + 1}$ (by Union).
+    Hence $b \in \Used{e}{n + 1}{A}$ (by Used).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UsedSame]
+    Assume $n + 1 \in \dom(e)$ and $e(n + 1) \notin A$.
+    Then $\Used{e}{n + 1}{A} = \Used{e}{n}{A}$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\Seq{1}{n + 1} = \Seq{1}{n} \cup \sing{n + 1}$ (by SegmentSuccessor).
+
+    (1) $\Used{e}{n + 1}{A} \subseteq \Used{e}{n}{A}$.
+
+    Proof.
+    Let us show that every element of $\Used{e}{n + 1}{A}$ is an element of $\Used{e}{n}{A}$.
+
+    Let $b \in \Used{e}{n + 1}{A}$.
+    Then $b \in A$ (by Used).
+    Take $k \in \Seq{1}{n + 1}$ such that $k \in \dom(e)$ and $e(k) = b$ (by Used).
+    Then $k \in \Seq{1}{n}$ or $k \in \sing{n + 1}$ (by Union).
+    $k \neq n + 1$.
+    Hence $k \notin \sing{n + 1}$ (by Singleton).
+    Hence $k \in \Seq{1}{n}$.
+    Hence $b \in \Used{e}{n}{A}$ (by Used).
+    End. Qed.
+
+    (2) $\Used{e}{n}{A} \subseteq \Used{e}{n + 1}{A}$ (by UsedMonotone).
+
+    Hence the thesis (by Extensionality, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[UsedNew]
+    Assume $n + 1 \in \dom(e)$ and $e(n + 1) \in A$.
+    Then $\Used{e}{n + 1}{A} = \Used{e}{n}{A} \cup \sing{e(n + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    $n + 1$ is a natural number (by SuccessorNatural).
+    (0) $\Seq{1}{n + 1} = \Seq{1}{n} \cup \sing{n + 1}$ (by SegmentSuccessor).
+
+    (1) $\Used{e}{n + 1}{A} \subseteq \Used{e}{n}{A} \cup \sing{e(n + 1)}$.
+
+    Proof.
+    Let us show that every element of $\Used{e}{n + 1}{A}$ is an element of $\Used{e}{n}{A} \cup \sing{e(n + 1)}$.
+
+    Let $b \in \Used{e}{n + 1}{A}$.
+    Then $b \in A$ (by Used).
+    Take $k \in \Seq{1}{n + 1}$ such that $k \in \dom(e)$ and $e(k) = b$ (by Used).
+    Then $k \in \Seq{1}{n}$ or $k \in \sing{n + 1}$ (by Union, 0).
+
+    Case $k \in \Seq{1}{n}$.
+    Then $b \in \Used{e}{n}{A}$ (by Used).
+    Hence $b \in \Used{e}{n}{A} \cup \sing{e(n + 1)}$ (by Union).
+    End.
+
+    Case $k \in \sing{n + 1}$.
+    Then $k = n + 1$ (by Singleton).
+    Hence $b = e(n + 1)$.
+    Hence $b \in \sing{e(n + 1)}$ (by Singleton).
+    Hence $b \in \Used{e}{n}{A} \cup \sing{e(n + 1)}$ (by Union).
+    End. End. Qed.
+
+    (2) $\Used{e}{n}{A} \cup \sing{e(n + 1)} \subseteq \Used{e}{n + 1}{A}$.
+
+    Proof.
+    Let us show that every element of $\Used{e}{n}{A} \cup \sing{e(n + 1)}$ is an element of $\Used{e}{n + 1}{A}$.
+
+    Let $b \in \Used{e}{n}{A} \cup \sing{e(n + 1)}$.
+    Then $b \in \Used{e}{n}{A}$ or $b \in \sing{e(n + 1)}$ (by Union).
+
+    Case $b \in \Used{e}{n}{A}$.
+    $\Used{e}{n}{A} \subseteq \Used{e}{n + 1}{A}$ (by UsedMonotone).
+    Hence $b \in \Used{e}{n + 1}{A}$ (by Subclass).
+    End.
+
+    Case $b \in \sing{e(n + 1)}$.
+    Then $b = e(n + 1)$ (by Singleton).
+    $n + 1 \in \sing{n + 1}$ (by Singleton).
+    Hence $n + 1 \in \Seq{1}{n + 1}$ (by Union, 0).
+    Hence $b \in \Used{e}{n + 1}{A}$ (by Used).
+    End. End. Qed.
+
+    Hence the thesis (by Extensionality, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[UsedFresh]
+    Assume that $e$ is injective and $n + 1 \in \dom(e)$.
+    Then $e(n + 1) \notin \Used{e}{n}{A}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Take $k \in \Seq{1}{n}$ such that $k \in \dom(e)$ and $e(k) = e(n + 1)$ (by Used).
+    Then $k = n + 1$ (by Injective).
+    $n + 1 \notin \Seq{1}{n}$ (by SegmentLast).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[UsedCount]
+    Assume that $e$ is injective and $n + 1 \in \dom(e)$ and $e(n + 1) \in A$.
+    Assume that $\Used{e}{n}{A}$ is finite.
+    Then $\Used{e}{n + 1}{A}$ is finite and $\card{\Used{e}{n + 1}{A}} = \card{\Used{e}{n}{A}} + 1$.
+  \end{lemma}
+  \begin{proof}
+    $e(n + 1) \notin \Used{e}{n}{A}$ (by UsedFresh).
+    $\Used{e}{n + 1}{A} = \Used{e}{n}{A} \cup \sing{e(n + 1)}$ (by UsedNew).
+    $\Used{e}{n}{A} \cup \sing{e(n + 1)}$ is finite
+    and $\card{\Used{e}{n}{A} \cup \sing{e(n + 1)}} = \card{\Used{e}{n}{A}} + 1$ (by CardinalityAdd).
+  \end{proof}
+
+  \begin{lemma}[UsedAll]
+    Let $e$ be a bijection between $\Seq{1}{N}$ and $E$.
+    Assume $A \subseteq E$.
+    Then $\Used{e}{N}{A} = A$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(e) = \Seq{1}{N}$ and $e$ is surjective onto $E$ (by Bijection, MapFromTo).
+
+    (1) $\Used{e}{N}{A} \subseteq A$.
+
+    Proof.
+    Let us show that every element of $\Used{e}{N}{A}$ is an element of $A$.
+
+    Let $b \in \Used{e}{N}{A}$.
+    Then $b \in A$ (by Used).
+    End. Qed.
+
+    (2) $A \subseteq \Used{e}{N}{A}$.
+
+    Proof.
+    Let us show that every element of $A$ is an element of $\Used{e}{N}{A}$.
+
+    Let $b \in A$.
+    Then $b \in E$ (by Subclass).
+    Take $k \in \dom(e)$ such that $e(k) = b$ (by Surjective).
+    Then $k \in \Seq{1}{N}$.
+    Hence $b \in \Used{e}{N}{A}$ (by Used).
+    End. Qed.
+
+    Hence the thesis (by Extensionality, 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Arriving, leaving, passing}
+
+\noindent
+Let $U_n = \Used{e}{n}{\BrAt{c}{X}}$. We say that $v$ \emph{balances} $e$
+in $c$ at $X$ up to $n$ if $U_n$ is finite and $\card{U_n}$ is odd
+(that is, $\card{U_n} + 1$ is even) in case $v(n) = X$ and even in case
+$v(n) \neq X$. The step lemma has three cases: the walk leaves $X$, it
+arrives at $X$, or it passes by.
+
+\begin{forthel}
+  Let $a,b,d,u,w,x,y,X$ denote objects.
+  Let $c,e,v$ denote maps.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{lemma}[TwoDividesTwoMore]
+    If $2$ divides $n$ then $2$ divides $(n + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $2$ divides $n$.
+    $2$ is a natural number (by TwoNatural).
+    $2$ divides $2$ (by DividesReflexive).
+    Hence $2$ divides $n + 2$ (by DividesSum).
+    $n + 2 = n + (1 + 1)$ (by Two).
+    $n + (1 + 1) = (n + 1) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{definition}[Trails]
+    $v$ trails $e$ in $c$ up to $N$ iff $c$ is loopless and $e$ is injective and $v$ traverses $e$ in $c$ up to $N$.
+  \end{definition}
+
+  \begin{definition}[Balances]
+    $v$ balances $e$ in $c$ at $X$ up to $n$ iff $n \in \dom(v)$ and $\Used{e}{n}{\BrAt{c}{X}}$ is finite
+    and (if $v(n) = X$ then $2$ divides $\card{\Used{e}{n}{\BrAt{c}{X}}} + 1$)
+    and (if $v(n) \neq X$ then $2$ divides $\card{\Used{e}{n}{\BrAt{c}{X}}}$).
+  \end{definition}
+
+  \begin{lemma}[BalanceStart]
+    Assume $0 \in \dom(v)$ and $v(0) \neq X$.
+    Then $v$ balances $e$ in $c$ at $X$ up to $0$.
+  \end{lemma}
+  \begin{proof}
+    $\Used{e}{0}{\BrAt{c}{X}}$ has no element (by UsedZero).
+    Hence $\Used{e}{0}{\BrAt{c}{X}}$ is finite and $\card{\Used{e}{0}{\BrAt{c}{X}}} = 0$ (by CardinalityEmpty).
+    $2$ is a natural number (by TwoNatural).
+    $2 * 0 = 0$ (by MulZero).
+    $0$ is a natural number (by ZeroNatural).
+    Hence $2$ divides $0$ (by Divides).
+    Hence the thesis (by Balances).
+  \end{proof}
+
+  \begin{lemma}[BalanceStep]
+    Assume that $v$ trails $e$ in $c$ up to $N$.
+    Assume $k < N$.
+    Assume that $v$ balances $e$ in $c$ at $X$ up to $k$.
+    Then $v$ balances $e$ in $c$ at $X$ up to $k + 1$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is loopless and $e$ is injective and $v$ traverses $e$ in $c$ up to $N$ (by Trails).
+    (0) $k \in \dom(v)$ and $\Used{e}{k}{\BrAt{c}{X}}$ is finite
+    and (if $v(k) = X$ then $2$ divides $\card{\Used{e}{k}{\BrAt{c}{X}}} + 1$)
+    and (if $v(k) \neq X$ then $2$ divides $\card{\Used{e}{k}{\BrAt{c}{X}}}$) (by Balances).
+    (1) $k + 1 \in \dom(e)$ and $e(k + 1) \in \dom(c)$ and $k + 1 \in \dom(v)$ (by WalkStep).
+    (2) $v(k) \neq v(k + 1)$ and ($e(k + 1)$ touches $X$ under $c$ iff $X = v(k)$ or $X = v(k + 1)$) (by StepTouch).
+    $k + 1$ is a natural number (by SuccessorNatural).
+    $\card{\Used{e}{k}{\BrAt{c}{X}}}$ is a natural number (by CardinalitySegment, 0).
+
+    Case $v(k) = X$.
+    Then $e(k + 1)$ touches $X$ under $c$ (by 2).
+    Hence $e(k + 1) \in \BrAt{c}{X}$ (by EdgesAt, 1).
+    Hence $\Used{e}{k + 1}{\BrAt{c}{X}}$ is finite and $\card{\Used{e}{k + 1}{\BrAt{c}{X}}} = \card{\Used{e}{k}{\BrAt{c}{X}}} + 1$ (by UsedCount, 0, 1).
+    $2$ divides $\card{\Used{e}{k}{\BrAt{c}{X}}} + 1$ (by 0).
+    (3) $\Used{e}{k + 1}{\BrAt{c}{X}}$ is finite and $2$ divides $\card{\Used{e}{k + 1}{\BrAt{c}{X}}}$.
+    (4) $v(k + 1) \neq X$ (by 2).
+    Hence $v$ balances $e$ in $c$ at $X$ up to $k + 1$ (by Balances, 1, 3, 4).
+    End.
+
+    Case $v(k) \neq X$ and $v(k + 1) = X$.
+    Then $e(k + 1)$ touches $X$ under $c$ (by 2).
+    Hence $e(k + 1) \in \BrAt{c}{X}$ (by EdgesAt, 1).
+    Hence $\Used{e}{k + 1}{\BrAt{c}{X}}$ is finite and $\card{\Used{e}{k + 1}{\BrAt{c}{X}}} = \card{\Used{e}{k}{\BrAt{c}{X}}} + 1$ (by UsedCount, 0, 1).
+    $2$ divides $\card{\Used{e}{k}{\BrAt{c}{X}}}$ (by 0).
+    Hence $2$ divides $(\card{\Used{e}{k}{\BrAt{c}{X}}} + 1) + 1$ (by TwoDividesTwoMore).
+    (5) $\Used{e}{k + 1}{\BrAt{c}{X}}$ is finite and $2$ divides $\card{\Used{e}{k + 1}{\BrAt{c}{X}}} + 1$.
+    Hence $v$ balances $e$ in $c$ at $X$ up to $k + 1$ (by Balances, 1, 5).
+    End.
+
+    Case $v(k) \neq X$ and $v(k + 1) \neq X$.
+    Then $e(k + 1)$ does not touch $X$ under $c$ (by 2).
+    Hence $e(k + 1) \notin \BrAt{c}{X}$ (by EdgesAt).
+    Hence $\Used{e}{k + 1}{\BrAt{c}{X}} = \Used{e}{k}{\BrAt{c}{X}}$ (by UsedSame, 1).
+    $2$ divides $\card{\Used{e}{k}{\BrAt{c}{X}}}$ (by 0).
+    (6) $\Used{e}{k + 1}{\BrAt{c}{X}}$ is finite and $2$ divides $\card{\Used{e}{k + 1}{\BrAt{c}{X}}}$.
+    Hence $v$ balances $e$ in $c$ at $X$ up to $k + 1$ (by Balances, 1, 6).
+    End.
+  \end{proof}
+
+\end{forthel}
+
+
+\section*{The Euler condition}
+
+\begin{forthel}
+  Let $a,b,d,u,w,x,y,X$ denote objects.
+  Let $c,e,v$ denote maps.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{lemma}[WalkParity]
+    Assume that $v$ trails $e$ in $c$ up to $N$.
+    Assume $0 \in \dom(v)$ and $v(0) \neq X$.
+    For all natural numbers $n$ if $n \leq N$ then $v$ balances $e$ in $c$ at $X$ up to $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \leq N$.
+
+    Case $n = 0$.
+    Then the thesis (by BalanceStart).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    Then $n = k + 1$ (by SubAdd).
+    Hence $k < n$ (by LessSuccessor).
+    Hence $k \prec n$ (by InductionOrder).
+    $k < N$ (by LessLessEq).
+    Hence $k \leq N$ (by LessEq).
+    Hence $v$ balances $e$ in $c$ at $X$ up to $k$.
+    Hence $v$ balances $e$ in $c$ at $X$ up to $k + 1$ (by BalanceStep).
+    End.
+  \end{proof}
+
+  \begin{theorem}[EulerCondition]
+    Assume that $c$ is loopless.
+    Let $e$ be a bijection between $\Seq{1}{N}$ and $\dom(c)$.
+    Assume that $v$ traverses $e$ in $c$ up to $N$.
+    Assume $0 \in \dom(v)$ and $N \in \dom(v)$ and $X \neq v(0)$ and $X \neq v(N)$.
+    Then $\BrAt{c}{X}$ is finite and $2$ divides $\card{\BrAt{c}{X}}$.
+  \end{theorem}
+  \begin{proof}
+    $e$ is injective (by Bijection).
+    Hence $v$ trails $e$ in $c$ up to $N$ (by Trails).
+    $N \leq N$ (by LessEqReflexive).
+    $v$ balances $e$ in $c$ at $X$ up to $N$ (by WalkParity).
+    (1) $\Used{e}{N}{\BrAt{c}{X}}$ is finite
+    and (if $v(N) \neq X$ then $2$ divides $\card{\Used{e}{N}{\BrAt{c}{X}}}$) (by Balances).
+
+    (2) $\BrAt{c}{X} \subseteq \dom(c)$.
+
+    Proof.
+    Let us show that every element of $\BrAt{c}{X}$ is an element of $\dom(c)$.
+
+    Let $b \in \BrAt{c}{X}$.
+    Then $b \in \dom(c)$ (by EdgesAt).
+    End. Qed.
+
+    $\Used{e}{N}{\BrAt{c}{X}} = \BrAt{c}{X}$ (by UsedAll, 2).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Three bridges}
+
+\begin{forthel}
+  Let $a,b,d,u,w,x,y,X$ denote objects.
+  Let $c,e,v$ denote maps.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{lemma}[ThreeElements]
+    Assume $a \neq b$ and $a \neq d$ and $b \neq d$.
+    Then $(\sing{a} \cup \sing{b}) \cup \sing{d}$ is finite
+    and $\card{(\sing{a} \cup \sing{b}) \cup \sing{d}} = 3$.
+  \end{lemma}
+  \begin{proof}
+    $\sing{a}$ is finite and $\card{\sing{a}} = 1$ (by CardinalitySingleton).
+    $b \notin \sing{a}$ (by Singleton).
+    Hence $\sing{a} \cup \sing{b}$ is finite and $\card{\sing{a} \cup \sing{b}} = 1 + 1$ (by CardinalityAdd).
+    $d \notin \sing{a}$ and $d \notin \sing{b}$ (by Singleton).
+    Hence $d \notin \sing{a} \cup \sing{b}$ (by Union).
+    Hence $(\sing{a} \cup \sing{b}) \cup \sing{d}$ is finite
+    and $\card{(\sing{a} \cup \sing{b}) \cup \sing{d}} = (1 + 1) + 1$ (by CardinalityAdd).
+    $2 = 1 + 1$ (by Two).
+    $3 = 2 + 1$ (by Three).
+  \end{proof}
+
+  \begin{lemma}[DegreeThree]
+    Assume that $a$ touches $X$ under $c$ and $b$ touches $X$ under $c$ and $d$ touches $X$ under $c$.
+    Assume $a \neq b$ and $a \neq d$ and $b \neq d$.
+    Assume that for all $w \in \dom(c)$ if $w$ touches $X$ under $c$ then $w = a$ or $w = b$ or $w = d$.
+    Then $\BrAt{c}{X}$ is finite and $\card{\BrAt{c}{X}} = 3$.
+  \end{lemma}
+  \begin{proof}
+    $a,b,d \in \dom(c)$ (by Touches).
+
+    (1) $\BrAt{c}{X} \subseteq (\sing{a} \cup \sing{b}) \cup \sing{d}$.
+
+    Proof.
+    Let us show that every element of $\BrAt{c}{X}$ is an element of $(\sing{a} \cup \sing{b}) \cup \sing{d}$.
+
+    Let $w \in \BrAt{c}{X}$.
+    Then $w \in \dom(c)$ and $w$ touches $X$ under $c$ (by EdgesAt).
+    Hence $w = a$ or $w = b$ or $w = d$.
+    Hence $w \in \sing{a}$ or $w \in \sing{b}$ or $w \in \sing{d}$ (by Singleton).
+    Hence $w \in \sing{a} \cup \sing{b}$ or $w \in \sing{d}$ (by Union).
+    Hence $w \in (\sing{a} \cup \sing{b}) \cup \sing{d}$ (by Union).
+    End. Qed.
+
+    (2) $(\sing{a} \cup \sing{b}) \cup \sing{d} \subseteq \BrAt{c}{X}$.
+
+    Proof.
+    Let us show that every element of $(\sing{a} \cup \sing{b}) \cup \sing{d}$ is an element of $\BrAt{c}{X}$.
+
+    Let $w \in (\sing{a} \cup \sing{b}) \cup \sing{d}$.
+    Then $w \in \sing{a} \cup \sing{b}$ or $w \in \sing{d}$ (by Union).
+    Hence $w \in \sing{a}$ or $w \in \sing{b}$ or $w \in \sing{d}$ (by Union).
+    Hence $w = a$ or $w = b$ or $w = d$ (by Singleton).
+    Hence $w \in \dom(c)$ and $w$ touches $X$ under $c$.
+    Hence $w \in \BrAt{c}{X}$ (by EdgesAt).
+    End. Qed.
+
+    $\BrAt{c}{X} = (\sing{a} \cup \sing{b}) \cup \sing{d}$ (by Extensionality, 1, 2).
+    Hence the thesis (by ThreeElements).
+  \end{proof}
+
+  \begin{lemma}[ThreeNotEven]
+    $2$ does not divide $3$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $2$ is a natural number (by TwoNatural).
+    $1$ is a natural number (by OneNatural).
+    $2$ divides $2$ (by DividesReflexive).
+    $2$ divides $2 + 1$ (by Three).
+    Hence $2$ divides $1$ (by DividesSummand).
+    Hence $2 = 1$ (by DividesOne).
+    $1 < 2$ (by TwoPositive).
+    Contradiction (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[OddDegree]
+    Assume that $c$ is loopless.
+    Let $e$ be a bijection between $\Seq{1}{N}$ and $\dom(c)$.
+    Assume that $v$ traverses $e$ in $c$ up to $N$.
+    Assume that $\BrAt{c}{X}$ is finite and $\card{\BrAt{c}{X}} = 3$.
+    Then $0 \in \dom(v)$ and $N \in \dom(v)$ and ($X = v(0)$ or $X = v(N)$).
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $0 \in \dom(v)$ and $N \in \dom(v)$ (by Traverses).
+    Assume $X \neq v(0)$ and $X \neq v(N)$.
+    Then $2$ divides $\card{\BrAt{c}{X}}$ (by EulerCondition).
+    Contradiction (by ThreeNotEven).
+  \end{proof}
+\end{forthel}
+
+
+\section*{K\"onigsberg}
+
+\noindent
+$K$ is the Kneiphof, $A$ the Altstadt on the northern bank, $V$ the
+Vorstadt on the southern bank and $L$ the Lomse. The bridges $p$, $q$
+(Kr\"amerbr\"ucke, Schmiedebr\"ucke) lead from $K$ to $A$, the bridges
+$r$, $u$ (Gr\"une Br\"ucke, K\"ottelbr\"ucke) from $K$ to $V$, the
+Honigbr\"ucke $x$ from $K$ to $L$, the Holzbr\"ucke $y$ from $A$ to $L$
+and the Hohe Br\"ucke $z$ from $V$ to $L$.
+
+\begin{forthel}
+  Let $K,A,V,L,p,q,r,u,x,y,z$ denote objects.
+
+  \begin{theorem}[Koenigsberg]
+    Assume $K \neq A$ and $K \neq V$ and $K \neq L$ and $A \neq V$ and $A \neq L$ and $V \neq L$.
+    Assume $p \neq q$ and $r \neq u$.
+    Let $c$ be a map such that for all objects $b$
+    we have $b \in \dom(c)$ iff ($b = p$ or $b = q$ or $b = r$ or $b = u$ or $b = x$ or $b = y$ or $b = z$).
+    Assume $c(p) = \unp{K}{A}$ and $c(q) = \unp{K}{A}$ and $c(r) = \unp{K}{V}$ and $c(u) = \unp{K}{V}$
+    and $c(x) = \unp{K}{L}$ and $c(y) = \unp{A}{L}$ and $c(z) = \unp{V}{L}$.
+    Let $M$ be a natural number.
+    Let $e$ be a bijection between $\Seq{1}{M}$ and $\dom(c)$.
+    Let $v$ be a map.
+    Then $v$ does not traverse $e$ in $c$ up to $M$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    $p,q,r,u,x,y,z \in \dom(c)$.
+
+    (1) $c$ is loopless.
+
+    Proof.
+    Assume the contrary.
+    Take $b \in \dom(c)$ and an object $w$ such that $c(b) = \unp{w}{w}$ (by Loopless).
+    Then $b = p$ or $b = q$ or $b = r$ or $b = u$ or $b = x$ or $b = y$ or $b = z$.
+
+    Case $b = p$ or $b = q$.
+    Then $\unp{K}{A} = \unp{w}{w}$.
+    Hence $K = A$ (by PairLoop).
+    Contradiction.
+    End.
+
+    Case $b = r$ or $b = u$.
+    Then $\unp{K}{V} = \unp{w}{w}$.
+    Hence $K = V$ (by PairLoop).
+    Contradiction.
+    End.
+
+    Case $b = x$.
+    Then $\unp{K}{L} = \unp{w}{w}$.
+    Hence $K = L$ (by PairLoop).
+    Contradiction.
+    End.
+
+    Case $b = y$.
+    Then $\unp{A}{L} = \unp{w}{w}$.
+    Hence $A = L$ (by PairLoop).
+    Contradiction.
+    End.
+
+    Case $b = z$.
+    Then $\unp{V}{L} = \unp{w}{w}$.
+    Hence $V = L$ (by PairLoop).
+    Contradiction.
+    End.
+    Qed.
+
+    (2) For all objects $X$ we have ($p$ touches $X$ under $c$ iff $X = K$ or $X = A$)
+    and ($q$ touches $X$ under $c$ iff $X = K$ or $X = A$) (by TouchPair).
+    (3) For all objects $X$ we have ($r$ touches $X$ under $c$ iff $X = K$ or $X = V$)
+    and ($u$ touches $X$ under $c$ iff $X = K$ or $X = V$) (by TouchPair).
+    (4) For all objects $X$ we have ($x$ touches $X$ under $c$ iff $X = K$ or $X = L$)
+    and ($y$ touches $X$ under $c$ iff $X = A$ or $X = L$)
+    and ($z$ touches $X$ under $c$ iff $X = V$ or $X = L$) (by TouchPair).
+
+    (5) $\BrAt{c}{A}$ is finite and $\card{\BrAt{c}{A}} = 3$.
+
+    Proof.
+    $p$ touches $A$ under $c$ and $q$ touches $A$ under $c$ and $y$ touches $A$ under $c$ (by 2, 4).
+    $p$ touches $K$ under $c$ and $y$ does not touch $K$ under $c$ (by 2, 4).
+    $q$ touches $K$ under $c$.
+    Hence $p \neq y$ and $q \neq y$.
+    For all $w \in \dom(c)$ if $w$ touches $A$ under $c$ then $w = p$ or $w = q$ or $w = y$ (by 2, 3, 4).
+    Hence the thesis (by DegreeThree).
+    Qed.
+
+    (6) $\BrAt{c}{V}$ is finite and $\card{\BrAt{c}{V}} = 3$.
+
+    Proof.
+    $r$ touches $V$ under $c$ and $u$ touches $V$ under $c$ and $z$ touches $V$ under $c$ (by 3, 4).
+    $r$ touches $K$ under $c$ and $z$ does not touch $K$ under $c$ (by 3, 4).
+    $u$ touches $K$ under $c$.
+    Hence $r \neq z$ and $u \neq z$.
+    For all $w \in \dom(c)$ if $w$ touches $V$ under $c$ then $w = r$ or $w = u$ or $w = z$ (by 2, 3, 4).
+    Hence the thesis (by DegreeThree).
+    Qed.
+
+    (7) $\BrAt{c}{L}$ is finite and $\card{\BrAt{c}{L}} = 3$.
+
+    Proof.
+    $x$ touches $L$ under $c$ and $y$ touches $L$ under $c$ and $z$ touches $L$ under $c$ (by 4).
+    $x$ touches $K$ under $c$ and $y$ does not touch $K$ under $c$ and $z$ does not touch $K$ under $c$ (by 4).
+    $y$ touches $A$ under $c$ and $z$ does not touch $A$ under $c$ (by 4).
+    Hence $x \neq y$ and $x \neq z$ and $y \neq z$.
+    For all $w \in \dom(c)$ if $w$ touches $L$ under $c$ then $w = x$ or $w = y$ or $w = z$ (by 2, 3, 4).
+    Hence the thesis (by DegreeThree).
+    Qed.
+
+    (8) $0 \in \dom(v)$ and $M \in \dom(v)$ and ($A = v(0)$ or $A = v(M)$) (by OddDegree, 1, 5).
+    (9) $V = v(0)$ or $V = v(M)$ (by OddDegree, 1, 6).
+    (10) $L = v(0)$ or $L = v(M)$ (by OddDegree, 1, 7).
+    Contradiction (by 8, 9, 10).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item L.~Euler: Solutio problematis ad geometriam situs pertinentis,
+  \emph{Commentarii academiae scientiarum Petropolitanae} 8 (1736),
+  1741, 128--140.
+\item C.~Hierholzer: \"Uber die M\"oglichkeit, einen Linienzug ohne
+  Wiederholung und ohne Unterbrechung zu umfahren, \emph{Mathematische
+  Annalen} 6 (1873), 30--32.
+\item R.~Diestel: \emph{Graph Theory}, Springer, section~1.8 (Euler
+  tours).
+\end{itemize}
+
+\end{document}

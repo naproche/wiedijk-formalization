@@ -1,0 +1,300 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 1:\\ The Irrationality of the Square Root of 2}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 1 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the oldest irrationality
+proof. Hardy and Wright (\emph{An Introduction to the Theory of Numbers},
+\S 4.3) state it as
+
+\begin{plan}
+  Theorem 43 (Pythagoras' theorem). $\sqrt{2}$ is irrational.
+\end{plan}
+
+\noindent
+and remark that the traditional proof ascribed to Pythagoras is the
+following: if $\sqrt{2}$ is rational then the equation $a^2 = 2 b^2$ is
+soluble in integers $a$, $b$ without common factor; then $a^2$ is even, so
+$a$ is even, $a = 2c$, and $4c^2 = 2b^2$, $2c^2 = b^2$, so $b$ is also
+even, contrary to the hypothesis. The argument is already alluded to by
+Aristotle (\emph{Prior Analytics} I.23): if the diagonal of the square
+were commensurable with the side, ``odd numbers would be equal to evens''.
+
+\medskip\noindent
+\textbf{The statement.} The theorem is proved in two forms.
+\begin{itemize}
+\item \emph{SqrtTwoIrrational}: $\sqroot{2}$ is irrational. Here
+  $\sqroot{x}$ is the square root of the library file on roots: for
+  $0 \leq x$ it is the real number $y \geq 0$ with $y \cdot y = x$.
+\item \emph{IrrationalityOfSqrtTwo}: every real number $x$ with
+  $x \cdot x = 2$ is irrational; in other words, no rational number has
+  square $2$. This form uses only the ordered field axioms and induction,
+  and it also covers $-\sqroot{2}$.
+\end{itemize}
+The first form follows from the second, since
+$\sqroot{2} \cdot \sqroot{2} = 2$. The existence of the square root rests
+on the completeness axiom (through the intermediate value theorem,
+Wiedijk \#79). An earlier version of this file had no square root
+function and constructed a number with square $2$ directly as a
+supremum.
+
+
+\section*{Proof plan}
+
+Instead of assuming that the fraction is in lowest terms we use infinite
+descent, in the form of the least element principle; this avoids greatest
+common divisors.
+
+\begin{enumerate}
+\item \emph{Reduction to natural numbers.} Let $x \cdot x = 2$ and suppose
+  that $x$ is rational, $x \cdot b = a$ with an integer $a$ and a natural
+  number $b \neq 0$. Then $a \cdot a = 2 \cdot (b \cdot b)$. Replacing $a$
+  by its absolute value $m$ gives natural numbers with
+  $m \cdot m = 2 \cdot (b \cdot b)$ and $b \neq 0$.
+\item \emph{Descent.} Call a natural number $n \neq 0$ \emph{critical} if
+  $m \cdot m = 2 \cdot (n \cdot n)$ for some natural number $m$. Let $n$
+  be critical with witness $m$. Then $m \cdot m$ is even, so $m$ is even,
+  $m = 2 \cdot k$. Hence $2 \cdot (2 \cdot (k \cdot k)) = 2 \cdot (n \cdot
+  n)$, and cancelling $2$ gives $n \cdot n = 2 \cdot (k \cdot k)$. So $k$
+  is critical as well (with witness $n$), provided $k \neq 0$; and $k = 0$
+  would give $n = 0$.
+\item \emph{The new solution is smaller.} $k < n$: otherwise
+  $n \cdot n \leq k \cdot k < 2 \cdot (k \cdot k) = n \cdot n$.
+\item So below every critical number there is a smaller critical number.
+  By the least element principle there is no critical number at all.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/rational-numbers.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses:
+\begin{itemize}
+\item \emph{EvenSquare} (parity): if $m \cdot m$ is even then $m$ is even;
+\item \emph{LeastElementPrinciple} (natural numbers): every nonempty class
+  of natural numbers has a least element;
+\item \emph{Rational} (rational numbers): $x$ is rational iff
+  $x \cdot b = a$ for some integer $a$ and some natural number $b \neq 0$;
+\item \emph{IntegerSquare} (integers): the square of an integer is the
+  square of a natural number;
+\item arithmetic and order laws of the real numbers, in particular
+  \emph{MulCancel}, \emph{MulShuffle}, \emph{Double} and \emph{LessEqMul}.
+\end{itemize}
+For the square root (last section):
+\begin{itemize}
+\item \emph{SquareRoot}, \emph{SquareRootProperty} (roots): for
+  $0 \leq x$ the number $\sqroot{x}$ is real, $0 \leq \sqroot{x}$ and
+  $\sqroot{x} \cdot \sqroot{x} = x$.
+\end{itemize}
+
+
+\section*{The descent step}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Critical]
+    $n$ is critical iff $n \neq 0$ and there exists a natural number $m$
+    such that $m * m = 2 * (n * n)$.
+  \end{definition}
+
+  \begin{lemma}[SquareMonotone]
+    If $n \leq k$ then $n * n \leq k * k$.
+  \end{lemma}
+  \begin{proof}
+    Assume $n \leq k$.
+    $0 \leq n$ and $0 \leq k$ (by NaturalNonnegative).
+    $n * n \leq n * k$ (by LessEqMul).
+    $k * n \leq k * k$ (by LessEqMul).
+    $n * k = k * n$ (by MulCommutative).
+    $n * n$ is a real number and $n * k$ is a real number and $k * k$ is a real number.
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[Descent]
+    Let $n$ be critical.
+    Then there exists a critical natural number $k$ such that $k < n$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $m$ such that $m * m = 2 * (n * n)$ (by Critical).
+    $n * n$ is a natural number (by ProductNatural).
+
+    (1) $m$ is even.
+
+    Proof.
+    $2$ divides $2 * (n * n)$ (by DividesMultiple, TwoNatural).
+    Hence $m * m$ is even (by Even).
+    Hence the thesis (by EvenSquare).
+    Qed.
+
+    Take a natural number $k$ such that $m = 2 * k$ (by 1, Even, Divides, TwoNatural).
+    $k * k$ is a natural number (by ProductNatural).
+
+    (2) $n * n = 2 * (k * k)$.
+
+    Proof.
+    $(2 * k) * (2 * k) = (2 * 2) * (k * k)$ (by MulShuffle, TwoNatural).
+    $(2 * 2) * (k * k) = 2 * (2 * (k * k))$ (by MulAssociative, TwoNatural).
+    Hence $2 * (2 * (k * k)) = 2 * (n * n)$.
+    $2$ is nonzero (by TwoPositive, LessIrreflexive).
+    $2 * (k * k)$ is a real number.
+    Hence $2 * (k * k) = n * n$ (by MulCancel, TwoNatural).
+    Qed.
+
+    (3) $k \neq 0$.
+
+    Proof by contradiction.
+    Assume $k = 0$.
+    Then $k * k = 0$ (by MulZero).
+    Hence $n * n = 0$ (by 2, MulZero, TwoNatural).
+    $n \neq 0$ (by Critical).
+    Contradiction (by ProductNonzero).
+    Qed.
+
+    Hence $k$ is critical (by 2, 3, Critical).
+
+    (4) $k < n$.
+
+    Proof by contradiction.
+    Assume the contrary.
+    Then $n \leq k$ (by LessEqTotal).
+    Hence $n * n \leq k * k$ (by SquareMonotone).
+    $0 < k * k$ (by 3, ProductNonzero, NonzeroPositive).
+    Hence $0 + (k * k) < (k * k) + (k * k)$ (by LessAdd).
+    $0 + (k * k) = k * k$ (by ZeroAdd).
+    $(k * k) + (k * k) = 2 * (k * k)$ (by Double).
+    Hence $k * k < n * n$ (by 2).
+    Contradiction (by NotLessEq).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[NoCritical]
+    There is no critical natural number.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Define $X = \{n \in \mathbb{N} \mid n \text{ is critical}\}$.
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $n$ of $X$ (by LeastElementPrinciple).
+    Then $n$ is critical.
+    Take a critical natural number $k$ such that $k < n$ (by Descent).
+    Then $k \in X$.
+    Hence $n \leq k$ (by LeastElement).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[IrrationalityOfSqrtTwo]
+    Let $x$ be a real number such that $x * x = 2$.
+    Then $x$ is irrational.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    Then $x$ is rational.
+    Take an integer $a$ and a natural number $b$ such that $b \neq 0$ and $x * b = a$ (by Rational).
+
+    (1) $a * a = 2 * (b * b)$.
+
+    Proof.
+    $(x * b) * (x * b) = (x * x) * (b * b)$ (by MulShuffle).
+    Qed.
+
+    Take a natural number $m$ such that $m * m = a * a$ (by IntegerSquare).
+    Then $m * m = 2 * (b * b)$ (by 1).
+    Hence $b$ is critical (by Critical).
+    Contradiction (by NoCritical).
+  \end{proof}
+
+  \begin{corollary}[NoRationalSquareRootOfTwo]
+    There is no rational number $q$ such that $q * q = 2$.
+  \end{corollary}
+\end{forthel}
+
+
+\section*{The square root of 2}
+
+\noindent
+With the square root of the library the theorem takes its usual form.
+
+\begin{forthel}
+  \begin{lemma}[TwoNonnegative]
+    $0 \leq 2$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 2$ (by TwoPositive).
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{theorem}[SqrtTwoIrrational]
+    $\sqroot{2}$ is irrational.
+  \end{theorem}
+  \begin{proof}
+    $0 \leq 2$ (by TwoNonnegative).
+    $\sqroot{2}$ is a real number and $\sqroot{2} * \sqroot{2} = 2$ (by SquareRootProperty).
+    Hence the thesis (by IrrationalityOfSqrtTwo).
+  \end{proof}
+\end{forthel}
+
+\noindent
+In particular the theorem \emph{IrrationalityOfSqrtTwo} is not vacuous,
+and there are irrational numbers:
+
+\begin{forthel}
+  \begin{theorem}[SquareRootOfTwoExists]
+    There exists a real number $s$ such that $0 < s$ and $s * s = 2$.
+  \end{theorem}
+  \begin{proof}
+    $0 \leq 2$ (by TwoNonnegative).
+    $\sqroot{2}$ is a real number and $0 \leq \sqroot{2}$ and $\sqroot{2} * \sqroot{2} = 2$ (by SquareRootProperty).
+    $0 < 2$ (by TwoPositive).
+    $0 * 0 = 0$ (by MulZero).
+    Hence $\sqroot{2} \neq 0$ (by LessIrreflexive).
+    Hence $0 < \sqroot{2}$ (by LessEq).
+  \end{proof}
+
+  \begin{corollary}[IrrationalNumberExists]
+    There exists an irrational real number.
+  \end{corollary}
+  \begin{proof}
+    $0 \leq 2$ (by TwoNonnegative).
+    $\sqroot{2}$ is a real number (by SquareRootProperty).
+    $\sqroot{2}$ is irrational (by SqrtTwoIrrational).
+  \end{proof}
+
+  \begin{corollary}[NegativeSqrtTwoIrrational]
+    $-\sqroot{2}$ is irrational.
+  \end{corollary}
+  \begin{proof}
+    $0 \leq 2$ (by TwoNonnegative).
+    $\sqroot{2}$ is a real number and $\sqroot{2} * \sqroot{2} = 2$ (by SquareRootProperty).
+    $(-\sqroot{2}) * (-\sqroot{2}) = \sqroot{2} * \sqroot{2}$ (by MulNegNeg).
+    Hence the thesis (by IrrationalityOfSqrtTwo).
+  \end{proof}
+\end{forthel}
+\end{document}

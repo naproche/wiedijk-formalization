@@ -1,0 +1,1007 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 20:\\ All Primes $(1 \bmod 4)$ Equal the Sum of Two Squares}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 20 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Fermat's theorem on sums of
+two squares. Fermat stated it in a letter to Mersenne (25 December 1640);
+the first published proof is due to Euler (1749--1755).
+
+\begin{plan}
+  Every prime number $p$ of the form $4k + 1$ is a sum of two squares:
+  there are natural numbers $a$, $b$ with $p = a^2 + b^2$.
+\end{plan}
+
+\noindent
+The proof formalized here is the one by Axel Thue (1902): first $-1$ is a
+square modulo $p$, by Wilson's theorem (Wiedijk \#51); then the pigeonhole
+principle yields small $a$, $b$ with $a^2 + b^2 \equiv 0$ modulo $p$.
+
+
+\section*{The statement}
+
+\begin{itemize}
+\item \emph{TwoSquares}: if $p$ is a prime number and $p = 4 \cdot k + 1$
+  for a natural number $k$, then there exist natural numbers $a$, $b$
+  such that $p = a \cdot a + b \cdot b$.
+\item \emph{TwoSquaresRemainder}: the same for every prime number that
+  has remainder $1$ modulo $4$.
+\end{itemize}
+The number $4$ is defined as $3 + 1$. Not formalized: the (easy) converse
+that an odd prime which is a sum of two squares has the form $4k + 1$,
+and the uniqueness of the representation.
+
+
+\section*{Proof plan}
+
+Let $p = 4k + 1$ be prime and $n = 2k$.
+\begin{enumerate}
+\item For all $a$, $b$:
+  $(a+1)! \cdot b! + a! \cdot (b+1)! = a! \cdot b! \cdot ((a + 1) + (b + 1))$.
+  If $a + b + 3 = p$, two such equations show that
+  $(a+2)! \cdot b!$ and $a! \cdot (b+2)!$ have the same remainder modulo
+  $p$. Starting from $(4k)! \cdot 0! = (p-1)!$ and moving $k$ times two
+  factors to the right: $(2k)! \cdot (2k)! \equiv (p - 1)! \equiv -1$ by
+  Wilson's theorem. So $p$ divides $x \cdot x + 1$ for $x = (2k)!$.
+\item Let $r$ be the largest natural number with $r \cdot r \leq p$. Then
+  $r \cdot r < p < (r+1) \cdot (r+1)$, since a prime is not a square.
+\item There are $(r+1) \cdot (r+1) > p$ pairs $(a,b)$ with $a, b \leq r$,
+  but only $p$ remainders modulo $p$. Hence two different pairs $(a,b)$,
+  $(c,d)$ give the same remainder of $a + x \cdot b$ and $c + x \cdot d$
+  (pigeonhole principle).
+\item Let $A$ be the difference of $a$ and $c$, and $B$ the difference of
+  $b$ and $d$. Then $A \equiv \pm x \cdot B$, hence
+  $A^2 + B^2 \equiv (x^2 + 1) \cdot B^2 \equiv 0$ modulo $p$.
+\item $0 < A^2 + B^2 \leq 2 r^2 < 2p$, and the only multiple of $p$ in
+  this range is $p$.
+\end{enumerate}
+The library has no negative residues, so congruences are written as
+equations between natural numbers, and step 4 has four cases according
+to the order of $a, c$ and of $b, d$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/051-wilsons-theorem.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/residues.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [synonym code/-s]
+\end{forthel}
+
+\noindent
+From theorem file 51 the proof uses Wilson's theorem. From the library it
+uses the factorial (\emph{FactorialSuccessor}, \emph{FactorialNatural},
+\emph{FactorialProduct}), remainders (\emph{Remainder},
+\emph{RemainderExists}, \emph{RemProperty}), divisibility
+(\emph{DividesSum}, \emph{DividesSummand}, \emph{DividesMultiple}), the
+greatest element principle for bounded classes of natural numbers, and
+the counting lemmas \emph{CardinalityCount} and \emph{SubclassCount}.
+
+
+\section*{Arithmetic preliminaries}
+
+\begin{forthel}
+  Let $x,y,z,u,w$ denote real numbers.
+
+  \begin{lemma}[TwoMore]
+    $((x + 1) + 1) + y = x + ((y + 1) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    $(x + 1) + 1 = x + (1 + 1)$ (by AddAssociative).
+    $(x + (1 + 1)) + y = x + ((1 + 1) + y)$ (by AddAssociative).
+    $(1 + 1) + y = y + (1 + 1)$ (by AddCommutative).
+    $y + (1 + 1) = (y + 1) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[ShiftTwo]
+    $((x + 1) + 1) + (y + 1) = (x + ((y + 1) + 1)) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $((x + 1) + 1) + (y + 1) = x + (((y + 1) + 1) + 1)$ (by TwoMore).
+    $x + (((y + 1) + 1) + 1) = (x + ((y + 1) + 1)) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[DoubleSuccessor]
+    $(y + 1) + (y + 1) = ((y + y) + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $(y + 1) + (y + 1) = (y + y) + (1 + 1)$ (by AddShuffle).
+    $(y + y) + (1 + 1) = ((y + y) + 1) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[AddTwoRight]
+    $x + ((y + 1) + 1) = ((x + y) + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $x + ((y + 1) + 1) = (x + (y + 1)) + 1$ (by AddAssociative).
+    $x + (y + 1) = (x + y) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SumExchange]
+    $(x + y) + z = (z + y) + x$.
+  \end{lemma}
+  \begin{proof}
+    $(x + y) + z = z + (x + y)$ (by AddCommutative).
+    $x + y = y + x$ (by AddCommutative).
+    $z + (y + x) = (z + y) + x$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SumSwapRight]
+    $(x + y) + z = (x + z) + y$.
+  \end{lemma}
+  \begin{proof}
+    $(x + y) + z = x + (y + z)$ (by AddAssociative).
+    $y + z = z + y$ (by AddCommutative).
+    $x + (z + y) = (x + z) + y$ (by AddAssociative).
+  \end{proof}
+
+  \begin{definition}[Four]
+    $4 = 3 + 1$.
+  \end{definition}
+
+  \begin{lemma}[FourNatural]
+    $4$ is a natural number and $4 = 2 * 2$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $3 = 2 + 1$ (by Three).
+    Hence $3$ is a natural number (by SuccessorNatural).
+    $4 = 3 + 1$ (by Four).
+    Hence $4$ is a natural number (by SuccessorNatural).
+    $2 * 2 = 2 + 2$ (by Double).
+    $2 = 1 + 1$ (by Two).
+    $2 + (1 + 1) = (2 + 1) + 1$ (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[FourTimes]
+    $4 * x = (2 * x) + (x + x)$.
+  \end{lemma}
+  \begin{proof}
+    $4 = 2 * 2$ (by FourNatural).
+    $(2 * 2) * x = 2 * (2 * x)$ (by MulAssociative).
+    $2 * (2 * x) = (2 * x) + (2 * x)$ (by Double).
+    $2 * x = x + x$ (by Double).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Minus one is a square modulo $p$}
+
+\begin{forthel}
+  Let $g,h,i,j,k,p,u,w,t$ denote natural numbers.
+
+  \begin{lemma}[FactorialPair]
+    $(\fac{(g + 1)} * \fac{h}) + (\fac{g} * \fac{(h + 1)}) = (\fac{g} * \fac{h}) * ((g + 1) + (h + 1))$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{g} \in \mathbb{N}$ and $\fac{h} \in \mathbb{N}$ (by FactorialNatural).
+    $\fac{(g + 1)} = \fac{g} * (g + 1)$ (by FactorialSuccessor).
+    $\fac{(h + 1)} = \fac{h} * (h + 1)$ (by FactorialSuccessor).
+    $(\fac{g} * (g + 1)) * \fac{h} = (\fac{g} * \fac{h}) * (g + 1)$ (by MulRightCommute).
+    $\fac{g} * (\fac{h} * (h + 1)) = (\fac{g} * \fac{h}) * (h + 1)$ (by MulAssociative).
+    $(\fac{g} * \fac{h}) * ((g + 1) + (h + 1)) = ((\fac{g} * \fac{h}) * (g + 1)) + ((\fac{g} * \fac{h}) * (h + 1))$ (by Distributive).
+  \end{proof}
+
+  \begin{lemma}[DividesShift]
+    Assume that $p$ divides $u + w$ and $p$ divides $w + t$ and $p$ divides $t + 1$.
+    Then $p$ divides $u + 1$.
+  \end{lemma}
+  \begin{proof}
+    $u + w$ is a natural number and $t + 1$ is a natural number.
+    $w + t$ is a natural number and $u + 1$ is a natural number.
+    $u + w = w + u$ (by AddCommutative).
+    $(w + u) + (t + 1) = (w + t) + (u + 1)$ (by AddShuffle).
+    $p$ divides $(u + w) + (t + 1)$ (by DividesSum).
+    Hence $p$ divides $(w + t) + (u + 1)$.
+    Hence $p$ divides $u + 1$ (by DividesSummand).
+  \end{proof}
+
+  \begin{lemma}[PairShiftTwo]
+    Assume that $((g + 1) + 1) + (h + 1)$ divides $(\fac{((g + 1) + 1)} * \fac{h}) + 1$.
+    Then $((g + 1) + 1) + (h + 1)$ divides $(\fac{g} * \fac{((h + 1) + 1)}) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $g + 1$ is a natural number and $h + 1$ is a natural number.
+    $(g + 1) + 1$ is a natural number and $(h + 1) + 1$ is a natural number.
+    $((g + 1) + 1) + (h + 1)$ is a natural number.
+    (1) $(\fac{((g + 1) + 1)} * \fac{h}) + (\fac{(g + 1)} * \fac{(h + 1)})
+      = (\fac{(g + 1)} * \fac{h}) * (((g + 1) + 1) + (h + 1))$ (by FactorialPair).
+    (2) $(\fac{(g + 1)} * \fac{(h + 1)}) + (\fac{g} * \fac{((h + 1) + 1)})
+      = (\fac{g} * \fac{(h + 1)}) * ((g + 1) + ((h + 1) + 1))$ (by FactorialPair).
+    $((g + 1) + 1) + (h + 1) = (g + 1) + (1 + (h + 1))$ (by AddAssociative).
+    $1 + (h + 1) = (h + 1) + 1$ (by AddCommutative).
+    Hence $(g + 1) + ((h + 1) + 1) = ((g + 1) + 1) + (h + 1)$.
+    $\fac{(g + 1)} * \fac{h}$ is a natural number (by FactorialProduct).
+    $\fac{g} * \fac{(h + 1)}$ is a natural number (by FactorialProduct).
+    $\fac{((g + 1) + 1)} * \fac{h}$ is a natural number (by FactorialProduct).
+    $\fac{(g + 1)} * \fac{(h + 1)}$ is a natural number (by FactorialProduct).
+    $\fac{g} * \fac{((h + 1) + 1)}$ is a natural number (by FactorialProduct).
+    $((g + 1) + 1) + (h + 1)$ divides $(\fac{(g + 1)} * \fac{h}) * (((g + 1) + 1) + (h + 1))$ (by DividesMultiple).
+    Hence $((g + 1) + 1) + (h + 1)$ divides $(\fac{((g + 1) + 1)} * \fac{h}) + (\fac{(g + 1)} * \fac{(h + 1)})$ (by 1).
+    (3) $((g + 1) + 1) + (h + 1)$ divides $(\fac{(g + 1)} * \fac{(h + 1)}) + (\fac{((g + 1) + 1)} * \fac{h})$ (by AddCommutative).
+    $((g + 1) + 1) + (h + 1)$ divides $(\fac{g} * \fac{(h + 1)}) * (((g + 1) + 1) + (h + 1))$ (by DividesMultiple).
+    Hence $((g + 1) + 1) + (h + 1)$ divides $(\fac{(g + 1)} * \fac{(h + 1)}) + (\fac{g} * \fac{((h + 1) + 1)})$ (by 2).
+    (4) $((g + 1) + 1) + (h + 1)$ divides $(\fac{g} * \fac{((h + 1) + 1)}) + (\fac{(g + 1)} * \fac{(h + 1)})$ (by AddCommutative).
+    Hence the thesis (by DividesShift, 3, 4).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Repeating this step $i$ times moves $2i$ factors from the left factorial
+to the right one:
+
+\begin{forthel}
+  Let $g,h,i,j,k,p,u,w,t$ denote natural numbers.
+
+  \begin{lemma}[PairChain]
+    For all natural numbers $i$ and all natural numbers $g,h$
+    if $((g + (i + i)) + h) + 1$ divides $(\fac{(g + (i + i))} * \fac{h}) + 1$
+    then $((g + (i + i)) + h) + 1$ divides $(\fac{g} * \fac{(h + (i + i))}) + 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $i$]
+    Let $i$ be a natural number.
+    Let $g,h$ be natural numbers.
+    Assume that $((g + (i + i)) + h) + 1$ divides $(\fac{(g + (i + i))} * \fac{h}) + 1$.
+    Take a natural number $p$ such that $p = ((g + (i + i)) + h) + 1$.
+    Then $p$ divides $(\fac{(g + (i + i))} * \fac{h}) + 1$.
+
+    Case $i = 0$.
+    $0 + 0 = 0$ (by AddZero).
+    $g + 0 = g$ and $h + 0 = h$ (by AddZero).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $j$ such that $j = i - 1$ (by Predecessor).
+    Then $i = j + 1$ (by SubAdd).
+    Hence $j < i$ (by LessSuccessor).
+    Hence $j \prec i$ (by InductionOrder).
+    $j + j$ is a natural number.
+    $g + (j + j)$ is a natural number.
+    $(h + 1) + 1$ is a natural number.
+    (1) $i + i = ((j + j) + 1) + 1$ (by DoubleSuccessor).
+    (2) $g + (i + i) = ((g + (j + j)) + 1) + 1$ (by AddTwoRight, 1).
+    $((((g + (j + j)) + 1) + 1) + h) + 1 = (((g + (j + j)) + 1) + 1) + (h + 1)$ (by AddAssociative).
+    (3) $p = (((g + (j + j)) + 1) + 1) + (h + 1)$ (by 2).
+    (4) $p$ divides $(\fac{(((g + (j + j)) + 1) + 1)} * \fac{h}) + 1$ (by 2).
+    $(((g + (j + j)) + 1) + 1) + (h + 1)$ divides $(\fac{(((g + (j + j)) + 1) + 1)} * \fac{h}) + 1$ (by 3, 4).
+    Hence $(((g + (j + j)) + 1) + 1) + (h + 1)$ divides $(\fac{(g + (j + j))} * \fac{((h + 1) + 1)}) + 1$ (by PairShiftTwo).
+    (5) $p$ divides $(\fac{(g + (j + j))} * \fac{((h + 1) + 1)}) + 1$ (by 3).
+    $(((g + (j + j)) + 1) + 1) + (h + 1) = ((g + (j + j)) + ((h + 1) + 1)) + 1$ (by ShiftTwo).
+    (6) $p = ((g + (j + j)) + ((h + 1) + 1)) + 1$ (by 3).
+    $((g + (j + j)) + ((h + 1) + 1)) + 1$ divides $(\fac{(g + (j + j))} * \fac{((h + 1) + 1)}) + 1$ (by 5, 6).
+    Hence $((g + (j + j)) + ((h + 1) + 1)) + 1$ divides $(\fac{g} * \fac{(((h + 1) + 1) + (j + j))}) + 1$.
+    (7) $p$ divides $(\fac{g} * \fac{(((h + 1) + 1) + (j + j))}) + 1$ (by 6).
+    $((h + 1) + 1) + (j + j) = h + (((j + j) + 1) + 1)$ (by TwoMore).
+    Hence $((h + 1) + 1) + (j + j) = h + (i + i)$ (by 1).
+    Hence the thesis (by 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HalfFactorial]
+    Let $p$ be a prime number.
+    Assume $p = (4 * k) + 1$.
+    Then $p$ divides $(\fac{(2 * k)} * \fac{(2 * k)}) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $4$ is a natural number (by FourNatural).
+    $2 * k$ is a natural number and $4 * k$ is a natural number (by ProductNatural).
+    $k + k$ is a natural number (by SumNatural).
+    $0$ is a natural number (by ZeroNatural).
+    $p$ divides $\fac{(p - 1)} + 1$ (by Wilson).
+    $p - 1 = 4 * k$ (by AddSub).
+    $4 * k = (2 * k) + (k + k)$ (by FourTimes).
+    $((2 * k) + (k + k)) + 0 = (2 * k) + (k + k)$ (by AddZero).
+    (1) $p = (((2 * k) + (k + k)) + 0) + 1$.
+    $\fac{0} = 1$ (by FactorialZero).
+    $\fac{((2 * k) + (k + k))} \in \mathbb{N}$ (by FactorialNatural).
+    $\fac{((2 * k) + (k + k))} * 1 = \fac{((2 * k) + (k + k))}$ (by MulOne).
+    (2) $p$ divides $(\fac{((2 * k) + (k + k))} * \fac{0}) + 1$.
+    $(((2 * k) + (k + k)) + 0) + 1$ divides $(\fac{((2 * k) + (k + k))} * \fac{0}) + 1$ (by 1, 2).
+    Hence $(((2 * k) + (k + k)) + 0) + 1$ divides $(\fac{(2 * k)} * \fac{(0 + (k + k))}) + 1$ (by PairChain).
+    (3) $p$ divides $(\fac{(2 * k)} * \fac{(0 + (k + k))}) + 1$ (by 1).
+    $0 + (k + k) = k + k$ (by ZeroAdd).
+    $2 * k = k + k$ (by Double).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The integer part of the square root}
+
+\begin{forthel}
+  Let $n,r,t,p$ denote natural numbers.
+
+  \begin{lemma}[RootExists]
+    There exists a natural number $r$ such that $r * r \leq n$ and $n < (r + 1) * (r + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Define $X = \{t \in \mathbb{N} \mid t * t \leq n\}$.
+    $X$ is a subclass of $\mathbb{N}$.
+    $0 * 0 = 0$ (by MulZero).
+    $0 \leq n$ (by NaturalNonnegative).
+    $0$ is a natural number (by ZeroNatural).
+    Hence $0 \in X$.
+    Hence $X$ is nonempty (by Nonempty).
+
+    (1) For all $t \in X$ we have $t \leq n$.
+
+    Proof.
+    Let $t \in X$.
+    Then $t$ is a natural number and $t * t \leq n$.
+
+    Case $t = 0$.
+    Then the thesis (by NaturalNonnegative).
+    End.
+
+    Case $t \neq 0$.
+    Then $1 \leq t$ (by NonzeroPositive).
+    $0 \leq t$ (by NaturalNonnegative).
+    Hence $t * 1 \leq t * t$ (by LessEqMul).
+    $t * 1 = t$ (by MulOne).
+    Hence $t \leq n$ (by LessEqTransitive).
+    End.
+    Qed.
+
+    Take a greatest element $r$ of $X$ (by GreatestElementPrinciple, 1).
+    Then $r \in X$ (by GreatestElement).
+    Hence $r$ is a natural number and $r * r \leq n$.
+    $r + 1$ is a natural number (by SuccessorNatural).
+    $r < r + 1$ (by LessSuccessor).
+
+    (2) $r + 1 \notin X$.
+
+    Proof.
+    Assume the contrary.
+    Then $r + 1 \leq r$ (by GreatestElement).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence it is wrong that $(r + 1) * (r + 1) \leq n$.
+    $(r + 1) * (r + 1)$ is a natural number (by ProductNatural).
+    Hence $n < (r + 1) * (r + 1)$ (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[PrimeNotSquare]
+    Let $p$ be a prime number.
+    Then $r * r \neq p$.
+  \end{lemma}
+  \begin{proof}
+    Assume $r * r = p$.
+    Then $r$ divides $p$ (by Divides).
+    Hence $r = 1$ or $r = p$ (by Prime).
+    $1 < p$ (by Prime).
+
+    Case $r = 1$.
+    $1 * 1 = 1$ (by MulOne).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Case $r = p$.
+    $p * p = p * 1$ (by MulOne).
+    $p \neq 0$.
+    Hence $p$ is nonzero.
+    Hence $p = 1$ (by MulCancel).
+    Contradiction (by LessIrreflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PrimeRoot]
+    Let $p$ be a prime number.
+    Then there exists a natural number $r$ such that $r * r < p$ and $p < (r + 1) * (r + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $r$ such that $r * r \leq p$ and $p < (r + 1) * (r + 1)$ (by RootExists).
+    $r * r \neq p$ (by PrimeNotSquare).
+    Hence $r * r < p$ (by LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The pigeonhole argument}
+
+\noindent
+The pairs $(a,b)$ with $a, b < R$ are numbered by
+$i = R \cdot a + b + 1 \in \Seq{1}{R \cdot R}$.
+
+\begin{forthel}
+  Let $e,l,g,h,i,j,p,x,R,N$ denote natural numbers.
+
+  \begin{definition}[Codes]
+    $i$ codes $e$ beside $l$ over $R$ iff $e < R$ and $l < R$ and $i = ((R * e) + l) + 1$.
+  \end{definition}
+
+  \begin{lemma}[CodeExists]
+    Assume $i \in \Seq{1}{R * R}$.
+    Then there exist natural numbers $s,v$ such that $i$ codes $s$ beside $v$ over $R$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $R * R$ is a natural number (by ProductNatural).
+    $1 \leq i$ and $i \leq R * R$ (by Segment).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < i$ (by LessLessEq).
+    Hence $i \neq 0$ (by LessIrreflexive).
+    Take a natural number $j$ such that $j = i - 1$ (by Predecessor).
+    Then $i = j + 1$ (by SubAdd).
+    Hence $j < i$ (by LessSuccessor).
+    Hence $j < R * R$ (by LessLessEq).
+
+    (1) $R \neq 0$.
+
+    Proof.
+    Assume $R = 0$.
+    Then $R * R = 0$ (by MulZero).
+    $0 \leq j$ (by NaturalNonnegative).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Take a natural number $l$ such that $l < R$ and $j$ has remainder $l$ modulo $R$ (by RemainderExists, 1).
+    Take a natural number $g$ such that $j = (R * g) + l$ (by Remainder).
+
+    (2) $g < R$.
+
+    Proof.
+    Assume the contrary.
+    Then $R \leq g$ (by LessEqTotal).
+    $0 \leq R$ (by NaturalNonnegative).
+    Hence $R * R \leq R * g$ (by LessEqMul).
+    $0 \leq l$ (by NaturalNonnegative).
+    $R * g$ is a natural number (by ProductNatural).
+    Hence $0 + (R * g) \leq l + (R * g)$ (by LessEqAdd).
+    $0 + (R * g) = R * g$ (by ZeroAdd).
+    $l + (R * g) = (R * g) + l$ (by AddCommutative).
+    Hence $R * g \leq j$.
+    Hence $R * R \leq j$ (by LessEqTransitive).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence $i$ codes $g$ beside $l$ over $R$ (by Codes).
+  \end{proof}
+
+  \begin{lemma}[InjectiveImage]
+    Let $f$ be a map such that $\dom(f) = \Seq{1}{N}$.
+    Assume that $f$ is injective.
+    Then $f[\Seq{1}{N}]$ is finite and $\card{f[\Seq{1}{N}]} = N$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\Seq{1}{N} \subseteq \dom(f)$ (by SubclassReflexive).
+    Take a class $I$ such that $I = f[\Seq{1}{N}]$.
+    $f(x) \in I$ for all $x \in \Seq{1}{N}$ (by ImageElement).
+    Hence $f : \Seq{1}{N} \rightarrow I$ (by MapFromTo).
+
+    Let us show that for every $y \in I$ there exists $x \in \dom(f)$ such that $f(x) = y$.
+
+    Let $y \in I$.
+    Take $x \in \Seq{1}{N}$ such that $f(x) = y$ (by ImageWitness).
+    End.
+
+    Hence $f$ is surjective onto $I$ (by Surjective).
+    Hence $f$ is a bijection between $\Seq{1}{N}$ and $I$ (by Bijection).
+    Hence $\Seq{1}{N}$ is equinumerous to $I$ (by Equinumerous).
+    Hence the thesis (by CardinalityCount).
+  \end{proof}
+
+\end{forthel}
+
+\noindent
+Now the pigeonhole principle: the map that sends the number of the pair
+$(a,b)$ to the remainder of $a + x \cdot b$ (plus $1$) maps
+$\Seq{1}{R \cdot R}$ to $\Seq{1}{p}$, so it is not injective if
+$p < R \cdot R$.
+
+\begin{forthel}
+  Let $i,j,p,x,R,N$ denote natural numbers.
+
+  \begin{lemma}[Collision]
+    Assume $p \neq 0$ and $p < R * R$.
+    Then there exist natural numbers $a,b,c,d$ such that $a < R$ and $b < R$ and $c < R$ and $d < R$
+    and ($a \neq c$ or $b \neq d$) and $\rem{a + (x * b)}{p} = \rem{c + (x * d)}{p}$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $R * R$ is a natural number (by ProductNatural).
+
+    (1) For all $i \in \Seq{1}{R * R}$ there exists a natural number $v$ such that
+    there exist natural numbers $a,b$ such that $i$ codes $a$ beside $b$ over $R$ and $v = \rem{a + (x * b)}{p} + 1$.
+
+    Proof.
+    Let $i \in \Seq{1}{R * R}$.
+    Take natural numbers $a,b$ such that $i$ codes $a$ beside $b$ over $R$ (by CodeExists).
+    $a + (x * b)$ is a natural number.
+    $\rem{a + (x * b)}{p}$ is a natural number (by RemProperty).
+    Hence $\rem{a + (x * b)}{p} + 1$ is a natural number (by SuccessorNatural).
+    Qed.
+
+    Define $f(i) =$ choose a natural number $v$ such that
+    (there exist natural numbers $a,b$ such that $i$ codes $a$ beside $b$ over $R$ and $v = \rem{a + (x * b)}{p} + 1$)
+    in $v$ for $i \in \Seq{1}{R * R}$.
+
+    (2) For all $i \in \Seq{1}{R * R}$ we have $f(i) \in \Seq{1}{p}$.
+
+    Proof.
+    Let $i \in \Seq{1}{R * R}$.
+    Take natural numbers $a,b$ such that $i$ codes $a$ beside $b$ over $R$ and $f(i) = \rem{a + (x * b)}{p} + 1$.
+    $a + (x * b)$ is a natural number.
+    $\rem{a + (x * b)}{p}$ is a natural number and $\rem{a + (x * b)}{p} < p$ (by RemProperty).
+    Hence $\rem{a + (x * b)}{p} + 1 \leq p$ (by Discrete).
+    $0 \leq \rem{a + (x * b)}{p}$ (by NaturalNonnegative).
+    Hence $0 + 1 \leq \rem{a + (x * b)}{p} + 1$ (by LessEqAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $f(i)$ is a natural number.
+    Hence $f(i) \in \Seq{1}{p}$ (by Segment).
+    Qed.
+
+    (3) $f$ is not injective.
+
+    Proof.
+    Assume the contrary.
+    $\dom(f) = \Seq{1}{R * R}$.
+    Then $f[\Seq{1}{R * R}]$ is finite and $\card{f[\Seq{1}{R * R}]} = R * R$ (by InjectiveImage).
+    $\Seq{1}{R * R} \subseteq \dom(f)$ (by SubclassReflexive).
+
+    Let us show that every element of $f[\Seq{1}{R * R}]$ is an element of $\Seq{1}{p}$.
+
+    Let $y \in f[\Seq{1}{R * R}]$.
+    Take $i \in \Seq{1}{R * R}$ such that $f(i) = y$ (by ImageWitness).
+    Then $y \in \Seq{1}{p}$ (by 2).
+    End.
+
+    Hence $f[\Seq{1}{R * R}] \subseteq \Seq{1}{p}$ (by Subclass).
+    $\Seq{1}{p}$ is equinumerous to $\Seq{1}{p}$ (by EquinumerousReflexive).
+    Hence $\card{f[\Seq{1}{R * R}]} \leq p$ (by SubclassCount).
+    Hence $R * R \leq p$.
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Take $i,j \in \dom(f)$ such that $f(i) = f(j)$ and $i \neq j$ (by Injective, 3).
+    Then $i,j \in \Seq{1}{R * R}$.
+    Take natural numbers $a,b$ such that $i$ codes $a$ beside $b$ over $R$ and $f(i) = \rem{a + (x * b)}{p} + 1$.
+    Take natural numbers $c,d$ such that $j$ codes $c$ beside $d$ over $R$ and $f(j) = \rem{c + (x * d)}{p} + 1$.
+    $a + (x * b)$ is a natural number and $c + (x * d)$ is a natural number.
+    $\rem{a + (x * b)}{p}$ is a natural number (by RemProperty).
+    $\rem{c + (x * d)}{p}$ is a natural number (by RemProperty).
+    Hence $\rem{a + (x * b)}{p} = \rem{c + (x * d)}{p}$ (by AddCancel).
+    $a < R$ and $b < R$ and $i = ((R * a) + b) + 1$ (by Codes).
+    $c < R$ and $d < R$ and $j = ((R * c) + d) + 1$ (by Codes).
+    Hence $a \neq c$ or $b \neq d$.
+  \end{proof}
+\end{forthel}
+
+
+\section*{From a collision to a sum of two squares}
+
+\begin{forthel}
+  Let $e,l,g,h,p,x,m,r,n,A,B,C,D$ denote natural numbers.
+
+  \begin{lemma}[SquaresPlus]
+    Assume $(x * x) + 1 = p * m$.
+    Assume that $p$ divides $A + (x * B)$.
+    Then $p$ divides $(A * A) + (B * B)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $t$ such that $A + (x * B) = p * t$ (by Divides).
+    $x * B$ is a natural number (by ProductNatural).
+    $(A + (x * B)) * A = (A * A) + ((x * B) * A)$ (by DistributiveRight).
+    $(A + (x * B)) * (x * B) = (A * (x * B)) + ((x * B) * (x * B))$ (by DistributiveRight).
+    $(x * B) * (x * B) = (x * x) * (B * B)$ (by MulShuffle).
+    $(x * B) * A = A * (x * B)$ (by MulCommutative).
+    $((x * x) + 1) * (B * B) = ((x * x) * (B * B)) + (1 * (B * B))$ (by DistributiveRight).
+    $1 * (B * B) = B * B$ (by OneMul).
+    $((A * A) + (B * B)) + ((A * (x * B)) + ((x * x) * (B * B)))
+      = ((A * A) + (A * (x * B))) + ((B * B) + ((x * x) * (B * B)))$ (by AddShuffle).
+    $(B * B) + ((x * x) * (B * B)) = ((x * x) * (B * B)) + (B * B)$ (by AddCommutative).
+    (1) $((A * A) + (B * B)) + ((A + (x * B)) * (x * B))
+      = ((A + (x * B)) * A) + (((x * x) + 1) * (B * B))$.
+    $(p * t) * (x * B) = p * (t * (x * B))$ (by MulAssociative).
+    $(p * t) * A = p * (t * A)$ (by MulAssociative).
+    $(p * m) * (B * B) = p * (m * (B * B))$ (by MulAssociative).
+    (2) $((A * A) + (B * B)) + (p * (t * (x * B))) = (p * (t * A)) + (p * (m * (B * B)))$ (by 1).
+    $t * (x * B)$ is a natural number and $t * A$ is a natural number and $m * (B * B)$ is a natural number.
+    $p$ divides $p * (t * (x * B))$ (by DividesMultiple).
+    $p$ divides $p * (t * A)$ (by DividesMultiple).
+    $p$ divides $p * (m * (B * B))$ (by DividesMultiple).
+    $p * (t * A)$ is a natural number and $p * (m * (B * B))$ is a natural number.
+    $p$ divides $(p * (t * A)) + (p * (m * (B * B)))$ (by DividesSum).
+    $(A * A) + (B * B)$ is a natural number.
+    $p * (t * (x * B))$ is a natural number.
+    $((A * A) + (B * B)) + (p * (t * (x * B))) = (p * (t * (x * B))) + ((A * A) + (B * B))$ (by AddCommutative).
+    Hence $p$ divides $(p * (t * (x * B))) + ((A * A) + (B * B))$ (by 2).
+    Hence the thesis (by DividesSummand).
+  \end{proof}
+\end{forthel}
+
+\noindent
+For the case that the differences have opposite directions we first
+isolate the rearrangement of the sums.
+
+\begin{forthel}
+  Let $e,l,g,h,p,x,m,r,n,A,B,C,D$ denote natural numbers.
+
+  \begin{lemma}[CrossSums]
+    Let $s,t,u,v,w,y,z,q$ be real numbers.
+    Assume $s + u = w + y$ and $w + v = z + q$.
+    Then $(s + t) + (u + v) = (z + t) + (q + y)$.
+  \end{lemma}
+  \begin{proof}
+    $(s + t) + (u + v) = (s + u) + (t + v)$ (by AddShuffle).
+    $t + v = v + t$ (by AddCommutative).
+    $(w + y) + (v + t) = (w + v) + (y + t)$ (by AddShuffle).
+    $y + t = t + y$ (by AddCommutative).
+    $(z + q) + (t + y) = (z + t) + (q + y)$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[SquaresCross]
+    Assume $(x * x) + 1 = p * m$.
+    Assume $A + (p * g) = (x * B) + (p * h)$.
+    Then $p$ divides $(A * A) + (B * B)$.
+  \end{lemma}
+  \begin{proof}
+    $x * B$ is a natural number and $p * g$ is a natural number and $p * h$ is a natural number.
+    $(A + (p * g)) * A = (A * A) + ((p * g) * A)$ (by DistributiveRight).
+    $((x * B) + (p * h)) * A = ((x * B) * A) + ((p * h) * A)$ (by DistributiveRight).
+    (1) $(A * A) + ((p * g) * A) = ((x * B) * A) + ((p * h) * A)$.
+    $(A + (p * g)) * (x * B) = (A * (x * B)) + ((p * g) * (x * B))$ (by DistributiveRight).
+    $((x * B) + (p * h)) * (x * B) = ((x * B) * (x * B)) + ((p * h) * (x * B))$ (by DistributiveRight).
+    $A * (x * B) = (x * B) * A$ (by MulCommutative).
+    (2) $((x * B) * A) + ((p * g) * (x * B)) = ((x * B) * (x * B)) + ((p * h) * (x * B))$.
+    (3) $((A * A) + (B * B)) + (((p * g) * A) + ((p * g) * (x * B)))
+      = (((x * B) * (x * B)) + (B * B)) + (((p * h) * (x * B)) + ((p * h) * A))$ (by CrossSums, 1, 2).
+    $(x * B) * (x * B) = (x * x) * (B * B)$ (by MulShuffle).
+    $((x * x) + 1) * (B * B) = ((x * x) * (B * B)) + (1 * (B * B))$ (by DistributiveRight).
+    $1 * (B * B) = B * B$ (by OneMul).
+    $(p * m) * (B * B) = p * (m * (B * B))$ (by MulAssociative).
+    (4) $((x * B) * (x * B)) + (B * B) = p * (m * (B * B))$.
+    $(p * g) * A = p * (g * A)$ (by MulAssociative).
+    $(p * g) * (x * B) = p * (g * (x * B))$ (by MulAssociative).
+    $(p * h) * (x * B) = p * (h * (x * B))$ (by MulAssociative).
+    $(p * h) * A = p * (h * A)$ (by MulAssociative).
+    (5) $((A * A) + (B * B)) + ((p * (g * A)) + (p * (g * (x * B))))
+      = (p * (m * (B * B))) + ((p * (h * (x * B))) + (p * (h * A)))$ (by 3, 4).
+    $g * A$ is a natural number and $g * (x * B)$ is a natural number.
+    $h * A$ is a natural number and $h * (x * B)$ is a natural number.
+    $m * (B * B)$ is a natural number.
+    $p$ divides $p * (g * A)$ (by DividesMultiple).
+    $p$ divides $p * (g * (x * B))$ (by DividesMultiple).
+    $p$ divides $p * (h * A)$ (by DividesMultiple).
+    $p$ divides $p * (h * (x * B))$ (by DividesMultiple).
+    $p$ divides $p * (m * (B * B))$ (by DividesMultiple).
+    $p * (g * A)$ is a natural number and $p * (g * (x * B))$ is a natural number.
+    $p * (h * A)$ is a natural number and $p * (h * (x * B))$ is a natural number.
+    $p * (m * (B * B))$ is a natural number.
+    (6) $p$ divides $(p * (g * A)) + (p * (g * (x * B)))$ (by DividesSum).
+    $p$ divides $(p * (h * (x * B))) + (p * (h * A))$ (by DividesSum).
+    $(p * (h * (x * B))) + (p * (h * A))$ is a natural number.
+    Hence $p$ divides $(p * (m * (B * B))) + ((p * (h * (x * B))) + (p * (h * A)))$ (by DividesSum).
+    $(A * A) + (B * B)$ is a natural number.
+    $(p * (g * A)) + (p * (g * (x * B)))$ is a natural number.
+    $((A * A) + (B * B)) + ((p * (g * A)) + (p * (g * (x * B))))
+      = ((p * (g * A)) + (p * (g * (x * B)))) + ((A * A) + (B * B))$ (by AddCommutative).
+    Hence $p$ divides $((p * (g * A)) + (p * (g * (x * B)))) + ((A * A) + (B * B))$ (by 5).
+    Hence the thesis (by DividesSummand, 6).
+  \end{proof}
+
+  \begin{lemma}[SameSide]
+    Assume $g \leq e$ and $h \leq l$.
+    Assume $(e + (x * l)) + (p * D) = (g + (x * h)) + (p * C)$.
+    Then $e - g$ is a natural number and $l - h$ is a natural number
+    and $p$ divides $(e - g) + (x * (l - h))$.
+  \end{lemma}
+  \begin{proof}
+    $e - g$ is a natural number (by DifferenceNatural).
+    $l - h$ is a natural number (by DifferenceNatural).
+    $g + (e - g) = e$ (by AddSubCancel).
+    $h + (l - h) = l$ (by AddSubCancel).
+    $x * (h + (l - h)) = (x * h) + (x * (l - h))$ (by Distributive).
+    $x * h$ is a natural number and $x * (l - h)$ is a natural number.
+    $(g + (e - g)) + ((x * h) + (x * (l - h))) = (g + (x * h)) + ((e - g) + (x * (l - h)))$ (by AddShuffle).
+    (1) $e + (x * l) = (g + (x * h)) + ((e - g) + (x * (l - h)))$.
+    $g + (x * h)$ is a natural number and $(e - g) + (x * (l - h))$ is a natural number.
+    $p * D$ is a natural number and $p * C$ is a natural number.
+    $((g + (x * h)) + ((e - g) + (x * (l - h)))) + (p * D)
+      = (g + (x * h)) + (((e - g) + (x * (l - h))) + (p * D))$ (by AddAssociative).
+    Hence $(g + (x * h)) + (((e - g) + (x * (l - h))) + (p * D)) = (g + (x * h)) + (p * C)$ (by 1).
+    Hence $((e - g) + (x * (l - h))) + (p * D) = p * C$ (by AddCancelLeft).
+    $((e - g) + (x * (l - h))) + (p * D) = (p * D) + ((e - g) + (x * (l - h)))$ (by AddCommutative).
+    $p$ divides $p * D$ (by DividesMultiple).
+    $p$ divides $p * C$ (by DividesMultiple).
+    Hence $p$ divides $(p * D) + ((e - g) + (x * (l - h)))$.
+    Hence $p$ divides $(e - g) + (x * (l - h))$ (by DividesSummand).
+  \end{proof}
+
+  \begin{lemma}[CrossSide]
+    Assume $g \leq e$ and $l \leq h$.
+    Assume $(e + (x * l)) + (p * D) = (g + (x * h)) + (p * C)$.
+    Then $e - g$ is a natural number and $h - l$ is a natural number
+    and $(e - g) + (p * D) = (x * (h - l)) + (p * C)$.
+  \end{lemma}
+  \begin{proof}
+    $e - g$ is a natural number (by DifferenceNatural).
+    $h - l$ is a natural number (by DifferenceNatural).
+    $g + (e - g) = e$ (by AddSubCancel).
+    $l + (h - l) = h$ (by AddSubCancel).
+    $x * (l + (h - l)) = (x * l) + (x * (h - l))$ (by Distributive).
+    $x * l$ is a natural number and $x * (h - l)$ is a natural number.
+    $p * D$ is a natural number and $p * C$ is a natural number.
+    $(g + (e - g)) + (x * l) = (g + (x * l)) + (e - g)$ (by SumSwapRight).
+    $((g + (x * l)) + (e - g)) + (p * D) = (g + (x * l)) + ((e - g) + (p * D))$ (by AddAssociative).
+    (1) $(e + (x * l)) + (p * D) = (g + (x * l)) + ((e - g) + (p * D))$.
+    $g + ((x * l) + (x * (h - l))) = (g + (x * l)) + (x * (h - l))$ (by AddAssociative).
+    $((g + (x * l)) + (x * (h - l))) + (p * C) = (g + (x * l)) + ((x * (h - l)) + (p * C))$ (by AddAssociative).
+    (2) $(g + (x * h)) + (p * C) = (g + (x * l)) + ((x * (h - l)) + (p * C))$.
+    $(g + (x * l)) + ((e - g) + (p * D)) = (g + (x * l)) + ((x * (h - l)) + (p * C))$ (by 1, 2).
+    $g + (x * l)$ is a natural number.
+    $(e - g) + (p * D)$ is a natural number and $(x * (h - l)) + (p * C)$ is a natural number.
+    Hence the thesis (by AddCancelLeft).
+  \end{proof}
+
+  \begin{lemma}[SameSideSwap]
+    Assume $e \leq g$ and $l \leq h$.
+    Assume $(e + (x * l)) + (p * D) = (g + (x * h)) + (p * C)$.
+    Then $g - e$ is a natural number and $h - l$ is a natural number
+    and $p$ divides $(g - e) + (x * (h - l))$.
+  \end{lemma}
+  \begin{proof}
+    $(g + (x * h)) + (p * C) = (e + (x * l)) + (p * D)$.
+    Hence the thesis (by SameSide).
+  \end{proof}
+
+  \begin{lemma}[CrossSideSwap]
+    Assume $e \leq g$ and $h \leq l$.
+    Assume $(e + (x * l)) + (p * D) = (g + (x * h)) + (p * C)$.
+    Then $g - e$ is a natural number and $l - h$ is a natural number
+    and $(g - e) + (p * C) = (x * (l - h)) + (p * D)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $(g + (x * h)) + (p * C) = (e + (x * l)) + (p * D)$.
+    $g - e$ is a natural number (by DifferenceNatural).
+    $l - h$ is a natural number (by DifferenceNatural).
+    $e + (g - e) = g$ (by AddSubCancel).
+    $h + (l - h) = l$ (by AddSubCancel).
+    $x * (h + (l - h)) = (x * h) + (x * (l - h))$ (by Distributive).
+    $x * h$ is a natural number and $x * (l - h)$ is a natural number.
+    $p * C$ is a natural number and $p * D$ is a natural number.
+    $(e + (g - e)) + (x * h) = (e + (x * h)) + (g - e)$ (by SumSwapRight).
+    $((e + (x * h)) + (g - e)) + (p * C) = (e + (x * h)) + ((g - e) + (p * C))$ (by AddAssociative).
+    (1) $(g + (x * h)) + (p * C) = (e + (x * h)) + ((g - e) + (p * C))$.
+    $e + ((x * h) + (x * (l - h))) = (e + (x * h)) + (x * (l - h))$ (by AddAssociative).
+    $((e + (x * h)) + (x * (l - h))) + (p * D) = (e + (x * h)) + ((x * (l - h)) + (p * D))$ (by AddAssociative).
+    (2) $(e + (x * l)) + (p * D) = (e + (x * h)) + ((x * (l - h)) + (p * D))$.
+    $(e + (x * h)) + ((g - e) + (p * C)) = (e + (x * h)) + ((x * (l - h)) + (p * D))$ (by 0, 1, 2).
+    $e + (x * h)$ is a natural number.
+    $(g - e) + (p * C)$ is a natural number and $(x * (l - h)) + (p * D)$ is a natural number.
+    Hence the thesis (by AddCancelLeft).
+  \end{proof}
+
+  \begin{lemma}[DifferenceSmall]
+    Assume $g \leq e$ and $e \leq r$.
+    Then $e - g$ is a natural number and $e - g \leq r$ and (if $e \neq g$ then $e - g \neq 0$).
+  \end{lemma}
+  \begin{proof}
+    $e - g$ is a natural number (by DifferenceNatural).
+    $0 \leq g$ (by NaturalNonnegative).
+    Hence $e - g \leq e$ (by SubNonnegative).
+    Hence $e - g \leq r$ (by LessEqTransitive).
+    If $e \neq g$ then $e - g$ is nonzero (by SubNonzero).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $k,p,x,m,r,n,A,B$ denote natural numbers.
+
+  \begin{lemma}[SmallMultiple]
+    Assume that $p$ divides $n$ and $n \neq 0$ and $n < p + p$.
+    Then $n = p$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $l$ such that $n = p * l$ (by Divides).
+    $l \neq 0$ (by MulZero).
+
+    (1) $l = 1$.
+
+    Proof.
+    Assume $l \neq 1$.
+    $1 \leq l$ (by NonzeroPositive).
+    Hence $1 < l$ (by LessEq).
+    $1$ is a natural number (by OneNatural).
+    Hence $1 + 1 \leq l$ (by Discrete).
+    $2 = 1 + 1$ (by Two).
+    $0 \leq p$ (by NaturalNonnegative).
+    Hence $p * 2 \leq p * l$ (by LessEqMul).
+    $p * 2 = 2 * p$ (by MulCommutative).
+    $2 * p = p + p$ (by Double).
+    Hence $p + p \leq n$.
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence the thesis (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[SquareMonotone]
+    Assume $A \leq r$.
+    Then $A * A \leq r * r$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq A$ and $0 \leq r$ (by NaturalNonnegative).
+    $A * A \leq A * r$ (by LessEqMul).
+    $r * A \leq r * r$ (by LessEqMul).
+    $A * r = r * A$ (by MulCommutative).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[SquarePositive]
+    Assume $A \neq 0$.
+    Then $0 < (A * A) + (B * B)$ and $0 < (B * B) + (A * A)$.
+  \end{lemma}
+  \begin{proof}
+    $A * A \neq 0$ (by ProductNonzero).
+    $A * A$ is a natural number and $B * B$ is a natural number.
+    $0 < A * A$ (by NonzeroPositive).
+    $0 \leq B * B$ (by NaturalNonnegative).
+    $0 + (A * A) \leq (B * B) + (A * A)$ (by LessEqAdd).
+    $0 + (A * A) = A * A$ (by ZeroAdd).
+    Hence $0 < (B * B) + (A * A)$ (by LessLessEq).
+    $(B * B) + (A * A) = (A * A) + (B * B)$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[SmallSquares]
+    Assume $A \leq r$ and $B \leq r$ and $r * r < p$.
+    Then $(A * A) + (B * B) < p + p$.
+  \end{lemma}
+  \begin{proof}
+    $A * A \leq r * r$ (by SquareMonotone).
+    $B * B \leq r * r$ (by SquareMonotone).
+    $A * A$ is a natural number and $B * B$ is a natural number and $r * r$ is a natural number.
+    $A * A < p$ (by LessEqLess).
+    $B * B < p$ (by LessEqLess).
+    $(A * A) + (B * B) < p + (B * B)$ (by LessAdd).
+    $(B * B) + p < p + p$ (by LessAdd).
+    $p + (B * B) = (B * B) + p$ (by AddCommutative).
+    Hence the thesis (by LessTransitive).
+  \end{proof}
+
+\end{forthel}
+
+\begin{forthel}
+  Let $k,p,x,m,r,n$ denote natural numbers.
+
+  \begin{lemma}[SmallSolution]
+    Assume $p \neq 0$ and $p < (r + 1) * (r + 1)$.
+    Assume $(x * x) + 1 = p * m$.
+    Then there exist natural numbers $s,v$ such that $s \leq r$ and $v \leq r$ and ($s \neq 0$ or $v \neq 0$)
+    and $p$ divides $(s * s) + (v * v)$.
+  \end{lemma}
+  \begin{proof}
+    $r + 1$ is a natural number (by SuccessorNatural).
+    Take natural numbers $a,b,c,d$ such that $a < r + 1$ and $b < r + 1$ and $c < r + 1$ and $d < r + 1$
+    and ($a \neq c$ or $b \neq d$) and $\rem{a + (x * b)}{p} = \rem{c + (x * d)}{p}$ (by Collision).
+    (1) $a \leq r$ and $b \leq r$ and $c \leq r$ and $d \leq r$ (by LessSuccessorLessEq).
+    $a + (x * b)$ is a natural number and $c + (x * d)$ is a natural number.
+    Take a natural number $t$ such that $t = \rem{a + (x * b)}{p}$ (by RemProperty).
+    $a + (x * b)$ has remainder $t$ modulo $p$ (by RemProperty).
+    $c + (x * d)$ has remainder $t$ modulo $p$ (by RemProperty).
+    Take a natural number $C$ such that $a + (x * b) = (p * C) + t$ (by Remainder).
+    Take a natural number $D$ such that $c + (x * d) = (p * D) + t$ (by Remainder).
+    $p * C$ is a natural number and $p * D$ is a natural number.
+    $((p * C) + t) + (p * D) = ((p * D) + t) + (p * C)$ (by SumExchange).
+    (2) $(a + (x * b)) + (p * D) = (c + (x * d)) + (p * C)$.
+    (3) $c \leq a$ or $a \leq c$ (by LessEqTotal, LessEq).
+    (4) $d \leq b$ or $b \leq d$ (by LessEqTotal, LessEq).
+
+    Case $c \leq a$ and $d \leq b$.
+    $a - c$ is a natural number and $b - d$ is a natural number
+    and $p$ divides $(a - c) + (x * (b - d))$ (by SameSide).
+    Hence $p$ divides $((a - c) * (a - c)) + ((b - d) * (b - d))$ (by SquaresPlus).
+    $a - c \leq r$ and (if $a \neq c$ then $a - c \neq 0$) (by DifferenceSmall).
+    $b - d \leq r$ and (if $b \neq d$ then $b - d \neq 0$) (by DifferenceSmall).
+    End.
+
+    Case $a \leq c$ and $b \leq d$.
+    $c - a$ is a natural number and $d - b$ is a natural number
+    and $p$ divides $(c - a) + (x * (d - b))$ (by SameSideSwap).
+    Hence $p$ divides $((c - a) * (c - a)) + ((d - b) * (d - b))$ (by SquaresPlus).
+    $c - a \leq r$ and (if $c \neq a$ then $c - a \neq 0$) (by DifferenceSmall).
+    $d - b \leq r$ and (if $d \neq b$ then $d - b \neq 0$) (by DifferenceSmall).
+    End.
+
+    Case $c \leq a$ and $b \leq d$.
+    $a - c$ is a natural number and $d - b$ is a natural number
+    and $(a - c) + (p * D) = (x * (d - b)) + (p * C)$ (by CrossSide).
+    Hence $p$ divides $((a - c) * (a - c)) + ((d - b) * (d - b))$ (by SquaresCross).
+    $a - c \leq r$ and (if $a \neq c$ then $a - c \neq 0$) (by DifferenceSmall).
+    $d - b \leq r$ and (if $d \neq b$ then $d - b \neq 0$) (by DifferenceSmall).
+    End.
+
+    Case $a \leq c$ and $d \leq b$.
+    $c - a$ is a natural number and $b - d$ is a natural number
+    and $(c - a) + (p * C) = (x * (b - d)) + (p * D)$ (by CrossSideSwap).
+    Hence $p$ divides $((c - a) * (c - a)) + ((b - d) * (b - d))$ (by SquaresCross).
+    $c - a \leq r$ and (if $c \neq a$ then $c - a \neq 0$) (by DifferenceSmall).
+    $b - d \leq r$ and (if $b \neq d$ then $b - d \neq 0$) (by DifferenceSmall).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TwoSquaresFromRoot]
+    Let $p$ be a prime number.
+    Assume $(x * x) + 1 = p * m$.
+    Then there exist natural numbers $a,b$ such that $p = (a * a) + (b * b)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $r$ such that $r * r < p$ and $p < (r + 1) * (r + 1)$ (by PrimeRoot).
+    $1 < p$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 < p$ (by LessTransitive).
+    Hence $p \neq 0$ (by LessIrreflexive).
+    Take natural numbers $S,T$ such that $S \leq r$ and $T \leq r$ and ($S \neq 0$ or $T \neq 0$)
+    and $p$ divides $(S * S) + (T * T)$ (by SmallSolution).
+    $(S * S) + (T * T)$ is a natural number.
+    $(S * S) + (T * T) < p + p$ (by SmallSquares).
+    $0 < (S * S) + (T * T)$ (by SquarePositive).
+    Hence $(S * S) + (T * T) \neq 0$ (by LessIrreflexive).
+    Hence $(S * S) + (T * T) = p$ (by SmallMultiple).
+  \end{proof}
+
+  \begin{theorem}[TwoSquares]
+    Let $p$ be a prime number.
+    Assume $p = (4 * k) + 1$.
+    Then there exist natural numbers $a,b$ such that $p = (a * a) + (b * b)$.
+  \end{theorem}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    $2 * k$ is a natural number (by ProductNatural).
+    $\fac{(2 * k)} \in \mathbb{N}$ (by FactorialNatural).
+    Take a natural number $x$ such that $x = \fac{(2 * k)}$.
+    $p$ divides $(x * x) + 1$ (by HalfFactorial).
+    Take a natural number $m$ such that $(x * x) + 1 = p * m$ (by Divides).
+    Hence the thesis (by TwoSquaresFromRoot).
+  \end{proof}
+
+  \begin{theorem}[TwoSquaresRemainder]
+    Let $p$ be a prime number that has remainder $1$ modulo $4$.
+    Then there exist natural numbers $a,b$ such that $p = (a * a) + (b * b)$.
+  \end{theorem}
+  \begin{proof}
+    $4$ is a natural number (by FourNatural).
+    Take a natural number $k$ such that $p = (4 * k) + 1$ (by Remainder).
+    Hence the thesis (by TwoSquares).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item P.~de Fermat: letter to Mersenne, 25 December 1640
+  (\emph{\OE uvres} II, 212--217).
+\item L.~Euler: Demonstratio theorematis Fermatiani omnem numerum primum
+  formae $4n+1$ esse summam duorum quadratorum, \emph{Novi commentarii
+  academiae scientiarum Petropolitanae} 5 (1754/55), 1760, 3--13.
+\item A.~Thue: Et par antydninger til en taltheoretisk metode,
+  \emph{Forhandlinger i Videnskabs-Selskabet i Christiania} 1902, no.~7.
+\item M.~Aigner, G.~M.~Ziegler: \emph{Proofs from THE BOOK}, Springer,
+  chapter ``Representing numbers as sums of two squares''.
+\end{itemize}
+
+\end{document}

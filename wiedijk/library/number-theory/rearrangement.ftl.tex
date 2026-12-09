@@ -1,0 +1,557 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Rearranged and Paired Products}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The finite products $\Prod{f}{n} = f(0) \cdots f(n-1)$ of the library
+are products of sequences in a fixed order. This file proves two facts
+in which the order of the factors is changed:
+\begin{itemize}
+\item \emph{Permutation}: if $s$ maps $\{0, \dots, n\}$ injectively
+  into itself, then
+  $g(s(0)) \cdots g(s(n)) = g(0) \cdots g(n)$.
+\item \emph{PairedPower}: let $p$ be a prime and $V$ a finite class of
+  numbers $x$ with $0 < x < p$ such that every $x \in V$ has a partner
+  $y \in V$, $y \neq x$, with $x \cdot y \equiv a$ modulo $p$. Then $V$
+  has an even number $2j$ of elements, and their product is congruent
+  to $a^j$ modulo $p$.
+\end{itemize}
+Both are proved with products over classes: a \emph{mask of $g$ on $V$}
+is the sequence with the values $g(j)$ for $j \in V$ and $1$ for
+$j \notin V$; its product up to a bound $N$ is the product of the
+$g(j)$ with $j \in V$, $j < N$. Removing an element $v$ from $V$
+divides this product by $g(v)$ (\emph{MaskRemove}; this is the lemma
+\emph{ResetProd} of the library file on paired products).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/congruences.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/paired-products.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Masks}
+
+\begin{forthel}
+  Let $m,n,k,N$ denote natural numbers.
+
+  \begin{definition}[Mask]
+    Let $g$ be a real sequence.
+    Let $V$ be a class.
+    A mask of $g$ on $V$ is a real sequence $u$ such that for all natural numbers $j$ (if $j \in V$ then $u(j) = g(j)$) and (if $j \notin V$ then $u(j) = 1$).
+  \end{definition}
+
+  \begin{lemma}[MaskExists]
+    Let $g$ be a real sequence.
+    Let $V$ be a class.
+    Then there exists a mask of $g$ on $V$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number.
+    (1) For all natural numbers $j$ $j \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $j \in \mathbb{N}$ $g(j)$ is a real number (by NaturalNumber, RealSequence).
+    Define \[ u(j) = \begin{cases} g(j) & : j \in V \\ 1 & : j \notin V \end{cases} \] for $j \in \mathbb{N}$.
+
+    (3) For all natural numbers $j$ $u(j)$ is a real number (by 1, 2).
+    $u$ is a real sequence (by 1, 3, RealSequence).
+    For all natural numbers $j$ (if $j \in V$ then $u(j) = g(j)$) and (if $j \notin V$ then $u(j) = 1$) (by 1).
+    Hence $u$ is a mask of $g$ on $V$ (by Mask).
+  \end{proof}
+
+  \begin{lemma}[MaskRemove]
+    Let $g$ be a real sequence.
+    Let $V$ be a class.
+    Let $v$ be a natural number such that $v \in V$ and $v < N$.
+    Let $u$ be a mask of $g$ on $V$.
+    Let $w$ be a mask of $g$ on $V \setminus \sing{v}$.
+    Then $\Prod{u}{N} = \Prod{w}{N} * g(v)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $j$ (if $j \in V$ then $u(j) = g(j)$) and (if $j \notin V$ then $u(j) = 1$) (by Mask).
+    (2) For all natural numbers $j$ (if $j \in V \setminus \sing{v}$ then $w(j) = g(j)$) and (if $j \notin V \setminus \sing{v}$ then $w(j) = 1$) (by Mask).
+    $v \in \sing{v}$ (by Singleton).
+    $v \notin V \setminus \sing{v}$ (by Difference).
+    (3) $w(v) = 1$ (by 2).
+
+    (4) For all natural numbers $i$ such that $i \neq v$ we have $w(i) = u(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i \neq v$.
+    $i \notin \sing{v}$ (by Singleton).
+    $i \in V$ iff $i \in V \setminus \sing{v}$ (by Difference).
+    Hence the thesis (by 1, 2).
+    Qed.
+
+    $w$ is a reset of $u$ at $v$ (by 3, 4, Reset).
+    $\Prod{u}{N} = \Prod{w}{N} * u(v)$ (by ResetProd).
+    $u(v) = g(v)$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[MaskEmpty]
+    Let $g$ be a real sequence.
+    Let $V$ be a class that has no element.
+    Let $u$ be a mask of $g$ on $V$.
+    For all natural numbers $n$ we have $\Prod{u}{n} = 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Hence the thesis (by ProdZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\Prod{u}{i} = 1$.
+    $i \notin V$.
+    $u(i) = 1$ (by Mask).
+    $\Prod{u}{i + 1} = \Prod{u}{i} * u(i)$ (by ProdSuccessor).
+    $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by 0).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The product along a list of a class}
+
+The sequence $c$ \emph{relabels $g$ by $s$ below $m$} if
+$c(k) = g(s(k))$ for $k < m$. The sequence $s$ \emph{lists $V$ below
+$m$ within $N$} if $V$ is a class of $m$ natural numbers below $N$ and
+$s(0), \dots, s(m-1)$ are different elements of $V$. Then the product
+of $g$ along the list is the product of the mask of $g$ on $V$; the
+proof is by induction on $m$, removing $s(m-1)$ from $V$.
+
+\begin{forthel}
+  Let $m,n,k,N$ denote natural numbers.
+
+  \begin{definition}[Relabels]
+    Let $g,s,c$ be real sequences.
+    $c$ relabels $g$ by $s$ below $m$ iff for all natural numbers $k$ if $k < m$ then $s(k)$ is a natural number and $c(k) = g(s(k))$.
+  \end{definition}
+
+  \begin{definition}[Lists]
+    Let $s$ be a real sequence.
+    Let $V$ be a class.
+    $s$ lists $V$ below $m$ within $N$ iff $V$ is finite and $\card{V} = m$ and (for all $x \in V$ $x$ is a natural number and $x < N$) and (for all natural numbers $k$ if $k < m$ then $s(k) \in V$) and (for all natural numbers $i,k$ if $i < m$ and $k < m$ and $s(i) = s(k)$ then $i = k$).
+  \end{definition}
+
+  \begin{lemma}[ListsShorter]
+    Let $s$ be a real sequence.
+    Let $V$ be a class.
+    Assume that $s$ lists $V$ below $m + 1$ within $N$.
+    Then $s(m) \in V$ and $s(m)$ is a natural number and $s(m) < N$ and $s$ lists $V \setminus \sing{s(m)}$ below $m$ within $N$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number (by SuccessorNatural).
+    (1) $V$ is finite and $\card{V} = m + 1$ (by Lists).
+    (2) For all $x \in V$ $x$ is a natural number and $x < N$ (by Lists).
+    (3) For all natural numbers $k$ if $k < m + 1$ then $s(k) \in V$ (by Lists).
+    (4) For all natural numbers $i,k$ if $i < m + 1$ and $k < m + 1$ and $s(i) = s(k)$ then $i = k$ (by Lists).
+
+    (5) $m < m + 1$ (by LessSuccessor).
+    (6) $s(m) \in V$ (by 3, 5).
+    Take a natural number $v$ such that $v = s(m)$ (by 2, 6).
+    (7) $V \setminus \sing{v}$ is finite and $\card{V \setminus \sing{v}} + 1 = \card{V}$ (by 1, 6, CardinalityRemove).
+    $\card{V \setminus \sing{v}}$ is a natural number (by 7, CardinalitySegment).
+    (8) $\card{V \setminus \sing{v}} = m$ (by 1, 7, AddCancel).
+
+    (9) For all $x \in V \setminus \sing{v}$ $x$ is a natural number and $x < N$.
+    Proof.
+    Let $x \in V \setminus \sing{v}$.
+    $x \in V$ (by Difference).
+    Hence the thesis (by 2).
+    Qed.
+
+    (10) For all natural numbers $k$ if $k < m$ then $s(k) \in V \setminus \sing{v}$.
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    $k < m + 1$ (by 5, LessTransitive).
+    $s(k) \in V$ (by 3).
+
+    $k \neq m$ (by LessIrreflexive).
+    $s(k) \neq s(m)$ (by 4, 5).
+    $s(k) \notin \sing{v}$ (by Singleton).
+    Hence the thesis (by Difference).
+    Qed.
+
+    (11) For all natural numbers $i,k$ if $i < m$ and $k < m$ and $s(i) = s(k)$ then $i = k$.
+    Proof.
+    Let $i,k$ be natural numbers.
+    Assume $i < m$ and $k < m$ and $s(i) = s(k)$.
+    $i < m + 1$ and $k < m + 1$ (by 5, LessTransitive).
+    Hence $i = k$ (by 4).
+    Qed.
+
+    $s$ lists $V \setminus \sing{v}$ below $m$ within $N$ (by 7, 8, 9, 10, 11, Lists).
+    Hence the thesis (by 2, 6).
+  \end{proof}
+
+  \begin{theorem}[Rearrangement]
+    Let $g,s,c$ be real sequences.
+    For all natural numbers $m$ and all classes $V$ if $s$ lists $V$ below $m$ within $N$ and $c$ relabels $g$ by $s$ below $m$ then for all real sequences $u$ if $u$ is a mask of $g$ on $V$ then $\Prod{c}{m} = \Prod{u}{N}$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Let $V$ be a class.
+    Assume that $s$ lists $V$ below $m$ within $N$ and $c$ relabels $g$ by $s$ below $m$.
+    Let $u$ be a real sequence.
+    Assume that $u$ is a mask of $g$ on $V$.
+
+    Case $m = 0$.
+    $V$ is finite and $\card{V} = 0$ (by Lists).
+    $V$ has no element (by CardinalityZero).
+    $\Prod{u}{N} = 1$ (by MaskEmpty).
+    Hence the thesis (by ProdZero).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (1) $m = i + 1$ (by SubAdd).
+    (2) $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) For all classes $W$ if $s$ lists $W$ below $i$ within $N$ and $c$ relabels $g$ by $s$ below $i$ then for all real sequences $w$ if $w$ is a mask of $g$ on $W$ then $\Prod{c}{i} = \Prod{w}{N}$.
+    $s$ lists $V$ below $i + 1$ within $N$ (by 1).
+    (3) $s(i) \in V$ and $s(i)$ is a natural number and $s(i) < N$ and $s$ lists $V \setminus \sing{s(i)}$ below $i$ within $N$ (by ListsShorter).
+
+    (4) $c$ relabels $g$ by $s$ below $i$.
+    Proof.
+    Let $k$ be a natural number such that $k < i$.
+    $k < m$ (by 2, LessTransitive).
+    Hence $s(k)$ is a natural number and $c(k) = g(s(k))$ (by Relabels).
+    Qed.
+
+    Take a mask $w$ of $g$ on $V \setminus \sing{s(i)}$ (by MaskExists).
+    (5) $\Prod{c}{i} = \Prod{w}{N}$ (by 0, 3, 4).
+    (6) $\Prod{u}{N} = \Prod{w}{N} * g(s(i))$ (by 3, MaskRemove).
+    (7) $c(i) = g(s(i))$ (by 2, Relabels).
+    $\Prod{c}{i + 1} = \Prod{c}{i} * c(i)$ (by ProdSuccessor).
+    Hence the thesis (by 1, 5, 6, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Permutations of $0, \dots, n$}
+
+\begin{forthel}
+  Let $m,n,k,N$ denote natural numbers.
+
+  \begin{definition}[Permutes]
+    Let $s$ be a real sequence.
+    $s$ permutes below $N$ iff (for all natural numbers $k$ if $k < N$ then $s(k)$ is a natural number and $s(k) < N$) and (for all natural numbers $i,k$ if $i < N$ and $k < N$ and $s(i) = s(k)$ then $i = k$).
+  \end{definition}
+
+  \begin{theorem}[Permutation]
+    Let $g,s,c$ be real sequences.
+    Assume that $s$ permutes below $n + 1$ and $c$ relabels $g$ by $s$ below $n + 1$.
+    Then $\Prod{c}{n + 1} = \Prod{g}{n + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $n + 1$ is a natural number (by SuccessorNatural).
+    $\Seq{1}{n}$ is equinumerous to $\Seq{1}{n}$ (by EquinumerousReflexive).
+    (2) $\Seq{1}{n}$ is finite and $\card{\Seq{1}{n}} = n$ (by CardinalityCount).
+    (3) For all objects $x$ ($x \in \Seq{1}{n}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq n$)) (by Segment, NaturalNumber).
+    $0 < 1$ (by ZeroLessOne).
+    $0 \notin \Seq{1}{n}$ (by 3, NotLessEq).
+    (4) $\Seq{1}{n} \cup \sing{0}$ is finite and $\card{\Seq{1}{n} \cup \sing{0}} = n + 1$ (by 2, CardinalityAdd).
+    (5) For all objects $x$ ($x \in \Seq{1}{n} \cup \sing{0}$ iff ($x \in \Seq{1}{n}$ or $x = 0$)) (by Union, Singleton).
+
+    (6) For all $x \in \Seq{1}{n} \cup \sing{0}$ $x$ is a natural number and $x < n + 1$.
+    Proof.
+    Let $x \in \Seq{1}{n} \cup \sing{0}$.
+    $n < n + 1$ (by LessSuccessor).
+    $0 \leq n$ (by NaturalNonnegative).
+    $0 < n + 1$ (by LessEqLess).
+
+    Case $x = 0$.
+    Hence the thesis (by ZeroNatural).
+    End.
+
+    Case $x \neq 0$.
+    $x$ is a natural number and $x \leq n$ (by 3, 5).
+    Hence the thesis (by LessEqLess).
+    End.
+    Qed.
+
+    (7) For all natural numbers $k$ if $k < n + 1$ then $k \in \Seq{1}{n} \cup \sing{0}$.
+    Proof.
+    Let $k$ be a natural number such that $k < n + 1$.
+    $k \leq n$ (by LessSuccessorLessEq).
+
+    Case $k = 0$.
+    Hence the thesis (by 5).
+    End.
+
+    Case $k \neq 0$.
+    $1 \leq k$ (by NonzeroPositive).
+    $k \in \Seq{1}{n}$ (by 3).
+    Hence the thesis (by 5).
+    End.
+    Qed.
+
+    (8) For all natural numbers $k$ if $k < n + 1$ then $s(k)$ is a natural number and $s(k) < n + 1$ (by 1, Permutes).
+    (9) For all natural numbers $k$ if $k < n + 1$ then $s(k) \in \Seq{1}{n} \cup \sing{0}$ (by 7, 8).
+    (10) For all natural numbers $i,k$ if $i < n + 1$ and $k < n + 1$ and $s(i) = s(k)$ then $i = k$ (by 1, Permutes).
+    (11) $s$ lists $\Seq{1}{n} \cup \sing{0}$ below $n + 1$ within $n + 1$ (by 1, 4, 6, 9, 10, Lists).
+    Take a mask $u$ of $g$ on $\Seq{1}{n} \cup \sing{0}$ (by MaskExists).
+    (12) $\Prod{c}{n + 1} = \Prod{u}{n + 1}$ (by 1, 11, Rearrangement).
+    (13) For all natural numbers $k$ such that $k < n + 1$ we have $u(k) = g(k)$ (by 7, Mask).
+    $u(k) = g(k)$ for all natural numbers $k$ such that $k < n + 1$ (by 13).
+    $\Prod{u}{n + 1} = \Prod{g}{n + 1}$ (by 1, 13, ProdCongruence).
+    Hence the thesis (by 12).
+  \end{proof}
+\end{forthel}
+
+
+\section{Paired classes}
+
+An \emph{identity sequence} is the sequence $I$ with $I(k) = k$; its
+masks give the products of the elements of a class.
+
+\begin{forthel}
+  Let $m,n,k,N$ denote natural numbers.
+
+  \begin{definition}[IdentitySequence]
+    An identity sequence is a real sequence $I$ such that $I(k) = k$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[IdentitySequenceExists]
+    There exists an identity sequence.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $k$ is a real number (by NaturalNumber).
+    Define $I(k) = k$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $I(k)$ is a real number (by 1, 2).
+    $I$ is a real sequence (by 1, 3, RealSequence).
+    For all natural numbers $k$ we have $I(k) = k$ (by 1).
+    Hence $I$ is an identity sequence (by IdentitySequence).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,N$ denote natural numbers.
+
+  \begin{definition}[Paired]
+    Let $V$ be a class.
+    Let $a,p$ be natural numbers.
+    $V$ is paired for $a$ modulo $p$ iff for all $x \in V$ ($x$ is a natural number and $x \neq 0$ and $x < p$ and there exists a natural number $y$ such that $y \in V$ and $y \neq x$ and $x * y$ is congruent to $a$ modulo $p$).
+  \end{definition}
+
+  \begin{lemma}[SmallNotDivisible]
+    Let $p,x$ be natural numbers such that $x \neq 0$ and $x < p$.
+    Then $p$ does not divide $x$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $p \leq x$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[PartnerUnique]
+    Let $p$ be a prime number.
+    Let $a$ be a natural number.
+    Let $x,y,z$ be natural numbers such that $x \neq 0$ and $x < p$ and $y < p$ and $z < p$.
+    Assume that $x * y$ is congruent to $a$ modulo $p$ and $x * z$ is congruent to $a$ modulo $p$.
+    Then $y = z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p$ is a natural number (by PrimeBasics).
+    (2) $p$ does not divide $x$ (by 1, SmallNotDivisible).
+    $a$ is congruent to $x * z$ modulo $p$ (by 1, CongruentSymmetric).
+    (3) $x * y$ is congruent to $x * z$ modulo $p$ (by 1, CongruentTransitive).
+    $y,z$ are integers (by NaturalInteger).
+    $y$ is congruent to $z$ modulo $p$ (by 2, 3, CongruentCancel).
+    Hence the thesis (by 1, CongruentSmall).
+  \end{proof}
+
+  \begin{lemma}[PairRemoved]
+    Let $p$ be a prime number.
+    Let $a$ be a natural number.
+    Let $V$ be a class that is paired for $a$ modulo $p$.
+    Let $x,y \in V$.
+    Assume that $y \neq x$ and $x * y$ is congruent to $a$ modulo $p$.
+    Then $(V \setminus \sing{x}) \setminus \sing{y}$ is paired for $a$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p$ is a natural number (by PrimeBasics).
+    (2) For all $z \in V$ ($z$ is a natural number and $z \neq 0$ and $z < p$ and there exists a natural number $t$ such that $t \in V$ and $t \neq z$ and $z * t$ is congruent to $a$ modulo $p$) (by 1, Paired).
+    (3) $x$ is a natural number and $x \neq 0$ and $x < p$ and $y$ is a natural number and $y \neq 0$ and $y < p$ (by 2).
+    $y * x = x * y$ (by MulCommutative).
+    (4) $y * x$ is congruent to $a$ modulo $p$.
+    (5) For all objects $z$ ($z \in (V \setminus \sing{x}) \setminus \sing{y}$ iff ($z \in V$ and $z \neq x$ and $z \neq y$)) (by Difference, Singleton).
+
+    (6) For all $z \in (V \setminus \sing{x}) \setminus \sing{y}$ ($z$ is a natural number and $z \neq 0$ and $z < p$ and there exists a natural number $t$ such that $t \in (V \setminus \sing{x}) \setminus \sing{y}$ and $t \neq z$ and $z * t$ is congruent to $a$ modulo $p$).
+    Proof.
+    Let $z \in (V \setminus \sing{x}) \setminus \sing{y}$.
+    (7) $z \in V$ and $z \neq x$ and $z \neq y$ (by 5).
+    (8) $z$ is a natural number and $z \neq 0$ and $z < p$ (by 2, 7).
+    Take a natural number $t$ such that $t \in V$ and $t \neq z$ and $z * t$ is congruent to $a$ modulo $p$ (by 2, 7).
+    (9) $t$ is a natural number and $t \neq 0$ and $t < p$ (by 2).
+    $t * z = z * t$ (by MulCommutative).
+    (10) $t * z$ is congruent to $a$ modulo $p$.
+
+    (11) $t \neq x$.
+    Proof.
+    Assume the contrary.
+    (21) $x * z$ is congruent to $a$ modulo $p$ (by 10).
+    (23) $x \neq 0$ and $x < p$ and $y < p$ and $z < p$ (by 3, 8).
+    (24) $x * y$ is congruent to $a$ modulo $p$.
+    $y = z$ (by 21, 23, 24, PartnerUnique).
+    Contradiction (by 7).
+    Qed.
+
+    (12) $t \neq y$.
+    Proof.
+    Assume the contrary.
+    (22) $y * z$ is congruent to $a$ modulo $p$ (by 10).
+    (25) $y \neq 0$ and $y < p$ and $x < p$ and $z < p$ (by 3, 8).
+    $x = z$ (by 4, 22, 25, PartnerUnique).
+    Contradiction (by 7).
+    Qed.
+
+    $t \in (V \setminus \sing{x}) \setminus \sing{y}$ (by 5, 11, 12).
+    Hence the thesis (by 8).
+    Qed.
+
+    Hence the thesis (by 1, 6, Paired).
+  \end{proof}
+
+  \begin{lemma}[TwoRemoved]
+    Let $V$ be a finite class.
+    Let $x,y \in V$.
+    Assume $y \neq x$.
+    Then $(V \setminus \sing{x}) \setminus \sing{y}$ is finite and $(\card{(V \setminus \sing{x}) \setminus \sing{y}} + 1) + 1 = \card{V}$ and $y \in V \setminus \sing{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $V \setminus \sing{x}$ is finite and $\card{V \setminus \sing{x}} + 1 = \card{V}$ (by CardinalityRemove).
+    $y \notin \sing{x}$ (by Singleton).
+    (2) $y \in V \setminus \sing{x}$ (by Difference).
+    $(V \setminus \sing{x}) \setminus \sing{y}$ is finite and $\card{(V \setminus \sing{x}) \setminus \sing{y}} + 1 = \card{V \setminus \sing{x}}$ (by 1, 2, CardinalityRemove).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The class $V$ \emph{multiplies to $j$ for $a$ modulo $p$} if the
+product of its elements is congruent to $a^j$, and $V$ is
+\emph{balanced} if this holds for a number $j$ with $|V| = j + j$.
+
+\begin{forthel}
+  Let $m,n,k,N$ denote natural numbers.
+
+  \begin{definition}[MultipliesTo]
+    Let $V$ be a class.
+    Let $I$ be a real sequence.
+    Let $a,p,j$ be natural numbers.
+    $V$ multiplies to $j$ for $a$ modulo $p$ under $I$ iff for all real sequences $u$ if $u$ is a mask of $I$ on $V$ then $\Prod{u}{p}$ is congruent to $a^{j}$ modulo $p$.
+  \end{definition}
+
+  \begin{definition}[Balanced]
+    Let $V$ be a class.
+    Let $I$ be a real sequence.
+    Let $a,p$ be natural numbers.
+    $V$ is balanced for $a$ modulo $p$ under $I$ iff $V$ is finite and there exists a natural number $j$ such that $\card{V} = j + j$ and $V$ multiplies to $j$ for $a$ modulo $p$ under $I$.
+  \end{definition}
+
+  \begin{theorem}[PairedPower]
+    Let $p$ be a prime number.
+    Let $a$ be a natural number.
+    Let $I$ be an identity sequence.
+    For all natural numbers $m$ and all classes $V$ if $V$ is finite and $\card{V} = m$ and $V$ is paired for $a$ modulo $p$ then $V$ is balanced for $a$ modulo $p$ under $I$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Let $V$ be a class.
+    Assume that $V$ is finite and $\card{V} = m$ and $V$ is paired for $a$ modulo $p$.
+    (1) $p$ is a natural number (by PrimeBasics).
+    (2) $a$ is an integer (by NaturalInteger).
+
+    Case $m = 0$.
+    (3) $V$ has no element (by CardinalityZero).
+    $0 + 0 = 0$ (by ZeroAdd).
+    $a^{0} = 1$ (by PowerZero).
+
+    (20) For all real sequences $u$ if $u$ is a mask of $I$ on $V$ then $\Prod{u}{p}$ is congruent to $a^{0}$ modulo $p$.
+    Proof.
+    Let $u$ be a real sequence.
+    Assume that $u$ is a mask of $I$ on $V$.
+    $\Prod{u}{p} = 1$ (by 1, 3, MaskEmpty).
+    Hence the thesis (by 1, CongruentReflexive).
+    Qed.
+
+    $V$ multiplies to $0$ for $a$ modulo $p$ under $I$ (by 1, 20, ZeroNatural, MultipliesTo).
+    Hence the thesis (by 1, ZeroNatural, Balanced).
+    End.
+
+    Case $m \neq 0$.
+    $V$ has an element (by CardinalityEmpty).
+    Take an element $x$ of $V$.
+    (4) $x$ is a natural number and $x \neq 0$ and $x < p$ (by 1, Paired).
+    Take a natural number $y$ such that $y \in V$ and $y \neq x$ and $x * y$ is congruent to $a$ modulo $p$ (by 1, Paired).
+    (5) $y$ is a natural number and $y \neq 0$ and $y < p$ (by 1, Paired).
+
+    (6) $(V \setminus \sing{x}) \setminus \sing{y}$ is paired for $a$ modulo $p$ (by PairRemoved).
+    (7) $(V \setminus \sing{x}) \setminus \sing{y}$ is finite and $(\card{(V \setminus \sing{x}) \setminus \sing{y}} + 1) + 1 = \card{V}$ and $y \in V \setminus \sing{x}$ (by TwoRemoved).
+    Take a natural number $l$ such that $l = \card{(V \setminus \sing{x}) \setminus \sing{y}}$ (by 7, CardinalitySegment).
+    (8) $(l + 1) + 1 = m$ (by 7).
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $l < l + 1$ and $l + 1 < (l + 1) + 1$ (by LessSuccessor).
+    $l < m$ (by 8, LessTransitive).
+
+    $l \prec m$ (by InductionOrder).
+    (0) For all classes $W$ if $W$ is finite and $\card{W} = l$ and $W$ is paired for $a$ modulo $p$ then $W$ is balanced for $a$ modulo $p$ under $I$.
+    $(V \setminus \sing{x}) \setminus \sing{y}$ is balanced for $a$ modulo $p$ under $I$ (by 0, 6, 7).
+    Take a natural number $i$ such that $l = i + i$ and $(V \setminus \sing{x}) \setminus \sing{y}$ multiplies to $i$ for $a$ modulo $p$ under $I$ (by 1, Balanced).
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $(i + 1) + (i + 1) = ((i + 1) + i) + 1$ (by AddAssociative).
+    $(i + 1) + i = (i + i) + 1$ (by AddAssociative, AddCommutative).
+
+    (9) $m = (i + 1) + (i + 1)$ (by 8).
+    (10) $a^{i}$ is an integer (by 2, IntegerPower).
+    (11) $a^{i + 1} = a^{i} * a$ (by PowerSuccessor).
+    (12) $I(x) = x$ and $I(y) = y$ (by 4, 5, IdentitySequence).
+    (13) $y * x$ is an integer (by 4, 5, ProductNatural, NaturalInteger).
+    $y * x = x * y$ (by MulCommutative).
+    (14) $y * x$ is congruent to $a$ modulo $p$.
+
+    (15) For all real sequences $u$ if $u$ is a mask of $I$ on $V$ then $\Prod{u}{p}$ is congruent to $a^{i + 1}$ modulo $p$.
+    Proof.
+    Let $u$ be a real sequence.
+    Assume that $u$ is a mask of $I$ on $V$.
+    Take a mask $t$ of $I$ on $V \setminus \sing{x}$ (by MaskExists).
+    Take a mask $w$ of $I$ on $(V \setminus \sing{x}) \setminus \sing{y}$ (by MaskExists).
+    (16) $\Prod{u}{p} = \Prod{t}{p} * I(x)$ (by 1, 4, MaskRemove).
+
+    (17) $\Prod{t}{p} = \Prod{w}{p} * I(y)$ (by 1, 5, 7, MaskRemove).
+    (18) $\Prod{w}{p}$ is congruent to $a^{i}$ modulo $p$ (by 1, MultipliesTo).
+    $(\Prod{w}{p} * y) * x = \Prod{w}{p} * (y * x)$ (by MulAssociative).
+    (19) $\Prod{u}{p} = \Prod{w}{p} * (y * x)$ (by 12, 16, 17).
+    $\Prod{w}{p} * (y * x)$ is congruent to $a^{i} * a$ modulo $p$ (by 1, 10, 13, 14, 18, CongruentMul).
+    Hence the thesis (by 11, 19).
+    Qed.
+
+    $V$ multiplies to $i + 1$ for $a$ modulo $p$ under $I$ (by 1, 15, MultipliesTo).
+    Hence the thesis (by 1, 9, Balanced, SuccessorNatural).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

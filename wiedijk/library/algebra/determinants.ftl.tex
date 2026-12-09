@@ -1,0 +1,711 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Determinants by Laplace Expansion}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The determinant $\dt{n}{M}$ of the upper left $n \times n$ block of a
+real matrix $M$ is defined by expansion along the first column, which is
+column $0$:
+\[ \dt{0}{M} = 1, \qquad
+   \dt{n+1}{M} \;=\; \sum_{i<n+1} (-1)^{i} \cdot M(i,0) \cdot \dt{n}{\mnr{M}{i}} . \]
+Here $\mnr{M}{i}$ is the \emph{minor} of $M$ at $i$: the matrix that
+arises from $M$ by deleting row $i$ and column $0$. Because matrices are
+infinite arrays, the minor is a matrix again, and the recursion makes
+sense without any bookkeeping of index sets.
+
+The recursion runs over $n$, but the determinant of size $n + 1$ of
+\emph{one} matrix needs the determinants of size $n$ of $n + 1$ other
+matrices. The recursion theorems of the library produce sequences of
+objects, and the function $M \mapsto \dt{n}{M}$ on the class $\Mat$ of
+all matrices is not an object. We therefore define the determinant by
+means of \emph{Laplace tables}: a Laplace table through $n$ is a map $E$
+on $\mathbb{N} \times \Mat$ with real values that satisfies
+$E(0,M) = 1$ and the expansion rule for $E(k+1,M)$ for all $k < n$.
+Laplace tables through $n$ exist for every $n$, any two of them agree
+on the levels $k \leq n$, and $\dt{n}{M}$ is the common value $E(n,M)$.
+
+The result of the file is the expansion rule (\emph{LaplaceExpansion})
+in the form
+\[ \dt{n+1}{M} \;=\; \sdot{\cof{n}{M}}{\col{M}{0}}{n+1} , \]
+where $\cof{n}{M}$ is the sequence of the \emph{cofactors}
+$(-1)^{k} \cdot \dt{n}{\mnr{M}{k}}$ of the first column. After this
+theorem the Laplace tables are not used any more.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/matrices.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym unfold/-s]
+\end{forthel}
+
+
+\section{Signs and minors}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[SignFacts]
+    $-1$ is a real number and $(-1)^{i}$ is a real number and $(-1)^{i + 1} = -((-1)^{i})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-1$ is a real number.
+    Take a real number $e$ such that $e = -1$ (by 1).
+    Take a real number $s$ such that $s = e^{i}$.
+    (2) $e^{i + 1} = s * e$ (by PowerSuccessor).
+    (3) $s * (-1) = -(s * 1)$ (by MulNegative).
+    (4) $s * 1 = s$ (by MulOne).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The minor $\mnr{M}{k}$: rows below $k$ keep their index, rows from $k$
+on move up by one, and all columns move to the left by one.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[MinorArray]
+    Let $M$ be a real matrix.
+    A minor array of $M$ at $k$ is a map $K$ such that $\dom(K) = \mathbb{N} \times \mathbb{N}$ and for all natural numbers $c,d$
+    we have $(c,d) \in \dom(K)$ and $(c,d + 1) \in \dom(M)$ and $(c + 1,d + 1) \in \dom(M)$
+    and (if $c < k$ then $K(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $K(c,d) = M(c + 1,d + 1)$).
+  \end{definition}
+
+  \begin{lemma}[MinorArrayExists]
+    Let $M$ be a real matrix.
+    Then there exists a minor array of $M$ at $k$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all objects $c,d$ such that $(c,d) \in \mathbb{N} \times \mathbb{N}$ $c$ is a natural number and $d$ is a natural number (by PairComponents).
+    (1) For all natural numbers $c,d$ we have $(c,d + 1) \in \dom(M)$ and $(c + 1,d + 1) \in \dom(M)$ (by MatrixEntry, SuccessorNatural).
+    Define \[ K(c,d) = \begin{cases} M(c,d + 1) & : c < k \\ M(c + 1,d + 1) & : k \leq c \end{cases} \] for $(c,d)$ in $\mathbb{N} \times \mathbb{N}$.
+    (2) For all natural numbers $c,d$ we have $(c,d) \in \dom(K)$ and $(c,d + 1) \in \dom(M)$ and $(c + 1,d + 1) \in \dom(M)$
+    and (if $c < k$ then $K(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $K(c,d) = M(c + 1,d + 1)$).
+    Proof.
+    Let $c,d$ be natural numbers.
+    $(c,d) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+
+    $(c,d + 1) \in \dom(M)$ and $(c + 1,d + 1) \in \dom(M)$ (by 1).
+    Qed.
+    (3) $\dom(K) = \mathbb{N} \times \mathbb{N}$.
+    Let us show that $K$ is a minor array of $M$ at $k$.
+    $K$ is a map such that $\dom(K) = \mathbb{N} \times \mathbb{N}$ (by 3).
+    Let $c,d$ be natural numbers.
+    $(c,d) \in \dom(K)$ and $(c,d + 1) \in \dom(M)$ and $(c + 1,d + 1) \in \dom(M)$
+    and (if $c < k$ then $K(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $K(c,d) = M(c + 1,d + 1)$) (by 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MinorArrayUnique]
+    Let $M$ be a real matrix. Let $K,L$ be minor arrays of $M$ at $k$.
+    Then $K = L$.
+  \end{lemma}
+  \begin{proof}
+    (1) $K$ is a map and $L$ is a map and $\dom(K) = \mathbb{N} \times \mathbb{N}$ and $\dom(L) = \mathbb{N} \times \mathbb{N}$ (by MinorArray).
+    (2) $K$ is entrywise equal to $L$.
+    Proof.
+    Let $c,d$ be natural numbers.
+    (a) $(c,d) \in \dom(K)$ and (if $c < k$ then $K(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $K(c,d) = M(c + 1,d + 1)$) (by MinorArray).
+
+    (b) $(c,d) \in \dom(L)$ and (if $c < k$ then $L(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $L(c,d) = M(c + 1,d + 1)$) (by MinorArray).
+    (c) $c < k$ or $k \leq c$ (by LessEqTotal).
+    Hence the thesis (by a, b, c).
+    Qed.
+    Hence the thesis (by 1, 2, ArrayEquality).
+  \end{proof}
+
+  \begin{definition}[Minor]
+    Let $M$ be a real matrix.
+    $\mnr{M}{k}$ is a map $K$ such that $K$ is a minor array of $M$ at $k$.
+  \end{definition}
+
+  \begin{lemma}[MinorFacts]
+    Let $M$ be a real matrix.
+    Then $\mnr{M}{k}$ is a real matrix and (if $i < k$ then $\mnr{M}{k}(i,j) = M(i,j + 1)$)
+    and (if $k \leq i$ then $\mnr{M}{k}(i,j) = M(i + 1,j + 1)$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $K$ such that $K = \mnr{M}{k}$ (by Minor).
+    (1) $K$ is a minor array of $M$ at $k$ (by Minor).
+    (2) $\dom(K) = \mathbb{N} \times \mathbb{N}$ and for all natural numbers $c,d$
+    we have $(c,d) \in \dom(K)$ and $(c,d + 1) \in \dom(M)$ and $(c + 1,d + 1) \in \dom(M)$
+    and (if $c < k$ then $K(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $K(c,d) = M(c + 1,d + 1)$) (by 1, MinorArray).
+    (3) For all natural numbers $c,d$ we have $(c,d) \in \dom(K)$ and $K(c,d)$ is a real number.
+    Proof.
+
+    Let $c,d$ be natural numbers.
+    (a) $(c,d) \in \dom(K)$ and (if $c < k$ then $K(c,d) = M(c,d + 1)$) and (if $k \leq c$ then $K(c,d) = M(c + 1,d + 1)$) (by 2).
+    (b) $c < k$ or $k \leq c$ (by LessEqTotal).
+    (c) $M(c,d + 1)$ is a real number and $M(c + 1,d + 1)$ is a real number (by MatrixEntry, SuccessorNatural).
+    Hence the thesis (by a, b, c).
+    Qed.
+    (4) $K$ is a real matrix (by 2, 3, MatrixIntro).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Laplace tables}
+
+The index pairs $(k,M)$ of a table consist of a natural number and a
+matrix.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[TableIndex]
+    Let $x,y$ be objects such that $(x,y) \in \mathbb{N} \times \Mat$.
+    Then $x$ is a natural number and $y$ is a real matrix.
+  \end{lemma}
+  \begin{proof}
+    Take objects $u,v$ such that $(x,y) = (u,v)$ and $u \in \mathbb{N}$ and $v \in \Mat$ (by Product).
+    $x = u$ and $y = v$ (by OrderedPair).
+    $v$ is a real matrix (by Matrices).
+  \end{proof}
+
+  \begin{lemma}[TableIndexIntro]
+    Let $M$ be a real matrix.
+    Then $(k,M) \in \mathbb{N} \times \Mat$.
+  \end{lemma}
+  \begin{proof}
+    $k \in \mathbb{N}$ and $M \in \Mat$ (by MatricesElements).
+    Hence the thesis (by ProductElements).
+  \end{proof}
+
+  \begin{definition}[DeterminantTable]
+    A determinant table is a map $E$ such that $\dom(E) = \mathbb{N} \times \Mat$ and for all natural numbers $c$ and all real matrices $X$
+    we have $(c,X) \in \dom(E)$ and $E(c,X)$ is a real number.
+  \end{definition}
+\end{forthel}
+
+
+\noindent
+A \emph{Laplace sequence} of a table $E$ at $k$ and $M$ consists of the
+terms of the expansion of $M$ along its first column, computed with the
+values of $E$ at level $k$.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[LaplaceSequence]
+    Let $E$ be a determinant table. Let $M$ be a real matrix.
+    A Laplace sequence of $E$ at $k$ and $M$ is a real sequence $s$ such that for all natural numbers $c$
+    we have $(c,0) \in \dom(M)$ and $(k,\mnr{M}{c}) \in \dom(E)$ and $s(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$.
+  \end{definition}
+
+  \begin{lemma}[LaplaceSequenceExists]
+    Let $E$ be a determinant table. Let $M$ be a real matrix.
+    Then there exists a Laplace sequence of $E$ at $k$ and $M$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ we have $(c,0) \in \dom(M)$ and $M(c,0)$ is a real number (by MatrixEntry, ZeroNatural).
+    (2) For all natural numbers $c$ $\mnr{M}{c}$ is a real matrix (by MinorFacts).
+    (3) For all natural numbers $c$ we have $(k,\mnr{M}{c}) \in \dom(E)$ and $E(k,\mnr{M}{c})$ is a real number (by 2, DeterminantTable).
+    (4) For all natural numbers $c$ $(-1)^{c}$ is a real number (by SignFacts).
+    (5) For all $c \in \mathbb{N}$ we have $(c,0) \in \dom(M)$ and $M(c,0)$ is a real number and $(k,\mnr{M}{c}) \in \dom(E)$
+
+    and $E(k,\mnr{M}{c})$ is a real number and $(-1)^{c}$ is a real number (by 1, 3, 4).
+    Define $s(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$ for $c$ in $\mathbb{N}$.
+    (6) For all natural numbers $c$ we have $c \in \dom(s)$ and $s(c)$ is a real number.
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+
+    $s(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$.
+    $M(c,0)$ is a real number and $E(k,\mnr{M}{c})$ is a real number and $(-1)^{c}$ is a real number (by 1, 3, 4).
+    Qed.
+    (7) $s$ is a real sequence (by 6, RealSequence).
+    (8) For all natural numbers $c$
+    we have $(c,0) \in \dom(M)$ and $(k,\mnr{M}{c}) \in \dom(E)$ and $s(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$.
+
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+    Hence the thesis (by 1, 3).
+    Qed.
+    Hence $s$ is a Laplace sequence of $E$ at $k$ and $M$ (by 7, 8, LaplaceSequence).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+If two tables have the same values at level $k$, they have the same
+Laplace sequences at level $k$, up to the terms that are summed.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[LevelAgreement]
+    Let $E,G$ be determinant tables.
+    $E$ matches $G$ at $k$ iff for all real matrices $X$ we have $(k,X) \in \dom(E)$ and $(k,X) \in \dom(G)$ and $E(k,X) = G(k,X)$.
+  \end{definition}
+
+  \begin{lemma}[LaplaceSequenceTransfer]
+    Let $E,G$ be determinant tables. Assume that $E$ matches $G$ at $k$. Let $M$ be a real matrix.
+    Let $s$ be a Laplace sequence of $E$ at $k$ and $M$.
+    Then $s$ is a Laplace sequence of $G$ at $k$ and $M$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s$ is a real sequence (by LaplaceSequence).
+    (2) For all natural numbers $c$
+    we have $(c,0) \in \dom(M)$ and $(k,\mnr{M}{c}) \in \dom(G)$ and $s(c) = ((-1)^{c} * M(c,0)) * G(k,\mnr{M}{c})$.
+    Proof.
+    Let $c$ be a natural number.
+
+    (a) $(c,0) \in \dom(M)$ and $(k,\mnr{M}{c}) \in \dom(E)$ and $s(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$ (by LaplaceSequence).
+    (b) $\mnr{M}{c}$ is a real matrix (by MinorFacts).
+    (c) $(k,\mnr{M}{c}) \in \dom(G)$ and $E(k,\mnr{M}{c}) = G(k,\mnr{M}{c})$ (by b, LevelAgreement).
+    Hence the thesis (by a, c).
+    Qed.
+    Hence the thesis (by 1, 2, LaplaceSequence).
+  \end{proof}
+
+  \begin{lemma}[LaplaceSequencesEqual]
+    Let $E,G$ be determinant tables. Assume that $E$ matches $G$ at $k$. Let $M$ be a real matrix.
+    Let $s$ be a Laplace sequence of $E$ at $k$ and $M$. Let $t$ be a Laplace sequence of $G$ at $k$ and $M$.
+    Then $\Sum{s}{n} = \Sum{t}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $t$ is a Laplace sequence of $E$ at $k$ and $M$.
+    Proof.
+    (0) $G$ matches $E$ at $k$.
+    Proof.
+    Let $X$ be a real matrix.
+    $(k,X) \in \dom(E)$ and $(k,X) \in \dom(G)$ and $E(k,X) = G(k,X)$ (by LevelAgreement).
+    Qed.
+    Hence the thesis (by 0, LaplaceSequenceTransfer).
+    Qed.
+
+    (2) $s,t$ are real sequences (by LaplaceSequence).
+    (3) For all natural numbers $c$ such that $c < n$ we have $s(c) = t(c)$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    (a) $s(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$ (by LaplaceSequence).
+    (b) $t(c) = ((-1)^{c} * M(c,0)) * E(k,\mnr{M}{c})$ (by 1, LaplaceSequence).
+    Hence the thesis (by a, b).
+    Qed.
+    Hence the thesis (by 2, 3, SumCongruence).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A table \emph{unfolds} at $k$ and $M$ if its value at $(k+1,M)$ is the
+sum of the first $k + 1$ terms of a Laplace sequence at $k$ and $M$. A
+Laplace table through $n$ has the value $1$ at level $0$ and unfolds at
+all levels below $n$.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[Unfolds]
+    Let $E$ be a determinant table. Let $M$ be a real matrix.
+    $E$ unfolds at $k$ and $M$ iff there exists a Laplace sequence $s$ of $E$ at $k$ and $M$
+    such that $(k + 1,M) \in \dom(E)$ and $E(k + 1,M) = \Sum{s}{k + 1}$.
+  \end{definition}
+
+  \begin{definition}[LaplaceTable]
+    A Laplace table through $n$ is a determinant table $E$ such that
+    (for all real matrices $X$ we have $(0,X) \in \dom(E)$ and $E(0,X) = 1$)
+    and for all natural numbers $c$ and all real matrices $X$ if $c < n$ then $E$ unfolds at $c$ and $X$.
+  \end{definition}
+
+  \begin{lemma}[LaplaceTableShorter]
+    Let $E$ be a Laplace table through $n$. Let $k \leq n$.
+    Then $E$ is a Laplace table through $k$.
+  \end{lemma}
+  \begin{proof}
+    (1) $E$ is a determinant table and for all real matrices $X$ we have $(0,X) \in \dom(E)$ and $E(0,X) = 1$ (by LaplaceTable).
+    (2) For all natural numbers $c$ and all real matrices $X$ if $c < k$ then $E$ unfolds at $c$ and $X$.
+    Proof.
+    Let $c$ be a natural number and $X$ be a real matrix. Assume $c < k$.
+    $c < n$ (by LessLessEq).
+    Hence the thesis (by LaplaceTable).
+    Qed.
+    Hence the thesis (by 1, 2, LaplaceTable).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Two Laplace tables through $n$ agree at every level $k \leq n$, by
+induction on $k$.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LaplaceTablesAgree]
+    Let $E,G$ be Laplace tables through $n$.
+    For all natural numbers $k$ if $k \leq n$ then $E$ matches $G$ at $k$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number. Assume $k \leq n$.
+    (1) $E,G$ are determinant tables (by LaplaceTable).
+
+    Case $k = 0$.
+    (2) $E$ matches $G$ at $0$.
+    Proof.
+    Let $X$ be a real matrix.
+    $(0,X) \in \dom(E)$ and $E(0,X) = 1$ (by LaplaceTable).
+    $(0,X) \in \dom(G)$ and $G(0,X) = 1$ (by LaplaceTable).
+    Qed.
+    Hence the thesis (by 2).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $c$ such that $c = k - 1$ (by Predecessor).
+    (3) $k = c + 1$ (by SubAdd).
+    (4) $c < k$ (by 3, LessSuccessor).
+    $c \prec k$ (by 4, InductionOrder).
+    (5) $c < n$ (by 4, LessLessEq).
+    (6) $c \leq n$ (by 5, LessEq).
+    (7) $E$ matches $G$ at $c$ (by 6).
+    (8) $E$ matches $G$ at $c + 1$.
+    Proof.
+    Let $X$ be a real matrix.
+    (a) $E$ unfolds at $c$ and $X$ (by 5, LaplaceTable).
+    (b) $G$ unfolds at $c$ and $X$ (by 5, LaplaceTable).
+    Take a Laplace sequence $s$ of $E$ at $c$ and $X$ such that $(c + 1,X) \in \dom(E)$ and $E(c + 1,X) = \Sum{s}{c + 1}$ (by 1, a, Unfolds).
+    Take a Laplace sequence $t$ of $G$ at $c$ and $X$ such that $(c + 1,X) \in \dom(G)$ and $G(c + 1,X) = \Sum{t}{c + 1}$ (by 1, b, Unfolds).
+    $\Sum{s}{c + 1} = \Sum{t}{c + 1}$ (by 1, 7, LaplaceSequencesEqual, SuccessorNatural).
+    Qed.
+    Hence the thesis (by 3, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Existence, by induction on $n$. A Laplace table $E$ through $c$ is
+extended to a table $G$ through $c + 1$: the levels $d \leq c$ are
+copied from $E$, and all levels above $c$ get the value $L(X)$ that the
+expansion rule prescribes for level $c + 1$.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LaplaceTableExists]
+    For all natural numbers $n$ there exists a Laplace table through $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Define $E(c,X) = 1$ for $(c,X)$ in $\mathbb{N} \times \Mat$.
+    (1) For all natural numbers $c$ and all real matrices $X$ we have $(c,X) \in \dom(E)$ and $E(c,X)$ is a real number.
+    Proof.
+    Let $c$ be a natural number and $X$ be a real matrix.
+    $(c,X) \in \mathbb{N} \times \Mat$ (by TableIndexIntro).
+
+    $E(c,X) = 1$.
+    Qed.
+    (2) $\dom(E) = \mathbb{N} \times \Mat$.
+    (3) $E$ is a determinant table (by 1, 2, DeterminantTable).
+    (4) For all real matrices $X$ we have $(0,X) \in \dom(E)$ and $E(0,X) = 1$.
+    Proof.
+    Let $X$ be a real matrix.
+
+    $(0,X) \in \mathbb{N} \times \Mat$ (by TableIndexIntro, ZeroNatural).
+    Qed.
+    (5) For all natural numbers $c$ and all real matrices $X$ if $c < 0$ then $E$ unfolds at $c$ and $X$.
+    Proof.
+    Let $c$ be a natural number and $X$ be a real matrix.
+
+    It is wrong that $c < 0$ (by NaturalNonnegative, NotLessEq).
+    Qed.
+    Let us show that $E$ is a Laplace table through $0$.
+    $E$ is a determinant table (by 3).
+    For all real matrices $X$ we have $(0,X) \in \dom(E)$ and $E(0,X) = 1$ (by 4).
+    For all natural numbers $c$ and all real matrices $X$ if $c < 0$ then $E$ unfolds at $c$ and $X$ (by 5).
+    End.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $c$ such that $c = n - 1$ (by Predecessor).
+    (1) $n = c + 1$ (by SubAdd).
+    (2) $c < n$ (by 1, LessSuccessor).
+    $c \prec n$ (by 2, InductionOrder).
+    Take a Laplace table $E$ through $c$.
+    (3) $E$ is a determinant table (by LaplaceTable).
+    (4) For all $X \in \Mat$ $X$ is a real matrix (by Matrices).
+    (5) For all $X \in \Mat$ there exists a real number $y$ such that
+    there exists a Laplace sequence $s$ of $E$ at $c$ and $X$ such that $y = \Sum{s}{c + 1}$.
+    Proof.
+    Let $X \in \Mat$.
+    $X$ is a real matrix (by 4).
+    Take a Laplace sequence $s$ of $E$ at $c$ and $X$ (by 3, LaplaceSequenceExists).
+    $s$ is a real sequence (by 3, LaplaceSequence).
+    $\Sum{s}{c + 1}$ is a real number.
+    Qed.
+    Define $L(X) =$ choose a real number $y$ such that there exists a Laplace sequence $s$ of $E$ at $c$ and $X$ such that $y = \Sum{s}{c + 1}$ in $y$ for $X$ in $\Mat$.
+    (6) For all real matrices $X$ we have $X \in \dom(L)$ and $L(X)$ is a real number and
+    there exists a Laplace sequence $s$ of $E$ at $c$ and $X$ such that $L(X) = \Sum{s}{c + 1}$.
+    Proof.
+    Let $X$ be a real matrix.
+    $X \in \Mat$ (by MatricesElements).
+    Qed.
+    (7) For all objects $d,X$ such that $(d,X) \in \mathbb{N} \times \Mat$ we have $d \in \mathbb{R}$ and $(d,X) \in \dom(E)$ and $X \in \dom(L)$.
+    Proof.
+    Let $d,X$ be objects such that $(d,X) \in \mathbb{N} \times \Mat$.
+    $d$ is a natural number and $X$ is a real matrix (by TableIndex).
+    Hence the thesis (by 3, 6, DeterminantTable).
+    Qed.
+    Define \[ G(d,X) = \begin{cases} E(d,X) & : d \leq c \\ L(X) & : c < d \end{cases} \] for $(d,X)$ in $\mathbb{N} \times \Mat$.
+    (8) For all natural numbers $d$ and all real matrices $X$ we have $(d,X) \in \dom(G)$ and $(d,X) \in \dom(E)$
+    and (if $d \leq c$ then $G(d,X) = E(d,X)$) and (if $c < d$ then $G(d,X) = L(X)$).
+    Proof.
+    Let $d$ be a natural number and $X$ be a real matrix.
+    $(d,X) \in \mathbb{N} \times \Mat$ (by TableIndexIntro).
+    $(d,X) \in \dom(E)$ (by 3, DeterminantTable).
+    Qed.
+    (9) $\dom(G) = \mathbb{N} \times \Mat$.
+    (10) For all natural numbers $d$ and all real matrices $X$ we have $(d,X) \in \dom(G)$ and $G(d,X)$ is a real number.
+    Proof.
+    Let $d$ be a natural number and $X$ be a real matrix.
+    (a) $(d,X) \in \dom(G)$ and (if $d \leq c$ then $G(d,X) = E(d,X)$) and (if $c < d$ then $G(d,X) = L(X)$) (by 8).
+    (b) $d \leq c$ or $c < d$ (by LessEqTotal).
+    (c) $E(d,X)$ is a real number (by 3, DeterminantTable).
+    (d) $L(X)$ is a real number (by 6).
+    Hence the thesis (by a, b, c, d).
+    Qed.
+    (11) $G$ is a determinant table (by 9, 10, DeterminantTable).
+    (12) For all natural numbers $d$ if $d \leq c$ then $E$ matches $G$ at $d$.
+    Proof.
+    Let $d$ be a natural number. Assume $d \leq c$.
+    For all real matrices $X$ we have $(d,X) \in \dom(E)$ and $(d,X) \in \dom(G)$ and $E(d,X) = G(d,X)$ (by 8).
+    Hence the thesis (by 3, 11, LevelAgreement).
+    Qed.
+    (13) For all real matrices $X$ we have $(0,X) \in \dom(G)$ and $G(0,X) = 1$.
+    Proof.
+    Let $X$ be a real matrix.
+    (a) $0 \leq c$ (by NaturalNonnegative).
+    (b) $(0,X) \in \dom(G)$ and $G(0,X) = E(0,X)$ (by a, 8, ZeroNatural).
+    (c) $E(0,X) = 1$ (by LaplaceTable).
+    Hence the thesis (by b, c).
+    Qed.
+    (14) For all natural numbers $d$ and all real matrices $X$ if $d < n$ then $G$ unfolds at $d$ and $X$.
+    Proof.
+    Let $d$ be a natural number and $X$ be a real matrix. Assume $d < n$.
+    (a) $d \leq c$ (by 1, LessSuccessorLessEq).
+    (b) $E$ matches $G$ at $d$ (by a, 12).
+    (c) $d + 1$ is a natural number.
+    (d) $(d + 1,X) \in \dom(G)$ (by c, 8).
+    Case $d = c$.
+    Take a Laplace sequence $s$ of $E$ at $c$ and $X$ such that $L(X) = \Sum{s}{c + 1}$ (by 6).
+    (e) $s$ is a Laplace sequence of $G$ at $d$ and $X$ (by 3, 11, b, LaplaceSequenceTransfer).
+    (f) $c < d + 1$ (by LessSuccessor).
+    (g) $G(d + 1,X) = L(X)$ (by c, f, 8).
+    (h) $G(d + 1,X) = \Sum{s}{d + 1}$ (by g).
+    Hence the thesis (by 11, d, e, h, Unfolds).
+    End.
+    Case $d \neq c$.
+    (e) $d < c$ (by a, LessEq).
+    (p) $E$ unfolds at $d$ and $X$ (by e, LaplaceTable).
+    Take a Laplace sequence $s$ of $E$ at $d$ and $X$ such that $(d + 1,X) \in \dom(E)$ and $E(d + 1,X) = \Sum{s}{d + 1}$ (by 3, p, Unfolds).
+    (f) $s$ is a Laplace sequence of $G$ at $d$ and $X$ (by 3, 11, b, LaplaceSequenceTransfer).
+    (g) $d + 1 \leq c$ (by e, Discrete).
+    (h) $G(d + 1,X) = E(d + 1,X)$ (by c, g, 8).
+    (q) $G(d + 1,X) = \Sum{s}{d + 1}$ (by h).
+    Hence the thesis (by 11, d, f, q, Unfolds).
+    End.
+    Qed.
+    (15) $n$ is a natural number.
+    $G$ is a Laplace table through $n$ (by 11, 13, 14, 15, LaplaceTable).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The determinant}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[DeterminantValue]
+    Let $M$ be a real matrix.
+    Then there exists a real number $y$ such that for all Laplace tables $E$ through $n$ we have $(n,M) \in \dom(E)$ and $E(n,M) = y$.
+  \end{lemma}
+  \begin{proof}
+    Take a Laplace table $G$ through $n$ (by LaplaceTableExists).
+    (1) $G$ is a determinant table (by LaplaceTable).
+    (2) $(n,M) \in \dom(G)$ and $G(n,M)$ is a real number (by 1, DeterminantTable).
+    (3) $n \leq n$ (by LessEqReflexive).
+    (4) For all Laplace tables $E$ through $n$ we have $(n,M) \in \dom(E)$ and $E(n,M) = G(n,M)$.
+    Proof.
+
+    Let $E$ be a Laplace table through $n$.
+    (a) $E$ is a determinant table (by LaplaceTable).
+    (b) $E$ matches $G$ at $n$ (by 3, LaplaceTablesAgree).
+    Hence the thesis (by 1, a, b, LevelAgreement).
+    Qed.
+    Hence the thesis (by 2, 4).
+  \end{proof}
+
+  \begin{definition}[Determinant]
+    Let $M$ be a real matrix.
+    $\dt{n}{M}$ is a real number $y$ such that for all Laplace tables $E$ through $n$ we have $(n,M) \in \dom(E)$ and $E(n,M) = y$.
+  \end{definition}
+
+  \begin{lemma}[DeterminantOfTable]
+    Let $E$ be a Laplace table through $n$. Let $k \leq n$. Let $M$ be a real matrix.
+    Then $(k,M) \in \dom(E)$ and $E(k,M) = \dt{k}{M}$.
+  \end{lemma}
+  \begin{proof}
+    $E$ is a Laplace table through $k$ (by LaplaceTableShorter).
+    Hence the thesis (by Determinant).
+  \end{proof}
+
+  \begin{lemma}[DeterminantZero]
+    Let $M$ be a real matrix.
+    Then $\dt{0}{M} = 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a Laplace table $E$ through $0$ (by LaplaceTableExists, ZeroNatural).
+    (1) $0 \leq 0$ (by LessEqReflexive).
+    (2) $E(0,M) = \dt{0}{M}$ (by 1, DeterminantOfTable, ZeroNatural).
+    (3) $E(0,M) = 1$ (by LaplaceTable).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[DeterminantReal]
+    Let $M$ be a real matrix.
+    Then $\dt{n}{M}$ is a real number.
+  \end{lemma}
+\end{forthel}
+
+
+\section{Cofactors and the expansion along the first column}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[CofactorTable]
+    Let $M$ be a real matrix.
+    A cofactor table of $M$ of size $n$ is a map $g$ such that $\dom(g) = \mathbb{N}$
+    and for all natural numbers $c$ ($\mnr{M}{c}$ is a real matrix and $g(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$).
+  \end{definition}
+
+  \begin{lemma}[CofactorTableExists]
+    Let $M$ be a real matrix.
+    Then there exists a map $g$ such that $\dom(g) = \mathbb{N}$
+    and for all natural numbers $c$ ($\mnr{M}{c}$ is a real matrix and $g(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ ($\mnr{M}{c}$ is a real matrix and $(-1)^{c}$ is a real number) (by MinorFacts, SignFacts).
+    (2) For all $c \in \mathbb{N}$ ($\mnr{M}{c}$ is a real matrix and $(-1)^{c}$ is a real number) (by 1).
+    Define $g(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$ for $c$ in $\mathbb{N}$.
+    (3) For all natural numbers $c$ we have $c \in \mathbb{N}$.
+    (4) For all natural numbers $c$ ($\mnr{M}{c}$ is a real matrix and $g(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$) (by 1, 3).
+    (5) $\dom(g) = \mathbb{N}$.
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[CofactorTableUnique]
+    Let $M$ be a real matrix. Let $g,h$ be cofactor tables of $M$ of size $n$.
+    Then $g = h$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g$ is a map and $h$ is a map and $\dom(g) = \mathbb{N}$ and $\dom(h) = \mathbb{N}$ (by CofactorTable).
+    (2) $g$ is termwise equal to $h$.
+    Proof.
+    Let $x$ be a natural number.
+    $g(x) = (-1)^{x} * \dt{n}{\mnr{M}{x}}$ and $h(x) = (-1)^{x} * \dt{n}{\mnr{M}{x}}$ (by CofactorTable).
+    Qed.
+    Hence the thesis (by 1, 2, SequenceEquality).
+  \end{proof}
+
+  \begin{definition}[Cofactors]
+    Let $M$ be a real matrix.
+    $\cof{n}{M}$ is a map $g$ such that $g$ is a cofactor table of $M$ of size $n$.
+  \end{definition}
+
+  \begin{lemma}[CofactorsFacts]
+    Let $M$ be a real matrix.
+    Then $\cof{n}{M}$ is a real sequence and $\mnr{M}{k}$ is a real matrix and $\cof{n}{M}(k) = (-1)^{k} * \dt{n}{\mnr{M}{k}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $g$ such that $g = \cof{n}{M}$ (by Cofactors).
+    (1) $g$ is a cofactor table of $M$ of size $n$ (by Cofactors).
+    (2) $\dom(g) = \mathbb{N}$ and for all natural numbers $c$ ($\mnr{M}{c}$ is a real matrix and $g(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$) (by 1, CofactorTable).
+    (3) For all natural numbers $c$ we have $c \in \dom(g)$ and $g(c)$ is a real number.
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+
+    $\mnr{M}{c}$ is a real matrix and $g(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$ (by 2).
+    $(-1)^{c}$ is a real number (by SignFacts).
+    $\dt{n}{\mnr{M}{c}}$ is a real number.
+    Hence the thesis (by 2).
+    Qed.
+    (4) $g$ is a real sequence (by 3, RealSequence).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+
+  \begin{lemma}[CofactorsDomain]
+    Let $M$ be a real matrix.
+    Then $\cof{n}{M}$ is a map and $\dom(\cof{n}{M}) = \mathbb{N}$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $g$ such that $g = \cof{n}{M}$ (by Cofactors).
+    (1) $g$ is a cofactor table of $M$ of size $n$ (by Cofactors).
+    (2) $\dom(g) = \mathbb{N}$ (by 1, CofactorTable).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{theorem}[LaplaceExpansion]
+    Let $M$ be a real matrix.
+    Then $\cof{n}{M}$ is a real sequence and $\col{M}{0}$ is a real sequence
+    and $\dt{n + 1}{M} = \sdot{\cof{n}{M}}{\col{M}{0}}{n + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\cof{n}{M}$ is a real sequence and $\col{M}{0}$ is a real sequence (by CofactorsFacts, ColumnFacts, ZeroNatural).
+    (2) $n + 1$ is a natural number and $n < n + 1$ and $n \leq n + 1$ and $n + 1 \leq n + 1$ (by SuccessorNatural, LessSuccessor, LessEq).
+    Take a Laplace table $E$ through $n + 1$ (by 2, LaplaceTableExists).
+    (3) $E$ is a determinant table (by 2, LaplaceTable).
+    (4) $E$ unfolds at $n$ and $M$ (by 2, LaplaceTable).
+    Take a Laplace sequence $s$ of $E$ at $n$ and $M$ such that $(n + 1,M) \in \dom(E)$ and $E(n + 1,M) = \Sum{s}{n + 1}$ (by 3, 4, Unfolds).
+
+    (5) $E(n + 1,M) = \dt{n + 1}{M}$ (by 2, DeterminantOfTable).
+    (6) $s$ is a real sequence (by 3, LaplaceSequence).
+    (7) $\tprod{\cof{n}{M}}{\col{M}{0}}$ is a real sequence (by 1, TProdFacts).
+    (8) For all natural numbers $c$ such that $c < n + 1$ we have $s(c) = \tprod{\cof{n}{M}}{\col{M}{0}}(c)$.
+    Proof.
+    Let $c$ be a natural number such that $c < n + 1$.
+
+    (a) $s(c) = ((-1)^{c} * M(c,0)) * E(n,\mnr{M}{c})$ (by 3, LaplaceSequence).
+    (b) $\mnr{M}{c}$ is a real matrix and $\cof{n}{M}(c) = (-1)^{c} * \dt{n}{\mnr{M}{c}}$ (by CofactorsFacts).
+    (c) $E(n,\mnr{M}{c}) = \dt{n}{\mnr{M}{c}}$ (by 2, b, DeterminantOfTable).
+    (d) $\col{M}{0}(c) = M(c,0)$ (by ColumnFacts, ZeroNatural).
+    (e) $\tprod{\cof{n}{M}}{\col{M}{0}}(c) = \cof{n}{M}(c) * \col{M}{0}(c)$ (by 1, TProdFacts).
+    Take real numbers $x,y,z$ such that $x = (-1)^{c}$ and $y = M(c,0)$ and $z = \dt{n}{\mnr{M}{c}}$ (by b, SignFacts, MatrixEntry, ZeroNatural, DeterminantReal).
+
+    (f) $(x * y) * z = (x * z) * y$.
+    Hence the thesis (by a, b, c, d, e, f).
+    Qed.
+    (9) $\Sum{s}{n + 1} = \Sum{\tprod{\cof{n}{M}}{\col{M}{0}}}{n + 1}$ (by 2, 6, 7, 8, SumCongruence).
+    (10) $\sdot{\cof{n}{M}}{\col{M}{0}}{n + 1} = \Sum{\tprod{\cof{n}{M}}{\col{M}{0}}}{n + 1}$ (by 1, 2, SDot).
+    Hence the thesis (by 1, 5, 9, 10).
+  \end{proof}
+\end{forthel}
+
+\end{document}

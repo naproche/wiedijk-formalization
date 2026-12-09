@@ -1,0 +1,343 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Products of Paired Factors}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+If the factors of a product can be grouped into pairs whose products have
+remainder $1$ modulo $p$, then the whole product has remainder $1$ modulo
+$p$. This file makes the argument precise for products
+$\Prod{f}{n} = f(0) \cdots f(n - 1)$ of finite sequences. Factors equal to
+$1$ are ignored. Two indices $i \neq j$ are \emph{linked} if
+$f(i), f(j) \neq 1$ and $f(i) \cdot f(j)$ has remainder $1$ modulo $p$.
+The assumptions are that below $n$ every index $i$ with $f(i) \neq 1$ is
+linked to some index, and that different indices are not linked to the
+same index. The proof is by induction on $n$: if the last factor is not
+$1$, it is removed together with its partner, where ``removing'' the
+partner means replacing it by $1$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/modular-inverses.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Replacing a factor by $1$}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[MulRightCommute]
+    Let $x,y,z$ be real numbers.
+    Then $(x * y) * z = (x * z) * y$.
+  \end{lemma}
+  \begin{proof}
+    $(x * y) * z = x * (y * z)$ (by MulAssociative).
+    $y * z = z * y$ (by MulCommutative).
+    $x * (z * y) = (x * z) * y$ (by MulAssociative).
+  \end{proof}
+
+  \begin{definition}[Reset]
+    Let $f$ be a real sequence.
+    A reset of $f$ at $j$ is a real sequence $h$ such that $h(j) = 1$ and $h(i) = f(i)$ for all natural numbers $i$ such that $i \neq j$.
+  \end{definition}
+
+  \begin{lemma}[ResetProdBelow]
+    Let $f$ be a real sequence.
+    Let $h$ be a reset of $f$ at $j$.
+    Then $\Prod{f}{j} = \Prod{h}{j}$.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real sequence (by Reset).
+
+    (1) $f(k) = h(k)$ for all natural numbers $k$ such that $k < j$.
+
+    Proof.
+    Let $k$ be a natural number such that $k < j$.
+    Then $k \neq j$ (by LessIrreflexive).
+    Hence the thesis (by Reset).
+    Qed.
+
+    Hence the thesis (by 1, ProdCongruence).
+  \end{proof}
+
+  \begin{lemma}[ResetProd]
+    Let $f$ be a real sequence.
+    Let $h$ be a reset of $f$ at $j$.
+    For all natural numbers $n$ if $j < n$ then $\Prod{f}{n} = \Prod{h}{n} * f(j)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $j < n$.
+    $h$ is a real sequence and $h(j) = 1$ (by Reset).
+
+    (1) $h(i) = f(i)$ for all natural numbers $i$ such that $i \neq j$ (by Reset).
+
+    $0 \leq j$ (by NaturalNonnegative).
+    Hence $n \neq 0$ (by NotLessEq).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $j \leq m$ (by LessSuccessorLessEq).
+    $f(m)$ is a real number and $f(j)$ is a real number (by RealSequence).
+    $\Prod{f}{m + 1} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+    $\Prod{h}{m + 1} = \Prod{h}{m} * h(m)$ (by ProdSuccessor).
+
+    Case $j = m$.
+    $\Prod{f}{m} = \Prod{h}{m}$ (by ResetProdBelow).
+    $\Prod{h}{m} * 1 = \Prod{h}{m}$ (by MulOne).
+    Hence $\Prod{h}{n} = \Prod{h}{m}$.
+    Hence $\Prod{f}{n} = \Prod{h}{n} * f(j)$.
+    End.
+
+    Case $j < m$.
+    Then $\Prod{f}{m} = \Prod{h}{m} * f(j)$.
+    $m \neq j$ (by LessIrreflexive).
+    Hence $h(m) = f(m)$ (by 1).
+    $(\Prod{h}{m} * f(j)) * f(m) = (\Prod{h}{m} * f(m)) * f(j)$ (by MulRightCommute).
+    Hence $\Prod{f}{n} = \Prod{h}{n} * f(j)$.
+    End.
+
+    Hence the thesis (by LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Linked indices}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+
+  \begin{definition}[Linked]
+    Let $f$ be a real sequence.
+    $i$ is linked to $j$ under $f$ modulo $p$ iff $i \neq j$ and $f(i) \neq 1$ and $f(j) \neq 1$ and $f(i) * f(j)$ has remainder $1$ modulo $p$.
+  \end{definition}
+
+  \begin{definition}[PartnersExist]
+    Let $f$ be a real sequence.
+    $f$ has partners below $n$ modulo $p$ iff for all natural numbers $i$ if $i < n$ and $f(i) \neq 1$ then there exists a natural number $l$ such that $l < n$ and $i$ is linked to $l$ under $f$ modulo $p$.
+  \end{definition}
+
+  \begin{definition}[PartnersUnique]
+    Let $f$ be a real sequence.
+    $f$ has unique partners below $n$ modulo $p$ iff for all natural numbers $i,k,l$ if $i < n$ and $k < n$ and $l < n$ and $i$ is linked to $l$ under $f$ modulo $p$ and $k$ is linked to $l$ under $f$ modulo $p$ then $i = k$.
+  \end{definition}
+
+  \begin{lemma}[LinkedSymmetric]
+    Let $f$ be a real sequence.
+    Assume that $i$ is linked to $j$ under $f$ modulo $p$.
+    Then $j$ is linked to $i$ under $f$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    $i \neq j$ and $f(i) \neq 1$ and $f(j) \neq 1$ and $f(i) * f(j)$ has remainder $1$ modulo $p$ (by Linked).
+    $f(i)$ is a real number and $f(j)$ is a real number (by RealSequence).
+    $f(i) * f(j) = f(j) * f(i)$ (by MulCommutative).
+    Hence the thesis (by Linked).
+  \end{proof}
+\end{forthel}
+
+
+\section{The product of paired factors}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+
+  \begin{theorem}[PairedProduct]
+    For all natural numbers $n$ and all real sequences $f$ if $f$ has natural terms below $n$ and $f$ has partners below $n$ modulo $p$ and $f$ has unique partners below $n$ modulo $p$ then $\Prod{f}{n}$ has remainder $1$ modulo $p$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $f$ be a real sequence.
+    Assume that $f$ has natural terms below $n$ and $f$ has partners below $n$ modulo $p$ and $f$ has unique partners below $n$ modulo $p$.
+
+    Case $n = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    Take a natural number $z$ such that $z = 0$ (by ZeroNatural).
+    $p * z = 0$ (by MulZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    Hence $1 = (p * z) + 1$.
+    Hence $1$ has remainder $1$ modulo $p$ (by Remainder).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $f$ has natural terms below $m$ and $f(m)$ is a natural number (by NaturalTermsShorter).
+    $\Prod{f}{m + 1} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+
+    Case $f(m) = 1$.
+    (1) $f$ has partners below $m$ modulo $p$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ if $i < m$ and $f(i) \neq 1$ then there exists a natural number $l$ such that $l < m$ and $i$ is linked to $l$ under $f$ modulo $p$.
+
+    Let $i$ be a natural number.
+    Assume $i < m$ and $f(i) \neq 1$.
+    Then $i < n$ (by LessTransitive).
+    Take a natural number $l$ such that $l < n$ and $i$ is linked to $l$ under $f$ modulo $p$ (by PartnersExist).
+    $f(l) \neq 1$ (by Linked).
+    Hence $l \neq m$.
+    $l \leq m$ (by LessSuccessorLessEq).
+    Hence $l < m$ (by LessEq).
+    End.
+
+    Hence the thesis (by PartnersExist).
+    Qed.
+
+    (2) $f$ has unique partners below $m$ modulo $p$.
+
+    Proof.
+    Let us show that for all natural numbers $i,k,l$ if $i < m$ and $k < m$ and $l < m$ and $i$ is linked to $l$ under $f$ modulo $p$ and $k$ is linked to $l$ under $f$ modulo $p$ then $i = k$.
+
+    Let $i,k,l$ be natural numbers.
+    Assume $i < m$ and $k < m$ and $l < m$ and $i$ is linked to $l$ under $f$ modulo $p$ and $k$ is linked to $l$ under $f$ modulo $p$.
+    Then $i < n$ and $k < n$ and $l < n$ (by LessTransitive).
+    Hence $i = k$ (by PartnersUnique).
+    End.
+
+    Hence the thesis (by PartnersUnique).
+    Qed.
+
+    Hence $\Prod{f}{m}$ has remainder $1$ modulo $p$ (by 1, 2).
+    $\Prod{f}{m}$ is a real number.
+    $\Prod{f}{m} * 1 = \Prod{f}{m}$ (by MulOne).
+    Hence $\Prod{f}{n}$ has remainder $1$ modulo $p$.
+    End.
+
+    Case $f(m) \neq 1$.
+    Take a natural number $j$ such that $j < n$ and $m$ is linked to $j$ under $f$ modulo $p$ (by PartnersExist).
+    $m \neq j$ and $f(j) \neq 1$ and $f(m) * f(j)$ has remainder $1$ modulo $p$ (by Linked).
+    $j$ is linked to $m$ under $f$ modulo $p$ (by LinkedSymmetric).
+    $j \leq m$ (by LessSuccessorLessEq).
+    Hence $j < m$ (by LessEq).
+
+    Define \[ h(i) = \begin{cases} f(i) & : i \neq j \\ 1 & : i = j \end{cases} \] for $i$ in $\mathbb{N}$.
+
+    (3) $h$ is a reset of $f$ at $j$.
+
+    Proof.
+    Let us show that for every natural number $i$ we have $i \in \dom(h)$ and $h(i)$ is a real number.
+
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    $f(i)$ is a real number (by RealSequence).
+    $1$ is a real number.
+    End.
+
+    Hence $h$ is a real sequence (by RealSequence).
+    $j \in \mathbb{N}$.
+    Hence $h(j) = 1$.
+    $h(i) = f(i)$ for all natural numbers $i$ such that $i \neq j$.
+    Hence the thesis (by Reset).
+    Qed.
+
+    $h$ is a real sequence and $h(j) = 1$ (by 3, Reset).
+
+    (4) For all natural numbers $i$ if $i \neq j$ then $h(i) = f(i)$.
+
+    (5) $h$ has natural terms below $m$.
+
+    Proof.
+    Let us show that $h(k)$ is a natural number for all natural numbers $k$ such that $k < m$.
+
+    Let $k$ be a natural number such that $k < m$.
+    $f(k)$ is a natural number (by NaturalTerms).
+    $1$ is a natural number (by OneNatural).
+    $h(k) = 1$ or $h(k) = f(k)$ (by 4).
+    End.
+
+    Hence the thesis (by NaturalTerms).
+    Qed.
+
+    (6) For all natural numbers $i,l$ if $i$ is linked to $l$ under $h$ modulo $p$ then $i$ is linked to $l$ under $f$ modulo $p$.
+
+    Proof.
+    Let $i,l$ be natural numbers.
+    Assume that $i$ is linked to $l$ under $h$ modulo $p$.
+    Then $i \neq l$ and $h(i) \neq 1$ and $h(l) \neq 1$ and $h(i) * h(l)$ has remainder $1$ modulo $p$ (by Linked).
+    Hence $i \neq j$ and $l \neq j$.
+    Hence $h(i) = f(i)$ and $h(l) = f(l)$ (by 4).
+    Hence the thesis (by Linked).
+    Qed.
+
+    (7) $h$ has partners below $m$ modulo $p$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ if $i < m$ and $h(i) \neq 1$ then there exists a natural number $l$ such that $l < m$ and $i$ is linked to $l$ under $h$ modulo $p$.
+
+    Let $i$ be a natural number.
+    Assume $i < m$ and $h(i) \neq 1$.
+    Then $i \neq j$.
+    Hence $h(i) = f(i)$ (by 4).
+    $i < n$ (by LessTransitive).
+    Take a natural number $l$ such that $l < n$ and $i$ is linked to $l$ under $f$ modulo $p$ (by PartnersExist).
+    Then $i \neq l$ and $f(l) \neq 1$ and $f(i) * f(l)$ has remainder $1$ modulo $p$ (by Linked).
+
+    (a) $l \neq m$.
+
+    Proof.
+    Assume the contrary.
+    Then $i$ is linked to $m$ under $f$ modulo $p$.
+    Hence $i = j$ (by PartnersUnique).
+    Contradiction.
+    Qed.
+
+    (b) $l \neq j$.
+
+    Proof.
+    Assume the contrary.
+    Then $i$ is linked to $j$ under $f$ modulo $p$.
+    Hence $i = m$ (by PartnersUnique).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $l \leq m$ (by LessSuccessorLessEq).
+    Hence $l < m$ (by a, LessEq).
+    $h(l) = f(l)$ (by b, 4).
+    Hence $i$ is linked to $l$ under $h$ modulo $p$ (by Linked).
+    End.
+
+    Hence the thesis (by PartnersExist).
+    Qed.
+
+    (8) $h$ has unique partners below $m$ modulo $p$.
+
+    Proof.
+    Let us show that for all natural numbers $i,k,l$ if $i < m$ and $k < m$ and $l < m$ and $i$ is linked to $l$ under $h$ modulo $p$ and $k$ is linked to $l$ under $h$ modulo $p$ then $i = k$.
+
+    Let $i,k,l$ be natural numbers.
+    Assume $i < m$ and $k < m$ and $l < m$ and $i$ is linked to $l$ under $h$ modulo $p$ and $k$ is linked to $l$ under $h$ modulo $p$.
+    Then $i < n$ and $k < n$ and $l < n$ (by LessTransitive).
+    $i$ is linked to $l$ under $f$ modulo $p$ and $k$ is linked to $l$ under $f$ modulo $p$ (by 6).
+    Hence $i = k$ (by PartnersUnique).
+    End.
+
+    Hence the thesis (by PartnersUnique).
+    Qed.
+
+    Hence $\Prod{h}{m}$ has remainder $1$ modulo $p$ (by 5, 7, 8).
+    $\Prod{f}{m} = \Prod{h}{m} * f(j)$ (by 3, ResetProd).
+    $\Prod{h}{m}$ is a natural number (by RemainderNatural).
+    $f(m) * f(j)$ is a natural number (by RemainderNatural).
+    $f(j)$ is a real number and $f(m)$ is a real number (by RealSequence).
+    $(\Prod{h}{m} * f(j)) * f(m) = \Prod{h}{m} * (f(j) * f(m))$ (by MulAssociative).
+    $f(j) * f(m) = f(m) * f(j)$ (by MulCommutative).
+    Hence $\Prod{f}{n} = \Prod{h}{m} * (f(m) * f(j))$.
+    Hence $\Prod{f}{n}$ has remainder $1$ modulo $p$ (by RemainderOneProduct).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

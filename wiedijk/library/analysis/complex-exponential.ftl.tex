@@ -1,0 +1,862 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Complex Exponential Function}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For a complex number $z = (x,y)$ the value of the exponential function
+is $\cexpv{z} = (\exp(x) \cos(y), \exp(x) \sin(y))$, i.e.\
+$e^{x} (\cos y + i \sin y)$. This file connects it with the formal power
+series $\cexps{z} = (z^k/k!)_k$ of the library on formal exponentials:
+the partial sums of $\cexps{z}$ approach $\cexpv{z}$ so fast that
+$k! \cdot \abs{s_k - \cexpv{z}} \leq C \cdot X^{k}$ for the real and
+the imaginary part of the $k$-th partial sum $s_k$.
+
+This is the form in which the value of the exponential function enters
+the proof of the theorem of Hermite and Lindemann (Wiedijk \#56).
+
+\noindent
+A complex sequence $F$ \emph{settles at} $u$ \emph{within} $C$ and $X$
+if the sequence of its partial sums minus $u$ is restrained by $X$ with
+the factor $C$ (file on the growth of series): the partial sums are the
+coefficients of $F \circledast \pi^{\mathbb{C}}_{\mathbf{1}}$ (file on
+partial sums), and $u$ is subtracted by adding
+$(\ominus u) \cdot \mathbf{1} \circledast \pi^{\mathbb{C}}_{\mathbf{1}}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/partial-sum-bounds.ftl.tex}]
+  [read \path{wiedijk/library/algebra/weighted-sums.ftl.tex}]
+  [read \path{wiedijk/library/analysis/sine-cosine-tails.ftl.tex}]
+  [read \path{wiedijk/library/analysis/exponential-bounds.ftl.tex}]
+  [read \path{wiedijk/theorems/017-de-moivre.ftl.tex}]
+  [prover vampire]
+  [timelimit 10]
+  [checktime 10]
+  [synonym settle/-s]
+  [synonym restrain/-s]
+\end{forthel}
+
+
+\section{Settling}
+
+\noindent
+\emph{SettleIntro} unfolds the definition: $F$ settles at $u$ within
+$C$ and $X$ if the real and the imaginary parts of the partial sums
+differ from $\repart{u}$ and $\impart{u}$ by at most
+$C \cdot X^{k}/k!$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[OnesFacts]
+    $\cpowers{\cone}$ is a complex sequence and $\cpowers{\cone}(k) = \cone$.
+  \end{lemma}
+  \begin{proof}
+    $\cone$ is a complex number (by ConstantsComplex).
+    $\cpowers{\cone}$ is a complex sequence (by OnesParts).
+    Hence the thesis (by OnePowers).
+  \end{proof}
+
+  \begin{definition}[Tail]
+    Let $F$ be a complex sequence. Let $u$ be a complex number.
+    $\ctail{F}{u} = \cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}$.
+  \end{definition}
+
+  \begin{lemma}[TailSequence]
+    Let $F$ be a complex sequence. Let $u$ be a complex number.
+    Then $\cconv{F}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}$ is a complex sequence and $\ctail{F}{u}$ is a complex sequence and $\ctail{F}{u} = \cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence (by OnesFacts).
+    (1) $\cneg{u}$ is a complex number (by NegativeComplex).
+    (2) $\ccon{\cneg{u}}$ is a complex sequence (by 1, CConFacts).
+    (3) $\cconv{F}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}$ is a complex sequence (by 0, 2, CConvParts).
+    (4) $\cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}$ is a complex sequence (by 3, CPlusParts).
+    Hence the thesis (by 3, 4, Tail).
+  \end{proof}
+
+  \begin{definition}[SettlesWithin]
+    Let $F$ be a complex sequence. Let $u$ be a complex number. Let $C,X$ be real numbers.
+    $F$ settles at $u$ within $C$ and $X$ iff $X$ restrains $\ctail{F}{u}$ by $C$.
+  \end{definition}
+
+  \begin{lemma}[TailTerms]
+    Let $F$ be a complex sequence. Let $u$ be a complex number.
+    Then $\rs{\ctail{F}{u}}(k) = \Sum{\rs{F}}{k + 1} - \repart{u}$ and $\is{\ctail{F}{u}}(k) = \Sum{\is{F}}{k + 1} - \impart{u}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence and $\cpowers{\cone}(k) = \cone$ (by OnesFacts).
+    (1) $\cneg{u}$ is a complex number and $\cneg{u} = (-\repart{u},-\impart{u})$ (by NegativeComplex, ComplexNegative).
+    (2) $\cconv{F}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}$ is a complex sequence and $\ctail{F}{u} = \cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}$ (by TailSequence).
+
+    (3) $\rs{\cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}}(k) = \rs{\cconv{F}{\cpowers{\cone}}}(k) + \rs{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k)$ and $\is{\cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}}(k) = \is{\cconv{F}{\cpowers{\cone}}}(k) + \is{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k)$ (by 2, CPlusParts).
+    (3a) $\rs{\ctail{F}{u}}(k) = \rs{\cconv{F}{\cpowers{\cone}}}(k) + \rs{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k)$ and $\is{\ctail{F}{u}}(k) = \is{\cconv{F}{\cpowers{\cone}}}(k) + \is{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k)$ (by 2, 3).
+    (4) $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}(k) = \cmul{\cneg{u}}{\cone}$ (by 0, 1, ConstantConv).
+
+    (5) $\cmul{\cneg{u}}{\cone} = \cneg{u}$ (by 1, ComplexNeutral).
+    (5a) $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}(k) = (-\repart{u},-\impart{u})$ (by 1, 4, 5).
+    (5b) $\repart{u}$ is a real number and $\impart{u}$ is a real number and $\repart{(-\repart{u},-\impart{u})} = -\repart{u}$ and $\impart{(-\repart{u},-\impart{u})} = -\impart{u}$ (by ComplexForm, PartsOfPair).
+
+    (5c) $\rs{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k) = \repart{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}(k)}$ and $\is{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k) = \impart{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}(k)}$ (by 2, TermParts).
+    (6) $\rs{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k) = -\repart{u}$ and $\is{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}(k) = -\impart{u}$ (by 5a, 5b, 5c).
+    (7) $\rs{\cconv{F}{\cpowers{\cone}}}(k) = \Sum{\rs{F}}{k + 1}$ and $\is{\cconv{F}{\cpowers{\cone}}}(k) = \Sum{\is{F}}{k + 1}$ (by PartialSums).
+    Hence the thesis (by 3a, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[SettleIntro]
+    Let $F$ be a complex sequence. Let $u$ be a complex number. Let $C,X$ be real numbers.
+    Assume that for all natural numbers $i$ we have $\abs{\Sum{\rs{F}}{i + 1} - \repart{u}} \leq C * \rs{\cexps{(X,0)}}(i)$ and $\abs{\Sum{\is{F}}{i + 1} - \impart{u}} \leq C * \rs{\cexps{(X,0)}}(i)$.
+    Then $F$ settles at $u$ within $C$ and $X$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ctail{F}{u}$ is a complex sequence (by TailSequence).
+    (2) For all natural numbers $i$ we have $\rs{\ctail{F}{u}}(i) = \Sum{\rs{F}}{i + 1} - \repart{u}$ and $\is{\ctail{F}{u}}(i) = \Sum{\is{F}}{i + 1} - \impart{u}$ (by TailTerms).
+    (3) $\rs{\cexps{(X,0)}}$ is a real sequence and $\rs{\ctail{F}{u}}$ is a real sequence and $\is{\ctail{F}{u}}$ is a real sequence (by 1, RealExponentialStep, PartValues).
+    (4a) For all natural numbers $i$ we have $\abs{\rs{\ctail{F}{u}}(i)} \leq C * \rs{\cexps{(X,0)}}(i)$ (by 2).
+
+    (4b) For all natural numbers $i$ we have $\abs{\is{\ctail{F}{u}}(i)} \leq C * \rs{\cexps{(X,0)}}(i)$ (by 2).
+    (4) $\rs{\cexps{(X,0)}}$ curbs $\rs{\ctail{F}{u}}$ by $C$ and $\rs{\cexps{(X,0)}}$ curbs $\is{\ctail{F}{u}}$ by $C$ (by 3, 4a, 4b, Curbs).
+    (5) $X$ restrains $\ctail{F}{u}$ by $C$ (by 1, 4, Restrains).
+    Hence the thesis (by 5, SettlesWithin).
+  \end{proof}
+\end{forthel}
+
+
+\section{The real exponential series and the two trigonometric series}
+
+\noindent
+For a real number $p$ the real parts of $\cexps{(p,0)}$ are the terms
+$p^k/k!$ of the exponential series and the imaginary parts are $0$; for
+$q$ the real and the imaginary parts of $\cexps{(0,q)}$ are the terms of
+the cosine and the sine series at $q$, since both pairs ``wind around''
+$q$ (file on the tails of these series). The estimate of the tails in
+that file gives the settling with $C = \abs{p} \exp(\abs{p})$ and
+$X = \abs{p}$ (\emph{RealExpSettles}) and with $C = \abs{q} \exp(\abs{q})$
+and $X = \abs{q}$ (\emph{TrigSettles}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[ExpSeriesTerm]
+    $\rs{\cexps{(x,0)}}(k) = \expterm{k}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\fac{k} * \rs{\cexps{(x,0)}}(k) = x^{k}$ (by RealExponentialFactorial).
+    (2) $\fac{k} * \expterm{k}{x} = x^{k}$ and $\expterm{k}{x}$ is a real number (by ExpTermMul).
+    (3) $\fac{k}$ is a natural number and $\fac{k} \neq 0$ (by FactorialNatural, FactorialPositive).
+    (4) $\rs{\cexps{(x,0)}}(k)$ is a real number (by RealExponentialStep, PartValues).
+    (5) $\fac{k} * \rs{\cexps{(x,0)}}(k) = \fac{k} * \expterm{k}{x}$ (by 1, 2).
+    Hence the thesis (by 2, 3, 4, 5, MulCancel).
+  \end{proof}
+
+  \begin{lemma}[ExpTailConstants]
+    $0 \leq \abs{x}$ and $0 \leq \abs{x} * \exp(\abs{x})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{x}$ is a real number and $0 \leq \abs{x}$ (by AbsNonnegative).
+    (2) $\exp(\abs{x})$ is a real number and $0 < \exp(\abs{x})$ (by 1, ExpValue, ExpAtLeastOne).
+    (3) $0 \leq \exp(\abs{x})$ (by 2).
+    (4) $0 \leq \abs{x} * \exp(\abs{x})$ (by 1, 2, 3, ProductNonnegative).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[ExpTailFacts]
+    $\abs{x} * \exp(\abs{x})$ is a real number and $\abs{x}$ is a real number and $(\abs{x},0)$ is a complex number and $\cexps{(\abs{x},0)}$ is a complex sequence and $\rs{\cexps{(\abs{x},0)}}$ is a real sequence and $(x,y)$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{x}$ is a real number (by AbsNonnegative).
+    (2) $\exp(\abs{x})$ is a real number (by 1, ExpValue).
+    (3) $\abs{x} * \exp(\abs{x})$ is a real number (by 1, 2).
+    (4) $(\abs{x},0)$ is a complex number and $(x,y)$ is a complex number (by 1, PartsOfPair).
+    (5) $\cexps{(\abs{x},0)}$ is a complex sequence (by 4, CExpsFacts).
+    (6) $\rs{\cexps{(\abs{x},0)}}$ is a real sequence (by 5, PartValues).
+    Hence the thesis (by 1, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[TailEstimate]
+    Let $L,A$ be real numbers. Assume $\abs{L - A} \leq \expterm{k + 1}{\abs{x}} * \exp(\abs{x})$.
+    Then $\abs{A - L} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\abs{x}$ is a real number and $0 \leq \abs{x}$ (by AbsNonnegative).
+    (1) $\exp(\abs{x})$ is a real number and $0 < \exp(\abs{x})$ (by 0, ExpValue, ExpAtLeastOne).
+    (2) $\expterm{k + 1}{\abs{x}} \leq \abs{x} * \expterm{k}{\abs{x}}$ (by 0, ExpTermStepBound).
+    (3) $\expterm{k}{\abs{x}}$ is a real number and $\expterm{k + 1}{\abs{x}}$ is a real number (by SuccessorNatural, ExpTermMul).
+    (5) $\rs{\cexps{(\abs{x},0)}}(k) = \expterm{k}{\abs{x}}$ (by 0, ExpSeriesTerm).
+    (6) $\expterm{k + 1}{\abs{x}} * \exp(\abs{x}) \leq (\abs{x} * \expterm{k}{\abs{x}}) * \exp(\abs{x})$ (by 1, 2, 3, LessEqMulRight).
+
+    (7) $(\abs{x} * \expterm{k}{\abs{x}}) * \exp(\abs{x}) = (\abs{x} * \exp(\abs{x})) * \expterm{k}{\abs{x}}$ (by 0, 1, 3, MulAssociative, MulCommutative).
+    (8a) $-(L - A) = A - L$ (by NegSub).
+    (8) $\abs{A - L} = \abs{L - A}$ (by 8a, AbsNeg).
+    (8b) $\abs{A - L}$ is a real number and $\abs{L - A}$ is a real number and $\expterm{k + 1}{\abs{x}} * \exp(\abs{x})$ is a real number and $(\abs{x} * \expterm{k}{\abs{x}}) * \exp(\abs{x})$ is a real number (by 0, 1, 3).
+
+    (8c) $\abs{A - L} \leq \expterm{k + 1}{\abs{x}} * \exp(\abs{x})$ (by 8).
+    (9) $\abs{A - L} \leq (\abs{x} * \expterm{k}{\abs{x}}) * \exp(\abs{x})$.
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 6, 8b, 8c, LessEqTransitive).
+    [prover vampire]
+    Qed.
+    (10) $\abs{A - L} \leq (\abs{x} * \exp(\abs{x})) * \expterm{k}{\abs{x}}$ (by 7, 9).
+    Hence the thesis (by 5, 10).
+  \end{proof}
+
+  \begin{theorem}[RealExpSettles]
+    $\cexps{(x,0)}$ settles at $(\exp(x),0)$ within $\abs{x} * \exp(\abs{x})$ and $\abs{x}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $(x,0)$ is a complex number and $\cexps{(x,0)}$ is a complex sequence (by PartsOfPair, CExpsFacts).
+    (1) $\rs{\cexps{(x,0)}}$ is a real sequence and $\is{\cexps{(x,0)}}$ is a real sequence and $\is{\cexps{(x,0)}}$ fades at $0$ (by RealExponentialStep).
+    (2) $\unitpat$ is a sign pattern (by UnitPatternProperties).
+    Take a series $v$ of $\unitpat$ at $x$ (by 2, SeriesExists).
+
+    (3) $v$ is a real sequence and for all natural numbers $i$ we have $v(i) = \expterm{i}{x}$ (by UnitSeries).
+    (4) For all natural numbers $i$ we have $\rs{\cexps{(x,0)}}(i) = v(i)$ (by 3, ExpSeriesTerm).
+    (5) $\exp(x) = \ser{\unitpat}{x}$ and $\exp(x)$ is a real number (by ExpValue).
+    (6) $\repart{(\exp(x),0)} = \exp(x)$ and $\impart{(\exp(x),0)} = 0$ (by 5, PartsOfPair).
+    (9a) $\abs{x} * \exp(\abs{x})$ is a real number and $\abs{x}$ is a real number and $(\abs{x},0)$ is a complex number and $\cexps{(\abs{x},0)}$ is a complex sequence and $(\exp(x),0)$ is a complex number (by 5, ExpTailFacts).
+
+    (6a) For all natural numbers $n$ we have $\Sum{\rs{\cexps{(x,0)}}}{n} = \Sum{v}{n}$ (by 1, 3, 4, SumAgree).
+    (7) For all natural numbers $i$ we have $\abs{\Sum{\rs{\cexps{(x,0)}}}{i + 1} - \repart{(\exp(x),0)}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+
+    $\Sum{\rs{\cexps{(x,0)}}}{i + 1} = \Sum{v}{i + 1}$ (by 6a).
+    $\abs{\ser{\unitpat}{x} - \Sum{v}{i + 1}} \leq \expterm{i + 1}{\abs{x}} * \exp(\abs{x})$ (by 2, SeriesTail).
+    Hence the thesis (by 5, 6, TailEstimate).
+    Qed.
+    (8) For all natural numbers $i$ we have $\abs{\Sum{\is{\cexps{(x,0)}}}{i + 1} - \impart{(\exp(x),0)}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    For all natural numbers $j$ such that $j < i + 1$ we have $\is{\cexps{(x,0)}}(j) = 0$.
+    Proof.
+    Let $j$ be a natural number such that $j < i + 1$.
+    $0 \leq j$ (by NaturalNonnegative).
+    Hence the thesis (by 1, Fades).
+    Qed.
+
+    $\Sum{\is{\cexps{(x,0)}}}{i + 1} = 0$ (by 1, SumOfZeros).
+    $0 - 0 = 0$ and $\abs{0} = 0$ (by SubZero, AbsZero).
+    (81) $0 \leq \abs{x} * \exp(\abs{x})$ (by ExpTailConstants).
+    (82) $0 \leq \rs{\cexps{(\abs{x},0)}}(i)$ (by AbsNonnegative, RealExponentialNonnegative).
+    (83) $\abs{x} * \exp(\abs{x})$ is a real number and $\rs{\cexps{(\abs{x},0)}}(i)$ is a real number (by 9a, PartValues).
+
+    (84) $0 \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$ (by 81, 82, 83, ProductNonnegative).
+    Hence the thesis (by 6, 84).
+    Qed.
+    (10) For all natural numbers $i$ we have $\abs{\Sum{\rs{\cexps{(x,0)}}}{i + 1} - \repart{(\exp(x),0)}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$ and $\abs{\Sum{\is{\cexps{(x,0)}}}{i + 1} - \impart{(\exp(x),0)}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$ (by 7, 8).
+    Hence the thesis (by 0, 9a, 10, SettleIntro).
+  \end{proof}
+
+  \begin{theorem}[TrigSettles]
+    $\cexps{(0,x)}$ settles at $(\cos(x),\sin(x))$ within $\abs{x} * \exp(\abs{x})$ and $\abs{x}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $(0,x)$ is a complex number and $\cexps{(0,x)}$ is a complex sequence (by PartsOfPair, CExpsFacts).
+    (1) $\rs{\cexps{(0,x)}}$ is a real sequence and $\is{\cexps{(0,x)}}$ is a real sequence and $\rs{\cexps{(0,x)}}(0) = 1$ and $\is{\cexps{(0,x)}}(0) = 0$ (by ImaginaryExponential).
+    (2) For all natural numbers $i$ ($(i + 1) * \rs{\cexps{(0,x)}}(i + 1) = -(x * \is{\cexps{(0,x)}}(i))$ and $(i + 1) * \is{\cexps{(0,x)}}(i + 1) = x * \rs{\cexps{(0,x)}}(i)$) (by ImaginaryExponential).
+    (3) $\rs{\cexps{(0,x)}}$ and $\is{\cexps{(0,x)}}$ wind around $x$ (by 1, 2, Winds).
+
+    (4) $\cospat$ is a sign pattern and $\sinpat$ is a sign pattern (by CosinePatternStart, SinePatternProperties).
+    Take a series $d$ of $\cospat$ at $x$ (by 4, SeriesExists).
+    Take a series $t$ of $\sinpat$ at $x$ (by 4, SeriesExists).
+    (5) $d$ is a real sequence and $t$ is a real sequence (by 4, Series).
+
+    (6) $d$ and $t$ wind around $x$ (by TrigWinds).
+    (7) For all natural numbers $i$ we have $\rs{\cexps{(0,x)}}(i) = d(i)$ and $\is{\cexps{(0,x)}}(i) = t(i)$ (by 1, 3, 5, 6, WindUnique).
+    (8) $\cos(x) = \ser{\cospat}{x}$ and $\sin(x) = \ser{\sinpat}{x}$ and $\cos(x)$ is a real number and $\sin(x)$ is a real number (by CosValue, SinValue).
+    (9) $\repart{(\cos(x),\sin(x))} = \cos(x)$ and $\impart{(\cos(x),\sin(x))} = \sin(x)$ (by 8, PartsOfPair).
+
+    (9a) For all natural numbers $n$ we have $\Sum{\rs{\cexps{(0,x)}}}{n} = \Sum{d}{n}$ (by 1, 5, 7, SumAgree).
+    (9b) For all natural numbers $n$ we have $\Sum{\is{\cexps{(0,x)}}}{n} = \Sum{t}{n}$ (by 1, 5, 7, SumAgree).
+    (10) For all natural numbers $i$ we have $\abs{\Sum{\rs{\cexps{(0,x)}}}{i + 1} - \repart{(\cos(x),\sin(x))}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$.
+    Proof.
+
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $\Sum{\rs{\cexps{(0,x)}}}{i + 1} = \Sum{d}{i + 1}$ (by 9a).
+    $\abs{\ser{\cospat}{x} - \Sum{d}{i + 1}} \leq \expterm{i + 1}{\abs{x}} * \exp(\abs{x})$ (by 4, SeriesTail).
+    Hence the thesis (by 8, 9, TailEstimate).
+    Qed.
+    (11) For all natural numbers $i$ we have $\abs{\Sum{\is{\cexps{(0,x)}}}{i + 1} - \impart{(\cos(x),\sin(x))}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$.
+    Proof.
+
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $\Sum{\is{\cexps{(0,x)}}}{i + 1} = \Sum{t}{i + 1}$ (by 9b).
+
+    $\abs{\ser{\sinpat}{x} - \Sum{t}{i + 1}} \leq \expterm{i + 1}{\abs{x}} * \exp(\abs{x})$ (by 4, SeriesTail).
+    Hence the thesis (by 8, 9, TailEstimate).
+    Qed.
+    (12) For all natural numbers $i$ we have $\abs{\Sum{\rs{\cexps{(0,x)}}}{i + 1} - \repart{(\cos(x),\sin(x))}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$ and $\abs{\Sum{\is{\cexps{(0,x)}}}{i + 1} - \impart{(\cos(x),\sin(x))}} \leq (\abs{x} * \exp(\abs{x})) * \rs{\cexps{(\abs{x},0)}}(i)$ (by 10, 11).
+    (13) $\abs{x} * \exp(\abs{x})$ is a real number and $\abs{x}$ is a real number and $(\cos(x),\sin(x))$ is a complex number (by 8, ExpTailFacts).
+    Hence the thesis (by 0, 12, 13, SettleIntro).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Restrained sequences}
+
+\noindent
+A complex sequence is \emph{restrained} if it is restrained by some
+$X \geq 0$ with some factor $a \geq 0$. Raising $X$ costs a factor $2$
+(\emph{RestrainsRaise}: multiply by the unit series, restrained by
+$y - x$ with factor $1$). Constant series are restrained by every
+$x \geq 0$ (\emph{ConstRestrains}). Hence sums and products of restrained
+sequences are restrained, and so are the constant series and the exponential
+series.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[RestrainsRaise]
+    Let $F$ be a complex sequence. Let $a$ be a real number.
+    Assume $0 \leq x$ and $x \leq y$ and $x$ restrains $F$ by $a$.
+    Then $y$ restrains $F$ by $2 * a$.
+  \end{lemma}
+  \begin{proof}
+    (h) $0 \leq x$ and $x \leq y$ and $x$ restrains $F$ by $a$.
+    (0) $y - x$ is a real number and $0 \leq y - x$ (by h, LessEqSub).
+    (1) $y - x$ restrains $\ccon{\cone}$ by $1$ (by 0, UnitRestrains).
+    (2) $\cone$ is a complex number and $\ccon{\cone}$ is a complex sequence (by ConstantsComplex, CConFacts).
+    (3) $x + (y - x)$ restrains $\cconv{F}{\ccon{\cone}}$ by $2 * (a * 1)$ (by h, 0, 1, 2, ProductRestrains).
+    (4) $\cconv{F}{\ccon{\cone}} = F$ (by UnitConv).
+    (5) $x + (y - x) = y$ (by AddSubCancel).
+    (6) $a * 1 = a$ (by MulOne).
+    Hence the thesis (by 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[ConstRestrains]
+    Let $w$ be a complex number. Assume $0 \leq x$.
+    Then $x$ restrains $\ccon{w}$ by $\abs{\repart{w}} + \abs{\impart{w}}$.
+  \end{lemma}
+  \begin{proof}
+    (h) $0 \leq x$.
+    (a) $\rs{\cexps{(x,0)}}$ is a real sequence and $\rs{\cexps{(x,0)}}(0) = 1$ (by RealExponentialStep).
+    (b) $\repart{w}$ is a real number and $\impart{w}$ is a real number (by ComplexForm).
+
+    (c) $\ccon{w}$ is a complex sequence and $\rs{\ccon{w}}(0) = \repart{w}$ and $\is{\ccon{w}}(0) = \impart{w}$ and $\rs{\ccon{w}}$ fades at $1$ and $\is{\ccon{w}}$ fades at $1$ (by CConFacts).
+    (f) $\rs{\ccon{w}}$ is a real sequence and $\is{\ccon{w}}$ is a real sequence (by c, PartValues).
+    (g1) $\abs{\repart{w}}$ is a real number and $\abs{\impart{w}}$ is a real number and $0 \leq \abs{\repart{w}}$ and $0 \leq \abs{\impart{w}}$ (by b, AbsNonnegative).
+    (g2) $\abs{\repart{w}} + 0 \leq \abs{\repart{w}} + \abs{\impart{w}}$ and $0 + \abs{\impart{w}} \leq \abs{\repart{w}} + \abs{\impart{w}}$ (by g1, LessEqAddBoth).
+
+    (g3) $\abs{\repart{w}} \leq \abs{\repart{w}} + \abs{\impart{w}}$ and $\abs{\impart{w}} \leq \abs{\repart{w}} + \abs{\impart{w}}$ (by g1, g2, AddZero, ZeroAdd).
+    (g4) $0 \leq \abs{\repart{w}} + \abs{\impart{w}}$ (by g1, g3, LessEqTransitive).
+    (6) For all natural numbers $i$ we have $\abs{\rs{\ccon{w}}(i)} \leq (\abs{\repart{w}} + \abs{\impart{w}}) * \rs{\cexps{(x,0)}}(i)$ and $\abs{\is{\ccon{w}}(i)} \leq (\abs{\repart{w}} + \abs{\impart{w}}) * \rs{\cexps{(x,0)}}(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    (60) $\rs{\cexps{(x,0)}}(i)$ is a real number and $0 \leq \rs{\cexps{(x,0)}}(i)$ (by a, h, RealSequence, RealExponentialNonnegative).
+    Case $i = 0$.
+    (61) $\rs{\ccon{w}}(i) = \repart{w}$ and $\is{\ccon{w}}(i) = \impart{w}$ and $\rs{\cexps{(x,0)}}(i) = 1$ (by a, c).
+
+    (62) $(\abs{\repart{w}} + \abs{\impart{w}}) * 1 = \abs{\repart{w}} + \abs{\impart{w}}$ (by g1, MulOne).
+    Hence the thesis (by 61, 62, g3).
+    End.
+    Case $i \neq 0$.
+    (63) $1 \leq i$ (by NonzeroPositive).
+    (64) $\rs{\ccon{w}}(i) = 0$ and $\is{\ccon{w}}(i) = 0$ (by c, f, 63, OneNatural, FadeValue).
+
+    (65) $\abs{0} = 0$ and $0 \leq (\abs{\repart{w}} + \abs{\impart{w}}) * \rs{\cexps{(x,0)}}(i)$ (by g4, 60, AbsZero, ProductNonnegative).
+    Hence the thesis (by 64, 65).
+    End.
+    Qed.
+    (6a) For all natural numbers $i$ we have $\abs{\rs{\ccon{w}}(i)} \leq (\abs{\repart{w}} + \abs{\impart{w}}) * \rs{\cexps{(x,0)}}(i)$ (by 6).
+    (6b) For all natural numbers $i$ we have $\abs{\is{\ccon{w}}(i)} \leq (\abs{\repart{w}} + \abs{\impart{w}}) * \rs{\cexps{(x,0)}}(i)$ (by 6).
+    (7) $\rs{\cexps{(x,0)}}$ curbs $\rs{\ccon{w}}$ by $\abs{\repart{w}} + \abs{\impart{w}}$ (by a, f, g1, 6a, Curbs).
+    (8) $\rs{\cexps{(x,0)}}$ curbs $\is{\ccon{w}}$ by $\abs{\repart{w}} + \abs{\impart{w}}$ (by a, f, g1, 6b, Curbs).
+    Hence the thesis (by c, 7, 8, Restrains).
+  \end{proof}
+
+  \begin{definition}[Restrained]
+    Let $F$ be a complex sequence.
+    $F$ is restrained iff there exist real numbers $a,X$ such that $0 \leq a$ and $0 \leq X$ and $X$ restrains $F$ by $a$.
+  \end{definition}
+
+  \begin{lemma}[DoubleNonnegative]
+    Assume $0 \leq x$. Then $0 \leq 2 * x$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 2$.
+    Hence the thesis (by ProductNonnegative).
+  \end{proof}
+
+  \begin{theorem}[RestrainedPlus]
+    Let $F,G$ be complex sequences. Assume that $F$ is restrained and $G$ is restrained.
+    Then $\cplus{F}{G}$ is restrained.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $a,X$ such that $0 \leq a$ and $0 \leq X$ and $X$ restrains $F$ by $a$ (by Restrained).
+    Take real numbers $b,Y$ such that $0 \leq b$ and $0 \leq Y$ and $Y$ restrains $G$ by $b$ (by Restrained).
+    (1) $X + 0 \leq X + Y$ and $0 + Y \leq X + Y$ (by LessEqAddBoth).
+    (2) $X \leq X + Y$ and $Y \leq X + Y$ and $0 \leq X + Y$ (by 1, AddZero, ZeroAdd, LessEqTransitive).
+    (3) $X + Y$ restrains $F$ by $2 * a$ and $X + Y$ restrains $G$ by $2 * b$ (by 2, RestrainsRaise).
+    (3a) $X + Y$ is a real number and $2 * a$ is a real number and $2 * b$ is a real number.
+    (4) $X + Y$ restrains $\cplus{F}{G}$ by $(2 * a) + (2 * b)$ (by 3, 3a, SumRestrains).
+
+    (5) $0 \leq 2 * a$ and $0 \leq 2 * b$ (by DoubleNonnegative).
+    (6) $0 + 0 \leq (2 * a) + (2 * b)$ (by 5, LessEqAddBoth).
+    (6a) $0 + 0 = 0$ (by AddZero).
+    (6b) $0 \leq (2 * a) + (2 * b)$ and $(2 * a) + (2 * b)$ is a real number and $X + Y$ is a real number (by 6, 6a).
+    (7) $\cplus{F}{G}$ is a complex sequence (by CPlusParts).
+    Hence the thesis (by 2, 4, 6b, 7, Restrained).
+  \end{proof}
+
+  \begin{theorem}[RestrainedTimes]
+    Let $F,G$ be complex sequences. Assume that $F$ is restrained and $G$ is restrained.
+    Then $\cconv{F}{G}$ is restrained.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $a,X$ such that $0 \leq a$ and $0 \leq X$ and $X$ restrains $F$ by $a$ (by Restrained).
+    Take real numbers $b,Y$ such that $0 \leq b$ and $0 \leq Y$ and $Y$ restrains $G$ by $b$ (by Restrained).
+    (1) $X + Y$ restrains $\cconv{F}{G}$ by $2 * (a * b)$ (by ProductRestrains).
+    (2) $0 \leq a * b$ (by ProductNonnegative).
+    (3) $0 \leq 2 * (a * b)$ (by 2, DoubleNonnegative).
+
+    (4) $0 + 0 \leq X + Y$ (by LessEqAddBoth).
+    (4a) $0 + 0 = 0$ (by AddZero).
+    (4b) $0 \leq X + Y$ and $X + Y$ is a real number and $2 * (a * b)$ is a real number (by 4, 4a).
+    (5) $\cconv{F}{G}$ is a complex sequence (by CConvParts).
+    Hence the thesis (by 1, 3, 4b, 5, Restrained).
+  \end{proof}
+
+  \begin{lemma}[ConstRestrained]
+    Let $w$ be a complex number. Then $\ccon{w}$ is restrained.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 0$.
+    (2) $0$ restrains $\ccon{w}$ by $\abs{\repart{w}} + \abs{\impart{w}}$ (by 1, ConstRestrains).
+    (3) $\repart{w}$ is a real number and $\impart{w}$ is a real number (by ComplexForm).
+    (4) $0 \leq \abs{\repart{w}}$ and $0 \leq \abs{\impart{w}}$ (by 3, AbsNonnegative).
+    (5) $0 + 0 \leq \abs{\repart{w}} + \abs{\impart{w}}$ (by 4, LessEqAddBoth).
+    (5a) $0 + 0 = 0$ (by AddZero).
+    (5b) $0 \leq \abs{\repart{w}} + \abs{\impart{w}}$ and $\abs{\repart{w}} + \abs{\impart{w}}$ is a real number (by 3, 5, 5a, AbsNonnegative).
+    (6) $\ccon{w}$ is a complex sequence (by CConFacts).
+    Hence the thesis (by 1, 2, 5b, 6, Restrained).
+  \end{proof}
+
+  \begin{lemma}[ExpRestrained]
+    Let $z$ be a complex number. Then $\cexps{z}$ is restrained.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $z = (p,q)$ (by ComplexCoordinates).
+    (1) $0 \leq \abs{p} + \abs{q}$ and $\abs{p} + \abs{q}$ restrains $\cexps{(p,q)}$ by $1$ (by ExpRestrains).
+    (2) $\cexps{z}$ is a complex sequence (by CExpsFacts).
+    (2a) $0 \leq 1$ and $1$ is a real number (by ZeroLessOne, OneNatural).
+    Hence the thesis (by 1, 2, 2a, Restrained).
+  \end{proof}
+\end{forthel}
+
+
+\section{The algebra of tails}
+
+\noindent
+The tail of a sum is the sum of the tails (\emph{TailSum}), the tail
+of a constant multiple is the multiple of the tail (\emph{TailScalar}),
+and for a product
+$\ctail{F \circledast G}{u v} = F \circledast \ctail{G}{v} + v \cdot \ctail{F}{u}$
+(\emph{TailProduct}). These are identities of formal power series,
+proved with the ring laws of the library on complex power series.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[NegativeTail]
+    Let $u,v$ be complex numbers. Let $H$ be a complex sequence.
+    Then $\cconv{\ccon{\cneg{\cadd{u}{v}}}}{H} = \cplus{\cconv{\ccon{\cneg{u}}}{H}}{\cconv{\ccon{\cneg{v}}}{H}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cneg{u}$ is a complex number and $\cneg{v}$ is a complex number and $\ccon{\cneg{u}}$ is a complex sequence and $\ccon{\cneg{v}}$ is a complex sequence (by NegativeComplex, CConFacts).
+    (1) $\cneg{\cadd{u}{v}} = \cadd{\cneg{u}}{\cneg{v}}$ (by NegativeSum).
+    (2) $\ccon{\cadd{\cneg{u}}{\cneg{v}}} = \cplus{\ccon{\cneg{u}}}{\ccon{\cneg{v}}}$ (by 0, ConstantPlus).
+    (3) $\cconv{\cplus{\ccon{\cneg{u}}}{\ccon{\cneg{v}}}}{H} = \cplus{\cconv{\ccon{\cneg{u}}}{H}}{\cconv{\ccon{\cneg{v}}}{H}}$ (by 0, DistributiveLeft).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{theorem}[TailSum]
+    Let $F,G$ be complex sequences. Let $u,v$ be complex numbers.
+    Then $\ctail{\cplus{F}{G}}{\cadd{u}{v}} = \cplus{\ctail{F}{u}}{\ctail{G}{v}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence (by OnesFacts).
+    (1) $\cplus{F}{G}$ is a complex sequence and $\cadd{u}{v}$ is a complex number (by CPlusParts, ComplexClosed).
+    (2) $\ctail{\cplus{F}{G}}{\cadd{u}{v}} = \cplus{\cconv{\cplus{F}{G}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{\cadd{u}{v}}}}{\cpowers{\cone}}}$ (by 1, TailSequence).
+    (3) $\cconv{\cplus{F}{G}}{\cpowers{\cone}} = \cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{G}{\cpowers{\cone}}}$ (by 0, DistributiveLeft).
+
+    (4) $\cconv{\ccon{\cneg{\cadd{u}{v}}}}{\cpowers{\cone}} = \cplus{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}$ (by 0, NegativeTail).
+    (5) $\ctail{F}{u} = \cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}$ and $\ctail{G}{v} = \cplus{\cconv{G}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}$ and $\cconv{F}{\cpowers{\cone}}$ is a complex sequence and $\cconv{G}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}$ is a complex sequence (by TailSequence).
+
+    (6) $\cplus{\cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{G}{\cpowers{\cone}}}}{\cplus{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}} = \cplus{\cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}}{\cplus{\cconv{G}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}}$ (by 5, PlusShuffle).
+    Hence the thesis (by 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[TailRight]
+    Let $F$ be a complex sequence. Let $u,v$ be complex numbers.
+    Then $\cconv{\ccon{v}}{\ctail{F}{u}} = \cplus{\cconv{\ccon{v}}{\cconv{F}{\cpowers{\cone}}}}{\cconv{\ccon{\cneg{\cmul{u}{v}}}}{\cpowers{\cone}}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence and $\cneg{u}$ is a complex number and $\ccon{\cneg{u}}$ is a complex sequence and $\ccon{v}$ is a complex sequence (by OnesFacts, NegativeComplex, CConFacts).
+    (1) $\ctail{F}{u} = \cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}$ and $\cconv{F}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}$ is a complex sequence (by TailSequence).
+    (2) $\cconv{\ccon{v}}{\cplus{\cconv{F}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}} = \cplus{\cconv{\ccon{v}}{\cconv{F}{\cpowers{\cone}}}}{\cconv{\ccon{v}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}}}$ (by 0, 1, SeriesDistributive).
+
+    (3) $\cconv{\ccon{v}}{\cconv{\ccon{\cneg{u}}}{\cpowers{\cone}}} = \cconv{\cconv{\ccon{v}}{\ccon{\cneg{u}}}}{\cpowers{\cone}}$ (by 0, ComplexAssociative).
+    (4) $\cconv{\ccon{v}}{\ccon{\cneg{u}}} = \ccon{\cmul{v}{\cneg{u}}}$ (by 0, ConstantTimes).
+    (5) $\cmul{v}{\cneg{u}} = \cneg{\cmul{v}{u}}$ and $\cmul{v}{u} = \cmul{u}{v}$ (by NegativeTimes, ComplexProductCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{theorem}[TailScalar]
+    Let $F$ be a complex sequence. Let $w,u$ be complex numbers.
+    Then $\ctail{\cconv{\ccon{w}}{F}}{\cmul{w}{u}} = \cconv{\ccon{w}}{\ctail{F}{u}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\cconv{\ccon{w}}{F}$ is a complex sequence and $\cmul{w}{u}$ is a complex number (by OnesFacts, CConFacts, CConvParts, ComplexClosed).
+    (1) $\cconv{\ccon{w}}{\ctail{F}{u}} = \cplus{\cconv{\ccon{w}}{\cconv{F}{\cpowers{\cone}}}}{\cconv{\ccon{\cneg{\cmul{u}{w}}}}{\cpowers{\cone}}}$ (by TailRight).
+    (2) $\cconv{\ccon{w}}{\cconv{F}{\cpowers{\cone}}} = \cconv{\cconv{\ccon{w}}{F}}{\cpowers{\cone}}$ (by 0, ComplexAssociative).
+    (3) $\cmul{u}{w} = \cmul{w}{u}$ (by ComplexProductCommutative).
+    (4) $\ctail{\cconv{\ccon{w}}{F}}{\cmul{w}{u}} = \cplus{\cconv{\cconv{\ccon{w}}{F}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{\cmul{w}{u}}}}{\cpowers{\cone}}}$ (by 0, TailSequence).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[TailLeft]
+    Let $F,G$ be complex sequences. Let $v$ be a complex number.
+    Then $\cconv{F}{\ctail{G}{v}} = \cplus{\cconv{\cconv{F}{G}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cconv{F}{\cpowers{\cone}}}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence and $\cneg{v}$ is a complex number (by OnesFacts, NegativeComplex).
+    (1) $\ctail{G}{v} = \cplus{\cconv{G}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}$ and $\cconv{G}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}$ is a complex sequence (by TailSequence).
+    (2) $\cconv{F}{\cplus{\cconv{G}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}} = \cplus{\cconv{F}{\cconv{G}{\cpowers{\cone}}}}{\cconv{F}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}}}$ (by 1, SeriesDistributive).
+
+    (3) $\cconv{F}{\cconv{G}{\cpowers{\cone}}} = \cconv{\cconv{F}{G}}{\cpowers{\cone}}$ (by 0, ComplexAssociative).
+    (4) $\cconv{F}{\cconv{\ccon{\cneg{v}}}{\cpowers{\cone}}} = \cconv{\ccon{\cneg{v}}}{\cconv{F}{\cpowers{\cone}}}$ (by 0, ScalarSwap).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[CancelPair]
+    Let $A,D,P$ be complex sequences. Let $v$ be a complex number.
+    Then $\cplus{\cplus{A}{\cconv{\ccon{\cneg{v}}}{P}}}{\cplus{\cconv{\ccon{v}}{P}}{D}} = \cplus{A}{D}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cneg{v}$ is a complex number and $\ccon{\cneg{v}}$ is a complex sequence and $\ccon{v}$ is a complex sequence (by NegativeComplex, CConFacts).
+    (1) $\cconv{\ccon{\cneg{v}}}{P}$ is a complex sequence and $\cconv{\ccon{v}}{P}$ is a complex sequence (by 0, CConvParts).
+    (2) $\cplus{\cconv{\ccon{v}}{P}}{D} = \cplus{D}{\cconv{\ccon{v}}{P}}$ (by 1, CPlusLaws).
+    (3) $\cplus{\cplus{A}{\cconv{\ccon{\cneg{v}}}{P}}}{\cplus{D}{\cconv{\ccon{v}}{P}}} = \cplus{\cplus{A}{D}}{\cplus{\cconv{\ccon{\cneg{v}}}{P}}{\cconv{\ccon{v}}{P}}}$ (by 1, PlusShuffle).
+
+    (4) $\cplus{\cconv{\ccon{\cneg{v}}}{P}}{\cconv{\ccon{v}}{P}} = \cconv{\cplus{\ccon{\cneg{v}}}{\ccon{v}}}{P}$ (by 0, DistributiveLeft).
+    (5) $\cplus{\ccon{\cneg{v}}}{\ccon{v}} = \ccon{\czero}$ (by ConstantCancel).
+    (6) $\cconv{\ccon{\czero}}{P} = \ccon{\czero}$ (by ZeroConv).
+    (7) $\cplus{A}{D}$ is a complex sequence and $\cplus{\cplus{A}{D}}{\ccon{\czero}} = \cplus{A}{D}$ (by CPlusParts, ZeroConv).
+    Hence the thesis (by 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{theorem}[TailProduct]
+    Let $F,G$ be complex sequences. Let $u,v$ be complex numbers.
+    Then $\ctail{\cconv{F}{G}}{\cmul{u}{v}} = \cplus{\cconv{F}{\ctail{G}{v}}}{\cconv{\ccon{v}}{\ctail{F}{u}}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cpowers{\cone}$ is a complex sequence and $\cconv{F}{G}$ is a complex sequence and $\cmul{u}{v}$ is a complex number and $\cneg{\cmul{u}{v}}$ is a complex number (by OnesFacts, CConvParts, ComplexClosed, NegativeComplex).
+    (1) $\cconv{\cconv{F}{G}}{\cpowers{\cone}}$ is a complex sequence and $\cconv{F}{\cpowers{\cone}}$ is a complex sequence and $\cconv{\ccon{\cneg{\cmul{u}{v}}}}{\cpowers{\cone}}$ is a complex sequence (by 0, CConFacts, CConvParts).
+    (2) $\ctail{\cconv{F}{G}}{\cmul{u}{v}} = \cplus{\cconv{\cconv{F}{G}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{\cmul{u}{v}}}}{\cpowers{\cone}}}$ (by 0, TailSequence).
+
+    (3) $\cconv{F}{\ctail{G}{v}} = \cplus{\cconv{\cconv{F}{G}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cconv{F}{\cpowers{\cone}}}}$ (by TailLeft).
+    (4) $\cconv{\ccon{v}}{\ctail{F}{u}} = \cplus{\cconv{\ccon{v}}{\cconv{F}{\cpowers{\cone}}}}{\cconv{\ccon{\cneg{\cmul{u}{v}}}}{\cpowers{\cone}}}$ (by TailRight).
+    (5) $\cplus{\cplus{\cconv{\cconv{F}{G}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{v}}}{\cconv{F}{\cpowers{\cone}}}}}{\cplus{\cconv{\ccon{v}}{\cconv{F}{\cpowers{\cone}}}}{\cconv{\ccon{\cneg{\cmul{u}{v}}}}{\cpowers{\cone}}}} = \cplus{\cconv{\cconv{F}{G}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{\cmul{u}{v}}}}{\cpowers{\cone}}}$ (by 1, CancelPair).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{Moderate settling}
+
+\noindent
+A complex sequence $F$ \emph{settles at $u$ moderately} if its tail at
+$u$ is restrained. By the identities of the last section this is preserved
+by sums, constant multiples and products, where for a product the first
+factor must be restrained (\emph{SettleSum}, \emph{SettleScalar},
+\emph{SettleProduct}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[SettlesModerately]
+    Let $F$ be a complex sequence. Let $u$ be a complex number.
+    $F$ settles at $u$ moderately iff $\ctail{F}{u}$ is restrained.
+  \end{definition}
+
+  \begin{lemma}[SettleRestrained]
+    Let $F$ be a complex sequence. Let $u$ be a complex number. Let $C,X$ be real numbers.
+    Assume $0 \leq C$ and $0 \leq X$ and $F$ settles at $u$ within $C$ and $X$.
+    Then $F$ settles at $u$ moderately.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ctail{F}{u}$ is a complex sequence (by TailSequence).
+    (2) $X$ restrains $\ctail{F}{u}$ by $C$ (by SettlesWithin).
+    (3) $\ctail{F}{u}$ is restrained (by 1, 2, Restrained).
+    Hence the thesis (by 3, SettlesModerately).
+  \end{proof}
+
+  \begin{theorem}[SettleSum]
+    Let $F,G$ be complex sequences. Let $u,v$ be complex numbers.
+    Assume that $F$ settles at $u$ moderately and $G$ settles at $v$ moderately.
+    Then $\cplus{F}{G}$ settles at $\cadd{u}{v}$ moderately.
+  \end{theorem}
+  \begin{proof}
+    (1) $\ctail{F}{u}$ is restrained and $\ctail{G}{v}$ is restrained (by SettlesModerately).
+    (2) $\ctail{F}{u}$ is a complex sequence and $\ctail{G}{v}$ is a complex sequence (by TailSequence).
+    (3) $\cplus{\ctail{F}{u}}{\ctail{G}{v}}$ is restrained (by 1, 2, RestrainedPlus).
+    (4) $\ctail{\cplus{F}{G}}{\cadd{u}{v}} = \cplus{\ctail{F}{u}}{\ctail{G}{v}}$ (by TailSum).
+    (5) $\cplus{F}{G}$ is a complex sequence and $\cadd{u}{v}$ is a complex number (by CPlusParts, ComplexClosed).
+    Hence the thesis (by 3, 4, 5, SettlesModerately).
+  \end{proof}
+
+  \begin{theorem}[SettleScalar]
+    Let $F$ be a complex sequence. Let $w,u$ be complex numbers.
+    Assume that $F$ settles at $u$ moderately.
+    Then $\cconv{\ccon{w}}{F}$ settles at $\cmul{w}{u}$ moderately.
+  \end{theorem}
+  \begin{proof}
+    (1) $\ctail{F}{u}$ is restrained and $\ctail{F}{u}$ is a complex sequence (by SettlesModerately, TailSequence).
+    (2) $\ccon{w}$ is restrained and $\ccon{w}$ is a complex sequence (by ConstRestrained, CConFacts).
+    (3) $\cconv{\ccon{w}}{\ctail{F}{u}}$ is restrained (by 1, 2, RestrainedTimes).
+    (4) $\ctail{\cconv{\ccon{w}}{F}}{\cmul{w}{u}} = \cconv{\ccon{w}}{\ctail{F}{u}}$ (by TailScalar).
+    (5) $\cconv{\ccon{w}}{F}$ is a complex sequence and $\cmul{w}{u}$ is a complex number (by 2, CConvParts, ComplexClosed).
+    Hence the thesis (by 3, 4, 5, SettlesModerately).
+  \end{proof}
+
+  \begin{theorem}[SettleProduct]
+    Let $F,G$ be complex sequences. Let $u,v$ be complex numbers.
+    Assume that $F$ is restrained and $F$ settles at $u$ moderately and $G$ settles at $v$ moderately.
+    Then $\cconv{F}{G}$ settles at $\cmul{u}{v}$ moderately.
+  \end{theorem}
+  \begin{proof}
+    (1) $\ctail{F}{u}$ is restrained and $\ctail{G}{v}$ is restrained (by SettlesModerately).
+    (2) $\ctail{F}{u}$ is a complex sequence and $\ctail{G}{v}$ is a complex sequence (by TailSequence).
+    (3) $\cconv{F}{\ctail{G}{v}}$ is restrained and $\cconv{F}{\ctail{G}{v}}$ is a complex sequence (by 1, 2, RestrainedTimes, CConvParts).
+    (4) $\ccon{v}$ is restrained and $\ccon{v}$ is a complex sequence (by ConstRestrained, CConFacts).
+
+    (5) $\cconv{\ccon{v}}{\ctail{F}{u}}$ is restrained and $\cconv{\ccon{v}}{\ctail{F}{u}}$ is a complex sequence (by 1, 2, 4, RestrainedTimes, CConvParts).
+    (6) $\cplus{\cconv{F}{\ctail{G}{v}}}{\cconv{\ccon{v}}{\ctail{F}{u}}}$ is restrained (by 3, 5, RestrainedPlus).
+    (7) $\ctail{\cconv{F}{G}}{\cmul{u}{v}} = \cplus{\cconv{F}{\ctail{G}{v}}}{\cconv{\ccon{v}}{\ctail{F}{u}}}$ (by TailProduct).
+    (8) $\cconv{F}{G}$ is a complex sequence and $\cmul{u}{v}$ is a complex number (by CConvParts, ComplexClosed).
+    Hence the thesis (by 6, 7, 8, SettlesModerately).
+  \end{proof}
+
+  \begin{lemma}[ZeroSettles]
+    $\ccon{\czero}$ settles at $\czero$ moderately.
+  \end{lemma}
+  \begin{proof}
+    (0) $\czero$ is a complex number and $\ccon{\czero}$ is a complex sequence and $\cpowers{\cone}$ is a complex sequence (by ConstantsComplex, CConFacts, OnesFacts).
+    (1) $\ctail{\ccon{\czero}}{\czero} = \cplus{\cconv{\ccon{\czero}}{\cpowers{\cone}}}{\cconv{\ccon{\cneg{\czero}}}{\cpowers{\cone}}}$ (by 0, TailSequence).
+    (2) $\cneg{\czero} = \czero$ (by NegativeZero).
+    (3) $\cconv{\ccon{\czero}}{\cpowers{\cone}} = \ccon{\czero}$ (by 0, ZeroConv).
+    (4) $\cplus{\ccon{\czero}}{\ccon{\czero}} = \ccon{\czero}$ (by 0, ZeroConv).
+    (5) $\ccon{\czero}$ is restrained (by 0, ConstRestrained).
+    Hence the thesis (by 0, 1, 2, 3, 4, 5, SettlesModerately).
+  \end{proof}
+\end{forthel}
+
+
+\section{The value of the exponential function}
+
+\noindent
+The value $\cexpv{z}$ is defined by Euler's formula. Since
+$\cexpv{(x,y)} = (e^{x},0) \cdot \operatorname{cis}(y)$ and
+$\cexps{(x,y)} = \cexps{(x,0)} \circledast \cexps{(0,y)}$, the two
+settling theorems of Section~2 and \emph{SettleProduct} show that
+$\cexps{z}$ settles at $\cexpv{z}$ moderately (\emph{CexpSettles}).
+With De~Moivre's theorem (Wiedijk \#17),
+$\cexpv{n z} = (\cexpv{z})^{n}$ (\emph{CexpMultiple}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[ComplexExponential]
+    Let $z$ be a complex number.
+    $\cexpv{z} = (\exp(\repart{z}) * \cos(\impart{z}),\exp(\repart{z}) * \sin(\impart{z}))$.
+  \end{definition}
+
+  \begin{lemma}[CexpPair]
+    $\cexpv{(x,y)} = (\exp(x) * \cos(y),\exp(x) * \sin(y))$ and $\cexpv{(x,y)}$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x,y)$ is a complex number and $\repart{(x,y)} = x$ and $\impart{(x,y)} = y$ (by PartsOfPair).
+    (2) $\exp(x)$ is a real number and $\cos(y)$ is a real number and $\sin(y)$ is a real number (by ExpValue, CosValue, SinValue).
+    (3) $(\exp(x) * \cos(y),\exp(x) * \sin(y))$ is a complex number (by 2, ComplexIntro).
+    Hence the thesis (by 1, 3, ComplexExponential).
+  \end{proof}
+
+  \begin{lemma}[CexpAsProduct]
+    $\cexpv{(x,y)} = \cmul{(\exp(x),0)}{\cis{y}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\exp(x)$ is a real number and $\cos(y)$ is a real number and $\sin(y)$ is a real number (by ExpValue, CosValue, SinValue).
+    (2) $\cis{y} = (\cos(y),\sin(y))$ (by Cis).
+    (3) $\cmul{(\exp(x),0)}{(\cos(y),\sin(y))} = ((\exp(x) * \cos(y)) - (0 * \sin(y)),(\exp(x) * \sin(y)) + (0 * \cos(y)))$ (by 1, ProductOfPairs).
+    (4) $0 * \sin(y) = 0$ and $0 * \cos(y) = 0$ (by 1, MulZero).
+
+    (5) $(\exp(x) * \cos(y)) - 0 = \exp(x) * \cos(y)$ and $(\exp(x) * \sin(y)) + 0 = \exp(x) * \sin(y)$ (by 1, SubZero, AddZero).
+    (6) $((\exp(x) * \cos(y)) - (0 * \sin(y)),(\exp(x) * \sin(y)) + (0 * \cos(y))) = (\exp(x) * \cos(y),\exp(x) * \sin(y))$ (by 4, 5).
+    (7) $\cmul{(\exp(x),0)}{\cis{y}} = (\exp(x) * \cos(y),\exp(x) * \sin(y))$ (by 2, 3, 6).
+    (8) $\cexpv{(x,y)} = (\exp(x) * \cos(y),\exp(x) * \sin(y))$ (by CexpPair).
+    Hence the thesis (by 7, 8).
+  \end{proof}
+
+  \begin{theorem}[CexpSettles]
+    Let $z$ be a complex number.
+    Then $\cexps{z}$ settles at $\cexpv{z}$ moderately.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $x,y$ such that $z = (x,y)$ (by ComplexCoordinates).
+    (0) $(x,0)$ is a complex number and $(0,y)$ is a complex number and $\exp(x)$ is a real number and $(\exp(x),0)$ is a complex number and $\cis{y}$ is a complex number (by PartsOfPair, ExpValue, CosValue, SinValue, Cis).
+    (1) $\cexps{(x,0)}$ is a complex sequence and $\cexps{(0,y)}$ is a complex sequence (by 0, CExpsFacts).
+    (2) $\cexps{(x,0)}$ settles at $(\exp(x),0)$ within $\abs{x} * \exp(\abs{x})$ and $\abs{x}$ (by RealExpSettles).
+    (2a) $0 \leq \abs{x}$ and $0 \leq \abs{x} * \exp(\abs{x})$ and $\abs{x} * \exp(\abs{x})$ is a real number and $\abs{x}$ is a real number (by ExpTailConstants, ExpTailFacts).
+    (3) $\cexps{(x,0)}$ settles at $(\exp(x),0)$ moderately (by 0, 1, 2, 2a, SettleRestrained).
+
+    (4) $\cexps{(0,y)}$ settles at $(\cos(y),\sin(y))$ within $\abs{y} * \exp(\abs{y})$ and $\abs{y}$ (by TrigSettles).
+    (4a) $0 \leq \abs{y}$ and $0 \leq \abs{y} * \exp(\abs{y})$ and $\abs{y} * \exp(\abs{y})$ is a real number and $\abs{y}$ is a real number (by ExpTailConstants, ExpTailFacts).
+    (4b) $\cis{y} = (\cos(y),\sin(y))$ and $(\cos(y),\sin(y))$ is a complex number (by 0, Cis).
+    (4c) $\cexps{(0,y)}$ settles at $(\cos(y),\sin(y))$ moderately (by 1, 4, 4a, 4b, SettleRestrained).
+    (5) $\cexps{(0,y)}$ settles at $\cis{y}$ moderately (by 4b, 4c).
+
+    (6) $\cexps{(x,0)}$ is restrained (by 0, ExpRestrained).
+    (7) $\cconv{\cexps{(x,0)}}{\cexps{(0,y)}}$ settles at $\cmul{(\exp(x),0)}{\cis{y}}$ moderately (by 0, 1, 3, 5, 6, SettleProduct).
+    (8) $\cconv{\cexps{(x,0)}}{\cexps{(0,y)}} = \cexps{\cadd{(x,0)}{(0,y)}}$ (by 0, ExponentialAddition).
+    (9) $\cadd{(x,0)}{(0,y)} = (x + 0,0 + y)$ and $x + 0 = x$ and $0 + y = y$ (by SumOfPairs, AddZero, ZeroAdd).
+    (10) $\cmul{(\exp(x),0)}{\cis{y}} = \cexpv{(x,y)}$ (by CexpAsProduct).
+    Hence the thesis (by 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{theorem}[CexpMultiple]
+    Let $z$ be a complex number.
+    Then $\cexpv{\cmul{(n,0)}{z}} = \cpow{\cexpv{z}}{n}$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $x,y$ such that $z = (x,y)$ (by ComplexCoordinates).
+    (1) $n$ is a real number and $\cmul{(n,0)}{(x,y)} = (n * x,n * y)$ (by ScalarProduct).
+    (2) $\cexpv{(n * x,n * y)} = \cmul{(\exp(n * x),0)}{\cis{n * y}}$ (by CexpAsProduct).
+    (3) $\cexpv{(x,y)} = \cmul{(\exp(x),0)}{\cis{y}}$ (by CexpAsProduct).
+    (4) $\exp(x)$ is a real number and $(\exp(x),0)$ is a complex number and $\cis{y}$ is a complex number (by ExpValue, CosValue, SinValue, PartsOfPair, Cis).
+
+    (5) $\cpow{\cmul{(\exp(x),0)}{\cis{y}}}{n} = \cmul{\cpow{(\exp(x),0)}{n}}{\cpow{\cis{y}}{n}}$ (by 4, ComplexPowerProduct).
+    (6) $\cpow{(\exp(x),0)}{n} = (\exp(x)^{n},0)$ (by 4, RealScalarPower).
+    (7) $\exp(x)^{n} = \exp(n * x)$ (by ExpPower).
+    (8) $\cpow{\cis{y}}{n} = \cis{n * y}$ (by DeMoivre).
+    Hence the thesis (by 1, 2, 3, 5, 6, 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Exponential polynomials}
+
+\noindent
+For complex numbers $c(0), c(1), \dots$ and $z$, the formal series
+$\sum_{k < n} c(k) \cdot \cexps{k z}$ settles at
+$\sum_{k < n} c(k) \cdot (\cexpv{z})^{k}$ moderately
+(\emph{PolySettles}); the sum is taken with a sum ladder of the
+library on ladders of series. If $\cexpv{z}$ is a root of the
+polynomial with the coefficients $c(k)$, the formal series settles at
+$0$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[CexpComplex]
+    Let $z$ be a complex number.
+    Then $\cexpv{z}$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $z = (a,b)$ (by ComplexCoordinates).
+    Hence the thesis (by CexpPair).
+  \end{proof}
+
+  \begin{definition}[ExpPolyFamily]
+    Let $f$ be a series family. Let $c$ be a complex sequence. Let $z$ be a complex number.
+    $f$ is exponential for $c$ at $z$ below $n$ iff $f(i) = \cconv{\ccon{c(i)}}{\cexps{\cmul{(i,0)}{z}}}$ for all natural numbers $i$ such that $i < n$.
+  \end{definition}
+
+  \begin{lemma}[ExponentialTerm]
+    Let $c$ be a complex sequence. Let $z$ be a complex number.
+    Then $\cconv{\ccon{c(k)}}{\cexps{\cmul{(k,0)}{z}}}$ is a complex sequence and $\cconv{\ccon{c(k)}}{\cexps{\cmul{(k,0)}{z}}}$ settles at $\cmul{c(k)}{\cpow{\cexpv{z}}{k}}$ moderately.
+  \end{lemma}
+  \begin{proof}
+    (1) $c(k)$ is a complex number and $(k,0)$ is a complex number (by ComplexTerm, PartsOfPair).
+    (2) $\cmul{(k,0)}{z}$ is a complex number (by 1, ComplexClosed).
+    (3) $\cexps{\cmul{(k,0)}{z}}$ is a complex sequence and $\cexps{\cmul{(k,0)}{z}}$ settles at $\cexpv{\cmul{(k,0)}{z}}$ moderately (by 2, CExpsFacts, CexpSettles).
+    (4) $\cexpv{\cmul{(k,0)}{z}} = \cpow{\cexpv{z}}{k}$ (by CexpMultiple).
+    (5) $\cconv{\ccon{c(k)}}{\cexps{\cmul{(k,0)}{z}}}$ is a complex sequence (by 1, 3, CConFacts, CConvParts).
+    (6) $\cexpv{\cmul{(k,0)}{z}}$ is a complex number (by 2, CexpComplex).
+    (7) $\cconv{\ccon{c(k)}}{\cexps{\cmul{(k,0)}{z}}}$ settles at $\cmul{c(k)}{\cexpv{\cmul{(k,0)}{z}}}$ moderately (by 1, 3, 6, SettleScalar).
+    Hence the thesis (by 4, 5, 7).
+  \end{proof}
+
+  \begin{theorem}[PolySettles]
+    Let $f$ be a series family. Let $c$ be a complex sequence. Let $z$ be a complex number.
+    For all natural numbers $n$ if $f$ is exponential for $c$ at $z$ below $n$ then $\lsum{f}{n}$ settles at $\cpsum{c}{n}{\cexpv{z}}$ moderately.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume that $f$ is exponential for $c$ at $z$ below $n$.
+    (h) $f$ is a series family and $c$ is a complex sequence and $z$ is a complex number.
+    (a) $\cexpv{z}$ is a complex number.
+    Proof.
+    Take real numbers $x,y$ such that $z = (x,y)$ (by h, ComplexCoordinates).
+    Hence the thesis (by CexpPair).
+    Qed.
+
+    Case $n = 0$.
+    (1) $\lsum{f}{0} = \ccon{\czero}$ (by h, LSumRules).
+    (2) $\cpsum{c}{0}{\cexpv{z}} = \czero$ (by h, a, PowerSumRules).
+    Hence the thesis (by 1, 2, ZeroSettles).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (c1) $n = i + 1$ (by SubAdd).
+
+    (c2) $i < n$ (by c1, LessSuccessor).
+    (c3) $i \prec n$ (by c2, InductionOrder).
+    (3) $f$ is exponential for $c$ at $z$ below $i$.
+    Proof.
+    (31) For all natural numbers $j$ such that $j < i$ we have $f(j) = \cconv{\ccon{c(j)}}{\cexps{\cmul{(j,0)}{z}}}$.
+    Proof.
+
+    Let $j$ be a natural number such that $j < i$.
+    (311) $j < n$ (by c2, LessTransitive).
+    Hence the thesis (by h, 311, ExpPolyFamily).
+    Qed.
+    Hence the thesis (by h, 31, ExpPolyFamily).
+    Qed.
+    (4) $\lsum{f}{i}$ settles at $\cpsum{c}{i}{\cexpv{z}}$ moderately (by c3, 3).
+
+    (5) $f(i) = \cconv{\ccon{c(i)}}{\cexps{\cmul{(i,0)}{z}}}$ (by h, c2, ExpPolyFamily).
+    (6a) $\cconv{\ccon{c(i)}}{\cexps{\cmul{(i,0)}{z}}}$ settles at $\cmul{c(i)}{\cpow{\cexpv{z}}{i}}$ moderately (by h, ExponentialTerm).
+    (6) $f(i)$ settles at $\cmul{c(i)}{\cpow{\cexpv{z}}{i}}$ moderately (by 5, 6a).
+    (7) $\lsum{f}{i}$ is a complex sequence and $f(i)$ is a complex sequence and $\lsum{f}{i + 1} = \cplus{\lsum{f}{i}}{f(i)}$ (by h, LSumRules, FamilyTerm).
+    (8) $\cpsum{c}{i}{\cexpv{z}}$ is a complex number and $\cpsum{c}{i + 1}{\cexpv{z}} = \cadd{\cpsum{c}{i}{\cexpv{z}}}{\cmul{c(i)}{\cpow{\cexpv{z}}{i}}}$ (by h, a, PowerSumRules).
+
+    (9) $\cmul{c(i)}{\cpow{\cexpv{z}}{i}}$ is a complex number (by h, a, ComplexTerm, ComplexPowerRules, ComplexClosed).
+    (9a) $\cplus{\lsum{f}{i}}{f(i)}$ settles at $\cadd{\cpsum{c}{i}{\cexpv{z}}}{\cmul{c(i)}{\cpow{\cexpv{z}}{i}}}$ moderately (by 4, 6, 7, 8, 9, SettleSum).
+    (10) $\lsum{f}{i + 1}$ settles at $\cpsum{c}{i + 1}{\cexpv{z}}$ moderately (by 7, 8, 9a).
+    Hence the thesis (by c1, 10).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

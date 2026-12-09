@@ -1,0 +1,204 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 13:\\ The Polyhedron Formula}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 13 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Euler's polyhedron formula:
+
+\begin{plan}
+  A convex polyhedron with $V$ vertices, $E$ edges and $F$ faces satisfies
+  $V - E + F = 2$.
+\end{plan}
+
+
+\section*{The statement}
+
+As in the formalizations in Lean, Isabelle and HOL Light, the polyhedron
+is a convex polytope in $\mathbb{R}^3$: the convex hull $\hull{S}$ of a
+finite set $S$ of points that do not lie in a plane. Its faces are taken
+in the sense of Ziegler's \emph{Lectures on Polytopes}: a face is the set
+of the points of the polytope where a valid inequality
+$\vdot{n}{x} \leq c$ holds with equality (file \texttt{polytope-faces}).
+The vertices are the zero-dimensional faces (single points), the edges
+the one-dimensional faces (they lie on a line and have two points), and
+the faces counted by $F$ are the two-dimensional ones (they lie in a plane
+but not on a line). Since $V - E + F$ is not a natural number in general,
+the theorem is stated as $V + F = E + 2$.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item There are only finitely many faces, since a face is the convex hull
+  of the points of $S$ in it (\emph{FacesFinite}), and the vertices
+  correspond to the zero-dimensional faces (\emph{ZeroFacesCount}).
+\item The library file \texttt{polytope-counting} proves
+  $\card{\pverts{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2$
+  (\emph{EulerCount}) by sweeping a generic height $h$ through the
+  polytope: a vertex other than the highest and the lowest one is crossed
+  by exactly two faces (file \texttt{crossing-count}), every face has a
+  highest and a lowest vertex (file \texttt{generic-heights}), every edge
+  lies in two faces (file \texttt{edge-facets}), every edge has two
+  vertices (file \texttt{polytope-edges}), and at every corner of a face
+  there are two edges of the face (file \texttt{corner-edges}). The last
+  three facts and the first one are instances of one lemma about the
+  extreme vectors of a planar fan (file \texttt{two-extremes}).
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/polytope-counting.ftl.tex}]
+
+  [read \path{wiedijk/theorems/052-number-of-subsets.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses \emph{EulerCount} (polytope counting),
+\emph{FaceElim}, \emph{CutFrom}, \emph{CutConfiguration},
+\emph{ConfigurationInHull}, \emph{PointsOfCutHull}, \emph{Vertex}
+(polytope faces), \emph{ZeroDimensional} (polytope edges), and from
+Wiedijk theorem 52 \emph{NumberOfSubsets}: the power set of a finite set
+is finite.
+
+
+\section*{Finitely many faces}
+
+\begin{forthel}
+  Let $v,w$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $F,K$ denote objects.
+
+  \begin{definition}[AllFaces]
+    $\pall{S} = \{F \mid F$ is a face of $S\}$.
+  \end{definition}
+
+  \begin{definition}[ZeroFaces]
+    $\pzero{S} = \{F \mid F$ is a face of $S$ and $F$ is zerodimensional$\}$.
+  \end{definition}
+
+  \begin{lemma}[FacePoints]
+    Let $F$ be a face of $S$.
+    Then $S \cap F$ is a subset of $S$ and $F = \hull{S \cap F}$.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $n$ and a real number $c$ such that $F$ is cut from $S$ by $n$ at $c$ (by FaceElim).
+    (1) $F = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    (2) $\ctp{S}{n}{c}$ is a configuration and $\ctp{S}{n}{c} \subseteq S$ (by CutConfiguration).
+    (3) $\ctp{S}{n}{c} \subseteq S \cap F$ (by 1, 2, ConfigurationInHull, Intersection).
+    (4) $S \cap F \subseteq \ctp{S}{n}{c}$ (by 1, PointsOfCutHull, Intersection).
+    (5) $S \cap F = \ctp{S}{n}{c}$ (by 3, 4, Extensionality).
+    (6) $S \cap F$ is a set (by Configuration, Intersection, Separation).
+    Hence the thesis (by 1, 5, 6, Intersection, Subset).
+  \end{proof}
+
+  \begin{lemma}[FacesFinite]
+    $\pall{S}$ is finite.
+  \end{lemma}
+  \begin{proof}
+    (0) Every element of $\pall{S}$ is a face of $S$ (by AllFaces).
+    Define $r(F) = S \cap F$ for $F \in \pall{S}$.
+    (1) $r$ is injective.
+
+    Proof.
+    Let $F,K \in \dom(r)$.
+    Assume $r(F) = r(K)$.
+    (a) $F = \hull{S \cap F}$ and $K = \hull{S \cap K}$ (by 0, FacePoints).
+    Hence $F = K$ (by a).
+    Qed.
+    (2) $r[\pall{S}] \subseteq \Pow{S}$.
+
+    Proof.
+    Let $y \in r[\pall{S}]$.
+    Take $F \in \pall{S}$ such that $r(F) = y$ (by ImageWitness).
+    Then $y = S \cap F$.
+    Then $y$ is a subset of $S$ (by 0, FacePoints).
+    Hence the thesis (by PowerClass).
+    Qed.
+
+    (3) $\Pow{S}$ is finite (by Configuration, NumberOfSubsets).
+    (4) $r[\pall{S}]$ is finite (by 2, 3, SubclassFinite).
+    (5) $r : \pall{S} \rightarrow r[\pall{S}]$ (by ImageElement, MapFromTo).
+    (6) $r$ is surjective onto $r[\pall{S}]$ (by ImageWitness, Surjective).
+    (7) $r$ is a bijection between $\pall{S}$ and $r[\pall{S}]$ (by 1, 5, 6, Bijection).
+    (8) $\pall{S}$ is equinumerous to $r[\pall{S}]$ (by 7, Equinumerous).
+    (9) $r[\pall{S}]$ is equinumerous to $\pall{S}$ (by 8, EquinumerousSymmetric).
+    Hence the thesis (by 4, 9, CardinalityEquinumerous).
+  \end{proof}
+
+  \begin{lemma}[ZeroFacesCount]
+    $\pzero{S}$ is finite and $\card{\pzero{S}} = \card{\pverts{S}}$.
+  \end{lemma}
+  \begin{proof}
+    Define $z(v) = \sing{v}$ for $v \in \pverts{S}$.
+    (1) $z : \pverts{S} \rightarrow \pzero{S}$.
+
+    Proof.
+    Let $v \in \pverts{S}$.
+    (a) $v$ is a vertex of $S$ (by Vertices).
+    (b) $\sing{v}$ is a face of $S$ (by a, Vertex).
+    (c) $\sing{v}$ is zerodimensional (by ZeroDimensional).
+    Hence $z(v) \in \pzero{S}$ (by b, c, ZeroFaces).
+    Qed.
+    (2) $z$ is injective.
+
+    Proof.
+    Let $v,w \in \dom(z)$.
+    Assume $z(v) = z(w)$.
+    Then $\sing{v} = \sing{w}$.
+    Hence $v = w$ (by Singleton).
+    Qed.
+    (3) $z$ is surjective onto $\pzero{S}$.
+
+    Proof.
+    Let $F \in \pzero{S}$.
+    (a) $F$ is a face of $S$ and $F$ is zerodimensional (by ZeroFaces).
+    Take a vector $v$ such that $F = \sing{v}$ (by a, ZeroDimensional).
+    (b) $v$ is a vertex of $S$ (by a, Vertex).
+
+    (c) $v \in \pverts{S}$ (by b, Vertices).
+    Hence $z(v) = F$.
+    Hence there exists $x \in \dom(z)$ such that $z(x) = F$ (by c).
+    Qed.
+    (4) $z$ is a bijection between $\pverts{S}$ and $\pzero{S}$ (by 1, 2, 3, Bijection).
+    (5) $\pverts{S}$ is equinumerous to $\pzero{S}$ (by 4, Equinumerous).
+    Hence the thesis (by 5, VerticesFinite, CardinalityEquinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $S$ denote a configuration.
+
+  \begin{theorem}[PolyhedronFormula]
+    Assume $S$ is not coplanar.
+    Then $\pzero{S}$, $\pedges{S}$ and $\pfaces{S}$ are finite and $\card{\pzero{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\pall{S}$ is finite (by FacesFinite).
+    (2) $\pedges{S} \subseteq \pall{S}$ and $\pfaces{S} \subseteq \pall{S}$ (by Edges, Facets, AllFaces).
+    (3) $\pedges{S}$ is finite and $\pfaces{S}$ is finite (by 1, 2, SubclassFinite).
+    (4) $\card{\pverts{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2$ (by 3, EulerCount).
+
+    (5) $\pzero{S}$ is finite and $\card{\pzero{S}} = \card{\pverts{S}}$ (by ZeroFacesCount).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+\end{forthel}
+\end{document}

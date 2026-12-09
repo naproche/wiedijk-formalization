@@ -1,0 +1,784 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Weighted Power Sums and Linear Factors}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $t(0), \dots, t(n - 1)$ be complex numbers with weights
+$w(0), \dots, w(n - 1)$, let
+$\Lambda = \prod_{j < n} (1 - t(j) x)$, and let
+$Q = \sum_{j < n} \frac{w(j)}{1 - t(j) x}$, i.e.\ the series of the
+weighted power sums $Q(i) = \sum_j w(j) \cdot t(j)^{i}$. If $d$ of the
+numbers $t(j)$ are nonzero, $\Lambda$ is a polynomial of degree $d$,
+and the product $\Lambda \cdot Q$ is a polynomial of degree at most
+$d$ whose coefficient at $x^{d}$ is $y \cdot \Lambda(d)$, where $y$ is
+the sum of the weights $w(j)$ with $t(j) = 0$ (\emph{WeightedRest}).
+In the language of the files on Hermite's argument: $Q$ \emph{rests}
+on $\Lambda$ at $d$ with $y$.
+
+For unit weights this is a weak form of Newton's identities. The
+weighted form is the algebraic core of the proof of the theorem of
+Hermite and Lindemann (Wiedijk \#56). It is proved by induction on
+$n$: multiplying $\Lambda$ by $1 - t x$ and adding
+$\frac{w}{1 - t x}$ to $Q$ changes $\Lambda \cdot Q$ into
+$(1 - t x) \cdot \Lambda \cdot Q + w \cdot \Lambda$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/weighted-sums.ftl.tex}]
+  [read \path{wiedijk/library/algebra/lindemann-data.ftl.tex}]
+  [read \path{wiedijk/library/algebra/hermite-bound.ftl.tex}]
+  [prover vampire]
+  [timelimit 10]
+  [checktime 10]
+  [synonym family/families]
+  [synonym amass/-es]
+  [synonym peak/-s]
+  [synonym lean/-s]
+  [synonym cancel/-s]
+  [synonym negate/-s]
+  [synonym fade/-s]
+  [synonym offset/-s]
+  [synonym crown/-s]
+  [synonym rest/-s]
+  [synonym feed/-s]
+\end{forthel}
+
+
+\section{Complex coefficients}
+
+\noindent
+Some rules for complex numbers and for the factor $1 + u x$
+(\emph{LinearTerms}, \emph{LinearZero}), and the formal identity of
+the induction step (\emph{RestStep}).
+
+\begin{forthel}
+  Let $d,k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[CancelZero]
+    Let $u$ be a complex number such that $u$ cancels $\czero$.
+    Then $u = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cadd{\czero}{u} = \czero$ (by Cancels, ConstantsComplex).
+    (2) $\cadd{\czero}{u} = u$ (by ComplexZeroLaws).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CancelNonzero]
+    Let $u,s$ be complex numbers such that $u$ cancels $s$ and $s \neq \czero$.
+    Then $u \neq \czero$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $\cadd{s}{u} = \czero$ (by Cancels).
+    (2) $\cadd{s}{\czero} = s$ (by ComplexNeutral).
+    Contradiction (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ComplexNonzeroProduct]
+    Let $u,v$ be complex numbers such that $u \neq \czero$ and $v \neq \czero$.
+    Then $\cmul{u}{v} \neq \czero$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $0 < \cabs{u}$ and $0 < \cabs{v}$ (by ModulusPositive).
+    (2) $\cabs{\cmul{u}{v}} = \cabs{u} * \cabs{v}$ (by ModulusProduct).
+    (3) $\cabs{u} * \cabs{v}$ is positive (by 1, ModulusReal, PositiveProduct).
+    (4) $\cabs{\czero} = 0$ (by ModulusOfConstants).
+    Contradiction (by 2, 3, 4, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[LinearZero]
+    Let $F$ be a complex sequence.
+    Then $\cconv{\clin{\czero}}{F} = F$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\czero$ is a complex number and $\clin{\czero}$ is a complex sequence (by ConstantsComplex, CLinFacts).
+    (1) $\cconv{\clin{\czero}}{F}$ is a complex sequence (by 0, CConvParts).
+    (2) For all natural numbers $c$ we have $\cconv{\clin{\czero}}{F}(c) = F(c)$.
+    Proof.
+    Let $c$ be a natural number.
+    Case $c = 0$.
+    Hence the thesis (by 0, LinearConv).
+    End.
+    Case $c \neq 0$.
+
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    (21) $c = j + 1$ (by SubAdd).
+    (22) $\cconv{\clin{\czero}}{F}(j + 1) = \cadd{F(j + 1)}{\cmul{\czero}{F(j)}}$ (by 0, LinearConv).
+    (23) $F(j)$ is a complex number and $F(j + 1)$ is a complex number (by SuccessorNatural, ComplexTerm).
+    (24) $\cmul{\czero}{F(j)} = \czero$ (by 23, ComplexZeroLaws).
+
+    (25) $\cadd{F(j + 1)}{\czero} = F(j + 1)$ (by 23, ComplexNeutral).
+    Hence the thesis (by 21, 22, 24, 25).
+    End.
+    Qed.
+    Hence the thesis (by 1, 2, TermwiseEquality).
+  \end{proof}
+
+  \begin{lemma}[LinearTerms]
+    Let $u$ be a complex number. Let $F$ be a complex sequence.
+    Then $\cconv{F}{\clin{u}}$ is a complex sequence and $\cconv{F}{\clin{u}}(0) = F(0)$ and $\cconv{F}{\clin{u}}(k + 1) = \cadd{F(k + 1)}{\cmul{u}{F(k)}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\clin{u}$ is a complex sequence (by CLinFacts).
+    (2) $\cconv{F}{\clin{u}}$ is a complex sequence and $\cconv{F}{\clin{u}} = \cconv{\clin{u}}{F}$ (by 1, CConvParts, ComplexCommutative).
+    (3) $\cconv{\clin{u}}{F}(0) = F(0)$ and $\cconv{\clin{u}}{F}(k + 1) = \cadd{F(k + 1)}{\cmul{u}{F(k)}}$ (by LinearConv).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[RestStep]
+    Let $L,Q$ be complex sequences. Let $u,s,w$ be complex numbers such that $u$ cancels $s$.
+    Then $\cconv{\cconv{L}{\clin{u}}}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}} = \cplus{\cconv{\clin{u}}{\cconv{L}{Q}}}{\cconv{\ccon{w}}{L}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\clin{u}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\cpowers{s}$ is a complex sequence (by CLinFacts, CConFacts, GeometricSeries).
+    (1) $\cconv{L}{\clin{u}}$ is a complex sequence and $\cconv{\ccon{w}}{\cpowers{s}}$ is a complex sequence and $\cconv{L}{Q}$ is a complex sequence (by 0, CConvParts).
+    (2) $\cconv{\cconv{L}{\clin{u}}}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}} = \cplus{\cconv{\cconv{L}{\clin{u}}}{Q}}{\cconv{\cconv{L}{\clin{u}}}{\cconv{\ccon{w}}{\cpowers{s}}}}$ (by 1, SeriesDistributive).
+    (3) $\cconv{L}{\clin{u}} = \cconv{\clin{u}}{L}$ (by 0, ComplexCommutative).
+    (4) $\cconv{\cconv{\clin{u}}{L}}{Q} = \cconv{\clin{u}}{\cconv{L}{Q}}$ (by 0, ComplexAssociative).
+
+    (5) $\cconv{\cconv{L}{\clin{u}}}{\cconv{\ccon{w}}{\cpowers{s}}} = \cconv{\ccon{w}}{\cconv{\cconv{L}{\clin{u}}}{\cpowers{s}}}$ (by 0, 1, ScalarSwap).
+    (6) $\cconv{\cconv{L}{\clin{u}}}{\cpowers{s}} = \cconv{L}{\cconv{\clin{u}}{\cpowers{s}}}$ (by 0, ComplexAssociative).
+    (7) $\cconv{\clin{u}}{\cpowers{s}} = \ccon{\cone}$ (by LinearGeometric).
+    (8) $\cconv{L}{\ccon{\cone}} = L$ (by UnitConv).
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[RestStepTerms]
+    Let $L,P$ be complex sequences. Let $u,w$ be complex numbers.
+    Then $\cplus{\cconv{\clin{u}}{P}}{\cconv{\ccon{w}}{L}}(k + 1) = \cadd{\cadd{P(k + 1)}{\cmul{u}{P(k)}}}{\cmul{w}{L(k + 1)}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\clin{u}$ is a complex sequence and $\ccon{w}$ is a complex sequence (by CLinFacts, CConFacts).
+    (1) $\cconv{\clin{u}}{P}$ is a complex sequence and $\cconv{\ccon{w}}{L}$ is a complex sequence (by 0, CConvParts).
+    (2) $\cplus{\cconv{\clin{u}}{P}}{\cconv{\ccon{w}}{L}}(k + 1) = \cadd{\cconv{\clin{u}}{P}(k + 1)}{\cconv{\ccon{w}}{L}(k + 1)}$ (by 1, SuccessorNatural, SumValue).
+    (3) $\cconv{\clin{u}}{P}(k + 1) = \cadd{P(k + 1)}{\cmul{u}{P(k)}}$ (by LinearConv).
+    (4) $\cconv{\ccon{w}}{L}(k + 1) = \cmul{w}{L(k + 1)}$ (by 0, SuccessorNatural, ConstantConv).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Peaks and leaning}
+
+\noindent
+A complex sequence $F$ \emph{peaks at $d$} if $F(d) \neq 0$ and all
+later terms are $0$ (a complex polynomial of degree $d$). $Q$
+\emph{leans on $F$ at $d$ with $y$} if $F \cdot Q$ has the term
+$y \cdot F(d)$ at $d$ and vanishes after $d$. The two lemmas of this
+section are the induction step for $t = 0$ and for $t \neq 0$.
+
+\begin{forthel}
+  Let $d,k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Peaks]
+    Let $F$ be a complex sequence.
+    $F$ peaks at $d$ iff $F(d) \neq \czero$ and $F(i) = \czero$ for all natural numbers $i$ such that $d < i$.
+  \end{definition}
+
+  \begin{definition}[Leans]
+    Let $F,Q$ be complex sequences. Let $v$ be a complex number.
+    $Q$ leans on $F$ at $d$ with $v$ iff $\cconv{F}{Q}(d) = \cmul{v}{F(d)}$ and $\cconv{F}{Q}(i) = \czero$ for all natural numbers $i$ such that $d < i$.
+  \end{definition}
+
+  \begin{lemma}[PeakStepZero]
+    Let $L,Q$ be complex sequences. Let $u,w,v$ be complex numbers such that $u$ cancels $\czero$.
+    Assume that $L$ peaks at $d$ and $Q$ leans on $L$ at $d$ with $v$.
+    Then $\cconv{L}{\clin{u}}$ peaks at $d$ and $\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}$ leans on $\cconv{L}{\clin{u}}$ at $d$ with $\cadd{v}{w}$.
+  \end{lemma}
+  \begin{proof}
+    (h) $L$ peaks at $d$ and $Q$ leans on $L$ at $d$ with $v$.
+    (0) $u = \czero$ and $\czero$ is a complex number (by CancelZero, ConstantsComplex).
+    (1) $\cconv{L}{\clin{u}} = L$.
+    Proof.
+    $\clin{\czero}$ is a complex sequence (by 0, CLinFacts).
+    $\cconv{L}{\clin{\czero}} = \cconv{\clin{\czero}}{L}$ (by ComplexCommutative).
+    Hence the thesis (by 0, LinearZero).
+    Qed.
+
+    (2) $\cconv{\cconv{L}{\clin{u}}}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}} = \cplus{\cconv{\clin{u}}{\cconv{L}{Q}}}{\cconv{\ccon{w}}{L}}$ (by 0, RestStep).
+    (3) $\cconv{\clin{u}}{\cconv{L}{Q}} = \cconv{L}{Q}$ (by 0, CConvParts, LinearZero).
+    (4) $\cconv{L}{Q}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\cconv{\ccon{w}}{L}$ is a complex sequence (by CConvParts, CConFacts).
+    (5) For all natural numbers $i$ we have $\cplus{\cconv{L}{Q}}{\cconv{\ccon{w}}{L}}(i) = \cadd{\cconv{L}{Q}(i)}{\cmul{w}{L(i)}}$.
+    Proof.
+    Let $i$ be a natural number.
+    $\cplus{\cconv{L}{Q}}{\cconv{\ccon{w}}{L}}(i) = \cadd{\cconv{L}{Q}(i)}{\cconv{\ccon{w}}{L}(i)}$ (by 4, SumValue).
+    Hence the thesis (by ConstantConv).
+    Qed.
+
+    (6) $\cconv{L}{Q}(d) = \cmul{v}{L(d)}$ and for all natural numbers $i$ such that $d < i$ we have $\cconv{L}{Q}(i) = \czero$ (by h, Leans).
+    (7) $L(d) \neq \czero$ and for all natural numbers $i$ such that $d < i$ we have $L(i) = \czero$ (by h, Peaks).
+    (8) $L(d)$ is a complex number (by ComplexTerm).
+    (9) $\cadd{\cmul{v}{L(d)}}{\cmul{w}{L(d)}} = \cmul{\cadd{v}{w}}{L(d)}$ (by 8, ComplexDistributiveRight).
+    (10) For all natural numbers $i$ such that $d < i$ we have $\cadd{\cconv{L}{Q}(i)}{\cmul{w}{L(i)}} = \czero$.
+    Proof.
+    Let $i$ be a natural number such that $d < i$.
+    (101) $\cconv{L}{Q}(i) = \czero$ and $L(i) = \czero$ (by 6, 7).
+
+    (102) $\cmul{w}{\czero} = \czero$ and $\cadd{\czero}{\czero} = \czero$ (by ComplexZeroLaws, ZeroProduct).
+    Hence the thesis (by 101, 102).
+    Qed.
+    (11) $\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}$ is a complex sequence and $\cadd{v}{w}$ is a complex number (by 0, CConFacts, GeometricSeries, CConvParts, CPlusParts, ComplexClosed).
+    (12) $\cconv{L}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}} = \cplus{\cconv{L}{Q}}{\cconv{\ccon{w}}{L}}$ (by 1, 2, 3).
+
+    (13) $\cconv{L}{\clin{u}}$ peaks at $d$ (by h, 1).
+    (14) $\cconv{L}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}}(d) = \cmul{\cadd{v}{w}}{L(d)}$ (by 5, 6, 9, 12).
+    (15) For all natural numbers $i$ such that $d < i$ we have $\cconv{L}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}}(i) = \czero$ (by 5, 10, 12).
+    (16) $\cplus{Q}{\cconv{\ccon{w}}{\cpowers{\czero}}}$ leans on $L$ at $d$ with $\cadd{v}{w}$ (by 11, 14, 15, Leans).
+    Hence the thesis (by 1, 13, 16).
+  \end{proof}
+
+  \begin{lemma}[PeakIndex]
+    Let $i$ be a natural number such that $d + 1 < i$.
+    Then there exists a natural number $j$ such that $i = j + 1$ and $d < j$ and $d < j + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $i \neq 0$.
+    Proof.
+    Assume the contrary.
+    (11) $0 \leq d + 1$ (by SuccessorNatural, NaturalNonnegative).
+    Contradiction (by 11, NotLessEq).
+    Qed.
+    Take a natural number $j$ such that $j = i - 1$ (by 1, Predecessor).
+    (2) $i = j + 1$ (by SubAdd).
+    (3) $d < j$.
+
+    Proof.
+    Assume the contrary.
+    (31) $j \leq d$ (by LessEqTotal).
+    (32) $j + 1 \leq d + 1$ (by 31, LessEqAdd).
+    (33) $d + 1 < j + 1$ (by 2).
+    Contradiction (by 32, 33, NotLessEq).
+    Qed.
+    (4) $d < j + 1$ (by 3, LessSuccessor, LessTransitive).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[PeakStepNonzero]
+    Let $L,Q$ be complex sequences. Let $u,s,w,v$ be complex numbers such that $u$ cancels $s$ and $s \neq \czero$.
+    Assume that $L$ peaks at $d$ and $Q$ leans on $L$ at $d$ with $v$.
+    Then $\cconv{L}{\clin{u}}$ peaks at $d + 1$ and $\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}$ leans on $\cconv{L}{\clin{u}}$ at $d + 1$ with $v$.
+  \end{lemma}
+  \begin{proof}
+    (h) $L$ peaks at $d$ and $Q$ leans on $L$ at $d$ with $v$.
+    (0) $u \neq \czero$ (by CancelNonzero).
+    (1) $\cconv{L}{Q}(d) = \cmul{v}{L(d)}$ and for all natural numbers $i$ such that $d < i$ we have $\cconv{L}{Q}(i) = \czero$ (by h, Leans).
+    (2) $L(d) \neq \czero$ and for all natural numbers $i$ such that $d < i$ we have $L(i) = \czero$ (by h, Peaks).
+    (3) $d < d + 1$ and $d + 1$ is a natural number (by LessSuccessor, SuccessorNatural).
+
+    (4) $L(d)$ is a complex number and $L(d + 1) = \czero$ and $\cconv{L}{Q}(d + 1) = \czero$ and $\cconv{L}{Q}$ is a complex sequence (by 1, 2, 3, ComplexTerm, CConvParts).
+    (5) $\cconv{L}{\clin{u}}$ is a complex sequence and $\cconv{L}{\clin{u}}(d + 1) = \cadd{L(d + 1)}{\cmul{u}{L(d)}}$ (by LinearTerms).
+    (6) $\cconv{L}{\clin{u}}(d + 1) = \cmul{u}{L(d)}$ (by 4, 5, ComplexZeroLaws, ComplexClosed).
+    (7) $\cmul{u}{L(d)} \neq \czero$ (by 0, 2, 4, ComplexNonzeroProduct).
+    (8) For all natural numbers $i$ such that $d + 1 < i$ we have $\cconv{L}{\clin{u}}(i) = \czero$.
+
+    Proof.
+    Let $i$ be a natural number such that $d + 1 < i$.
+    Take a natural number $j$ such that $i = j + 1$ and $d < j$ and $d < j + 1$ (by PeakIndex).
+    (81) $\cconv{L}{\clin{u}}(j + 1) = \cadd{L(j + 1)}{\cmul{u}{L(j)}}$ (by LinearTerms).
+    (82) $L(j + 1) = \czero$ and $L(j) = \czero$ (by 2).
+
+    (83) $\cmul{u}{\czero} = \czero$ and $\cadd{\czero}{\czero} = \czero$ (by ComplexZeroLaws, ZeroProduct).
+    Hence the thesis (by 81, 82, 83).
+    Qed.
+    (9) $\cconv{\cconv{L}{\clin{u}}}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}} = \cplus{\cconv{\clin{u}}{\cconv{L}{Q}}}{\cconv{\ccon{w}}{L}}$ (by RestStep).
+    (10) $\cplus{\cconv{\clin{u}}{\cconv{L}{Q}}}{\cconv{\ccon{w}}{L}}(d + 1) = \cadd{\cadd{\cconv{L}{Q}(d + 1)}{\cmul{u}{\cconv{L}{Q}(d)}}}{\cmul{w}{L(d + 1)}}$ (by 4, RestStepTerms).
+
+    (11) $\cmul{u}{\cmul{v}{L(d)}} = \cmul{v}{\cmul{u}{L(d)}}$.
+    Proof.
+    $\cmul{u}{\cmul{v}{L(d)}} = \cmul{\cmul{u}{v}}{L(d)}$ (by 4, ComplexProductAssociative).
+    $\cmul{u}{v} = \cmul{v}{u}$ (by ComplexProductCommutative).
+
+    $\cmul{\cmul{v}{u}}{L(d)} = \cmul{v}{\cmul{u}{L(d)}}$ (by 4, ComplexProductAssociative).
+    Hence the thesis.
+    Qed.
+    (12) $\cadd{\cadd{\czero}{\cmul{u}{\cmul{v}{L(d)}}}}{\cmul{w}{\czero}} = \cmul{u}{\cmul{v}{L(d)}}$ (by 4, ComplexClosed, ComplexZeroLaws, ComplexNeutral).
+    (13) For all natural numbers $i$ such that $d + 1 < i$ we have $\cplus{\cconv{\clin{u}}{\cconv{L}{Q}}}{\cconv{\ccon{w}}{L}}(i) = \czero$.
+    Proof.
+
+    Let $i$ be a natural number such that $d + 1 < i$.
+    Take a natural number $j$ such that $i = j + 1$ and $d < j$ and $d < j + 1$ (by PeakIndex).
+    (131) $\cplus{\cconv{\clin{u}}{\cconv{L}{Q}}}{\cconv{\ccon{w}}{L}}(j + 1) = \cadd{\cadd{\cconv{L}{Q}(j + 1)}{\cmul{u}{\cconv{L}{Q}(j)}}}{\cmul{w}{L(j + 1)}}$ (by 4, RestStepTerms).
+    (132) $\cconv{L}{Q}(j + 1) = \czero$ and $\cconv{L}{Q}(j) = \czero$ and $L(j + 1) = \czero$ (by 1, 2).
+
+    (133) $\cmul{u}{\czero} = \czero$ and $\cmul{w}{\czero} = \czero$ and $\cadd{\czero}{\czero} = \czero$ (by ComplexZeroLaws, ZeroProduct).
+    Hence the thesis (by 131, 132, 133).
+    Qed.
+    (14) $\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}$ is a complex sequence (by CConFacts, GeometricSeries, CConvParts, CPlusParts).
+    (15) $\cconv{\cconv{L}{\clin{u}}}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}}(d + 1) = \cmul{v}{\cconv{L}{\clin{u}}(d + 1)}$ (by 1, 4, 6, 9, 10, 11, 12).
+    (16) For all natural numbers $i$ such that $d + 1 < i$ we have $\cconv{\cconv{L}{\clin{u}}}{\cplus{Q}{\cconv{\ccon{w}}{\cpowers{s}}}}(i) = \czero$ (by 9, 13).
+    Hence the thesis (by 3, 5, 6, 7, 8, 14, 15, 16, Peaks, Leans).
+  \end{proof}
+\end{forthel}
+
+
+\section{The weighted rest}
+
+\noindent
+A \emph{weighted geometric family} of $t$ and $w$ has the terms
+$\frac{w(c)}{1 - t(c) x}$, and a \emph{zero weighting} $\zeta$ of $t$
+and $w$ keeps the weight $w(c)$ where $t(c) = 0$ and is $0$
+elsewhere. With a linear family $1 + u(c) x$ of the negatives $u$ of
+$t$, \emph{WeightedRest} is proved by induction on $n$, using the two
+steps of the last section.
+
+\begin{forthel}
+  Let $d,k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[WeightedGeometricFamily]
+    Let $t,w$ be complex sequences.
+    A weighted geometric family of $t$ and $w$ is a series family $g$ such that $g(c) = \cconv{\ccon{w(c)}}{\cpowers{t(c)}}$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[WeightedGeometricExists]
+    Let $t,w$ be complex sequences.
+    Then there exists a series family $g$ such that $g$ is a weighted geometric family of $t$ and $w$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ ($\cconv{\ccon{w(c)}}{\cpowers{t(c)}}$ is a complex sequence and $\cconv{\ccon{w(c)}}{\cpowers{t(c)}} \in \CSq$).
+    Proof.
+    Let $c$ be a natural number.
+    (11) $w(c)$ is a complex number and $t(c)$ is a complex number (by ComplexTerm).
+    (12) $\ccon{w(c)}$ is a complex sequence and $\cpowers{t(c)}$ is a complex sequence (by 11, CConFacts, GeometricSeries).
+    (13) $\cconv{\ccon{w(c)}}{\cpowers{t(c)}}$ is a complex sequence (by 12, CConvParts).
+    Hence the thesis (by 13, ComplexSequencesElements).
+    Qed.
+
+    Define $g(c) = \cconv{\ccon{w(c)}}{\cpowers{t(c)}}$ for $c \in \mathbb{N}$.
+    (2) $g$ is a map such that $\dom(g) = \mathbb{N}$.
+    (3) For all natural numbers $c$ $g(c)$ is a complex sequence (by 1).
+    (4) $g$ is a series family (by 2, 3, SeriesFamily).
+    (5) For all natural numbers $c$ we have $g(c) = \cconv{\ccon{w(c)}}{\cpowers{t(c)}}$.
+    Hence the thesis (by 4, 5, WeightedGeometricFamily).
+  \end{proof}
+
+  \begin{lemma}[WeightedGeometricTerm]
+    Let $t,w$ be complex sequences. Let $g$ be a weighted geometric family of $t$ and $w$.
+    Then $g$ is a series family and $t(k)$ is a complex number and $w(k)$ is a complex number and $g(k) = \cconv{\ccon{w(k)}}{\cpowers{t(k)}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g$ is a series family (by WeightedGeometricFamily).
+    (2) $t(k)$ is a complex number and $w(k)$ is a complex number (by ComplexTerm).
+    Hence the thesis (by 1, 2, WeightedGeometricFamily).
+  \end{proof}
+
+  \begin{definition}[ZeroWeighting]
+    Let $t,w$ be complex sequences.
+    A zero weighting of $t$ and $w$ is a complex sequence $\zeta$ such that for all natural numbers $c$ (if $t(c) = \czero$ then $\zeta(c) = w(c)$) and (if $t(c) \neq \czero$ then $\zeta(c) = \czero$).
+  \end{definition}
+
+  \begin{lemma}[ZeroWeightingExists]
+    Let $t,w$ be complex sequences.
+    Then there exists a zero weighting of $t$ and $w$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ ($t(c) = \czero$ or $t(c) \neq \czero$).
+    Define \[ \zeta(c) = \begin{cases} w(c) & : t(c) = \czero \\ \czero & : t(c) \neq \czero \end{cases} \] for $c \in \mathbb{N}$.
+    (2) $\zeta$ is a map such that $\dom(\zeta) = \mathbb{N}$.
+    (3) For all natural numbers $c$ we have $\zeta(c) \in \mathbb{C}$.
+    Proof.
+
+    Let $c$ be a natural number.
+    Case $t(c) = \czero$.
+    $\zeta(c) = w(c)$.
+    Hence the thesis (by ComplexTerm, ComplexNumber).
+    End.
+
+    Case $t(c) \neq \czero$.
+    $\zeta(c) = \czero$.
+    Hence the thesis (by ConstantsComplex, ComplexNumber).
+    End.
+    Qed.
+    (4) $\zeta$ is a complex sequence (by 2, 3, ComplexSequence).
+    (5) For all natural numbers $c$ (if $t(c) = \czero$ then $\zeta(c) = w(c)$) and (if $t(c) \neq \czero$ then $\zeta(c) = \czero$).
+    Hence $\zeta$ is a zero weighting of $t$ and $w$ (by 4, 5, ZeroWeighting).
+  \end{proof}
+
+  \begin{lemma}[OneSumStep]
+    Let $\zeta$ be a complex sequence.
+    Then $\cpsum{\zeta}{m + 1}{\cone} = \cadd{\cpsum{\zeta}{m}{\cone}}{\zeta(m)}$ and $\cpsum{\zeta}{m}{\cone}$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cone$ is a complex number (by ConstantsComplex).
+    (1) $\cpsum{\zeta}{m}{\cone}$ is a complex number and $\cpsum{\zeta}{m + 1}{\cone} = \cadd{\cpsum{\zeta}{m}{\cone}}{\cmul{\zeta(m)}{\cpow{\cone}{m}}}$ (by 0, PowerSumRules).
+    (2) $\cpow{\cone}{m} = \cpowers{\cone}(m)$ and $\cpowers{\cone}(m) = \cone$ (by 0, GeometricSeries, OnePowers).
+    (3) $\zeta(m)$ is a complex number and $\cmul{\zeta(m)}{\cone} = \zeta(m)$ (by ComplexTerm, ComplexNeutral).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[UnitPeak]
+    $\ccon{\cone}$ peaks at $0$ and $\ccon{\czero}$ leans on $\ccon{\cone}$ at $0$ with $\czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cone$ is a complex number and $\czero$ is a complex number and $\ccon{\cone}$ is a complex sequence and $\ccon{\czero}$ is a complex sequence (by ConstantsComplex, CConFacts).
+    (1) $\ccon{\cone}(0) = \cone$ and $\cone \neq \czero$.
+    Proof.
+    $\ccon{\cone}(0) = \cone$ (by 0, CConFacts).
+    $\cone = (1,0)$ and $\czero = (0,0)$ (by ComplexOne, ComplexConstants).
+    Hence the thesis (by PairEquality, ZeroNotOne).
+    Qed.
+    (2) For all natural numbers $i$ such that $0 < i$ we have $\ccon{\cone}(i) = \czero$ and $\ccon{\czero}(i) = \czero$.
+    Proof.
+
+    Let $i$ be a natural number such that $0 < i$.
+    (21) $i \neq 0$ (by LessIrreflexive).
+    Take a natural number $j$ such that $j = i - 1$ (by 21, Predecessor).
+    $i = j + 1$ (by SubAdd).
+    Hence the thesis (by 0, CConFacts).
+    Qed.
+    (3) $\cconv{\ccon{\cone}}{\ccon{\czero}} = \ccon{\czero}$ (by 0, UnitConv).
+    (4) $\ccon{\czero}(0) = \czero$ and $\cmul{\czero}{\cone} = \czero$ (by 0, CConFacts, ComplexZeroLaws).
+    Hence the thesis (by 1, 2, 3, 4, Peaks, Leans).
+  \end{proof}
+
+  \begin{definition}[WeightOffsets]
+    Let $\phi,g$ be series families. Let $\zeta$ be a complex sequence.
+    $g$ offsets $\phi$ below $n$ with $\zeta$ iff there exists a natural number $d$ such that $\lprod{\phi}{n}$ peaks at $d$ and $\lsum{g}{n}$ leans on $\lprod{\phi}{n}$ at $d$ with $\cpsum{\zeta}{n}{\cone}$.
+  \end{definition}
+
+  \begin{theorem}[WeightedRest]
+    Let $t,w,u$ be complex sequences such that $u$ negates $t$. Let $\zeta$ be a zero weighting of $t$ and $w$.
+    Let $\phi$ be a linear family of $u$. Let $g$ be a weighted geometric family of $t$ and $w$.
+    For all natural numbers $n$ $g$ offsets $\phi$ below $n$ with $\zeta$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (a) $\phi$ is a series family and $g$ is a series family (by LinearFamilyTerm, WeightedGeometricTerm).
+    (b) $\cone$ is a complex number (by ConstantsComplex).
+    Case $n = 0$.
+    (1) $\lprod{\phi}{0} = \ccon{\cone}$ and $\lsum{g}{0} = \ccon{\czero}$ (by a, LProductRules, LSumRules).
+    (2) $\cpsum{\zeta}{0}{\cone} = \czero$ (by b, PowerSumRules).
+    (2a) $\lprod{\phi}{0}$ peaks at $0$ and $\lsum{g}{0}$ leans on $\lprod{\phi}{0}$ at $0$ with $\cpsum{\zeta}{0}{\cone}$ (by 1, 2, UnitPeak).
+    Hence the thesis (by a, 2a, ZeroNatural, WeightOffsets).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (c1) $n = m + 1$ (by SubAdd).
+    (c2) $m < n$ (by c1, LessSuccessor).
+    (c3) $m \prec n$ (by c2, InductionOrder).
+
+    (c4) $g$ offsets $\phi$ below $m$ with $\zeta$ (by c3).
+    Take a natural number $d$ such that $\lprod{\phi}{m}$ peaks at $d$ and $\lsum{g}{m}$ leans on $\lprod{\phi}{m}$ at $d$ with $\cpsum{\zeta}{m}{\cone}$ (by a, c4, WeightOffsets).
+    (3) $\lprod{\phi}{m}$ is a complex sequence and $\lprod{\phi}{m + 1} = \cconv{\lprod{\phi}{m}}{\phi(m)}$ (by a, LProductRules).
+    (4) $u(m)$ is a complex number and $\phi(m) = \clin{u(m)}$ (by LinearFamilyTerm).
+    (5) $\lsum{g}{m}$ is a complex sequence and $\lsum{g}{m + 1} = \cplus{\lsum{g}{m}}{g(m)}$ (by a, LSumRules).
+
+    (6) $t(m)$ is a complex number and $w(m)$ is a complex number and $g(m) = \cconv{\ccon{w(m)}}{\cpowers{t(m)}}$ (by WeightedGeometricTerm).
+    (7) $u(m)$ cancels $t(m)$ (by NegateTerm).
+    (8) $\cpsum{\zeta}{m + 1}{\cone} = \cadd{\cpsum{\zeta}{m}{\cone}}{\zeta(m)}$ and $\cpsum{\zeta}{m}{\cone}$ is a complex number (by OneSumStep).
+    Case $t(m) = \czero$.
+    (9) $\zeta(m) = w(m)$ (by ZeroWeighting).
+
+    (10) $u(m)$ cancels $\czero$ (by 7).
+    (11) $\cconv{\lprod{\phi}{m}}{\clin{u(m)}}$ peaks at $d$ and $\cplus{\lsum{g}{m}}{\cconv{\ccon{w(m)}}{\cpowers{\czero}}}$ leans on $\cconv{\lprod{\phi}{m}}{\clin{u(m)}}$ at $d$ with $\cadd{\cpsum{\zeta}{m}{\cone}}{w(m)}$ (by 3, 4, 5, 6, 8, 10, PeakStepZero).
+    (11a) $\lprod{\phi}{n}$ peaks at $d$ and $\lsum{g}{n}$ leans on $\lprod{\phi}{n}$ at $d$ with $\cpsum{\zeta}{n}{\cone}$ (by c1, 3, 4, 5, 6, 8, 9, 11).
+    Hence the thesis (by a, 11a, WeightOffsets).
+    End.
+
+    Case $t(m) \neq \czero$.
+    (12) $\zeta(m) = \czero$ (by ZeroWeighting).
+    (13) $\cadd{\cpsum{\zeta}{m}{\cone}}{\czero} = \cpsum{\zeta}{m}{\cone}$ (by 8, ComplexNeutral).
+    (14) $\cconv{\lprod{\phi}{m}}{\clin{u(m)}}$ peaks at $d + 1$ and $\cplus{\lsum{g}{m}}{\cconv{\ccon{w(m)}}{\cpowers{t(m)}}}$ leans on $\cconv{\lprod{\phi}{m}}{\clin{u(m)}}$ at $d + 1$ with $\cpsum{\zeta}{m}{\cone}$ (by 3, 4, 5, 6, 7, 8, PeakStepNonzero).
+    (15) $d + 1$ is a natural number (by SuccessorNatural).
+    (16) $\lprod{\phi}{n}$ peaks at $d + 1$ and $\lsum{g}{n}$ leans on $\lprod{\phi}{n}$ at $d + 1$ with $\cpsum{\zeta}{n}{\cone}$ (by c1, 3, 4, 5, 6, 8, 12, 13, 14).
+    Hence the thesis (by a, 15, 16, WeightOffsets).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{Weighted power sums}
+
+\noindent
+If $Q$ amasses $t$ with weights $w$, then $k! \cdot Q(k)$ is the
+weighted power sum $\sum_j w(j) \cdot t(j)^{k}$, the $k$-th term of the
+sum of the weighted geometric family (\emph{WeightedPowerSums}). The
+proof is that of the unweighted case in the file on twisted series.
+
+\begin{forthel}
+  Let $d,k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[WeightedFactorialLink]
+    Let $w,z$ be complex numbers.
+    Then $\fac{k} * \rs{\cconv{\ccon{w}}{\cexps{z}}}(k) = \rs{\cconv{\ccon{w}}{\cpowers{z}}}(k)$ and $\fac{k} * \is{\cconv{\ccon{w}}{\cexps{z}}}(k) = \is{\cconv{\ccon{w}}{\cpowers{z}}}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cexps{z}$ is a complex sequence and $\cpowers{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence (by CExpsFacts, GeometricSeries, CConFacts).
+    (0a) $\cconv{\ccon{w}}{\cexps{z}}$ is a complex sequence and $\cconv{\ccon{w}}{\cpowers{z}}$ is a complex sequence (by 0, CConvParts).
+    (1) $\cconv{\ccon{w}}{\cexps{z}}(k) = \cmul{w}{\cexps{z}(k)}$ and $\cconv{\ccon{w}}{\cpowers{z}}(k) = \cmul{w}{\cpowers{z}(k)}$ (by 0, ConstantConv).
+
+    Take real numbers $a,b$ such that $a = \rs{\cexps{z}}(k)$ and $b = \is{\cexps{z}}(k)$ (by 0, PartValues).
+    Take real numbers $p,q$ such that $p = \rs{\cpowers{z}}(k)$ and $q = \is{\cpowers{z}}(k)$ (by 0, PartValues).
+    (2) $\cexps{z}(k) = (a,b)$ and $\cpowers{z}(k) = (p,q)$ (by 0, PartValues).
+    (3) $\repart{w}$ is a real number and $\impart{w}$ is a real number and $w = (\repart{w},\impart{w})$ (by ComplexForm).
+
+    (4) $\cmul{w}{(a,b)} = ((\repart{w} * a) - (\impart{w} * b),(\repart{w} * b) + (\impart{w} * a))$ and $\cmul{w}{(p,q)} = ((\repart{w} * p) - (\impart{w} * q),(\repart{w} * q) + (\impart{w} * p))$ (by 3, ProductOfPairs).
+    (5) $\fac{k} * a = p$ and $\fac{k} * b = q$ (by FactorialLink).
+    (6) $\rs{\cconv{\ccon{w}}{\cexps{z}}}(k) = (\repart{w} * a) - (\impart{w} * b)$ and $\is{\cconv{\ccon{w}}{\cexps{z}}}(k) = (\repart{w} * b) + (\impart{w} * a)$ (by 0a, 1, 2, 3, 4, TermParts, PartsOfPair).
+
+    (7) $\rs{\cconv{\ccon{w}}{\cpowers{z}}}(k) = (\repart{w} * p) - (\impart{w} * q)$ and $\is{\cconv{\ccon{w}}{\cpowers{z}}}(k) = (\repart{w} * q) + (\impart{w} * p)$ (by 0a, 1, 2, 3, 4, TermParts, PartsOfPair).
+    (8) $\fac{k}$ is a real number (by FactorialNatural).
+    (9) $\fac{k} * ((\repart{w} * a) - (\impart{w} * b)) = (\repart{w} * (\fac{k} * a)) - (\impart{w} * (\fac{k} * b))$ and $\fac{k} * ((\repart{w} * b) + (\impart{w} * a)) = (\repart{w} * (\fac{k} * b)) + (\impart{w} * (\fac{k} * a))$ (by 3, 8, ScaledProductParts).
+    Hence the thesis (by 5, 6, 7, 9).
+  \end{proof}
+
+  \begin{theorem}[WeightedFactorialLadder]
+    Let $t,w$ be complex sequences. Let $f$ be a weighted family of $t$ and $w$. Let $g$ be a weighted geometric family of $t$ and $w$.
+    For all natural numbers $n$ and all natural numbers $c$ we have $\fac{c} * \rs{\lsum{f}{n}}(c) = \rs{\lsum{g}{n}}(c)$ and $\fac{c} * \is{\lsum{f}{n}}(c) = \is{\lsum{g}{n}}(c)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $c$ be a natural number.
+    (a) $f$ is a series family and $g$ is a series family (by WeightedFamilyTerm, WeightedGeometricTerm).
+    (a1) $\fac{c}$ is a real number (by FactorialNatural).
+    Case $n = 0$.
+    (b) $\lsum{g}{0} = \ccon{\czero}$ and $\lsum{f}{0} = \ccon{\czero}$ (by a, LSumRules).
+    (c) $\rs{\ccon{\czero}}(c) = 0$ and $\is{\ccon{\czero}}(c) = 0$ (by ZeroParts).
+
+    (d) $\fac{c} * 0 = 0$ (by a1, MulZero).
+    Hence the thesis (by b, c, d).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (c1) $n = j + 1$ (by SubAdd).
+    (c2) $j < n$ (by c1, LessSuccessor).
+
+    (c3) $j \prec n$ (by c2, InductionOrder).
+    (1) $\fac{c} * \rs{\lsum{f}{j}}(c) = \rs{\lsum{g}{j}}(c)$ and $\fac{c} * \is{\lsum{f}{j}}(c) = \is{\lsum{g}{j}}(c)$ (by c3).
+    (2) $\lsum{g}{j}$ is a complex sequence and $\lsum{g}{j + 1} = \cplus{\lsum{g}{j}}{g(j)}$ (by a, LSumRules).
+
+    (3) $\lsum{f}{j}$ is a complex sequence and $\lsum{f}{j + 1} = \cplus{\lsum{f}{j}}{f(j)}$ (by a, LSumRules).
+    (4) $t(j)$ is a complex number and $w(j)$ is a complex number and $f(j) = \cconv{\ccon{w(j)}}{\cexps{t(j)}}$ and $g(j) = \cconv{\ccon{w(j)}}{\cpowers{t(j)}}$ (by WeightedFamilyTerm, WeightedGeometricTerm).
+    (5) $\fac{c} * \rs{f(j)}(c) = \rs{g(j)}(c)$ and $\fac{c} * \is{f(j)}(c) = \is{g(j)}(c)$ (by 4, WeightedFactorialLink).
+    (6) $f(j)$ is a complex sequence and $g(j)$ is a complex sequence (by a, FamilyTerm).
+
+    (7) $\rs{\cplus{\lsum{f}{j}}{f(j)}}(c) = \rs{\lsum{f}{j}}(c) + \rs{f(j)}(c)$ and $\is{\cplus{\lsum{f}{j}}{f(j)}}(c) = \is{\lsum{f}{j}}(c) + \is{f(j)}(c)$ (by 3, 6, CPlusParts).
+    (8) $\rs{\cplus{\lsum{g}{j}}{g(j)}}(c) = \rs{\lsum{g}{j}}(c) + \rs{g(j)}(c)$ and $\is{\cplus{\lsum{g}{j}}{g(j)}}(c) = \is{\lsum{g}{j}}(c) + \is{g(j)}(c)$ (by 2, 6, CPlusParts).
+    (9) $\rs{\lsum{f}{j}}(c)$ is a real number and $\rs{f(j)}(c)$ is a real number and $\is{\lsum{f}{j}}(c)$ is a real number and $\is{f(j)}(c)$ is a real number (by 3, 6, PartValues).
+
+    (10) $\fac{c} * (\rs{\lsum{f}{j}}(c) + \rs{f(j)}(c)) = (\fac{c} * \rs{\lsum{f}{j}}(c)) + (\fac{c} * \rs{f(j)}(c))$ (by a1, 9, Distributive).
+    (11) $\fac{c} * (\is{\lsum{f}{j}}(c) + \is{f(j)}(c)) = (\fac{c} * \is{\lsum{f}{j}}(c)) + (\fac{c} * \is{f(j)}(c))$ (by a1, 9, Distributive).
+    Hence the thesis (by c1, 1, 2, 3, 5, 7, 8, 10, 11).
+    End.
+  \end{proof}
+
+  \begin{theorem}[WeightedPowerSums]
+    Let $t,w,Q$ be complex sequences. Let $N$ be a natural number. Assume that $Q$ amasses $t$ with weights $w$ below $N$.
+    Let $g$ be a weighted geometric family of $t$ and $w$.
+    Then $\fac{k} * \rs{Q}(k) = \rs{\lsum{g}{N}}(k)$ and $\fac{k} * \is{Q}(k) = \is{\lsum{g}{N}}(k)$.
+  \end{theorem}
+  \begin{proof}
+    Take a series family $f$ such that $f$ is a weighted family of $t$ and $w$ (by WeightedFamilyExists).
+    (1) $\lsum{f}{N} = Q$ (by WeightedAmasses).
+    (2) $\fac{k} * \rs{\lsum{f}{N}}(k) = \rs{\lsum{g}{N}}(k)$ and $\fac{k} * \is{\lsum{f}{N}}(k) = \is{\lsum{g}{N}}(k)$ (by WeightedFactorialLadder).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The weighted stage}
+
+\noindent
+\emph{WeightedSigmaStage} is the weighted form of the stage
+\emph{SigmaStage} of the proof that $\pi$ is transcendental. Let $W$
+amass $t$ with weights $\omega$ and let $V$ amass the same list with
+unit weights, both with real coefficients, and let $z \neq 0$ be an
+integer that whitens both flatly. If the weights of the zeros of $t$
+add up to a nonzero integer $Y$, then $z$ \emph{readies} the real
+part of $W$ \emph{with weights} (file on Hermite's bound). The
+polynomial is $\lambda$, the real part of
+$\Lambda = \prod_j (1 - t(j) x)$, and its integrality comes from $V$
+as in the unweighted case. The rest of $Q$ on $\lambda$ comes from
+\emph{WeightedRest}.
+
+\begin{forthel}
+  Let $d,k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[RealPeak]
+    Let $L$ be a complex sequence such that $\is{L}$ fades at $0$. Assume that $L$ peaks at $d$.
+    Then $d$ crowns $\rs{L}$ and for all natural numbers $i$ we have $L(i) = (\rs{L}(i),0)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{L}$ is a real sequence and $\is{L}$ is a real sequence (by PartValues).
+    (1) For all natural numbers $i$ we have $L(i) = (\rs{L}(i),0)$.
+    Proof.
+    Let $i$ be a natural number.
+    (11) $L(i) = (\rs{L}(i),\is{L}(i))$ (by PartValues).
+    (12) $0 \leq i$ (by NaturalNonnegative).
+
+    (13) $\is{L}(i) = 0$ (by 0, 12, ZeroNatural, FadeValue).
+    Hence the thesis (by 11, 13).
+    Qed.
+    (2) $\czero = (0,0)$ (by ComplexConstants).
+    (3) $\rs{L}(d) \neq 0$.
+    Proof.
+
+    Assume the contrary.
+    $L(d) = (0,0)$ (by 1).
+    Contradiction (by 2, Peaks).
+    Qed.
+    (4) For all natural numbers $i$ such that $d < i$ we have $\rs{L}(i) = 0$.
+    Proof.
+
+    Let $i$ be a natural number such that $d < i$.
+    (41) $L(i) = \czero$ (by Peaks).
+    (42) $(\rs{L}(i),0) = (0,0)$ (by 1, 2, 41).
+    Hence the thesis (by 42, PairEquality).
+    Qed.
+    Hence the thesis (by 0, 1, 3, 4, Crowns).
+  \end{proof}
+
+  \begin{lemma}[RealLean]
+    Let $L,G$ be complex sequences such that $\is{L}$ fades at $0$. Let $Y$ be a real number.
+    Assume that $G$ leans on $L$ at $d$ with $(Y,0)$.
+    Then $\rs{G}$ rests on $\rs{L}$ at $d$ with $Y$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{L}$ is a real sequence and $\is{L}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\cconv{L}{G}$ is a complex sequence (by CConvParts).
+    (2) For all natural numbers $i$ we have $\conv{\rs{L}}{\rs{G}}(i) = \rs{\cconv{L}{G}}(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    (21) $\rs{\cconv{L}{G}}(i) = \conv{\rs{L}}{\rs{G}}(i) - \conv{\is{L}}{\is{G}}(i)$ (by CConvParts).
+
+    (22) $\conv{\is{L}}{\is{G}}(i) = 0$ (by 0, ConvZeroRight).
+    (23) $\conv{\rs{L}}{\rs{G}}(i)$ is a real number (by 0, ConvSequence, RealSequence).
+    Hence the thesis (by 21, 22, 23, SubZero).
+    Qed.
+    (3) $\cconv{L}{G}(d) = \cmul{(Y,0)}{L(d)}$ and for all natural numbers $i$ such that $d < i$ we have $\cconv{L}{G}(i) = \czero$ (by Leans).
+    (4) $L(d) = (\rs{L}(d),\is{L}(d))$ and $\rs{L}(d)$ is a real number and $\is{L}(d)$ is a real number (by 0, PartValues).
+
+    (5) $\cmul{(Y,0)}{(\rs{L}(d),\is{L}(d))} = (Y * \rs{L}(d),Y * \is{L}(d))$ (by 4, ScalarProduct).
+    (6) $\rs{\cconv{L}{G}}(d) = \repart{\cconv{L}{G}(d)}$ (by 1, TermParts).
+    (7) $\repart{(Y * \rs{L}(d),Y * \is{L}(d))} = Y * \rs{L}(d)$ (by 4, PartsOfPair).
+    (8) $\conv{\rs{L}}{\rs{G}}(d) = Y * \rs{L}(d)$ (by 2, 3, 4, 5, 6, 7).
+    (9) For all natural numbers $i$ such that $d < i$ we have $\conv{\rs{L}}{\rs{G}}(i) = 0$.
+    Proof.
+
+    Let $i$ be a natural number such that $d < i$.
+    (91) $\rs{\cconv{L}{G}}(i) = \repart{\cconv{L}{G}(i)}$ (by 1, TermParts).
+    (92) $\czero = (0,0)$ and $\repart{(0,0)} = 0$ (by ComplexConstants, PartsOfPair).
+    Hence the thesis (by 2, 3, 91, 92).
+    Qed.
+    Hence the thesis (by 0, 8, 9, Rests).
+  \end{proof}
+
+  \begin{lemma}[FactorialWhiteStep]
+    Let $A$ be a real sequence. Let $z$ be a real number. Assume that $z$ whitens $A$ flatly.
+    Then $z^{j + 1} * (\fac{j + 1} * A(j + 1))$ is an integer for all natural numbers $j$.
+  \end{lemma}
+  \begin{proof}
+    Let $j$ be a natural number.
+    (1) $j + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by 1, FlatlyWhite).
+  \end{proof}
+
+  \begin{theorem}[WeightedSigmaStage]
+    Let $t,W,V,\omega$ be complex sequences. Let $c$ be a natural number. Let $\zeta$ be a zero weighting of $t$ and $\omega$.
+    Assume that $W$ amasses $t$ with weights $\omega$ below $c$ and $V$ amasses $t$ below $c$.
+    Assume that $\is{W}$ fades at $0$ and $\is{V}$ fades at $0$.
+    Let $z$ be an integer such that $z \neq 0$. Assume that $z$ whitens $\rs{W}$ flatly and $z$ whitens $\rs{V}$ flatly.
+    Let $Y$ be an integer such that $Y \neq 0$ and $\cpsum{\zeta}{c}{\cone} = (Y,0)$.
+    Then $z$ readies $\rs{W}$ with weights.
+  \end{theorem}
+  \begin{proof}
+    (h) $z$ is a real number and $Y$ is a real number (by Integer).
+    (w) $\rs{W}$ is a real sequence and $\is{W}$ is a real sequence and $\rs{V}$ is a real sequence (by PartValues).
+    Take a complex sequence $u$ such that $u$ negates $t$ (by NegateExists).
+    Take a series family $\phi$ such that $\phi$ is a linear family of $u$ (by LinearFamilyExists).
+
+    Take a series family $\gamma$ such that $\gamma$ is a geometric family of $t$ (by GeometricFamilyExists).
+    Take a series family $\chi$ such that $\chi$ is a slope family of $t$ (by SlopeFamilyExists).
+    Take a series family $g$ such that $g$ is a weighted geometric family of $t$ and $\omega$ (by WeightedGeometricExists).
+    (f) $\lprod{\phi}{c}$ is a complex sequence and $\lsum{\gamma}{c}$ is a complex sequence and $\lsum{\chi}{c}$ is a complex sequence and $\lsum{g}{c}$ is a complex sequence (by LinearFamilyTerm, GeometricFamilyTerm, SlopeFamily, WeightedGeometricTerm, LProductRules, LSumRules).
+    (1) $\is{\lsum{\gamma}{c}}$ fades at $0$ and $\rs{\lprod{\phi}{c}}(0) = 1$ and $\rs{\lsum{\chi}{c}}$ feeds $\rs{\lprod{\phi}{c}}$ (by LambdaFacts).
+
+    (2) $\is{\lprod{\phi}{c}}$ fades at $0$ (by 1, LambdaReal).
+    (2a) $g$ offsets $\phi$ below $c$ with $\zeta$ (by WeightedRest).
+    Take a natural number $d$ such that $\lprod{\phi}{c}$ peaks at $d$ and $\lsum{g}{c}$ leans on $\lprod{\phi}{c}$ at $d$ with $\cpsum{\zeta}{c}{\cone}$ (by f, 2a, WeightOffsets).
+    (3) $d$ crowns $\rs{\lprod{\phi}{c}}$ (by 2, RealPeak).
+    (4) $\rs{\lsum{g}{c}}$ rests on $\rs{\lprod{\phi}{c}}$ at $d$ with $Y$ (by 2, h, RealLean).
+    (5) For all natural numbers $i$ we have $\fac{i} * \rs{W}(i) = \rs{\lsum{g}{c}}(i)$ (by WeightedPowerSums).
+    (6) $\rs{\lsum{g}{c}}$ lifts $\rs{W}$.
+    Proof.
+    (61) $\rs{\lsum{g}{c}}$ is a real sequence (by f, PartValues).
+
+    (62) For all natural numbers $i$ we have $\rs{\lsum{g}{c}}(i) = \fac{i} * \rs{W}(i)$ (by 5).
+    Hence the thesis (by w, 61, 62, Lifts).
+    Qed.
+    (7) $z$ whitens $\rs{\lsum{g}{c}}$ evenly.
+    Proof.
+    (71) $\rs{\lsum{g}{c}}$ is a real sequence (by f, PartValues).
+    (72) For all natural numbers $i$ $z^{i} * \rs{\lsum{g}{c}}(i)$ is an integer.
+    Proof.
+    Let $i$ be a natural number.
+
+    $z^{i} * (\fac{i} * \rs{W}(i))$ is an integer (by w, FlatlyWhite).
+    Hence the thesis (by 5).
+    Qed.
+    Hence the thesis (by h, 71, 72, EvenlyWhite).
+    Qed.
+    (8) For all natural numbers $j$ we have $\rs{\lsum{\chi}{c}}(j) = \fac{j + 1} * \rs{V}(j + 1)$.
+    Proof.
+    Let $j$ be a natural number.
+    (81) $\rs{\lsum{\chi}{c}}(j) = \rs{\lsum{\gamma}{c}}(j + 1)$ (by SlopeParts).
+
+    (82) $j + 1$ is a natural number (by SuccessorNatural).
+    (83) $\rs{\lsum{\gamma}{c}}(j + 1) = \fac{j + 1} * \rs{V}(j + 1)$ (by 82, LambdaValues).
+    Hence the thesis (by 81, 83).
+    Qed.
+    (9) $z$ whitens $\rs{\lsum{\chi}{c}}$ up to $d$.
+    Proof.
+    (91) $\rs{\lsum{\chi}{c}}$ is a real sequence (by f, PartValues).
+    (92) For all natural numbers $j$ such that $j \leq d$ $z^{j + 1} * \rs{\lsum{\chi}{c}}(j)$ is an integer.
+    Proof.
+
+    Let $j$ be a natural number such that $j \leq d$.
+    $z^{j + 1} * (\fac{j + 1} * \rs{V}(j + 1))$ is an integer (by FactorialWhiteStep).
+    Hence the thesis (by 8).
+    Qed.
+    Hence the thesis (by h, 91, 92, Whitens).
+    Qed.
+    (10) $\rs{\lprod{\phi}{c}}$ is a real sequence and $\rs{\lsum{\chi}{c}}$ is a real sequence (by f, PartValues).
+    Take an integer $N$ such that $N \neq 0$ and $N$ denominates $\rs{\lprod{\phi}{c}}$ up to $d$ (by 1, 9, 10, LambdaIntegral).
+    (11) $N$ integrates $\rs{\lprod{\phi}{c}}$.
+
+    Proof.
+    (111) $N$ is a real number (by Integer).
+    (112) For all natural numbers $i$ $N * \rs{\lprod{\phi}{c}}(i)$ is an integer.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq d$.
+    Hence the thesis (by 10, Denominates).
+    End.
+    Case $d < i$.
+
+    (1121) $\rs{\lprod{\phi}{c}}(i) = 0$ (by 3, 10, CrownFacts).
+    (1122) $N * 0 = 0$ (by 111, MulZero).
+
+    (1123) $0$ is an integer (by ZeroNatural, NaturalInteger).
+    Hence the thesis (by 1121, 1122, 1123).
+    End.
+    Qed.
+    Hence the thesis (by 10, 111, 112, Integrates).
+    Qed.
+    (12) $\rs{\lsum{g}{c}}$ is a real sequence (by f, PartValues).
+    Hence the thesis (by h, w, 3, 4, 6, 7, 10, 11, 12, WeightedReadies).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,205 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 69:\\ The Greatest Common Divisor Algorithm}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 69 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the algorithm of Euclid
+(\emph{Elements}, Book VII, Propositions 1 and 2) for the greatest common
+divisor of two numbers. In D.~E.~Knuth's formulation (\emph{The Art of
+Computer Programming}, Vol.~1, \S 1.1):
+
+\begin{plan}
+  Algorithm E (Euclid's algorithm). Given two positive integers $m$ and
+  $n$, find their greatest common divisor.\\
+  E1. [Find remainder.] Divide $m$ by $n$ and let $r$ be the remainder.
+  (We will have $0 \leq r < n$.)\\
+  E2. [Is it zero?] If $r = 0$, the algorithm terminates; $n$ is the
+  answer.\\
+  E3. [Reduce.] Set $m \leftarrow n$, $n \leftarrow r$, and go back to
+  step E1.
+\end{plan}
+
+\noindent
+Written as a recursive program, with the test for zero applied to the
+second argument:
+\[ g(a,0) = a, \qquad g(a,b) = g(b,r) \ \text{ if } b \neq 0 \text{ and }
+   a = bq + r \text{ with } r < b. \]
+
+\medskip\noindent
+\textbf{The statement.} The algorithm is represented by these two
+recursion equations, not by a machine model or an iteration of states.
+The file proves three things.
+\begin{enumerate}
+\item \emph{The algorithm terminates with a greatest common divisor.}
+  Every two natural numbers $a$, $b$ have a greatest common divisor; the
+  proof is the run of the algorithm, as an induction on $b$. Since
+  greatest common divisors are unique, this defines the function
+  $\gcd(a,b)$.
+\item \emph{$\gcd$ satisfies the recursion equations}: $\gcd(a,0) = a$,
+  and $\gcd(a,b) = \gcd(b,r)$ if $a = bq + r$.
+\item \emph{The recursion equations compute $\gcd$}: every map $g$ on
+  pairs of natural numbers that satisfies the two equations is equal to
+  $\gcd$.
+\end{enumerate}
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Invariant.} If $a = bq + r$ then $a, b$ and $b, r$ have the
+  same common divisors, hence the same greatest common divisors (library
+  lemma \emph{GCDStep}).
+\item \emph{Base.} $a$ is a greatest common divisor of $a$ and $0$
+  (library lemma \emph{GCDZero}).
+\item \emph{Termination.} Division with remainder gives $r < b$, so the
+  second argument decreases in each step. Formally: induction on $b$,
+  for all $a$ simultaneously. For $b = 0$ use 2. For $b \neq 0$ write
+  $a = bq + r$ with $r < b$; by the induction hypothesis $b$ and $r$ have
+  a greatest common divisor $d$; by 1 it is a greatest common divisor of
+  $a$ and $b$.
+\item The second and third statement follow from 1 and 2 in the same way;
+  the third again by induction on $b$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/gcd.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{GreatestCommonDivisor} (gcd): $d$ is a greatest common
+  divisor of $a$ and $b$ iff $d$ is a common divisor of $a$ and $b$ and
+  every common divisor of $a$ and $b$ divides $d$;
+\item \emph{GCDUnique}, \emph{GCDZero}, \emph{GCDStep} (gcd): uniqueness,
+  the base case and the invariant;
+\item \emph{DivisionWithRemainder} (gcd): for $b \neq 0$ there are $q$,
+  $r$ with $a = bq + r$ and $r < b$.
+\end{itemize}
+
+
+\section*{The algorithm terminates with a greatest common divisor}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote natural numbers.
+
+  \begin{theorem}[GCDExists]
+    For all natural numbers $b$ and all natural numbers $a$ there exists
+    a greatest common divisor of $a$ and $b$.
+  \end{theorem}
+  \begin{proof}[by induction on $b$]
+    Let $b$ be a natural number.
+    Let $a$ be a natural number.
+
+    Case $b = 0$.
+    $a$ is a greatest common divisor of $a$ and $0$ (by GCDZero).
+    End.
+
+    Case $b \neq 0$.
+    Take natural numbers $q,r$ such that $a = (b * q) + r$ and $r < b$ (by DivisionWithRemainder).
+    Then $r \prec b$ (by InductionOrder).
+    Take a greatest common divisor $d$ of $b$ and $r$.
+    Then $d$ is a greatest common divisor of $a$ and $b$ (by GCDStep).
+    End.
+  \end{proof}
+\end{forthel}
+
+By this theorem and by \emph{GCDUnique} two natural numbers have exactly
+one greatest common divisor. (\Naproche{} accepts the following definition
+without checking this; see the remark in the library file on sums and
+powers.)
+
+\begin{forthel}
+  Let $a,b,c,d$ denote natural numbers.
+
+  \begin{definition}[GCD]
+    $\gcd(a,b)$ is a natural number $d$ such that $d$ is a greatest
+    common divisor of $a$ and $b$.
+  \end{definition}
+\end{forthel}
+
+
+\section*{The greatest common divisor satisfies the recursion equations}
+
+\begin{forthel}
+  Let $a,b,c,d,q,r$ denote natural numbers.
+
+  \begin{theorem}[EuclidBase]
+    $\gcd(a,0) = a$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is a greatest common divisor of $a$ and $0$ (by GCDZero).
+    $\gcd(a,0)$ is a greatest common divisor of $a$ and $0$ (by GCD, ZeroNatural).
+    Hence the thesis (by GCDUnique, ZeroNatural).
+  \end{proof}
+
+  \begin{theorem}[EuclidStep]
+    Assume $a = (b * q) + r$.
+    Then $\gcd(a,b) = \gcd(b,r)$.
+  \end{theorem}
+  \begin{proof}
+    $\gcd(a,b)$ is a greatest common divisor of $a$ and $b$ (by GCD).
+    Hence $\gcd(a,b)$ is a greatest common divisor of $b$ and $r$ (by GCDStep).
+    $\gcd(b,r)$ is a greatest common divisor of $b$ and $r$ (by GCD).
+    Hence the thesis (by GCDUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The recursion equations compute the greatest common divisor}
+
+A \emph{Euclidean map} is a map on pairs of natural numbers that
+satisfies the two recursion equations of the algorithm.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote natural numbers.
+
+  \begin{definition}[EuclideanMap]
+    A Euclidean map is a map $g$ such that
+    (for all natural numbers $a,b$ we have $(a,b) \in \dom(g)$) and
+    (for all natural numbers $a$ we have $g(a,0) = a$) and
+    for all natural numbers $a,b,q,r$ if $b \neq 0$ and
+    $a = (b * q) + r$ and $r < b$ then $g(a,b) = g(b,r)$.
+  \end{definition}
+
+  \begin{theorem}[EuclidAlgorithm]
+    Let $g$ be a Euclidean map.
+    Then for all natural numbers $b$ and all natural numbers $a$ we have
+    $g(a,b) = \gcd(a,b)$.
+  \end{theorem}
+  \begin{proof}[by induction on $b$]
+    Let $b$ be a natural number.
+    Let $a$ be a natural number.
+
+    Case $b = 0$.
+    $g(a,0) = a$ (by EuclideanMap).
+    $\gcd(a,0) = a$ (by EuclidBase).
+    End.
+
+    Case $b \neq 0$.
+    Take natural numbers $q,r$ such that $a = (b * q) + r$ and $r < b$ (by DivisionWithRemainder).
+    Then $r \prec b$ (by InductionOrder).
+    Hence $g(b,r) = \gcd(b,r)$.
+    $g(a,b) = g(b,r)$ (by EuclideanMap).
+    $\gcd(a,b) = \gcd(b,r)$ (by EuclidStep).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

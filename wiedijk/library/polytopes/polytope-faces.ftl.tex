@@ -1,0 +1,728 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Faces of Polytopes}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A \emph{configuration} is a finite set $S$ of vectors; its convex hull
+$P = \hull{S}$ is a \emph{polytope}. We use the definition of faces of
+Ziegler's \emph{Lectures on Polytopes} (Definition 2.1): a face of $P$ is
+a class $F = P \cap \pln{n}{c}$, where the inequality
+$\vdot{n}{x} \leq c$ holds for all $x \in P$ and $\pln{n}{c}$ is the plane
+$\{x \mid \vdot{n}{x} = c\}$ (for $n = \vzero$ and $c = 0$ this is $P$
+itself, for $n = \vzero$ and $c = 1$ the empty face). The inequality
+holds on $P$ as soon as it holds on $S$, since half-spaces are convex.
+
+The main lemma, \emph{CutHull}, describes faces by finitely many points:
+if $\vdot{n}{s} \leq c$ for all $s \in S$, then
+\[ \hull{S} \cap \pln{n}{c} = \hull{\ctp{S}{n}{c}}, \qquad
+   \ctp{S}{n}{c} = \{s \in S \mid \vdot{n}{s} = c\}. \]
+The proof needs no convex combinations of many points: the class of the
+vectors $x$ with $\vdot{n}{x} < c$ together with $\hull{\ctp{S}{n}{c}}$ is
+convex and contains $S$, hence it contains $\hull{S}$, and a point of
+$\hull{S}$ in the plane must lie in the second part.
+
+A face of a face is a face (\emph{FaceLift}): if $F$ is cut from $S$ by
+$n$ and $c$, and $\vdot{m}{x} \leq d$ on the points of $S$ in $F$, then
+$m + u\,n$ with a large number $u$ cuts the same points from $S$; $u$ is a
+common factor as in \emph{DominatorExists}. Finally, a \emph{vertex} of
+$S$ is a point $x$ such that $\sing{x}$ is a face; these are exactly the
+points of $S$ that are \emph{exposed}: some $n$ satisfies
+$\vdot{n}{s} < \vdot{n}{x}$ for all other points $s$ of $S$.
+
+Dimensions are described without linear algebra. A class of vectors is
+\emph{coplanar} if it lies in a plane $\pln{N}{c}$ with $N \neq \vzero$,
+and \emph{collinear} if it lies on a line through a point $a$ along a
+direction $d \neq \vzero$. A class has dimension $0$ if it has one element,
+dimension $1$ if it is collinear and has two different elements, dimension
+$2$ if it is coplanar and not collinear, and dimension $3$ if it is not
+coplanar. A hull has the same dimension as the class it is the hull of.
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/convex-hulls.ftl.tex}]
+
+  [read \path{wiedijk/library/polytopes/finite-extrema.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 5]
+\end{forthel}
+
+
+\section{Configurations and cuts}
+
+\begin{forthel}
+  Let $p,q,a,d$ denote vectors.
+  Let $m,n,x,y$ denote vectors.
+  Let $c,t$ denote real numbers.
+
+  \begin{definition}[Configuration]
+    A configuration is a finite set $S$ such that every element of $S$ is a vector.
+  \end{definition}
+
+  Let $S$ denote a configuration.
+
+  \begin{definition}[Cut]
+    $\ctp{S}{n}{c} = \{s \mid s \in S$ and $s$ is a vector and $\vdot{n}{s} = c\}$.
+  \end{definition}
+
+  \begin{lemma}[CutMember]
+    Let $s$ be an object.
+    Then $s \in \ctp{S}{n}{c}$ iff $s \in S$ and $s$ is a vector and $\vdot{n}{s} = c$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Cut).
+  \end{proof}
+
+  \begin{lemma}[CutConfiguration]
+    $\ctp{S}{n}{c}$ is a configuration and $\ctp{S}{n}{c} \subseteq S$ and $n$ levels $\ctp{S}{n}{c}$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ctp{S}{n}{c} \subseteq S$ (by CutMember).
+    (2) $\ctp{S}{n}{c}$ is a set (by 1, Separation).
+    (3) $\ctp{S}{n}{c}$ is finite (by 1, SubclassFinite).
+    (4) Every element of $\ctp{S}{n}{c}$ is a vector (by CutMember).
+    (5) $n$ levels $\ctp{S}{n}{c}$ at $c$ (by CutMember, LiesIn).
+    Hence the thesis (by 1, 2, 3, 4, 5, Configuration).
+  \end{proof}
+
+  \begin{lemma}[SubsetConfiguration]
+    Let $T$ be a subclass of $S$.
+    Then $T$ is a configuration.
+  \end{lemma}
+  \begin{proof}
+    (1) $T$ is a set (by Separation).
+    (2) $T$ is finite (by SubclassFinite).
+    (3) Every element of $T$ is a vector (by Configuration).
+    Hence the thesis (by 1, 2, 3, Configuration).
+  \end{proof}
+
+  \begin{lemma}[ConfigurationInHull]
+    $S \subseteq \hull{S}$.
+  \end{lemma}
+  \begin{proof}
+    Every element of $S$ is a vector (by Configuration).
+    Hence the thesis (by HullContains).
+  \end{proof}
+
+  \begin{lemma}[CutHullInside]
+    $\hull{\ctp{S}{n}{c}} \subseteq \hull{S}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ctp{S}{n}{c} \subseteq S$ (by CutConfiguration).
+    (2) Every element of $S$ is a vector (by Configuration).
+    Hence the thesis (by 1, 2, HullMonotone).
+  \end{proof}
+
+  \begin{lemma}[CutHullLevel]
+    $n$ levels $\hull{\ctp{S}{n}{c}}$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n$ levels $\ctp{S}{n}{c}$ at $c$ and $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (2) Every element of $\ctp{S}{n}{c}$ is a vector (by 1, Configuration).
+    Hence the thesis (by 1, 2, HullInPlane).
+  \end{proof}
+
+  \begin{lemma}[PointsOfCutHull]
+    Assume $s \in S$ and $s \in \hull{\ctp{S}{n}{c}}$.
+    Then $s \in \ctp{S}{n}{c}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s$ is a vector (by Configuration).
+    (2) $\vdot{n}{s} = c$ (by 1, CutHullLevel, LiesIn).
+    Hence the thesis (by 1, 2, CutMember).
+  \end{proof}
+
+  \begin{lemma}[HullSet]
+    Let $T$ be a class.
+    Then $\hull{T}$ is a set.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mathbb{R} \times \mathbb{R}$ is a set (by RealsSet, ProductSet).
+    (2) $(\mathbb{R} \times \mathbb{R}) \times \mathbb{R}$ is a set (by 1, RealsSet, ProductSet).
+    (3) $\hull{T} \subseteq (\mathbb{R} \times \mathbb{R}) \times \mathbb{R}$.
+
+    Proof.
+    Let $x \in \hull{T}$.
+    Then $x$ is a vector (by HullMember).
+    Take real numbers $a,b,e$ such that $x = ((a,b),e)$ (by Vector).
+    (a) $a \in \mathbb{R}$ and $b \in \mathbb{R}$ and $e \in \mathbb{R}$ (by Reals).
+    (b) $(a,b) \in \mathbb{R} \times \mathbb{R}$ (by a, ProductElements).
+    Hence the thesis (by a, b, ProductElements).
+    Qed.
+    Hence the thesis (by 2, 3, Separation).
+  \end{proof}
+\end{forthel}
+
+
+\section{Faces}
+
+\begin{forthel}
+  Let $p,q,a,d$ denote vectors.
+  Let $m,n,x,y$ denote vectors.
+  Let $c,t$ denote real numbers.
+  Let $S$ denote a configuration.
+  Let $F$ denote a class.
+
+  \begin{definition}[Supported]
+    $n$ supports $F$ on $S$ at $c$ iff $n$ bounds $\hull{S}$ by $c$ and $F = \hull{S} \cap \pln{n}{c}$.
+  \end{definition}
+
+  \begin{definition}[Face]
+    A face of $S$ is a class $F$ such that there exists a vector $n$ such that there exists a real number $c$ such that $n$ supports $F$ on $S$ at $c$.
+  \end{definition}
+
+  \begin{definition}[CutFrom]
+    $F$ is cut from $S$ by $n$ at $c$ iff $n$ bounds $S$ by $c$ and $F = \hull{\ctp{S}{n}{c}}$.
+  \end{definition}
+
+  \begin{definition}[Strict]
+    $\scl{S}{n}{c} = \{x \mid x$ is a vector and ($\vdot{n}{x} < c$ or $x \in \hull{\ctp{S}{n}{c}}$)$\}$.
+  \end{definition}
+
+  \begin{lemma}[StrictConvex]
+    Assume $n$ bounds $S$ by $c$.
+    Then $\scl{S}{n}{c}$ is convex.
+  \end{lemma}
+  \begin{proof}
+    (1) Every element of $\scl{S}{n}{c}$ is a vector (by Strict).
+    (2) $\hull{\ctp{S}{n}{c}}$ is convex (by HullConvex).
+
+    (3) For all vectors $p,q$ and all real numbers $t$ if $p \in \scl{S}{n}{c}$ and $q \in \scl{S}{n}{c}$ and $0 \leq t \leq 1$ then $\vmix{t}{p}{q} \in \scl{S}{n}{c}$.
+
+    Proof.
+    Let $p,q$ be vectors.
+    Let $t$ be a real number.
+    Assume $p \in \scl{S}{n}{c}$ and $q \in \scl{S}{n}{c}$ and $0 \leq t \leq 1$.
+    (a) $\vdot{n}{p} < c$ or $p \in \hull{\ctp{S}{n}{c}}$ (by Strict).
+    (b) $\vdot{n}{q} < c$ or $q \in \hull{\ctp{S}{n}{c}}$ (by Strict).
+    (c) If $p \in \hull{\ctp{S}{n}{c}}$ then $\vdot{n}{p} = c$ (by CutHullLevel, LiesIn).
+    (d) If $q \in \hull{\ctp{S}{n}{c}}$ then $\vdot{n}{q} = c$ (by CutHullLevel, LiesIn).
+    (e1) $\vdot{n}{p} \leq c$.
+
+    Proof.
+    Case $\vdot{n}{p} < c$.
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $p \in \hull{\ctp{S}{n}{c}}$.
+    Hence the thesis (by c, LessEq).
+    End.
+    Qed.
+
+    (e2) $\vdot{n}{q} \leq c$.
+
+    Proof.
+    Case $\vdot{n}{q} < c$.
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $q \in \hull{\ctp{S}{n}{c}}$.
+    Hence the thesis (by d, LessEq).
+    End.
+    Qed.
+    (e) $\vdot{n}{p} \leq c$ and $\vdot{n}{q} \leq c$ (by e1, e2).
+    (f) $\vdot{n}{\vmix{t}{p}{q}} = ((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q})$ (by DotMixture).
+    (g) $\vmix{t}{p}{q}$ is a vector (by MixtureFacts).
+    (h) $\vdot{n}{p}$ and $\vdot{n}{q}$ are real numbers (by DotReal).
+
+    Case $t = 0$.
+    $\vmix{t}{p}{q} = p$ (by MixtureStart).
+    Hence the thesis.
+    End.
+
+    Case $t = 1$.
+    $\vmix{t}{p}{q} = q$ (by MixtureEnd).
+    Hence the thesis.
+    End.
+
+    Case $t \neq 0$ and $t \neq 1$.
+    (i) $0 < t$ and $t < 1$ (by LessEq).
+
+    Case $p \in \hull{\ctp{S}{n}{c}}$ and $q \in \hull{\ctp{S}{n}{c}}$.
+    $\vmix{t}{p}{q} \in \hull{\ctp{S}{n}{c}}$ (by 2, ConvexMixture).
+    Hence the thesis (by g, Strict).
+    End.
+
+    Case $\vdot{n}{p} < c$.
+    $((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q}) < c$ (by e, h, i, MixRealStrict, LessEq).
+    Hence the thesis (by f, g, Strict).
+    End.
+
+    Case $\vdot{n}{q} < c$.
+    $((1 - t) * \vdot{n}{p}) + (t * \vdot{n}{q}) < c$ (by e, h, i, MixRealStrictRight, LessEq).
+    Hence the thesis (by f, g, Strict).
+    End.
+    End.
+    Qed.
+    Hence the thesis (by 1, 3, Convex).
+  \end{proof}
+
+  \begin{lemma}[CutHull]
+    Assume $n$ bounds $S$ by $c$.
+    Then $\hull{S} \cap \pln{n}{c} = \hull{\ctp{S}{n}{c}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $s \in S$ we have $s \in \scl{S}{n}{c}$.
+
+    Proof.
+    Let $s \in S$.
+    (a) $s$ is a vector (by Configuration).
+    (b) $\vdot{n}{s} \leq c$ (by a, Bounds).
+
+    Case $\vdot{n}{s} = c$.
+    $s \in \ctp{S}{n}{c}$ (by a, CutMember).
+    $\ctp{S}{n}{c} \subseteq \hull{\ctp{S}{n}{c}}$ (by CutConfiguration, Configuration, HullContains).
+    Hence $s \in \hull{\ctp{S}{n}{c}}$.
+    Hence $s \in \scl{S}{n}{c}$ (by a, Strict).
+    End.
+
+    Case $\vdot{n}{s} \neq c$.
+    $\vdot{n}{s}$ is a real number (by a, DotReal).
+    $\vdot{n}{s} < c$ (by b, LessEq).
+    Hence $s \in \scl{S}{n}{c}$ (by a, Strict).
+    End.
+    Qed.
+    (1) $S \subseteq \scl{S}{n}{c}$ (by 0).
+    (2) $\hull{S} \subseteq \scl{S}{n}{c}$ (by 1, StrictConvex, HullLeast).
+
+    (3) $\hull{S} \cap \pln{n}{c} \subseteq \hull{\ctp{S}{n}{c}}$.
+
+    Proof.
+    Let $x \in \hull{S} \cap \pln{n}{c}$.
+    (a) $x \in \hull{S}$ and $x \in \pln{n}{c}$.
+    (b) $x$ is a vector and $\vdot{n}{x} = c$ (by a, PlaneClass).
+    (c) $x \in \scl{S}{n}{c}$ (by a, 2).
+    (d) $\vdot{n}{x} < c$ or $x \in \hull{\ctp{S}{n}{c}}$ (by c, Strict).
+    Hence the thesis (by b, d, LessIrreflexive).
+    Qed.
+
+    (4) $\hull{\ctp{S}{n}{c}} \subseteq \hull{S} \cap \pln{n}{c}$.
+
+    Proof.
+    Let $x \in \hull{\ctp{S}{n}{c}}$.
+    (a) $x \in \hull{S}$ (by CutHullInside).
+    (b) $x$ is a vector (by HullMember).
+    (c) $\vdot{n}{x} = c$ (by b, CutHullLevel, LiesIn).
+    (d) $x \in \pln{n}{c}$ (by b, c, PlaneClass).
+    Hence the thesis (by a, d).
+    Qed.
+    Hence the thesis (by 3, 4, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[BoundsHull]
+    Assume $n$ bounds $S$ by $c$.
+    Then $n$ bounds $\hull{S}$ by $c$.
+  \end{lemma}
+  \begin{proof}
+    Every element of $S$ is a vector (by Configuration).
+    Hence the thesis (by HullBounded).
+  \end{proof}
+
+  \begin{lemma}[BoundsFromHull]
+    Assume $n$ bounds $\hull{S}$ by $c$.
+    Then $n$ bounds $S$ by $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $S \subseteq \hull{S}$ (by ConfigurationInHull).
+    (2) For all vectors $x$ if $x \in S$ then $\vdot{n}{x} \leq c$ (by 1, Bounds).
+    Hence the thesis (by 2, Bounds).
+  \end{proof}
+
+  \begin{lemma}[FaceIntro]
+    Assume $n$ bounds $S$ by $c$.
+    Then $\hull{\ctp{S}{n}{c}}$ is a face of $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n$ bounds $\hull{S}$ by $c$ (by BoundsHull).
+    (2) $\hull{\ctp{S}{n}{c}} = \hull{S} \cap \pln{n}{c}$ (by CutHull).
+    (3) $n$ supports $\hull{\ctp{S}{n}{c}}$ on $S$ at $c$ (by 1, 2, Supported).
+    Hence the thesis (by 3, Face).
+  \end{proof}
+
+  \begin{lemma}[FaceElim]
+    Let $F$ be a class such that $F$ is a face of $S$.
+    Then there exists a vector $N$ such that there exists a real number $C$ such that $F$ is cut from $S$ by $N$ at $C$.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $n$ such that there exists a real number $c$ such that $n$ supports $F$ on $S$ at $c$ (by Face).
+    Take a real number $c$ such that $n$ supports $F$ on $S$ at $c$.
+    (0) $n$ bounds $\hull{S}$ by $c$ and $F = \hull{S} \cap \pln{n}{c}$ (by Supported).
+    (1) $n$ bounds $S$ by $c$ (by BoundsFromHull).
+    (2) $F = \hull{\ctp{S}{n}{c}}$ (by 1, CutHull).
+    (3) $F$ is cut from $S$ by $n$ at $c$ (by 1, 2, CutFrom).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[CutFromFace]
+    Assume $F$ is cut from $S$ by $n$ at $c$.
+    Then $F$ is a face of $S$ and $n$ bounds $S$ by $c$ and $F = \hull{\ctp{S}{n}{c}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n$ bounds $S$ by $c$ and $F = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    Hence the thesis (by 1, FaceIntro).
+  \end{proof}
+
+  \begin{lemma}[FaceSet]
+    Let $F$ be a class such that $F$ is a face of $S$.
+    Then $F$ is a set and every element of $F$ is a vector.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $n$ and a real number $c$ such that $F$ is cut from $S$ by $n$ at $c$ (by FaceElim).
+    (1) $F = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    Hence the thesis (by 1, HullSet, HullMember).
+  \end{proof}
+\end{forthel}
+
+
+\section{Faces of faces}
+
+\begin{forthel}
+  Let $p,q,a,d$ denote vectors.
+  Let $m,n,x,y$ denote vectors.
+  Let $c,e,t,u$ denote real numbers.
+  Let $S$ denote a configuration.
+
+  \begin{lemma}[LiftReal]
+    Let $a,b$ be real numbers.
+    Assume $a - e < u * (c - b)$.
+    Then $a + (u * b) < e + (u * c)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u * (c - b) = (u * c) - (u * b)$ (by SubDistributive).
+    (2) $(a - e) + (e + (u * b)) < ((u * c) - (u * b)) + (e + (u * b))$ (by 1, LessAdd).
+    (3) $(a - e) + (e + (u * b)) = a + (u * b)$.
+
+    Proof.
+    $(a - e) + (e + (u * b)) = ((a - e) + e) + (u * b)$ (by AddAssociative).
+    $(a - e) + e = a$ (by SubAdd).
+    Hence the thesis.
+    Qed.
+
+    (4) $((u * c) - (u * b)) + (e + (u * b)) = e + (u * c)$.
+
+    Proof.
+    $((u * c) - (u * b)) + (e + (u * b)) = (((u * c) - (u * b)) + (u * b)) + e$ (by AddThreeSwap, AddAssociative, AddCommutative).
+    $((u * c) - (u * b)) + (u * b) = u * c$ (by SubAdd).
+    Hence the thesis (by AddCommutative).
+    Qed.
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[LiftRealLevel]
+    Let $a$ be a real number.
+    Then $a + (u * c) \leq e + (u * c)$ iff $a \leq e$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $a \leq e$ then $a + (u * c) \leq e + (u * c)$ (by LessEqAdd).
+    (2) If $a + (u * c) \leq e + (u * c)$ then $a \leq e$.
+
+    Proof.
+    Assume $a + (u * c) \leq e + (u * c)$.
+    Then $(a + (u * c)) - (u * c) \leq (e + (u * c)) - (u * c)$ (by LessEqAdd).
+    Hence the thesis (by AddSub).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[Lifts]
+    $(m,e)$ lifts $(n,c)$ to $(p,u)$ on $S$ iff $n$ bounds $S$ by $c$ and $p$ bounds $S$ by $u$ and $\ctp{S}{p}{u} = \ctp{\ctp{S}{n}{c}}{m}{e}$.
+  \end{definition}
+
+  \begin{lemma}[FaceLift]
+    Assume $n$ bounds $S$ by $c$ and $m$ bounds $\ctp{S}{n}{c}$ by $e$.
+    Then there exists a vector $M$ such that there exists a real number $E$ such that $(m,e)$ lifts $(n,c)$ to $(M,E)$ on $S$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $R$ such that $R = S \setminus \ctp{S}{n}{c}$.
+    (1) $R$ is finite (by Configuration, SubclassFinite).
+    (2) Every element of $R$ is a vector and for all $x \in R$ we have $\vdot{n}{x} < c$.
+
+    Proof.
+    (a) Every element of $R$ is a vector (by Configuration).
+    (b) For all $x \in R$ we have $\vdot{n}{x} < c$.
+
+    Proof.
+    Let $x \in R$.
+    $x$ is a vector and $x \in S$ (by a).
+    $\vdot{n}{x} \leq c$ (by Bounds).
+    $x \notin \ctp{S}{n}{c}$.
+    Hence $\vdot{n}{x} \neq c$ (by CutMember).
+
+    $\vdot{n}{x}$ is a real number (by DotReal).
+    Hence the thesis (by LessEq).
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+
+    (3) For all $x \in R$ ($\vdot{m}{x} - e$ is a real number and $c - \vdot{n}{x}$ is a real number) (by 2, DotReal).
+    Define $f(x) = \vdot{m}{x} - e$ for $x \in R$.
+    Define $g(x) = c - \vdot{n}{x}$ for $x \in R$.
+    (4) $f$ is real on $R$ (by 3, RealValued).
+    (5) $g$ is positive on $R$.
+
+    Proof.
+    (a) $g$ is real on $R$ (by 3, RealValued).
+    (b) For all $x \in R$ we have $0 < g(x)$.
+
+    Proof.
+    Let $x \in R$.
+    $\vdot{n}{x} < c$ (by 2).
+    $\vdot{n}{x}$ is a real number (by 2, DotReal).
+    Hence $c - \vdot{n}{x}$ is positive (by LessSub).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by a, b, PositiveOn).
+    Qed.
+
+    Take a real number $u$ such that $u$ dominates $f$ over $g$ on $R$ (by 1, 4, 5, DominatorExists).
+    (6) $0 \leq u$ and for all $x \in R$ we have $f(x) < u * g(x)$ (by 4, 5, PositiveOn, Dominates).
+    (7) $\vscl{u}{n}$ is a vector and $\vadd{m}{\vscl{u}{n}}$ is a vector (by MultipleFacts, SumFacts).
+    (8) $e + (u * c)$ is a real number.
+    (9) For all vectors $x$ we have $\vdot{\vadd{m}{\vscl{u}{n}}}{x} = \vdot{m}{x} + (u * \vdot{n}{x})$ (by 7, DotSumLeft, DotMultipleLeft).
+
+    (10) For all $x \in \ctp{S}{n}{c}$ we have $\vdot{\vadd{m}{\vscl{u}{n}}}{x} \leq e + (u * c)$ iff $\vdot{m}{x} \leq e$.
+
+    Proof.
+    Let $x \in \ctp{S}{n}{c}$.
+    $x$ is a vector and $\vdot{n}{x} = c$ (by CutMember).
+    $\vdot{\vadd{m}{\vscl{u}{n}}}{x} = \vdot{m}{x} + (u * c)$ (by 9).
+    Hence the thesis (by DotReal, LiftRealLevel).
+    Qed.
+
+    (11) For all $x \in R$ we have $\vdot{\vadd{m}{\vscl{u}{n}}}{x} < e + (u * c)$.
+
+    Proof.
+    Let $x \in R$.
+    (a) $x$ is a vector (by 2).
+    (b) $f(x) < u * g(x)$ (by 6).
+    (c) $\vdot{m}{x} - e < u * (c - \vdot{n}{x})$ (by b).
+    (d) $\vdot{m}{x} + (u * \vdot{n}{x}) < e + (u * c)$ (by a, c, DotReal, LiftReal).
+    Hence the thesis (by a, d, 9).
+    Qed.
+
+    (12) For all $x \in \ctp{S}{n}{c}$ we have $\vdot{\vadd{m}{\vscl{u}{n}}}{x} = e + (u * c)$ iff $\vdot{m}{x} = e$.
+
+    Proof.
+    Let $x \in \ctp{S}{n}{c}$.
+    $x$ is a vector and $\vdot{n}{x} = c$ (by CutMember).
+    $\vdot{\vadd{m}{\vscl{u}{n}}}{x} = \vdot{m}{x} + (u * c)$ (by 9).
+    $\vdot{m}{x}$ is a real number (by DotReal).
+    Hence the thesis (by AddCancel).
+    Qed.
+
+    (13) $\vadd{m}{\vscl{u}{n}}$ bounds $S$ by $e + (u * c)$.
+
+    Proof.
+    Let $x$ be a vector.
+    Assume $x \in S$.
+
+    Case $x \in \ctp{S}{n}{c}$.
+    $\vdot{m}{x} \leq e$ (by Bounds).
+    Hence the thesis (by 10).
+    End.
+
+    Case $x \notin \ctp{S}{n}{c}$.
+    (a) $x \in R$ (by Difference).
+    (b) $\vdot{\vadd{m}{\vscl{u}{n}}}{x} < e + (u * c)$ (by a, 11).
+    (c) $\vdot{\vadd{m}{\vscl{u}{n}}}{x}$ is a real number (by 7, DotReal).
+    Hence the thesis (by b, c, LessEq).
+    End.
+    Qed.
+
+    (14) $\ctp{S}{\vadd{m}{\vscl{u}{n}}}{e + (u * c)} = \ctp{\ctp{S}{n}{c}}{m}{e}$.
+
+    Proof.
+    (a) $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (b) $\ctp{S}{\vadd{m}{\vscl{u}{n}}}{e + (u * c)} \subseteq \ctp{\ctp{S}{n}{c}}{m}{e}$.
+
+    Proof.
+    Let $x \in \ctp{S}{\vadd{m}{\vscl{u}{n}}}{e + (u * c)}$.
+    $x \in S$ and $x$ is a vector and $\vdot{\vadd{m}{\vscl{u}{n}}}{x} = e + (u * c)$ (by 7, 8, CutMember).
+    $x \notin R$ (by 11, LessIrreflexive).
+    Hence $x \in \ctp{S}{n}{c}$ (by Difference).
+    Hence $\vdot{m}{x} = e$ (by 12).
+    Hence the thesis (by a, CutMember).
+    Qed.
+
+    (c) $\ctp{\ctp{S}{n}{c}}{m}{e} \subseteq \ctp{S}{\vadd{m}{\vscl{u}{n}}}{e + (u * c)}$.
+
+    Proof.
+    Let $x \in \ctp{\ctp{S}{n}{c}}{m}{e}$.
+    $x \in \ctp{S}{n}{c}$ and $x$ is a vector and $\vdot{m}{x} = e$ (by a, CutMember).
+    $\vdot{\vadd{m}{\vscl{u}{n}}}{x} = e + (u * c)$ (by 12).
+
+    $x \in S$ (by CutMember).
+    Hence the thesis (by 7, 8, CutMember).
+    Qed.
+    Hence the thesis (by b, c, Extensionality).
+    Qed.
+    (15) $(m,e)$ lifts $(n,c)$ to $(\vadd{m}{\vscl{u}{n}},e + (u * c))$ on $S$ (by 7, 8, 13, 14, Lifts).
+    Hence the thesis (by 7, 8, 15).
+  \end{proof}
+
+  \begin{lemma}[FaceOfFace]
+    Assume $n$ bounds $S$ by $c$ and $m$ bounds $\ctp{S}{n}{c}$ by $e$.
+    Then $\hull{\ctp{\ctp{S}{n}{c}}{m}{e}}$ is a face of $S$.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $p$ and a real number $u$ such that $(m,e)$ lifts $(n,c)$ to $(p,u)$ on $S$ (by FaceLift).
+    (1) $p$ bounds $S$ by $u$ and $\ctp{S}{p}{u} = \ctp{\ctp{S}{n}{c}}{m}{e}$ (by Lifts).
+    (2) $\hull{\ctp{S}{p}{u}}$ is a face of $S$ (by 1, FaceIntro).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Vertices}
+
+\begin{forthel}
+  Let $p,q,a,d$ denote vectors.
+  Let $m,n,x,y$ denote vectors.
+  Let $c,t$ denote real numbers.
+  Let $S$ denote a configuration.
+
+  \begin{definition}[Exposes]
+    $n$ exposes $x$ in $S$ iff $x \in S$ and for all vectors $s$ if $s \in S$ and $s \neq x$ then $\vdot{n}{s} < \vdot{n}{x}$.
+  \end{definition}
+
+  \begin{definition}[Vertex]
+    A vertex of $S$ is a vector $x$ such that $\sing{x}$ is a face of $S$.
+  \end{definition}
+
+  \begin{lemma}[HullPoint]
+    Let $T$ be a configuration.
+    Assume $\hull{T} = \sing{x}$.
+    Then $T = \sing{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $T \subseteq \hull{T}$ (by ConfigurationInHull).
+    (2) $T$ has an element.
+
+    Proof.
+    Assume the contrary.
+    Then $\hull{T}$ has no element (by HullEmpty).
+    $x \in \sing{x}$.
+    Contradiction.
+    Qed.
+    Take $y \in T$ (by 2).
+    (3) $y = x$ (by 1).
+    (4) $\sing{x} \subseteq T$.
+
+    Proof.
+    Let $z \in \sing{x}$.
+    Then $z = x$.
+    Hence $z \in T$ (by 3).
+    Qed.
+    (5) $T \subseteq \sing{x}$ (by 1).
+    Hence the thesis (by 4, 5, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[ExposedBounds]
+    Assume $n$ exposes $x$ in $S$.
+    Then $n$ bounds $S$ by $\vdot{n}{x}$ and $\ctp{S}{n}{\vdot{n}{x}} = \sing{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \in S$ and for all vectors $s$ if $s \in S$ and $s \neq x$ then $\vdot{n}{s} < \vdot{n}{x}$ (by Exposes).
+    (2) $\vdot{n}{x}$ is a real number (by DotReal).
+
+    (3) $n$ bounds $S$ by $\vdot{n}{x}$.
+
+    Proof.
+    Let $s$ be a vector.
+    Assume $s \in S$.
+
+    Case $s = x$.
+    Hence the thesis (by 2, LessEqReflexive).
+    End.
+
+    Case $s \neq x$.
+    (a) $\vdot{n}{s} < \vdot{n}{x}$ (by 1).
+    (b) $\vdot{n}{s}$ is a real number (by DotReal).
+    Hence the thesis (by a, b, 2, LessEq).
+    End.
+    Qed.
+
+    (4) $\ctp{S}{n}{\vdot{n}{x}} \subseteq \sing{x}$.
+
+    Proof.
+    Let $s \in \ctp{S}{n}{\vdot{n}{x}}$.
+    $s \in S$ and $s$ is a vector and $\vdot{n}{s} = \vdot{n}{x}$ (by 2, CutMember).
+    Hence $s = x$ (by 1, LessIrreflexive).
+    Hence the thesis.
+    Qed.
+
+    (5) $\sing{x} \subseteq \ctp{S}{n}{\vdot{n}{x}}$.
+
+    Proof.
+    Let $s \in \sing{x}$.
+    Then $s = x$.
+    Hence the thesis (by 1, 2, CutMember).
+    Qed.
+    Hence the thesis (by 3, 4, 5, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[ExposedVertex]
+    Assume $n$ exposes $x$ in $S$.
+    Then $x$ is a vertex of $S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n$ bounds $S$ by $\vdot{n}{x}$ and $\ctp{S}{n}{\vdot{n}{x}} = \sing{x}$ (by ExposedBounds).
+    (2) $\hull{\ctp{S}{n}{\vdot{n}{x}}}$ is a face of $S$ (by 1, DotReal, FaceIntro).
+    (3) $\hull{\sing{x}} = \sing{x}$ (by HullSingleton).
+    Hence the thesis (by 1, 2, 3, Vertex).
+  \end{proof}
+
+  \begin{lemma}[CutPointExposes]
+    Assume $\sing{x}$ is cut from $S$ by $n$ at $c$.
+    Then $n$ exposes $x$ in $S$ and $\vdot{n}{x} = c$.
+  \end{lemma}
+  \begin{proof}
+    (2) $n$ bounds $S$ by $c$ and $\sing{x} = \hull{\ctp{S}{n}{c}}$ (by CutFrom).
+    (3) $\ctp{S}{n}{c}$ is a configuration (by CutConfiguration).
+    (4) $\ctp{S}{n}{c} = \sing{x}$ (by 2, 3, HullPoint).
+    (5) $x \in S$ and $\vdot{n}{x} = c$ (by 4, CutMember).
+
+    (6) For all vectors $s$ if $s \in S$ and $s \neq x$ then $\vdot{n}{s} < \vdot{n}{x}$.
+
+    Proof.
+    Let $s$ be a vector.
+    Assume $s \in S$ and $s \neq x$.
+    (a) $\vdot{n}{s} \leq c$ (by 2, Bounds).
+    (b) $s \notin \ctp{S}{n}{c}$ (by 4).
+
+    (c) $\vdot{n}{s} \neq c$ (by b, CutMember).
+    (d) $\vdot{n}{s}$ is a real number (by DotReal).
+    (e) $\vdot{n}{s} < c$ (by a, c, d, LessEq).
+    Hence the thesis (by 5, e).
+    Qed.
+    Hence the thesis (by 5, 6, Exposes).
+  \end{proof}
+
+  \begin{lemma}[VertexCut]
+    Let $x$ be a vertex of $S$.
+    Then there exists a vector $N$ such that there exists a real number $C$ such that $\sing{x}$ is cut from $S$ by $N$ at $C$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sing{x}$ is a face of $S$ (by Vertex).
+    Hence the thesis (by 1, FaceElim).
+  \end{proof}
+
+  \begin{lemma}[VertexInConfiguration]
+    Let $x$ be a vertex of $S$.
+    Then $x \in S$.
+  \end{lemma}
+  \begin{proof}
+    Take a vector $n$ and a real number $c$ such that $\sing{x}$ is cut from $S$ by $n$ at $c$ (by VertexCut).
+    Hence the thesis (by CutPointExposes, Exposes).
+  \end{proof}
+\end{forthel}
+\end{document}

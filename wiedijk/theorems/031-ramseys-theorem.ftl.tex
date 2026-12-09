@@ -1,0 +1,535 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 31:\\ Ramsey's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 31 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of F.~P.~Ramsey
+(1930). It is formalized here in its finite form for graphs, that is
+for colourings of pairs with two colours:
+
+\begin{plan}
+  For all natural numbers $m, n \geq 1$ there is a natural number $N$
+  such that every graph with at least $N$ vertices contains $m$
+  vertices that are pairwise joined or $n$ vertices of which no two are
+  joined. One can take $N = \binom{m+n-2}{m-1}$.
+\end{plan}
+
+\noindent
+In the language of colourings: if the pairs of elements of a set with
+at least $N$ elements are coloured red and blue, then there are $m$
+elements all of whose pairs are red, or $n$ elements all of whose pairs
+are blue. The bound is the one of P.~Erd\H{o}s and G.~Szekeres (1935).
+
+
+\section*{The statement}
+
+A graph is given by an arbitrary class $E$: two objects $x, y$
+\emph{meet under $E$} if $(x,y) \in E$ or $(y,x) \in E$. So every
+class is a graph on every class of vertices, and a colouring of the
+pairs with two colours is the same as such a class $E$ (the pairs that
+meet are red, the others blue). A class $C$ is \emph{linked under $E$}
+if any two different elements of $C$ meet, and \emph{loose under $E$}
+if no two different elements of $C$ meet. The class $A$ \emph{yields
+$k$ against $l$ under $E$} if it has a finite subclass $C$ that is
+linked with $|C| = k$ or loose with $|C| = l$.
+
+\emph{RamseyBound}: every finite class $A$ with
+$\Binom{k}{l} \leq |A|$ yields $k + 1$ against $l + 1$ under every
+$E$; here $\Binom{k}{l} = \binom{k+l}{k}$ is the binomial coefficient
+of the library. \emph{Ramsey}: for $m, n \neq 0$ there is $N$ such that
+every finite class $A$ with $N \leq |A|$ yields $m$ against $n$ under
+every $E$.
+
+
+\section*{Proof plan}
+
+Induction on $k + l$. If $k = 0$ or $l = 0$ then $A$ has an element,
+and a class with one element is linked and loose. Otherwise let
+$k = i + 1$, $l = j + 1$; by Pascal's rule
+\[ \Binom{i+1}{j+1} = \Binom{i}{j+1} + \Binom{i+1}{j} = a + b . \]
+Take $v \in A$, let $R$ be the class of the $x \in A$, $x \neq v$, that
+meet $v$, and $B$ the class of those that do not. Since
+$|R| + |B| + 1 = |A| \geq a + b$, we have $a \leq |R|$ or $b \leq |B|$
+(\emph{SplitCount}). In the first case $R$ yields $i + 1$ against
+$j + 2$ by the induction hypothesis; a linked class in $R$ can be
+extended by $v$, so $A$ yields $i + 2$ against $j + 2$. The second case
+is symmetric.
+
+
+\section*{What is imported}
+
+The number of elements of finite classes, and the binomial coefficients
+with Pascal's rule.
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Graphs, linked and loose classes}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Meets]
+    Let $E$ be a class.
+    Let $x,y$ be objects.
+    $x$ meets $y$ under $E$ iff $(x,y) \in E$ or $(y,x) \in E$.
+  \end{definition}
+
+  \begin{lemma}[MeetsSymmetric]
+    Let $E$ be a class.
+    Let $x,y$ be objects.
+    If $x$ meets $y$ under $E$ then $y$ meets $x$ under $E$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $x$ meets $y$ under $E$.
+    $(x,y) \in E$ or $(y,x) \in E$ (by Meets).
+    Hence the thesis (by Meets).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Linked]
+    Let $E,C$ be classes.
+    $C$ is linked under $E$ iff for all $x,y \in C$ if $x \neq y$ then $x$ meets $y$ under $E$.
+  \end{definition}
+
+  \begin{definition}[Loose]
+    Let $E,C$ be classes.
+    $C$ is loose under $E$ iff for all $x,y \in C$ if $x \neq y$ then it is wrong that $x$ meets $y$ under $E$.
+  \end{definition}
+
+  \begin{definition}[Sees]
+    Let $E,C$ be classes.
+    Let $v$ be an object.
+    $v$ sees $C$ under $E$ iff for all $x \in C$ we have $x \neq v$ and $v$ meets $x$ under $E$.
+  \end{definition}
+
+  \begin{definition}[Misses]
+    Let $E,C$ be classes.
+    Let $v$ be an object.
+    $v$ misses $C$ under $E$ iff for all $x \in C$ we have $x \neq v$ and it is wrong that $v$ meets $x$ under $E$.
+  \end{definition}
+\end{forthel}
+
+\noindent
+A linked class can be extended by an object that meets all its
+elements, and a loose class by an object that meets none of them.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[LinkedExtend]
+    Let $E,C$ be classes.
+    Let $v$ be an object that sees $C$ under $E$.
+    Assume that $C$ is linked under $E$.
+    Then $C \cup \sing{v}$ is linked under $E$ and $v \notin C$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in C$ we have $x \neq v$ and $v$ meets $x$ under $E$ (by Sees).
+    (2) For all $x \in C$ $x$ meets $v$ under $E$ (by 1, MeetsSymmetric).
+    (3) For all $x \in C \cup \sing{v}$ we have $x \in C$ or $x = v$ (by Union, Singleton).
+
+    (4) For all $x,y \in C \cup \sing{v}$ if $x \neq y$ then $x$ meets $y$ under $E$.
+    Proof.
+    Let $x,y \in C \cup \sing{v}$.
+    Assume $x \neq y$.
+    ($x \in C$ or $x = v$) and ($y \in C$ or $y = v$) (by 3).
+
+    Case $x \in C$ and $y \in C$.
+    Hence the thesis (by Linked).
+    End.
+
+    Case $x \in C$ and $y = v$.
+    Hence the thesis (by 2).
+    End.
+
+    Case $x = v$ and $y \in C$.
+    Hence the thesis (by 1).
+    End.
+
+    Case $x = v$ and $y = v$.
+    Contradiction.
+    End.
+    Qed.
+
+    $C \cup \sing{v}$ is linked under $E$ (by 4, Linked).
+    $v \notin C$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[LooseExtend]
+    Let $E,C$ be classes.
+    Let $v$ be an object that misses $C$ under $E$.
+    Assume that $C$ is loose under $E$.
+    Then $C \cup \sing{v}$ is loose under $E$ and $v \notin C$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in C$ we have $x \neq v$ and it is wrong that $v$ meets $x$ under $E$ (by Misses).
+    (2) For all $x \in C$ it is wrong that $x$ meets $v$ under $E$ (by 1, MeetsSymmetric).
+    (3) For all $x \in C \cup \sing{v}$ we have $x \in C$ or $x = v$ (by Union, Singleton).
+
+    (4) For all $x,y \in C \cup \sing{v}$ if $x \neq y$ then it is wrong that $x$ meets $y$ under $E$.
+    Proof.
+    Let $x,y \in C \cup \sing{v}$.
+    Assume $x \neq y$.
+    ($x \in C$ or $x = v$) and ($y \in C$ or $y = v$) (by 3).
+
+    Case $x \in C$ and $y \in C$.
+    Hence the thesis (by Loose).
+    End.
+
+    Case $x \in C$ and $y = v$.
+    Hence the thesis (by 2).
+    End.
+
+    Case $x = v$ and $y \in C$.
+    Hence the thesis (by 1).
+    End.
+
+    Case $x = v$ and $y = v$.
+    Contradiction.
+    End.
+    Qed.
+
+    $C \cup \sing{v}$ is loose under $E$ (by 4, Loose).
+    $v \notin C$ (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Passing from a neighbourhood to the whole class}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Yields]
+    Let $E,A$ be classes.
+    $A$ yields $k$ against $l$ under $E$ iff there exists a class $C$ such that $C \subseteq A$ and $C$ is finite and (($\card{C} = k$ and $C$ is linked under $E$) or ($\card{C} = l$ and $C$ is loose under $E$)).
+  \end{definition}
+
+  \begin{lemma}[UnionSubclass]
+    Let $A,C$ be classes such that $C \subseteq A$.
+    Let $v \in A$.
+    Then $C \cup \sing{v} \subseteq A$.
+  \end{lemma}
+  \begin{proof}
+    Let $x \in C \cup \sing{v}$.
+    $x \in C$ or $x = v$ (by Union, Singleton).
+    Hence $x \in A$ (by Subclass).
+  \end{proof}
+
+  \begin{lemma}[YieldsLinked]
+    Let $E,A,R$ be classes such that $R \subseteq A$.
+    Let $v \in A$.
+    Assume that $v$ sees $R$ under $E$.
+    Assume that $R$ yields $k$ against $l$ under $E$.
+    Then $A$ yields $k + 1$ against $l$ under $E$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $C$ such that $C \subseteq R$ and $C$ is finite and (($\card{C} = k$ and $C$ is linked under $E$) or ($\card{C} = l$ and $C$ is loose under $E$)) (by Yields).
+    (1) $C \subseteq A$ (by SubclassTransitive).
+    $k + 1$ is a natural number (by SuccessorNatural).
+
+    Case $\card{C} = k$ and $C$ is linked under $E$.
+    For all $x \in C$ we have $x \in R$ (by Subclass).
+    For all $x \in C$ we have $x \neq v$ and $v$ meets $x$ under $E$ (by Sees).
+    $v$ sees $C$ under $E$ (by Sees).
+    (2) $C \cup \sing{v}$ is linked under $E$ and $v \notin C$ (by LinkedExtend).
+    (3) $C \cup \sing{v}$ is finite and $\card{C \cup \sing{v}} = \card{C} + 1$ (by 2, CardinalityAdd).
+    (4) $C \cup \sing{v} \subseteq A$ (by 1, UnionSubclass).
+    Hence the thesis (by 2, 3, 4, Yields).
+    End.
+
+    Case $\card{C} = l$ and $C$ is loose under $E$.
+    Hence the thesis (by 1, Yields).
+    End.
+  \end{proof}
+
+  \begin{lemma}[YieldsLoose]
+    Let $E,A,B$ be classes such that $B \subseteq A$.
+    Let $v \in A$.
+    Assume that $v$ misses $B$ under $E$.
+    Assume that $B$ yields $k$ against $l$ under $E$.
+    Then $A$ yields $k$ against $l + 1$ under $E$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $C$ such that $C \subseteq B$ and $C$ is finite and (($\card{C} = k$ and $C$ is linked under $E$) or ($\card{C} = l$ and $C$ is loose under $E$)) (by Yields).
+    (1) $C \subseteq A$ (by SubclassTransitive).
+    $l + 1$ is a natural number (by SuccessorNatural).
+
+    Case $\card{C} = l$ and $C$ is loose under $E$.
+    For all $x \in C$ we have $x \in B$ (by Subclass).
+    For all $x \in C$ we have $x \neq v$ and it is wrong that $v$ meets $x$ under $E$ (by Misses).
+    $v$ misses $C$ under $E$ (by Misses).
+    (2) $C \cup \sing{v}$ is loose under $E$ and $v \notin C$ (by LooseExtend).
+    (3) $C \cup \sing{v}$ is finite and $\card{C \cup \sing{v}} = \card{C} + 1$ (by 2, CardinalityAdd).
+    (4) $C \cup \sing{v} \subseteq A$ (by 1, UnionSubclass).
+    Hence the thesis (by 2, 3, 4, Yields).
+    End.
+
+    Case $\card{C} = k$ and $C$ is linked under $E$.
+    Hence the thesis (by 1, Yields).
+    End.
+  \end{proof}
+
+  \begin{lemma}[YieldsOne]
+    Let $E,A$ be classes.
+    Assume that $A$ has an element.
+    Then $A$ yields $1$ against $l$ under $E$ and $A$ yields $k$ against $1$ under $E$.
+  \end{lemma}
+  \begin{proof}
+    Take an element $v$ of $A$.
+    (1) $\sing{v}$ is finite and $\card{\sing{v}} = 1$ (by CardinalitySingleton).
+    (2) For all $x \in \sing{v}$ we have $x = v$ (by Singleton).
+    (3) $\sing{v} \subseteq A$ (by 2, Subclass).
+    (4) $\sing{v}$ is linked under $E$ (by 2, Linked).
+    (5) $\sing{v}$ is loose under $E$ (by 2, Loose).
+    $1$ is a natural number (by OneNatural).
+    $A$ yields $1$ against $l$ under $E$ (by 1, 3, 4, Yields).
+    $A$ yields $k$ against $1$ under $E$ (by 1, 3, 5, Yields).
+  \end{proof}
+\end{forthel}
+
+
+\section{Binomial coefficients are natural numbers}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[BinomialNaturalNumber]
+    For all natural numbers $n$ and all natural numbers $k,l$ if $k + l = n$ then $\Binom{k}{l}$ is a natural number.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $k,l$ be natural numbers.
+    Assume $k + l = n$.
+
+    Case $k = 0$.
+    $\Binom{0}{l} = 1$ (by BinomialZero).
+    $1$ is a natural number (by OneNatural).
+    Hence the thesis.
+    End.
+
+    Case $l = 0$.
+    $\Binom{k}{0} = 1$ (by BinomialZero).
+    $1$ is a natural number (by OneNatural).
+    Hence the thesis.
+    End.
+
+    Case $k \neq 0$ and $l \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    Take a natural number $j$ such that $j = l - 1$ (by Predecessor).
+    (1) $k = i + 1$ and $l = j + 1$ (by SubAdd).
+    (2) $\Binom{i + 1}{j + 1} = \Binom{i}{j + 1} + \Binom{i + 1}{j}$ (by Pascal).
+    $j + 1$ is a natural number and $i + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $N$ such that $N = i + (j + 1)$ (by SumNatural).
+    $(i + 1) + j = (i + j) + 1$ (by AddAssociative, AddCommutative).
+    $i + (j + 1) = (i + j) + 1$ (by AddAssociative).
+    (3) $(i + 1) + j = N$.
+    $(i + 1) + (j + 1) = ((i + 1) + j) + 1$ (by AddAssociative).
+    $n = N + 1$ (by 1, 3).
+    $N < n$ (by LessSuccessor).
+    $N \prec n$ (by InductionOrder).
+    (0) For all natural numbers $s,t$ if $s + t = N$ then $\Binom{s}{t}$ is a natural number.
+    $\Binom{i}{j + 1}$ is a natural number (by 0).
+    $\Binom{i + 1}{j}$ is a natural number (by 0, 3).
+    $\Binom{i}{j + 1} + \Binom{i + 1}{j}$ is a natural number (by SumNatural).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BinomialPositive]
+    $\Binom{k}{l}$ is a natural number and $1 \leq \Binom{k}{l}$.
+  \end{lemma}
+  \begin{proof}
+    $k + l$ is a natural number (by SumNatural).
+    (1) $\Binom{k}{l}$ is a natural number (by BinomialNaturalNumber).
+    (2) $\Binom{k}{l} * (\fac{k} * \fac{l}) = \fac{(k + l)}$ (by BinomialMul).
+    $\fac{(k + l)} \in \mathbb{N}$ and $\fac{(k + l)} \neq 0$ (by FactorialNatural).
+    $\fac{k} * \fac{l}$ is a natural number (by FactorialProduct).
+    $0 * (\fac{k} * \fac{l}) = 0$ (by MulZero).
+    $\Binom{k}{l} \neq 0$ (by 2).
+    Hence the thesis (by 1, NonzeroPositive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Counting the two neighbourhoods}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SplitCount]
+    Let $A$ be a finite class.
+    Let $v \in A$.
+    Let $R,B$ be finite classes such that $R$ is disjoint from $B$ and $A \setminus \sing{v} \subseteq R \cup B$.
+    Let $a,b$ be natural numbers such that $a + b \leq \card{A}$.
+    Then $a \leq \card{R}$ or $b \leq \card{B}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $\card{R}$ is a natural number and $\card{B}$ is a natural number and $\card{A}$ is a natural number (by CardinalitySegment).
+    (2) $R \cup B$ is finite and $\card{R \cup B} = \card{R} + \card{B}$ (by CardinalityUnion).
+    (3) $A \setminus \sing{v}$ is finite and $\card{A \setminus \sing{v}} + 1 = \card{A}$ (by CardinalityRemove).
+    (4) $\card{A \setminus \sing{v}} \leq \card{R \cup B}$ (by 2, SubclassFinite).
+
+    $\card{A \setminus \sing{v}}$ is a natural number (by 3, CardinalitySegment).
+    $\card{R} + \card{B}$ is a natural number (by 1, SumNatural).
+    (5) $\card{A} \leq (\card{R} + \card{B}) + 1$ (by 2, 3, 4, LessEqAdd).
+    $\card{R} < a$ and $\card{B} < b$ (by 1, LessEqTotal).
+    $\card{R} + 1 \leq a$ and $\card{B} + 1 \leq b$ (by 1, Discrete).
+
+    $\card{R} + 1$ is a natural number and $\card{B} + 1$ is a natural number (by 1, SuccessorNatural).
+    (6) $(\card{R} + 1) + (\card{B} + 1) \leq a + b$ (by LessEqAddBoth).
+    $(\card{R} + 1) + (\card{B} + 1) = (\card{R} + \card{B}) + (1 + 1)$ (by AddShuffle).
+    $(\card{R} + \card{B}) + (1 + 1) = ((\card{R} + \card{B}) + 1) + 1$ (by AddAssociative).
+    $(\card{R} + \card{B}) + 1$ is a natural number (by 1, SumNatural, SuccessorNatural).
+
+    $(\card{R} + \card{B}) + 1 < ((\card{R} + \card{B}) + 1) + 1$ (by LessSuccessor).
+    $a + b$ is a natural number (by SumNatural).
+    $(\card{R} + \card{B}) + 1 < a + b$ (by 6, LessLessEq).
+    $(\card{R} + \card{B}) + 1 < \card{A}$ (by 1, LessLessEq).
+    Contradiction (by 1, 5, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Ramsey's theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[RamseyBound]
+    Let $E$ be a class.
+    For all natural numbers $N$ and all natural numbers $k,l$ and all classes $A$ if $k + l = N$ and $A$ is finite and $\Binom{k}{l} \leq \card{A}$ then $A$ yields $k + 1$ against $l + 1$ under $E$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Let $k,l$ be natural numbers.
+    Let $A$ be a class.
+    Assume $k + l = N$ and $A$ is finite and $\Binom{k}{l} \leq \card{A}$.
+    (1) $\Binom{k}{l}$ is a natural number and $1 \leq \Binom{k}{l}$ (by BinomialPositive).
+    (2) $\card{A}$ is a natural number (by CardinalitySegment).
+
+    $1 \leq \card{A}$ (by 1, 2, LessEqTransitive).
+    $0 < 1$ (by ZeroLessOne).
+    $\card{A} \neq 0$ (by LessLessEq, LessIrreflexive).
+    $A$ has an element (by CardinalityEmpty).
+    Take an element $v$ of $A$.
+    $k + 1$ is a natural number and $l + 1$ is a natural number (by SuccessorNatural).
+    $0 + 1 = 1$ (by ZeroAdd).
+
+    Case $k = 0$.
+    $A$ yields $1$ against $l + 1$ under $E$ (by YieldsOne).
+    End.
+
+    Case $l = 0$.
+    $A$ yields $k + 1$ against $1$ under $E$ (by YieldsOne).
+    End.
+
+    Case $k \neq 0$ and $l \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    Take a natural number $j$ such that $j = l - 1$ (by Predecessor).
+    (3) $k = i + 1$ and $l = j + 1$ (by SubAdd).
+    (4) $\Binom{i + 1}{j + 1} = \Binom{i}{j + 1} + \Binom{i + 1}{j}$ (by Pascal).
+    (5) $j + 1$ is a natural number and $i + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $M$ such that $M = i + (j + 1)$ (by SumNatural).
+
+    $(i + 1) + j = (i + j) + 1$ (by AddAssociative, AddCommutative).
+    $i + (j + 1) = (i + j) + 1$ (by AddAssociative).
+    (6) $(i + 1) + j = M$.
+    $(i + 1) + (j + 1) = ((i + 1) + j) + 1$ (by AddAssociative).
+    $N = M + 1$ (by 3, 6).
+    $M < N$ (by LessSuccessor).
+    $M \prec N$ (by InductionOrder).
+    (0) For all natural numbers $s,t$ and all classes $D$ if $s + t = M$ and $D$ is finite and $\Binom{s}{t} \leq \card{D}$ then $D$ yields $s + 1$ against $t + 1$ under $E$.
+
+    Take a natural number $a$ such that $a = \Binom{i}{j + 1}$ (by 5, BinomialPositive).
+    Take a natural number $b$ such that $b = \Binom{i + 1}{j}$ (by 5, BinomialPositive).
+    (7) $a + b \leq \card{A}$ (by 3, 4).
+
+    Define $R = \{ x \in A \mid x \neq v \wedge ((v,x) \in E \vee (x,v) \in E) \}$.
+    Define $B = \{ x \in A \mid x \neq v \wedge ((v,x) \notin E \wedge (x,v) \notin E) \}$.
+    (8) $R \subseteq A$ and $B \subseteq A$.
+    (9) $R$ is finite and $B$ is finite (by 8, SubclassFinite).
+    (10) $R$ is disjoint from $B$ (by Disjoint).
+
+    (11) $A \setminus \sing{v} \subseteq R \cup B$.
+    Proof.
+    Let $x \in A \setminus \sing{v}$.
+    $x \in A$ and $x \notin \sing{v}$ (by Difference).
+    $x \neq v$ (by Singleton).
+    $x \in R$ or $x \in B$.
+    Hence $x \in R \cup B$ (by Union).
+    Qed.
+
+    (12) $a \leq \card{R}$ or $b \leq \card{B}$ (by 7, 9, 10, 11, SplitCount).
+    For all $x \in R$ we have $x \neq v$ and $v$ meets $x$ under $E$ (by Meets).
+    (13) $v$ sees $R$ under $E$ (by Sees).
+    For all $x \in B$ we have $x \neq v$ and it is wrong that $v$ meets $x$ under $E$ (by Meets).
+    (14) $v$ misses $B$ under $E$ (by Misses).
+
+    Case $a \leq \card{R}$.
+    $R$ yields $i + 1$ against $(j + 1) + 1$ under $E$ (by 0, 5, 9).
+    $A$ yields $(i + 1) + 1$ against $(j + 1) + 1$ under $E$ (by 5, 8, 13, YieldsLinked, SuccessorNatural).
+    Hence the thesis (by 3).
+    End.
+
+    Case $b \leq \card{B}$.
+    $B$ yields $(i + 1) + 1$ against $j + 1$ under $E$ (by 0, 5, 6, 9).
+    $A$ yields $(i + 1) + 1$ against $(j + 1) + 1$ under $E$ (by 5, 8, 14, YieldsLoose, SuccessorNatural).
+    Hence the thesis (by 3).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[Ramsey]
+    Assume $m \neq 0$ and $n \neq 0$.
+    Then there exists a natural number $N$ such that for all classes $E$ and all finite classes $A$ if $N \leq \card{A}$ then $A$ yields $m$ against $n$ under $E$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor).
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    (1) $m = k + 1$ and $n = l + 1$ (by SubAdd).
+    Take a natural number $N$ such that $N = \Binom{k}{l}$ (by BinomialPositive).
+    $k + l$ is a natural number (by SumNatural).
+
+    For all classes $E$ and all finite classes $A$ if $N \leq \card{A}$ then $A$ yields $m$ against $n$ under $E$.
+    Proof.
+    Let $E$ be a class.
+    Let $A$ be a finite class.
+    Assume $N \leq \card{A}$.
+    $A$ yields $k + 1$ against $l + 1$ under $E$ (by RamseyBound).
+    Hence the thesis (by 1).
+    Qed.
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: the infinite form of the theorem, colourings with more
+than two colours, colourings of sets with more than two elements
+(hypergraphs), and lower bounds or exact values of Ramsey numbers.
+
+\end{document}

@@ -1,0 +1,841 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Products of Polynomials}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+In this library a polynomial is given by a real sequence $c$ of
+coefficients and a length $n$; its value at $x$ is
+$\poly{c}{n}{x} = c(0) + c(1) x + \dots + c(n-1) x^{n-1}$. The file
+shows that products and powers of such polynomials are again
+polynomials, and that the coefficients stay in a given set of numbers
+that is closed under addition and multiplication. This is needed for
+the proof that $e$ is transcendental (Wiedijk \#67): there the
+coefficients of
+\[ t^k \cdot \bigl( (t+1)(t+2) \cdots (t+n) \bigr)^{k+1} \]
+and of related polynomials have to be natural numbers or integers.
+
+A \emph{numeric semiring} is a class $K$ of real numbers that contains
+$0$ and $1$ and is closed under $+$ and $\cdot$ (for example
+$\mathbb{N}$, $\mathbb{Z}$ or $\mathbb{R}$). A \emph{polynomial over $K$
+below $n$} is a real sequence $c$ with all $c(i) \in K$ and $c(i) = 0$
+for $i \geq n$. The main results:
+\begin{itemize}
+\item \emph{ProductExists}: for polynomials $a$ below $n$ and $b$
+  below $m$ over $K$ there is a polynomial $c$ over $K$ below $n + m$
+  with $\poly{c}{n+m}{t} = \poly{a}{n}{t} \cdot \poly{b}{m}{t}$ for all
+  real $t$;
+\item \emph{PowerExists}: likewise for the powers
+  $\poly{a}{n}{t}^{j}$;
+\item \emph{RisePolynomialExists}: the rising product
+  $\rise{t + y}{n} = (t + y + 1)(t + y + 2) \cdots (t + y + n)$ is a
+  polynomial in $t$ over $K$, if the numbers $y + i + 1$ are in $K$;
+\item \emph{PolyLag}, \emph{LagOver}: multiplying a polynomial by
+  $x^k$ shifts its coefficients by $k$ places.
+\end{itemize}
+The existence statements have the form ``there is a natural number $m$
+such that there is a \dots{} polynomial below $m$''; the length $m$ is
+not computed.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/polynomial-identity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym semiring/-s]
+
+  [synonym product/-s]
+
+  [synonym ramp/-s]
+\end{forthel}
+
+
+
+\section{Polynomials over a numeric semiring}
+
+\noindent
+Two facts on the order of the natural and of the real numbers come
+first. \emph{PolyPad} says that the value of a polynomial does not
+change if its length is increased, as long as the further coefficients
+are $0$. \emph{DelayExists} provides, for a sequence $c$, the sequence
+$0, c(0), c(1), \dots$ (``$t$ delays $c$'' in the file on the identity
+theorem); it belongs to the polynomial $x \cdot \poly{c}{n}{x}$.
+
+\begin{forthel}
+  Let $k,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $K$ denote a class.
+
+  \begin{lemma}[LessEqPlus]
+    $n \leq n + k$ and $n \leq k + n$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq k$ (by NaturalNonnegative).
+    $0 + n \leq k + n$ (by LessEqAdd).
+    $0 + n = n$ (by ZeroAdd).
+    $k + n = n + k$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[LessEqAddCancel]
+    Let $z$ be a real number.
+    If $x + z \leq y + z$ then $x \leq y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x + z \leq y + z$.
+    $(x + z) + (-z) \leq (y + z) + (-z)$ (by LessEqAdd).
+    $(x + z) - z = x$ and $(y + z) - z = y$ (by AddSub).
+  \end{proof}
+
+  \begin{definition}[NumericSemiring]
+    A numeric semiring is a class $K$ such that every element of $K$ is a real number and $0 \in K$ and $1 \in K$ and for all $u,v \in K$ we have $u + v \in K$ and $u * v \in K$.
+  \end{definition}
+
+  \begin{definition}[PolynomialOver]
+    A polynomial over $K$ below $n$ is a real sequence $c$ such that for all natural numbers $i$ ($c(i) \in K$ and if $n \leq i$ then $c(i) = 0$).
+  \end{definition}
+
+  \begin{lemma}[PolynomialOverFacts]
+    Let $c$ be a polynomial over $K$ below $n$. Let $i$ be a natural number.
+    Then $c$ is a real sequence and $c(i) \in K$ and if $n \leq i$ then $c(i) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PolynomialOver).
+  \end{proof}
+
+  \begin{lemma}[PolyPad]
+    Let $c$ be a real sequence. Assume that $c(i) = 0$ for all natural numbers $i$ such that $n \leq i$.
+    For all natural numbers $j$ we have $\poly{c}{n + j}{x} = \poly{c}{n}{x}$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Case $j = 0$.
+    $n + 0 = n$.
+    End.
+    Case $j \neq 0$.
+    Take a natural number $m$ such that $j = m + 1$.
+    $m \prec j$.
+
+    (1) $\poly{c}{n + m}{x} = \poly{c}{n}{x}$.
+    $n \leq n + m$ (by LessEqPlus).
+    (2) $c(n + m) = 0$.
+    (2a) $n + m$ is a natural number.
+    (3) $\poly{c}{(n + m) + 1}{x} = \poly{c}{n + m}{x}$ (by 2, 2a, PolyExtend).
+    $(n + m) + 1 = n + (m + 1)$ (by AddAssociative).
+    Hence the thesis (by 1, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DelayExists]
+    Let $c$ be a real sequence.
+    Then there exists a real sequence $t$ such that $t$ delays $c$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ if $i \neq 0$ then $i - 1$ is a natural number and $c(i - 1)$ is a real number.
+    Define \[ t(i) = \begin{cases} 0 & : i = 0 \\ c(i - 1) & : i \neq 0 \end{cases} \] for $i \in \mathbb{N}$.
+    $t$ is a real sequence.
+    $t(0) = 0$.
+    For all natural numbers $i$ we have $t(i + 1) = c(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $i + 1 \neq 0$.
+    $(i + 1) - 1 = i$ (by AddSub).
+    Qed.
+    Hence $t$ delays $c$ (by Delays).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Products}
+
+\noindent
+The product is constructed by induction on the length $n$ of the first
+factor. For $n = 0$ the first factor is $0$ and the sequence of zeros is
+a product. For the step write
+\[ \poly{a}{n+1}{t} = a(0) + t \cdot \poly{d}{n}{t}, \qquad
+   d(i) = a(i+1) . \]
+If $e$ is a product polynomial of $d$ and $b$, then
+\[ \poly{a}{n+1}{t} \cdot \poly{b}{m}{t}
+   = a(0) \cdot \poly{b}{m}{t} + t \cdot \poly{e}{n+m}{t} , \]
+and the right hand side is the value of the sequence
+$c(i) = a(0) \cdot b(i) + e'(i)$, where $e'$ delays $e$
+(\emph{ProductStep}).
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $K$ denote a class.
+
+  \begin{definition}[ProductPolynomial]
+    Let $a,b$ be real sequences.
+    A product polynomial of $a$ at $n$ and $b$ at $m$ over $K$ is a polynomial $c$ over $K$ below $n + m$ such that for all real numbers $t$ we have $\poly{c}{n + m}{t} = \poly{a}{n}{t} * \poly{b}{m}{t}$.
+  \end{definition}
+
+  \begin{lemma}[ProductBase]
+    Let $K$ be a numeric semiring.
+    Let $a,b$ be real sequences.
+    Then there exists a product polynomial of $a$ at $0$ and $b$ at $m$ over $K$.
+  \end{lemma}
+  \begin{proof}
+    Define $c(i) = 0$ for $i$ in $\mathbb{N}$.
+    $c$ is a real sequence.
+    (0) For all natural numbers $i$ we have $c(i) = 0$.
+    $0 \in K$ (by NumericSemiring).
+    $0 + m$ is a natural number.
+    (1) $c$ is a polynomial over $K$ below $0 + m$.
+    Proof.
+    Let us show that for all natural numbers $i$ ($c(i) \in K$ and if $0 + m \leq i$ then $c(i) = 0$).
+    Let $i$ be a natural number.
+
+    $c(i) = 0$ (by 0).
+    End.
+    Hence the thesis (by PolynomialOver).
+    Qed.
+    (2) For all real numbers $t$ we have $\poly{c}{0 + m}{t} = \poly{a}{0}{t} * \poly{b}{m}{t}$.
+    Proof.
+
+    Let $t$ be a real number.
+    $\poly{c}{0 + m}{t} = 0$ (by 0, PolyOfZeros).
+    $\poly{a}{0}{t} = 0$ (by PolynomialZero).
+    $0 * \poly{b}{m}{t} = 0$ (by MulZero).
+    Qed.
+    Hence $c$ is a product polynomial of $a$ at $0$ and $b$ at $m$ over $K$ (by 1, 2, ProductPolynomial).
+  \end{proof}
+
+  \begin{lemma}[ProductStepIdentity]
+    Let $u,v,w$ be real numbers.
+    Then $(u + (x * v)) * w = (u * w) + (x * (v * w))$.
+  \end{lemma}
+  \begin{proof}
+    $(u + (x * v)) * w = (u * w) + ((x * v) * w)$ (by DistributiveRight).
+    $(x * v) * w = x * (v * w)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[ProductStep]
+    Let $K$ be a numeric semiring.
+    Let $a$ be a polynomial over $K$ below $n + 1$. Let $b$ be a polynomial over $K$ below $m$.
+    Let $d$ be a real sequence such that $d(i) = a(i + 1)$ for all natural numbers $i$.
+    Let $e$ be a product polynomial of $d$ at $n$ and $b$ at $m$ over $K$.
+    Then there exists a product polynomial of $a$ at $n + 1$ and $b$ at $m$ over $K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e$ is a polynomial over $K$ below $n + m$ (by ProductPolynomial).
+    (2) For all real numbers $t$ we have $\poly{e}{n + m}{t} = \poly{d}{n}{t} * \poly{b}{m}{t}$ (by ProductPolynomial).
+    (1b) $n + m$ is a natural number and $n + 1$ is a natural number.
+    (2a) $e$ is a real sequence (by 1, 1b, PolynomialOverFacts).
+    (2b) $a$ is a real sequence and $b$ is a real sequence (by PolynomialOverFacts).
+
+    (2c) $a(0)$ is a real number (by 2b, RealSequence).
+    Take a real sequence $g$ such that $g$ delays $e$ (by 2a, DelayExists).
+    (3) $g(0) = 0$ and for all natural numbers $i$ we have $g(i + 1) = e(i)$ (by 2a, Delays).
+    $a(0) \in K$ (by PolynomialOverFacts).
+    For all natural numbers $i$ we have $b(i) \in K$ (by PolynomialOverFacts).
+
+    (3a) For all natural numbers $i$ we have $e(i) \in K$.
+    Proof.
+    Let $i$ be a natural number.
+    $e(i) \in K$ (by 1, 1b, PolynomialOverFacts).
+    Qed.
+
+    For all natural numbers $i$ ($b(i)$ is a real number and $g(i)$ is a real number) (by 2b, RealSequence).
+    For all natural numbers $i$ ($a(0) * b(i)$ is a real number and $(a(0) * b(i)) + g(i)$ is a real number).
+    Define $c(i) = (a(0) * b(i)) + g(i)$ for $i$ in $\mathbb{N}$.
+    $c$ is a real sequence.
+    Define $f(i) = a(0) * b(i)$ for $i$ in $\mathbb{N}$.
+    $f$ is a real sequence.
+
+    (4) For all natural numbers $i$ we have $g(i) \in K$.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i = 0$.
+    $0 \in K$ (by NumericSemiring).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $j$ such that $i = j + 1$.
+    $g(i) = e(j)$ (by 3).
+    $e(j) \in K$ (by 3a).
+    End.
+    Qed.
+
+    (5) For all natural numbers $i$ we have $c(i) \in K$.
+    Proof.
+    Let $i$ be a natural number.
+    $a(0) * b(i) \in K$ (by NumericSemiring).
+    $g(i) \in K$ (by 4).
+    Hence $(a(0) * b(i)) + g(i) \in K$ (by NumericSemiring).
+    Qed.
+
+    (6) For all natural numbers $i$ if $(n + 1) + m \leq i$ then $c(i) = 0$.
+    Proof.
+    Let $i$ be a natural number. Assume $(n + 1) + m \leq i$.
+    $(n + 1) + m = (n + m) + 1$.
+    $m \leq (n + 1) + m$ (by 1b, LessEqPlus).
+    $m \leq i$ (by LessEqTransitive).
+    $b(i) = 0$ (by PolynomialOverFacts).
+    $a(0) * 0 = 0$ (by MulZero).
+
+    $i \neq 0$.
+    Take a natural number $j$ such that $i = j + 1$.
+    $(n + m) + 1 \leq j + 1$.
+    $n + m \leq j$ (by LessEqAddCancel).
+    $j$ is a natural number and $n + m$ is a natural number.
+    $e(j) = 0$ (by 1, 1b, PolynomialOverFacts).
+    $g(i) = 0$ (by 3).
+    $0 + 0 = 0$.
+    Qed.
+
+    $(n + 1) + m$ is a natural number.
+    (7) $c$ is a polynomial over $K$ below $(n + 1) + m$.
+    Proof.
+    Let us show that for all natural numbers $i$ ($c(i) \in K$ and if $(n + 1) + m \leq i$ then $c(i) = 0$).
+    Let $i$ be a natural number.
+
+    $c(i) \in K$ (by 5).
+    If $(n + 1) + m \leq i$ then $c(i) = 0$ (by 6).
+    End.
+    Hence the thesis (by PolynomialOver).
+    Qed.
+
+    (8) For all real numbers $t$ we have $\poly{c}{(n + 1) + m}{t} = \poly{a}{n + 1}{t} * \poly{b}{m}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    Take a natural number $l$ such that $l = (n + m) + 1$.
+    $l = (n + 1) + m$ and $l = m + (n + 1)$.
+    (a0) For all natural numbers $i$ we have $c(i) = f(i) + g(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $c(i) = (a(0) * b(i)) + g(i)$.
+    $f(i) = a(0) * b(i)$.
+    Qed.
+    (a1) For all natural numbers $i$ we have $f(i) = a(0) * b(i)$.
+    (a) $\poly{c}{l}{t} = \poly{f}{l}{t} + \poly{g}{l}{t}$ (by a0, PolyAdd).
+    (b) $\poly{f}{l}{t} = a(0) * \poly{b}{l}{t}$ (by a1, 2b, 2c, PolyScale).
+    (b1) For all natural numbers $i$ if $m \leq i$ then $b(i) = 0$ (by PolynomialOverFacts).
+    (c) $\poly{b}{m + (n + 1)}{t} = \poly{b}{m}{t}$ (by b1, 1b, 2b, PolyPad).
+    (d) $\poly{g}{(n + m) + 1}{t} = t * \poly{e}{n + m}{t}$ (by PolyTimesX).
+    (e) $\poly{e}{n + m}{t} = \poly{d}{n}{t} * \poly{b}{m}{t}$ (by 2).
+    (f) $\poly{a}{n + 1}{t} = a(0) + (t * \poly{d}{n}{t})$ (by PolynomialShift).
+    (g) $(a(0) + (t * \poly{d}{n}{t})) * \poly{b}{m}{t} = (a(0) * \poly{b}{m}{t}) + (t * (\poly{d}{n}{t} * \poly{b}{m}{t}))$ (by ProductStepIdentity).
+    Hence the thesis (by a, b, c, d, e, f, g).
+    Qed.
+    Hence $c$ is a product polynomial of $a$ at $n + 1$ and $b$ at $m$ over $K$ (by 7, 8, ProductPolynomial).
+  \end{proof}
+
+  \begin{theorem}[ProductExists]
+    Let $K$ be a numeric semiring.
+    For all natural numbers $n$ and all real sequences $a,b$ if $a$ is a polynomial over $K$ below $n$ and $b$ is a polynomial over $K$ below $m$ then there exists a product polynomial of $a$ at $n$ and $b$ at $m$ over $K$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $a,b$ be real sequences.
+    Assume that $a$ is a polynomial over $K$ below $n$ and $b$ is a polynomial over $K$ below $m$.
+    Case $n = 0$.
+    Hence the thesis (by ProductBase).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    (1) For all real sequences $d,e$ if $d$ is a polynomial over $K$ below $l$ and $e$ is a polynomial over $K$ below $m$ then there exists a product polynomial of $d$ at $l$ and $e$ at $m$ over $K$.
+    For all natural numbers $i$ $a(i + 1)$ is a real number.
+    Define $d(i) = a(i + 1)$ for $i$ in $\mathbb{N}$.
+    $d$ is a real sequence.
+    (2) $d$ is a polynomial over $K$ below $l$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ ($d(i) \in K$ and if $l \leq i$ then $d(i) = 0$).
+    Let $i$ be a natural number.
+    $a(i + 1) \in K$ (by PolynomialOverFacts).
+    If $l \leq i$ then $l + 1 \leq i + 1$ (by LessEqAdd).
+
+    If $l + 1 \leq i + 1$ then $a(i + 1) = 0$ (by PolynomialOverFacts).
+    End.
+    Hence the thesis (by PolynomialOver).
+    Qed.
+    (3) $b$ is a polynomial over $K$ below $m$ and $a$ is a polynomial over $K$ below $l + 1$.
+
+    (4) For all natural numbers $i$ we have $d(i) = a(i + 1)$.
+    Take a product polynomial $e$ of $d$ at $l$ and $b$ at $m$ over $K$ (by 1, 2, 3).
+    (5) There exists a product polynomial of $a$ at $l + 1$ and $b$ at $m$ over $K$ (by 3, 4, ProductStep).
+    Hence the thesis (by 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ProductFacts]
+    Let $a,b$ be real sequences.
+    Let $c$ be a product polynomial of $a$ at $n$ and $b$ at $m$ over $K$.
+    Then $c$ is a polynomial over $K$ below $n + m$ and $\poly{c}{n + m}{x} = \poly{a}{n}{x} * \poly{b}{m}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ProductPolynomial).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Powers}
+
+\noindent
+The power $\poly{a}{n}{t}^{j}$ is obtained by induction on $j$ from the
+constant polynomial $1$ and the product.
+
+\begin{forthel}
+  Let $j,k,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $K$ denote a class.
+
+  \begin{lemma}[UnitPolynomial]
+    Let $K$ be a numeric semiring.
+    Then there exists a polynomial $c$ over $K$ below $1$ such that $c(0) = 1$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ c(i) = \begin{cases} 1 & : i = 0 \\ 0 & : i \neq 0 \end{cases} \] for $i \in \mathbb{N}$.
+    $c$ is a real sequence.
+    $0 \in K$ and $1 \in K$ (by NumericSemiring).
+    (1) $c$ is a polynomial over $K$ below $1$.
+    Proof.
+    Let us show that for all natural numbers $i$ ($c(i) \in K$ and if $1 \leq i$ then $c(i) = 0$).
+    Let $i$ be a natural number.
+    Case $i = 0$.
+    $c(i) = 1$.
+
+    $0 < 1$ (by ZeroLessOne).
+    End.
+    Case $i \neq 0$.
+    $c(i) = 0$.
+    End.
+    End.
+    Hence the thesis (by PolynomialOver).
+    Qed.
+    $c(0) = 1$.
+  \end{proof}
+
+  \begin{definition}[PowerPolynomial]
+    Let $a$ be a real sequence.
+    A power polynomial of $a$ at $n$ to $j$ over $K$ below $m$ is a polynomial $c$ over $K$ below $m$ such that for all real numbers $t$ we have $\poly{c}{m}{t} = \poly{a}{n}{t}^{j}$.
+  \end{definition}
+
+  \begin{theorem}[PowerExists]
+    Let $K$ be a numeric semiring.
+    Let $a$ be a polynomial over $K$ below $n$.
+    For all natural numbers $j$ there exists a natural number $m$ such that there exists a power polynomial of $a$ at $n$ to $j$ over $K$ below $m$.
+  \end{theorem}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    (0) $a$ is a real sequence (by PolynomialOverFacts).
+    Case $j = 0$.
+    Take a polynomial $c$ over $K$ below $1$ such that $c(0) = 1$ (by UnitPolynomial).
+    $c$ is a real sequence (by PolynomialOverFacts).
+    (1) For all real numbers $t$ we have $\poly{c}{1}{t} = \poly{a}{n}{t}^{0}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{c}{1}{t} = c(0)$ (by PolynomialOne).
+
+    $\poly{a}{n}{t}^{0} = 1$ (by PowerZero).
+    Qed.
+    (1a) $c$ is a polynomial over $K$ below $1$.
+    (2) $c$ is a power polynomial of $a$ at $n$ to $0$ over $K$ below $1$.
+    Proof.
+
+    $c$ is a polynomial over $K$ below $1$.
+    Hence the thesis (by 1).
+    Qed.
+    End.
+    Case $j \neq 0$.
+    Take a natural number $i$ such that $j = i + 1$.
+    $i \prec j$.
+
+    Take a natural number $l$ such that there exists a power polynomial of $a$ at $n$ to $i$ over $K$ below $l$.
+    Take a power polynomial $c$ of $a$ at $n$ to $i$ over $K$ below $l$.
+    (3) $c$ is a polynomial over $K$ below $l$ (by PowerPolynomial).
+    (4) For all real numbers $t$ we have $\poly{c}{l}{t} = \poly{a}{n}{t}^{i}$ (by PowerPolynomial).
+    (4a) $c$ is a real sequence (by 3, PolynomialOverFacts).
+
+    Take a product polynomial $d$ of $c$ at $l$ and $a$ at $n$ over $K$ (by 0, 3, 4a, ProductExists).
+    (5) $d$ is a polynomial over $K$ below $l + n$ (by ProductPolynomial).
+    (6) For all real numbers $t$ we have $\poly{d}{l + n}{t} = \poly{a}{n}{t}^{i + 1}$.
+    Proof.
+    Let $t$ be a real number.
+
+    $\poly{d}{l + n}{t} = \poly{c}{l}{t} * \poly{a}{n}{t}$ (by 0, 4a, ProductFacts).
+    $\poly{a}{n}{t}^{i + 1} = \poly{a}{n}{t}^{i} * \poly{a}{n}{t}$ (by PowerSuccessor).
+    Hence the thesis (by 4).
+    Qed.
+    $l + n$ is a natural number.
+
+    (7) $d$ is a power polynomial of $a$ at $n$ to $i + 1$ over $K$ below $l + n$.
+    Proof.
+    $d$ is a polynomial over $K$ below $l + n$ (by 5).
+    Hence the thesis (by 6).
+    Qed.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Rising products}
+
+\noindent
+For a real number $y$ and a natural number $n$ put
+\[ \rise{y}{n} = (y + 1)(y + 2) \cdots (y + n) , \]
+the product of the first $n$ terms of the \emph{ramp}
+$y + 1, y + 2, \dots$ from $y$. So $\rise{0}{n} = n!$, and
+$\rise{-k}{n} = 0$ for natural numbers $0 < k \leq n$, because the
+factor $-k + k$ occurs (\emph{RiseVanishes}). As a function of $t$,
+$\rise{t + y}{n}$ is a polynomial: it is a product of $n$ polynomials
+$t + (y + i + 1)$ of length $2$ (\emph{LinearPolynomial},
+\emph{RisePolynomialExists}). The length $2$ is written $1 + 1$ in the
+formal text.
+
+\begin{forthel}
+  Let $j,k,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $K$ denote a class.
+
+  \begin{definition}[Ramp]
+    A ramp from $y$ is a real sequence $t$ such that $t(i) = y + (i + 1)$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[RampExists]
+    There exists a ramp from $y$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ $y + (i + 1)$ is a real number.
+    Define $t(i) = y + (i + 1)$ for $i$ in $\mathbb{N}$.
+    $t$ is a real sequence.
+    Hence $t$ is a ramp from $y$ (by Ramp).
+  \end{proof}
+
+  \begin{lemma}[RiseExists]
+    There exists a real number $r$ such that $r = \Prod{t}{n}$ for every ramp $t$ from $y$.
+  \end{lemma}
+  \begin{proof}
+    Take a ramp $s$ from $y$ (by RampExists).
+    Take a real number $r$ such that $r = \Prod{s}{n}$.
+    Let us show that $r = \Prod{t}{n}$ for every ramp $t$ from $y$.
+    Let $t$ be a ramp from $y$.
+    For all natural numbers $i$ such that $i < n$ we have $s(i) = t(i)$ (by Ramp).
+    Hence $\Prod{s}{n} = \Prod{t}{n}$ (by ProdCongruence).
+    End.
+  \end{proof}
+
+  \begin{definition}[Rise]
+    $\rise{y}{n}$ is a real number $r$ such that $r = \Prod{t}{n}$ for every ramp $t$ from $y$.
+  \end{definition}
+
+  \begin{lemma}[RiseRules]
+    $\rise{y}{0} = 1$ and $\rise{y}{n + 1} = \rise{y}{n} * (y + (n + 1))$.
+  \end{lemma}
+  \begin{proof}
+    Take a ramp $t$ from $y$ (by RampExists).
+    (1) $\rise{y}{0} = \Prod{t}{0}$ and $\rise{y}{n} = \Prod{t}{n}$ and $\rise{y}{n + 1} = \Prod{t}{n + 1}$ (by Rise).
+    $\Prod{t}{0} = 1$ (by ProdZero).
+    $\Prod{t}{n + 1} = \Prod{t}{n} * t(n)$ (by ProdSuccessor).
+    $t(n) = y + (n + 1)$ (by Ramp).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[RiseVanishes]
+    Assume $k \neq 0$.
+    For all natural numbers $n$ if $k \leq n$ then $\rise{-k}{n} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Assume $k \leq n$.
+    $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    (1) $\rise{-k}{l + 1} = \rise{-k}{l} * ((-k) + (l + 1))$ (by RiseRules).
+    Case $k \leq l$.
+    $\rise{-k}{l} = 0$.
+
+    $0 * ((-k) + (l + 1)) = 0$ (by MulZero).
+    End.
+    Case $l < k$.
+    $l + 1 \leq k$ (by Discrete).
+    $k = l + 1$ (by LessEqAntisymmetric).
+    $(-k) + k = 0$.
+    $\rise{-k}{l} * 0 = 0$ (by MulZero).
+    End.
+  \end{proof}
+
+  \begin{definition}[RisePolynomial]
+    A rise polynomial from $y$ to $n$ over $K$ below $m$ is a polynomial $c$ over $K$ below $m$ such that for all real numbers $t$ we have $\poly{c}{m}{t} = \rise{t + y}{n}$.
+  \end{definition}
+
+  \begin{lemma}[LinearPolynomial]
+    Let $K$ be a numeric semiring. Assume $y \in K$.
+    Then there exists a polynomial $c$ over $K$ below $1 + 1$ such that for all real numbers $t$ we have $\poly{c}{1 + 1}{t} = t + y$.
+  \end{lemma}
+  \begin{proof}
+    $0 \in K$ and $1 \in K$ (by NumericSemiring).
+    Define \[ c(i) = \begin{cases} y & : i = 0 \\ 1 & : i = 1 \\ 0 & : i \neq 0 \wedge i \neq 1 \end{cases} \] for $i \in \mathbb{N}$.
+    $c$ is a real sequence.
+    $c(0) = y$ and $c(1) = 1$.
+    (1) $c$ is a polynomial over $K$ below $1 + 1$.
+    Proof.
+
+    Let us show that for all natural numbers $i$ ($c(i) \in K$ and if $1 + 1 \leq i$ then $c(i) = 0$).
+    Let $i$ be a natural number.
+    $c(i) \in K$.
+    $0 < 1$ (by ZeroLessOne).
+    $0 + 1 < 1 + 1$ (by LessAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $0 < 1 + 1$ and $1 < 1 + 1$.
+
+    If $1 + 1 \leq i$ then $i \neq 0$ and $i \neq 1$.
+    End.
+    Hence the thesis (by PolynomialOver).
+    Qed.
+    (2) For all real numbers $t$ we have $\poly{c}{1 + 1}{t} = t + y$.
+    Proof.
+
+    Let $t$ be a real number.
+    $\poly{c}{1 + 1}{t} = \poly{c}{1}{t} + (c(1) * t^{1})$ (by PolynomialSuccessor, OneNatural).
+    $\poly{c}{1}{t} = c(0)$ (by PolynomialOne).
+    $t^{1} = t$ (by PowerOne).
+    $1 * t = t$ (by OneMul).
+    $y + t = t + y$ (by AddCommutative).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[RisePolynomialExists]
+    Let $K$ be a numeric semiring.
+    Assume that $y + (i + 1) \in K$ for all natural numbers $i$.
+    For all natural numbers $n$ there exists a natural number $m$ such that there exists a rise polynomial from $y$ to $n$ over $K$ below $m$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    Take a polynomial $c$ over $K$ below $1$ such that $c(0) = 1$ (by UnitPolynomial).
+    (1a) $c$ is a polynomial over $K$ below $1$.
+    $c$ is a real sequence (by PolynomialOverFacts).
+
+    (1) For all real numbers $t$ we have $\poly{c}{1}{t} = \rise{t + y}{0}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{c}{1}{t} = c(0)$ (by PolynomialOne).
+    $\rise{t + y}{0} = 1$ (by RiseRules).
+    Qed.
+
+    (2) $c$ is a rise polynomial from $y$ to $0$ over $K$ below $1$.
+    Proof.
+    $c$ is a polynomial over $K$ below $1$.
+    Hence the thesis (by 1).
+    Qed.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+    Take a natural number $m$ such that there exists a rise polynomial from $y$ to $l$ over $K$ below $m$.
+    Take a rise polynomial $c$ from $y$ to $l$ over $K$ below $m$.
+    (3) $c$ is a polynomial over $K$ below $m$ (by RisePolynomial).
+
+    (4) For all real numbers $t$ we have $\poly{c}{m}{t} = \rise{t + y}{l}$ (by RisePolynomial).
+    (4a) $c$ is a real sequence (by 3, PolynomialOverFacts).
+    $y + (l + 1) \in K$.
+    Take a polynomial $d$ over $K$ below $1 + 1$ such that for all real numbers $t$ we have $\poly{d}{1 + 1}{t} = t + (y + (l + 1))$ (by LinearPolynomial).
+    (5) $d$ is a polynomial over $K$ below $1 + 1$ and for all real numbers $t$ we have $\poly{d}{1 + 1}{t} = t + (y + (l + 1))$.
+    (5a) $d$ is a real sequence (by 5, PolynomialOverFacts).
+
+    (5b) $1 + 1$ is a natural number.
+    Take a product polynomial $e$ of $c$ at $m$ and $d$ at $1 + 1$ over $K$ (by 3, 4a, 5, 5a, 5b, ProductExists).
+    (6) $e$ is a polynomial over $K$ below $m + (1 + 1)$ (by ProductPolynomial).
+    (7) For all real numbers $t$ we have $\poly{e}{m + (1 + 1)}{t} = \rise{t + y}{l + 1}$.
+    Proof.
+    Let $t$ be a real number.
+
+    $\poly{e}{m + (1 + 1)}{t} = \poly{c}{m}{t} * \poly{d}{1 + 1}{t}$ (by 4a, 5a, 5b, ProductFacts).
+    $\rise{t + y}{l + 1} = \rise{t + y}{l} * ((t + y) + (l + 1))$ (by RiseRules).
+    $(t + y) + (l + 1) = t + (y + (l + 1))$ (by AddAssociative).
+    Hence the thesis (by 4, 5).
+    Qed.
+    $m + (1 + 1)$ is a natural number.
+
+    (8) $e$ is a rise polynomial from $y$ to $l + 1$ over $K$ below $m + (1 + 1)$.
+    Proof.
+    $e$ is a polynomial over $K$ below $m + (1 + 1)$ (by 6).
+    Hence the thesis (by 7).
+    Qed.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Multiplication by a power of the variable}
+
+\noindent
+A sequence $d$ \emph{lags $b$ by $k$} if it is $b$ with $k$ zeros put
+in front: $d(i) = 0$ for $i < k$ and $d(i + k) = b(i)$. Then
+$\poly{d}{n+k}{x} = x^k \cdot \poly{b}{n}{x}$ (\emph{PolyLag}, by
+induction on $k$ with the lemma on delayed sequences).
+
+\begin{forthel}
+  Let $j,k,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $K$ denote a class.
+
+  \begin{definition}[Lags]
+    Let $b,d$ be real sequences.
+    $d$ lags $b$ by $k$ iff ($d(i) = 0$ for all natural numbers $i$ such that $i < k$) and ($d(i + k) = b(i)$ for all natural numbers $i$).
+  \end{definition}
+
+  \begin{lemma}[LagFacts]
+    Let $b,d$ be real sequences. Assume that $d$ lags $b$ by $k$. Let $i$ be a natural number.
+    Then $d(i + k) = b(i)$ and if $i < k$ then $d(i) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Lags).
+  \end{proof}
+
+  \begin{lemma}[NaturalDifference]
+    Assume $k \leq n$.
+    Then $n - k$ is a natural number and $(n - k) + k = n$.
+  \end{lemma}
+  \begin{proof}
+    $n - k$ is a natural number (by DifferenceNatural).
+    $(n - k) + k = n$ (by SubAdd).
+  \end{proof}
+
+  \begin{lemma}[LagExists]
+    Let $b$ be a real sequence.
+    Then there exists a real sequence $d$ such that $d$ lags $b$ by $k$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $k \leq i$ then $i - k$ is a natural number and $b(i - k)$ is a real number (by NaturalDifference, RealSequence).
+    For all natural numbers $i$ ($i < k$ or $k \leq i$).
+    Define \[ d(i) = \begin{cases} 0 & : i < k \\ b(i - k) & : k \leq i \end{cases} \] for $i \in \mathbb{N}$.
+    (1a) For all natural numbers $i$ $d(i)$ is a real number.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i < k$.
+
+    $d(i) = 0$.
+    End.
+    Case $k \leq i$.
+    $d(i) = b(i - k)$.
+    $b(i - k)$ is a real number (by 1).
+    End.
+    Qed.
+
+    (1b) $d$ is a real sequence (by 1a, RealSequence).
+    (2) For all natural numbers $i$ such that $i < k$ we have $d(i) = 0$.
+    (3) For all natural numbers $i$ we have $d(i + k) = b(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $k \leq i + k$ (by LessEqPlus).
+
+    $(i + k) - k = i$ (by AddSub).
+    Qed.
+    (4) $d$ lags $b$ by $k$.
+    Proof.
+    For all natural numbers $i$ such that $i < k$ we have $d(i) = 0$ (by 2).
+    For all natural numbers $i$ we have $d(i + k) = b(i)$ (by 3).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[PolyLag]
+    For all natural numbers $k$ and all real sequences $b,d$ if $d$ lags $b$ by $k$ then $\poly{d}{n + k}{x} = x^{k} * \poly{b}{n}{x}$.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Let $b,d$ be real sequences. Assume that $d$ lags $b$ by $k$.
+    Case $k = 0$.
+    For all natural numbers $i$ we have $d(i + 0) = b(i)$ (by LagFacts).
+    For all natural numbers $i$ we have $i + 0 = i$.
+
+    For all natural numbers $i$ such that $i < n$ we have $d(i) = b(i)$.
+    $\poly{d}{n}{x} = \poly{b}{n}{x}$ (by PolyCongruence).
+    $n + 0 = n$.
+    $x^{0} = 1$ (by PowerZero).
+    $1 * \poly{b}{n}{x} = \poly{b}{n}{x}$ (by OneMul).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $l$ such that $k = l + 1$.
+    $l \prec k$.
+    (1) For all real sequences $a,e$ if $e$ lags $a$ by $l$ then $\poly{e}{n + l}{x} = x^{l} * \poly{a}{n}{x}$.
+    For all natural numbers $i$ $d(i + 1)$ is a real number.
+
+    Define $e(i) = d(i + 1)$ for $i$ in $\mathbb{N}$.
+    $e$ is a real sequence.
+    (2) For all natural numbers $i$ such that $i < l$ we have $e(i) = 0$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < l$.
+    $i + 1 < l + 1$ (by LessAdd).
+
+    $d(i + 1) = 0$ (by LagFacts).
+    Qed.
+    (3) For all natural numbers $i$ we have $e(i + l) = b(i)$.
+    Proof.
+    Let $i$ be a natural number.
+
+    $(i + l) + 1 = i + (l + 1)$ (by AddAssociative).
+    $d(i + (l + 1)) = b(i)$ (by LagFacts).
+    Qed.
+    (4) $e$ lags $b$ by $l$ (by 2, 3, Lags).
+    (5) $\poly{e}{n + l}{x} = x^{l} * \poly{b}{n}{x}$ (by 1, 4).
+    $0 < l + 1$.
+
+    $d(0) = 0$ (by LagFacts).
+    For all natural numbers $i$ we have $d(i + 1) = e(i)$.
+    (6) $d$ delays $e$ (by Delays).
+    $n + l$ is a natural number.
+    (7) $\poly{d}{(n + l) + 1}{x} = x * \poly{e}{n + l}{x}$ (by 6, PolyTimesX).
+
+    $(n + l) + 1 = n + (l + 1)$ (by AddAssociative).
+    $x^{l + 1} = x^{l} * x$ (by PowerSuccessor).
+    $x^{l} * x = x * x^{l}$ (by MulCommutative).
+    $x * (x^{l} * \poly{b}{n}{x}) = (x * x^{l}) * \poly{b}{n}{x}$ (by MulAssociative).
+    Hence the thesis (by 5, 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LagOver]
+    Let $K$ be a numeric semiring.
+    Let $b$ be a polynomial over $K$ below $n$.
+    Let $d$ be a real sequence such that $d$ lags $b$ by $k$.
+    Then $d$ is a polynomial over $K$ below $n + k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $b$ is a real sequence (by PolynomialOverFacts).
+    $0 \in K$ (by NumericSemiring).
+    Let us show that for all natural numbers $i$ ($d(i) \in K$ and if $n + k \leq i$ then $d(i) = 0$).
+    Let $i$ be a natural number.
+    Case $i < k$.
+    $d(i) = 0$ (by 0, LagFacts).
+    $k \leq n + k$ (by LessEqPlus).
+    If $n + k \leq i$ then $k \leq i$ (by LessEqTransitive).
+    End.
+
+    Case $k \leq i$.
+    Take a natural number $l$ such that $l = i - k$ (by NaturalDifference).
+    $l + k = i$ (by NaturalDifference).
+    $d(l + k) = b(l)$ (by 0, LagFacts).
+    $b(l) \in K$ (by PolynomialOverFacts).
+
+    If $n + k \leq l + k$ then $n \leq l$ (by LessEqAddCancel).
+    If $n \leq l$ then $b(l) = 0$ (by PolynomialOverFacts).
+    End.
+    End.
+    Hence the thesis (by PolynomialOver).
+  \end{proof}
+\end{forthel}
+
+\end{document}

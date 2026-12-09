@@ -1,0 +1,975 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Counting Maps}
+\author{Combinatorics}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file counts the maps and the injective maps between finite sets.
+For a set $A$ with $k$ elements and a class $B$ with $n$ elements:
+\begin{itemize}
+\item there are $n^k$ maps from $A$ to $B$ (\emph{NumberOfMaps});
+\item for $k \leq n$ there are $n (n - 1) \cdots (n - k + 1)$ injective
+  maps from $A$ to $B$ (\emph{NumberOfInjections}).
+\end{itemize}
+Both are proved by induction on $k$: a map on $A \cup \{a\}$ is a map on
+$A$ together with a value for $a$. The step from $A$ to $A \cup \{a\}$
+uses the \emph{multiplication principle}, which is proved first: if a
+class $X$ is sorted into $l$ boxes and every box receives exactly $m$
+elements of $X$, then $X$ has $l \cdot m$ elements.
+
+The terms $\restr{f}{A}$ (restriction), $\ext{f}{a}{y}$ (extension by one
+argument) and $\cut{A}$ (the restriction map) are defined by description
+(``a map $h$ such that \dots''); in each case a lemma with the suffix
+\emph{Property} proves that such a map exists, and it is unique because
+maps with the same domain and the same values are equal.
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [synonym countdown/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The multiplication principle}
+
+\noindent
+Let $g$ be a map that sends every element of a class $X$ to an element of
+a class $B$. For $y \in B$ the \emph{fibre} $\fib{g}{X}{y}$ consists of
+the elements of $X$ that are sent to $y$. If $B$ has $l$ elements and
+every fibre has $m$ elements, then $X$ has $l \cdot m$ elements: this is
+the principle behind every count ``in two steps''.
+
+\begin{forthel}
+  Let $A,B,C,X,Y$ denote classes.
+  Let $g$ denote a map.
+  Let $l,m,p$ denote natural numbers.
+  Let $b,y$ denote objects.
+
+  \begin{definition}[Fiber]
+    Assume $X \subseteq \dom(g)$.
+    $\fib{g}{X}{y} = \{x \in X \mid g(x) = y\}$.
+  \end{definition}
+
+  \begin{definition}[Sorts]
+    $g$ sorts $X$ over $B$ by $m$ iff $X \subseteq \dom(g)$ and (for all $x \in X$ we have $g(x) \in B$) and for all $y \in B$ $\fib{g}{X}{y}$ is finite and $\card{\fib{g}{X}{y}} = m$.
+  \end{definition}
+
+  \begin{lemma}[SortsElim]
+    Assume that $g$ sorts $X$ over $B$ by $m$.
+    Then $X \subseteq \dom(g)$ and (for all $x \in X$ we have $g(x) \in B$) and for all $y \in B$ $\fib{g}{X}{y}$ is finite and $\card{\fib{g}{X}{y}} = m$.
+  \end{lemma}
+
+  \begin{lemma}[SortsSmaller]
+    Assume that $g$ sorts $X$ over $B$ by $m$.
+    Let $b \in B$.
+    Then $g$ sorts $X \setminus \fib{g}{X}{b}$ over $B \setminus \sing{b}$ by $m$.
+  \end{lemma}
+  \begin{proof}
+    $X \subseteq \dom(g)$ (by SortsElim).
+    Take a class $Y$ such that $Y = X \setminus \fib{g}{X}{b}$.
+    Take a class $C$ such that $C = B \setminus \sing{b}$.
+    $Y \subseteq X$ (by Difference, Subclass).
+    Hence $Y \subseteq \dom(g)$ (by SubclassTransitive).
+
+    (1) For all $x \in Y$ we have $g(x) \in C$.
+
+    Proof.
+    Let $x \in Y$.
+    Then $x \in X$ and $x \notin \fib{g}{X}{b}$ (by Difference).
+    Hence $g(x) \neq b$ (by Fiber).
+    $g(x) \in B$ (by SortsElim).
+    $g(x) \notin \sing{b}$ (by Singleton).
+    Hence $g(x) \in C$ (by Difference).
+    Qed.
+
+    (2) For all $y \in C$ $\fib{g}{Y}{y}$ is finite and $\card{\fib{g}{Y}{y}} = m$.
+
+    Proof.
+    Let $y \in C$.
+    Then $y \in B$ and $y \notin \sing{b}$ (by Difference).
+    Hence $y \neq b$ (by Singleton).
+    $\fib{g}{X}{y}$ is finite and $\card{\fib{g}{X}{y}} = m$ (by SortsElim).
+
+    $\fib{g}{Y}{y} \subseteq \fib{g}{X}{y}$ (by Fiber, Subclass).
+    $\fib{g}{X}{y} \subseteq \fib{g}{Y}{y}$ (by Fiber, Difference, Subclass).
+    Hence $\fib{g}{Y}{y} = \fib{g}{X}{y}$ (by Extensionality).
+    Qed.
+
+    Hence the thesis (by 1, 2, Sorts).
+  \end{proof}
+
+  \begin{theorem}[MultiplicationPrinciple]
+    For all natural numbers $l$ and all classes $X,B$ if $B$ is finite and $\card{B} = l$ and $g$ sorts $X$ over $B$ by $m$ then $X$ is finite and $\card{X} = l * m$.
+  \end{theorem}
+  \begin{proof}[by induction on $l$]
+    Let $l$ be a natural number.
+    Let $X,B$ be classes.
+    Assume that $B$ is finite and $\card{B} = l$ and $g$ sorts $X$ over $B$ by $m$.
+    $X \subseteq \dom(g)$ (by SortsElim).
+
+    Case $l = 0$.
+    Then $B$ has no element (by CardinalityZero).
+    $X$ has no element (by SortsElim).
+    Hence $X$ is finite and $\card{X} = 0$ (by CardinalityEmpty).
+    $0 * m = 0$ (by MulZero).
+    End.
+
+    Case $l \neq 0$.
+    Take a natural number $p$ such that $p = l - 1$ (by Predecessor).
+    Then $l = p + 1$ (by SubAdd).
+    Hence $p < l$ (by LessSuccessor).
+    Hence $p \prec l$ (by InductionOrder).
+    $B$ has an element (by CardinalityEmpty).
+    Take $b \in B$.
+
+    Take a class $C$ such that $C = B \setminus \sing{b}$.
+    $C$ is finite and $\card{C} + 1 = l$ (by CardinalityRemove).
+    $\card{C}$ is a natural number (by CardinalitySegment).
+    Hence $\card{C} = p$ (by SuccessorInjective).
+    Take a class $F$ such that $F = \fib{g}{X}{b}$.
+    Take a class $Y$ such that $Y = X \setminus F$.
+    $g$ sorts $Y$ over $C$ by $m$ (by SortsSmaller).
+
+    (1) $Y$ is finite and $\card{Y} = p * m$.
+
+    (2) $F$ is finite and $\card{F} = m$ (by SortsElim).
+    $F \subseteq X$ (by Fiber, Subclass).
+    $Y$ is disjoint from $F$ (by Disjoint, Difference).
+    $Y \cup F \subseteq X$ (by Union, Difference, Subclass).
+    $X \subseteq Y \cup F$ (by Union, Difference, Subclass).
+    Hence $X = Y \cup F$ (by Extensionality).
+
+    Hence $X$ is finite and $\card{X} = (p * m) + m$ (by 1, 2, CardinalityUnion).
+    $(p + 1) * m = (p * m) + (1 * m)$ (by DistributiveRight).
+    $1 * m = m$ (by OneMul).
+    Hence $\card{X} = l * m$.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Two rules of counting}
+
+\begin{forthel}
+  Let $A,B,M,N$ denote classes.
+  Let $f,h,r$ denote maps.
+
+  \begin{lemma}[DifferenceCount]
+    Let $N$ be a finite class.
+    Let $M$ be a subclass of $N$.
+    Then $M$ is finite and $N \setminus M$ is finite and $\card{M} + \card{N \setminus M} = \card{N}$.
+  \end{lemma}
+  \begin{proof}
+    $M$ is finite (by SubclassFinite).
+    $N \setminus M$ is a subclass of $N$ (by Difference, Subclass).
+    Hence $N \setminus M$ is finite (by SubclassFinite).
+
+    $M$ is disjoint from $N \setminus M$ (by Disjoint, Difference).
+    $M \cup (N \setminus M) \subseteq N$ (by Union, Difference, Subclass).
+    $N \subseteq M \cup (N \setminus M)$ (by Union, Difference, Subclass).
+    Hence $M \cup (N \setminus M) = N$ (by Extensionality).
+    Hence the thesis (by CardinalityUnion).
+  \end{proof}
+
+  \begin{lemma}[InjectiveImage]
+    Let $f$ be an injective map.
+    Let $A$ be a finite class such that $A \subseteq \dom(f)$.
+    Then $f[A]$ is finite and $\card{f[A]} = \card{A}$.
+  \end{lemma}
+  \begin{proof}
+    Define $r(x) = f(x)$ for $x \in A$.
+    $r(x) \in f[A]$ for all $x \in A$ (by ImageElement).
+    Hence $r : A \rightarrow f[A]$ (by MapFromTo).
+
+    (1) $r$ is injective.
+
+    Proof.
+    Let $x,y \in \dom(r)$.
+    Assume $r(x) = r(y)$.
+    Then $x,y \in \dom(f)$ and $f(x) = f(y)$ (by Subclass).
+    Hence $x = y$ (by Injective).
+    Qed.
+
+    (2) $r$ is surjective onto $f[A]$.
+
+    Proof.
+    Let $y \in f[A]$.
+    Take $x \in A$ such that $f(x) = y$ (by ImageWitness).
+    Then $x \in \dom(r)$ and $r(x) = y$.
+    Qed.
+
+    Hence $r$ is a bijection between $A$ and $f[A]$ (by 1, 2, Bijection).
+    Hence $A$ is equinumerous to $f[A]$ (by Equinumerous).
+    Hence the thesis (by CardinalityEquinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section{Restricting and extending maps}
+
+\noindent
+For a map $f$ and $A \subseteq \dom(f)$ the \emph{restriction}
+$\restr{f}{A}$ is $f$ with the domain $A$. For $a \notin \dom(f)$ the
+\emph{extension} $\ext{f}{a}{y}$ has the additional argument $a$ with the
+value $y$. Removing the last argument and putting it back are inverse to
+each other.
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,y$ denote objects.
+
+  \begin{definition}[Restriction]
+    Assume $A \subseteq \dom(f)$.
+    $\restr{f}{A}$ is a map $h$ such that $\dom(h) = A$ and $h(x) = f(x)$ for all $x \in A$.
+  \end{definition}
+
+  \begin{lemma}[RestrictionProperty]
+    Assume $A \subseteq \dom(f)$.
+    Then $\restr{f}{A}$ is a map and $\dom(\restr{f}{A}) = A$ and $\restr{f}{A}(x) = f(x)$ for all $x \in A$.
+  \end{lemma}
+  \begin{proof}
+    Define $h(x) = f(x)$ for $x \in A$.
+  \end{proof}
+
+  \begin{definition}[Extension]
+    Assume $a \notin \dom(f)$.
+    $\ext{f}{a}{y}$ is a map $h$ such that $\dom(h) = \dom(f) \cup \sing{a}$ and $h(a) = y$ and $h(x) = f(x)$ for all $x \in \dom(f)$.
+  \end{definition}
+
+  \begin{lemma}[ExtensionProperty]
+    Assume $a \notin \dom(f)$.
+    Then $\ext{f}{a}{y}$ is a map and $\dom(\ext{f}{a}{y}) = \dom(f) \cup \sing{a}$ and $\ext{f}{a}{y}(a) = y$ and $\ext{f}{a}{y}(x) = f(x)$ for all $x \in \dom(f)$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $D$ such that $D = \dom(f) \cup \sing{a}$.
+    For all $x \in D$ if $x \neq a$ then $x \in \dom(f)$ (by Union, Singleton).
+    Define \[ h(x) = \begin{cases} y & : x = a \\ f(x) & : x \neq a \end{cases} \] for $x \in D$.
+    $a \in D$ (by Union, Singleton).
+    Hence $h(a) = y$.
+    $h(x) = f(x)$ for all $x \in \dom(f)$.
+  \end{proof}
+
+  \begin{lemma}[RestrictionOfExtension]
+    Assume $a \notin \dom(f)$.
+    Then $\dom(f) \subseteq \dom(\ext{f}{a}{y})$ and $\restr{\ext{f}{a}{y}}{\dom(f)} = f$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $e$ such that $e = \ext{f}{a}{y}$ (by ExtensionProperty).
+    $\dom(e) = \dom(f) \cup \sing{a}$ and $e(x) = f(x)$ for all $x \in \dom(f)$ (by ExtensionProperty).
+    Hence $\dom(f) \subseteq \dom(e)$ (by Union, Subclass).
+
+    Take a map $r$ such that $r = \restr{e}{\dom(f)}$ (by RestrictionProperty).
+    $\dom(r) = \dom(f)$ and $r(x) = e(x)$ for all $x \in \dom(f)$ (by RestrictionProperty).
+    Hence $r(x) = f(x)$ for all $x \in \dom(r)$.
+    Hence $r = f$ (by MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[ExtensionOfRestriction]
+    Assume $a \notin A$ and $\dom(f) = A \cup \sing{a}$.
+    Then $A \subseteq \dom(f)$ and $a \notin \dom(\restr{f}{A})$ and $\ext{\restr{f}{A}}{a}{f(a)} = f$.
+  \end{lemma}
+  \begin{proof}
+    $A \subseteq \dom(f)$ (by Union, Subclass).
+    $a \in \dom(f)$ (by Union, Singleton).
+    Take a map $r$ such that $r = \restr{f}{A}$ (by RestrictionProperty).
+    $\dom(r) = A$ and $r(x) = f(x)$ for all $x \in A$ (by RestrictionProperty).
+
+    Take a map $e$ such that $e = \ext{r}{a}{f(a)}$ (by ExtensionProperty).
+    $\dom(e) = A \cup \sing{a}$ and $e(a) = f(a)$ and $e(x) = r(x)$ for all $x \in A$ (by ExtensionProperty).
+
+    (1) For all $x \in \dom(e)$ we have $e(x) = f(x)$.
+
+    Proof.
+    Let $x \in \dom(e)$.
+    Then $x \in A$ or $x \in \sing{a}$ (by Union).
+    Hence $x \in A$ or $x = a$ (by Singleton).
+    Hence $e(x) = f(x)$.
+    Qed.
+
+    Hence $e = f$ (by 1, MapExtensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{Classes of maps}
+
+\noindent
+For a set $A$ and a class $B$ the maps from $A$ to $B$ are functions
+(maps with a set as domain) and therefore objects; they form the class
+$\Maps{A}{B}$. The injective ones form the class $\Inj{A}{B}$.
+
+\begin{forthel}
+  Let $A,B,Y$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,y$ denote objects.
+
+  \begin{definition}[Maps]
+    $\Maps{A}{B} = \{f \mid f$ is a function such that $f : A \rightarrow B \}$.
+  \end{definition}
+
+  \begin{definition}[Injections]
+    $\Inj{A}{B} = \{f \in \Maps{A}{B} \mid$ $f$ is injective $\}$.
+  \end{definition}
+
+  \begin{lemma}[MapsIntro]
+    Let $A$ be a set.
+    Assume $f : A \rightarrow B$.
+    Then $f$ is a function and $f \in \Maps{A}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(f) = A$ (by MapFromTo).
+    Hence $f$ is a function (by FunctionExistence).
+    Hence the thesis (by Maps).
+  \end{proof}
+
+  \begin{lemma}[MapsElim]
+    Let $x \in \Maps{A}{B}$.
+    Then $x$ is a function and $x : A \rightarrow B$ and $\dom(x) = A$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a function such that $x : A \rightarrow B$ (by Maps).
+    Hence $\dom(x) = A$ (by MapFromTo).
+  \end{proof}
+
+  \begin{lemma}[MapsOfEmpty]
+    Let $A$ be a set that has no element.
+    Then $\Maps{A}{B}$ is finite and $\card{\Maps{A}{B}} = 1$ and $\Inj{A}{B}$ is finite and $\card{\Inj{A}{B}} = 1$.
+  \end{lemma}
+  \begin{proof}
+    Define $e(x) = x$ for $x \in A$.
+    $e : A \rightarrow B$ (by MapFromTo).
+    $e$ is a function and $e \in \Maps{A}{B}$ (by MapsIntro).
+    $e$ is injective (by Injective).
+    Hence $e \in \Inj{A}{B}$ (by Injections).
+
+    (1) For all $x \in \Maps{A}{B}$ we have $x = e$.
+
+    Proof.
+    Let $x \in \Maps{A}{B}$.
+    Then $x$ is a function and $\dom(x) = A$ (by MapsElim).
+    $x(u) = e(u)$ for all $u \in \dom(x)$.
+    Hence $x = e$ (by MapExtensionality).
+    Qed.
+
+    $\Maps{A}{B} \subseteq \sing{e}$ (by 1, Singleton, Subclass).
+    $\sing{e} \subseteq \Maps{A}{B}$ (by Singleton, Subclass).
+    Hence $\Maps{A}{B} = \sing{e}$ (by Extensionality).
+
+    $\Inj{A}{B} \subseteq \sing{e}$ (by 1, Injections, Singleton, Subclass).
+    $\sing{e} \subseteq \Inj{A}{B}$ (by Singleton, Subclass).
+    Hence $\Inj{A}{B} = \sing{e}$ (by Extensionality).
+    Hence the thesis (by CardinalitySingleton).
+  \end{proof}
+\end{forthel}
+
+
+\section{Removing one argument}
+
+\noindent
+Let $A$ be a set and $a \notin A$. The map $\cut{A}$ restricts every
+function whose domain includes $A$ to $A$. It sends maps from
+$A \cup \{a\}$ to $B$ to maps from $A$ to $B$, and the fibre of a map $h$
+consists of the extensions $\ext{h}{a}{y}$ of $h$.
+
+\begin{forthel}
+  Let $A,B,Y$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,y$ denote objects.
+
+  \begin{definition}[Cut]
+    Let $A$ be a set.
+    $\cut{A}$ is a map $g$ such that $\dom(g) = \{f \mid f$ is a function such that $A \subseteq \dom(f) \}$ and $g(f) = \restr{f}{A}$ for all functions $f$ such that $A \subseteq \dom(f)$.
+  \end{definition}
+
+  \begin{lemma}[CutProperty]
+    Let $A$ be a set.
+    Let $f$ be a function such that $A \subseteq \dom(f)$.
+    Then $\cut{A}$ is a map and $f \in \dom(\cut{A})$ and $\cut{A}(f) = \restr{f}{A}$.
+  \end{lemma}
+  \begin{proof}
+    Define $D = \{t \mid t$ is a function such that $A \subseteq \dom(t) \}$.
+
+    (1) For all $t \in D$ $\restr{t}{A}$ is a function.
+
+    Proof.
+    Let $t \in D$.
+    Then $t$ is a function such that $A \subseteq \dom(t)$.
+    $\restr{t}{A}$ is a map and $\dom(\restr{t}{A}) = A$ (by RestrictionProperty).
+    Hence the thesis (by FunctionExistence).
+    Qed.
+
+    Define $g(t) = \restr{t}{A}$ for $t \in D$.
+  \end{proof}
+
+  \begin{definition}[Extensions]
+    Assume $a \notin \dom(h)$.
+    $\Exts{h}{a}{Y} = \{ \ext{h}{a}{y} \mid y \in Y \}$.
+  \end{definition}
+
+  \begin{lemma}[ExtensionFunction]
+    Let $h$ be a function such that $a \notin \dom(h)$.
+    Then $\ext{h}{a}{y}$ is a function.
+  \end{lemma}
+  \begin{proof}
+    $\ext{h}{a}{y}$ is a map and $\dom(\ext{h}{a}{y}) = \dom(h) \cup \sing{a}$ (by ExtensionProperty).
+    $\dom(h)$ is a set (by FunctionDomain).
+    $\sing{a}$ is a set (by SingletonSet).
+    Hence $\dom(h) \cup \sing{a}$ is a set (by UnionSet).
+    Hence the thesis (by FunctionExistence).
+  \end{proof}
+
+  \begin{lemma}[ExtensionsCount]
+    Let $h$ be a function such that $a \notin \dom(h)$.
+    Then $Y$ is equinumerous to $\Exts{h}{a}{Y}$.
+  \end{lemma}
+  \begin{proof}
+    For all $y \in Y$ $\ext{h}{a}{y}$ is a function (by ExtensionFunction).
+    Define $E(y) = \ext{h}{a}{y}$ for $y \in Y$.
+    $E(y) \in \Exts{h}{a}{Y}$ for all $y \in Y$ (by Extensions).
+    Hence $E : Y \rightarrow \Exts{h}{a}{Y}$ (by MapFromTo).
+
+    (1) $E$ is injective.
+
+    Proof.
+    Let $u,v \in \dom(E)$.
+    Assume $E(u) = E(v)$.
+    $\ext{h}{a}{u}(a) = u$ (by ExtensionProperty).
+    $\ext{h}{a}{v}(a) = v$ (by ExtensionProperty).
+    Hence $u = v$.
+    Qed.
+
+    (2) $E$ is surjective onto $\Exts{h}{a}{Y}$.
+
+    Proof.
+    Let $e \in \Exts{h}{a}{Y}$.
+    Take $y \in Y$ such that $e = \ext{h}{a}{y}$ (by Extensions).
+    Then $y \in \dom(E)$ and $E(y) = e$.
+    Qed.
+
+    Hence $E$ is a bijection between $Y$ and $\Exts{h}{a}{Y}$ (by 1, 2, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of maps}
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,y$ denote objects.
+
+  \begin{lemma}[MapsRestriction]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $f \in \Maps{A \cup \sing{a}}{B}$.
+    Then $A \subseteq \dom(f)$ and $\restr{f}{A} \in \Maps{A}{B}$ and $f(a) \in B$.
+  \end{lemma}
+  \begin{proof}
+    $f : A \cup \sing{a} \rightarrow B$ and $\dom(f) = A \cup \sing{a}$ (by MapsElim).
+    $A \subseteq \dom(f)$ (by Union, Subclass).
+    $a \in \dom(f)$ (by Union, Singleton).
+    Hence $f(a) \in B$ (by MapFromTo).
+
+    Take a map $r$ such that $r = \restr{f}{A}$ (by RestrictionProperty).
+    $\dom(r) = A$ and $r(x) = f(x)$ for all $x \in A$ (by RestrictionProperty).
+    $f(x) \in B$ for all $x \in A$ (by MapFromTo, Subclass).
+    Hence $r : A \rightarrow B$ (by MapFromTo).
+    Hence $r \in \Maps{A}{B}$ (by MapsIntro).
+  \end{proof}
+
+  \begin{lemma}[MapsExtension]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $h \in \Maps{A}{B}$.
+    Let $y \in B$.
+    Then $a \notin \dom(h)$ and $\ext{h}{a}{y} \in \Maps{A \cup \sing{a}}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $h : A \rightarrow B$ and $\dom(h) = A$ (by MapsElim).
+    Take a map $e$ such that $e = \ext{h}{a}{y}$ (by ExtensionProperty).
+    $\dom(e) = A \cup \sing{a}$ and $e(a) = y$ and $e(x) = h(x)$ for all $x \in A$ (by ExtensionProperty).
+
+    (1) For all $x \in A \cup \sing{a}$ we have $e(x) \in B$.
+
+    Proof.
+    Let $x \in A \cup \sing{a}$.
+    Then $x \in A$ or $x \in \sing{a}$ (by Union).
+    Hence $x \in A$ or $x = a$ (by Singleton).
+    $h(u) \in B$ for all $u \in A$ (by MapFromTo).
+    Hence $e(x) \in B$.
+    Qed.
+
+    Hence $e : A \cup \sing{a} \rightarrow B$ (by 1, MapFromTo).
+    $\sing{a}$ is a set (by SingletonSet).
+    Hence $A \cup \sing{a}$ is a set (by UnionSet).
+    Hence $e \in \Maps{A \cup \sing{a}}{B}$ (by MapsIntro).
+  \end{proof}
+
+  \begin{lemma}[MapsCut]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $x \in \Maps{A \cup \sing{a}}{B}$.
+    Then $x \in \dom(\cut{A})$ and $\cut{A}(x) \in \Maps{A}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a function (by MapsElim).
+    $A \subseteq \dom(x)$ and $\restr{x}{A} \in \Maps{A}{B}$ (by MapsRestriction).
+    $x \in \dom(\cut{A})$ and $\cut{A}(x) = \restr{x}{A}$ (by CutProperty).
+  \end{proof}
+
+  \begin{lemma}[MapsFibre]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $h \in \Maps{A}{B}$.
+    Then $\Maps{A \cup \sing{a}}{B} \subseteq \dom(\cut{A})$ and $a \notin \dom(h)$ and $\fib{\cut{A}}{\Maps{A \cup \sing{a}}{B}}{h} = \Exts{h}{a}{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $X$ such that $X = \Maps{A \cup \sing{a}}{B}$.
+    Take a map $g$ such that $g = \cut{A}$ (by CutProperty, MapsElim).
+    $X \subseteq \dom(g)$ (by MapsCut, Subclass).
+    $h$ is a function and $\dom(h) = A$ (by MapsElim).
+
+    (1) $\fib{g}{X}{h} \subseteq \Exts{h}{a}{B}$.
+
+    Proof.
+    Let $x \in \fib{g}{X}{h}$.
+    Then $x \in X$ and $g(x) = h$ (by Fiber).
+    $x$ is a function and $\dom(x) = A \cup \sing{a}$ (by MapsElim).
+    $A \subseteq \dom(x)$ and $x(a) \in B$ (by MapsRestriction).
+    $g(x) = \restr{x}{A}$ (by CutProperty).
+
+    $\ext{\restr{x}{A}}{a}{x(a)} = x$ (by ExtensionOfRestriction).
+    Hence $x = \ext{h}{a}{x(a)}$.
+    Hence $x \in \Exts{h}{a}{B}$ (by Extensions).
+    Qed.
+
+    (2) $\Exts{h}{a}{B} \subseteq \fib{g}{X}{h}$.
+
+    Proof.
+    Let $e \in \Exts{h}{a}{B}$.
+    Take $y \in B$ such that $e = \ext{h}{a}{y}$ (by Extensions).
+    Then $e \in X$ (by MapsExtension).
+    $e$ is a function and $A \subseteq \dom(e)$ (by MapsElim, MapsRestriction).
+
+    $g(e) = \restr{e}{A}$ (by CutProperty).
+    $\restr{\ext{h}{a}{y}}{\dom(h)} = h$ (by RestrictionOfExtension).
+    Hence $g(e) = h$.
+    Hence $e \in \fib{g}{X}{h}$ (by Fiber).
+    Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[MapsSorted]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $B$ be a finite class.
+    Then $\cut{A}$ sorts $\Maps{A \cup \sing{a}}{B}$ over $\Maps{A}{B}$ by $\card{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $X$ such that $X = \Maps{A \cup \sing{a}}{B}$.
+    Take a map $g$ such that $g = \cut{A}$ (by CutProperty, MapsElim).
+    Take a natural number $n$ such that $n = \card{B}$ (by CardinalitySegment).
+    $X \subseteq \dom(g)$ (by MapsCut, Subclass).
+
+    (1) For all $x \in X$ we have $g(x) \in \Maps{A}{B}$.
+
+    Proof.
+    Let $x \in X$.
+    Then $x \in \Maps{A \cup \sing{a}}{B}$.
+    Hence $\cut{A}(x) \in \Maps{A}{B}$ (by MapsCut).
+    Qed.
+
+    (2) For all $h \in \Maps{A}{B}$ $\fib{g}{X}{h}$ is finite and $\card{\fib{g}{X}{h}} = n$.
+
+    Proof.
+    Let $h \in \Maps{A}{B}$.
+    Then $h$ is a function and $a \notin \dom(h)$ (by MapsElim).
+    $\fib{g}{X}{h} = \Exts{h}{a}{B}$ (by MapsFibre).
+    $B$ is equinumerous to $\Exts{h}{a}{B}$ (by ExtensionsCount).
+    Hence the thesis (by CardinalityEquinumerous).
+    Qed.
+
+    Hence the thesis (by 1, 2, Sorts).
+  \end{proof}
+
+  \begin{theorem}[NumberOfMaps]
+    Let $B$ be a finite class.
+    For all natural numbers $k$ and all sets $A$ if $A$ is finite and $\card{A} = k$ then $\Maps{A}{B}$ is finite and $\card{\Maps{A}{B}} = \card{B}^{k}$.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Let $A$ be a set.
+    Assume that $A$ is finite and $\card{A} = k$.
+    Take a natural number $n$ such that $n = \card{B}$ (by CardinalitySegment).
+
+    Case $k = 0$.
+    Then $A$ has no element (by CardinalityZero).
+    Hence $\Maps{A}{B}$ is finite and $\card{\Maps{A}{B}} = 1$ (by MapsOfEmpty).
+    $n^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    Then $k = j + 1$ (by SubAdd).
+    Hence $j < k$ (by LessSuccessor).
+    Hence $j \prec k$ (by InductionOrder).
+    $A$ has an element (by CardinalityEmpty).
+    Take $a \in A$.
+
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    Then $D \subseteq A$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D$ is finite and $\card{D} + 1 = k$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = j$ (by SuccessorInjective).
+    $A = D \cup \sing{a}$ and $a \notin D$ (by DifferenceUnion).
+
+    (1) $\Maps{D}{B}$ is finite and $\card{\Maps{D}{B}} = n^{j}$.
+
+    $n^{j}$ is a natural number (by PowerNatural).
+    $\cut{D}$ is a map (by CutProperty, MapsElim).
+    $\cut{D}$ sorts $\Maps{D \cup \sing{a}}{B}$ over $\Maps{D}{B}$ by $n$ (by MapsSorted).
+    Hence $\Maps{D \cup \sing{a}}{B}$ is finite and $\card{\Maps{D \cup \sing{a}}{B}} = n^{j} * n$ (by 1, MultiplicationPrinciple).
+    $n^{j + 1} = n^{j} * n$ (by PowerSuccessor).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of injective maps}
+
+\noindent
+An injective map from $A \cup \{a\}$ to $B$ is an injective map $h$ from
+$A$ to $B$ together with a value for $a$ that is not a value of $h$. If
+$A$ has $k$ and $B$ has $n$ elements there are $n - k$ such values.
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $f,h$ denote maps.
+  Let $a,y$ denote objects.
+
+  \begin{lemma}[InjectionsElim]
+    Let $x \in \Inj{A}{B}$.
+    Then $x \in \Maps{A}{B}$ and $x$ is a function and $\dom(x) = A$ and $x$ is injective.
+  \end{lemma}
+  \begin{proof}
+    $x \in \Maps{A}{B}$ (by Injections).
+    Hence $x$ is a function and $\dom(x) = A$ (by MapsElim).
+    $x$ is injective (by Injections).
+  \end{proof}
+
+  \begin{lemma}[InjectionsRestriction]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $f \in \Inj{A \cup \sing{a}}{B}$.
+    Then $A \subseteq \dom(f)$ and $\restr{f}{A} \in \Inj{A}{B}$ and $f(a) \in B$ and $f(a) \notin \restr{f}{A}[A]$.
+  \end{lemma}
+  \begin{proof}
+    $f \in \Maps{A \cup \sing{a}}{B}$ and $\dom(f) = A \cup \sing{a}$ and $f$ is injective (by InjectionsElim).
+    $A \subseteq \dom(f)$ and $\restr{f}{A} \in \Maps{A}{B}$ and $f(a) \in B$ (by MapsRestriction).
+    $a \in \dom(f)$ (by Union, Singleton).
+    Take a map $r$ such that $r = \restr{f}{A}$ (by RestrictionProperty).
+    $\dom(r) = A$ and $r(x) = f(x)$ for all $x \in A$ (by RestrictionProperty).
+
+    (1) $r$ is injective.
+
+    Proof.
+    Let $u,v \in \dom(r)$.
+    Assume $r(u) = r(v)$.
+    Then $u,v \in \dom(f)$ and $f(u) = f(v)$ (by Subclass).
+    Hence $u = v$ (by Injective).
+    Qed.
+
+    Hence $r \in \Inj{A}{B}$ (by 1, Injections).
+
+    (2) $f(a) \notin r[A]$.
+
+    Proof.
+    Assume the contrary.
+    $A \subseteq \dom(r)$ (by SubclassReflexive).
+    Take $u \in A$ such that $r(u) = f(a)$ (by ImageWitness).
+    Then $u \in \dom(f)$ and $f(u) = f(a)$ (by Subclass).
+    Hence $u = a$ (by Injective).
+    Contradiction.
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[InjectionsExtension]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $h \in \Inj{A}{B}$.
+    Assume $y \in B$ and $y \notin h[A]$.
+    Then $a \notin \dom(h)$ and $\ext{h}{a}{y} \in \Inj{A \cup \sing{a}}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $h \in \Maps{A}{B}$ and $\dom(h) = A$ and $h$ is injective (by InjectionsElim).
+    Take a map $e$ such that $e = \ext{h}{a}{y}$ (by ExtensionProperty).
+    $e \in \Maps{A \cup \sing{a}}{B}$ (by MapsExtension).
+    $\dom(e) = A \cup \sing{a}$ and $e(a) = y$ and $e(x) = h(x)$ for all $x \in A$ (by ExtensionProperty).
+    $A \subseteq \dom(h)$ (by SubclassReflexive).
+
+    (1) For all $u \in A$ we have $e(u) \neq y$.
+
+    Proof.
+    Let $u \in A$.
+    Then $h(u) \in h[A]$ (by ImageElement).
+    Hence $h(u) \neq y$.
+    Qed.
+
+    (2) $e$ is injective.
+
+    Proof.
+    Let $u,v \in \dom(e)$.
+    Assume $e(u) = e(v)$.
+    $u \in A$ or $u = a$ (by Union, Singleton).
+    $v \in A$ or $v = a$ (by Union, Singleton).
+
+    Case $u \in A$ and $v \in A$.
+    Then $h(u) = h(v)$.
+    Hence $u = v$ (by Injective).
+    End.
+
+    Case $u = a$ and $v \in A$.
+    Then $e(v) = y$.
+    Contradiction (by 1).
+    End.
+
+    Case $u \in A$ and $v = a$.
+    Then $e(u) = y$.
+    Contradiction (by 1).
+    End.
+
+    Case $u = a$ and $v = a$.
+    End.
+    Qed.
+
+    Hence $e \in \Inj{A \cup \sing{a}}{B}$ (by 2, Injections).
+  \end{proof}
+
+  \begin{lemma}[InjectionsCut]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $x \in \Inj{A \cup \sing{a}}{B}$.
+    Then $x \in \dom(\cut{A})$ and $\cut{A}(x) \in \Inj{A}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a function (by InjectionsElim).
+    $A \subseteq \dom(x)$ and $\restr{x}{A} \in \Inj{A}{B}$ (by InjectionsRestriction).
+    $x \in \dom(\cut{A})$ and $\cut{A}(x) = \restr{x}{A}$ (by CutProperty).
+  \end{proof}
+
+  \begin{lemma}[InjectionsFibre]
+    Let $A$ be a set.
+    Assume $a \notin A$.
+    Let $h \in \Inj{A}{B}$.
+    Then $\Inj{A \cup \sing{a}}{B} \subseteq \dom(\cut{A})$ and $a \notin \dom(h)$ and $A \subseteq \dom(h)$ and $\fib{\cut{A}}{\Inj{A \cup \sing{a}}{B}}{h} = \Exts{h}{a}{B \setminus h[A]}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $X$ such that $X = \Inj{A \cup \sing{a}}{B}$.
+    Take a map $g$ such that $g = \cut{A}$ (by CutProperty, InjectionsElim).
+    $X \subseteq \dom(g)$ (by InjectionsCut, Subclass).
+    $h$ is a function and $\dom(h) = A$ (by InjectionsElim).
+    $A \subseteq \dom(h)$ (by SubclassReflexive).
+    Take a class $Y$ such that $Y = B \setminus h[A]$.
+
+    (1) $\fib{g}{X}{h} \subseteq \Exts{h}{a}{Y}$.
+
+    Proof.
+    Let $x \in \fib{g}{X}{h}$.
+    Then $x \in X$ and $g(x) = h$ (by Fiber).
+    $x$ is a function and $\dom(x) = A \cup \sing{a}$ (by InjectionsElim).
+    $A \subseteq \dom(x)$ and $x(a) \in B$ and $x(a) \notin \restr{x}{A}[A]$ (by InjectionsRestriction).
+    $g(x) = \restr{x}{A}$ (by CutProperty).
+
+    Hence $x(a) \notin h[A]$.
+    Hence $x(a) \in Y$ (by Difference).
+    $\ext{\restr{x}{A}}{a}{x(a)} = x$ (by ExtensionOfRestriction).
+    Hence $x = \ext{h}{a}{x(a)}$.
+    Hence $x \in \Exts{h}{a}{Y}$ (by Extensions).
+    Qed.
+
+    (2) $\Exts{h}{a}{Y} \subseteq \fib{g}{X}{h}$.
+
+    Proof.
+    Let $e \in \Exts{h}{a}{Y}$.
+    Take $y \in Y$ such that $e = \ext{h}{a}{y}$ (by Extensions).
+    Then $y \in B$ and $y \notin h[A]$ (by Difference).
+    Hence $e \in X$ (by InjectionsExtension).
+    $e$ is a function and $A \subseteq \dom(e)$ (by InjectionsElim, InjectionsRestriction).
+
+    $g(e) = \restr{e}{A}$ (by CutProperty).
+    $\restr{\ext{h}{a}{y}}{\dom(h)} = h$ (by RestrictionOfExtension).
+    Hence $g(e) = h$.
+    Hence $e \in \fib{g}{X}{h}$ (by Fiber).
+    Qed.
+
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[InjectionsSorted]
+    Let $A$ be a finite set.
+    Assume $a \notin A$.
+    Let $B$ be a finite class such that $\card{A} \leq \card{B}$.
+    Then $\card{B} - \card{A}$ is a natural number and $\cut{A}$ sorts $\Inj{A \cup \sing{a}}{B}$ over $\Inj{A}{B}$ by $\card{B} - \card{A}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $X$ such that $X = \Inj{A \cup \sing{a}}{B}$.
+    Take a map $g$ such that $g = \cut{A}$ (by CutProperty, InjectionsElim).
+    Take a natural number $n$ such that $n = \card{B}$ (by CardinalitySegment).
+    Take a natural number $k$ such that $k = \card{A}$ (by CardinalitySegment).
+    $n - k$ is a natural number (by DifferenceNatural).
+    $X \subseteq \dom(g)$ (by InjectionsCut, Subclass).
+
+    (1) For all $x \in X$ we have $g(x) \in \Inj{A}{B}$.
+
+    Proof.
+    Let $x \in X$.
+    Then $x \in \Inj{A \cup \sing{a}}{B}$.
+    Hence $\cut{A}(x) \in \Inj{A}{B}$ (by InjectionsCut).
+    Qed.
+
+    (2) For all $h \in \Inj{A}{B}$ $\fib{g}{X}{h}$ is finite and $\card{\fib{g}{X}{h}} = n - k$.
+
+    Proof.
+    Let $h \in \Inj{A}{B}$.
+    Then $h$ is a function and $h$ is injective and $\dom(h) = A$ (by InjectionsElim).
+    $h : A \rightarrow B$ (by InjectionsElim, MapsElim).
+    $A \subseteq \dom(h)$ (by SubclassReflexive).
+    $h[A]$ is finite and $\card{h[A]} = k$ (by InjectiveImage).
+
+    $h[A]$ is a subclass of $B$ (by ImageWitness, MapFromTo, Subclass).
+    Take a class $Y$ such that $Y = B \setminus h[A]$.
+    $Y$ is finite and $k + \card{Y} = n$ (by DifferenceCount).
+    $\card{Y}$ is a natural number (by CardinalitySegment).
+    Hence $\card{Y} = n - k$ (by AddSubLeft).
+
+    $\fib{g}{X}{h} = \Exts{h}{a}{Y}$ (by InjectionsFibre).
+    $Y$ is equinumerous to $\Exts{h}{a}{Y}$ (by ExtensionsCount).
+    Hence the thesis (by CardinalityEquinumerous).
+    Qed.
+
+    Hence the thesis (by 1, 2, Sorts).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The number of injective maps is the \emph{falling factorial}
+$n (n - 1) \cdots (n - k + 1)$. It is written as a finite product
+$\Prod{d}{k} = d(0) \cdots d(k - 1)$ over the \emph{countdown} $d$ from
+$n$: the sequence $n, n - 1, \dots, 1, 0, 0, \dots$
+
+\begin{forthel}
+  Let $A,B$ denote classes.
+  Let $k,n$ denote natural numbers.
+
+  \begin{definition}[Countdown]
+    A countdown from $n$ is a real sequence $d$ such that (for all natural numbers $i$ such that $i \leq n$ we have $d(i) = n - i$) and for all natural numbers $i$ such that $n < i$ we have $d(i) = 0$.
+  \end{definition}
+
+  \begin{lemma}[CountdownExists]
+    There exists a countdown from $n$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ d(i) = \begin{cases} n - i & : i \leq n \\ 0 & : n < i \end{cases} \] for $i$ in $\mathbb{N}$.
+
+    (1) For every natural number $i$ we have $i \in \dom(d)$ and $d(i)$ is a real number.
+
+    Proof.
+    Let $i$ be a natural number.
+    Then $i \in \dom(d)$.
+    $i \leq n$ or $n < i$ (by LessEqTotal).
+    Hence $d(i) = n - i$ or $d(i) = 0$.
+    Qed.
+
+    Hence $d$ is a real sequence (by 1, RealSequence).
+    For all natural numbers $i$ such that $i \leq n$ we have $d(i) = n - i$.
+    For all natural numbers $i$ such that $n < i$ we have $d(i) = 0$.
+    Hence $d$ is a countdown from $n$ (by Countdown).
+  \end{proof}
+
+  \begin{lemma}[CountdownTerms]
+    Let $d$ be a countdown from $n$.
+    Let $i$ be a natural number.
+    Then $d(i)$ is a natural number and $0 \leq d(i)$.
+  \end{lemma}
+  \begin{proof}
+    $i \leq n$ or $n < i$ (by LessEqTotal).
+
+    Case $i \leq n$.
+    Then $d(i) = n - i$ (by Countdown).
+    $n - i$ is a natural number (by DifferenceNatural).
+    Hence the thesis (by NaturalNonnegative).
+    End.
+
+    Case $n < i$.
+    Then $d(i) = 0$ (by Countdown).
+    Hence the thesis (by ZeroNatural, LessEqReflexive).
+    End.
+  \end{proof}
+
+  \begin{theorem}[NumberOfInjections]
+    Let $B$ be a finite class.
+    Let $d$ be a countdown from $\card{B}$.
+    For all natural numbers $k$ and all sets $A$ if $A$ is finite and $\card{A} = k$ and $k \leq \card{B}$ then $\Inj{A}{B}$ is finite and $\card{\Inj{A}{B}} = \Prod{d}{k}$.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Let $A$ be a set.
+    Assume that $A$ is finite and $\card{A} = k$ and $k \leq \card{B}$.
+    Take a natural number $n$ such that $n = \card{B}$ (by CardinalitySegment).
+    $d$ is a real sequence (by Countdown).
+
+    Case $k = 0$.
+    Then $A$ has no element (by CardinalityZero).
+    Hence $\Inj{A}{B}$ is finite and $\card{\Inj{A}{B}} = 1$ (by MapsOfEmpty).
+    $\Prod{d}{0} = 1$ (by ProdZero).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    Then $k = j + 1$ (by SubAdd).
+    Hence $j < k$ (by LessSuccessor).
+    Hence $j \prec k$ (by InductionOrder).
+    $j \leq n$ (by LessLessEq, LessEq).
+    $A$ has an element (by CardinalityEmpty).
+    Take $a \in A$.
+
+    Take a class $D$ such that $D = A \setminus \sing{a}$.
+    Then $D \subseteq A$ (by Difference, Subclass).
+    Hence $D$ is a set (by Separation).
+    $D$ is finite and $\card{D} + 1 = k$ (by CardinalityRemove).
+    $\card{D}$ is a natural number (by CardinalitySegment).
+    Hence $\card{D} = j$ (by SuccessorInjective).
+    $A = D \cup \sing{a}$ and $a \notin D$ (by DifferenceUnion).
+
+    (1) $\Inj{D}{B}$ is finite and $\card{\Inj{D}{B}} = \Prod{d}{j}$.
+
+    $\card{\Inj{D}{B}}$ is a natural number (by 1, CardinalitySegment).
+    $\cut{D}$ is a map (by CutProperty, MapsElim).
+    $\card{D} \leq \card{B}$.
+    $\card{B} - \card{D}$ is a natural number and $\cut{D}$ sorts $\Inj{D \cup \sing{a}}{B}$ over $\Inj{D}{B}$ by $\card{B} - \card{D}$ (by InjectionsSorted).
+    Hence $n - j$ is a natural number and $\cut{D}$ sorts $\Inj{D \cup \sing{a}}{B}$ over $\Inj{D}{B}$ by $n - j$.
+    Hence $\Inj{D \cup \sing{a}}{B}$ is finite and $\card{\Inj{D \cup \sing{a}}{B}} = \Prod{d}{j} * (n - j)$ (by 1, MultiplicationPrinciple).
+
+    $d(j) = n - j$ (by Countdown).
+    $\Prod{d}{j + 1} = \Prod{d}{j} * d(j)$ (by ProdSuccessor).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,949 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 2:\\ The Fundamental Theorem of Algebra}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 2 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the fundamental theorem of
+algebra:
+
+\begin{plan}
+  Let $c(0), c(1), \dots, c(n)$ be complex numbers with $n \geq 1$ and
+  $c(n) \neq 0$. Then there is a complex number $z$ with
+  \[ c(0) + c(1) z + c(2) z^2 + \dots + c(n) z^n = 0 . \]
+\end{plan}
+
+\noindent
+The theorem was stated in the 17th century; J.~d'Alembert (1746) and
+C.~F.~Gauss (1799) gave the first proofs. The proof formalized here is
+the one of J.-R.~Argand (1806, 1814): $|P(z)|$ has a minimum, and at a
+point with $P(z) \neq 0$ the modulus $|P(z)|$ is not minimal.
+
+In the formal text the complex numbers are pairs of real numbers,
+$\cadd{z}{w}$ and $\cmul{z}{w}$ are their sum and product and
+$\cabs{z}$ is the modulus. The polynomial of the theorem is the sum of
+powers $\cpsum{c}{n+1}{z}$ of the library; in the proof it is evaluated
+with the leading coefficient first, by Horner's scheme:
+$\cpoly{a}{n+1}{z} = a(0) z^n + a(1) z^{n-1} + \dots + a(n)$.
+
+
+\section*{Proof plan}
+
+Let $P(z) = \cpoly{a}{n+2}{z}$ with $a(0) \neq 0$ be a polynomial of
+degree $n + 1 \geq 1$.
+\begin{enumerate}
+\item \emph{Minimum.} By the library, $|P(z)| \geq |P(0)|$ outside a
+  square $[-S,S]^2$, and $P$ has a Lipschitz constant on the square.
+  So $F(x,y) = |P((x,y))|$ has a minimum on the square, which is a
+  minimum of $|P|$ on $\mathbb{C}$ (\emph{GlobalMinimum}).
+\item \emph{Expansion.} Let $u$ be a point with $c = P(u) \neq 0$. By
+  the factor theorem $P(z) = c + (z - u) \cdot Q(z)$ where $Q$ has the
+  leading coefficient $a(0)$. If $Q(u) = 0$, the factor theorem
+  applies to $Q$ again. After finitely many steps
+  $P(z) = c + (z - u)^{k+1} \cdot G(z)$ with a polynomial $G$ such that
+  $b = G(u) \neq 0$; in the formal text this is an induction on the
+  degree (\emph{AllDescending}).
+\item \emph{Direction.} Complex numbers have polar forms
+  $z = |z| \cdot (\cos h, \sin h)$; the angle is found with the
+  $\arccos$ of the library. By the theorem of de Moivre there is $w$
+  with $|w| = 1$ and $b \cdot w^{k+1} = - s \cdot c$, where
+  $s = |b| / |c|$ (\emph{Direction}).
+\item \emph{Argand's estimate.} Let $L$ be a Lipschitz constant of $G$
+  near $u$ and $z = u + t \cdot w$ with a small $t > 0$. Then
+  \[ P(z) = (1 - t^{k+1} s) \cdot c + t^{k+1} w^{k+1} \cdot (G(z) - b) , \]
+  hence $|P(z)| \leq |c| - t^{k+1} \cdot (|b| - L \cdot t) < |c|$
+  (\emph{ArgandStep}).
+\end{enumerate}
+So the minimum of $|P|$ is $0$ (\emph{HornerRoot}). Finally the sum of
+powers with the coefficients $c(0), \dots, c(n)$ is the value of
+Horner's scheme for the mirrored coefficients (\emph{HornerScheme}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/arc-functions.ftl.tex}]
+
+  [read \path{wiedijk/theorems/017-de-moivre.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/polynomial-bounds.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/minimum-on-a-square.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The polar form}
+
+A point $(x,y)$ with $x^2 + y^2 = 1$ is $(\cos h, \sin h)$ for
+$h = \arccos x$ or $h = - \arccos x$. Here $\cis{h}$ is the complex
+number $(\cos h, \sin h)$ of the file on de Moivre's theorem.
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[UnitPoint]
+    Assume $(x * x) + (y * y) = 1$.
+    Then there exists a real number $h$ such that $\cos(h) = x$ and $\sin(h) = y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq y * y$ (by SquareNonnegative).
+    $(x * x) + 0 \leq (x * x) + (y * y)$ (by 1, LessEqReflexive, LessEqAddBoth).
+    $x * x \leq 1$ (by AddZero).
+    (2) $\abs{x} \leq 1$ (by SquareAtMostOne).
+    $x \leq \abs{x}$ and $-x \leq \abs{x}$ (by AbsUpperBound).
+    (3) $x \leq 1$ and $-x \leq 1$ (by 2, LessEqTransitive).
+    $-1 \leq -(-x)$ (by 3, NegLessEq).
+
+    (4) $-1 \leq x$ (by NegNeg).
+    Take a real number $g$ such that $g = \acos{x}$ (by 3, 4, ArccosProperty).
+    (5) $\cos(g) = x$ (by 3, 4, ArccosProperty).
+    Take a real number $s$ such that $s = \sin(g)$.
+    (6) $0 \leq s$ and $s * s = 1 - (x * x)$ (by 3, 4, SinOfArccos).
+    $((x * x) + (y * y)) - (x * x) = y * y$ (by AddSubLeft).
+    (7) $s * s = y * y$ (by 6).
+
+    Case $0 \leq y$.
+    $s = y$ (by 6, 7, SquaresCompare).
+    End.
+
+    Case $y < 0$.
+    (8) $0 < -y$ (by NegNegative).
+    $0 \leq -y$ (by 8, LessEq).
+    $(-y) * (-y) = y * y$ (by MulNegNeg).
+    (9) $s = -y$ (by 6, 7, 8, SquaresCompare).
+    $\cos(-g) = \cos(g)$ and $\sin(-g) = -\sin(g)$ (by NegativeArguments).
+    $-(-y) = y$ (by NegNeg).
+    Hence $\cos(-g) = x$ and $\sin(-g) = y$ (by 5, 9).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[UnitModulus]
+    $\cis{x}$ is a complex number and $\cabs{\cis{x}} = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cos(x)$ is a real number and $\sin(x)$ is a real number and $\cis{x}$ is a complex number (by CisComplex).
+    $(\sin(x) * \sin(x)) + (\cos(x) * \cos(x)) = 1$ (by Pythagoras).
+    (2) $(\cos(x) * \cos(x)) + (\sin(x) * \sin(x)) = 1$ (by 1, AddCommutative).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $1 * 1 = 1$ (by MulOne).
+    $\cabs{(\cos(x),\sin(x))} = 1$ (by 1, 2, ModulusUnique).
+    Hence the thesis (by 1, Cis).
+  \end{proof}
+
+  \begin{theorem}[PolarForm]
+    Let $z$ be a complex number such that $z \neq \czero$.
+    Then there exists a real number $h$ such that $z = \cmul{(\cabs{z},0)}{\cis{h}}$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $a,b$ such that $z = (a,b)$ (by ComplexCoordinates).
+    Take a real number $r$ such that $r = \cabs{z}$ (by ModulusReal).
+    (1) $0 < r$ (by ModulusPositive).
+    (2) $r * r = (a * a) + (b * b)$ (by ModulusOfPair).
+    (3) $r$ is positive and $r$ is nonzero and $1/r$ is positive (by 1, ReciprocalPositive).
+    Take a real number $i$ such that $i = 1/r$ (by 3).
+
+    Take a real number $u$ such that $u = a * i$.
+    Take a real number $v$ such that $v = b * i$.
+    Take a real number $A$ such that $A = a * a$.
+    Take a real number $B$ such that $B = b * b$.
+    Take a real number $I$ such that $I = i * i$.
+    (30) $(a * i) * (a * i) = (a * a) * (i * i)$ and $(b * i) * (b * i) = (b * b) * (i * i)$ (by MulShuffle).
+
+    (31) $u * u = A * I$ and $v * v = B * I$ (by 30).
+    (32) $(A + B) * I = (A * I) + (B * I)$ (by DistributiveRight).
+    (33) $(r * r) * (i * i) = (r * i) * (r * i)$ (by MulShuffle).
+    (34) $r * i = 1$ (by 3, MulReciprocal).
+    (35) $1 * 1 = 1$ (by MulOne).
+    (36) $(A + B) * I = 1$ (by 2, 33, 34, 35).
+
+    (4) $(u * u) + (v * v) = 1$ (by 31, 32, 36).
+    Take a real number $h$ such that $\cos(h) = u$ and $\sin(h) = v$ (by 4, UnitPoint).
+    (5) $\cis{h} = (u,v)$ (by Cis).
+    (6) $\cmul{(r,0)}{(u,v)} = (r * u,r * v)$ (by ScalarProduct).
+    (7) $r * (a * i) = a$ and $r * (b * i) = b$ (by 3, MulReciprocalCancel).
+    Hence $z = \cmul{(r,0)}{\cis{h}}$ (by 5, 6, 7).
+  \end{proof}
+\end{forthel}
+
+
+\section{A direction of descent}
+
+Let $b = r \cdot \cis{g}$ and $c = q \cdot \cis{h}$ be polar forms and
+$w = \cis{p}$ with $m \cdot p = (h + \pi) - g$. Then
+$b \cdot w^m = r \cdot \cis{h + \pi} = - r \cdot \cis{h}$.
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[OppositeDirection]
+    Let $s,h$ be real numbers.
+    Then $\cmul{(s * y,0)}{\cis{h + \pi}} = \cmul{(-s,0)}{\cmul{(y,0)}{\cis{h}}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $r$ such that $r = s * y$.
+    (1) $\pi$ is a real number (by PiPositive).
+    (2) $\cos(h)$ is a real number and $\sin(h)$ is a real number and $\cis{h}$ is a complex number (by CisComplex).
+    $\sin(h + \pi) = -\sin(h)$ and $\cos(h + \pi) = -\cos(h)$ (by ShiftByPi).
+    (3) $\cis{h + \pi} = (-\cos(h),-\sin(h))$ (by 1, Cis).
+    (4) $\cmul{(r,0)}{(-\cos(h),-\sin(h))} = (r * (-\cos(h)),r * (-\sin(h)))$ (by 2, ScalarProduct).
+    (5) $r * (-\cos(h)) = -(r * \cos(h))$ and $r * (-\sin(h)) = -(r * \sin(h))$ (by 2, MulNegative).
+    (6) $(-s,0)$ is a complex number and $(y,0)$ is a complex number and $\cmul{(-s,0)}{(y,0)} = ((-s) * y,0)$ (by RealScalars).
+
+    (7) $(-s) * y = -r$ (by NegMul).
+    (8) $\cmul{\cmul{(-s,0)}{(y,0)}}{\cis{h}} = \cmul{(-s,0)}{\cmul{(y,0)}{\cis{h}}}$ (by 2, 6, ComplexProductAssociative).
+    (9) $\cis{h} = (\cos(h),\sin(h))$ (by Cis).
+    (10) $\cmul{(-r,0)}{(\cos(h),\sin(h))} = ((-r) * \cos(h),(-r) * \sin(h))$ (by 2, ScalarProduct).
+    (11) $(-r) * \cos(h) = -(r * \cos(h))$ and $(-r) * \sin(h) = -(r * \sin(h))$ (by 2, NegMul).
+    $\cmul{(r,0)}{\cis{h + \pi}} = (-(r * \cos(h)),-(r * \sin(h)))$ (by 3, 4, 5).
+    $\cmul{(-r,0)}{\cis{h}} = (-(r * \cos(h)),-(r * \sin(h)))$ (by 9, 10, 11).
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+
+  \begin{theorem}[Direction]
+    Let $b,c$ be complex numbers such that $b \neq \czero$ and $c \neq \czero$.
+    Let $m$ be a natural number such that $m \neq 0$.
+    Then there exists a complex number $w$ such that $\cabs{w} = 1$ and $\cmul{b}{\cpow{w}{m}} = \cmul{(-(\cabs{b} * (1/\cabs{c})),0)}{c}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $r$ such that $r = \cabs{b}$ (by ModulusReal).
+    Take a real number $q$ such that $q = \cabs{c}$ (by ModulusReal).
+    (1) $0 < q$ (by ModulusPositive).
+    (2) $q$ is positive and $q$ is nonzero and $1/q$ is positive (by 1, ReciprocalPositive).
+    Take a real number $s$ such that $s = r * (1/q)$ (by 2).
+    $q * (r * (1/q)) = r$ (by 2, MulReciprocalCancel).
+
+    (3) $r = s * q$ (by MulCommutative).
+    Take a real number $g$ such that $b = \cmul{(r,0)}{\cis{g}}$ (by PolarForm).
+    Take a real number $h$ such that $c = \cmul{(q,0)}{\cis{h}}$ (by PolarForm).
+    (4) $\pi$ is a real number (by PiPositive).
+    Take a real number $D$ such that $D = (h + \pi) - g$ (by 4).
+    (5) $m$ is a real number and $m$ is nonzero.
+
+    Take a real number $p$ such that $p = D * (1/m)$ (by 5).
+    (6) $m * p = D$ (by 5, MulReciprocalCancel).
+    Take a complex number $w$ such that $w = \cis{p}$ (by CisComplex).
+    (7) $\cabs{w} = 1$ (by UnitModulus).
+    (8) $\cpow{w}{m} = \cis{D}$ (by 6, DeMoivre).
+    (9) $\cis{g}$ is a complex number and $\cis{D}$ is a complex number and $\cmul{\cis{g}}{\cis{D}} = \cis{g + D}$ (by CisProduct).
+
+    (10) $g + D = h + \pi$ (by 4, AddSubCancel).
+    (11) $(r,0)$ is a complex number (by RealScalars).
+    (12) $\cmul{\cmul{(r,0)}{\cis{g}}}{\cis{D}} = \cmul{(r,0)}{\cmul{\cis{g}}{\cis{D}}}$ (by 9, 11, ComplexProductAssociative).
+    (13) $\cmul{b}{\cpow{w}{m}} = \cmul{(r,0)}{\cis{h + \pi}}$ (by 8, 9, 10, 12).
+    (14) $\cmul{(s * q,0)}{\cis{h + \pi}} = \cmul{(-s,0)}{\cmul{(q,0)}{\cis{h}}}$ (by OppositeDirection).
+    Hence the thesis (by 3, 7, 13, 14).
+  \end{proof}
+\end{forthel}
+
+
+\section{Argand's estimate: preparations}
+
+The first lemma chooses the step $t$, the second is the estimate for
+real numbers, and the third is the expansion of $c + P \cdot G$ for
+$P = (e,0) \cdot W$ with $e = t^{k+1}$ and $W = w^{k+1}$.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[ArgandParameter]
+    Let $L,r,s$ be real numbers such that $0 \leq L$ and $0 < r$ and $0 \leq s$.
+    Then there exists a real number $t$ such that $0 < t$ and $t \leq 1$ and $s * t < 1$ and $L * t < r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r$ is positive and $r$ is nonzero and $1/r$ is positive (by ReciprocalPositive).
+    (2) $L < L + 1$ and $s < s + 1$ (by LessSuccessor).
+    (3) $0 < L + 1$ (by 2, LessEqLess).
+    Take a real number $K$ such that $K = (L + 1) * (1/r)$ (by 1).
+    $L + 1$ is positive (by 3).
+
+    (4) $0 < K$ (by 1, PositiveProduct).
+    Take a real number $D$ such that $D = (1 + s) + K$.
+    (5) $1 + s < D$ (by 4, AddLess).
+    (6) $s + 1 = 1 + s$ (by AddCommutative).
+    (7) $s < D$ (by 2, 5, 6, LessTransitive).
+
+    $0 < 1$ (by ZeroLessOne).
+    (8) $0 < 1 + s$ (by 2, 6, LessEqLess).
+    $0 + K < (1 + s) + K$ (by 8, LessAdd).
+    (9) $K < D$ (by ZeroAdd).
+    $0 + 1 \leq s + 1$ (by LessEqAdd).
+
+    $1 \leq 1 + s$ (by 6, ZeroAdd).
+    (10) $1 < D$ (by 5, LessEqLess).
+    (11) $0 < D$ (by 10, ZeroLessOne, LessTransitive).
+    (12) $D$ is positive and $D$ is nonzero and $1/D$ is positive (by 11, ReciprocalPositive).
+    Take a real number $t$ such that $t = 1/D$ (by 12).
+
+    (13) $0 < t$ and $t$ is positive (by 12).
+    (14) $D * t = 1$ (by 12, MulReciprocal).
+    (15) $t * D = 1$ (by 14, MulCommutative).
+    $t * 1 < t * D$ (by 10, 13, LessMul).
+    $t * 1 = t$ (by MulOne).
+
+    (16) $t \leq 1$ (by 15, LessEq).
+    $t * s < t * D$ (by 7, 13, LessMul).
+    $t * s = s * t$ (by MulCommutative).
+    (17) $s * t < 1$ (by 15).
+    $r * K = L + 1$ (by 1, MulReciprocalCancel).
+
+    $r * K < r * D$ (by 1, 9, LessMul).
+    (18) $L < r * D$ (by 2, LessTransitive).
+    (19) $t * L < t * (r * D)$ (by 13, 18, LessMul).
+    $t * (r * D) = (t * r) * D$ (by MulAssociative).
+    $t * r = r * t$ (by MulCommutative).
+
+    $(r * t) * D = r * (t * D)$ (by MulAssociative).
+    $r * 1 = r$ (by MulOne).
+    (20) $t * (r * D) = r$ (by 15).
+    $t * L = L * t$ (by MulCommutative).
+    (21) $L * t < r$ (by 19, 20).
+    Hence the thesis (by 13, 16, 17, 21).
+  \end{proof}
+
+  \begin{lemma}[ArgandEstimate]
+    Let $C,s,e,t,L,g$ be real numbers.
+    Assume $0 < e$ and $e * s \leq 1$ and $g \leq L * t$ and $L * t < s * C$.
+    Then $(\abs{1 - (e * s)} * C) + (e * g) < C$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 1 - (e * s)$ (by LessEqSub).
+    (2) $\abs{1 - (e * s)} = 1 - (e * s)$ (by 1, AbsNonnegativeArgument).
+    $(1 - (e * s)) * C = (1 * C) - ((e * s) * C)$ (by SubDistributiveRight).
+    $1 * C = C$ (by OneMul).
+    $(e * s) * C = e * (s * C)$ (by MulAssociative).
+    Take a real number $X$ such that $X = e * (s * C)$.
+    (3) $\abs{1 - (e * s)} * C = C - X$ (by 2).
+
+    (4) $g < s * C$ (by LessEqLess).
+    $e$ is positive.
+    (5) $e * g < X$ (by 4, LessMul).
+    $(e * g) + (C - X) < X + (C - X)$ (by 5, LessAdd).
+    $(e * g) + (C - X) = (C - X) + (e * g)$ and $X + (C - X) = (C - X) + X$ (by AddCommutative).
+    $(C - X) + X = C$ (by SubAdd).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[ArgandAlgebra]
+    Let $c,b,G,W$ be complex numbers. Let $e,s$ be real numbers.
+    Assume $\cmul{b}{W} = \cmul{(-s,0)}{c}$.
+    Then $\cadd{c}{\cmul{\cmul{(e,0)}{W}}{G}} = \cadd{\cmul{(1 - (e * s),0)}{c}}{\cmul{\cmul{(e,0)}{W}}{\csub{G}{b}}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(e,0)$ is a complex number and $(-s,0)$ is a complex number and $(1,0)$ is a complex number and $(-(e * s),0)$ is a complex number (by RealScalars).
+    Take a complex number $P$ such that $P = \cmul{(e,0)}{W}$ (by 1, ComplexClosed).
+    Take a complex number $E$ such that $E = \csub{G}{b}$ (by DifferenceComplex).
+    (2) $\cadd{E}{b} = G$ (by DifferenceComplex).
+    (3) $\cmul{P}{\cadd{E}{b}} = \cadd{\cmul{P}{E}}{\cmul{P}{b}}$ (by ComplexDistributive).
+    (4) $\cmul{\cmul{(e,0)}{W}}{b} = \cmul{(e,0)}{\cmul{W}{b}}$ (by 1, ComplexProductAssociative).
+    (5) $\cmul{W}{b} = \cmul{b}{W}$ (by ComplexProductCommutative).
+    (6) $\cmul{\cmul{(e,0)}{(-s,0)}}{c} = \cmul{(e,0)}{\cmul{(-s,0)}{c}}$ (by 1, ComplexProductAssociative).
+    (7) $\cmul{(e,0)}{(-s,0)} = (e * (-s),0)$ (by RealScalars).
+
+    (8) $e * (-s) = -(e * s)$ (by MulNegative).
+    (9) $\cmul{P}{b} = \cmul{(-(e * s),0)}{c}$ (by 4, 5, 6, 7, 8).
+    (10) $\cmul{\cone}{c} = c$ and $\cone = (1,0)$ (by ComplexNeutral, RealScalars).
+    (11) $\cmul{\cadd{(1,0)}{(-(e * s),0)}}{c} = \cadd{\cmul{(1,0)}{c}}{\cmul{(-(e * s),0)}{c}}$ (by 1, ComplexDistributiveRight).
+    (12) $\cadd{(1,0)}{(-(e * s),0)} = (1 + (-(e * s)),0)$ (by RealScalars).
+
+    (13) $\cadd{c}{\cmul{P}{b}} = \cmul{(1 - (e * s),0)}{c}$ (by 9, 10, 11, 12).
+    (14) $\cmul{P}{E}$ is a complex number and $\cmul{P}{b}$ is a complex number (by ComplexClosed).
+    (15) $\cadd{\cmul{P}{E}}{\cmul{P}{b}} = \cadd{\cmul{P}{b}}{\cmul{P}{E}}$ (by 14, ComplexSumCommutative).
+    (16) $\cadd{\cadd{c}{\cmul{P}{b}}}{\cmul{P}{E}} = \cadd{c}{\cadd{\cmul{P}{b}}{\cmul{P}{E}}}$ (by 14, ComplexSumAssociative).
+    Hence the thesis (by 2, 3, 13, 15, 16).
+  \end{proof}
+\end{forthel}
+
+
+\section{Argand's estimate}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{theorem}[ArgandStep]
+    Let $a$ be a complex sequence. Let $k$ be a natural number.
+    Let $v,c$ be complex numbers such that $c \neq \czero$ and $\cpoly{a}{n}{v} \neq \czero$.
+    Then there exists a complex number $z$ such that $\cabs{\cadd{c}{\cmul{\cpow{\csub{z}{v}}{k + 1}}{\cpoly{a}{n}{z}}}} < \cabs{c}$.
+  \end{theorem}
+  \begin{proof}
+    Take a complex number $b$ such that $b = \cpoly{a}{n}{v}$ (by PolynomialRules).
+    Take a real number $r$ such that $r = \cabs{b}$ (by ModulusReal).
+    Take a real number $C$ such that $C = \cabs{c}$ (by ModulusReal).
+    (1) $0 < r$ and $0 < C$ (by ModulusPositive).
+    (2) $C$ is positive and $C$ is nonzero and $1/C$ is positive (by 1, ReciprocalPositive).
+    Take a real number $s$ such that $s = r * (1/C)$ (by 2).
+    $r$ is positive (by 1).
+    $0 < s$ (by 2, PositiveProduct).
+    (3) $0 \leq s$ (by LessEq).
+
+    $C * (r * (1/C)) = r$ (by 2, MulReciprocalCancel).
+    (4) $s * C = r$ (by MulCommutative).
+    (5) $k + 1$ is a natural number and $k + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    Take a complex number $w$ such that $\cabs{w} = 1$ and $\cmul{b}{\cpow{w}{k + 1}} = \cmul{(-(\cabs{b} * (1/\cabs{c})),0)}{c}$ (by 5, Direction).
+    Take a complex number $W$ such that $W = \cpow{w}{k + 1}$ (by 5, ComplexPowerRules).
+    (6) $\cmul{b}{W} = \cmul{(-s,0)}{c}$.
+    Take a real number $R$ such that $R = \cabs{v} + 1$ (by ModulusReal).
+    (7) $\cabs{v}$ is a real number and $0 \leq \cabs{v}$ (by ModulusReal).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+
+    (8) $0 \leq R$ (by 7, SumNonnegativeReals).
+    Take a real number $L$ such that $L$ controls $a$ up to $n$ within $R$ (by 8, ControlExists).
+    (9) $0 \leq L$ (by Controls).
+    Take a real number $t$ such that $0 < t$ and $t \leq 1$ and $s * t < 1$ and $L * t < r$ (by 1, 3, 9, ArgandParameter).
+    (10) $0 \leq t$ (by LessEq).
+    Take a complex number $h$ such that $h = \cmul{(t,0)}{w}$ (by 10, ScalarModulus).
+    $\cabs{h} = t * \cabs{w}$ (by 10, ScalarModulus).
+    (11) $\cabs{h} = t$ (by MulOne).
+    Take a complex number $z$ such that $z = \cadd{h}{v}$ (by ComplexClosed).
+
+    (12) $\csub{z}{v} = h$ (by DifferenceComplex).
+    $\cabs{z} \leq \cabs{h} + \cabs{v}$ (by ModulusTriangle).
+    $t + \cabs{v} \leq 1 + \cabs{v}$ (by 7, LessEqAdd).
+    $1 + \cabs{v} = R$ (by 7, AddCommutative).
+    $\cabs{z}$ is a real number (by ModulusReal).
+    (13) $\cabs{z} \leq R$ (by 7, 11, LessEqTransitive).
+    $\cabs{v} < \cabs{v} + 1$ (by 7, LessSuccessor).
+    (14) $\cabs{v} \leq R$ (by 7, LessEq).
+    Take a complex number $G$ such that $G = \cpoly{a}{n}{z}$ (by PolynomialRules).
+
+    (140) $L$ controls $a$ up to $n$ within $R$.
+    (150) $\cabs{\csub{\cpoly{a}{n}{z}}{\cpoly{a}{n}{v}}} \leq L * \cabs{\csub{z}{v}}$ (by 13, 14, 140, Controls).
+    (15) $\cabs{\csub{G}{b}} \leq L * \cabs{\csub{z}{v}}$ (by 150).
+    Take a complex number $E$ such that $E = \csub{G}{b}$ (by DifferenceComplex).
+    Take a real number $g$ such that $g = \cabs{E}$ (by ModulusReal).
+    (16) $g \leq L * t$ (by 11, 12, 15).
+    Take a real number $e$ such that $e = t^{k + 1}$.
+    (17) $0 < e$ and $e \leq t$ (by SmallPowers).
+    (18) $0 \leq e$ (by 17, LessEq).
+
+    (19) $(t,0)$ is a complex number (by RealScalars).
+    (20) $\cpow{\cmul{(t,0)}{w}}{k + 1} = \cmul{\cpow{(t,0)}{k + 1}}{\cpow{w}{k + 1}}$ (by 5, 19, ComplexPowerProduct).
+    (21) $\cpow{(t,0)}{k + 1} = (e,0)$ (by 5, RealScalarPower).
+    Take a complex number $P$ such that $P = \cmul{(e,0)}{W}$ (by 18, ScalarModulus).
+    (22) $\cpow{\csub{z}{v}}{k + 1} = P$ (by 12, 20, 21).
+    (23) $\cadd{c}{\cmul{\cmul{(e,0)}{W}}{G}} = \cadd{\cmul{(1 - (e * s),0)}{c}}{\cmul{\cmul{(e,0)}{W}}{\csub{G}{b}}}$ (by 6, ArgandAlgebra).
+    $\cabs{W} = \cabs{w}^{k + 1}$ (by 5, ModulusPower).
+    $1^{k + 1} = 1$ (by 5, PowerOfOne).
+    $\cabs{P} = e * \cabs{W}$ (by 18, ScalarModulus).
+
+    (24) $\cabs{P} = e$ (by MulOne).
+    (25) $\cabs{\cmul{P}{E}} = e * g$ (by 24, ModulusProduct).
+    Take a real number $d$ such that $d = 1 - (e * s)$.
+    (26) $(d,0)$ is a complex number (by RealScalars).
+    $\cabs{(d,0)} = \abs{d}$ (by ModulusOfReal).
+    (27) $\cabs{\cmul{(d,0)}{c}} = \abs{d} * C$ (by 26, ModulusProduct).
+    Take a complex number $X$ such that $X = \cmul{(d,0)}{c}$ (by 26, ComplexClosed).
+    Take a complex number $Y$ such that $Y = \cmul{P}{E}$ (by ComplexClosed).
+    (28) $\cabs{\cadd{X}{Y}} \leq \cabs{X} + \cabs{Y}$ (by ModulusTriangle).
+
+    $e * s \leq t * s$ (by 3, 17, LessEqMulRight).
+    $t * s = s * t$ (by MulCommutative).
+    (29) $e * s \leq 1$ (by LessEq, LessEqTransitive).
+    (30) $L * t < s * C$ (by 4).
+    (31) $(\abs{1 - (e * s)} * C) + (e * g) < C$ (by 16, 17, 29, 30, ArgandEstimate).
+
+    $\cadd{X}{Y}$ is a complex number (by ComplexClosed).
+    $\cabs{\cadd{X}{Y}}$ is a real number (by ModulusReal).
+    (32) $\cabs{\cadd{X}{Y}} < C$ (by 25, 27, 28, 31, LessEqLess).
+    $\cadd{c}{\cmul{\cpow{\csub{z}{v}}{k + 1}}{\cpoly{a}{n}{z}}} = \cadd{X}{Y}$ (by 22, 23).
+    Hence the thesis (by 32).
+  \end{proof}
+\end{forthel}
+
+
+\section{Descent at an arbitrary point}
+
+The number $n$ \emph{is descending at $v$} if for every polynomial
+$\cpoly{a}{n+1}{z}$ of degree $n$ with $a(0) \neq 0$, every
+$c \neq 0$ and every $k$ the modulus of
+$c + (z - v)^{k+1} \cdot \cpoly{a}{n+1}{z}$ is smaller than $|c|$ for
+some $z$. This holds for all $n$ by induction: either the polynomial
+does not vanish at $v$ and Argand's estimate applies, or it has the
+factor $z - v$ and the induction hypothesis applies to the quotient
+with $k + 1$ instead of $k$.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[Descent]
+    Let $v$ be a complex number.
+    $n$ is descending at $v$ iff for all complex sequences $a$ and all complex numbers $c$ and all natural numbers $k$
+    if $a(0) \neq \czero$ and $c \neq \czero$ then there exists a complex number $z$
+    such that $\cabs{\cadd{c}{\cmul{\cpow{\csub{z}{v}}{k + 1}}{\cpoly{a}{n + 1}{z}}}} < \cabs{c}$.
+  \end{definition}
+
+  \begin{theorem}[AllDescending]
+    Let $v$ be a complex number.
+    Then $n$ is descending at $v$ for all natural numbers $n$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Let us show that for all complex sequences $a$ and all complex numbers $c$ and all natural numbers $k$
+    if $a(0) \neq \czero$ and $c \neq \czero$ then there exists a complex number $z$
+    such that $\cabs{\cadd{c}{\cmul{\cpow{\csub{z}{v}}{k + 1}}{\cpoly{a}{n + 1}{z}}}} < \cabs{c}$.
+
+    Let $a$ be a complex sequence. Let $c$ be a complex number. Let $k$ be a natural number.
+    Assume $a(0) \neq \czero$ and $c \neq \czero$.
+    (1) $n + 1$ is a natural number (by SuccessorNatural).
+
+    Case $\cpoly{a}{n + 1}{v} \neq \czero$.
+    Hence the thesis (by 1, ArgandStep).
+    End.
+
+    Case $\cpoly{a}{n + 1}{v} = \czero$.
+    (2) $n \neq 0$.
+
+    Proof.
+    Assume $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cpoly{a}{1}{v} = a(0)$ (by ConstantPolynomial).
+    Contradiction.
+    Qed.
+
+    Take a natural number $i$ such that $i = n - 1$ (by 2, Predecessor).
+    (3) $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (4) $i$ is descending at $v$.
+
+    Take a Horner quotient $q$ of $a$ at $v$ (by HornerQuotientExists).
+    (5) $q$ is a complex sequence and $q(0) = a(0)$ (by QuotientLead).
+    (6) $k + 1$ is a natural number (by SuccessorNatural).
+    Take a complex number $z$ such that $\cabs{\cadd{c}{\cmul{\cpow{\csub{z}{v}}{(k + 1) + 1}}{\cpoly{q}{i + 1}{z}}}} < \cabs{c}$ (by 4, 5, 6, Descent).
+    Take a complex number $d$ such that $d = \csub{z}{v}$ (by DifferenceComplex).
+
+    Take a complex number $Q$ such that $Q = \cpoly{q}{n}{z}$ (by 5, PolynomialRules).
+    (70) $\cpoly{a}{n + 1}{z} = \cadd{\cmul{\csub{z}{v}}{\cpoly{q}{n}{z}}}{\cpoly{a}{n + 1}{v}}$ (by ComplexFactorTheorem).
+    (7) $\cpoly{a}{n + 1}{z} = \cadd{\cmul{d}{Q}}{\cpoly{a}{n + 1}{v}}$ (by 70).
+    $\cmul{d}{Q}$ is a complex number (by ComplexClosed).
+    (8) $\cadd{\cmul{d}{Q}}{\czero} = \cmul{d}{Q}$ (by ComplexNeutral).
+
+    (9) $\cpow{d}{k + 1}$ is a complex number and $\cpow{d}{(k + 1) + 1} = \cmul{\cpow{d}{k + 1}}{d}$ (by 6, ComplexPowerRules).
+    (10) $\cmul{\cmul{\cpow{d}{k + 1}}{d}}{Q} = \cmul{\cpow{d}{k + 1}}{\cmul{d}{Q}}$ (by 9, ComplexProductAssociative).
+    $\cmul{\cpow{d}{(k + 1) + 1}}{\cpoly{q}{i + 1}{z}} = \cmul{\cpow{d}{k + 1}}{\cpoly{a}{n + 1}{z}}$ (by 3, 7, 8, 9, 10).
+    Hence $\cabs{\cadd{c}{\cmul{\cpow{\csub{z}{v}}{k + 1}}{\cpoly{a}{n + 1}{z}}}} < \cabs{c}$.
+    End.
+    End.
+
+    Hence $n$ is descending at $v$ (by Descent).
+  \end{proof}
+\end{forthel}
+
+
+\section{Intervals, squares and discs}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[InsideInterval]
+    Let $S$ be a real number. Assume $x \in \Icc{-S}{S}$.
+    Then $\abs{x} \leq S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-S \leq x$ and $x \leq S$ (by IntervalBounds).
+    $-x \leq -(-S)$ (by 1, NegLessEq).
+    $-x \leq S$ (by NegNeg).
+    Hence the thesis (by 1, AbsLeastBound).
+  \end{proof}
+
+  \begin{lemma}[OutsideInterval]
+    Let $S$ be a real number. Assume $x \notin \Icc{-S}{S}$.
+    Then $S \leq \abs{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \leq \abs{x}$ and $-x \leq \abs{x}$ (by AbsUpperBound).
+    (2) It is wrong that ($-S \leq x$ and $x \leq S$) (by IntervalElement).
+
+    Case $S < x$.
+    Hence the thesis (by 1, LessLessEq, LessEq).
+    End.
+
+    Case $x < -S$.
+    $-(-S) < -x$ (by NegLess).
+    $S < -x$ (by NegNeg).
+    Hence the thesis (by 1, LessLessEq, LessEq).
+    End.
+
+    Hence the thesis (by 2, LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[SquareInDisc]
+    Let $S$ be a real number. Assume $x \in \Icc{-S}{S}$ and $y \in \Icc{-S}{S}$.
+    Then $\cabs{(x,y)} \leq S + S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{x} \leq S$ and $\abs{y} \leq S$ (by InsideInterval).
+    (2) $\cabs{(x + 0,0 + y)} \leq \cabs{(x,0)} + \cabs{(0,y)}$ (by TriangleOfPairs).
+    (3) $x + 0 = x$ and $0 + y = y$ (by AddZero, ZeroAdd).
+    (4) $\cabs{(x,0)} = \abs{x}$ and $\cabs{(0,y)} = \abs{y}$ (by ModulusOfReal, ModulusImaginary).
+    (5) $\abs{x} + \abs{y} \leq S + S$ (by 1, LessEqAddBoth).
+    $\cabs{(x,y)}$ is a real number (by ModulusOfPair).
+    Hence the thesis (by 2, 3, 4, 5, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{The minimum of the modulus}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[GlobalMinimum]
+    Let $a$ be a complex sequence such that $a(0) \neq \czero$.
+    Then there exists a complex number $u$ such that
+    $\cabs{\cpoly{a}{(n + 1) + 1}{u}} \leq \cabs{\cpoly{a}{(n + 1) + 1}{z}}$ for all complex numbers $z$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $m$ such that $m = (n + 1) + 1$ (by SuccessorNatural).
+    (1) $\czero$ is a complex number and $\czero = (0,0)$ (by ConstantsComplex, ComplexConstants).
+    Take a real number $M$ such that $M = \cabs{\cpoly{a}{m}{\czero}}$ (by 1, PolynomialRules, ModulusReal).
+    (2) $0 \leq M$ (by 1, PolynomialRules, ModulusReal).
+    (21) $a$ outgrows $M$ at $(n + 1) + 1$ (by 2, PolynomialGrowth).
+    Take a real number $S$ such that $0 \leq S$ and $a$ exceeds $M$ beyond $S$ at $(n + 1) + 1$ (by 21, Outgrows).
+
+    (3) $a$ exceeds $M$ beyond $S$ at $m$.
+    Take a real number $R$ such that $R = S + S$.
+    (4) $0 \leq R$ (by SumNonnegativeReals).
+    Take a real number $L$ such that $L$ controls $a$ up to $m$ within $R$ (by 4, ControlExists).
+    (51) $L$ controls $a$ up to $m$ within $R$.
+    (5) $0 \leq L$ (by 51, Controls).
+
+    (6) For all $z \in \mathbb{C}$ we have $\cabs{\cpoly{a}{m}{z}} \in \mathbb{R}$.
+
+    Proof.
+    Let $z \in \mathbb{C}$.
+    $z$ is a complex number (by ComplexNumber).
+    $\cpoly{a}{m}{z}$ is a complex number (by PolynomialRules).
+    $\cabs{\cpoly{a}{m}{z}}$ is a real number (by ModulusReal).
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $F(z) = \cabs{\cpoly{a}{m}{z}}$ for $z$ in $\mathbb{C}$.
+
+    (7) For all real numbers $x,y$ we have $(x,y) \in \dom(F)$ and $F(x,y) = \cabs{\cpoly{a}{m}{(x,y)}}$ and $F(x,y)$ is a real number.
+
+    Proof.
+    Let $x,y$ be real numbers.
+    $(x,y)$ is a complex number and $(x,y) \in \mathbb{C}$ (by ComplexIntro).
+    $\cpoly{a}{m}{(x,y)}$ is a complex number (by PolynomialRules).
+    Hence the thesis (by ModulusReal).
+    Qed.
+
+    (8) For all real numbers $x,y,p,q$ such that $x,y,p,q \in \Icc{-S}{S}$ we have $\abs{F(x,y) - F(p,q)} \leq L * \cabs{\csub{(x,y)}{(p,q)}}$.
+
+    Proof.
+    Let $x,y,p,q$ be real numbers. Assume $x,y,p,q \in \Icc{-S}{S}$.
+    Take a complex number $z$ such that $z = (x,y)$ (by ComplexIntro).
+    Take a complex number $w$ such that $w = (p,q)$ (by ComplexIntro).
+    (81) $\cabs{z} \leq R$ and $\cabs{w} \leq R$ (by SquareInDisc).
+    Take a complex number $A$ such that $A = \cpoly{a}{m}{z}$ (by PolynomialRules).
+    Take a complex number $B$ such that $B = \cpoly{a}{m}{w}$ (by PolynomialRules).
+    (820) $\cabs{\csub{\cpoly{a}{m}{z}}{\cpoly{a}{m}{w}}} \leq L * \cabs{\csub{z}{w}}$ (by 51, 81, Controls).
+
+    (82) $\cabs{\csub{A}{B}} \leq L * \cabs{\csub{z}{w}}$ (by 820).
+    (83) $\abs{\cabs{A} - \cabs{B}} \leq \cabs{\csub{A}{B}}$ (by ModulusReverse).
+    (84) $F(x,y) = \cabs{A}$ and $F(p,q) = \cabs{B}$ (by 7).
+    $\cabs{A}$ is a real number and $\cabs{B}$ is a real number (by ModulusReal).
+    $\csub{A}{B}$ is a complex number and $\csub{z}{w}$ is a complex number (by DifferenceComplex).
+    $\cabs{\csub{A}{B}}$ is a real number and $\cabs{\csub{z}{w}}$ is a real number (by ModulusReal).
+    Hence the thesis (by 82, 83, 84, LessEqTransitive).
+    Qed.
+
+    (71) $F$ is a plane map (by 7, PlaneMap).
+
+    (9) For all $x,y,p,q \in \Icc{-S}{S}$ we have $\abs{F(x,y) - F(p,y)} \leq L * \abs{x - p}$ and $\abs{F(x,y) - F(x,q)} \leq L * \abs{y - q}$.
+
+    Proof.
+    Let $x,y,p,q \in \Icc{-S}{S}$.
+    (90) $x,y,p,q$ are real numbers (by IntervalBounds).
+    (91) $\cabs{\csub{(x,y)}{(p,y)}} = \abs{x - p}$ and $\cabs{\csub{(x,y)}{(x,q)}} = \abs{y - q}$ (by 90, ModulusAlongAxes).
+    (92) $\abs{F(x,y) - F(p,y)} \leq L * \cabs{\csub{(x,y)}{(p,y)}}$ (by 8, 90).
+    (93) $\abs{F(x,y) - F(x,q)} \leq L * \cabs{\csub{(x,y)}{(x,q)}}$ (by 8, 90).
+    Hence the thesis (by 91, 92, 93).
+    Qed.
+
+    (11) For all $x,y \in \Icc{-S}{S}$ we have $(x,y) \in \dom(F)$ and $F(x,y)$ is a real number (by 7, IntervalBounds).
+    $-S \leq 0$ (by NegLessEq, NegZero).
+    (12) $-S \leq S$ (by LessEqTransitive).
+    (120) $-S$ is a real number.
+
+    Let us show that $L$ steadies $F$ from $-S$ to $S$.
+    $0 \leq L$ (by 5).
+    Let $x,y,p,q \in \Icc{-S}{S}$.
+    $\abs{F(x,y) - F(p,y)} \leq L * \abs{x - p}$ (by 9).
+    $\abs{F(x,y) - F(x,q)} \leq L * \abs{y - q}$ (by 9).
+    End.
+
+    (121) $L$ steadies $F$ from $-S$ to $S$.
+    (122) $F$ is minimized from $-S$ to $S$ (by 12, 71, 120, 121, MinimumOnSquare).
+    Take $p,q \in \Icc{-S}{S}$ such that for all $x,y \in \Icc{-S}{S}$ we have $F(p,q) \leq F(x,y)$ (by 71, 120, 122, Minimized).
+    (13) $p,q$ are real numbers (by IntervalBounds).
+    Take a complex number $u$ such that $u = (p,q)$ (by 13, ComplexIntro).
+    (14) $0 \in \Icc{-S}{S}$ (by IntervalElement).
+    (15) $F(p,q) \leq F(0,0)$ (by 14).
+    (16) $F(p,q) = \cabs{\cpoly{a}{m}{u}}$ and $F(0,0) = M$ (by 1, 7, 13).
+
+    Let us show that $\cabs{\cpoly{a}{m}{u}} \leq \cabs{\cpoly{a}{m}{z}}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    Take real numbers $x,y$ such that $z = (x,y)$ (by ComplexCoordinates).
+    (17) $F(x,y) = \cabs{\cpoly{a}{m}{z}}$ (by 7).
+
+    Case $x \in \Icc{-S}{S}$ and $y \in \Icc{-S}{S}$.
+    $F(p,q) \leq F(x,y)$.
+    Hence the thesis (by 16, 17).
+    End.
+
+    Case $x \notin \Icc{-S}{S}$ or $y \notin \Icc{-S}{S}$.
+    (18) $\abs{x} \leq \cabs{(x,y)}$ and $\abs{y} \leq \cabs{(x,y)}$ (by PartsBound).
+    $S \leq \abs{x}$ or $S \leq \abs{y}$ (by OutsideInterval).
+    $\cabs{z}$ is a real number (by ModulusReal).
+    (19) $S \leq \cabs{z}$ (by 18, LessEqTransitive).
+    (20) $M \leq \cabs{\cpoly{a}{m}{z}}$ (by 3, 19, Exceeds).
+    $F(p,q)$ is a real number and $F(x,y)$ is a real number (by 7, 13).
+    Hence the thesis (by 15, 16, 17, 20, LessEqTransitive).
+    End.
+    End.
+  \end{proof}
+
+  \begin{definition}[Vanishes]
+    Let $a$ be a complex sequence.
+    $a$ vanishes somewhere at $n$ iff there exists a complex number $z$ such that $\cpoly{a}{n}{z} = \czero$.
+  \end{definition}
+\end{forthel}
+
+
+\section{Roots of polynomials in Horner's form}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[HornerRoot]
+    Let $a$ be a complex sequence such that $a(0) \neq \czero$.
+    Then $a$ vanishes somewhere at $(n + 1) + 1$.
+  \end{theorem}
+  \begin{proof}
+    Take a complex number $u$ such that $\cabs{\cpoly{a}{(n + 1) + 1}{u}} \leq \cabs{\cpoly{a}{(n + 1) + 1}{z}}$ for all complex numbers $z$ (by GlobalMinimum).
+    (1) $n + 1$ is a natural number and $(n + 1) + 1$ is a natural number (by SuccessorNatural).
+    Take a complex number $c$ such that $c = \cpoly{a}{(n + 1) + 1}{u}$ (by 1, PolynomialRules).
+
+    Let us show that $c = \czero$.
+
+    Assume $c \neq \czero$.
+    Take a Horner quotient $q$ of $a$ at $u$ (by HornerQuotientExists).
+    (2) $q$ is a complex sequence and $q(0) = a(0)$ (by QuotientLead).
+    (3) $n$ is descending at $u$ (by AllDescending).
+    (4) $0$ is a natural number (by ZeroNatural).
+    Take a complex number $z$ such that $\cabs{\cadd{c}{\cmul{\cpow{\csub{z}{u}}{0 + 1}}{\cpoly{q}{n + 1}{z}}}} < \cabs{c}$ (by 2, 3, 4, Descent).
+    Take a complex number $d$ such that $d = \csub{z}{u}$ (by DifferenceComplex).
+    $0 + 1 = 1$ (by ZeroAdd).
+    (5) $\cpow{d}{0 + 1} = d$ (by ComplexPowerOne).
+
+    (6) $\cpoly{a}{(n + 1) + 1}{z} = \cadd{\cmul{\csub{z}{u}}{\cpoly{q}{n + 1}{z}}}{\cpoly{a}{(n + 1) + 1}{u}}$ (by 1, ComplexFactorTheorem).
+    Take a complex number $Q$ such that $Q = \cpoly{q}{n + 1}{z}$ (by 1, 2, PolynomialRules).
+    $\cmul{d}{Q}$ is a complex number (by ComplexClosed).
+    (7) $\cadd{\cmul{d}{Q}}{c} = \cadd{c}{\cmul{d}{Q}}$ (by ComplexSumCommutative).
+    (8) $\cabs{\cpoly{a}{(n + 1) + 1}{z}} < \cabs{c}$ (by 5, 6, 7).
+
+    (9) $\cabs{c} \leq \cabs{\cpoly{a}{(n + 1) + 1}{z}}$.
+    $\cpoly{a}{(n + 1) + 1}{z}$ is a complex number (by 1, PolynomialRules).
+    $\cabs{c}$ is a real number and $\cabs{\cpoly{a}{(n + 1) + 1}{z}}$ is a real number (by ModulusReal).
+    Contradiction (by 8, 9, NotLessEq).
+    End.
+
+    Hence the thesis (by 1, Vanishes).
+  \end{proof}
+\end{forthel}
+
+
+\section{Horner's scheme and sums of powers}
+
+Let $d$ be the shift $d(k) = c(k+1)$ of the coefficients. Then
+$\cpsum{c}{n+1}{z} = c(0) + z \cdot \cpsum{d}{n}{z}$. This is one step of
+Horner's scheme, and by induction the scheme computes the sum of
+powers of the mirrored coefficients: $n$ \emph{is reversible at $z$}
+if $\cpoly{a}{n+1}{z} = \cpsum{c}{n+1}{z}$ whenever $a$ mirrors $c$ at
+$n$.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[ConstantSum]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    Then $\cpsum{c}{1}{z} = c(0)$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+    $\cpsum{c}{0}{z} = \czero$ and $\cpsum{c}{0 + 1}{z} = \cadd{\cpsum{c}{0}{z}}{\cmul{c(0)}{\cpow{z}{0}}}$ (by PowerSumRules).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cpow{z}{0} = \cone$ (by ComplexPowerRules).
+    $c(0)$ is a complex number (by Coefficient).
+    $\cmul{c(0)}{\cone} = c(0)$ (by ComplexNeutral).
+    $\cadd{\czero}{c(0)} = c(0)$ (by ComplexZeroLaws).
+  \end{proof}
+
+  \begin{lemma}[ShiftAlgebra]
+    Let $z,e,X,D,b$ be complex numbers.
+    Then $\cadd{\cadd{b}{\cmul{z}{D}}}{\cmul{e}{\cmul{X}{z}}} = \cadd{b}{\cmul{z}{\cadd{D}{\cmul{e}{X}}}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cmul{e}{X}$ is a complex number and $\cmul{z}{D}$ is a complex number and $\cmul{X}{z}$ is a complex number (by ComplexClosed).
+    (2) $\cmul{z}{\cmul{e}{X}} = \cmul{\cmul{e}{X}}{z}$ (by 1, ComplexProductCommutative).
+    (3) $\cmul{\cmul{e}{X}}{z} = \cmul{e}{\cmul{X}{z}}$ (by ComplexProductAssociative).
+    (4) $\cmul{z}{\cadd{D}{\cmul{e}{X}}} = \cadd{\cmul{z}{D}}{\cmul{z}{\cmul{e}{X}}}$ (by 1, ComplexDistributive).
+    (5) $\cmul{e}{\cmul{X}{z}}$ is a complex number (by 1, ComplexClosed).
+    (6) $\cadd{\cadd{b}{\cmul{z}{D}}}{\cmul{e}{\cmul{X}{z}}} = \cadd{b}{\cadd{\cmul{z}{D}}{\cmul{e}{\cmul{X}{z}}}}$ (by 1, 5, ComplexSumAssociative).
+    Hence the thesis (by 2, 3, 4, 6).
+  \end{proof}
+
+  \begin{lemma}[ShiftedSum]
+    Let $c$ be a complex sequence and $z$ be a complex number.
+    Let $d$ be a coefficient shift of $c$.
+    For all natural numbers $n$ we have $\cpsum{c}{n + 1}{z} = \cadd{c(0)}{\cmul{z}{\cpsum{d}{n}{z}}}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (10) $d$ is a complex sequence (by CoefficientShift).
+    (11) $0$ is a natural number and $c(0)$ is a complex number (by ZeroNatural, Coefficient).
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cpsum{c}{1}{z} = c(0)$ (by ConstantSum).
+    $\cpsum{d}{0}{z} = \czero$ (by 10, PowerSumRules).
+    $\cmul{z}{\czero} = \czero$ (by ComplexZeroLaws).
+    $\cadd{c(0)}{\czero} = c(0)$ (by 11, ComplexNeutral).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\cpsum{c}{i + 1}{z} = \cadd{c(0)}{\cmul{z}{\cpsum{d}{i}{z}}}$.
+    (1) $i + 1$ is a natural number (by SuccessorNatural).
+    Take a complex number $D$ such that $D = \cpsum{d}{i}{z}$ (by 10, PowerSumRules).
+    Take a complex number $e$ such that $e = c(i + 1)$ (by 1, Coefficient).
+    Take a complex number $X$ such that $X = \cpow{z}{i}$ (by ComplexPowerRules).
+    (2) $\cpsum{c}{(i + 1) + 1}{z} = \cadd{\cpsum{c}{i + 1}{z}}{\cmul{c(i + 1)}{\cpow{z}{i + 1}}}$ (by 1, PowerSumRules).
+    (3) $\cpow{z}{i + 1} = \cmul{X}{z}$ (by ComplexPowerRules).
+    (4) $\cpsum{d}{i + 1}{z} = \cadd{\cpsum{d}{i}{z}}{\cmul{d(i)}{\cpow{z}{i}}}$ (by 10, PowerSumRules).
+    (5) $d(i) = e$ (by CoefficientShift).
+    (6) $\cadd{\cadd{c(0)}{\cmul{z}{D}}}{\cmul{e}{\cmul{X}{z}}} = \cadd{c(0)}{\cmul{z}{\cadd{D}{\cmul{e}{X}}}}$ (by 11, ShiftAlgebra).
+    $\cpsum{c}{(i + 1) + 1}{z} = \cadd{\cadd{c(0)}{\cmul{z}{D}}}{\cmul{e}{\cmul{X}{z}}}$ (by 0, 2, 3).
+    $\cpsum{d}{i + 1}{z} = \cadd{D}{\cmul{e}{X}}$ (by 4, 5).
+    Hence the thesis (by 6).
+    End.
+  \end{proof}
+
+  \begin{definition}[Reversible]
+    Let $z$ be a complex number.
+    $n$ is reversible at $z$ iff for all complex sequences $a,c$ such that $a$ mirrors $c$ at $n$ we have $\cpoly{a}{n + 1}{z} = \cpsum{c}{n + 1}{z}$.
+  \end{definition}
+
+  \begin{theorem}[HornerScheme]
+    Let $z$ be a complex number.
+    Then $n$ is reversible at $z$ for all natural numbers $n$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Let us show that for all complex sequences $a,c$ such that $a$ mirrors $c$ at $n$ we have $\cpoly{a}{n + 1}{z} = \cpsum{c}{n + 1}{z}$.
+
+    Let $a,c$ be complex sequences. Assume that $a$ mirrors $c$ at $n$.
+    (1) $0$ is a natural number (by ZeroNatural).
+
+    Case $n = 0$.
+    $0 + 0 = 0$ (by ZeroAdd).
+    (2) $a(0) = c(0)$ (by 1, Mirrors).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\cpoly{a}{1}{z} = a(0)$ (by ConstantPolynomial).
+    $\cpsum{c}{1}{z} = c(0)$ (by ConstantSum).
+    Hence the thesis (by 2).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (3) $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (4) $i$ is reversible at $z$.
+    Take a coefficient shift $d$ of $c$ (by CoefficientShiftExists).
+    (5) $d$ is a complex sequence (by CoefficientShift).
+
+    (6) $a$ mirrors $d$ at $i$.
+
+    Proof.
+    Let us show that for all natural numbers $k,j$ such that $k + j = i$ we have $a(k) = d(j)$.
+    Let $k,j$ be natural numbers. Assume $k + j = i$.
+    (61) $j + 1$ is a natural number (by SuccessorNatural).
+    (62) $k + (j + 1) = (k + j) + 1$ (by AddAssociative).
+
+    (63) $a(k) = c(j + 1)$ (by 3, 61, 62, Mirrors).
+    (64) $d(j) = c(j + 1)$ (by CoefficientShift).
+    Hence the thesis (by 63, 64).
+    End.
+    Hence the thesis (by 5, Mirrors).
+    Qed.
+
+    (7) $\cpoly{a}{i + 1}{z} = \cpsum{d}{i + 1}{z}$ (by 4, 5, 6, Reversible).
+    (8) $i + 1$ is a natural number (by SuccessorNatural).
+    $(i + 1) + 0 = i + 1$ (by AddZero).
+    (9) $a(i + 1) = c(0)$ (by 1, 3, 8, Mirrors).
+    (10) $\cpoly{a}{(i + 1) + 1}{z} = \cadd{\cmul{z}{\cpoly{a}{i + 1}{z}}}{a(i + 1)}$ (by 8, PolynomialRules).
+    (11) $\cpsum{c}{(i + 1) + 1}{z} = \cadd{c(0)}{\cmul{z}{\cpsum{d}{i + 1}{z}}}$ (by 8, ShiftedSum).
+
+    Take a complex number $D$ such that $D = \cpsum{d}{i + 1}{z}$ (by 5, 8, PowerSumRules).
+    (12) $\cmul{z}{D}$ is a complex number (by ComplexClosed).
+    (13) $c(0)$ is a complex number (by 1, Coefficient).
+    (14) $\cadd{\cmul{z}{D}}{c(0)} = \cadd{c(0)}{\cmul{z}{D}}$ (by 12, 13, ComplexSumCommutative).
+    Hence the thesis (by 3, 7, 9, 10, 11, 14).
+    End.
+    End.
+
+    Hence $n$ is reversible at $z$ (by Reversible).
+  \end{proof}
+\end{forthel}
+
+
+\section{The fundamental theorem of algebra}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{theorem}[FundamentalTheoremOfAlgebra]
+    Let $c$ be a complex sequence.
+    Assume $n \neq 0$ and $c(n) \neq \czero$.
+    Then there exists a complex number $z$ such that $\cpsum{c}{n + 1}{z} = \czero$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (1) $n = i + 1$ (by SubAdd).
+    Take a complex sequence $a$ such that $a$ mirrors $c$ at $n$ (by MirrorExists).
+    (2) $0$ is a natural number (by ZeroNatural).
+    $0 + n = n$ (by ZeroAdd).
+    (3) $a(0) = c(n)$ (by 2, Mirrors).
+
+    (31) $a$ vanishes somewhere at $(i + 1) + 1$ (by 3, HornerRoot).
+    (32) $(i + 1) + 1$ is a natural number (by SuccessorNatural).
+    Take a complex number $z$ such that $\cpoly{a}{(i + 1) + 1}{z} = \czero$ (by 31, 32, Vanishes).
+    (4) $n$ is reversible at $z$ (by HornerScheme).
+    (5) $\cpoly{a}{n + 1}{z} = \cpsum{c}{n + 1}{z}$ (by 4, Reversible).
+    Hence the thesis (by 1, 5).
+  \end{proof}
+\end{forthel}
+
+\end{document}

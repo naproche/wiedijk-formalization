@@ -1,0 +1,407 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Factorials and Twisted Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Two links between series of different kinds. First, the coefficients
+of the exponential series are those of the geometric series divided
+by factorials:
+$c! \cdot \cexps{z}(c) = \cpowers{z}(c)$ in both parts
+(\emph{FactorialLink}), and the same for sums over a list of numbers
+(\emph{FactorialLadder}). Second, a complex sequence $F$ \emph{twists}
+a real sequence $a$ by $z$ if $F(c) = a(c) \cdot z^c$, i.e.\ if $F$
+is the power series $a(z x)$. Twisting is compatible with the
+convolution (\emph{TwistConv}): $a(z x) \cdot b(z x) = (a \ast b)(z x)$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/power-sum-series.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym reflect/-s]
+
+  [synonym match/matches]
+
+  [synonym family/families]
+\end{forthel}
+
+
+
+\section{Factorials}
+
+\noindent
+The proof of \emph{FactorialLink} is an induction with the recursions
+of the two series; the passage to sums uses that the parts of a
+termwise sum are the sums of the parts.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[ScaledProductParts]
+    Let $N,a,b,u,v$ be real numbers.
+    Then $N * ((u * a) - (v * b)) = (u * (N * a)) - (v * (N * b))$ and $N * ((u * b) + (v * a)) = (u * (N * b)) + (v * (N * a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N * (u * a) = u * (N * a)$ and $N * (v * b) = v * (N * b)$ (by MulAssociative, MulCommutative).
+    (2) $N * (u * b) = u * (N * b)$ and $N * (v * a) = v * (N * a)$ (by MulAssociative, MulCommutative).
+    (3) $N * ((u * a) - (v * b)) = (N * (u * a)) - (N * (v * b))$ (by SubDistributive).
+    (4) $N * ((u * b) + (v * a)) = (N * (u * b)) + (N * (v * a))$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[FactorialLink]
+    Let $z$ be a complex number.
+    For all natural numbers $c$ we have $\fac{c} * \rs{\cexps{z}}(c) = \rs{\cpowers{z}}(c)$ and $\fac{c} * \is{\cexps{z}}(c) = \is{\cpowers{z}}(c)$.
+  \end{lemma}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    (a) $\cexps{z}$ is a complex sequence and $\cpowers{z}$ is a complex sequence (by CExpsFacts, GeometricSeries).
+    Case $c = 0$.
+    (b) $\cexps{z}(0) = \cone$ and $\cpowers{z}(0) = \cone$ (by CExpsFacts, GeometricSeries).
+    (c) $\cexps{z}(0) = (\rs{\cexps{z}}(0),\is{\cexps{z}}(0))$ and $\rs{\cexps{z}}(0)$ is a real number and $\is{\cexps{z}}(0)$ is a real number (by a, ZeroNatural, PartValues).
+
+    (d) $\cpowers{z}(0) = (\rs{\cpowers{z}}(0),\is{\cpowers{z}}(0))$ and $\rs{\cpowers{z}}(0)$ is a real number and $\is{\cpowers{z}}(0)$ is a real number (by a, ZeroNatural, PartValues).
+    (e) $\rs{\cexps{z}}(0) = \rs{\cpowers{z}}(0)$ and $\is{\cexps{z}}(0) = \is{\cpowers{z}}(0)$ (by b, c, d, PairEquality).
+    $\fac{0} = 1$ (by FactorialZero).
+    Hence the thesis (by e, c, OneMul).
+    End.
+
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    Then $c = j + 1$ (by SubAdd).
+    Hence $j < c$ (by LessSuccessor).
+    Hence $j \prec c$ (by InductionOrder).
+
+    (1) $\fac{j} * \rs{\cexps{z}}(j) = \rs{\cpowers{z}}(j)$ and $\fac{j} * \is{\cexps{z}}(j) = \is{\cpowers{z}}(j)$.
+    Take real numbers $a,b$ such that $a = \rs{\cexps{z}}(j)$ and $b = \is{\cexps{z}}(j)$ (by a, PartValues).
+    (2) $a$ is a real number and $b$ is a real number and $\cexps{z}(j) = (a,b)$ (by a, PartValues).
+    Take real numbers $u,v$ such that $z = (u,v)$ (by ComplexCoordinates).
+    (zz) $u$ is a real number and $v$ is a real number and $z = (u,v)$.
+    (3a) $\cmul{(u,v)}{(a,b)} = ((u * a) - (v * b),(u * b) + (v * a))$ (by zz, 2, ProductOfPairs).
+
+    (3) $\cmul{z}{\cexps{z}(j)} = ((u * a) - (v * b),(u * b) + (v * a))$ (by zz, 2, 3a).
+    (4) $\repart{\cmul{z}{\cexps{z}(j)}} = (u * a) - (v * b)$ and $\impart{\cmul{z}{\cexps{z}(j)}} = (u * b) + (v * a)$ (by 3, PartsOfPair).
+    (5) $(j + 1) * \rs{\cexps{z}}(j + 1) = (u * a) - (v * b)$ and $(j + 1) * \is{\cexps{z}}(j + 1) = (u * b) + (v * a)$ (by 4, CExpsStep).
+    Take real numbers $p,q$ such that $p = \rs{\cpowers{z}}(j)$ and $q = \is{\cpowers{z}}(j)$ (by a, PartValues).
+    (6) $p$ is a real number and $q$ is a real number and $\cpowers{z}(j) = (p,q)$ (by a, PartValues).
+
+    (7) $\cpowers{z}(j + 1) = \cmul{z}{\cpowers{z}(j)}$ (by GeometricSeries).
+    (8a) $\cmul{(u,v)}{(p,q)} = ((u * p) - (v * q),(u * q) + (v * p))$ (by zz, 6, ProductOfPairs).
+    (8) $\cmul{z}{\cpowers{z}(j)} = ((u * p) - (v * q),(u * q) + (v * p))$ (by zz, 6, 8a).
+    (9) $\cpowers{z}(j + 1) = (\rs{\cpowers{z}}(j + 1),\is{\cpowers{z}}(j + 1))$ and $\rs{\cpowers{z}}(j + 1)$ is a real number and $\is{\cpowers{z}}(j + 1)$ is a real number (by a, SuccessorNatural, PartValues).
+    (10) $\rs{\cpowers{z}}(j + 1) = (u * p) - (v * q)$ and $\is{\cpowers{z}}(j + 1) = (u * q) + (v * p)$ (by 7, 8, 9, PairEquality).
+    (11) $\fac{j}$ is a real number and $\fac{(j + 1)} = \fac{j} * (j + 1)$ (by FactorialNatural, FactorialSuccessor).
+
+    (12) $p = \fac{j} * a$ and $q = \fac{j} * b$ (by 1).
+    (13a) $\fac{j} * ((u * a) - (v * b)) = (u * (\fac{j} * a)) - (v * (\fac{j} * b))$ and $\fac{j} * ((u * b) + (v * a)) = (u * (\fac{j} * b)) + (v * (\fac{j} * a))$ (by 11, 2, zz, ScaledProductParts).
+    (13) $\fac{j} * ((u * a) - (v * b)) = (u * p) - (v * q)$ and $\fac{j} * ((u * b) + (v * a)) = (u * q) + (v * p)$ (by 13a, 12).
+    Take real numbers $A,B$ such that $A = \rs{\cexps{z}}(j + 1)$ and $B = \is{\cexps{z}}(j + 1)$ (by a, SuccessorNatural, PartValues).
+    (14a) $A$ is a real number and $B$ is a real number and $j + 1$ is a real number (by a, SuccessorNatural, PartValues).
+
+    (14p) $(\fac{j} * (j + 1)) * A = \fac{j} * ((j + 1) * A)$ (by 11, 14a, MulAssociative).
+    (14q) $(\fac{j} * (j + 1)) * B = \fac{j} * ((j + 1) * B)$ (by 11, 14a, MulAssociative).
+    (14) $\fac{(j + 1)} * A = \fac{j} * ((j + 1) * A)$ and $\fac{(j + 1)} * B = \fac{j} * ((j + 1) * B)$ (by 11, 14p, 14q).
+    (15) $\fac{(j + 1)} * A = (u * p) - (v * q)$ and $\fac{(j + 1)} * B = (u * q) + (v * p)$ (by 14, 5, 13).
+    Hence the thesis (by 15, 10).
+    End.
+  \end{proof}
+
+  \begin{theorem}[FactorialLadder]
+    Let $s$ be a complex sequence. Let $f$ be an exponential family of $s$. Let $g$ be a geometric family of $s$.
+    For all natural numbers $n$ and all natural numbers $c$ we have $\fac{c} * \rs{\lsum{f}{n}}(c) = \rs{\lsum{g}{n}}(c)$ and $\fac{c} * \is{\lsum{f}{n}}(c) = \is{\lsum{g}{n}}(c)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $c$ be a natural number.
+    (a) $f$ is a series family and $g$ is a series family (by ExponentialFamilyTerm, GeometricFamilyTerm).
+    (a1) $\fac{c}$ is a real number (by FactorialNatural).
+    Case $n = 0$.
+    (b) $\lsum{g}{0} = \ccon{\czero}$ and $\lsum{f}{0} = \ccon{\czero}$ (by a, LSumRules).
+    (c) $\rs{\ccon{\czero}}(c) = 0$ and $\is{\ccon{\czero}}(c) = 0$ (by ZeroParts).
+
+    $\fac{c} * 0 = 0$ (by a1, MulZero).
+    Hence the thesis (by b, c).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    Then $n = j + 1$ (by SubAdd).
+    Hence $j < n$ (by LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+
+    (1) $\fac{c} * \rs{\lsum{f}{j}}(c) = \rs{\lsum{g}{j}}(c)$ and $\fac{c} * \is{\lsum{f}{j}}(c) = \is{\lsum{g}{j}}(c)$.
+    (2) $\lsum{g}{j}$ is a complex sequence and $\lsum{g}{j + 1} = \cplus{\lsum{g}{j}}{g(j)}$ (by a, LSumRules).
+    (3) $\lsum{f}{j}$ is a complex sequence and $\lsum{f}{j + 1} = \cplus{\lsum{f}{j}}{f(j)}$ (by a, LSumRules).
+    (4) $s(j)$ is a complex number and $f(j) = \cexps{s(j)}$ and $g(j) = \cpowers{s(j)}$ (by ExponentialFamilyTerm, GeometricFamilyTerm).
+    (5) $\fac{c} * \rs{f(j)}(c) = \rs{g(j)}(c)$ and $\fac{c} * \is{f(j)}(c) = \is{g(j)}(c)$ (by 4, FactorialLink).
+    (6) $f(j)$ is a complex sequence and $g(j)$ is a complex sequence (by a, FamilyTerm).
+
+    (7) $\rs{\cplus{\lsum{f}{j}}{f(j)}}(c) = \rs{\lsum{f}{j}}(c) + \rs{f(j)}(c)$ and $\is{\cplus{\lsum{f}{j}}{f(j)}}(c) = \is{\lsum{f}{j}}(c) + \is{f(j)}(c)$ (by 3, 6, CPlusParts).
+    (8) $\rs{\cplus{\lsum{g}{j}}{g(j)}}(c) = \rs{\lsum{g}{j}}(c) + \rs{g(j)}(c)$ and $\is{\cplus{\lsum{g}{j}}{g(j)}}(c) = \is{\lsum{g}{j}}(c) + \is{g(j)}(c)$ (by 2, 6, CPlusParts).
+    (9) $\rs{\lsum{f}{j}}(c)$ is a real number and $\rs{f(j)}(c)$ is a real number and $\is{\lsum{f}{j}}(c)$ is a real number and $\is{f(j)}(c)$ is a real number (by 3, 6, PartValues).
+
+    (10) $\fac{c} * (\rs{\lsum{f}{j}}(c) + \rs{f(j)}(c)) = (\fac{c} * \rs{\lsum{f}{j}}(c)) + (\fac{c} * \rs{f(j)}(c))$ (by a1, 9, Distributive).
+    (11) $\fac{c} * (\is{\lsum{f}{j}}(c) + \is{f(j)}(c)) = (\fac{c} * \is{\lsum{f}{j}}(c)) + (\fac{c} * \is{f(j)}(c))$ (by a1, 9, Distributive).
+    Hence the thesis (by 1, 2, 3, 5, 7, 8, 10, 11).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Twists}
+
+\noindent
+\emph{GeometricAdd} is the rule $z^{i + j} = z^i \odot z^j$ for the
+terms of $\cpowers{z}$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[GeometricAdd]
+    Let $z$ be a complex number.
+    For all natural numbers $m$ we have $\cpowers{z}(k + m) = \cmul{\cpowers{z}(k)}{\cpowers{z}(m)}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    (a) $\cpowers{z}$ is a complex sequence (by GeometricSeries).
+    (b) $\cpowers{z}(k)$ is a complex number (by a, ComplexTerm).
+    Case $m = 0$.
+    $k + 0 = k$.
+    $\cpowers{z}(0) = \cone$ (by GeometricSeries).
+
+    $\cmul{\cpowers{z}(k)}{\cone} = \cpowers{z}(k)$ (by b, ComplexNeutral).
+    End.
+    Case $m \neq 0$.
+    Take a natural number $j$ such that $j = m - 1$ (by Predecessor).
+    Then $m = j + 1$ (by SubAdd).
+    Hence $j < m$ (by LessSuccessor).
+    Hence $j \prec m$ (by InductionOrder).
+
+    (1) $\cpowers{z}(k + j) = \cmul{\cpowers{z}(k)}{\cpowers{z}(j)}$.
+    (2) $k + j$ is a natural number and $k + (j + 1) = (k + j) + 1$ (by SumNatural, AddAssociative).
+    (3) $\cpowers{z}((k + j) + 1) = \cmul{z}{\cpowers{z}(k + j)}$ (by 2, GeometricSeries).
+    (4) $\cpowers{z}(j + 1) = \cmul{z}{\cpowers{z}(j)}$ (by GeometricSeries).
+    (5) $\cpowers{z}(j)$ is a complex number (by a, ComplexTerm).
+    Take complex numbers $p,q$ such that $p = \cpowers{z}(k)$ and $q = \cpowers{z}(j)$ (by b, 5).
+
+    (6) $\cmul{p}{\cmul{z}{q}} = \cmul{\cmul{p}{z}}{q}$ (by ComplexProductAssociative).
+    (7) $\cmul{p}{z} = \cmul{z}{p}$ (by ComplexProductCommutative).
+    (8) $\cmul{\cmul{z}{p}}{q} = \cmul{z}{\cmul{p}{q}}$ (by ComplexProductAssociative).
+    (9) $\cmul{p}{\cmul{z}{q}} = \cmul{z}{\cmul{p}{q}}$ (by 6, 7, 8).
+    Hence the thesis (by 1, 2, 3, 4, 9).
+    End.
+  \end{proof}
+
+  \begin{lemma}[GeometricParts]
+    Let $z$ be a complex number. Let $i,j$ be natural numbers.
+    Then $\rs{\cpowers{z}}(i + j) = (\rs{\cpowers{z}}(i) * \rs{\cpowers{z}}(j)) - (\is{\cpowers{z}}(i) * \is{\cpowers{z}}(j))$ and $\is{\cpowers{z}}(i + j) = (\rs{\cpowers{z}}(i) * \is{\cpowers{z}}(j)) + (\is{\cpowers{z}}(i) * \rs{\cpowers{z}}(j))$.
+  \end{lemma}
+  \begin{proof}
+    (a) $\cpowers{z}$ is a complex sequence (by GeometricSeries).
+    Take a complex sequence $P$ such that $P = \cpowers{z}$ (by a).
+    (1) $P(i + j) = \cmul{P(i)}{P(j)}$ (by GeometricAdd).
+    Take real numbers $c,d,e,f$ such that $c = \rs{P}(i)$ and $d = \rs{P}(j)$ and $e = \is{P}(i)$ and $f = \is{P}(j)$ (by PartValues).
+    (2) $P(i) = (c,e)$ and $P(j) = (d,f)$ (by PartValues).
+
+    (3) $\cmul{(c,e)}{(d,f)} = ((c * d) - (e * f),(c * f) + (e * d))$ (by ProductOfPairs).
+    (4) $i + j$ is a natural number (by SumNatural).
+    (5) $P(i + j) = (\rs{P}(i + j),\is{P}(i + j))$ and $\rs{P}(i + j)$ is a real number and $\is{P}(i + j)$ is a real number (by 4, PartValues).
+    (6) $(\rs{P}(i + j),\is{P}(i + j)) = ((c * d) - (e * f),(c * f) + (e * d))$ (by 1, 2, 3, 5).
+    (7) $\rs{P}(i + j) = (c * d) - (e * f)$ and $\is{P}(i + j) = (c * f) + (e * d)$ (by 5, 6, PairEquality).
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{definition}[Twists]
+    Let $a$ be a real sequence. Let $z$ be a complex number. Let $F$ be a complex sequence.
+    $F$ twists $a$ by $z$ iff for all natural numbers $c$ we have $F(c) = \cmul{(a(c),0)}{\cpowers{z}(c)}$.
+  \end{definition}
+
+  \begin{lemma}[TwistExists]
+    Let $a$ be a real sequence. Let $z$ be a complex number.
+    Then there exists a complex sequence $F$ such that $F$ twists $a$ by $z$.
+  \end{lemma}
+  \begin{proof}
+    (a) $\cpowers{z}$ is a complex sequence (by GeometricSeries).
+    (1) For all natural numbers $c$ ($a(c)$ is a real number and $(a(c),0)$ is a complex number and $\cpowers{z}(c)$ is a complex number and $\cmul{(a(c),0)}{\cpowers{z}(c)} \in \mathbb{C}$).
+    Proof.
+    Let $c$ be a natural number.
+    $a(c)$ is a real number (by RealSequence).
+    $(a(c),0)$ is a complex number (by ComplexIntro).
+    $\cpowers{z}(c)$ is a complex number (by a, ComplexTerm).
+
+    $\cmul{(a(c),0)}{\cpowers{z}(c)}$ is a complex number (by ComplexClosed).
+    Qed.
+    Define $F(c) = \cmul{(a(c),0)}{\cpowers{z}(c)}$ for $c \in \mathbb{N}$.
+    (2) $F$ is a map such that $\dom(F) = \mathbb{N}$.
+    (3) For all natural numbers $c$ we have $F(c) \in \mathbb{C}$ (by 1).
+    (4) $F$ is a complex sequence (by 2, 3, ComplexSequence).
+    (5) For all natural numbers $c$ we have $F(c) = \cmul{(a(c),0)}{\cpowers{z}(c)}$.
+    Hence $F$ twists $a$ by $z$ (by 4, 5, Twists).
+  \end{proof}
+
+  \begin{lemma}[ScalarPair]
+    Let $t,c,s$ be real numbers.
+    Then $\cmul{(t,0)}{(c,s)} = (t * c,t * s)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cmul{(t,0)}{(c,s)} = ((t * c) - (0 * s),(t * s) + (0 * c))$ (by ProductOfPairs).
+    $0 * s = 0$ and $0 * c = 0$ (by MulZero).
+    $(t * c) - 0 = t * c$ (by SubZero).
+    $(t * s) + 0 = t * s$ (by AddZero).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[TwistParts]
+    Let $a$ be a real sequence. Let $z$ be a complex number. Let $F$ be a complex sequence such that $F$ twists $a$ by $z$.
+    Then $\rs{F}(k) = a(k) * \rs{\cpowers{z}}(k)$ and $\is{F}(k) = a(k) * \is{\cpowers{z}}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (a) $\cpowers{z}$ is a complex sequence (by GeometricSeries).
+    Take a complex sequence $P$ such that $P = \cpowers{z}$ (by a).
+    (1) $F(k) = \cmul{(a(k),0)}{P(k)}$ (by Twists).
+    Take real numbers $c,s$ such that $c = \rs{P}(k)$ and $s = \is{P}(k)$ (by PartValues).
+    (2) $P(k) = (c,s)$ (by PartValues).
+
+    Take a real number $t$ such that $t = a(k)$ (by RealSequence).
+    (3) $\cmul{(t,0)}{(c,s)} = (t * c,t * s)$ (by ScalarPair).
+    (4) $F(k) = (\rs{F}(k),\is{F}(k))$ and $\rs{F}(k)$ is a real number and $\is{F}(k)$ is a real number (by PartValues).
+    (5) $(\rs{F}(k),\is{F}(k)) = (t * c,t * s)$ (by 1, 2, 3, 4).
+    (6) $\rs{F}(k) = t * c$ and $\is{F}(k) = t * s$ (by 4, 5, PairEquality).
+    Hence the thesis (by 6).
+  \end{proof}
+
+  \begin{lemma}[TwistAlgebra]
+    Let $p,q,c,d,e,f$ be real numbers.
+    Then $((p * c) * (q * d)) + ((-1) * ((p * e) * (q * f))) = ((c * d) - (e * f)) * (p * q)$ and $((p * c) * (q * f)) + (1 * ((p * e) * (q * d))) = ((c * f) + (e * d)) * (p * q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(p * c) * (q * d) = (p * q) * (c * d)$ and $(p * e) * (q * f) = (p * q) * (e * f)$ (by MulShuffle).
+    (2) $(p * c) * (q * f) = (p * q) * (c * f)$ and $(p * e) * (q * d) = (p * q) * (e * d)$ (by MulShuffle).
+    Take real numbers $P,A,B,C,D$ such that $P = p * q$ and $A = c * d$ and $B = e * f$ and $C = c * f$ and $D = e * d$.
+    (3) $(P * A) + ((-1) * (P * B)) = (P * A) - (P * B)$ and $(P * C) + (1 * (P * D)) = (P * C) + (P * D)$ (by MinusOneTimes).
+    (4) $(P * A) - (P * B) = (A * P) - (B * P)$ and $(P * C) + (P * D) = (C * P) + (D * P)$ (by MulCommutative).
+    (5) $(A - B) * P = (A * P) - (B * P)$ (by SubDistributiveRight).
+    (6) $(C + D) * P = (C * P) + (D * P)$ (by DistributiveRight).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[TwistCore]
+    Let $a,b$ be real sequences. Let $z$ be a complex number.
+    Let $F,G$ be complex sequences such that $F$ twists $a$ by $z$ and $G$ twists $b$ by $z$.
+    Then $\conv{\rs{F}}{\rs{G}}(r) - \conv{\is{F}}{\is{G}}(r) = \rs{\cpowers{z}}(r) * \conv{a}{b}(r)$ and $\conv{\rs{F}}{\is{G}}(r) + \conv{\is{F}}{\rs{G}}(r) = \is{\cpowers{z}}(r) * \conv{a}{b}(r)$.
+  \end{lemma}
+  \begin{proof}
+    (a) $\cpowers{z}$ is a complex sequence (by GeometricSeries).
+    Take a complex sequence $P$ such that $P = \cpowers{z}$ (by a).
+    (b) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence and $\rs{P}$ is a real sequence and $\is{P}$ is a real sequence (by PartValues).
+    Take a real sequence $u$ such that $u$ reflects $\rs{G}$ at $r$ (by b, ReflectExists).
+    (ru) $u$ is a real sequence and $u$ reflects $\rs{G}$ at $r$.
+    Take a real sequence $v$ such that $v$ reflects $\is{G}$ at $r$ (by b, ReflectExists).
+    (rv) $v$ is a real sequence and $v$ reflects $\is{G}$ at $r$.
+
+    Take a real sequence $w$ such that $w$ reflects $b$ at $r$ (by ReflectExists).
+    (rw) $w$ is a real sequence and $w$ reflects $b$ at $r$.
+    (c) $r + 1$ is a natural number (by SuccessorNatural).
+    (1) $\conv{\rs{F}}{\rs{G}}(r) = \sdot{\rs{F}}{u}{r + 1}$ and $\conv{\is{F}}{\is{G}}(r) = \sdot{\is{F}}{v}{r + 1}$ (by b, ConvValue).
+    (2) $\conv{\rs{F}}{\is{G}}(r) = \sdot{\rs{F}}{v}{r + 1}$ and $\conv{\is{F}}{\rs{G}}(r) = \sdot{\is{F}}{u}{r + 1}$ (by b, ConvValue).
+    (3) $\conv{a}{b}(r) = \sdot{a}{w}{r + 1}$ (by ConvValue).
+    (4) For all natural numbers $i$ such that $i < r + 1$ we have $(\rs{F}(i) * u(i)) + ((-1) * (\is{F}(i) * v(i))) = \rs{P}(r) * (a(i) * w(i))$ and $(\rs{F}(i) * v(i)) + (1 * (\is{F}(i) * u(i))) = \is{P}(r) * (a(i) * w(i))$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < r + 1$.
+    $i \leq r$ (by LessSuccessorLessEq).
+    Take a natural number $j$ such that $j = r - i$ (by NaturalDifference).
+    (41) $j + i = r$ (by NaturalDifference).
+    (42) $j$ is a natural number and $i + j = r$ (by 41, AddCommutative).
+    (43a) $u(i) = \rs{G}(j)$ (by b, ru, 42, ReflectValue).
+
+    (43b) $v(i) = \is{G}(j)$ (by b, rv, 42, ReflectValue).
+    (43c) $w(i) = b(j)$ (by rw, 42, ReflectValue).
+    (43) $u(i) = \rs{G}(j)$ and $v(i) = \is{G}(j)$ and $w(i) = b(j)$ (by 43a, 43b, 43c).
+    (44) $\rs{G}(j) = b(j) * \rs{P}(j)$ and $\is{G}(j) = b(j) * \is{P}(j)$ (by TwistParts).
+    (45) $\rs{F}(i) = a(i) * \rs{P}(i)$ and $\is{F}(i) = a(i) * \is{P}(i)$ (by TwistParts).
+    (46) $\rs{P}(i + j) = (\rs{P}(i) * \rs{P}(j)) - (\is{P}(i) * \is{P}(j))$ and $\is{P}(i + j) = (\rs{P}(i) * \is{P}(j)) + (\is{P}(i) * \rs{P}(j))$ (by GeometricParts).
+    Take real numbers $p,q$ such that $p = a(i)$ and $q = b(j)$ (by RealSequence).
+    Take real numbers $c,d,e,f$ such that $c = \rs{P}(i)$ and $d = \rs{P}(j)$ and $e = \is{P}(i)$ and $f = \is{P}(j)$ (by b, RealSequence).
+
+    (47) $((p * c) * (q * d)) + ((-1) * ((p * e) * (q * f))) = ((c * d) - (e * f)) * (p * q)$ and $((p * c) * (q * f)) + (1 * ((p * e) * (q * d))) = ((c * f) + (e * d)) * (p * q)$ (by TwistAlgebra).
+    Hence the thesis (by 42, 43, 44, 45, 46, 47).
+    Qed.
+    (5) $\tprod{a}{w}$ gathers $\tprod{\rs{F}}{u}$ and $\tprod{\is{F}}{v}$ with $-1$ by $\rs{P}(r)$ below $r + 1$.
+    Proof.
+    (51) $\rs{P}(r)$ is a real number and $-1$ is a real number (by b, RealSequence).
+    (52) $\tprod{a}{w}$ is a real sequence and $\tprod{\rs{F}}{u}$ is a real sequence and $\tprod{\is{F}}{v}$ is a real sequence (by b, TProdFacts).
+    (53) For all natural numbers $i$ such that $i < r + 1$ we have $\tprod{\rs{F}}{u}(i) + ((-1) * \tprod{\is{F}}{v}(i)) = \rs{P}(r) * \tprod{a}{w}(i)$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < r + 1$.
+    $\tprod{\rs{F}}{u}(i) = \rs{F}(i) * u(i)$ and $\tprod{\is{F}}{v}(i) = \is{F}(i) * v(i)$ and $\tprod{a}{w}(i) = a(i) * w(i)$ (by b, TProdFacts).
+    Hence the thesis (by 4).
+    Qed.
+    Hence the thesis (by c, 51, 52, 53, Gathers).
+    Qed.
+    (6) $\tprod{a}{w}$ gathers $\tprod{\rs{F}}{v}$ and $\tprod{\is{F}}{u}$ with $1$ by $\is{P}(r)$ below $r + 1$.
+
+    Proof.
+    (61) $\is{P}(r)$ is a real number and $1$ is a real number (by b, RealSequence).
+    (62) $\tprod{a}{w}$ is a real sequence and $\tprod{\rs{F}}{v}$ is a real sequence and $\tprod{\is{F}}{u}$ is a real sequence (by b, TProdFacts).
+    (63) For all natural numbers $i$ such that $i < r + 1$ we have $\tprod{\rs{F}}{v}(i) + (1 * \tprod{\is{F}}{u}(i)) = \is{P}(r) * \tprod{a}{w}(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < r + 1$.
+
+    $\tprod{\rs{F}}{v}(i) = \rs{F}(i) * v(i)$ and $\tprod{\is{F}}{u}(i) = \is{F}(i) * u(i)$ and $\tprod{a}{w}(i) = a(i) * w(i)$ (by b, TProdFacts).
+    Hence the thesis (by 4).
+    Qed.
+    Hence the thesis (by c, 61, 62, 63, Gathers).
+    Qed.
+
+    (7) $\sdot{\rs{F}}{u}{r + 1} + ((-1) * \sdot{\is{F}}{v}{r + 1}) = \rs{P}(r) * \sdot{a}{w}{r + 1}$ (by b, c, 5, SDotGather).
+    (8) $\sdot{\rs{F}}{v}{r + 1} + (1 * \sdot{\is{F}}{u}{r + 1}) = \is{P}(r) * \sdot{a}{w}{r + 1}$ (by b, c, 6, SDotGather).
+    Take real numbers $A,B,C,D$ such that $A = \sdot{\rs{F}}{u}{r + 1}$ and $B = \sdot{\is{F}}{v}{r + 1}$ and $C = \sdot{\rs{F}}{v}{r + 1}$ and $D = \sdot{\is{F}}{u}{r + 1}$.
+    (9) $A + ((-1) * B) = A - B$ and $C + (1 * D) = C + D$ (by MinusOneTimes).
+    Hence the thesis (by 1, 2, 3, 7, 8, 9).
+  \end{proof}
+
+  \begin{theorem}[TwistConv]
+    Let $a,b$ be real sequences. Let $z$ be a complex number.
+    Let $F,G,H$ be complex sequences such that $F$ twists $a$ by $z$ and $G$ twists $b$ by $z$ and $H$ twists $\conv{a}{b}$ by $z$.
+    Then $\cconv{F}{G} = H$.
+  \end{theorem}
+  \begin{proof}
+    (a) $\conv{a}{b}$ is a real sequence (by ConvSequence).
+    (b) $\cconv{F}{G}$ is a complex sequence (by CConvParts).
+    (1) For all natural numbers $c$ we have $\rs{\cconv{F}{G}}(c) = \rs{H}(c)$ and $\is{\cconv{F}{G}}(c) = \is{H}(c)$.
+    Proof.
+    Let $c$ be a natural number.
+    (11) $\rs{\cconv{F}{G}}(c) = \conv{\rs{F}}{\rs{G}}(c) - \conv{\is{F}}{\is{G}}(c)$ and $\is{\cconv{F}{G}}(c) = \conv{\rs{F}}{\is{G}}(c) + \conv{\is{F}}{\rs{G}}(c)$ (by CConvParts).
+    (12) $\conv{\rs{F}}{\rs{G}}(c) - \conv{\is{F}}{\is{G}}(c) = \rs{\cpowers{z}}(c) * \conv{a}{b}(c)$ and $\conv{\rs{F}}{\is{G}}(c) + \conv{\is{F}}{\rs{G}}(c) = \is{\cpowers{z}}(c) * \conv{a}{b}(c)$ (by TwistCore).
+
+    (13) $\rs{H}(c) = \conv{a}{b}(c) * \rs{\cpowers{z}}(c)$ and $\is{H}(c) = \conv{a}{b}(c) * \is{\cpowers{z}}(c)$ (by a, TwistParts).
+    (14) $\cpowers{z}$ is a complex sequence (by GeometricSeries).
+    (15) $\rs{\cpowers{z}}(c)$ is a real number and $\is{\cpowers{z}}(c)$ is a real number and $\conv{a}{b}(c)$ is a real number (by 14, PartValues, ConvSequence).
+    (16) $\rs{\cpowers{z}}(c) * \conv{a}{b}(c) = \conv{a}{b}(c) * \rs{\cpowers{z}}(c)$ and $\is{\cpowers{z}}(c) * \conv{a}{b}(c) = \conv{a}{b}(c) * \is{\cpowers{z}}(c)$ (by 15, MulCommutative).
+    Hence the thesis (by 11, 12, 13, 16).
+    Qed.
+    (2) $\cconv{F}{G}$ matches $H$ (by b, 1, Matches).
+    Hence the thesis (by b, 2, MatchEqual).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,629 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 84:\\ Morley's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 84 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of F.~Morley
+(1899):
+
+\begin{plan}
+  The three points of intersection of the adjacent angle trisectors of
+  any triangle form an equilateral triangle.
+\end{plan}
+
+
+\section*{The statement}
+
+Points are pairs of real numbers, and $A$, $B$, $C$ are the vertices of
+a triangle: $\crs{A}{B}{C} \neq 0$. The angle $\ang{X}{V}{Y} \in [0,\pi]$
+at $V$ is defined by its cosine (theorem file~94). The two trisectors
+of the angles at $B$ and at $C$ that are adjacent to the side $BC$ meet
+in a point $P$; it is described by its angles and its side of $BC$:
+\begin{itemize}
+\item $P$ is a \emph{trisector point of $B$ and $C$ toward $A$} if
+  $P \neq B$, $P \neq C$, $P$ lies on the same side of the line $BC$ as
+  $A$, $3 \ang{P}{B}{C} = \ang{A}{B}{C}$ and
+  $3 \ang{P}{C}{B} = \ang{A}{C}{B}$.
+\item $Q$ and $R$ are trisector points of $C$ and $A$ toward $B$ and of
+  $A$ and $B$ toward $C$.
+\end{itemize}
+
+\noindent
+\emph{Morley}: then $|PQ|^2 = |QR|^2 = |RP|^2$, and
+\emph{MorleyLengths} states $|PQ| = |QR| = |RP|$ for the lengths.
+Such a point $P$ exists (the two trisectors meet inside the triangle),
+but this is not part of the statement and is not proved here.
+
+
+\section*{Proof plan}
+
+The proof is the classical trigonometric one. Let $3a$, $3b$, $3c$ be
+the angles at $A$, $B$, $C$ and $k = |BC|$.
+\begin{enumerate}
+\item If $\crs{A}{B}{C} < 0$, exchange $B$ and $C$; then $P$ stays and
+  $Q$, $R$ change roles (\emph{TrisectorSymmetric}). So let
+  $\crs{A}{B}{C} > 0$, and collect the data in one predicate, the
+  \emph{Morley configuration}, which is invariant under the cyclic
+  relabelling $A \to B \to C \to A$ (\emph{MorleyRotate}).
+\item At the vertex $B$ let $p = |BP|$, $r = |BR|$, $d = |BA|$. The law
+  of sines in the triangles $BCP$, $BAR$ and $BCA$ gives
+  $p \sin(b + c) = k \sin c$, $r \sin(b + a) = d \sin a$ and
+  $d \sin(3b + 3c) = k \sin 3c$ (\emph{CornerSineP}, \emph{CornerSineR},
+  \emph{CornerSineA}).
+\item The angle between $BP$ and $BR$ is $b$: the ray $BR$ makes the
+  angle $2b$ with $BC$ (\emph{CornerDoubleAngle}), and $P$ and $R$ lie
+  on the same side of $BC$ (\emph{CornerDoubleSide}). The law of
+  cosines gives $|PR|^2 = p^2 + r^2 - 2 p r \cos b$
+  (\emph{CornerDistance}).
+\end{enumerate}
+
+\begin{enumerate}
+\setcounter{enumi}{3}
+\item The trigonometric computation \emph{CornerTrig} yields
+  $(\sin 3a)^2 |PR|^2 = (4 k \sin a \sin b \sin c)^2$, hence
+  $|PR| = 4 (k / \sin 3a) \sin a \sin b \sin c$ (\emph{CornerSide}).
+\item By the law of sines $k / \sin 3a$ has the same value at all three
+  vertices, and so the three sides are equal (\emph{MorleyPositive}).
+\end{enumerate}
+
+
+\section*{What is imported}
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/sine-rule.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\noindent
+The library file on the law of sines reads theorem file~27 (sum of the
+angles), the library file on frames and the trigonometric library file
+for Morley's theorem; the latter reads the algebraic one. From these
+the proofs use \emph{SineRule}, \emph{TurnInner}, \emph{TurnCross},
+\emph{AnglePositive}, \emph{CosineIntro}, \emph{CornerTrig},
+\emph{ScaleCancel} and \emph{RatioEqual}, besides the notions of
+length, cosine and angle of theorem file~94.
+
+
+\section*{Trisector points}
+
+\noindent
+A trisector point is symmetric in its first two points, it lies on the
+same side of $BC$ as $A$, and the angles at $B$ and $C$ are the thirds
+of the angles of the triangle.
+\begin{forthel}
+  Let $A,B,C,D,P,Q,R$ denote points.
+
+  \begin{definition}[TrisectorPoint]
+    Let $A,B,C$ be points such that $A \neq B$ and $A \neq C$ and $B \neq C$.
+    A trisector point of $B$ and $C$ toward $A$ is a point $P$ such that $P \neq B$ and $P \neq C$ and $0 < \crs{B}{C}{P} * \crs{B}{C}{A}$ and $3 * \ang{P}{B}{C} = \ang{A}{B}{C}$ and $3 * \ang{P}{C}{B} = \ang{A}{C}{B}$.
+  \end{definition}
+
+  \begin{lemma}[TrisectorSymmetric]
+    Assume $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Let $P$ be a trisector point of $B$ and $C$ toward $A$.
+    Then $P$ is a trisector point of $C$ and $B$ toward $A$.
+  \end{lemma}
+  \begin{proof}
+    $P \neq B$ and $P \neq C$ and $0 < \crs{B}{C}{P} * \crs{B}{C}{A}$ and $3 * \ang{P}{B}{C} = \ang{A}{B}{C}$ and $3 * \ang{P}{C}{B} = \ang{A}{C}{B}$ (by TrisectorPoint).
+    $\crs{C}{B}{P} = -\crs{B}{C}{P}$ and $\crs{C}{B}{A} = -\crs{B}{C}{A}$ (by DeterminantSwap).
+    $(-\crs{B}{C}{P}) * (-\crs{B}{C}{A}) = \crs{B}{C}{P} * \crs{B}{C}{A}$ (by MulNegNeg).
+    Hence $0 < \crs{C}{B}{P} * \crs{C}{B}{A}$.
+    Hence the thesis (by TrisectorPoint).
+  \end{proof}
+
+  \begin{lemma}[TrisectorSide]
+    Assume $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Assume $0 < \crs{B}{C}{A}$.
+    Let $P$ be a trisector point of $B$ and $C$ toward $A$.
+    Then $0 < \crs{B}{C}{P}$ and $P \neq B$ and $P \neq C$.
+  \end{lemma}
+  \begin{proof}
+    $P \neq B$ and $P \neq C$ and $0 < \crs{B}{C}{P} * \crs{B}{C}{A}$ (by TrisectorPoint).
+    Hence the thesis (by PositiveOther).
+  \end{proof}
+
+  \begin{lemma}[TrisectorFirstAngle]
+    Assume $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Let $P$ be a trisector point of $B$ and $C$ toward $A$.
+    Let $b$ be a real number such that $3 * b = \ang{A}{B}{C}$.
+    Then $\ang{C}{B}{P} = b$.
+  \end{lemma}
+  \begin{proof}
+    $P \neq B$ and $3 * \ang{P}{B}{C} = \ang{A}{B}{C}$ (by TrisectorPoint).
+    $\ang{P}{B}{C} = b$ (by ThirdEqual).
+    $\ang{C}{B}{P} = \ang{P}{B}{C}$ (by AngleSymmetric).
+  \end{proof}
+
+  \begin{lemma}[TrisectorSecondAngle]
+    Assume $A \neq B$ and $A \neq C$ and $B \neq C$.
+    Let $P$ be a trisector point of $B$ and $C$ toward $A$.
+    Let $c$ be a real number such that $3 * c = \ang{A}{C}{B}$.
+    Then $\ang{B}{C}{P} = c$.
+  \end{lemma}
+  \begin{proof}
+    $P \neq C$ and $3 * \ang{P}{C}{B} = \ang{A}{C}{B}$ (by TrisectorPoint).
+    $\ang{P}{C}{B} = c$ (by ThirdEqual).
+    $\ang{B}{C}{P} = \ang{P}{C}{B}$ (by AngleSymmetric).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The Morley configuration}
+
+\noindent
+$\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$ collects the hypotheses of the
+theorem for a positively oriented triangle, with $3a$, $3b$, $3c$ the
+angles at $A$, $B$, $C$. The angle at each vertex is written with the
+next vertex first ($\ang{B}{A}{C}$, $\ang{C}{B}{A}$, $\ang{A}{C}{B}$);
+then the cyclic relabelling maps the configuration to itself.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{definition}[MorleyConfiguration]
+    $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$ iff $A \neq B$ and $A \neq C$ and $B \neq C$ and $0 < \crs{A}{B}{C}$ and $P$ is a trisector point of $B$ and $C$ toward $A$ and $Q$ is a trisector point of $C$ and $A$ toward $B$ and $R$ is a trisector point of $A$ and $B$ toward $C$ and $3 * a = \ang{B}{A}{C}$ and $3 * b = \ang{C}{B}{A}$ and $3 * c = \ang{A}{C}{B}$.
+  \end{definition}
+
+  \begin{lemma}[MorleyRotate]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $\Mor{B}{C}{A}{Q}{R}{P}{b}{c}{a}$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ and $0 < \crs{A}{B}{C}$ (by MorleyConfiguration).
+    $P$ is a trisector point of $B$ and $C$ toward $A$ and $Q$ is a trisector point of $C$ and $A$ toward $B$ and $R$ is a trisector point of $A$ and $B$ toward $C$ (by MorleyConfiguration).
+    $3 * a = \ang{B}{A}{C}$ and $3 * b = \ang{C}{B}{A}$ and $3 * c = \ang{A}{C}{B}$ (by MorleyConfiguration).
+    $\crs{B}{C}{A} = \crs{A}{B}{C}$ (by DeterminantCyclic).
+    Hence the thesis (by MorleyConfiguration).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The facts at the vertex $B$: $P$ and $R$ lie on the correct sides of
+$BC$ and $AB$, the angles at $B$, $C$ and $A$ of the small triangles
+$BCP$ and $BAR$ are $b$, $c$ and $a$, $b$, and the angles $3a$, $3b$,
+$3c$ are positive with sum $\pi$.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[MorleySides]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $0 < \crs{B}{C}{P}$ and $P \neq B$ and $P \neq C$ and $0 < \crs{A}{B}{R}$ and $R \neq A$ and $R \neq B$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ and $0 < \crs{A}{B}{C}$ (by MorleyConfiguration).
+    $P$ is a trisector point of $B$ and $C$ toward $A$ and $R$ is a trisector point of $A$ and $B$ toward $C$ (by MorleyConfiguration).
+    $\crs{B}{C}{A} = \crs{A}{B}{C}$ (by DeterminantCyclic).
+    $0 < \crs{B}{C}{P}$ and $P \neq B$ and $P \neq C$ (by TrisectorSide).
+    $0 < \crs{A}{B}{R}$ and $R \neq A$ and $R \neq B$ (by TrisectorSide).
+  \end{proof}
+
+  \begin{lemma}[MorleyAngles]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $\ang{C}{B}{P} = b$ and $\ang{B}{C}{P} = c$ and $\ang{B}{A}{R} = a$ and $\ang{A}{B}{R} = b$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by MorleyConfiguration).
+    $P$ is a trisector point of $B$ and $C$ toward $A$ and $R$ is a trisector point of $A$ and $B$ toward $C$ (by MorleyConfiguration).
+    $3 * a = \ang{B}{A}{C}$ and $3 * b = \ang{C}{B}{A}$ and $3 * c = \ang{A}{C}{B}$ (by MorleyConfiguration).
+    $\ang{C}{B}{A} = \ang{A}{B}{C}$ and $\ang{B}{A}{C} = \ang{C}{A}{B}$ (by AngleSymmetric).
+    $\ang{C}{B}{P} = b$ (by TrisectorFirstAngle).
+    $\ang{B}{C}{P} = c$ (by TrisectorSecondAngle).
+    $\ang{B}{A}{R} = a$ (by TrisectorFirstAngle).
+    $\ang{A}{B}{R} = b$ (by TrisectorSecondAngle).
+  \end{proof}
+
+  \begin{lemma}[MorleyThirds]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $((3 * a) + (3 * b)) + (3 * c) = \pi$ and $0 < 3 * a$ and $3 * a < \pi$ and $0 < 3 * b$ and $3 * b < \pi$ and $0 < 3 * c$ and $3 * c < \pi$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ and $0 < \crs{A}{B}{C}$ (by MorleyConfiguration).
+    $3 * a = \ang{B}{A}{C}$ and $3 * b = \ang{C}{B}{A}$ and $3 * c = \ang{A}{C}{B}$ (by MorleyConfiguration).
+    $\ang{C}{B}{A} = \ang{A}{B}{C}$ (by AngleSymmetric).
+    $(\ang{B}{A}{C} + \ang{A}{B}{C}) + \ang{A}{C}{B} = \pi$ (by AngleSum).
+    $\crs{B}{C}{A} = \crs{A}{B}{C}$ and $\crs{C}{A}{B} = \crs{B}{C}{A}$ (by DeterminantCyclic).
+    $\crs{A}{B}{C} \neq 0$ and $\crs{B}{C}{A} \neq 0$ and $\crs{C}{A}{B} \neq 0$ (by LessIrreflexive).
+    $0 < \ang{B}{A}{C}$ and $\ang{B}{A}{C} < \pi$ (by AnglePositive).
+    $0 < \ang{C}{B}{A}$ and $\ang{C}{B}{A} < \pi$ (by AnglePositive).
+    $0 < \ang{A}{C}{B}$ and $\ang{A}{C}{B} < \pi$ (by AnglePositive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The law of sines at a vertex}
+
+\noindent
+The law of sines (\emph{SineRule}) in the triangles $BCP$, $BAR$ and
+$BCA$. It is applied in the form with the angles themselves, and the
+angles are replaced by $b$, $c$, \dots{} in a second step.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[CornerSineP]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $k$ be a length of $B$ and $C$.
+    Let $p$ be a length of $B$ and $P$.
+    Then $p * \sin(b + c) = k * \sin(c)$.
+  \end{lemma}
+  \begin{proof}
+    $B \neq C$ (by MorleyConfiguration).
+    $0 < \crs{B}{C}{P}$ and $P \neq B$ and $P \neq C$ (by MorleySides).
+    $\ang{C}{B}{P} = b$ and $\ang{B}{C}{P} = c$ (by MorleyAngles).
+    $\crs{B}{C}{P} \neq 0$ (by LessIrreflexive).
+    (1) $p * \sin(\ang{C}{B}{P} + \ang{B}{C}{P}) = k * \sin(\ang{B}{C}{P})$ (by SineRule).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CornerSineR]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $d$ be a length of $B$ and $A$.
+    Let $r$ be a length of $B$ and $R$.
+    Then $r * \sin(b + a) = d * \sin(a)$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ (by MorleyConfiguration).
+    $0 < \crs{A}{B}{R}$ and $R \neq A$ and $R \neq B$ (by MorleySides).
+    $\ang{B}{A}{R} = a$ and $\ang{A}{B}{R} = b$ (by MorleyAngles).
+    $\crs{B}{A}{R} = -\crs{A}{B}{R}$ (by DeterminantSwap).
+    $\crs{B}{A}{R} \neq 0$ (by NegativeOfPositive).
+    (1) $r * \sin(\ang{A}{B}{R} + \ang{B}{A}{R}) = d * \sin(\ang{B}{A}{R})$ (by SineRule).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CornerSineA]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $k$ be a length of $B$ and $C$.
+    Let $d$ be a length of $B$ and $A$.
+    Then $d * \sin((3 * b) + (3 * c)) = k * \sin(3 * c)$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ and $0 < \crs{A}{B}{C}$ (by MorleyConfiguration).
+    $3 * b = \ang{C}{B}{A}$ and $3 * c = \ang{A}{C}{B}$ (by MorleyConfiguration).
+    $\ang{B}{C}{A} = \ang{A}{C}{B}$ (by AngleSymmetric).
+    $\crs{B}{C}{A} = \crs{A}{B}{C}$ (by DeterminantCyclic).
+    $\crs{B}{C}{A} \neq 0$ (by LessIrreflexive).
+    (1) $d * \sin(\ang{C}{B}{A} + \ang{B}{C}{A}) = k * \sin(\ang{B}{C}{A})$ (by SineRule).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The angle between $BP$ and $BR$}
+
+\noindent
+Seen from $B$, the points $R$ and $C$ lie on the negative side of the
+line $BA$, and $P$ lies on the positive side of the line $BC$
+(\emph{CornerSigns}). With the base ray $BA$, \emph{TurnInner} and
+\emph{TurnCross} compute inner product and determinant of $R - B$ and
+$C - B$ from the angles $b$ and $3b$; the difference is $-2b$.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[CornerSigns]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $\crs{A}{R}{B} < 0$ and $\crs{A}{C}{B} < 0$ and $0 < \crs{C}{P}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < \crs{B}{C}{P}$ and $0 < \crs{A}{B}{R}$ (by MorleySides).
+    $0 < \crs{A}{B}{C}$ (by MorleyConfiguration).
+    $\crs{A}{R}{B} = \crs{B}{A}{R}$ and $\crs{C}{P}{B} = \crs{B}{C}{P}$ (by DeterminantCyclic).
+    $\crs{B}{A}{R} = -\crs{A}{B}{R}$ (by DeterminantSwap).
+    $\crs{A}{C}{B} = -\crs{A}{B}{C}$ (by DeterminantLastSwap).
+    $-\crs{A}{B}{R} < 0$ and $-\crs{A}{B}{C} < 0$ (by NegativeOfPositive).
+  \end{proof}
+
+  \begin{lemma}[CornerDoubleCosine]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $r$ be a length of $R$ and $B$.
+    Let $k$ be a length of $C$ and $B$.
+    Then $\dotp{R}{C}{B} = (r * k) * \cos(b + b)$ and $\crs{R}{C}{B} = (r * k) * \sin(-(b + b))$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by MorleyConfiguration).
+    $3 * b = \ang{C}{B}{A}$ (by MorleyConfiguration).
+    $R \neq B$ (by MorleySides).
+    $\ang{A}{B}{R} = b$ (by MorleyAngles).
+    $\crs{A}{R}{B} < 0$ and $\crs{A}{C}{B} < 0$ (by CornerSigns).
+    $0 < \crs{A}{R}{B} * \crs{A}{C}{B}$ (by NegativeProduct).
+
+    $\ang{C}{B}{A} = \ang{A}{B}{C}$ (by AngleSymmetric).
+    Take a length $n$ of $A$ and $B$ (by LengthExists).
+    (1) $\dotp{R}{C}{B} = (r * k) * \cos(\ang{A}{B}{R} - \ang{A}{B}{C})$ (by TurnInner).
+    (2) $\crs{R}{C}{B} = (r * k) * \sin(\ang{A}{B}{R} - \ang{A}{B}{C})$ (by TurnCross).
+    $b - (3 * b) = -(b + b)$ (by ThreeMinus).
+    $\cos(-(b + b)) = \cos(b + b)$ (by NegativeArguments).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Since $0 < 2b < \pi$, the cosine $\cos 2b$ of $R$ and $C$ at $B$
+determines the angle $\ang{C}{B}{R} = 2b$ (\emph{AngleUnique}), and
+$\sin(-2b) < 0$ shows that $R$ lies on the same side of $BC$ as $P$.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[CornerDoubleAngle]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $\ang{C}{B}{R} = b + b$.
+  \end{lemma}
+  \begin{proof}
+    Take a length $r$ of $R$ and $B$ (by LengthExists).
+    Take a length $k$ of $C$ and $B$ (by LengthExists).
+    $\dotp{R}{C}{B} = (r * k) * \cos(b + b)$ (by CornerDoubleCosine).
+    Take a real number $g$ such that $g = \cos(b + b)$.
+    Hence $\dotp{R}{C}{B} = (r * k) * g$.
+    Hence $g$ is a cosine of $R$ and $C$ at $B$ (by CosineIntro).
+    Hence $\cos(b + b)$ is a cosine of $R$ and $C$ at $B$.
+
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by MorleyConfiguration).
+    $R \neq B$ (by MorleySides).
+    $0 < 3 * b$ and $3 * b < \pi$ (by MorleyThirds).
+    $0 < b + b$ and $b + b < \pi$ (by TwoThirds).
+    $0 \leq b + b$ and $b + b \leq \pi$ (by LessEq).
+    Hence $\ang{R}{B}{C} = b + b$ (by AngleUnique).
+    $\ang{C}{B}{R} = \ang{R}{B}{C}$ (by AngleSymmetric).
+  \end{proof}
+
+  \begin{lemma}[CornerDoubleSide]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $0 < \crs{C}{R}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by MorleyConfiguration).
+    $R \neq B$ (by MorleySides).
+    $0 < 3 * b$ and $3 * b < \pi$ (by MorleyThirds).
+    $0 < b + b$ and $b + b < \pi$ (by TwoThirds).
+    Take a length $r$ of $R$ and $B$ (by LengthExists).
+    Take a length $k$ of $C$ and $B$ (by LengthExists).
+    (1) $\crs{R}{C}{B} = (r * k) * \sin(-(b + b))$ (by CornerDoubleCosine).
+    Take a real number $S$ such that $S = \sin(b + b)$.
+
+    $\sin(-(b + b)) = -S$ (by NegativeArguments).
+    $0 < S$ (by SinPositive).
+    $0 < r$ and $0 < k$ (by LengthPositive).
+    $0 < r * k$ (by PositiveProduct).
+    $0 < (r * k) * S$ (by PositiveProduct).
+    $(r * k) * (-S) = -((r * k) * S)$ (by MulNegative).
+    $\crs{C}{R}{B} = -\crs{R}{C}{B}$ (by DeterminantSwap).
+    $-(-((r * k) * S)) = (r * k) * S$ (by NegNeg).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Now $P$ and $R$ lie on the same side of $BC$, at the angles $b$ and
+$2b$ from $BC$. With the base ray $BC$, \emph{TurnInner} gives
+$\langle P - B, R - B \rangle = p r \cos(-b)$, and the law of cosines
+gives $|PR|^2$.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[CornerInner]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $p$ be a length of $P$ and $B$.
+    Let $r$ be a length of $R$ and $B$.
+    Then $\dotp{P}{R}{B} = (p * r) * \cos(b)$.
+  \end{lemma}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by MorleyConfiguration).
+    $P \neq B$ and $R \neq B$ (by MorleySides).
+    $0 < \crs{C}{P}{B}$ (by CornerSigns).
+    $0 < \crs{C}{R}{B}$ (by CornerDoubleSide).
+    $\ang{C}{B}{R} = b + b$ (by CornerDoubleAngle).
+    $\ang{C}{B}{P} = b$ (by MorleyAngles).
+
+    $0 < \crs{C}{P}{B} * \crs{C}{R}{B}$ (by PositiveProduct).
+    Take a length $k$ of $C$ and $B$ (by LengthExists).
+    (1) $\dotp{P}{R}{B} = (p * r) * \cos(\ang{C}{B}{P} - \ang{C}{B}{R})$ (by TurnInner).
+    $b - (b + b) = -b$ (by ThreeMinus).
+    $\cos(-b) = \cos(b)$ (by NegativeArguments).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CornerDistance]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $p$ be a length of $P$ and $B$.
+    Let $r$ be a length of $R$ and $B$.
+    Then $\sqdist{P}{R} = ((p * p) + (r * r)) - (2 * ((p * r) * \cos(b)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sqdist{P}{R} = (\sqdist{P}{B} + \sqdist{R}{B}) - (2 * \dotp{P}{R}{B})$ (by CosineLaw).
+    $p * p = \sqdist{P}{B}$ and $r * r = \sqdist{R}{B}$ (by Length).
+    $\dotp{P}{R}{B} = (p * r) * \cos(b)$ (by CornerInner).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{One side of Morley's triangle}
+
+\noindent
+\emph{CornerTrig} combines the three instances of the law of sines with
+the formula for $|PR|^2$. \emph{CornerSide} divides by $(\sin 3a)^2$;
+note that $\sin 3a \neq 0$ since $0 < 3a < \pi$.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{theorem}[CornerIdentity]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Let $k$ be a length of $B$ and $C$.
+    Let $d$ be a length of $B$ and $A$.
+    Then $(\sin(3 * a) * \sin(3 * a)) * \sqdist{P}{R} = ((2 * 2) * (k * (\sin(a) * (\sin(b) * \sin(c))))) * ((2 * 2) * (k * (\sin(a) * (\sin(b) * \sin(c)))))$ and $d * \sin(3 * a) = k * \sin(3 * c)$.
+  \end{theorem}
+  \begin{proof}
+    $P \neq B$ and $R \neq B$ (by MorleySides).
+    Take a length $p$ of $B$ and $P$ (by LengthExists).
+    Take a length $r$ of $B$ and $R$ (by LengthExists).
+    (1) $p * \sin(b + c) = k * \sin(c)$ (by CornerSineP).
+    (2) $r * \sin(b + a) = d * \sin(a)$ (by CornerSineR).
+    (3) $d * \sin((3 * b) + (3 * c)) = k * \sin(3 * c)$ (by CornerSineA).
+
+    $((3 * a) + (3 * b)) + (3 * c) = \pi$ and $0 < 3 * a$ and $0 < 3 * b$ and $0 < 3 * c$ (by MorleyThirds).
+    $0 < a$ and $0 < b$ and $0 < c$ (by ThirdPositiveOf).
+    (4) $(\sin(3 * a) * \sin(3 * a)) * (((p * p) + (r * r)) - (2 * ((p * r) * \cos(b)))) = ((2 * 2) * (k * (\sin(a) * (\sin(b) * \sin(c))))) * ((2 * 2) * (k * (\sin(a) * (\sin(b) * \sin(c)))))$ and $d * \sin(3 * a) = k * \sin(3 * c)$ (by CornerTrig, 1, 2, 3).
+    $p$ is a length of $P$ and $B$ and $r$ is a length of $R$ and $B$ (by LengthSwap).
+    (5) $\sqdist{P}{R} = ((p * p) + (r * r)) - (2 * ((p * r) * \cos(b)))$ (by CornerDistance).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{theorem}[CornerSide]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Assume that $\sin(3 * a)$ is nonzero.
+    Let $k$ be a length of $B$ and $C$.
+    Then $\sqdist{P}{R} = ((2 * 2) * ((k * (1/\sin(3 * a))) * (\sin(a) * (\sin(b) * \sin(c))))) * ((2 * 2) * ((k * (1/\sin(3 * a))) * (\sin(a) * (\sin(b) * \sin(c)))))$.
+  \end{theorem}
+  \begin{proof}
+    $B \neq A$ (by MorleyConfiguration).
+    Take a length $d$ of $B$ and $A$ (by LengthExists).
+    (1) $(\sin(3 * a) * \sin(3 * a)) * \sqdist{P}{R} = ((2 * 2) * (k * (\sin(a) * (\sin(b) * \sin(c))))) * ((2 * 2) * (k * (\sin(a) * (\sin(b) * \sin(c)))))$ (by CornerIdentity).
+    Take real numbers $S,m,M$ such that $S = \sin(3 * a)$ and $m = \sin(a) * (\sin(b) * \sin(c))$ and $M = \sqdist{P}{R}$.
+    $S$ is nonzero.
+    (2) $(S * S) * M = ((2 * 2) * (k * m)) * ((2 * 2) * (k * m))$ (by 1).
+    (3) $M = ((2 * 2) * ((k * (1/S)) * m)) * ((2 * 2) * ((k * (1/S)) * m))$ (by ScaleCancel, 2).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{Morley's theorem}
+
+\noindent
+Apply \emph{CornerSide} at $B$, at $C$ and at $A$ (the latter two to the
+rotated configurations), with $k = |BC|$, $l = |CA|$, $n = |AB|$. The
+second part of \emph{CornerIdentity} is the law of sines for the
+triangle $ABC$; by \emph{RatioEqual} the three quotients
+$k / \sin 3a$, $l / \sin 3b$, $n / \sin 3c$ are equal.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{theorem}[MorleyPositive]
+    Assume $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$.
+    Then $\sqdist{P}{R} = \sqdist{Q}{P}$ and $\sqdist{P}{R} = \sqdist{R}{Q}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\Mor{B}{C}{A}{Q}{R}{P}{b}{c}{a}$ (by MorleyRotate).
+    (2) $\Mor{C}{A}{B}{R}{P}{Q}{c}{a}{b}$ (by MorleyRotate, 1).
+    Take a length $k$ of $B$ and $C$ (by LengthExists).
+    Take a length $l$ of $C$ and $A$ (by LengthExists).
+    Take a length $n$ of $A$ and $B$ (by LengthExists).
+    $k$ is a length of $C$ and $B$ and $l$ is a length of $A$ and $C$ and $n$ is a length of $B$ and $A$ (by LengthSwap).
+    $0 < 3 * a$ and $3 * a < \pi$ and $0 < 3 * b$ and $3 * b < \pi$ and $0 < 3 * c$ and $3 * c < \pi$ (by MorleyThirds).
+    $0 < \sin(3 * a)$ and $0 < \sin(3 * b)$ and $0 < \sin(3 * c)$ (by SinPositive).
+    $\sin(3 * a)$ is nonzero and $\sin(3 * b)$ is nonzero and $\sin(3 * c)$ is nonzero (by LessIrreflexive).
+
+    (3) $\sqdist{P}{R} = ((2 * 2) * ((k * (1/\sin(3 * a))) * (\sin(a) * (\sin(b) * \sin(c))))) * ((2 * 2) * ((k * (1/\sin(3 * a))) * (\sin(a) * (\sin(b) * \sin(c)))))$ (by CornerSide).
+    (4) $\sqdist{Q}{P} = ((2 * 2) * ((l * (1/\sin(3 * b))) * (\sin(b) * (\sin(c) * \sin(a))))) * ((2 * 2) * ((l * (1/\sin(3 * b))) * (\sin(b) * (\sin(c) * \sin(a)))))$ (by CornerSide, 1).
+    (5) $\sqdist{R}{Q} = ((2 * 2) * ((n * (1/\sin(3 * c))) * (\sin(c) * (\sin(a) * \sin(b))))) * ((2 * 2) * ((n * (1/\sin(3 * c))) * (\sin(c) * (\sin(a) * \sin(b)))))$ (by CornerSide, 2).
+    $n * \sin(3 * a) = k * \sin(3 * c)$ (by CornerIdentity).
+    $k * \sin(3 * b) = l * \sin(3 * a)$ (by CornerIdentity, 1).
+    $(k * (1/\sin(3 * a))) = (l * (1/\sin(3 * b)))$ (by RatioEqual).
+    $(k * (1/\sin(3 * a))) = (n * (1/\sin(3 * c)))$ (by RatioEqual).
+    $\sin(a) * (\sin(b) * \sin(c)) = \sin(b) * (\sin(c) * \sin(a))$ and $\sin(a) * (\sin(b) * \sin(c)) = \sin(c) * (\sin(a) * \sin(b))$ (by RotateProduct).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+\noindent
+For a negatively oriented triangle exchange $B$ and $C$: the triangle
+$ACB$ is positively oriented, $P$ is a trisector point of $C$ and $B$
+toward $A$, and $Q$ and $R$ exchange their roles.
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+
+  \begin{theorem}[Morley]
+    Let $A,B,C$ be points such that $\crs{A}{B}{C} \neq 0$.
+    Let $P$ be a trisector point of $B$ and $C$ toward $A$.
+    Let $Q$ be a trisector point of $C$ and $A$ toward $B$.
+    Let $R$ be a trisector point of $A$ and $B$ toward $C$.
+    Then $\sqdist{P}{Q} = \sqdist{Q}{R}$ and $\sqdist{Q}{R} = \sqdist{R}{P}$.
+  \end{theorem}
+  \begin{proof}
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by TriangleDistinct).
+    Take a real number $a$ such that $3 * a = \ang{B}{A}{C}$ (by ThirdExists).
+    Take a real number $b$ such that $3 * b = \ang{C}{B}{A}$ (by ThirdExists).
+    Take a real number $c$ such that $3 * c = \ang{A}{C}{B}$ (by ThirdExists).
+    $0 < \crs{A}{B}{C}$ or $\crs{A}{B}{C} < 0$ (by LessTotal).
+
+    Case $0 < \crs{A}{B}{C}$.
+      $\Mor{A}{B}{C}{P}{Q}{R}{a}{b}{c}$ (by MorleyConfiguration).
+      (1) $\sqdist{P}{R} = \sqdist{Q}{P}$ and $\sqdist{P}{R} = \sqdist{R}{Q}$ (by MorleyPositive).
+      (2) $\sqdist{Q}{P} = \sqdist{P}{Q}$ and $\sqdist{P}{R} = \sqdist{R}{P}$ and $\sqdist{R}{Q} = \sqdist{Q}{R}$ (by DistanceSwap).
+      Hence the thesis (by 1, 2).
+    End.
+
+    Case $\crs{A}{B}{C} < 0$.
+      $\crs{A}{C}{B} = -\crs{A}{B}{C}$ (by DeterminantLastSwap).
+      $0 < \crs{A}{C}{B}$ (by NegNegative).
+      $P$ is a trisector point of $C$ and $B$ toward $A$ (by TrisectorSymmetric).
+      $Q$ is a trisector point of $A$ and $C$ toward $B$ (by TrisectorSymmetric).
+      $R$ is a trisector point of $B$ and $A$ toward $C$ (by TrisectorSymmetric).
+      $\ang{C}{A}{B} = \ang{B}{A}{C}$ and $\ang{B}{C}{A} = \ang{A}{C}{B}$ and $\ang{A}{B}{C} = \ang{C}{B}{A}$ (by AngleSymmetric).
+      $\Mor{A}{C}{B}{P}{R}{Q}{a}{c}{b}$ (by MorleyConfiguration).
+      (3) $\sqdist{P}{Q} = \sqdist{R}{P}$ and $\sqdist{P}{Q} = \sqdist{Q}{R}$ (by MorleyPositive).
+      Hence the thesis (by 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section*{The usual form with lengths}
+
+\noindent
+The side lengths of Morley's triangle are equal: two nonnegative numbers
+with the same square are equal (\emph{SquareRootsEqual}).
+\begin{forthel}
+  Let $A,B,C,P,Q,R$ denote points.
+
+  \begin{theorem}[MorleyLengths]
+    Let $A,B,C$ be points such that $\crs{A}{B}{C} \neq 0$.
+    Let $P$ be a trisector point of $B$ and $C$ toward $A$.
+    Let $Q$ be a trisector point of $C$ and $A$ toward $B$.
+    Let $R$ be a trisector point of $A$ and $B$ toward $C$.
+    Let $x$ be a length of $Q$ and $R$.
+    Let $y$ be a length of $R$ and $P$.
+    Let $z$ be a length of $P$ and $Q$.
+    Then $x = y$ and $y = z$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\sqdist{P}{Q} = \sqdist{Q}{R}$ and $\sqdist{Q}{R} = \sqdist{R}{P}$ (by Morley).
+    $A \neq B$ and $A \neq C$ and $B \neq C$ (by TriangleDistinct).
+    $P$ is a point and $Q$ is a point and $R$ is a point (by TrisectorPoint).
+    (2) $0 \leq x$ and $x * x = \sqdist{Q}{R}$ (by Length).
+    (3) $0 \leq y$ and $y * y = \sqdist{R}{P}$ (by Length).
+
+    (4) $0 \leq z$ and $z * z = \sqdist{P}{Q}$ (by Length).
+    $x * x = y * y$ (by 1, 2, 3).
+    Hence $x = y$ (by SquareRootsEqual, 2, 3).
+    $y * y = z * z$ (by 1, 3, 4).
+    Hence $y = z$ (by SquareRootsEqual, 3, 4).
+  \end{proof}
+\end{forthel}
+
+\end{document}

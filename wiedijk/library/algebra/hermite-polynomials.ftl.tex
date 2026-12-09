@@ -1,0 +1,692 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Hermite's Polynomials}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+For natural numbers $n$ and $k$ consider the polynomial
+\[ H(t) = t^{k} \cdot \bigl( (t+1)(t+2) \cdots (t+n) \bigr)^{k+1}
+        = t^{k} \cdot \rise{t}{n}^{k+1} . \]
+It has a zero of order $k$ at $0$ and zeros of order $k + 1$ at
+$-1, \dots, -n$. Polynomials of this kind were used by Hermite in 1873
+to prove that $e$ is transcendental (Wiedijk \#67; Hermite and most
+textbooks take the zeros at $1, \dots, n$, see the remark in the
+theorem file). This file contains the arithmetic part of that proof.
+
+A \emph{Hermite polynomial for $n$ and $k$ below $m$} is a sequence $c$
+of natural numbers with $c(i) = 0$ for $i \geq m$ whose polynomial is
+$H$. With the Laplace value and the shifted value of the file on
+Laplace values, the results are:
+\begin{itemize}
+\item \emph{HermiteExists}: such a sequence exists for some length $m$;
+\item \emph{HermiteFirst}: $\shl{c}{m}{0}$, the Laplace value of $H$
+  itself, is $k! \cdot (n!)^{k+1}$ plus a multiple of $(k+1)!$;
+\item \emph{HermiteOthers}: for $j = 1, \dots, n$ the value
+  $\shl{c}{m}{-j}$, the Laplace value of $t \mapsto H(t - j)$, is a
+  multiple of $(k+1)!$;
+\item \emph{HermiteSum}: hence, for integers $b(0), \dots, b(n)$, the
+  sum $\sum_{j \leq n} b(j) \cdot \shl{c}{m}{-j}$ is
+  $b(0) \cdot k! \cdot (n!)^{k+1}$ plus a multiple of $(k+1)!$.
+\end{itemize}
+``Multiple'' means integer multiple; the statements are written with
+the relations ``measures'' and ``steps from \dots{} to'' of the file on
+integer multiples.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/laplace-values.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Preliminaries}
+
+\noindent
+The Laplace value depends only on the polynomial, not on the
+coefficient sequence and its length (\emph{LaplaceOfEquivalent}, by the
+identity theorem). A sequence is a translate of itself by $0$, hence
+$\lap{c}{n} = \shl{c}{n}{0}$ (\emph{SelfTranslate}).
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $K$ denote a class.
+
+  \begin{lemma}[PolyAtZero]
+    Let $a$ be a real sequence.
+    For all natural numbers $n$ we have $\poly{a}{n + 1}{0} = a(0)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $0 + 1 = 1$.
+    $\poly{a}{1}{0} = a(0)$ (by PolynomialOne).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+    $l \prec n$.
+
+    (1) $\poly{a}{l + 1}{0} = a(0)$.
+    (1a) $l + 1$ is a natural number.
+    (2) $\poly{a}{(l + 1) + 1}{0} = \poly{a}{l + 1}{0} + (a(l + 1) * 0^{l + 1})$ (by 1a, PolynomialSuccessor).
+    $0^{l + 1} = 0^{l} * 0$ (by PowerSuccessor).
+    $0^{l} * 0 = 0$ (by MulZero).
+    $a(l + 1) * 0 = 0$ (by MulZero).
+    $a(0) + 0 = a(0)$ (by AddZero).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LaplacePad]
+    Let $c$ be a real sequence. Assume that $c(i) = 0$ for all natural numbers $i$ such that $n \leq i$.
+    For all natural numbers $j$ we have $\lap{c}{n + j} = \lap{c}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+    Case $j = 0$.
+    $n + 0 = n$.
+    End.
+    Case $j \neq 0$.
+    Take a natural number $m$ such that $j = m + 1$.
+    $m \prec j$.
+
+    (1) $\lap{c}{n + m} = \lap{c}{n}$.
+    $n \leq n + m$ (by LessEqPlus).
+    (2) $c(n + m) = 0$.
+    (2a) $n + m$ is a natural number.
+    (3) $\lap{c}{(n + m) + 1} = \lap{c}{n + m}$ (by 2, 2a, LaplaceExtend).
+    $(n + m) + 1 = n + (m + 1)$ (by AddAssociative).
+    Hence the thesis (by 1, 3).
+    End.
+  \end{proof}
+
+  \begin{theorem}[LaplaceOfEquivalent]
+    Let $d,e$ be real sequences.
+    Assume that $d(i) = 0$ for all natural numbers $i$ such that $n \leq i$.
+    Assume that $e(i) = 0$ for all natural numbers $i$ such that $m \leq i$.
+    Assume that $\poly{d}{n}{t} = \poly{e}{m}{t}$ for all real numbers $t$.
+    Then $\lap{d}{n} = \lap{e}{m}$.
+  \end{theorem}
+  \begin{proof}
+    (a) For all real numbers $t$ we have $\poly{d}{n + m}{t} = \poly{d}{n}{t}$ (by PolyPad).
+    (b) For all real numbers $t$ we have $\poly{e}{m + n}{t} = \poly{e}{m}{t}$ (by PolyPad).
+    (c) $\lap{d}{n + m} = \lap{d}{n}$ (by LaplacePad).
+    (d) $\lap{e}{m + n} = \lap{e}{m}$ (by LaplacePad).
+    (0) $n + m$ is a natural number and $m + n = n + m$.
+    (1) For all real numbers $t$ we have $\poly{d}{n + m}{t} = \poly{e}{n + m}{t}$.
+    Proof.
+
+    Let $t$ be a real number.
+    $\poly{d}{n}{t} = \poly{e}{m}{t}$.
+    Hence the thesis (by 0, a, b).
+    Qed.
+    (2) For all natural numbers $i$ such that $i < n + m$ we have $d(i) = e(i)$ (by 0, 1, CoefficientsUnique).
+    (3) $\lap{d}{n + m} = \lap{e}{n + m}$ (by 0, 2, LaplaceCongruence).
+    Hence the thesis (by 0, 3, c, d).
+  \end{proof}
+
+  \begin{lemma}[RiseAtZero]
+    For all natural numbers $n$ we have $\rise{0}{n} = \fac{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $\rise{0}{0} = 1$ (by RiseRules).
+    $\fac{0} = 1$ (by FactorialZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $n = l + 1$.
+
+    $l \prec n$.
+    (1) $\rise{0}{l} = \fac{l}$.
+    (2) $\rise{0}{l + 1} = \rise{0}{l} * (0 + (l + 1))$ (by RiseRules).
+    $0 + (l + 1) = l + 1$ (by ZeroAdd).
+    (3) $\fac{(l + 1)} = \fac{l} * (l + 1)$ (by FactorialSuccessor).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SelfTranslate]
+    Let $c$ be a real sequence. Assume that $c(i) = 0$ for all natural numbers $i$ such that $n \leq i$.
+    Then $\lap{c}{n} = \shl{c}{n}{0}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $c$ is a translate of $c$ below $n$ by $0$.
+    Proof.
+    For all natural numbers $i$ if $n \leq i$ then $c(i) = 0$.
+    Let us show that for all real numbers $t$ we have $\poly{c}{n}{t} = \poly{c}{n}{t + 0}$.
+    Let $t$ be a real number.
+    $t + 0 = t$ (by AddZero).
+    End.
+    Qed.
+    Hence the thesis (by 1, TranslateLaplace).
+  \end{proof}
+
+  \begin{lemma}[PolynomialOverLonger]
+    Let $c$ be a polynomial over $K$ below $n$.
+    Then $c$ is a polynomial over $K$ below $n + j$.
+  \end{lemma}
+  \begin{proof}
+    $n \leq n + j$ (by LessEqPlus).
+    (0) $n + j$ is a natural number and $n \leq n + j$.
+    $c$ is a real sequence (by PolynomialOverFacts).
+    Let us show that for all natural numbers $i$ ($c(i) \in K$ and if $n + j \leq i$ then $c(i) = 0$).
+    Let $i$ be a natural number.
+
+    $c(i) \in K$ (by PolynomialOverFacts).
+    If $n + j \leq i$ then $n \leq i$ (by 0, LessEqTransitive).
+    If $n \leq i$ then $c(i) = 0$ (by PolynomialOverFacts).
+    End.
+    Hence the thesis (by 0, PolynomialOver).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The polynomials and their Laplace value}
+
+\noindent
+A \emph{rise power for $n$ and $k$} is a polynomial over $\mathbb{N}$
+with the values $\rise{t}{n}^{k+1}$; it exists by the file on products
+of polynomials, and its constant coefficient is
+$\rise{0}{n}^{k+1} = (n!)^{k+1}$. Putting $k$ zeros in front of its
+coefficients gives a Hermite polynomial. By \emph{LagLaplaceFirst} its
+Laplace value is $k! \cdot (n!)^{k+1}$ plus a multiple of $(k+1)!$.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[RisePower]
+    A rise power for $n$ and $k$ below $m$ is a polynomial $b$ over $\mathbb{N}$ below $m$ such that for all real numbers $t$ we have $\poly{b}{m}{t} = \rise{t}{n}^{k + 1}$.
+  \end{definition}
+
+  \begin{lemma}[RisePowerFacts]
+    Let $b$ be a rise power for $n$ and $k$ below $m$.
+    Then $b$ is a polynomial over $\mathbb{N}$ below $m$ and $b$ is a real sequence and $\poly{b}{m}{x} = \rise{x}{n}^{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $b$ is a polynomial over $\mathbb{N}$ below $m$ (by RisePower).
+    $b$ is a real sequence (by PolynomialOverFacts).
+    $\poly{b}{m}{x} = \rise{x}{n}^{k + 1}$ (by RisePower).
+  \end{proof}
+
+  \begin{lemma}[RisePowerExists]
+    There exists a natural number $m$ such that there exists a rise power for $n$ and $k$ below $m + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mathbb{N}$ is a numeric semiring (by IntegersSemiring).
+    For all natural numbers $i$ we have $0 + (i + 1) \in \mathbb{N}$.
+    Take a natural number $l$ such that there exists a rise polynomial from $0$ to $n$ over $\mathbb{N}$ below $l$ (by 0, RisePolynomialExists).
+    Take a rise polynomial $r$ from $0$ to $n$ over $\mathbb{N}$ below $l$.
+    (1) $r$ is a polynomial over $\mathbb{N}$ below $l$ (by RisePolynomial).
+    (2) For all real numbers $t$ we have $\poly{r}{l}{t} = \rise{t + 0}{n}$ (by RisePolynomial).
+    (2a) $k + 1$ is a natural number.
+
+    Take a natural number $m$ such that there exists a power polynomial of $r$ at $l$ to $k + 1$ over $\mathbb{N}$ below $m$ (by 0, 1, 2a, PowerExists).
+    Take a power polynomial $b$ of $r$ at $l$ to $k + 1$ over $\mathbb{N}$ below $m$.
+    (3) $b$ is a polynomial over $\mathbb{N}$ below $m$ (by PowerPolynomial).
+    (4) For all real numbers $t$ we have $\poly{b}{m}{t} = \poly{r}{l}{t}^{k + 1}$ (by PowerPolynomial).
+    (5) $b$ is a polynomial over $\mathbb{N}$ below $m + 1$ (by 3, PolynomialOverLonger).
+    (5a) $b$ is a real sequence (by 3, PolynomialOverFacts).
+    $m \leq m$.
+
+    (5b) $b(m) = 0$ (by 3, PolynomialOverFacts).
+    (6) For all real numbers $t$ we have $\poly{b}{m + 1}{t} = \rise{t}{n}^{k + 1}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{b}{m + 1}{t} = \poly{b}{m}{t}$ (by 5a, 5b, PolyExtend).
+    $\poly{b}{m}{t} = \poly{r}{l}{t}^{k + 1}$ (by 4).
+    $\poly{r}{l}{t} = \rise{t + 0}{n}$ (by 2).
+
+    $t + 0 = t$ (by AddZero).
+    Qed.
+    (7) $b$ is a rise power for $n$ and $k$ below $m + 1$.
+    Proof.
+    $b$ is a polynomial over $\mathbb{N}$ below $m + 1$ (by 5).
+    Hence the thesis (by 6).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[RisePowerConstant]
+    Let $b$ be a rise power for $n$ and $k$ below $m + 1$.
+    Then $b(0) = \fac{n}^{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number.
+    $b$ is a real sequence (by 0, RisePowerFacts).
+    $\poly{b}{m + 1}{0} = b(0)$ (by PolyAtZero).
+    $\poly{b}{m + 1}{0} = \rise{0}{n}^{k + 1}$ (by 0, RisePowerFacts).
+    $\rise{0}{n} = \fac{n}$ (by RiseAtZero).
+  \end{proof}
+
+  \begin{definition}[HermitePolynomial]
+    A Hermite polynomial for $n$ and $k$ below $m$ is a polynomial $c$ over $\mathbb{N}$ below $m$ such that for all real numbers $t$ we have $\poly{c}{m}{t} = t^{k} * \rise{t}{n}^{k + 1}$.
+  \end{definition}
+
+  \begin{lemma}[HermiteFacts]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Then $c$ is a polynomial over $\mathbb{N}$ below $m$ and $c$ is a real sequence and $\poly{c}{m}{x} = x^{k} * \rise{x}{n}^{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a polynomial over $\mathbb{N}$ below $m$ (by HermitePolynomial).
+    $c$ is a real sequence (by PolynomialOverFacts).
+    $\poly{c}{m}{x} = x^{k} * \rise{x}{n}^{k + 1}$ (by HermitePolynomial).
+  \end{proof}
+
+  \begin{lemma}[HermiteFromRisePower]
+    Let $b$ be a rise power for $n$ and $k$ below $m$.
+    Let $c$ be a real sequence such that $c$ lags $b$ by $k$.
+    Then $c$ is a Hermite polynomial for $n$ and $k$ below $m + k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mathbb{N}$ is a numeric semiring (by IntegersSemiring).
+    (1) $b$ is a polynomial over $\mathbb{N}$ below $m$ and $b$ is a real sequence (by RisePowerFacts).
+    (2) $c$ is a polynomial over $\mathbb{N}$ below $m + k$ (by 0, 1, LagOver).
+    (3) For all real numbers $t$ we have $\poly{c}{m + k}{t} = t^{k} * \rise{t}{n}^{k + 1}$.
+    Proof.
+    Let $t$ be a real number.
+
+    $\poly{c}{m + k}{t} = t^{k} * \poly{b}{m}{t}$ (by 1, PolyLag).
+    $\poly{b}{m}{t} = \rise{t}{n}^{k + 1}$ (by RisePowerFacts).
+    Qed.
+    $m + k$ is a natural number.
+    $c$ is a polynomial over $\mathbb{N}$ below $m + k$ (by 2).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{theorem}[HermiteExists]
+    There exists a natural number $m$ such that there exists a Hermite polynomial for $n$ and $k$ below $m$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $l$ such that there exists a rise power for $n$ and $k$ below $l + 1$ (by RisePowerExists).
+    Take a rise power $b$ for $n$ and $k$ below $l + 1$.
+    $b$ is a real sequence (by RisePowerFacts).
+    (0) $l + 1$ is a natural number and $b$ is a real sequence.
+    Take a real sequence $c$ such that $c$ lags $b$ by $k$ (by 0, LagExists).
+    (1) $c$ is a Hermite polynomial for $n$ and $k$ below $(l + 1) + k$ (by 0, HermiteFromRisePower).
+    $(l + 1) + k$ is a natural number.
+  \end{proof}
+
+  \begin{theorem}[HermiteFirst]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Then $\fac{(k + 1)}$ steps from $\fac{k} * \fac{n}^{k + 1}$ to $\shl{c}{m}{0}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $c$ is a polynomial over $\mathbb{N}$ below $m$ and $c$ is a real sequence (by HermiteFacts).
+    (1a) For all natural numbers $i$ if $m \leq i$ then $c(i) = 0$ (by 1, PolynomialOverFacts).
+    Take a natural number $l$ such that there exists a rise power for $n$ and $k$ below $l + 1$ (by RisePowerExists).
+    Take a rise power $b$ for $n$ and $k$ below $l + 1$.
+    $b$ is a real sequence (by RisePowerFacts).
+    (2) $l + 1$ is a natural number and $b$ is a real sequence.
+    (2a) $b$ is a polynomial over $\mathbb{N}$ below $l + 1$ (by 2, RisePowerFacts).
+
+    Take a real sequence $d$ such that $d$ lags $b$ by $k$ (by 2, LagExists).
+    (3) $d$ is a Hermite polynomial for $n$ and $k$ below $(l + 1) + k$ (by 2, HermiteFromRisePower).
+    (3a) $(l + 1) + k$ is a natural number.
+    (3b) $d$ is a polynomial over $\mathbb{N}$ below $(l + 1) + k$ (by 3, 3a, HermiteFacts).
+    (3c) For all natural numbers $i$ if $(l + 1) + k \leq i$ then $d(i) = 0$ (by 3a, 3b, PolynomialOverFacts).
+    (4) For all real numbers $t$ we have $\poly{c}{m}{t} = \poly{d}{(l + 1) + k}{t}$.
+    Proof.
+    Let $t$ be a real number.
+
+    $\poly{c}{m}{t} = t^{k} * \rise{t}{n}^{k + 1}$ (by HermiteFacts).
+    $\poly{d}{(l + 1) + k}{t} = t^{k} * \rise{t}{n}^{k + 1}$ (by 3, 3a, HermiteFacts).
+    Qed.
+    (5) $\lap{c}{m} = \lap{d}{(l + 1) + k}$ (by 1, 1a, 3a, 3c, 4, LaplaceOfEquivalent).
+    (6) For all natural numbers $i$ $b(i)$ is an integer.
+    Proof.
+    Let $i$ be a natural number.
+    $b(i) \in \mathbb{N}$ (by 2a, PolynomialOverFacts).
+
+    $b(i)$ is an integer (by NaturalInteger).
+    Qed.
+    (6w) $b$ is whole (by 2, 6, Whole).
+    (6a) $\fac{(k + 1)}$ steps from $\fac{k} * b(0)$ to $\lap{d}{(l + 1) + k}$ (by 2, 6w, LagLaplaceFirst).
+    (7) $b(0) = \fac{n}^{k + 1}$ (by RisePowerConstant).
+    (8) $\lap{c}{m} = \shl{c}{m}{0}$ (by 1, 1a, SelfTranslate).
+    (9) $\lap{d}{(l + 1) + k} = \shl{c}{m}{0}$ (by 5, 8).
+    Hence the thesis (by 6a, 7, 9).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The translated polynomials}
+
+\noindent
+Let $1 \leq j \leq n$. The product
+$\rise{t - j}{n} = (t - j + 1) \cdots (t - j + n)$ contains the factor
+$t$, so $\rise{t - j}{n} = t \cdot S(t)$ with a polynomial $S$ over
+$\mathbb{Z}$ (a \emph{reduced rise}). Hence
+\[ H(t - j) = (t - j)^{k} \cdot \bigl( t \cdot S(t) \bigr)^{k+1}
+            = t^{k+1} \cdot \bigl( (t - j)^{k} \cdot S(t)^{k+1} \bigr) , \]
+which is $t^{k+1}$ times a polynomial with integer coefficients. By
+\emph{LagLaplace} its Laplace value is a multiple of $(k+1)!$, and by
+\emph{TranslateLaplace} this Laplace value is $\shl{c}{m}{-j}$.
+
+\begin{forthel}
+  Let $j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[ReducedRise]
+    A reduced rise for $n$ at $j$ below $m$ is a polynomial $s$ over $\mathbb{Z}$ below $m$ such that for all real numbers $t$ we have $\rise{t + (-j)}{n} = t * \poly{s}{m}{t}$.
+  \end{definition}
+
+  \begin{lemma}[ReducedRiseFacts]
+    Let $s$ be a reduced rise for $n$ at $j$ below $m$.
+    Then $s$ is a polynomial over $\mathbb{Z}$ below $m$ and $s$ is a real sequence and $\rise{x + (-j)}{n} = x * \poly{s}{m}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a polynomial over $\mathbb{Z}$ below $m$ (by ReducedRise).
+    $s$ is a real sequence (by PolynomialOverFacts).
+    $\rise{x + (-j)}{n} = x * \poly{s}{m}{x}$ (by ReducedRise).
+  \end{proof}
+
+  \begin{lemma}[ShiftIntegers]
+    $-j \in \mathbb{Z}$ and for all natural numbers $i$ we have $(-j) + (i + 1) \in \mathbb{Z}$.
+  \end{lemma}
+  \begin{proof}
+    $-j$ is an integer (by NegNaturalInteger).
+    (1) $-j \in \mathbb{Z}$ (by Integer).
+    Let us show that for all natural numbers $i$ we have $(-j) + (i + 1) \in \mathbb{Z}$.
+    Let $i$ be a natural number.
+    $i + 1$ is an integer.
+    $(-j) + (i + 1)$ is an integer (by SumInteger).
+    Hence the thesis (by Integer).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ReducedRiseExists]
+    Assume $j \neq 0$ and $j \leq n$.
+    Then there exists a natural number $m$ such that there exists a reduced rise for $n$ at $j$ below $m$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mathbb{Z}$ is a numeric semiring (by IntegersSemiring).
+    (0a) For all natural numbers $i$ we have $(-j) + (i + 1) \in \mathbb{Z}$ (by ShiftIntegers).
+    Take a natural number $l$ such that there exists a rise polynomial from $-j$ to $n$ over $\mathbb{Z}$ below $l$ (by 0, 0a, RisePolynomialExists).
+    Take a rise polynomial $r$ from $-j$ to $n$ over $\mathbb{Z}$ below $l$.
+    (1) $r$ is a polynomial over $\mathbb{Z}$ below $l$ (by RisePolynomial).
+    (2) For all real numbers $t$ we have $\poly{r}{l}{t} = \rise{t + (-j)}{n}$ (by RisePolynomial).
+    (3) $r$ is a real sequence (by 1, PolynomialOverFacts).
+
+    $l \leq l$.
+    (3a) $r(l) = 0$ (by 1, PolynomialOverFacts).
+    (4) $\poly{r}{l + 1}{0} = r(0)$ (by 3, PolyAtZero).
+    $\poly{r}{l + 1}{0} = \poly{r}{l}{0}$ (by 3, 3a, PolyExtend).
+    $\poly{r}{l}{0} = \rise{0 + (-j)}{n}$ (by 2).
+    $0 + (-j) = -j$ (by ZeroAdd).
+    $\rise{-j}{n} = 0$ (by RiseVanishes).
+    (5) $r(0) = 0$ (by 4).
+
+    For all natural numbers $i$ $r(i + 1)$ is a real number.
+    Define $s(i) = r(i + 1)$ for $i$ in $\mathbb{N}$.
+    (6) $s$ is a real sequence and for all natural numbers $i$ we have $s(i) = r(i + 1)$.
+    (7) $s$ is a polynomial over $\mathbb{Z}$ below $l$.
+    Proof.
+    Let us show that for all natural numbers $i$ ($s(i) \in \mathbb{Z}$ and if $l \leq i$ then $s(i) = 0$).
+    Let $i$ be a natural number.
+    (7b) $i + 1$ is a natural number.
+    $r(i + 1) \in \mathbb{Z}$ (by 1, 7b, PolynomialOverFacts).
+    $i \leq i + 1$ (by LessEqPlus, OneNatural).
+    If $l \leq i$ then $l \leq i + 1$ (by LessEqTransitive).
+    (7a) $i + 1$ is a natural number.
+    If $l \leq i + 1$ then $r(i + 1) = 0$ (by 1, 7a, PolynomialOverFacts).
+    $s(i) = r(i + 1)$ (by 6).
+    End.
+    Hence the thesis (by 6, PolynomialOver).
+    Qed.
+    (8) For all real numbers $t$ we have $\rise{t + (-j)}{n} = t * \poly{s}{l}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{r}{l + 1}{t} = r(0) + (t * \poly{s}{l}{t})$ (by 3, 6, PolynomialShift).
+    $0 + (t * \poly{s}{l}{t}) = t * \poly{s}{l}{t}$ (by ZeroAdd).
+    $\poly{r}{l + 1}{t} = \poly{r}{l}{t}$ (by 3, 3a, PolyExtend).
+    $\poly{r}{l}{t} = \rise{t + (-j)}{n}$ (by 2).
+    Hence the thesis (by 5).
+    Qed.
+    (9) $s$ is a reduced rise for $n$ at $j$ below $l$.
+    Proof.
+    $s$ is a polynomial over $\mathbb{Z}$ below $l$ (by 7).
+    Hence the thesis (by 8).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[ShiftedHermiteIdentity]
+    Let $t,u,v$ be real numbers.
+    Then $u^{k} * (t * v)^{k + 1} = t^{k + 1} * (u^{k} * v^{k + 1})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number.
+    $(t * v)^{k + 1} = t^{k + 1} * v^{k + 1}$ (by 0, PowerOfProduct).
+    Take real numbers $a,b,c$ such that $a = u^{k}$ and $b = t^{k + 1}$ and $c = v^{k + 1}$.
+    $a * (b * c) = (a * b) * c$ (by MulAssociative).
+    $a * b = b * a$ (by MulCommutative).
+    $(b * a) * c = b * (a * c)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{theorem}[ShiftedHermite]
+    Let $w$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Assume $j \neq 0$ and $j \leq n$.
+    Let $d$ be a translate of $w$ below $m$ by $-j$.
+    Then $\fac{(k + 1)}$ measures $\lap{d}{m}$.
+  \end{theorem}
+  \begin{proof}
+    (h1) $w$ is a real sequence (by HermiteFacts).
+    (h2) $d$ is a real sequence and for all natural numbers $i$ if $m \leq i$ then $d(i) = 0$ (by h1, TranslateFacts).
+    (h3) For all real numbers $t$ we have $\poly{d}{m}{t} = (t + (-j))^{k} * \rise{t + (-j)}{n}^{k + 1}$.
+    Proof.
+    Let $t$ be a real number.
+    $\poly{d}{m}{t} = \poly{w}{m}{t + (-j)}$ (by h1, TranslateFacts).
+    $\poly{w}{m}{t + (-j)} = (t + (-j))^{k} * \rise{t + (-j)}{n}^{k + 1}$ (by HermiteFacts).
+    Qed.
+    (0) $\mathbb{Z}$ is a numeric semiring (by IntegersSemiring).
+
+    (0a) $-j \in \mathbb{Z}$ (by ShiftIntegers).
+    (0b) $k + 1$ is a natural number and $1 + 1$ is a natural number.
+    Take a natural number $l$ such that there exists a reduced rise for $n$ at $j$ below $l$ (by ReducedRiseExists).
+    Take a reduced rise $s$ for $n$ at $j$ below $l$.
+
+    (1) $s$ is a polynomial over $\mathbb{Z}$ below $l$ and $s$ is a real sequence (by ReducedRiseFacts).
+    (2) For all real numbers $t$ we have $\rise{t + (-j)}{n} = t * \poly{s}{l}{t}$ (by ReducedRiseFacts).
+    Take a natural number $q$ such that there exists a power polynomial of $s$ at $l$ to $k + 1$ over $\mathbb{Z}$ below $q$ (by 0, 0b, 1, PowerExists).
+    Take a power polynomial $b$ of $s$ at $l$ to $k + 1$ over $\mathbb{Z}$ below $q$.
+    (3) $b$ is a polynomial over $\mathbb{Z}$ below $q$ (by PowerPolynomial).
+
+    (3a) For all real numbers $t$ we have $\poly{b}{q}{t} = \poly{s}{l}{t}^{k + 1}$ (by PowerPolynomial).
+    (3b) $b$ is a real sequence (by 3, PolynomialOverFacts).
+    Take a polynomial $a$ over $\mathbb{Z}$ below $1 + 1$ such that for all real numbers $t$ we have $\poly{a}{1 + 1}{t} = t + (-j)$ (by 0, 0a, LinearPolynomial).
+    (4) $a$ is a polynomial over $\mathbb{Z}$ below $1 + 1$ and for all real numbers $t$ we have $\poly{a}{1 + 1}{t} = t + (-j)$.
+
+    Take a natural number $p$ such that there exists a power polynomial of $a$ at $1 + 1$ to $k$ over $\mathbb{Z}$ below $p$ (by 0, 0b, 4, PowerExists).
+    Take a power polynomial $c$ of $a$ at $1 + 1$ to $k$ over $\mathbb{Z}$ below $p$.
+    (5) $c$ is a polynomial over $\mathbb{Z}$ below $p$ (by 0b, PowerPolynomial).
+    (5a) For all real numbers $t$ we have $\poly{c}{p}{t} = \poly{a}{1 + 1}{t}^{k}$ (by 0b, PowerPolynomial).
+    (5b) $c$ is a real sequence (by 5, PolynomialOverFacts).
+
+    Take a product polynomial $e$ of $c$ at $p$ and $b$ at $q$ over $\mathbb{Z}$ (by 0, 3, 3b, 5, 5b, ProductExists).
+    (5c) $p + q$ is a natural number.
+    (6) $e$ is a polynomial over $\mathbb{Z}$ below $p + q$ (by 3b, 5b, ProductFacts).
+    (6a) For all real numbers $t$ we have $\poly{e}{p + q}{t} = \poly{c}{p}{t} * \poly{b}{q}{t}$ (by 3b, 5b, ProductFacts).
+    $e$ is a real sequence (by 5c, 6, PolynomialOverFacts).
+
+    (6b) $p + q$ is a natural number and $e$ is a real sequence.
+    Take a real sequence $g$ such that $g$ lags $e$ by $k + 1$ (by 6b, LagExists).
+    (7) $g$ is a polynomial over $\mathbb{Z}$ below $(p + q) + (k + 1)$ (by 0, 0b, 6, 6b, LagOver).
+    (7a) $(p + q) + (k + 1)$ is a natural number.
+    (7b) For all natural numbers $i$ if $(p + q) + (k + 1) \leq i$ then $g(i) = 0$ (by 7, 7a, PolynomialOverFacts).
+
+    (8) For all real numbers $t$ we have $\poly{d}{m}{t} = \poly{g}{(p + q) + (k + 1)}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    (a) $\poly{g}{(p + q) + (k + 1)}{t} = t^{k + 1} * \poly{e}{p + q}{t}$ (by 0b, 6b, PolyLag).
+    (b) $\poly{e}{p + q}{t} = \poly{c}{p}{t} * \poly{b}{q}{t}$ (by 6a).
+    (c) $\poly{c}{p}{t} = (t + (-j))^{k}$ (by 4, 5a).
+    (d) $\poly{b}{q}{t} = \poly{s}{l}{t}^{k + 1}$ (by 3a).
+    (e) $\rise{t + (-j)}{n} = t * \poly{s}{l}{t}$ (by 2).
+    (f) $(t + (-j))^{k} * (t * \poly{s}{l}{t})^{k + 1} = t^{k + 1} * ((t + (-j))^{k} * \poly{s}{l}{t}^{k + 1})$ (by ShiftedHermiteIdentity).
+    $\poly{d}{m}{t} = (t + (-j))^{k} * \rise{t + (-j)}{n}^{k + 1}$ (by h3).
+    Hence the thesis (by a, b, c, d, e, f).
+    Qed.
+    (9) $\lap{d}{m} = \lap{g}{(p + q) + (k + 1)}$ (by h2, 7a, 7b, 8, LaplaceOfEquivalent).
+    (10) For all natural numbers $i$ $e(i)$ is an integer.
+    Proof.
+    Let $i$ be a natural number.
+    $e(i) \in \mathbb{Z}$ (by 6, 6b, PolynomialOverFacts).
+    Hence the thesis (by Integer, Integers).
+    Qed.
+    (10w) $e$ is whole (by 6b, 10, Whole).
+    (11) $\fac{(k + 1)}$ measures $\lap{g}{(p + q) + (k + 1)}$ (by 0b, 6b, 10w, LagLaplace).
+    Hence the thesis (by 9, 11).
+  \end{proof}
+
+  \begin{theorem}[HermiteOthers]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Assume $j \neq 0$ and $j \leq n$.
+    Then $\fac{(k + 1)}$ measures $\shl{c}{m}{-j}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $c$ is a real sequence (by HermiteFacts).
+    Take a translate $d$ of $c$ below $m$ by $-j$ such that $\lap{d}{m} = \shl{c}{m}{-j}$ (by 1, TranslateExists).
+    (4) $\fac{(k + 1)}$ measures $\lap{d}{m}$ (by ShiftedHermite).
+    Hence the thesis (by 4).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Integer combinations}
+
+\noindent
+Two relations between sequences are used to state the last result:
+$g$ \emph{pairs $b$ with $c$ below $m$} if
+$g(i) = b(i) \cdot \shl{c}{m}{-i}$ for all $i$, and $h$ \emph{advances}
+$g$ if $h(i) = g(i+1)$. For a whole sequence $b$ the sum
+$g(0) + \dots + g(n)$ consists of the term $b(0) \cdot \shl{c}{m}{0}$
+and of $n$ multiples of $(k+1)!$.
+
+\begin{forthel}
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Advances]
+    Let $g,h$ be real sequences.
+    $h$ advances $g$ iff $h(i) = g(i + 1)$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{definition}[Pairs]
+    Let $b,c,g$ be real sequences.
+    $g$ pairs $b$ with $c$ below $m$ iff $g(i) = b(i) * \shl{c}{m}{-i}$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[HermiteTerm]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Let $z$ be an integer.
+    Assume $i < n$.
+    Then $\fac{(k + 1)}$ measures $z * \shl{c}{m}{-(i + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    $i + 1 \leq n$ (by Discrete).
+    $i + 1 \neq 0$ (by SuccessorNonzero).
+    (a) $i + 1$ is a natural number and $i + 1 \neq 0$ and $i + 1 \leq n$.
+    (b) $\fac{(k + 1)}$ measures $\shl{c}{m}{-(i + 1)}$ (by a, HermiteOthers).
+    $c$ is a real sequence (by HermiteFacts).
+    (c) $\fac{(k + 1)}$ is a real number and $\shl{c}{m}{-(i + 1)}$ is a real number (by FactorialNonzero).
+    Hence the thesis (by b, c, MeasuresScale).
+  \end{proof}
+
+  \begin{lemma}[HermiteTail]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Let $b$ be a real sequence such that $b$ is whole.
+    Let $g$ be a real sequence such that $g$ pairs $b$ with $c$ below $m$.
+    Let $h$ be a real sequence such that $h$ advances $g$.
+    For all natural numbers $l$ if $l \leq n$ then $\fac{(k + 1)}$ measures $\Sum{h}{l}$.
+  \end{lemma}
+  \begin{proof}[by induction on $l$]
+    Let $l$ be a natural number.
+    Assume $l \leq n$.
+    (c) $\fac{(k + 1)}$ is a real number (by FactorialNonzero).
+    (wh) For all natural numbers $i$ $b(i)$ is an integer (by Whole).
+    Case $l = 0$.
+    $\Sum{h}{0} = 0$ (by SumZero).
+
+    $\fac{(k + 1)}$ measures $0$ (by c, MeasuresZero).
+    End.
+    Case $l \neq 0$.
+    Take a natural number $j$ such that $l = j + 1$.
+    $j \prec l$.
+    $j < j + 1$.
+    $j + 1 \leq n$.
+    $j < n$.
+
+    $j \leq n$.
+    (m1) $\fac{(k + 1)}$ measures $\Sum{h}{j}$.
+    (a) $j + 1$ is a natural number.
+    (b) $b(j + 1)$ is an integer (by a, wh).
+    (m2) $\fac{(k + 1)}$ measures $b(j + 1) * \shl{c}{m}{-(j + 1)}$ (by b, HermiteTerm).
+    $c$ is a real sequence (by HermiteFacts).
+    $h(j) = g(j + 1)$ (by Advances).
+
+    $g(j + 1) = b(j + 1) * \shl{c}{m}{-(j + 1)}$ (by a, Pairs).
+    $h(j) = b(j + 1) * \shl{c}{m}{-(j + 1)}$.
+    (m3) $\fac{(k + 1)}$ measures $h(j)$ (by m2).
+    (2) $\Sum{h}{j + 1} = \Sum{h}{j} + h(j)$ (by SumSuccessor).
+    $\fac{(k + 1)}$ measures $\Sum{h}{j} + h(j)$ (by c, m1, m3, MeasuresAdd).
+    Hence $\fac{(k + 1)}$ measures $\Sum{h}{j + 1}$ (by 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HermiteTailSum]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Let $b$ be a real sequence such that $b$ is whole.
+    Let $g$ be a real sequence such that $g$ pairs $b$ with $c$ below $m$.
+    Let $h$ be a real sequence such that $h$ advances $g$.
+    Then $\fac{(k + 1)}$ measures $\Sum{h}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $n \leq n$.
+    Hence the thesis (by HermiteTail).
+  \end{proof}
+
+  \begin{theorem}[HermiteSum]
+    Let $c$ be a Hermite polynomial for $n$ and $k$ below $m$.
+    Let $b$ be a real sequence such that $b$ is whole.
+    Let $g$ be a real sequence such that $g$ pairs $b$ with $c$ below $m$.
+    Then $\fac{(k + 1)}$ steps from $b(0) * (\fac{k} * \fac{n}^{k + 1})$ to $\Sum{g}{n + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $c$ is a real sequence (by HermiteFacts).
+    (0a) For all natural numbers $i$ we have $g(i) = b(i) * \shl{c}{m}{-i}$ (by 0, Pairs).
+    (s) $\fac{(k + 1)}$ steps from $\fac{k} * \fac{n}^{k + 1}$ to $\shl{c}{m}{0}$ (by HermiteFirst).
+    $-0 = 0$.
+    (1) $g(0) = b(0) * \shl{c}{m}{0}$.
+    For all natural numbers $i$ $g(i + 1)$ is a real number.
+    Define $h(i) = g(i + 1)$ for $i$ in $\mathbb{N}$.
+    (2) $h$ is a real sequence and for all natural numbers $i$ we have $h(i) = g(i + 1)$.
+
+    (3) $h$ advances $g$ (by 2, Advances).
+    (q) $\fac{(k + 1)}$ measures $\Sum{h}{n}$ (by 2, 3, HermiteTailSum).
+    (4) $\Sum{g}{n + 1} = g(0) + \Sum{h}{n}$ (by 2, SumFirst).
+    (5) $b(0)$ is an integer (by Whole).
+    Take real numbers $f,a,u,v$ such that $f = \fac{(k + 1)}$ and $a = \fac{k} * \fac{n}^{k + 1}$ and $u = \shl{c}{m}{0}$ and $v = \Sum{h}{n}$ (by FactorialNonzero).
+    (6) $f$ steps from $a$ to $u$ and $f$ measures $v$ (by s, q).
+    (7) $f$ steps from $b(0) * a$ to $(b(0) * u) + v$ (by 5, 6, StepsCombine).
+    (8) $\Sum{g}{n + 1} = (b(0) * u) + v$ (by 1, 4).
+    Hence the thesis (by 7, 8).
+  \end{proof}
+\end{forthel}
+
+\end{document}

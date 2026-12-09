@@ -1,0 +1,406 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Counting Incidences of a Polytope}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $S$ be a finite set of points that do not lie in a plane. This file
+counts incidences between the vertices $\pverts{S}$, the edges
+$\pedges{S}$ and the two-dimensional faces $\pfaces{S}$ of the polytope
+$\hull{S}$, assuming that there are only finitely many edges and
+two-dimensional faces. Each count is an instance of \emph{SectionCount}
+(file \texttt{pair-counting}):
+\begin{itemize}
+\item the pairs $(E,G)$ of an edge in a two-dimensional face:
+  $2\,\card{\pedges{S}}$, since every edge lies in two faces
+  (\emph{EdgeFacetCount});
+\item the flags $((E,G),v)$ of a vertex in an edge in a face:
+  twice the number of pairs $(E,G)$, since every edge has two vertices
+  (\emph{EdgeVertexCount});
+\item the flags $((v,G),E)$: twice the number of pairs $(v,G)$ of a
+  vertex in a two-dimensional face, since at every corner of a face there
+  are two edges of the face (\emph{CornerEdgeCount});
+\item the pairs $(G,v)$ of a two-dimensional face and a vertex of it that
+  is not crossed by a height $h$: $2\,\card{\pfaces{S}}$
+  (\emph{FacetEnds}).
+\end{itemize}
+The two kinds of flags are the same incidences written in two ways, so
+there are as many pairs $(E,G)$ as pairs $(v,G)$ (\emph{IncidencesAgree}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/edge-facets.ftl.tex}]
+
+  [read \path{wiedijk/library/polytopes/crossing-count.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{The classes}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{definition}[Vertices]
+    $\pverts{S} = \{v \mid v$ is a vertex of $S\}$.
+  \end{definition}
+
+  \begin{definition}[Edges]
+    $\pedges{S} = \{E \mid E$ is a face of $S$ and $E$ is onedimensional$\}$.
+  \end{definition}
+
+  \begin{definition}[Facets]
+    $\pfaces{S} = \{G \mid G$ is a face of $S$ and $G$ is twodimensional$\}$.
+  \end{definition}
+
+  \begin{definition}[VertexFacetPairs]
+    $\ivf{S} = \{(v,G) \mid v \in \pverts{S}$ and $G \in \pfaces{S}$ and $v \in G\}$.
+  \end{definition}
+
+  \begin{definition}[EdgeFacetPairs]
+    $\ief{S} = \{(E,G) \mid E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G\}$.
+  \end{definition}
+
+  \begin{definition}[EdgeFlags]
+    $\iefv{S} = \{((E,G),v) \mid E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G$ and $v \in \pverts{S}$ and $v \in E\}$.
+  \end{definition}
+
+  \begin{definition}[CornerFlags]
+    $\ivfe{S} = \{((v,G),E) \mid v \in \pverts{S}$ and $G \in \pfaces{S}$ and $v \in G$ and $E \in \pedges{S}$ and $v \in E$ and $E \subseteq G\}$.
+  \end{definition}
+
+  \begin{lemma}[TwoNatural]
+    $2$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 + 1$ is a natural number (by OneNatural, SuccessorNatural).
+    Hence the thesis (by 1, Two).
+  \end{proof}
+
+  \begin{lemma}[EdgeFacetPairElim]
+    Let $E,G$ be objects such that $(E,G) \in \ief{S}$.
+    Then $E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G$.
+  \end{lemma}
+  \begin{proof}
+    Take objects $K,L$ such that $(E,G) = (K,L)$ and $K \in \pedges{S}$ and $L \in \pfaces{S}$ and $K \subseteq L$ (by EdgeFacetPairs).
+    Then $E = K$ and $G = L$ (by OrderedPair).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[VerticesFinite]
+    $\pverts{S}$ is finite and $\pverts{S} \subseteq S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pverts{S} \subseteq S$ (by Vertices, VertexInConfiguration).
+    Hence the thesis (by 1, Configuration, SubclassFinite).
+  \end{proof}
+
+  \begin{lemma}[TwoDimensionalTwoPoints]
+    Let $G$ be a face of $S$ such that $G$ is twodimensional.
+    Then $G$ has two points.
+  \end{lemma}
+  \begin{proof}
+    (0) $G$ is a set and every element of $G$ is a vector (by FaceSet).
+    Assume the contrary.
+    (1) For all vectors $A,B$ if $A \in G$ and $B \in G$ then $A = B$ (by TwoPoints).
+    (2) $G$ is collinear (by 0, 1, FewPointsCollinear).
+    Contradiction (by 2, TwoDimensional).
+  \end{proof}
+\end{forthel}
+
+
+\section{Pairs of an edge and a face}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{lemma}[EdgeFacetSection]
+    Let $E$ be a face of $S$ such that $E$ is onedimensional.
+    Then $\psect{\ief{S}}{E} = \efacets{S}{E}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $E \in \pedges{S}$ (by FaceSet, Edges).
+    (2) $\psect{\ief{S}}{E} \subseteq \efacets{S}{E}$.
+
+    Proof.
+    Let $G \in \psect{\ief{S}}{E}$.
+    Then $(E,G) \in \ief{S}$ (by PairSection).
+    Take objects $K,L$ such that $(E,G) = (K,L)$ and $K \in \pedges{S}$ and $L \in \pfaces{S}$ and $K \subseteq L$ (by EdgeFacetPairs).
+    Then $E = K$ and $G = L$ (by OrderedPair).
+    Hence $G$ is a face of $S$ and $G$ is twodimensional and $E \subseteq G$ (by Facets).
+    Hence the thesis (by EdgeFacetClass).
+    Qed.
+    (3) $\efacets{S}{E} \subseteq \psect{\ief{S}}{E}$.
+
+    Proof.
+    Let $G \in \efacets{S}{E}$.
+    Then $G$ is a face of $S$ and $G$ is twodimensional and $E \subseteq G$ (by EdgeFacetClass).
+    Then $G \in \pfaces{S}$ (by Facets).
+    Then $(E,G) \in \ief{S}$ (by 1, EdgeFacetPairs).
+    Hence the thesis (by PairSection).
+    Qed.
+    Hence the thesis (by 2, 3, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[EdgeFacetCountTotal]
+    Assume $S$ is not coplanar.
+    Assume $\pedges{S}$ is finite.
+    Then $\ief{S}$ is finite and $\card{\ief{S}} = \card{\pedges{S}} * 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \ief{S}$ ($i$ is a pair and $\pfst{i} \in \pedges{S}$).
+
+    Proof.
+    Let $i \in \ief{S}$.
+    Take objects $E,G$ such that $i = (E,G)$ and $E \in \pedges{S}$ (by EdgeFacetPairs).
+    Hence the thesis (by ComponentsOf).
+    Qed.
+    (2) For all $E \in \pedges{S}$ ($\psect{\ief{S}}{E}$ is finite and $\card{\psect{\ief{S}}{E}} = 2$).
+
+    Proof.
+    Let $E \in \pedges{S}$.
+    (a) $E$ is a face of $S$ and $E$ is onedimensional (by Edges).
+    (b) $\efacets{S}{E}$ is finite and $\card{\efacets{S}{E}} = 2$ (by a, EdgeFacetCount).
+
+    (c) $\psect{\ief{S}}{E} = \efacets{S}{E}$ (by a, EdgeFacetSection).
+    Hence the thesis (by b, c).
+    Qed.
+    (3) $\ief{S}$ is paired over $\pedges{S}$ (by 1, PairedOver).
+    (4) $\ief{S}$ has sections of size $2$ over $\pedges{S}$ (by 2, TwoNatural, SectionSize).
+    Hence the thesis (by 3, 4, TwoNatural, SectionCount).
+  \end{proof}
+\end{forthel}
+
+
+\section{Flags}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{lemma}[EdgeFlagSection]
+    Let $E$ be a face of $S$ such that $E$ is onedimensional.
+    Let $G$ be an object such that $(E,G) \in \ief{S}$.
+    Then $\psect{\iefv{S}}{(E,G)} = \vin{S}{E}$.
+  \end{lemma}
+  \begin{proof}
+    (3) $\psect{\iefv{S}}{(E,G)} \subseteq \vin{S}{E}$.
+
+    Proof.
+    Let $v \in \psect{\iefv{S}}{(E,G)}$.
+    Then $((E,G),v) \in \iefv{S}$ (by PairSection).
+    Take objects $K,L$ and a vector $o$ such that $((E,G),v) = ((K,L),o)$ and $o \in \pverts{S}$ and $o \in K$ (by EdgeFlags).
+    Then $(E,G) = (K,L)$ and $v = o$ (by OrderedPair).
+
+    Then $K = E$ (by FaceSet, OrderedPair).
+    Then $v$ is a vertex of $S$ and $v \in E$ (by Vertices).
+    Hence the thesis (by VerticesIn).
+    Qed.
+    (4) $\vin{S}{E} \subseteq \psect{\iefv{S}}{(E,G)}$.
+
+    Proof.
+    Let $v \in \vin{S}{E}$.
+    Then $v$ is a vertex of $S$ and $v \in E$ (by VerticesIn).
+    Then $v \in \pverts{S}$ (by Vertices).
+    (a) $E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G$ (by FaceSet, EdgeFacetPairElim).
+    Then $((E,G),v) \in \iefv{S}$ (by a, EdgeFlags).
+    Hence the thesis (by PairSection).
+    Qed.
+    Hence the thesis (by 3, 4, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[EdgeFlagCount]
+    Assume $\ief{S}$ is finite.
+    Then $\iefv{S}$ is finite and $\card{\iefv{S}} = \card{\ief{S}} * 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $j \in \iefv{S}$ ($j$ is a pair and $\pfst{j} \in \ief{S}$).
+
+    Proof.
+    Let $j \in \iefv{S}$.
+    Take objects $E,G$ and a vector $v$ such that $j = ((E,G),v)$ and $E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G$ (by EdgeFlags).
+    (a) $(E,G) \in \ief{S}$ (by EdgeFacetPairs).
+    Hence the thesis (by a, ComponentsOf).
+    Qed.
+    (2) For all $i \in \ief{S}$ ($\psect{\iefv{S}}{i}$ is finite and $\card{\psect{\iefv{S}}{i}} = 2$).
+
+    Proof.
+    Let $i \in \ief{S}$.
+    Take objects $E,G$ such that $i = (E,G)$ and $E \in \pedges{S}$ (by EdgeFacetPairs).
+    (a) $E$ is a face of $S$ and $E$ is onedimensional (by Edges).
+    (a0) $(E,G) \in \ief{S}$.
+    (b) $\psect{\iefv{S}}{(E,G)} = \vin{S}{E}$ (by a, a0, EdgeFlagSection).
+
+    (c) $\vin{S}{E}$ is finite and $\card{\vin{S}{E}} = 2$ (by a, EdgeVertexCount).
+    Hence the thesis (by b, c).
+    Qed.
+    (3) $\iefv{S}$ is paired over $\ief{S}$ (by 1, PairedOver).
+    (4) $\iefv{S}$ has sections of size $2$ over $\ief{S}$ (by 2, TwoNatural, SectionSize).
+    Hence the thesis (by 3, 4, TwoNatural, SectionCount).
+  \end{proof}
+
+  \begin{lemma}[CornerFlagSection]
+    Let $G$ be a face of $S$ such that $G$ is twodimensional.
+    Let $v$ be a vertex of $S$ such that $v \in G$.
+    Then $\psect{\ivfe{S}}{(v,G)} = \cedges{S}{G}{v}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $G \in \pfaces{S}$ and $v \in \pverts{S}$ (by FaceSet, Facets, Vertices).
+    (2) $(v,G) \in \ivf{S}$ (by 1, VertexFacetPairs).
+    (4) $\psect{\ivfe{S}}{(v,G)} \subseteq \cedges{S}{G}{v}$.
+
+    Proof.
+    Let $E \in \psect{\ivfe{S}}{(v,G)}$.
+    Then $((v,G),E) \in \ivfe{S}$ (by PairSection).
+    Take a vector $o$ and objects $L,K$ such that $((v,G),E) = ((o,L),K)$ and $K \in \pedges{S}$ and $o \in K$ and $K \subseteq L$ (by CornerFlags).
+    Then $(v,G) = (o,L)$ and $E = K$ (by OrderedPair).
+
+    Then $o = v$ and $L = G$ (by FaceSet, OrderedPair).
+    Then $E$ is a face of $S$ and $E$ is onedimensional and $v \in E$ and $E \subseteq G$ (by Edges).
+    Hence the thesis (by CornerEdgeClass).
+    Qed.
+    (5) $\cedges{S}{G}{v} \subseteq \psect{\ivfe{S}}{(v,G)}$.
+
+    Proof.
+    Let $E \in \cedges{S}{G}{v}$.
+    Then $E$ is a face of $S$ and $E$ is onedimensional and $v \in E$ and $E \subseteq G$ (by CornerEdgeClass).
+    Then $E \in \pedges{S}$ (by Edges).
+    Then $((v,G),E) \in \ivfe{S}$ (by 1, CornerFlags).
+    Hence the thesis (by PairSection).
+    Qed.
+    Hence the thesis (by 4, 5, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[CornerFlagCount]
+    Assume $\ivf{S}$ is finite.
+    Then $\ivfe{S}$ is finite and $\card{\ivfe{S}} = \card{\ivf{S}} * 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $j \in \ivfe{S}$ ($j$ is a pair and $\pfst{j} \in \ivf{S}$).
+
+    Proof.
+    Let $j \in \ivfe{S}$.
+    Take a vector $v$ and objects $G,E$ such that $j = ((v,G),E)$ and $v \in \pverts{S}$ and $G \in \pfaces{S}$ and $v \in G$ (by CornerFlags).
+    (a) $(v,G) \in \ivf{S}$ (by VertexFacetPairs).
+    Hence the thesis (by a, ComponentsOf).
+    Qed.
+    (2) For all $i \in \ivf{S}$ ($\psect{\ivfe{S}}{i}$ is finite and $\card{\psect{\ivfe{S}}{i}} = 2$).
+
+    Proof.
+    Let $i \in \ivf{S}$.
+    Take a vector $v$ and an object $G$ such that $i = (v,G)$ and $v \in \pverts{S}$ and $G \in \pfaces{S}$ and $v \in G$ (by VertexFacetPairs).
+    (a) $G$ is a face of $S$ and $G$ is twodimensional and $v$ is a vertex of $S$ (by Facets, Vertices).
+    (a0) $v \in G$.
+    (b) $\psect{\ivfe{S}}{(v,G)} = \cedges{S}{G}{v}$ (by a, a0, CornerFlagSection).
+
+    (c) $\cedges{S}{G}{v}$ is finite and $\card{\cedges{S}{G}{v}} = 2$ (by a, CornerEdgeCount).
+    Hence the thesis (by b, c).
+    Qed.
+    (3) $\ivfe{S}$ is paired over $\ivf{S}$ (by 1, PairedOver).
+    (4) $\ivfe{S}$ has sections of size $2$ over $\ivf{S}$ (by 2, TwoNatural, SectionSize).
+    Hence the thesis (by 3, 4, TwoNatural, SectionCount).
+  \end{proof}
+\end{forthel}
+
+\section{The two kinds of flags}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{lemma}[EdgeFlagElim]
+    Let $j$ be an element of $\iefv{S}$.
+    Then there exists an object $E$ such that there exists an object $G$ such that there exists a vector $v$ such that $j = ((E,G),v)$ and $E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G$ and $v \in \pverts{S}$ and $v \in E$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by EdgeFlags).
+  \end{proof}
+
+  \begin{lemma}[IncidencesAgree]
+    Assume $\iefv{S}$ is finite.
+    Then $\ivfe{S}$ is finite and $\card{\ivfe{S}} = \card{\iefv{S}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $j \in \iefv{S}$ ($j$ is a pair and $\pfst{j}$ is a pair).
+
+    Proof.
+    Let $j \in \iefv{S}$.
+    Take objects $E,G$ and a vector $v$ such that $j = ((E,G),v)$ (by EdgeFlagElim).
+    Hence the thesis (by ComponentsOf).
+    Qed.
+    Define $r(j) = ((\psnd{j},\psnd{\pfst{j}}),\pfst{\pfst{j}})$ for $j \in \iefv{S}$.
+    (1) For all objects $E,G$ and all vectors $v$ if $((E,G),v) \in \iefv{S}$ then $r(((E,G),v)) = ((v,G),E)$.
+
+    Proof.
+    Let $E,G$ be objects and $v$ be a vector.
+    Assume $((E,G),v) \in \iefv{S}$.
+    (a) $\pfst{((E,G),v)} = (E,G)$ and $\psnd{((E,G),v)} = v$ (by ComponentsOf).
+    (b) $\pfst{(E,G)} = E$ and $\psnd{(E,G)} = G$ (by ComponentsOf).
+    Hence the thesis (by a, b).
+    Qed.
+    (2) $r : \iefv{S} \rightarrow \ivfe{S}$.
+
+    Proof.
+    Let $j \in \iefv{S}$.
+    Take objects $E,G$ and a vector $v$ such that $j = ((E,G),v)$ and $E \in \pedges{S}$ and $G \in \pfaces{S}$ and $E \subseteq G$ and $v \in \pverts{S}$ and $v \in E$ (by EdgeFlagElim).
+    (a) $r(j) = ((v,G),E)$ (by 1).
+    (b) $v \in G$.
+    (d) $((v,G),E) \in \ivfe{S}$ (by b, CornerFlags).
+    Hence $r(j) \in \ivfe{S}$ (by a, d).
+    Qed.
+    (3) $r$ is injective.
+
+    Proof.
+    Let $j,i \in \dom(r)$.
+    Assume $r(j) = r(i)$.
+    Take objects $E,G$ and a vector $v$ such that $j = ((E,G),v)$ (by EdgeFlagElim).
+    Take objects $K,L$ and a vector $o$ such that $i = ((K,L),o)$ (by EdgeFlagElim).
+
+    (a) $r(j) = ((v,G),E)$ and $r(i) = ((o,L),K)$ (by 1).
+    (b) $(v,G) = (o,L)$ and $E = K$ (by a, OrderedPair).
+    (c) $v = o$ and $G = L$ (by b, OrderedPair).
+    Hence $j = i$ (by b, c).
+    Qed.
+    (4) $r$ is surjective onto $\ivfe{S}$.
+
+    Proof.
+    Let $k \in \ivfe{S}$.
+    Take a vector $v$ and objects $G,E$ such that $k = ((v,G),E)$ and $v \in \pverts{S}$ and $G \in \pfaces{S}$ and $v \in G$ and $E \in \pedges{S}$ and $v \in E$ and $E \subseteq G$ (by CornerFlags).
+    (c) $((E,G),v) \in \iefv{S}$ (by EdgeFlags).
+    (d) $r(((E,G),v)) = k$ (by c, 1).
+    Hence there exists $x \in \dom(r)$ such that $r(x) = k$ (by c, d).
+    Qed.
+    (5) $r$ is a bijection between $\iefv{S}$ and $\ivfe{S}$ (by 2, 3, 4, Bijection).
+    (6) $\iefv{S}$ is equinumerous to $\ivfe{S}$ (by 5, Equinumerous).
+    Hence the thesis (by 6, CardinalityEquinumerous).
+  \end{proof}
+\end{forthel}
+\end{document}

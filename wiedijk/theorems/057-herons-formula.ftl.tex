@@ -1,0 +1,525 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 57:\\ Heron's Formula}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 57 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Heron's formula for the area
+of a triangle:
+
+\begin{plan}
+  The area $F$ of a triangle with sides $a$, $b$, $c$ is
+  \[ F = \sqrt{s \cdot (s - a) \cdot (s - b) \cdot (s - c)}, \qquad
+     s = \frac{a + b + c}{2}. \]
+\end{plan}
+
+\noindent
+The formula is proved in the \emph{Metrica} of Heron of Alexandria (first
+century), Book I, Proposition 8; according to al-B\={\i}r\={u}n\={\i} it
+was known to Archimedes.
+
+
+\section*{The statement}
+
+This is the theorem of analytic geometry. Points are pairs of real
+numbers. The library has neither square roots nor a theory of area, so
+lengths and the area are introduced by their characteristic properties.
+\begin{itemize}
+\item A \emph{length of $P$ and $Q$} is a real number $d \geq 0$ with
+  $d \cdot d = \sqdist{P}{Q}$ (from theorem file 94). Lengths are unique;
+  that they exist is not proved, since this needs square roots.
+\item A \emph{cross product of $A$ and $B$ at $C$} is the determinant
+  \[ w = (a_1 - c_1) \cdot (b_2 - c_2) - (a_2 - c_2) \cdot (b_1 - c_1) \]
+  of the vectors from $C$ to $A$ and from $C$ to $B$.
+\item An \emph{area of $A$ and $B$ at $C$} is a real number $F$ with
+  $2 \cdot F = \abs{w}$. This is the usual coordinate formula for the
+  area of the triangle $ABC$ (half the area of the parallelogram spanned
+  by the two vectors); it is taken as the definition. The area exists and
+  is unique.
+\end{itemize}
+The theorem says: if $a$, $b$, $c$ are lengths of $B$ and $C$, of $A$ and
+$C$, and of $A$ and $B$, if $F$ is an area of $A$ and $B$ at $C$, and if
+$2 \cdot s = (a + b) + c$, then
+\[ F \cdot F = (s \cdot (s - a)) \cdot ((s - b) \cdot (s - c)). \]
+The formula is stated for $F^2$, without the square root. Not formalized:
+that the determinant formula agrees with any other notion of area, that
+the area does not depend on the choice of the corner $C$, and the
+existence of the lengths.
+
+
+\section*{Proof plan}
+
+Let $S_1 = \sqdist{A}{C} = b^2$, $S_2 = \sqdist{B}{C} = a^2$, and let $D$
+be the inner product and $w$ the cross product of $A$ and $B$ at $C$.
+\begin{enumerate}
+\item With $E = (a^2 + b^2) - c^2$ and $G = 2ab$:
+  $(a + b + c) \cdot (a + b - c) = E + G$ and
+  $(b + c - a) \cdot (a + c - b) = G - E$. Hence
+  $(a + b + c)(b + c - a)(a + c - b)(a + b - c) = G^2 - E^2$.
+\item By the law of cosines (theorem file 4), $E = 2D$. Hence
+  $G^2 - E^2 = 4 \cdot (S_1 S_2 - D^2)$.
+\item By Lagrange's identity (theorem file 94),
+  $S_1 S_2 = D^2 + w^2$. Hence $G^2 - E^2 = 4 w^2 = 4 \cdot (2F)^2
+  = 16 F^2$.
+\item The four factors in 1 are $2s$, $2(s - a)$, $2(s - b)$, $2(s - c)$,
+  so their product is $16 \cdot s (s - a)(s - b)(s - c)$. Cancel $16$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/094-law-of-cosines.ftl.tex}]
+
+  [synonym product/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From theorem file 94 the proofs use \emph{Length} and
+\emph{LagrangeIdentity}, from theorem file 4 \emph{CosineLaw}. From the
+library they use \emph{PointCoordinates}, \emph{PointEquality},
+\emph{SquaredDistanceFormula}, \emph{InnerProductFormula} (coordinate
+plane), \emph{SquareOfDifference}, \emph{SquareNonnegative},
+\emph{AbsMul}, \emph{AbsNonnegativeArgument}, \emph{MulReciprocalCancel},
+\emph{SubSubCancel} (signs and absolute value), and the field laws (real
+numbers).
+
+
+\section*{Algebra of the three sides}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[SumTimesDifference]
+    $(x + y) * (x - y) = (x * x) - (y * y)$.
+  \end{lemma}
+  \begin{proof}
+    $(x + y) * (x - y) = (x * (x - y)) + (y * (x - y))$ (by DistributiveRight).
+    $x * (x - y) = (x * x) - (x * y)$ (by SubDistributive).
+    $y * (x - y) = (y * x) - (y * y)$ (by SubDistributive).
+    $y * x = x * y$ (by MulCommutative).
+
+    Take real numbers $r,s,t$ such that $r = x * x$ and $s = x * y$ and $t = y * y$.
+    $(r - s) + (s - t) = r - t$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[SubPairs]
+    $(x + y) - (z + w) = (x - z) + (y - w)$.
+  \end{lemma}
+  \begin{proof}
+    $-(z + w) = (-z) + (-w)$ (by NegAdd).
+    $(x + y) + ((-z) + (-w)) = (x + (-z)) + (y + (-w))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[TwoTwo]
+    $(2 * x) * (2 * y) = (2 * 2) * (x * y)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[HeronFactorOne]
+    $((a + b) + c) * ((a + b) - c) = (((a * a) + (b * b)) - (c * c)) + (2 * (a * b))$.
+  \end{lemma}
+  \begin{proof}
+    $((a + b) + c) * ((a + b) - c) = ((a + b) * (a + b)) - (c * c)$ (by SumTimesDifference).
+    $(a + b) * (a + b) = ((a * a) + (b * b)) + (2 * (a * b))$ (by SquareOfSumSymmetric).
+    Take a real number $u$ such that $u = (a * a) + (b * b)$.
+    Take a real number $g$ such that $g = 2 * (a * b)$.
+    $(u + g) + (-(c * c)) = (u + (-(c * c))) + g$ (by AddAssociative, AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[HeronFactorTwo]
+    $((b + c) - a) * ((a + c) - b) = (2 * (a * b)) - (((a * a) + (b * b)) - (c * c))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = a - b$.
+
+    (1) $(b + c) - a = c - d$.
+
+    Proof.
+    $(b + c) + (-a) = (c + b) + (-a)$ (by AddCommutative).
+    $(c + b) + (-a) = c + (b + (-a))$ (by AddAssociative).
+    $-(a - b) = b - a$ (by NegSub).
+    Qed.
+
+    (2) $(a + c) - b = c + d$.
+
+    Proof.
+    $(a + c) + (-b) = (c + a) + (-b)$ (by AddCommutative).
+    $(c + a) + (-b) = c + (a + (-b))$ (by AddAssociative).
+    Qed.
+
+    $(c - d) * (c + d) = (c + d) * (c - d)$ (by MulCommutative).
+    $(c + d) * (c - d) = (c * c) - (d * d)$ (by SumTimesDifference).
+    $(a - b) * (a - b) = ((a * a) + (b * b)) - (2 * (a * b))$ (by SquareOfDifference).
+    Take a real number $u$ such that $u = (a * a) + (b * b)$.
+    Take a real number $g$ such that $g = 2 * (a * b)$.
+    $-(u - g) = g - u$ (by NegSub).
+    $-(u - (c * c)) = (c * c) - u$ (by NegSub).
+
+    $(c * c) + (g - u) = g + ((c * c) - u)$ (by AddSubSwap).
+    Hence $(c * c) - (d * d) = g - (u - (c * c))$.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[HeronProduct]
+    Let $E,G$ be real numbers such that $E = ((a * a) + (b * b)) - (c * c)$ and $G = 2 * (a * b)$.
+    Then $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = (G * G) - (E * E)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $p$ such that $p = (a + b) + c$.
+    Take a real number $q$ such that $q = (b + c) - a$.
+    Take a real number $r$ such that $r = (a + c) - b$.
+    Take a real number $s$ such that $s = (a + b) - c$.
+    $p * s = E + G$ (by HeronFactorOne).
+    $q * r = G - E$ (by HeronFactorTwo).
+    $r * s = s * r$ (by MulCommutative).
+
+    $(p * q) * (s * r) = (p * s) * (q * r)$ (by MulShuffle).
+    $E + G = G + E$ (by AddCommutative).
+    $(G + E) * (G - E) = (G * G) - (E * E)$ (by SumTimesDifference).
+  \end{proof}
+
+  \begin{lemma}[HeronProductExpanded]
+    $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = ((2 * (a * b)) * (2 * (a * b))) - ((((a * a) + (b * b)) - (c * c)) * (((a * a) + (b * b)) - (c * c)))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $E$ such that $E = ((a * a) + (b * b)) - (c * c)$.
+    Take a real number $G$ such that $G = 2 * (a * b)$.
+    $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = (G * G) - (E * E)$ (by HeronProduct).
+  \end{proof}
+
+  \begin{lemma}[HalfPerimeter]
+    Let $s$ be a real number such that $2 * s = (a + b) + c$.
+    Then $2 * (s - a) = (b + c) - a$ and $2 * (s - b) = (a + c) - b$ and $2 * (s - c) = (a + b) - c$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all real numbers $u,v$ if $2 * s = u + v$ then $2 * (s - u) = v - u$.
+
+    Proof.
+    Let $u,v$ be real numbers.
+    Assume $2 * s = u + v$.
+    $2 * (s - u) = (2 * s) - (2 * u)$ (by SubDistributive).
+    $2 * u = u + u$ (by Double).
+    $(u + v) - (u + u) = (u - u) + (v - u)$ (by SubPairs).
+    $u - u = 0$ (by SubSelf).
+
+    $0 + (v - u) = v - u$ (by ZeroAdd).
+    Qed.
+
+    $(a + b) + c = a + (b + c)$ (by AddAssociative).
+    Hence $2 * (s - a) = (b + c) - a$ (by 1).
+    $a + b = b + a$ (by AddCommutative).
+    $(b + a) + c = b + (a + c)$ (by AddAssociative).
+    Hence $2 * (s - b) = (a + c) - b$ (by 1).
+    $(a + b) + c = c + (a + b)$ (by AddCommutative).
+    Hence $2 * (s - c) = (a + b) - c$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[SixteenFold]
+    $((2 * x) * (2 * y)) * ((2 * z) * (2 * w)) = ((2 * 2) * (2 * 2)) * ((x * y) * (z * w))$.
+  \end{lemma}
+  \begin{proof}
+    $(2 * x) * (2 * y) = (2 * 2) * (x * y)$ (by TwoTwo).
+    $(2 * z) * (2 * w) = (2 * 2) * (z * w)$ (by TwoTwo).
+    $((2 * 2) * (x * y)) * ((2 * 2) * (z * w)) = ((2 * 2) * (2 * 2)) * ((x * y) * (z * w))$ (by MulShuffle).
+  \end{proof}
+
+  \begin{lemma}[SixteenNonzero]
+    $(2 * 2) * (2 * 2)$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $0 < 2$ (by TwoPositive).
+    Hence $0 < 2 * 2$ (by PositiveProduct).
+    Hence $0 < (2 * 2) * (2 * 2)$ (by PositiveProduct).
+    Hence the thesis (by LessIrreflexive).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Cross product and area}
+
+\begin{forthel}
+  \begin{definition}[CrossProduct]
+    Let $A,B,C$ be points.
+    A cross product of $A$ and $B$ at $C$ is a real number $w$ such that for all real numbers $x,y,u,v,s,t$ if $A = (x,y)$ and $B = (u,v)$ and $C = (s,t)$ then $w = ((x - s) * (v - t)) - ((y - t) * (u - s))$.
+  \end{definition}
+
+  \begin{lemma}[CrossProductExists]
+    Let $A,B,C$ be points.
+    Then there exists a cross product of $A$ and $B$ at $C$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $p,q$ such that $B = (p,q)$ (by PointCoordinates).
+    Take real numbers $g,h$ such that $C = (g,h)$ (by PointCoordinates).
+    Take a real number $w$ such that $w = ((a - g) * (q - h)) - ((b - h) * (p - g))$.
+
+    Let us show that for all real numbers $x,y,u,v,s,t$ if $A = (x,y)$ and $B = (u,v)$ and $C = (s,t)$ then $w = ((x - s) * (v - t)) - ((y - t) * (u - s))$.
+
+    Let $x,y,u,v,s,t$ be real numbers.
+    Assume $A = (x,y)$ and $B = (u,v)$ and $C = (s,t)$.
+    Then $x = a$ and $y = b$ (by PointEquality).
+    $u = p$ and $v = q$ (by PointEquality).
+    $s = g$ and $t = h$ (by PointEquality).
+    End.
+
+    Hence $w$ is a cross product of $A$ and $B$ at $C$ (by CrossProduct).
+  \end{proof}
+
+  \begin{lemma}[CrossProductSquare]
+    Let $A,B,C$ be points.
+    Let $w$ be a cross product of $A$ and $B$ at $C$.
+    Then $\sqdist{A}{C} * \sqdist{B}{C} = (\dotp{A}{B}{C} * \dotp{A}{B}{C}) + (w * w)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $g,h$ such that $B = (g,h)$ (by PointCoordinates).
+    Take real numbers $c,d$ such that $C = (c,d)$ (by PointCoordinates).
+    (0) $w = ((a - c) * (h - d)) - ((b - d) * (g - c))$ (by CrossProduct).
+
+    Take a real number $p$ such that $p = a - c$.
+    Take a real number $q$ such that $q = g - c$.
+    Take a real number $r$ such that $r = b - d$.
+    Take a real number $s$ such that $s = h - d$.
+
+    (1) $\sqdist{A}{C} = (p * p) + (r * r)$ (by SquaredDistanceFormula).
+
+    (2) $\sqdist{B}{C} = (q * q) + (s * s)$ (by SquaredDistanceFormula).
+
+    (3) $\dotp{A}{B}{C} = (p * q) + (r * s)$ (by InnerProductFormula).
+
+    (4) $w = (p * s) - (r * q)$ (by 0).
+
+    $((p * p) + (r * r)) * ((q * q) + (s * s)) = (((p * q) + (r * s)) * ((p * q) + (r * s))) + (((p * s) - (r * q)) * ((p * s) - (r * q)))$ (by LagrangeIdentity).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{definition}[Area]
+    Let $A,B,C$ be points.
+    An area of $A$ and $B$ at $C$ is a real number $F$ such that for all real numbers $w$ if $w$ is a cross product of $A$ and $B$ at $C$ then $2 * F = \abs{w}$.
+  \end{definition}
+
+  \begin{lemma}[CrossProductUnique]
+    Let $A,B,C$ be points.
+    Let $w$ be a cross product of $A$ and $B$ at $C$.
+    Let $v$ be a cross product of $A$ and $B$ at $C$.
+    Then $w = v$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $A = (a,b)$ (by PointCoordinates).
+    Take real numbers $p,q$ such that $B = (p,q)$ (by PointCoordinates).
+    Take real numbers $g,h$ such that $C = (g,h)$ (by PointCoordinates).
+    $w = ((a - g) * (q - h)) - ((b - h) * (p - g))$ (by CrossProduct).
+    $v = ((a - g) * (q - h)) - ((b - h) * (p - g))$ (by CrossProduct).
+  \end{proof}
+
+  \begin{lemma}[AreaExists]
+    Let $A,B,C$ be points.
+    Then there exists an area of $A$ and $B$ at $C$.
+  \end{lemma}
+  \begin{proof}
+    Take a cross product $w$ of $A$ and $B$ at $C$ (by CrossProductExists).
+    $w$ is a real number (by CrossProduct).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    Take a real number $F$ such that $F = \abs{w} * (1/2)$.
+    $2 * (\abs{w} * (1/2)) = \abs{w}$ (by MulReciprocalCancel).
+
+    Let us show that for all real numbers $v$ if $v$ is a cross product of $A$ and $B$ at $C$ then $2 * F = \abs{v}$.
+
+    Let $v$ be a real number.
+    Assume that $v$ is a cross product of $A$ and $B$ at $C$.
+    Then $v = w$ (by CrossProductUnique).
+    End.
+
+    Hence $F$ is an area of $A$ and $B$ at $C$ (by Area).
+  \end{proof}
+
+  \begin{lemma}[AreaSquare]
+    Let $A,B,C$ be points.
+    Let $F$ be an area of $A$ and $B$ at $C$.
+    Then $\sqdist{A}{C} * \sqdist{B}{C} = (\dotp{A}{B}{C} * \dotp{A}{B}{C}) + ((2 * 2) * (F * F))$.
+  \end{lemma}
+  \begin{proof}
+    Take a cross product $w$ of $A$ and $B$ at $C$ (by CrossProductExists).
+    $w$ is a real number (by CrossProduct).
+    $F$ is a real number and $2 * F = \abs{w}$ (by Area).
+    $\abs{w * w} = \abs{w} * \abs{w}$ (by AbsMul).
+    $0 \leq w * w$ (by SquareNonnegative).
+    $\abs{w * w} = w * w$ (by AbsNonnegativeArgument).
+    $(2 * F) * (2 * F) = (2 * 2) * (F * F)$ (by TwoTwo).
+
+    Hence $w * w = (2 * 2) * (F * F)$.
+    Hence the thesis (by CrossProductSquare).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Heron's formula}
+
+\begin{forthel}
+  \begin{lemma}[HeronSixteen]
+    Let $A,B,C$ be points.
+    Let $a$ be a length of $B$ and $C$.
+    Let $b$ be a length of $A$ and $C$.
+    Let $c$ be a length of $A$ and $B$.
+    Let $F$ be an area of $A$ and $B$ at $C$.
+    Then $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = ((2 * 2) * (2 * 2)) * (F * F)$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is a real number and $a * a = \sqdist{B}{C}$ (by Length).
+    $b$ is a real number and $b * b = \sqdist{A}{C}$ (by Length).
+    $c$ is a real number and $c * c = \sqdist{A}{B}$ (by Length).
+    $F$ is a real number (by Area).
+    Take a real number $M$ such that $M = \sqdist{A}{C}$.
+    Take a real number $N$ such that $N = \sqdist{B}{C}$.
+    Take a real number $D$ such that $D = \dotp{A}{B}{C}$.
+
+    (7) $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = ((2 * (a * b)) * (2 * (a * b))) - ((((a * a) + (b * b)) - (c * c)) * (((a * a) + (b * b)) - (c * c)))$ (by HeronProductExpanded).
+    Take a real number $E$ such that $E = ((a * a) + (b * b)) - (c * c)$.
+    Take a real number $G$ such that $G = 2 * (a * b)$.
+    (6) $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = (G * G) - (E * E)$ (by 7).
+
+    (1) $E = 2 * D$.
+
+    Proof.
+    $\sqdist{A}{B} = (\sqdist{A}{C} + \sqdist{B}{C}) - (2 * \dotp{A}{B}{C})$ (by CosineLaw).
+    $N + M = M + N$ (by AddCommutative).
+    $(M + N) - ((M + N) - (2 * D)) = 2 * D$ (by SubSubCancel).
+    Qed.
+
+    (2) $G * G = (2 * 2) * (M * N)$.
+
+    Proof.
+    $(2 * (a * b)) * (2 * (a * b)) = (2 * 2) * ((a * b) * (a * b))$ (by TwoTwo).
+    $(a * b) * (a * b) = (a * a) * (b * b)$ (by MulShuffle).
+    $N * M = M * N$ (by MulCommutative).
+    Qed.
+
+    (3) $E * E = (2 * 2) * (D * D)$ (by 1, TwoTwo).
+
+    (4) $M * N = (D * D) + ((2 * 2) * (F * F))$ (by AreaSquare).
+
+    (5) $(G * G) - (E * E) = (2 * 2) * ((2 * 2) * (F * F))$.
+
+    Proof.
+    Take a real number $k$ such that $k = 2 * 2$.
+    Take a real number $j$ such that $j = k * (F * F)$.
+    $k * ((D * D) + j) = (k * (D * D)) + (k * j)$ (by Distributive).
+    $((k * (D * D)) + (k * j)) - (k * (D * D)) = k * j$ (by AddSubLeft).
+    Hence the thesis (by 2, 3, 4).
+    Qed.
+
+    $(2 * 2) * ((2 * 2) * (F * F)) = ((2 * 2) * (2 * 2)) * (F * F)$ (by MulAssociative).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+
+  \begin{theorem}[Heron]
+    Let $A,B,C$ be points.
+    Let $a$ be a length of $B$ and $C$.
+    Let $b$ be a length of $A$ and $C$.
+    Let $c$ be a length of $A$ and $B$.
+    Let $F$ be an area of $A$ and $B$ at $C$.
+    Let $s$ be a real number such that $2 * s = (a + b) + c$.
+    Then $F * F = (s * (s - a)) * ((s - b) * (s - c))$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is a real number and $b$ is a real number and $c$ is a real number (by Length).
+    $F$ is a real number (by Area).
+    (0) $((2 * s) * (2 * (s - a))) * ((2 * (s - b)) * (2 * (s - c))) = ((2 * 2) * (2 * 2)) * ((s * (s - a)) * ((s - b) * (s - c)))$ (by SixteenFold).
+    Take a real number $K$ such that $K = (2 * 2) * (2 * 2)$.
+    $K$ is nonzero (by SixteenNonzero).
+    Take a real number $H$ such that $H = (s * (s - a)) * ((s - b) * (s - c))$.
+    $(((a + b) + c) * ((b + c) - a)) * (((a + c) - b) * ((a + b) - c)) = K * (F * F)$ (by HeronSixteen).
+
+    $2 * (s - a) = (b + c) - a$ and $2 * (s - b) = (a + c) - b$ and $2 * (s - c) = (a + b) - c$ (by HalfPerimeter).
+    $((2 * s) * (2 * (s - a))) * ((2 * (s - b)) * (2 * (s - c))) = K * H$ (by 0).
+    Hence $K * (F * F) = K * H$.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The usual form with square roots}
+
+\noindent
+With the square root of the library file on roots (which was written
+after this file) Heron's formula takes its usual form
+\[ F = \sqrt{s \cdot (s - a) \cdot (s - b) \cdot (s - c)}, \]
+and the side lengths are the square roots of the squared distances. The
+formula follows from the squared form, since $F \geq 0$.
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+  Let $a,b,c$ denote real numbers.
+
+  \begin{lemma}[AreaNonnegative]
+    Let $A,B,C$ be points.
+    Let $F$ be an area of $A$ and $B$ at $C$.
+    Then $0 \leq F$.
+  \end{lemma}
+  \begin{proof}
+    $F$ is a real number (by Area).
+    Take a cross product $w$ of $A$ and $B$ at $C$ (by CrossProductExists).
+    $w$ is a real number (by CrossProduct).
+    $2 * F = \abs{w}$ (by Area).
+    $0 \leq \abs{w}$ (by AbsNonnegative).
+    $0 < 2$ (by TwoPositive).
+    Hence the thesis (by PositiveFactor).
+  \end{proof}
+
+  \begin{lemma}[LengthAsRoot]
+    Let $P,Q$ be points.
+    Then $0 \leq \sqdist{P}{Q}$ and $\sqroot{\sqdist{P}{Q}}$ is a length of $P$ and $Q$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq \sqdist{P}{Q}$ (by SquaredDistanceNonnegative).
+    $\sqroot{\sqdist{P}{Q}}$ is a real number and $0 \leq \sqroot{\sqdist{P}{Q}}$
+    and $\sqroot{\sqdist{P}{Q}} * \sqroot{\sqdist{P}{Q}} = \sqdist{P}{Q}$ (by SquareRootProperty).
+    Hence the thesis (by Length).
+  \end{proof}
+
+  \begin{lemma}[LengthIsRoot]
+    Let $P,Q$ be points.
+    Let $d$ be a length of $P$ and $Q$.
+    Then $0 \leq \sqdist{P}{Q}$ and $d = \sqroot{\sqdist{P}{Q}}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq \sqdist{P}{Q}$ and $\sqroot{\sqdist{P}{Q}}$ is a length of $P$ and $Q$ (by LengthAsRoot).
+    Hence the thesis (by LengthUnique).
+  \end{proof}
+
+  \begin{theorem}[HeronRoot]
+    Let $A,B,C$ be points.
+    Let $a$ be a length of $B$ and $C$.
+    Let $b$ be a length of $A$ and $C$.
+    Let $c$ be a length of $A$ and $B$.
+    Let $F$ be an area of $A$ and $B$ at $C$.
+    Let $s$ be a real number such that $2 * s = (a + b) + c$.
+    Then $0 \leq (s * (s - a)) * ((s - b) * (s - c))$ and
+    \[ F = \sqroot{(s * (s - a)) * ((s - b) * (s - c))}. \]
+  \end{theorem}
+  \begin{proof}
+    $a$ is a real number and $b$ is a real number and $c$ is a real number (by Length).
+    $F$ is a real number (by Area).
+    (1) $F * F = (s * (s - a)) * ((s - b) * (s - c))$ (by Heron).
+    $0 \leq F$ (by AreaNonnegative).
+    $0 \leq F * F$ and $\sqroot{F * F} = F$ (by SquareRootUnique).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+\end{document}

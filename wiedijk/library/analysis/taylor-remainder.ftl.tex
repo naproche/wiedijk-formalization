@@ -1,0 +1,476 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ The Remainder of a Taylor Polynomial}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file contains the analytic step in the proof of Taylor's theorem
+(theorem file 35). Let $f$ be continuous on $[a,b]$ with derivative $g$
+between $a$ and $b$; the formal text says that $g$ is a \emph{slope map of
+$f$ from $a$ to $b$}. Let $t$ be a sequence of coefficients with
+$t(0) = f(a)$ and $s(k) = (k + 1) \cdot t(k + 1)$ its derived sequence.
+Applying Cauchy's mean value theorem to the remainder
+$R(u) = f(u) - \poly{t}{n + 1}{u - a}$ and to $S(u) = (u - a)^{n + 1}$
+gives a point $x$ between $a$ and $b$ with
+\[ (f(b) - \poly{t}{n + 1}{b - a}) \cdot (n + 1) \cdot (x - a)^{n}
+   = (b - a)^{n + 1} \cdot (g(x) - \poly{s}{n}{x - a}). \]
+The right hand factor is the remainder of $g$ for a polynomial of degree
+one less, so that Taylor's theorem follows by induction. The file also
+contains the facts about factorials that are needed for the coefficients
+$\frac{1}{k!}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/cauchy-mean-value.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/polynomial-derivatives.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/binomial-coefficients.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Factorials}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[MulLeftCommuteReal]
+    $x * (y * z) = y * (x * z)$.
+  \end{lemma}
+  \begin{proof}
+    $x * (y * z) = (x * y) * z$ (by MulAssociative).
+    $(x * y) * z = y * (x * z)$ (by MulLeftSwap).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalOne]
+    $1$ is nonzero and $1/1 = 1$.
+  \end{lemma}
+  \begin{proof}
+    $1 \neq 0$ (by ZeroNotOne).
+    $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by ReciprocalUnique).
+  \end{proof}
+
+  \begin{lemma}[FactorialReal]
+    $\fac{k}$ is a real number and $\fac{k}$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    $\fac{k} \in \mathbb{N}$ and $\fac{k} \neq 0$ (by FactorialNatural).
+  \end{proof}
+
+  \begin{lemma}[FactorialOne]
+    $\fac{(0 + 1)} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\fac{(0 + 1)} = \fac{0} * (0 + 1)$ (by FactorialSuccessor, ZeroNatural).
+    $\fac{0} = 1$ (by FactorialZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1 * 1 = 1$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[FactorialReciprocalStep]
+    $(k + 1) * (1/\fac{(k + 1)}) = 1/\fac{k}$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    Take a real number $A$ such that $A = \fac{k}$ (by FactorialReal).
+    Take a real number $B$ such that $B = \fac{(k + 1)}$ (by FactorialReal).
+    $A$ is nonzero and $B$ is nonzero (by FactorialReal).
+    $B = A * (k + 1)$ (by FactorialSuccessor).
+    $A * ((k + 1) * (1/B)) = (A * (k + 1)) * (1/B)$ (by MulAssociative).
+    $B * (1/B) = 1$ (by MulReciprocal).
+    Hence $A * ((k + 1) * (1/B)) = 1$.
+    Hence $(k + 1) * (1/B) = 1/A$ (by ReciprocalUnique).
+  \end{proof}
+
+  \begin{lemma}[TaylorCancel]
+    Let $R,N,Z,B,A,I,J$ be real numbers.
+    Assume that $N$ is nonzero and $Z$ is nonzero.
+    Assume $N * J = I$.
+    Assume $R * (N * Z) = B * ((A * I) * Z)$.
+    Then $R = (A * J) * B$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Z * (R * N) = Z * (B * (A * I))$.
+
+    Proof.
+    $R * (N * Z) = (R * N) * Z$ (by MulAssociative).
+    $B * ((A * I) * Z) = (B * (A * I)) * Z$ (by MulAssociative).
+    $(R * N) * Z = Z * (R * N)$ (by MulCommutative).
+    $(B * (A * I)) * Z = Z * (B * (A * I))$ (by MulCommutative).
+    Qed.
+
+    Hence $R * N = B * (A * I)$ (by MulCancel).
+
+    (2) $B * (A * I) = N * ((A * J) * B)$.
+
+    Proof.
+    $A * (N * J) = N * (A * J)$ (by MulLeftCommuteReal).
+    $B * (N * (A * J)) = N * (B * (A * J))$ (by MulLeftCommuteReal).
+    $B * (A * J) = (A * J) * B$ (by MulCommutative).
+    Qed.
+
+    $R * N = N * R$ (by MulCommutative).
+    Hence $N * R = N * ((A * J) * B)$ (by 2).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Slope maps}
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+  Let $a,b$ denote real numbers.
+
+  \begin{definition}[SlopeMap]
+    Let $f$ be a real map.
+    A slope map of $f$ from $a$ to $b$ is a real map $g$ such that for all $c \in \dom(g)$ if $c \in \dom(f)$ and $a < c$ and $c < b$ then $g(c)$ is a derivative of $f$ at $c$.
+  \end{definition}
+
+  \begin{lemma}[SlopeMapShorter]
+    Let $f$ be a real map.
+    Let $g$ be a slope map of $f$ from $a$ to $b$.
+    Let $x$ be a real number such that $x \leq b$.
+    Then $g$ is a slope map of $f$ from $a$ to $x$.
+  \end{lemma}
+  \begin{proof}
+    $g$ is a real map (by SlopeMap).
+
+    Let us show that for all $c \in \dom(g)$ if $c \in \dom(f)$ and $a < c$ and $c < x$ then $g(c)$ is a derivative of $f$ at $c$.
+
+    Let $c \in \dom(g)$.
+    Assume $c \in \dom(f)$ and $a < c$ and $c < x$.
+    $c$ is a real number (by RealMapValue).
+    $c < b$ (by LessLessEq).
+    Hence $g(c)$ is a derivative of $f$ at $c$ (by SlopeMap).
+    End.
+
+    Hence the thesis (by SlopeMap).
+  \end{proof}
+
+  \begin{lemma}[SlopeMapValue]
+    Let $a,b$ be real numbers.
+    Let $f$ be a real map such that $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $g$ be a slope map of $f$ from $a$ to $b$ such that $\Icc{a}{b} \subseteq \dom(g)$.
+    Let $u$ be a real number such that $a < u$ and $u < b$.
+    Then $u \in \Icc{a}{b}$ and $g(u)$ is a derivative of $f$ at $u$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq u$ and $u \leq b$ (by LessEq).
+    Hence $u \in \Icc{a}{b}$ (by IntervalElement).
+    Hence $u \in \dom(f)$ and $u \in \dom(g)$.
+    Hence $g(u)$ is a derivative of $f$ at $u$ (by SlopeMap).
+  \end{proof}
+
+  \begin{lemma}[SlopeMapDifferentiable]
+    Let $a,b$ be real numbers.
+    Let $f$ be a real map such that $\Icc{a}{b} \subseteq \dom(f)$.
+    Let $g$ be a slope map of $f$ from $a$ to $b$ such that $\Icc{a}{b} \subseteq \dom(g)$.
+    Then $f$ is differentiable from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for all $u \in \dom(f)$ if $a < u$ and $u < b$ then there exists a derivative of $f$ at $u$.
+
+    Let $u \in \dom(f)$.
+    Assume $a < u$ and $u < b$.
+    $u$ is a real number (by RealMapValue).
+    Hence $g(u)$ is a derivative of $f$ at $u$ (by SlopeMapValue).
+    End.
+
+    Hence the thesis (by DifferentiableFromTo).
+  \end{proof}
+\end{forthel}
+
+
+\section{The remainder}
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[TaylorBase]
+    Let $a,b$ be real numbers such that $a < b$.
+    Let $f$ be a real map such that $\Icc{a}{b} \subseteq \dom(f)$.
+    Assume that $f$ is continuous.
+    Let $g$ be a slope map of $f$ from $a$ to $b$ such that $\Icc{a}{b} \subseteq \dom(g)$.
+    Then there exists $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and $f(b) = f(a) + (g(c) * (b - a))$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq b$ (by LessEq).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $f(a)$ is a real number and $f(b)$ is a real number (by RealMapValue).
+    $f$ is differentiable from $a$ to $b$ (by SlopeMapDifferentiable).
+    Take $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and for all real numbers $d$ if $d$ is a derivative of $f$ at $c$ then $f(b) - f(a) = d * (b - a)$ (by MeanValueOn).
+    $c$ is a real number (by IntervalBounds).
+    $g(c)$ is a derivative of $f$ at $c$ (by SlopeMapValue).
+    $g(c)$ is a real number (by Derivative).
+    Hence $f(b) - f(a) = g(c) * (b - a)$.
+    $(f(b) - f(a)) + f(a) = f(b)$ (by SubAdd).
+    $(g(c) * (b - a)) + f(a) = f(a) + (g(c) * (b - a))$ (by AddCommutative).
+  \end{proof}
+
+  \begin{definition}[StepPoint]
+    Let $a,b$ be real numbers.
+    Let $f,g$ be real maps.
+    Let $t,s$ be real sequences.
+    Assume $b \in \dom(f)$.
+    A step point of $f$ and $g$ for $t$ and $s$ of order $n$ from $a$ to $b$ is an element $x$ of $\Icc{a}{b}$ such that $x \in \dom(g)$ and $a < x$ and $x < b$ and $(f(b) - \poly{t}{n + 1}{b - a}) * ((n + 1) * (x - a)^{n}) = (b - a)^{n + 1} * (g(x) - \poly{s}{n}{x - a})$.
+  \end{definition}
+
+  \begin{lemma}[TaylorStep]
+    Let $a,b$ be real numbers such that $a < b$.
+    Let $f$ be a real map such that $\Icc{a}{b} \subseteq \dom(f)$.
+    Assume that $f$ is continuous.
+    Let $g$ be a slope map of $f$ from $a$ to $b$ such that $\Icc{a}{b} \subseteq \dom(g)$.
+    Let $t$ be a real sequence such that $t(0) = f(a)$.
+    Let $s$ be a derived sequence of $t$.
+    Then there exists a step point of $f$ and $g$ for $t$ and $s$ of order $n$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    $a \leq b$ (by LessEq).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $s$ is a real sequence (by DerivedSequence).
+    $g$ is a real map (by SlopeMap).
+
+    (1) For all $u \in \Icc{a}{b}$ we have $u \in \dom(f)$ and $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+
+    Define $P(u) = \poly{t}{n + 1}{u - a}$ for $u \in \Icc{a}{b}$.
+
+    $\Icc{a}{b} \subseteq \mathbb{R}$ (by IntervalReal).
+    $\dom(P) = \Icc{a}{b}$.
+
+    (2) For all $u \in \Icc{a}{b}$ we have $P(u) = \poly{t}{n + 1}{u - a}$ and $P(u)$ is a real number.
+
+    Proof.
+    Let $u \in \Icc{a}{b}$.
+    $u$ is a real number (by 1).
+    Qed.
+
+    $P$ is a real map (by 2, RealMap).
+    $P$ is a polynomial map of $t$ of length $n + 1$ at $a$ (by 2, PolynomialMap).
+    $P$ is continuous (by PolynomialMapContinuous).
+
+    (3) $\poly{s}{n}{u - a}$ is a derivative of $P$ at $u$ for all $u \in \dom(P)$ (by PolynomialDerivative).
+
+    Define $R(u) = f(u) - P(u)$ for $u \in \Icc{a}{b}$.
+
+    $\dom(R) = \Icc{a}{b}$.
+
+    (4) For all $u \in \Icc{a}{b}$ we have $R(u) = f(u) - P(u)$ and $R(u)$ is a real number (by 1, 2).
+
+    $R$ is a real map (by 4, RealMap).
+    $\dom(R) \subseteq \dom(f)$ and $\dom(R) \subseteq \dom(P)$.
+    $R$ is a pointwise difference of $f$ and $P$ (by 4, PointwiseDifference).
+    $R$ is continuous (by DifferenceContinuous).
+
+    Define $S(u) = (u - a)^{n + 1}$ for $u \in \Icc{a}{b}$.
+
+    $\dom(S) = \Icc{a}{b}$.
+
+    (5) For all $u \in \Icc{a}{b}$ we have $S(u) = (u - a)^{n + 1}$ and $S(u)$ is a real number.
+
+    Proof.
+    Let $u \in \Icc{a}{b}$.
+    $u$ is a real number (by 1).
+    Qed.
+
+    $S$ is a real map (by 5, RealMap).
+    $S$ is a shifted power of degree $n + 1$ at $a$ (by 5, ShiftedPower).
+    $S$ is continuous (by ShiftedPowerContinuous).
+
+    (6) $(n + 1) * (u - a)^{n}$ is a derivative of $S$ at $u$ for all $u \in \dom(S)$ (by ShiftedPowerDerivative).
+
+    (7) For all $u \in \Icc{a}{b}$ if $a < u$ and $u < b$ then $g(u) - \poly{s}{n}{u - a}$ is a derivative of $R$ at $u$.
+
+    Proof.
+    Let $u \in \Icc{a}{b}$.
+    Assume $a < u$ and $u < b$.
+    $u$ is a real number (by 1).
+    $u \in \dom(R)$ and $u \in \dom(f)$ and $u \in \dom(P)$.
+    $g(u)$ is a derivative of $f$ at $u$ (by SlopeMapValue).
+    $\poly{s}{n}{u - a}$ is a derivative of $P$ at $u$ (by 3).
+    Hence the thesis (by DifferenceDerivative).
+    Qed.
+
+    (8) $R$ is differentiable from $a$ to $b$.
+
+    Proof.
+    Let us show that for all $u \in \dom(R)$ if $a < u$ and $u < b$ then there exists a derivative of $R$ at $u$.
+
+    Let $u \in \dom(R)$.
+    Assume $a < u$ and $u < b$.
+    Then $g(u) - \poly{s}{n}{u - a}$ is a derivative of $R$ at $u$ (by 7).
+    End.
+
+    Hence the thesis (by DifferentiableFromTo).
+    Qed.
+
+    (9) $S$ is differentiable from $a$ to $b$.
+
+    Proof.
+    Let us show that for all $u \in \dom(S)$ if $a < u$ and $u < b$ then there exists a derivative of $S$ at $u$.
+
+    Let $u \in \dom(S)$.
+    Assume $a < u$ and $u < b$.
+    Then $(n + 1) * (u - a)^{n}$ is a derivative of $S$ at $u$ (by 6).
+    End.
+
+    Hence the thesis (by DifferentiableFromTo).
+    Qed.
+
+    (10) $R(a) = 0$ and $S(a) = 0$.
+
+    Proof.
+    $a - a = 0$ (by SubSelf).
+    $P(a) = \poly{t}{n + 1}{a - a}$ (by 2).
+    $\poly{t}{n + 1}{0} = t(0)$ (by PolynomialAtZero).
+    $R(a) = f(a) - P(a)$ (by 4).
+    $f(a)$ is a real number (by 1).
+    $f(a) - f(a) = 0$ (by SubSelf).
+    Hence $R(a) = 0$.
+    $S(a) = (a - a)^{n + 1}$ (by 5).
+    $0^{n + 1} = 0$ (by PowerOfZero).
+    Qed.
+
+    $R(b)$ is a real number and $S(b)$ is a real number (by 4, 5).
+    $\Icc{a}{b} \subseteq \dom(R)$ and $\Icc{a}{b} \subseteq \dom(S)$.
+    Take $x \in \Icc{a}{b}$ such that $a < x$ and $x < b$ and $x$ is a balance point of $R$ and $S$ for $R(b) - R(a)$ and $S(b) - S(a)$ (by 8, 9, CauchyBalancePoint).
+    $x$ is a real number (by 1).
+    $x \in \dom(S)$ and $x \in \dom(R)$.
+    $g(x) - \poly{s}{n}{x - a}$ is a derivative of $R$ at $x$ (by 7).
+    $(n + 1) * (x - a)^{n}$ is a derivative of $S$ at $x$ (by 6).
+    Hence $(R(b) - R(a)) * ((n + 1) * (x - a)^{n}) = (S(b) - S(a)) * (g(x) - \poly{s}{n}{x - a})$ (by BalancePointEquation).
+    $S(b) = (b - a)^{n + 1}$ (by 5).
+    $R(b) = f(b) - P(b)$ (by 4).
+    $P(b) = \poly{t}{n + 1}{b - a}$ (by 2).
+    $R(b) - 0 = R(b)$ and $S(b) - 0 = S(b)$ (by SubZero).
+    Hence $R(b) - R(a) = f(b) - \poly{t}{n + 1}{b - a}$ and $S(b) - S(a) = (b - a)^{n + 1}$ (by 10).
+    Hence $(f(b) - \poly{t}{n + 1}{b - a}) * ((n + 1) * (x - a)^{n}) = (b - a)^{n + 1} * (g(x) - \poly{s}{n}{x - a})$.
+    $x \in \dom(g)$ and $b \in \dom(f)$.
+    Hence $x$ is a step point of $f$ and $g$ for $t$ and $s$ of order $n$ from $a$ to $b$ (by StepPoint).
+  \end{proof}
+\end{forthel}
+
+\section{Lagrange points}
+
+The conclusion of Taylor's theorem is that there is a point $c$ between
+$a$ and $b$ with
+\[ f(b) = \poly{t}{n}{b - a} + H(c) \cdot \frac{1}{n!} \cdot (b - a)^{n}, \]
+where $H$ is the $n$-th derivative of $f$. Such a $c$ is called a
+\emph{Lagrange point of $f$ for $t$ and $H$ of order $n$ from $a$ to
+$b$}. The induction step of Taylor's theorem is: if the derivative $g$ of
+$f$ has Lagrange points of order $n$ from $a$ to every $y$ between $a$
+and $b$, then $f$ has a Lagrange point of order $n + 1$ from $a$ to $b$,
+for the coefficients $t$ with derived sequence $s$.
+
+\begin{forthel}
+  Let $k,m,n$ denote natural numbers.
+  Let $a,b$ denote real numbers.
+
+  \begin{definition}[LagrangePoint]
+    Let $f,H$ be real maps.
+    Let $t$ be a real sequence.
+    Assume $b \in \dom(f)$.
+    A Lagrange point of $f$ for $t$ and $H$ of order $n$ from $a$ to $b$ is a real number $c$ such that $a < c$ and $c < b$ and $c \in \dom(H)$ and $f(b) = \poly{t}{n}{b - a} + ((H(c) * (1/\fac{n})) * (b - a)^{n})$.
+  \end{definition}
+
+  \begin{definition}[LagrangeRemainders]
+    Let $g,H$ be real maps.
+    Let $s$ be a real sequence.
+    $g$ has Lagrange remainders for $s$ and $H$ of order $n$ from $a$ to $b$ iff for all $y \in \dom(g)$ if $y \in \Icc{a}{b}$ and $a < y$ then there exists a Lagrange point of $g$ for $s$ and $H$ of order $n$ from $a$ to $y$.
+  \end{definition}
+
+  \begin{lemma}[LagrangeBase]
+    Assume $a < b$.
+    Let $f$ be a real map such that $\Icc{a}{b} \subseteq \dom(f)$.
+    Assume that $f$ is continuous.
+    Let $g$ be a slope map of $f$ from $a$ to $b$ such that $\Icc{a}{b} \subseteq \dom(g)$.
+    Let $t$ be a real sequence such that $t(0) = f(a)$.
+    Then there exists a Lagrange point of $f$ for $t$ and $g$ of order $0 + 1$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    Take $c \in \Icc{a}{b}$ such that $a < c$ and $c < b$ and $f(b) = f(a) + (g(c) * (b - a))$ (by TaylorBase).
+    $g$ is a real map (by SlopeMap).
+    $a \leq b$ (by LessEq).
+    $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $b \in \dom(f)$.
+    $c$ is a real number (by IntervalBounds).
+    $c \in \dom(g)$.
+    $g(c)$ is a real number (by RealMapValue).
+    Take a real number $X$ such that $X = b - a$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\poly{t}{1}{X} = t(0)$ (by PolynomialOne).
+    $\fac{(0 + 1)} = 1$ (by FactorialOne).
+    $1/1 = 1$ (by ReciprocalOne).
+    $g(c) * 1 = g(c)$ (by MulOne).
+    $X^{1} = X$ (by PowerOne).
+    Hence $f(b) = \poly{t}{0 + 1}{b - a} + ((g(c) * (1/\fac{(0 + 1)})) * (b - a)^{0 + 1})$.
+    $0 + 1$ is a natural number (by SuccessorNatural, ZeroNatural).
+    Hence $c$ is a Lagrange point of $f$ for $t$ and $g$ of order $0 + 1$ from $a$ to $b$ (by LagrangePoint).
+  \end{proof}
+
+  \begin{lemma}[LagrangeStep]
+    Assume $a < b$.
+    Let $f$ be a real map such that $\Icc{a}{b} \subseteq \dom(f)$.
+    Assume that $f$ is continuous.
+    Let $g$ be a slope map of $f$ from $a$ to $b$ such that $\Icc{a}{b} \subseteq \dom(g)$.
+    Let $H$ be a real map.
+    Let $t$ be a real sequence such that $t(0) = f(a)$.
+    Let $s$ be a derived sequence of $t$.
+    Assume that $g$ has Lagrange remainders for $s$ and $H$ of order $n$ from $a$ to $b$.
+    Then there exists a Lagrange point of $f$ for $t$ and $H$ of order $n + 1$ from $a$ to $b$.
+  \end{lemma}
+  \begin{proof}
+    $g$ is a real map (by SlopeMap).
+    $s$ is a real sequence (by DerivedSequence).
+    $a \leq b$ (by LessEq).
+    $b \in \Icc{a}{b}$ (by IntervalEndpoints).
+    $b \in \dom(f)$.
+    Take a step point $x$ of $f$ and $g$ for $t$ and $s$ of order $n$ from $a$ to $b$ (by TaylorStep).
+    $x \in \Icc{a}{b}$ and $a < x$ and $x < b$ and $(f(b) - \poly{t}{n + 1}{b - a}) * ((n + 1) * (x - a)^{n}) = (b - a)^{n + 1} * (g(x) - \poly{s}{n}{x - a})$ (by StepPoint).
+    $f(b)$ is a real number (by RealMapValue).
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $x$ is a real number (by IntervalBounds).
+    $x \in \dom(g)$.
+    Take a Lagrange point $c$ of $g$ for $s$ and $H$ of order $n$ from $a$ to $x$ (by LagrangeRemainders).
+    $c$ is a real number and $a < c$ and $c < x$ and $c \in \dom(H)$ and $g(x) = \poly{s}{n}{x - a} + ((H(c) * (1/\fac{n})) * (x - a)^{n})$ (by LagrangePoint).
+    $c < b$ (by LessTransitive).
+    $H(c)$ is a real number (by RealMapValue).
+
+    Take a real number $X$ such that $X = b - a$.
+    Take a real number $Y$ such that $Y = x - a$.
+    $Y$ is positive (by LessSub).
+    Take a real number $Z$ such that $Z = Y^{n}$.
+    $0 < Z$ (by PowerPositive).
+    $Z$ is nonzero (by LessIrreflexive).
+    Take a real number $N$ such that $N = n + 1$.
+    $N$ is nonzero (by SuccessorNonzero).
+    Take a real number $B$ such that $B = X^{n + 1}$.
+    Take a real number $A$ such that $A = H(c)$.
+    Take a real number $I$ such that $I = 1/\fac{n}$ (by FactorialReal).
+    Take a real number $J$ such that $J = 1/\fac{(n + 1)}$ (by FactorialReal).
+    $N * J = I$ (by FactorialReciprocalStep).
+    Take a real number $Q$ such that $Q = \poly{s}{n}{Y}$.
+    Take a real number $R$ such that $R = f(b) - \poly{t}{n + 1}{X}$.
+    $g(x) = Q + ((A * I) * Z)$.
+    $(Q + ((A * I) * Z)) - Q = (A * I) * Z$ (by AddSubLeft).
+    Hence $R * (N * Z) = B * ((A * I) * Z)$.
+    Hence $R = (A * J) * B$ (by TaylorCancel).
+    $(f(b) - \poly{t}{n + 1}{X}) + \poly{t}{n + 1}{X} = f(b)$ (by SubAdd).
+    $R + \poly{t}{n + 1}{X} = \poly{t}{n + 1}{X} + R$ (by AddCommutative).
+    Hence $f(b) = \poly{t}{n + 1}{b - a} + ((H(c) * (1/\fac{(n + 1)})) * (b - a)^{n + 1})$.
+    Hence $c$ is a Lagrange point of $f$ for $t$ and $H$ of order $n + 1$ from $a$ to $b$ (by LagrangePoint).
+  \end{proof}
+\end{forthel}
+\end{document}

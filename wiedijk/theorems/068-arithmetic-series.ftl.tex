@@ -1,0 +1,221 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 68:\\ Sum of an Arithmetic Series}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 68 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the formula for the sum of an
+arithmetic series, i.e.\ of the terms of a sequence
+$a,\ a + d,\ a + 2d,\ \dots$ with constant difference $d$:
+
+\begin{plan}
+  The sum of the terms of an arithmetic progression is the number of
+  terms times the arithmetic mean of the first and the last term:
+  \[ \sum_{i=0}^{n} (a + i d) \;=\; \frac{(n+1)\,(2a + nd)}{2}. \]
+\end{plan}
+
+\noindent
+The best known instance is $a = 0$, $d = 1$:
+$0 + 1 + 2 + \dots + n = \frac{n(n+1)}{2}$, which according to a famous
+anecdote the schoolboy Gauss found by pairing the first number with the
+last, the second with the last but one, and so on.
+
+\medskip\noindent
+\textbf{The statement.} In the library $\sum_{i<n} f(i)$ is the sum of the
+first $n$ terms $f(0),\dots,f(n-1)$ of a sequence $f$. The sum of the
+$n + 1$ terms $f(0),\dots,f(n)$ is therefore written $\sum_{i<n+1} f(i)$.
+The main lemma is stated without division, as
+$2 \cdot \sum_{i<n+1} f(i) = (n+1) \cdot (2a + nd)$; the theorem then
+gives the form with first and last term and the quotient by $2$.
+
+
+\section*{Proof plan}
+
+Gauss' pairing argument needs sums in reversed order. The formal proof is
+the usual induction on $n$.
+
+\begin{enumerate}
+\item For $n = 0$ the sum is $f(0) = a$, and $2 \cdot a = 1 \cdot (2a + 0
+  \cdot d)$.
+\item For the step from $m$ to $n = m + 1$ put $p = n \cdot (2a + md)$,
+  $q = nd$ and $r = 2a$. By the induction hypothesis $2 \cdot \sum_{i<n}
+  f(i) = p$. Hence
+  \[ 2 \cdot \sum_{i<n+1} f(i) = p + 2 \cdot (a + nd) = p + (r + (q + q)). \]
+  On the other side $r + q = (2a + md) + d$, so
+  \[ (n+1)(r + q) = n \cdot ((2a + md) + d) + (r + q) = (p + q) + (r + q). \]
+  Both expressions are equal by associativity and commutativity of
+  addition.
+\item The first term is $f(0) = a$ and the last term is $f(n) = a + nd$,
+  so $2a + nd = f(0) + f(n)$. Division by $2$ gives the formula.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses:
+\begin{itemize}
+\item \emph{RealSequence}, \emph{SumZero}, \emph{SumSuccessor},
+  \emph{SumOne} (sums and powers): sequences and the recursion equations
+  for $\sum_{i<n} f(i)$;
+\item \emph{Double}, \emph{Fraction}, \emph{FractionUnique} (real
+  numbers): $2x = x + x$, and $z = \frac{x}{y}$ if $y \cdot z = x$ and
+  $y \neq 0$;
+\item the ring laws of the real numbers and induction on natural numbers.
+\end{itemize}
+
+
+\section*{The main lemma}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $a,d$ denote real numbers.
+
+  \begin{definition}[ArithmeticSequence]
+    An arithmetic sequence from $a$ with difference $d$ is a real sequence
+    $f$ such that $f(n) = a + (n * d)$ for all natural numbers $n$.
+  \end{definition}
+
+  \begin{lemma}[ArithmeticSeriesTwice]
+    Let $f$ be an arithmetic sequence from $a$ with difference $d$.
+    Then for all natural numbers $n$ we have
+    $2 * \Sum{f}{n + 1} = (n + 1) * ((2 * a) + (n * d))$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $f$ is a real sequence.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{f}{1} = f(0)$ (by SumOne).
+    $f(0) = a + (0 * d)$ (by ArithmeticSequence, ZeroNatural).
+    $0 * d = 0$ (by MulZero).
+    $a + 0 = a$ (by AddZero).
+    Hence $2 * \Sum{f}{n + 1} = 2 * a$.
+    $(2 * a) + 0 = 2 * a$ (by AddZero).
+    $1 * (2 * a) = 2 * a$ (by OneMul).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Take a real number $p$ such that $p = n * ((2 * a) + (m * d))$.
+    Take a real number $q$ such that $q = n * d$.
+    Take a real number $r$ such that $r = 2 * a$.
+    Then $2 * \Sum{f}{n} = p$.
+
+    (1) $2 * \Sum{f}{n + 1} = p + (r + (q + q))$.
+
+    Proof.
+    $\Sum{f}{n + 1} = \Sum{f}{n} + f(n)$ (by SumSuccessor).
+    $f(n) = a + q$ (by ArithmeticSequence).
+    $2 * (\Sum{f}{n} + (a + q)) = (2 * \Sum{f}{n}) + (2 * (a + q))$ (by Distributive).
+    $2 * (a + q) = (2 * a) + (2 * q)$ (by Distributive).
+    $2 * q = q + q$ (by Double).
+    Qed.
+
+    (2) $(n + 1) * (r + q) = (p + q) + (r + q)$.
+
+    Proof.
+    $(n + 1) * (r + q) = (n * (r + q)) + (1 * (r + q))$ (by DistributiveRight).
+    $1 * (r + q) = r + q$ (by OneMul).
+    $(m + 1) * d = (m * d) + (1 * d)$ (by DistributiveRight).
+    $1 * d = d$ (by OneMul).
+    Hence $q = (m * d) + d$.
+    $r + ((m * d) + d) = (r + (m * d)) + d$ (by AddAssociative).
+    $n * ((r + (m * d)) + d) = (n * (r + (m * d))) + (n * d)$ (by Distributive).
+    Hence $n * (r + q) = p + q$.
+    Qed.
+
+    (3) $(p + q) + (r + q) = p + (r + (q + q))$.
+
+    Proof.
+    $(p + q) + (r + q) = p + (q + (r + q))$ (by AddAssociative).
+    $q + (r + q) = (q + r) + q$ (by AddAssociative).
+    $q + r = r + q$ (by AddCommutative).
+    $(r + q) + q = r + (q + q)$ (by AddAssociative).
+    Qed.
+
+    Hence $2 * \Sum{f}{n + 1} = (n + 1) * (r + q)$ (by 1, 2, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $a,d$ denote real numbers.
+
+  \begin{theorem}[ArithmeticSeries]
+    Let $f$ be an arithmetic sequence from $a$ with difference $d$.
+    Then
+    \[ \Sum{f}{n + 1} = \frac{(n + 1) * (f(0) + f(n))}{2}. \]
+  \end{theorem}
+  \begin{proof}
+    $f$ is a real sequence.
+
+    (1) $f(0) + f(n) = (2 * a) + (n * d)$.
+
+    Proof.
+    $f(0) = a + (0 * d)$ (by ArithmeticSequence, ZeroNatural).
+    $0 * d = 0$ (by MulZero).
+    $a + 0 = a$ (by AddZero).
+    Hence $f(0) = a$.
+    $f(n) = a + (n * d)$ (by ArithmeticSequence).
+    $a + (a + (n * d)) = (a + a) + (n * d)$ (by AddAssociative).
+    $a + a = 2 * a$ (by Double).
+    Qed.
+
+    $2 * \Sum{f}{n + 1} = (n + 1) * ((2 * a) + (n * d))$ (by ArithmeticSeriesTwice).
+    Hence $2 * \Sum{f}{n + 1} = (n + 1) * (f(0) + f(n))$ (by 1).
+    $2$ is nonzero (by TwoPositive, LessIrreflexive).
+    Hence the thesis (by FractionUnique).
+  \end{proof}
+\end{forthel}
+
+For the sequence $f(n) = n$ of the natural numbers themselves the theorem
+gives the formula of the Gauss anecdote.
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{corollary}[LittleGauss]
+    Let $f$ be a real sequence such that $f(k) = k$ for all natural
+    numbers $k$.
+    Then
+    \[ \Sum{f}{n + 1} = \frac{(n + 1) * n}{2}. \]
+  \end{corollary}
+  \begin{proof}
+    Let us show that $f$ is an arithmetic sequence from $0$ with difference $1$.
+
+    Let $k$ be a natural number.
+    $k * 1 = k$ (by MulOne).
+    $0 + k = k$ (by ZeroAdd).
+    Hence $f(k) = 0 + (k * 1)$.
+    End.
+
+    Hence $\Sum{f}{n + 1} = \frac{(n + 1) * (f(0) + f(n))}{2}$ (by ArithmeticSeries).
+    $f(0) + f(n) = 0 + n$.
+    $0 + n = n$ (by ZeroAdd).
+  \end{proof}
+\end{forthel}
+\end{document}

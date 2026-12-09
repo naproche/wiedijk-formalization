@@ -1,0 +1,258 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Derivatives of Polynomials}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A polynomial in powers of $u - a$ with coefficients
+$t(0), \dots, t(n)$,
+\[ p(u) = t(0) + t(1) \cdot (u - a) + \dots + t(n) \cdot (u - a)^{n}, \]
+has the derivative
+\[ t(1) + 2 \cdot t(2) \cdot (u - a) + \dots +
+   n \cdot t(n) \cdot (u - a)^{n - 1}. \]
+In the notation of the library file on polynomials,
+$p(u) = \poly{t}{n + 1}{u - a}$, and the derivative at $c$ is
+$\poly{s}{n}{c - a}$ where $s(k) = (k + 1) \cdot t(k + 1)$ is the
+\emph{derived sequence} of $t$. The proof is by induction on $n$ with the
+rules for sums, multiples and powers. In particular polynomial maps are
+continuous.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/derivative-rules.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Derived sequences and polynomial maps}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[MulLeftSwap]
+    $(x * y) * z = y * (x * z)$.
+  \end{lemma}
+  \begin{proof}
+    $x * y = y * x$ (by MulCommutative).
+    $(y * x) * z = y * (x * z)$ (by MulAssociative).
+  \end{proof}
+
+  \begin{definition}[DerivedSequence]
+    Let $t$ be a real sequence.
+    A derived sequence of $t$ is a real sequence $s$ such that $s(k) = (k + 1) * t(k + 1)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[DerivedSequenceExists]
+    Let $t$ be a real sequence.
+    Then there exists a derived sequence of $t$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ we have $k + 1 \in \dom(t)$ and $t(k + 1)$ is a real number (by RealSequence, SuccessorNatural).
+
+    Define $s(k) = (k + 1) * t(k + 1)$ for $k$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $k$ we have $k \in \dom(s)$ and $s(k)$ is a real number.
+
+    Let $k$ be a natural number.
+    Then $k \in \mathbb{N}$.
+    $t(k + 1)$ is a real number (by 1).
+    End.
+
+    Hence $s$ is a real sequence (by RealSequence).
+    $s(k) = (k + 1) * t(k + 1)$ for all natural numbers $k$.
+    Hence $s$ is a derived sequence of $t$ (by DerivedSequence).
+  \end{proof}
+
+  \begin{definition}[PolynomialMap]
+    Let $t$ be a real sequence and $a$ be a real number.
+    A polynomial map of $t$ of length $n$ at $a$ is a real map $p$ such that $p(u) = \poly{t}{n}{u - a}$ for all $u \in \dom(p)$.
+  \end{definition}
+
+  \begin{lemma}[PolynomialAtZero]
+    Let $t$ be a real sequence.
+    For all natural numbers $n$ we have $\poly{t}{n + 1}{0} = t(0)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\poly{t}{1}{0} = t(0)$ (by PolynomialOne).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\poly{t}{m + 1}{0} = t(0)$.
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $t(m + 1)$ is a real number and $t(0)$ is a real number (by RealSequence, ZeroNatural).
+    $\poly{t}{(m + 1) + 1}{0} = \poly{t}{m + 1}{0} + (t(m + 1) * 0^{m + 1})$ (by PolynomialSuccessor).
+    $0^{m + 1} = 0$ (by PowerOfZero).
+    $t(m + 1) * 0 = 0$ (by MulZero).
+    $t(0) + 0 = t(0)$ (by AddZero).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The derivative of a polynomial map}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{theorem}[PolynomialDerivative]
+    Let $t$ be a real sequence and $a$ be a real number.
+    Let $s$ be a derived sequence of $t$.
+    For all natural numbers $n$ and all real maps $p$ if $p$ is a polynomial map of $t$ of length $n + 1$ at $a$ then $\poly{s}{n}{c - a}$ is a derivative of $p$ at $c$ for all $c \in \dom(p)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $p$ be a real map.
+    Assume that $p$ is a polynomial map of $t$ of length $n + 1$ at $a$.
+    $s$ is a real sequence (by DerivedSequence).
+
+    (1) For all $u \in \dom(p)$ we have $p(u) = \poly{t}{n + 1}{u - a}$ and $u$ is a real number (by RealMapValue, PolynomialMap).
+
+    (2) $s(k) = (k + 1) * t(k + 1)$ for all natural numbers $k$ (by DerivedSequence).
+
+    Let us show that $\poly{s}{n}{c - a}$ is a derivative of $p$ at $c$ for all $c \in \dom(p)$.
+
+    Let $c \in \dom(p)$.
+    $c$ is a real number (by 1).
+    Take a real number $v$ such that $v = c - a$.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+
+    (3) $p(u) = p(c)$ for all $u \in \dom(p)$.
+
+    Proof.
+    Let $u \in \dom(p)$.
+    $u$ is a real number and $p(u) = \poly{t}{n + 1}{u - a}$ (by 1).
+    $\poly{t}{1}{u - a} = t(0)$ (by PolynomialOne).
+    $p(c) = \poly{t}{n + 1}{c - a}$ (by 1).
+    $\poly{t}{1}{c - a} = t(0)$ (by PolynomialOne).
+    Qed.
+
+    Hence $0$ is a derivative of $p$ at $c$ (by ConstantDerivative).
+    $\poly{s}{0}{v} = 0$ (by PolynomialZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $\dom(p) \subseteq \mathbb{R}$ (by RealMap).
+
+    Define $q(u) = \poly{t}{m + 1}{u - a}$ for $u \in \dom(p)$.
+
+    (4) For all $u \in \dom(q)$ we have $q(u) = \poly{t}{m + 1}{u - a}$ and $u$ is a real number and $q(u)$ is a real number.
+
+    Proof.
+    Let $u \in \dom(q)$.
+    Then $u \in \dom(p)$.
+    $u$ is a real number (by 1).
+    Qed.
+
+    $\dom(q) = \dom(p)$.
+    $q$ is a real map (by 4, RealMap).
+    Hence $q$ is a polynomial map of $t$ of length $m + 1$ at $a$ (by 4, PolynomialMap).
+    $c \in \dom(q)$.
+    Hence $\poly{s}{m}{c - a}$ is a derivative of $q$ at $c$.
+
+    Define $w(u) = (u - a)^{m + 1}$ for $u \in \dom(p)$.
+
+    (5) For all $u \in \dom(w)$ we have $w(u) = (u - a)^{m + 1}$ and $u$ is a real number and $w(u)$ is a real number.
+
+    Proof.
+    Let $u \in \dom(w)$.
+    Then $u \in \dom(p)$.
+    $u$ is a real number (by 1).
+    Qed.
+
+    $\dom(w) = \dom(p)$.
+    $w$ is a real map (by 5, RealMap).
+    Hence $w$ is a shifted power of degree $m + 1$ at $a$ (by 5, ShiftedPower).
+    $c \in \dom(w)$.
+    Hence $(m + 1) * (c - a)^{m}$ is a derivative of $w$ at $c$ (by ShiftedPowerDerivative).
+
+    Take a real number $T$ such that $T = t(m + 1)$ (by RealSequence).
+
+    Define $r(u) = T * w(u)$ for $u \in \dom(p)$.
+
+    (6) For all $u \in \dom(r)$ we have $r(u) = T * w(u)$ and $r(u)$ is a real number.
+
+    Proof.
+    Let $u \in \dom(r)$.
+    Then $u \in \dom(w)$.
+    $w(u)$ is a real number (by 5).
+    Qed.
+
+    $\dom(r) = \dom(p)$.
+    $r$ is a real map (by 6, RealMap).
+    $\dom(r) \subseteq \dom(w)$.
+    Hence $r$ is a scaling of $w$ by $T$ (by 6, Scaling).
+    $c \in \dom(r)$.
+    Take a real number $W$ such that $W = v^{m}$.
+    $(m + 1) * W$ is a derivative of $w$ at $c$.
+    Hence $T * ((m + 1) * W)$ is a derivative of $r$ at $c$ (by ScalingDerivative).
+
+    (7) $p(u) = q(u) + r(u)$ for all $u \in \dom(p)$.
+
+    Proof.
+    Let $u \in \dom(p)$.
+    $u$ is a real number and $p(u) = \poly{t}{n + 1}{u - a}$ (by 1).
+    $u \in \dom(q)$ and $u \in \dom(w)$ and $u \in \dom(r)$.
+    $q(u) = \poly{t}{m + 1}{u - a}$ (by 4).
+    $w(u) = (u - a)^{m + 1}$ (by 5).
+    $r(u) = T * w(u)$ (by 6).
+    $\poly{t}{(m + 1) + 1}{u - a} = \poly{t}{m + 1}{u - a} + (t(m + 1) * (u - a)^{m + 1})$ (by PolynomialSuccessor).
+    Qed.
+
+    $\dom(p) \subseteq \dom(q)$ and $\dom(p) \subseteq \dom(r)$.
+    Hence $p$ is a pointwise sum of $q$ and $r$ (by 7, PointwiseSum).
+    Hence $\poly{s}{m}{v} + (T * ((m + 1) * W))$ is a derivative of $p$ at $c$ (by SumDerivative).
+    $\poly{s}{m + 1}{v} = \poly{s}{m}{v} + (s(m) * v^{m})$ (by PolynomialSuccessor).
+    $s(m) = (m + 1) * T$ (by 2).
+    $((m + 1) * T) * W = T * ((m + 1) * W)$ (by MulLeftSwap).
+    Hence $\poly{s}{n}{c - a} = \poly{s}{m}{v} + (T * ((m + 1) * W))$.
+    Hence $\poly{s}{n}{c - a}$ is a derivative of $p$ at $c$.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[PolynomialMapContinuous]
+    Let $t$ be a real sequence and $a$ be a real number.
+    Let $p$ be a polynomial map of $t$ of length $n + 1$ at $a$.
+    Then $p$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real map (by PolynomialMap).
+    Take a derived sequence $s$ of $t$ (by DerivedSequenceExists).
+
+    Let us show that for all $c \in \dom(p)$ there exists a derivative of $p$ at $c$.
+
+    Let $c \in \dom(p)$.
+    Then $\poly{s}{n}{c - a}$ is a derivative of $p$ at $c$ (by PolynomialDerivative).
+    End.
+
+    Hence the thesis (by DifferentiableContinuous).
+  \end{proof}
+\end{forthel}
+\end{document}

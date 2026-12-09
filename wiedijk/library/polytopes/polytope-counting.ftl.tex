@@ -1,0 +1,383 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: The Euler Count of a Polytope}
+\author{Polytopes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $S$ be a finite set of points that do not lie in a plane, with
+finitely many edges and two-dimensional faces. This file proves
+\[ \card{\pverts{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2 \]
+(\emph{EulerCount}). Choose a height $h$ of $S$ with highest vertex $u$
+and lowest vertex $w$. The pairs $(v,G)$ of a vertex in a two-dimensional
+face split into the pairs where $v$ is crossed in $G$ and the pairs where
+it is not (\emph{VertexFacetSplit}). Every vertex other than $u$ and $w$
+is crossed in exactly two faces, $u$ and $w$ in none
+(\emph{CrossingsCount}); every face has exactly two vertices that are not
+crossed (\emph{EndsCount}). Hence there are
+$2(\card{\pverts{S}} - 2) + 2\card{\pfaces{S}}$ pairs $(v,G)$, and by the
+file \texttt{incidence-counts} as many as pairs $(E,G)$, namely
+$2\,\card{\pedges{S}}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/polytopes/incidence-counts.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Crossings and ends}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{definition}[Crossings]
+    $\ixc{S}{h} = \{(v,G) \mid v \in \pverts{S}$ and $G \in \xfacets{S}{h}{v}\}$.
+  \end{definition}
+
+  \begin{definition}[Ends]
+    $\ifn{S}{h} = \{(G,v) \mid G \in \pfaces{S}$ and $v \in \ncr{S}{G}{h}\}$.
+  \end{definition}
+
+  \begin{lemma}[EndsSection]
+    Let $h$ be a vector.
+    Let $G$ be a face of $S$.
+    Then $\psect{\ifn{S}{h}}{G} = \ncr{S}{G}{h}$ or $G \notin \pfaces{S}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $G \in \pfaces{S}$.
+    (1) $\psect{\ifn{S}{h}}{G} \subseteq \ncr{S}{G}{h}$.
+
+    Proof.
+    Let $v \in \psect{\ifn{S}{h}}{G}$.
+    Then $(G,v) \in \ifn{S}{h}$ (by PairSection).
+    Take an object $K$ and a vector $o$ such that $(G,v) = (K,o)$ and $K \in \pfaces{S}$ and $o \in \ncr{S}{K}{h}$ (by Ends).
+    Then $G = K$ and $v = o$ (by OrderedPair).
+    Hence the thesis.
+    Qed.
+    (2) $\ncr{S}{G}{h} \subseteq \psect{\ifn{S}{h}}{G}$.
+
+    Proof.
+    Let $v \in \ncr{S}{G}{h}$.
+    Then $v$ is a vertex of $S$ (by NotCrossed).
+    Then $(G,v) \in \ifn{S}{h}$ (by Ends).
+    Hence the thesis (by PairSection).
+    Qed.
+    Hence the thesis (by 1, 2, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[EndsCount]
+    Let $h$ be a height of $S$.
+    Assume $\pfaces{S}$ is finite.
+    Then $\ifn{S}{h}$ is finite and $\card{\ifn{S}{h}} = \card{\pfaces{S}} * 2$ and $\ifn{S}{h}$ consists of pairs.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \ifn{S}{h}$ ($i$ is a pair and $\pfst{i} \in \pfaces{S}$).
+
+    Proof.
+    Let $i \in \ifn{S}{h}$.
+    Take an object $G$ and a vector $v$ such that $i = (G,v)$ and $G \in \pfaces{S}$ (by Ends).
+    Hence the thesis (by ComponentsOf).
+    Qed.
+    (2) For all $G \in \pfaces{S}$ ($\psect{\ifn{S}{h}}{G}$ is finite and $\card{\psect{\ifn{S}{h}}{G}} = 2$).
+
+    Proof.
+    Let $G \in \pfaces{S}$.
+    (a) $G$ is a face of $S$ and $G$ is twodimensional (by Facets).
+    (b) Every element of $G$ is a vector (by a, FaceSet).
+    (c) $G$ has two points (by a, TwoDimensionalTwoPoints).
+    Take vectors $V,W$ such that $V \neq W$ and $\ncr{S}{G}{h} = \sing{V} \cup \sing{W}$ (by a, c, FacetEnds).
+
+    (d) $\ncr{S}{G}{h}$ is finite and $\card{\ncr{S}{G}{h}} = 2$ (by TwoClass).
+    (e) $\psect{\ifn{S}{h}}{G} = \ncr{S}{G}{h}$ (by a, EndsSection, Height).
+    Hence the thesis (by d, e).
+    Qed.
+    (1a) $\ifn{S}{h}$ is paired over $\pfaces{S}$ (by 1, PairedOver).
+    (2a) $\ifn{S}{h}$ has sections of size $2$ over $\pfaces{S}$ (by 2, TwoNatural, SectionSize).
+    (3) $\ifn{S}{h}$ is finite and $\card{\ifn{S}{h}} = \card{\pfaces{S}} * 2$ (by 1a, 2a, TwoNatural, SectionCount).
+    (4) $\ifn{S}{h}$ consists of pairs (by 1, PairClass).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SummitBaseDiffer]
+    Assume $S$ is not coplanar.
+    Let $h$ be a height of $S$.
+    Let $u$ be a summit of $S$ for $h$.
+    Let $w$ be a base of $S$ for $h$.
+    Then $u \neq w$ and $u \in S$ and $w \in S$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u \in S$ and $w \in S$ (by VertexInConfiguration).
+    (2) $S$ has two points.
+
+    Proof.
+    Assume the contrary.
+    (a) For all vectors $A,B$ if $A \in S$ and $B \in S$ then $A = B$ (by TwoPoints).
+    (b) $S$ is collinear (by a, Configuration, FewPointsCollinear).
+    (c) $S$ is coplanar (by b, CollinearCoplanar).
+    Contradiction.
+    Qed.
+
+    Take vectors $A,B$ such that $A \in S$ and $B \in S$ and $A \neq B$ (by 2, TwoPoints).
+    (3) $\vdot{h}{A} \neq \vdot{h}{B}$ (by Height).
+    (4) $\vdot{h}{A} \leq \vdot{h}{u}$ and $\vdot{h}{B} \leq \vdot{h}{u}$ (by Summit).
+    (5) $\vdot{h}{w} \leq \vdot{h}{A}$ and $\vdot{h}{w} \leq \vdot{h}{B}$ (by Base).
+    Assume $u = w$.
+    (6) $\vdot{h}{A} = \vdot{h}{u}$ and $\vdot{h}{B} = \vdot{h}{u}$ (by 4, 5, Height, DotReal, LessEqAntisymmetric).
+    Contradiction (by 3, 6).
+  \end{proof}
+
+  \begin{lemma}[CrossingsCount]
+    Assume $S$ is not coplanar.
+    Let $h$ be a height of $S$.
+    Let $u$ be a summit of $S$ for $h$.
+    Let $w$ be a base of $S$ for $h$.
+    Then $\ixc{S}{h}$ is finite and $\card{\ixc{S}{h}} = \card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} * 2$.
+  \end{lemma}
+  \begin{proof}
+    (0) $u \neq w$ and $u \in S$ and $w \in S$ (by SummitBaseDiffer).
+    (1) $(\pverts{S} \setminus \sing{u}) \setminus \sing{w}$ is finite (by VerticesFinite, SubclassFinite).
+    (2) $\xfacets{S}{h}{u}$ has no element (by SummitCrossings).
+    (3) $\xfacets{S}{h}{w}$ has no element (by BaseCrossings).
+    (4) For all $i \in \ixc{S}{h}$ ($i$ is a pair and $\pfst{i} \in (\pverts{S} \setminus \sing{u}) \setminus \sing{w}$).
+
+    Proof.
+    Let $i \in \ixc{S}{h}$.
+    Take a vector $v$ and an object $G$ such that $i = (v,G)$ and $v \in \pverts{S}$ and $G \in \xfacets{S}{h}{v}$ (by Crossings).
+    (a) $v \neq u$ and $v \neq w$ (by 2, 3).
+    (b) $v \in (\pverts{S} \setminus \sing{u}) \setminus \sing{w}$ (by a, Difference, Singleton).
+    Hence the thesis (by b, ComponentsOf).
+    Qed.
+    (5) For all $v \in (\pverts{S} \setminus \sing{u}) \setminus \sing{w}$ ($\psect{\ixc{S}{h}}{v}$ is finite and $\card{\psect{\ixc{S}{h}}{v}} = 2$).
+
+    Proof.
+    Let $v \in (\pverts{S} \setminus \sing{u}) \setminus \sing{w}$.
+    (a) $v \in \pverts{S}$ and $v \neq u$ and $v \neq w$ (by Difference, Singleton).
+    (b) $v$ is a vertex of $S$ and $v \in S$ (by a, Vertices, VertexInConfiguration).
+    (c) $\vdot{h}{v} < \vdot{h}{u}$.
+
+    Proof.
+    $\vdot{h}{v} \leq \vdot{h}{u}$ (by b, Summit).
+    $\vdot{h}{v} \neq \vdot{h}{u}$ (by 0, a, b, Height).
+    Hence the thesis (by Height, DotReal, LessEq).
+    Qed.
+    (d) $\vdot{h}{w} < \vdot{h}{v}$.
+
+    Proof.
+    $\vdot{h}{w} \leq \vdot{h}{v}$ (by b, Base).
+    $\vdot{h}{w} \neq \vdot{h}{v}$ (by 0, a, b, Height).
+    Hence the thesis (by Height, DotReal, LessEq).
+    Qed.
+    (e) $\xfacets{S}{h}{v}$ is finite and $\card{\xfacets{S}{h}{v}} = 2$ (by 0, b, c, d, FacetCrossingCount).
+    (g) $\psect{\ixc{S}{h}}{v} = \xfacets{S}{h}{v}$.
+
+    Proof.
+    (i) $\psect{\ixc{S}{h}}{v} \subseteq \xfacets{S}{h}{v}$.
+
+    Proof.
+    Let $G \in \psect{\ixc{S}{h}}{v}$.
+    Then $(v,G) \in \ixc{S}{h}$ (by PairSection).
+    Take a vector $o$ and an object $K$ such that $(v,G) = (o,K)$ and $o \in \pverts{S}$ and $K \in \xfacets{S}{h}{o}$ (by Crossings).
+    Then $v = o$ and $G = K$ (by OrderedPair).
+    Hence the thesis.
+    Qed.
+    (j) $\xfacets{S}{h}{v} \subseteq \psect{\ixc{S}{h}}{v}$.
+
+    Proof.
+    Let $G \in \xfacets{S}{h}{v}$.
+
+    Then $(v,G) \in \ixc{S}{h}$ (by a, Crossings).
+    Hence the thesis (by PairSection).
+    Qed.
+    Hence the thesis (by i, j, Extensionality).
+    Qed.
+    Hence the thesis (by e, g).
+    Qed.
+
+    (6) $\ixc{S}{h}$ is paired over $(\pverts{S} \setminus \sing{u}) \setminus \sing{w}$ (by 4, PairedOver).
+    (7) $\ixc{S}{h}$ has sections of size $2$ over $(\pverts{S} \setminus \sing{u}) \setminus \sing{w}$ (by 5, TwoNatural, SectionSize).
+    Hence the thesis (by 1, 6, 7, TwoNatural, SectionCount).
+  \end{proof}
+\end{forthel}
+
+
+\section{Splitting the pairs of a vertex and a face}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{lemma}[VertexFacetSplit]
+    Let $h$ be a vector.
+    Then $\ivf{S} = \ixc{S}{h} \cup \pswap{\ifn{S}{h}}$ and $\ixc{S}{h}$ is disjoint from $\pswap{\ifn{S}{h}}$.
+  \end{lemma}
+  \begin{proof}
+    (1a) For all $i \in \ivf{S}$ we have $i \in \ixc{S}{h} \cup \pswap{\ifn{S}{h}}$.
+
+    Proof.
+    Let $i \in \ivf{S}$.
+    Take a vector $v$ and an object $G$ such that $i = (v,G)$ and $v \in \pverts{S}$ and $G \in \pfaces{S}$ and $v \in G$ (by VertexFacetPairs).
+    (a) $v$ is a vertex of $S$ and $G$ is a face of $S$ and $G$ is twodimensional (by Vertices, Facets).
+
+    Case $v$ is crossed in $G$ by $h$.
+    Then $G \in \xfacets{S}{h}{v}$ (by a, FaceSet, CrossingFacets).
+    Then $i \in \ixc{S}{h}$ (by Crossings).
+    Hence the thesis (by Union).
+    End.
+
+    Case $v$ is not crossed in $G$ by $h$.
+    Then $v \in \ncr{S}{G}{h}$ (by a, NotCrossed).
+    Then $(G,v) \in \ifn{S}{h}$ (by Ends).
+    Then $(v,G) \in \pswap{\ifn{S}{h}}$ (by SwapMember).
+    Hence the thesis (by Union).
+    End.
+    Qed.
+    (1) $\ivf{S} \subseteq \ixc{S}{h} \cup \pswap{\ifn{S}{h}}$ (by 1a).
+    (2) $\ixc{S}{h} \subseteq \ivf{S}$.
+
+    Proof.
+    Let $i \in \ixc{S}{h}$.
+    Take a vector $v$ and an object $G$ such that $i = (v,G)$ and $v \in \pverts{S}$ and $G \in \xfacets{S}{h}{v}$ (by Crossings).
+    (a) $G$ is a face of $S$ and $G$ is twodimensional and $v \in G$ (by CrossingFacets).
+    (b) $G \in \pfaces{S}$ (by a, Facets).
+    Hence the thesis (by a, b, VertexFacetPairs).
+    Qed.
+    (3) $\pswap{\ifn{S}{h}} \subseteq \ivf{S}$.
+
+    Proof.
+    Let $i \in \pswap{\ifn{S}{h}}$.
+    Take objects $o,p$ such that $i = (o,p)$ and $(p,o) \in \ifn{S}{h}$ (by PairSwap).
+    Take an object $G$ and a vector $v$ such that $(p,o) = (G,v)$ and $G \in \pfaces{S}$ and $v \in \ncr{S}{G}{h}$ (by Ends).
+    (a) $p = G$ and $o = v$ (by OrderedPair).
+
+    (b) $v$ is a vertex of $S$ and $v \in G$ (by NotCrossed).
+    (c) $v \in \pverts{S}$ (by b, Vertices).
+    Hence the thesis (by a, b, c, VertexFacetPairs).
+    Qed.
+    (4) $\ixc{S}{h}$ is disjoint from $\pswap{\ifn{S}{h}}$.
+
+    Proof.
+    Assume the contrary.
+    Take an object $i$ such that $i \in \ixc{S}{h}$ and $i \in \pswap{\ifn{S}{h}}$ (by Disjoint).
+    Take a vector $v$ and an object $G$ such that $i = (v,G)$ and $v \in \pverts{S}$ and $G \in \xfacets{S}{h}{v}$ (by Crossings).
+    (a) $v$ is crossed in $G$ by $h$ (by CrossingFacets).
+    (b) $(G,v) \in \ifn{S}{h}$ (by SwapMember).
+
+    Take an object $K$ and a vector $o$ such that $(G,v) = (K,o)$ and $K \in \pfaces{S}$ and $o \in \ncr{S}{K}{h}$ (by Ends).
+    (c) $G = K$ and $v = o$ (by OrderedPair).
+    (d) $v$ is not crossed in $G$ by $h$ (by c, NotCrossed).
+    Contradiction (by a, d).
+    Qed.
+    (5) $\ixc{S}{h} \cup \pswap{\ifn{S}{h}} \subseteq \ivf{S}$ (by 2, 3, Union).
+    Hence the thesis (by 1, 4, 5, Extensionality).
+  \end{proof}
+\end{forthel}
+
+\section{The count}
+
+\begin{forthel}
+  Let $a,b,d,h,k,m$ denote vectors.
+  Let $n,s,t,u,v,w$ denote vectors.
+  Let $x,y,z,N$ denote vectors.
+  Let $S$ denote a configuration.
+  Let $E,G,K,L$ denote objects.
+  Let $i,j,o,p,q$ denote objects.
+
+  \begin{lemma}[CancelTwo]
+    Let $X,Y$ be real numbers such that $X * 2 = Y * 2$.
+    Then $X = Y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2 * X = 2 * Y$ (by MulCommutative).
+    (2) $2$ is nonzero (by TwoPositive, LessIrreflexive).
+    Hence the thesis (by 1, 2, MulCancel).
+  \end{proof}
+
+  \begin{lemma}[VertexFacetPairsFinite]
+    Assume $\pfaces{S}$ is finite.
+    Then $\ivf{S}$ is finite.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ivf{S} \subseteq \pverts{S} \times \pfaces{S}$.
+
+    Proof.
+    Let $i \in \ivf{S}$.
+    Take a vector $v$ and an object $G$ such that $i = (v,G)$ and $v \in \pverts{S}$ and $G \in \pfaces{S}$ (by VertexFacetPairs).
+    Hence the thesis (by ProductElements).
+    Qed.
+    (2) $\pverts{S} \times \pfaces{S}$ is finite (by VerticesFinite, FiniteProduct).
+    Hence the thesis (by 1, 2, SubclassFinite).
+  \end{proof}
+
+  \begin{theorem}[EulerCount]
+    Assume $S$ is not coplanar.
+    Assume $\pedges{S}$ is finite and $\pfaces{S}$ is finite.
+    Then $\pverts{S}$ is finite and $\card{\pverts{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2$.
+  \end{theorem}
+  \begin{proof}
+    Take a height $h$ of $S$ (by HeightExists).
+    (0) $S$ has an element.
+
+    Proof.
+    Assume the contrary.
+    (a) For all vectors $A,B$ if $A \in S$ and $B \in S$ then $A = B$.
+    (b) $S$ is collinear (by a, Configuration, FewPointsCollinear).
+    (c) $S$ is coplanar (by b, CollinearCoplanar).
+    Contradiction.
+    Qed.
+
+    Take a summit $u$ of $S$ for $h$ (by 0, SummitExists).
+    Take a base $w$ of $S$ for $h$ (by 0, BaseExists).
+    (1) $u \neq w$ (by SummitBaseDiffer).
+    (2) $\ief{S}$ is finite and $\card{\ief{S}} = \card{\pedges{S}} * 2$ (by EdgeFacetCountTotal).
+    (3) $\iefv{S}$ is finite and $\card{\iefv{S}} = \card{\ief{S}} * 2$ (by 2, EdgeFlagCount).
+    (4) $\ivf{S}$ is finite (by VertexFacetPairsFinite).
+    (5) $\ivfe{S}$ is finite and $\card{\ivfe{S}} = \card{\ivf{S}} * 2$ (by 4, CornerFlagCount).
+
+    (6) $\card{\ivfe{S}} = \card{\iefv{S}}$ (by 3, IncidencesAgree).
+    (7) $\card{\ivf{S}}$, $\card{\ief{S}}$, $\card{\pedges{S}}$ and $\card{\pfaces{S}}$ are natural numbers (by 2, 4, CardinalitySegment).
+    (8) $\card{\ivf{S}} = \card{\ief{S}}$ (by 3, 5, 6, 7, CancelTwo).
+
+    (9) $\ixc{S}{h}$ is finite and $\card{\ixc{S}{h}} = \card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} * 2$ (by CrossingsCount).
+    (10) $\ifn{S}{h}$ is finite and $\card{\ifn{S}{h}} = \card{\pfaces{S}} * 2$ and $\ifn{S}{h}$ consists of pairs (by EndsCount).
+    (11) $\pswap{\ifn{S}{h}}$ is finite and $\card{\pswap{\ifn{S}{h}}} = \card{\ifn{S}{h}}$ (by 10, SwapCount).
+    (12) $\ivf{S} = \ixc{S}{h} \cup \pswap{\ifn{S}{h}}$ and $\ixc{S}{h}$ is disjoint from $\pswap{\ifn{S}{h}}$ (by Height, VertexFacetSplit).
+
+    (13) $\card{\ivf{S}} = \card{\ixc{S}{h}} + \card{\pswap{\ifn{S}{h}}}$ (by 9, 11, 12, CardinalityUnion).
+    (14) $u \in \pverts{S}$ and $w \in \pverts{S} \setminus \sing{u}$ (by 1, Summit, Base, Vertices, Difference, Singleton).
+    (15) $\pverts{S}$ is finite (by VerticesFinite).
+
+    (16) $\pverts{S} \setminus \sing{u}$ is finite and $\card{\pverts{S} \setminus \sing{u}} + 1 = \card{\pverts{S}}$ (by 14, 15, CardinalityRemove).
+    (17) $(\pverts{S} \setminus \sing{u}) \setminus \sing{w}$ is finite and $\card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} + 1 = \card{\pverts{S} \setminus \sing{u}}$ (by 14, 16, CardinalityRemove).
+    (18) $\card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}}$ is a natural number (by 17, CardinalitySegment).
+    (19) $\card{\pedges{S}} * 2 = (\card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} + \card{\pfaces{S}}) * 2$.
+
+    Proof.
+    $\card{\pedges{S}} * 2 = \card{\ivf{S}}$ (by 2, 8).
+    $\card{\ivf{S}} = (\card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} * 2) + (\card{\pfaces{S}} * 2)$ (by 9, 10, 11, 13).
+    Hence the thesis (by 7, 18, DistributiveRight).
+    Qed.
+    (20) $\card{\pedges{S}} = \card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} + \card{\pfaces{S}}$ (by 7, 18, 19, CancelTwo).
+    (21) $\card{\pverts{S}} = (\card{(\pverts{S} \setminus \sing{u}) \setminus \sing{w}} + 1) + 1$ (by 16, 17).
+    Hence $\card{\pverts{S}} + \card{\pfaces{S}} = \card{\pedges{S}} + 2$ (by 7, 18, 20, 21, Two, AddAssociative, AddCommutative).
+  \end{proof}
+\end{forthel}
+\end{document}

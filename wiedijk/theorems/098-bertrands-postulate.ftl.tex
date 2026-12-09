@@ -1,0 +1,1458 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 98:\\ Bertrand's Postulate}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 98 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Bertrand's postulate,
+proved by P.~L.~Chebyshev in 1852:
+
+\begin{plan}
+  For every natural number $n \geq 1$ there is a prime number $p$ with
+  $n < p \leq 2n$.
+\end{plan}
+
+\noindent
+The proof is the one of P.~Erd\H{o}s (1932), as in Aigner and Ziegler,
+\emph{Proofs from THE BOOK}, Chapter 2. \textbf{Two numerical facts are
+assumed as axioms after a computation with Python} and are not proved
+in \Naproche{}: that the eleven numbers
+$3, 5, 7, 13, 23, 43, 83, 163, 317, 631, 1259$ are prime, with the
+inequalities between consecutive numbers of this chain
+(\emph{PrimeChain}, \emph{ChainSteps}), and that $39^2 \leq 2^{11}$
+(\emph{BaseComputation}).
+
+
+\section*{Proof plan}
+
+Call $n$ \emph{barren} if there is no prime $p$ with $n < p \leq 2n$.
+Let $n$ be barren and $N = \binom{2n}{n}$, written $\Binom{n}{n}$.
+\begin{enumerate}
+\item $4^n \leq 2n \cdot N$ (library, \emph{CentralLowerBound}).
+\item Let a prime power $q^b$ divide $N$. Then $q^b \leq 2n$ (library,
+  \emph{CentralPowers}). If $q^2 > 2n$ then $b \leq 1$. If
+  $\frac{2}{3} n < q \leq n$ then $q$ does not divide $N$ (library,
+  \emph{MiddlePrimes}), and there is no prime in $(n, 2n]$. Hence
+  $q^b \leq B(q)$ for the sequence $B$ with $B(k) = 2n$ if
+  $k^2 \leq 2n$, $B(k) = k$ if $k$ is a prime with $k^2 > 2n$ and
+  $3k \leq 2n$, and $B(k) = 1$ otherwise.
+\item By the library theorem \emph{SmoothBound},
+  $N \leq B(0) \cdots B(2n)$. The factors $2n$ occur for
+  $k \leq r = \lfloor \sqrt{2n} \rfloor$ only, and the other factors
+  are primes up to $t = \lfloor 2n/3 \rfloor$, whose product is at most
+  $4^t$ (library, \emph{Primorial}). So
+  $N \leq (2n)^{r+1} \cdot 4^t$ (\emph{UpperBound}).
+\item Together $4^n \leq (2n)^{r+2} \cdot 4^t$. Raising this to the
+  third power and using $3t \leq 2n$ gives
+  $2^{2n} \leq (2n)^{3(r+2)}$ (\emph{CubeStep}).
+\item Let $2^v \leq 2n < 2^{v+1}$. Then
+  $(2n)^{3(r+2)} < 2^{3 (v+1)(r+2)}$. If $v \geq 11$ then
+  $(3(v+2))^2 \leq 2^v \leq 2n < (r+1)^2$ (\emph{Growth}, by induction
+  from the assumed case $v = 11$), hence $3(v+1) + 3 \leq r$ and
+  $3(v+1)(r+2) < r^2 \leq 2n$. This contradicts step 4
+  (\emph{TooLarge}). So there is no barren $n \geq 2^{10}$.
+\item For $1 \leq n < 2^{10}$ one of the primes
+  \[ 2, 3, 5, 7, 13, 23, 43, 83, 163, 317, 631, 1259 \]
+  lies in $(n, 2n]$, since each of them is at most twice its
+  predecessor.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+The library file on the product of the primes, which reads the file on
+prime powers in binomial coefficients; these read Euclid's lemma, the
+binomial coefficients and the rules for powers.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/primorial.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The bounding sequence}
+
+The sequence $B$ of the proof plan is the product of two sequences: a
+\emph{small part} $h$ with $h(k) = 2n$ for $k^2 \leq 2n$ and $h(k) = 1$
+otherwise, and a \emph{middle part} $g$ with $g(k) = k$ for the primes
+$k$ with $k^2 > 2n$ and $3k \leq 2n$ and $g(k) = 1$ otherwise.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[SmallPart]
+    A small part for $n$ is a real sequence $h$ such that for all natural numbers $k$ (if $k * k \leq n + n$ then $h(k) = n + n$) and (if $n + n < k * k$ then $h(k) = 1$).
+  \end{definition}
+
+  \begin{lemma}[SmallPartExists]
+    There exists a small part for $n$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number.
+    $n + n$ is a real number.
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $k * k$ is a real number (by NaturalNumber).
+    Define \[ h(k) = \begin{cases} n + n & : k * k \leq n + n \\ 1 & : n + n < k * k \end{cases} \] for $k \in \mathbb{N}$.
+
+    (3) For all natural numbers $k$ $k * k \leq n + n$ or $n + n < k * k$ (by LessEqTotal).
+    (4) For all natural numbers $k$ if $k * k \leq n + n$ then it is wrong that $n + n < k * k$ (by NotLessEq).
+    (5) For all natural numbers $k$ $h(k)$ is a real number (by 1, 3).
+    $h$ is a real sequence (by 1, 5, RealSequence).
+    For all natural numbers $k$ (if $k * k \leq n + n$ then $h(k) = n + n$) and (if $n + n < k * k$ then $h(k) = 1$) (by 1, 4).
+    Hence $h$ is a small part for $n$ (by SmallPart).
+  \end{proof}
+
+  \begin{definition}[MiddlePart]
+    A middle part for $n$ is a real sequence $g$ such that for all natural numbers $k$ (if $k$ is prime and $n + n < k * k$ and $(k + k) + k \leq n + n$ then $g(k) = k$) and (if $k$ is not prime or $k * k \leq n + n$ or $n + n < (k + k) + k$ then $g(k) = 1$).
+  \end{definition}
+
+  \begin{lemma}[MiddlePartExists]
+    There exists a middle part for $n$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number.
+    $n + n$ is a real number.
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $k * k$ is a real number and $(k + k) + k$ is a real number (by NaturalNumber).
+    Define \[ g(k) = \begin{cases} k & : k \in \Primes \wedge (n + n < k * k \wedge (k + k) + k \leq n + n) \\ 1 & : k \notin \Primes \vee (k * k \leq n + n \vee n + n < (k + k) + k) \end{cases} \] for $k \in \mathbb{N}$.
+
+    (3) For all natural numbers $k$ ($k \in \Primes$ iff $k$ is prime) (by 1, Primes).
+    (8) For all natural numbers $k$ if $k$ is prime and $n + n < k * k$ and $(k + k) + k \leq n + n$ then $g(k) = k$ (by 1, 3).
+    (9) For all natural numbers $k$ if $k$ is not prime or $k * k \leq n + n$ or $n + n < (k + k) + k$ then $g(k) = 1$ (by 1, 3).
+
+    (7) For all natural numbers $k$ $g(k)$ is a real number.
+    Proof.
+    Let $k$ be a natural number.
+    $k * k$ is a natural number (by ProductNatural).
+    $(k + k) + k$ is a natural number (by SumNatural).
+
+    $n + n$ is a natural number (by SumNatural).
+    $k * k \leq n + n$ or $n + n < k * k$ (by LessEqTotal).
+    $(k + k) + k \leq n + n$ or $n + n < (k + k) + k$ (by LessEqTotal).
+    $g(k) = k$ or $g(k) = 1$ (by 8, 9).
+    Hence the thesis (by OneNatural).
+    Qed.
+
+    $g$ is a real sequence (by 1, 7, RealSequence).
+    Hence $g$ is a middle part for $n$ (by 8, 9, MiddlePart).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[BlendExists]
+    Let $f,g$ be real sequences.
+    Then there exists a real sequence $h$ such that $h$ blends $f$ with $g$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $f(k) * g(k)$ is a real number (by NaturalNumber, RealSequence).
+    Define $h(k) = f(k) * g(k)$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $h(k)$ is a real number (by 1, 2).
+    $h$ is a real sequence (by 1, 3, RealSequence).
+    For all natural numbers $k$ we have $h(k) = f(k) * g(k)$ (by 1).
+    Hence $h$ blends $f$ with $g$ (by Blends).
+  \end{proof}
+
+  \begin{lemma}[SquareMonotone]
+    Assume $k \leq l$.
+    Then $k * k \leq l * l$ and $(k + k) + k \leq (l + l) + l$ and $k \leq k * k$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq k$ and $0 \leq l$ (by NaturalNonnegative).
+    $k * k \leq l * l$ (by 1, ProductMonotone).
+    $k + k \leq l + l$ (by LessEqAddBoth).
+    $(k + k) + k \leq (l + l) + l$ (by LessEqAddBoth).
+
+    Case $k = 0$.
+    $0 * 0 = 0$ (by MulZero).
+    Hence $k \leq k * k$ (by LessEqReflexive).
+    End.
+
+    Case $k \neq 0$.
+    $1 \leq k$ (by NonzeroPositive).
+    $k * 1 \leq k * k$ (by 1, LessEqMul).
+    $k * 1 = k$ (by MulOne).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SmallPartBound]
+    Assume $n \neq 0$.
+    Let $h$ be a small part for $n$.
+    Let $r$ be a natural number such that $r * r \leq n + n$ and $n + n < (r + 1) * (r + 1)$.
+    Then $0 \leq \Prod{h}{(n + n) + 1}$ and $\Prod{h}{(n + n) + 1} \leq (n + n)^{r + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + n$ is a natural number (by SumNatural).
+    (2) $r + 1$ is a natural number and $(n + n) + 1$ is a natural number (by 1, SuccessorNatural).
+    $1 \leq n$ (by NonzeroPositive).
+    $0 \leq n$ (by NaturalNonnegative).
+    $1 + 0 \leq n + n$ (by LessEqAddBoth).
+    $1 + 0 = 1$ (by AddZero).
+    (3) $1 \leq n + n$ and $0 \leq 1$ and $0 \leq n + n$ (by 1, ZeroLessOne, LessEq, NaturalNonnegative).
+
+    (4) For all natural numbers $k$ if $r + 1 \leq k$ then $h(k) = 1$.
+    Proof.
+    Let $k$ be a natural number such that $r + 1 \leq k$.
+    $(r + 1) * (r + 1) \leq k * k$ (by 2, SquareMonotone).
+    $n + n < k * k$ (by 1, 2, LessLessEq).
+    Hence $h(k) = 1$ (by SmallPart).
+    Qed.
+
+    (5) $h$ is trivial from $r + 1$ (by 2, 4, TrivialFrom).
+    $r \leq r * r$ (by SquareMonotone, LessEqReflexive).
+    $r \leq n + n$ (by 1, LessEqTransitive).
+    (6) $r + 1 \leq (n + n) + 1$ (by LessEqAdd).
+    (7) $\Prod{h}{(n + n) + 1} = \Prod{h}{r + 1}$ (by 2, 5, 6, ProdTail).
+
+    (8) For all natural numbers $k$ if $k < r + 1$ then $0 \leq h(k)$ and $h(k) \leq n + n$.
+    Proof.
+    Let $k$ be a natural number.
+    $k * k \leq n + n$ or $n + n < k * k$ (by LessEqTotal).
+    $h(k) = n + n$ or $h(k) = 1$ (by SmallPart).
+    Hence $0 \leq h(k)$ and $h(k) \leq n + n$ (by 3, LessEqReflexive).
+    Qed.
+
+    $h$ stays within $n + n$ below $r + 1$ (by 2, 8, StaysWithin).
+    $0 \leq \Prod{h}{r + 1}$ and $\Prod{h}{r + 1} \leq (n + n)^{r + 1}$ (by 2, ProdPowerBound).
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{lemma}[MiddlePartBound]
+    Let $g$ be a middle part for $n$.
+    Let $t$ be a natural number such that $(t + t) + t \leq n + n$ and $n + n < ((t + 1) + (t + 1)) + (t + 1)$.
+    Then $0 \leq \Prod{g}{(n + n) + 1}$ and $\Prod{g}{(n + n) + 1} \leq 2^{t + t}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + n$ is a natural number (by SumNatural).
+    (2) $t + 1$ is a natural number and $(n + n) + 1$ is a natural number (by 1, SuccessorNatural).
+    Take a prime sieve $P$ (by PrimeSieveExists).
+
+    (3) For all natural numbers $k$ if $t + 1 \leq k$ then $g(k) = 1$.
+    Proof.
+    Let $k$ be a natural number such that $t + 1 \leq k$.
+    $((t + 1) + (t + 1)) + (t + 1) \leq (k + k) + k$ (by 2, SquareMonotone).
+    $n + n < (k + k) + k$ (by 1, 2, LessLessEq).
+    Hence $g(k) = 1$ (by MiddlePart).
+    Qed.
+
+    (4) $g$ is trivial from $t + 1$ (by 2, 3, TrivialFrom).
+    $0 \leq t$ (by NaturalNonnegative).
+    $t + t$ is a natural number (by SumNatural).
+    $0 + 0 \leq t + t$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by ZeroAdd).
+
+    $0 + t \leq (t + t) + t$ (by LessEqAdd).
+    $0 + t = t$ (by ZeroAdd).
+    $t \leq n + n$ (by 1, LessEqTransitive).
+    (5) $t + 1 \leq (n + n) + 1$ (by LessEqAdd).
+    (6) $\Prod{g}{(n + n) + 1} = \Prod{g}{t + 1}$ (by 2, 4, 5, ProdTail).
+
+    (7) For all natural numbers $k$ if $k < t + 1$ then $0 \leq g(k)$ and $g(k) \leq P(k)$.
+    Proof.
+    Let $k$ be a natural number.
+    (8) $P(k)$ is a natural number and $1 \leq P(k)$ (by SieveFacts).
+    (9) (If $k$ is prime then $P(k) = k$) and (if $k$ is not prime then $P(k) = 1$) (by PrimeSieve).
+    (10) (If $k$ is prime and $n + n < k * k$ and $(k + k) + k \leq n + n$ then $g(k) = k$) and (if $k$ is not prime or $k * k \leq n + n$ or $n + n < (k + k) + k$ then $g(k) = 1$) (by MiddlePart).
+
+    $k * k \leq n + n$ or $n + n < k * k$ (by LessEqTotal).
+    $(k + k) + k \leq n + n$ or $n + n < (k + k) + k$ (by LessEqTotal).
+    (11) $g(k) = 1$ or ($k$ is prime and $g(k) = k$) (by 10).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $0 \leq k$ (by NaturalNonnegative).
+    Hence $0 \leq g(k)$ and $g(k) \leq P(k)$ (by 8, 9, 11, LessEqReflexive).
+    Qed.
+
+    $g$ stays under $P$ below $t + 1$ (by 2, 7, StaysUnder).
+    (12) $0 \leq \Prod{g}{t + 1}$ and $\Prod{g}{t + 1} \leq \Prod{P}{t + 1}$ (by 2, ProdMonotone).
+    (13) $\Prod{P}{t + 1} \leq 2^{t + t}$ (by Primorial).
+    $2^{t + t}$ is a real number.
+    $\Prod{g}{t + 1}$ is a real number and $\Prod{P}{t + 1}$ is a real number.
+    $\Prod{g}{t + 1} \leq 2^{t + t}$ (by 12, 13, LessEqTransitive).
+    Hence the thesis (by 6, 12).
+  \end{proof}
+\end{forthel}
+
+
+\section{The upper bound for the central binomial coefficient}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Barren]
+    $n$ is barren iff there exists no prime number $q$ such that $n < q$ and $q \leq n + n$.
+  \end{definition}
+
+  \begin{lemma}[PowerAtLeastSquare]
+    Let $q$ be a natural number such that $q \neq 0$.
+    Assume $b \neq 0$ and $b \neq 1$.
+    Then $q * q \leq q^{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $i$ such that $i = b - 1$ (by Predecessor).
+    (1) $b = i + 1$ (by SubAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $i \neq 0$ (by 1).
+    Take a natural number $e$ such that $e = i - 1$ (by Predecessor).
+
+    (2) $i = e + 1$ (by SubAdd).
+    $e + 1$ is a natural number (by SuccessorNatural).
+    $q^{(e + 1) + 1} = q^{e + 1} * q$ (by PowerSuccessor).
+    $q^{e + 1} = q^{e} * q$ (by PowerSuccessor).
+    $(q^{e} * q) * q = q^{e} * (q * q)$ (by MulAssociative).
+
+    (3) $q^{b} = q^{e} * (q * q)$ (by 1, 2).
+    $0 < q$ (by NonzeroPositive).
+    $0 < q^{e}$ (by PowerPositive).
+    $q^{e}$ is a natural number (by PowerNatural).
+    $q^{e} \neq 0$ (by LessIrreflexive).
+
+    (4) $1 \leq q^{e}$ (by NonzeroPositive).
+    $q * q$ is a natural number (by ProductNatural).
+    (5) $0 \leq q * q$ (by NaturalNonnegative).
+    $1 * (q * q) \leq q^{e} * (q * q)$ (by 4, 5, LessEqMulRight).
+    $1 * (q * q) = q * q$ (by OneMul).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[TwoSquare]
+    Assume $1 < n$.
+    Let $q$ be a natural number such that $1 < q$ and $n + n < q * q$.
+    Then $1 + 1 < q$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $1 + 1$ is a natural number (by OneNatural, SumNatural).
+    $q \leq 1 + 1$ (by LessEqTotal).
+    $1 + 1 \leq q$ (by OneNatural, Discrete).
+    (1) $q = 1 + 1$ (by LessEqAntisymmetric).
+
+    $(1 + 1) * (1 + 1) = ((1 + 1) * 1) + ((1 + 1) * 1)$ (by Distributive).
+    $(1 + 1) * 1 = 1 + 1$ (by MulOne).
+    (2) $q * q = (1 + 1) + (1 + 1)$ (by 1).
+    $1 + 1 \leq n$ (by OneNatural, Discrete).
+    $(1 + 1) + (1 + 1) \leq n + n$ (by LessEqAddBoth).
+    Contradiction (by 2, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[PrimePowerBound]
+    Assume $1 < n$ and $n$ is barren.
+    Let $h$ be a small part for $n$.
+    Let $g$ be a middle part for $n$.
+    Let $q$ be a prime number.
+    Assume that $q^{b}$ divides $\Binom{n}{n}$.
+    Then $q^{b} \leq h(q) * g(q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ and $0 < q$ (by PrimeFacts).
+    $0 < 1$ (by ZeroLessOne).
+    $0 < n$ (by LessTransitive).
+    $n \neq 0$ (by LessIrreflexive).
+    (2) $q^{b} \leq n + n$ (by CentralPowers).
+
+    (3) (If $q * q \leq n + n$ then $h(q) = n + n$) and (if $n + n < q * q$ then $h(q) = 1$) (by 1, SmallPart).
+    (4) (If $q$ is prime and $n + n < q * q$ and $(q + q) + q \leq n + n$ then $g(q) = q$) and (if $q$ is not prime or $q * q \leq n + n$ or $n + n < (q + q) + q$ then $g(q) = 1$) (by 1, MiddlePart).
+    $n + n$ is a natural number (by SumNatural).
+    $q * q$ is a natural number (by 1, ProductNatural).
+    (5) $q^{b}$ is a natural number (by PowerFacts).
+    (6) $1 \leq q$ (by 1, LessEq).
+
+    Case $q * q \leq n + n$.
+    $h(q) = n + n$ and $g(q) = 1$ (by 3, 4).
+    $(n + n) * 1 = n + n$ (by MulOne).
+    Hence the thesis (by 2).
+    End.
+
+    Case $n + n < q * q$.
+    (7) $h(q) = 1$ (by 3).
+
+    Case $b = 0$.
+    $q^{0} = 1$ (by PowerZero).
+    $(q + q) + q \leq n + n$ or $n + n < (q + q) + q$ (by LessEqTotal).
+    $g(q) = q$ or $g(q) = 1$ (by 4).
+    $1 * q = q$ and $1 * 1 = 1$ (by OneMul).
+    Hence the thesis (by 6, 7, LessEqReflexive).
+    End.
+
+    Case $b \neq 0$.
+    (8) $b = 1$.
+    Proof.
+    Assume the contrary.
+    $q * q \leq q^{b}$ (by 1, PowerAtLeastSquare).
+    $q * q \leq n + n$ (by 2, 5, LessEqTransitive).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $q^{1} = q$ (by PowerOne).
+    (9) $q$ divides $\Binom{n}{n}$ and $q \leq n + n$ (by 2, 8).
+    It is wrong that $n < q$ (by 9, Barren).
+    (10) $q \leq n$ (by LessEqTotal).
+    (11) $1 + 1 < q$ (by 1, TwoSquare).
+
+    Case $(q + q) + q \leq n + n$.
+    $g(q) = q$ (by 4).
+    $1 * q = q$ (by OneMul).
+    Hence the thesis (by 7, 8, LessEqReflexive).
+    End.
+
+    Case $n + n < (q + q) + q$.
+    $q$ does not divide $\Binom{n}{n}$ (by 10, 11, MiddlePrimes).
+    Contradiction (by 9).
+    End.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[PartsAtLeastOne]
+    Assume $n \neq 0$.
+    Let $h$ be a small part for $n$.
+    Let $g$ be a middle part for $n$.
+    Then $1 \leq h(k) * g(k)$.
+  \end{lemma}
+  \begin{proof}
+    $n + n$ is a natural number (by SumNatural).
+    $1 \leq n$ (by NonzeroPositive).
+    $0 \leq n$ (by NaturalNonnegative).
+    $1 + 0 \leq n + n$ (by LessEqAddBoth).
+    $1 + 0 = 1$ (by AddZero).
+    (1) $1 \leq n + n$.
+
+    $k * k \leq n + n$ or $n + n < k * k$ (by LessEqTotal).
+    $h(k) = n + n$ or $h(k) = 1$ (by SmallPart).
+    (2) $1 \leq h(k)$ (by 1, LessEqReflexive).
+    (3) (If $k$ is prime and $n + n < k * k$ and $(k + k) + k \leq n + n$ then $g(k) = k$) and (if $k$ is not prime or $k * k \leq n + n$ or $n + n < (k + k) + k$ then $g(k) = 1$) (by MiddlePart).
+    $(k + k) + k \leq n + n$ or $n + n < (k + k) + k$ (by LessEqTotal).
+    (4) $g(k) = 1$ or ($k$ is prime and $g(k) = k$) (by 3).
+
+    (5) $1 \leq g(k)$.
+    Proof.
+    Case $g(k) = 1$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $g(k) \neq 1$.
+    $k$ is prime and $g(k) = k$ (by 4).
+    $1 < k$ (by PrimeFacts).
+    Hence the thesis (by LessEq).
+    End.
+    Qed.
+
+    $h(k),g(k)$ are real numbers (by RealSequence).
+    (6) $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $1 * 1 \leq h(k) * g(k)$ (by 2, 5, 6, ProductMonotone).
+    $1 * 1 = 1$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[Domination]
+    Assume $1 < n$ and $n$ is barren.
+    Let $h$ be a small part for $n$.
+    Let $g$ be a middle part for $n$.
+    Let $B$ be a real sequence that blends $h$ with $g$.
+    Then $B$ dominates $\Binom{n}{n}$ below $(n + n) + 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    $0 < n$ (by LessTransitive).
+    (1) $n \neq 0$ (by LessIrreflexive).
+    (2) $n + n$ is a natural number (by SumNatural).
+    (3) $(n + n) + 1$ is a natural number (by 2, SuccessorNatural).
+    (4) $\Binom{n}{n}$ is a natural number (by BinomialFacts).
+    (5) For all natural numbers $k$ we have $B(k) = h(k) * g(k)$ (by Blends).
+
+    (6) For all natural numbers $k$ we have $1 \leq B(k)$.
+    Proof.
+    Let $k$ be a natural number.
+    $1 \leq h(k) * g(k)$ (by 1, PartsAtLeastOne).
+    Hence the thesis (by 5).
+    Qed.
+
+    (7) For all prime numbers $q$ if $q$ divides $\Binom{n}{n}$ then $q < (n + n) + 1$.
+    Proof.
+    Let $q$ be a prime number such that $q$ divides $\Binom{n}{n}$.
+    $q$ is a natural number.
+    $q^{1} = q$ (by PowerOne).
+
+    $q^{1}$ divides $\Binom{n}{n}$.
+    $q^{1} \leq n + n$ (by 1, OneNatural, CentralPowers).
+    $n + n < (n + n) + 1$ (by LessSuccessor).
+    Hence the thesis (by 2, 3, LessEqLess).
+    Qed.
+
+    (8) For all prime numbers $q$ and all natural numbers $b$ if $q^{b}$ divides $\Binom{n}{n}$ then $q^{b} \leq B(q)$.
+    Proof.
+    Let $q$ be a prime number.
+    Let $b$ be a natural number such that $q^{b}$ divides $\Binom{n}{n}$.
+    $q$ is a natural number.
+    $q^{b} \leq h(q) * g(q)$ (by PrimePowerBound).
+    Hence the thesis (by 5).
+    Qed.
+
+    Hence the thesis (by 3, 4, 6, 7, 8, Dominates).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{theorem}[UpperBound]
+    Assume $1 < n$ and $n$ is barren.
+    Let $r$ be a natural number such that $r * r \leq n + n$ and $n + n < (r + 1) * (r + 1)$.
+    Let $t$ be a natural number such that $(t + t) + t \leq n + n$ and $n + n < ((t + 1) + (t + 1)) + (t + 1)$.
+    Then $\Binom{n}{n} \leq (n + n)^{r + 1} * 2^{t + t}$.
+  \end{theorem}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    $0 < n$ (by LessTransitive).
+    (1) $n \neq 0$ (by LessIrreflexive).
+    (2) $n + n$ is a natural number (by SumNatural).
+    (3) $(n + n) + 1$ is a natural number (by 2, SuccessorNatural).
+    (4) $\Binom{n}{n}$ is a natural number and $\Binom{n}{n} * (\fac{n} * \fac{n}) = \fac{(n + n)}$ (by BinomialFacts).
+
+    $\fac{(n + n)} \neq 0$ (by 2, FactorialFacts).
+    $0 * (\fac{n} * \fac{n}) = 0$ (by MulZero).
+    (5) $\Binom{n}{n} \neq 0$ (by 4).
+    Take a small part $h$ for $n$ (by SmallPartExists).
+    Take a middle part $g$ for $n$ (by MiddlePartExists).
+    Take a real sequence $B$ such that $B$ blends $h$ with $g$ (by BlendExists).
+
+    $B$ dominates $\Binom{n}{n}$ below $(n + n) + 1$ (by Domination).
+    (6) $\Binom{n}{n} \leq \Prod{B}{(n + n) + 1}$ (by 3, 4, 5, SmoothBound).
+    (7) $\Prod{B}{(n + n) + 1} = \Prod{h}{(n + n) + 1} * \Prod{g}{(n + n) + 1}$ (by 3, ProdOfBlend).
+    (8) $0 \leq \Prod{h}{(n + n) + 1}$ and $\Prod{h}{(n + n) + 1} \leq (n + n)^{r + 1}$ (by 1, SmallPartBound).
+    (9) $0 \leq \Prod{g}{(n + n) + 1}$ and $\Prod{g}{(n + n) + 1} \leq 2^{t + t}$ (by MiddlePartBound).
+    $r + 1$ is a natural number (by SuccessorNatural).
+
+    $t + t$ is a natural number (by SumNatural).
+    $(n + n)^{r + 1}$ is a real number and $2^{t + t}$ is a real number.
+    $\Prod{h}{(n + n) + 1}$ is a real number and $\Prod{g}{(n + n) + 1}$ is a real number.
+    $\Prod{h}{(n + n) + 1} * \Prod{g}{(n + n) + 1} \leq (n + n)^{r + 1} * 2^{t + t}$ (by 8, 9, ProductMonotone).
+    $\Prod{B}{(n + n) + 1}$ is a real number.
+    Hence the thesis (by 4, 6, 7, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Powers of two, square roots and thirds}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[PowerOfPower]
+    For all natural numbers $n$ we have $(x^{m})^{n} = x^{m * n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $m * 0 = 0$ (by MulZero).
+    $(x^{m})^{0} = 1$ and $x^{0} = 1$ (by PowerZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (1) $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $(x^{m})^{i} = x^{m * i}$.
+    $(x^{m})^{i + 1} = (x^{m})^{i} * x^{m}$ (by PowerSuccessor).
+    $m * i$ is a natural number (by ProductNatural).
+    $x^{(m * i) + m} = x^{m * i} * x^{m}$ (by PowerOfSum).
+    $m * (i + 1) = (m * i) + (m * 1)$ (by Distributive).
+    $m * 1 = m$ (by MulOne).
+    Hence the thesis (by 0, 1).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ExponentMonotone]
+    Assume $1 \leq x$ and $k \leq l$.
+    Then $0 < x^{k}$ and $x^{k} \leq x^{l}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    (1) $0 < x$ (by LessLessEq).
+    (2) $0 < x^{k}$ (by 1, PowerPositive).
+    Take a natural number $d$ such that $d = l - k$ (by DifferenceNatural).
+    $k + (l - k) = l$ (by AddSubCancel).
+    (3) $x^{k + d} = x^{k} * x^{d}$ (by PowerOfSum).
+    (4) $0 \leq 1$ (by ZeroLessOne, LessEq).
+
+    $1^{d} \leq x^{d}$ (by 4, PowerMonotone).
+    $1^{d} = 1$ (by PowerOfOne).
+    (5) $1 \leq x^{d}$.
+    (6) $0 \leq x^{k}$ (by 2, LessEq).
+    $x^{k} * 1 \leq x^{k} * x^{d}$ (by 5, 6, LessEqMul).
+    $x^{k} * 1 = x^{k}$ (by MulOne).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[BelowPowerOfTwo]
+    For all natural numbers $n$ we have $n < 2^{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $2^{0} = 1$ (by PowerZero).
+    Hence the thesis (by ZeroLessOne).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (1) $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $i < 2^{i}$.
+    (2) $2^{i}$ is a natural number and $0 < 2^{i}$ (by TwoPower).
+    $i + 1 \leq 2^{i}$ (by 0, 2, Discrete).
+    $2^{i} \neq 0$ (by 2, LessIrreflexive).
+    $1 \leq 2^{i}$ (by 2, NonzeroPositive).
+    $1 + 2^{i} \leq 2^{i} + 2^{i}$ (by LessEqAdd).
+    $1 + 2^{i} = 2^{i} + 1$ (by AddCommutative).
+    $2^{i} < 2^{i} + 1$ (by LessSuccessor).
+    (3) $2^{i} < 2^{i} + 2^{i}$ (by LessLessEq).
+    $2^{i + 1} = 2^{i} * 2$ (by PowerSuccessor).
+    $2^{i} * 2 = 2 * 2^{i}$ (by MulCommutative).
+    $2 * 2^{i} = 2^{i} + 2^{i}$ (by Double).
+    $n \leq 2^{i}$ (by 1).
+    Hence the thesis (by 1, 3, LessEqLess).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+If a sequence $F$ starts below $x$ and exceeds $x$ somewhere, then
+$F(v) \leq x < F(v+1)$ for some $v$. This yields the numbers $v$, $r$
+and $t$ of the proof plan.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[Bracket]
+    Let $F$ be a real sequence.
+    Assume $F(0) \leq x$.
+    Let $N$ be a natural number such that $x < F(N)$.
+    Then there exists a natural number $v$ such that $F(v) \leq x$ and $x < F(v + 1)$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all natural numbers $k$ $F(k)$ is a real number (by RealSequence).
+    Define $X = \{ k \in \mathbb{N} \mid x < F(k) \}$.
+    $N \in X$ (by NaturalNumber).
+    $X$ is a nonempty subclass of $\mathbb{N}$.
+    Take a least element $w$ of $X$ (by LeastElementPrinciple).
+    (2) $w \in X$ and $w \leq l$ for all $l \in X$ (by LeastElement).
+    (3) $w$ is a natural number and $x < F(w)$ (by 2, NaturalNumber).
+    $F(0)$ is a real number (by 1, ZeroNatural).
+    $w \neq 0$ (by 3, NotLessEq).
+
+    Take a natural number $v$ such that $v = w - 1$ (by 3, Predecessor).
+    (4) $w = v + 1$ (by 3, SubAdd).
+    $v < w$ (by 4, LessSuccessor).
+    $v \notin X$ (by 2, 3, NotLessEq).
+    $v \in \mathbb{N}$ (by NaturalNumber).
+    It is wrong that $x < F(v)$.
+    $F(v)$ is a real number (by 1).
+    $F(v) \leq x$ (by LessEqTotal).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[BinarySize]
+    A binary size of $n$ is a natural number $v$ such that $2^{v} \leq n$ and $n < 2^{v + 1}$.
+  \end{definition}
+
+  \begin{definition}[RootFloor]
+    A root floor of $n$ is a natural number $r$ such that $r * r \leq n$ and $n < (r + 1) * (r + 1)$.
+  \end{definition}
+
+  \begin{definition}[ThirdFloor]
+    A third of $n$ is a natural number $t$ such that $(t + t) + t \leq n$ and $n < ((t + 1) + (t + 1)) + (t + 1)$.
+  \end{definition}
+
+  \begin{lemma}[BinarySizeExists]
+    Assume $n \neq 0$.
+    Then there exists a binary size of $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $2^{k}$ is a real number (by NaturalNumber).
+    Define $F(k) = 2^{k}$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $F(k)$ is a real number (by 1, 2).
+    $F$ is a real sequence (by 1, 3, RealSequence).
+    (4) For all natural numbers $k$ we have $F(k) = 2^{k}$ (by 1).
+    $2^{0} = 1$ (by PowerZero).
+
+    $1 \leq n$ (by NonzeroPositive).
+    (5) $F(0) \leq n$ (by 4, ZeroNatural).
+    $n < 2^{n}$ (by BelowPowerOfTwo).
+    (6) $n < F(n)$ (by 4).
+    Take a natural number $v$ such that $F(v) \leq n$ and $n < F(v + 1)$ (by 5, 6, Bracket).
+    $v + 1$ is a natural number (by SuccessorNatural).
+    $2^{v} \leq n$ and $n < 2^{v + 1}$ (by 4).
+    Hence $v$ is a binary size of $n$ (by BinarySize).
+  \end{proof}
+
+  \begin{lemma}[RootFloorExists]
+    There exists a root floor of $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $k * k$ is a real number (by NaturalNumber).
+    Define $F(k) = k * k$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $F(k)$ is a real number (by 1, 2).
+    $F$ is a real sequence (by 1, 3, RealSequence).
+    (4) For all natural numbers $k$ we have $F(k) = k * k$ (by 1).
+    $0 * 0 = 0$ (by MulZero).
+    $0 \leq n$ (by NaturalNonnegative).
+    (5) $F(0) \leq n$ (by 4, ZeroNatural).
+
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $n + 1 \leq n + 1$ (by LessEqReflexive).
+    $n + 1 \leq (n + 1) * (n + 1)$ (by SquareMonotone).
+    $n < n + 1$ (by LessSuccessor).
+    $n < (n + 1) * (n + 1)$ (by LessLessEq).
+
+    (6) $n < F(n + 1)$ (by 4).
+    Take a natural number $r$ such that $F(r) \leq n$ and $n < F(r + 1)$ (by 5, 6, Bracket).
+    $r + 1$ is a natural number (by SuccessorNatural).
+    $r * r \leq n$ and $n < (r + 1) * (r + 1)$ (by 4).
+    Hence $r$ is a root floor of $n$ (by RootFloor).
+  \end{proof}
+
+  \begin{lemma}[ThirdExists]
+    There exists a third of $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $(k + k) + k$ is a real number (by NaturalNumber).
+    Define $F(k) = (k + k) + k$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $F(k)$ is a real number (by 1, 2).
+    $F$ is a real sequence (by 1, 3, RealSequence).
+
+    (4) For all natural numbers $k$ we have $F(k) = (k + k) + k$ (by 1).
+    $0 + 0 = 0$ (by ZeroAdd).
+    $0 \leq n$ (by NaturalNonnegative).
+    (5) $F(0) \leq n$ (by 4, ZeroNatural).
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    $(n + 1) + (n + 1)$ is a natural number (by SumNatural).
+    $0 \leq (n + 1) + (n + 1)$ (by NaturalNonnegative).
+    $0 + (n + 1) \leq ((n + 1) + (n + 1)) + (n + 1)$ (by LessEqAdd).
+    $0 + (n + 1) = n + 1$ (by ZeroAdd).
+    $n < n + 1$ (by LessSuccessor).
+
+    $n < ((n + 1) + (n + 1)) + (n + 1)$ (by LessLessEq).
+    (6) $n < F(n + 1)$ (by 4).
+    Take a natural number $t$ such that $F(t) \leq n$ and $n < F(t + 1)$ (by 5, 6, Bracket).
+    $t + 1$ is a natural number (by SuccessorNatural).
+    $(t + t) + t \leq n$ and $n < ((t + 1) + (t + 1)) + (t + 1)$ (by 4).
+    Hence $t$ is a third of $n$ (by ThirdFloor).
+  \end{proof}
+\end{forthel}
+
+
+\section{A numerical inequality}
+
+The number $k$ is called \emph{roomy} if $(3 (k+2))^2 \leq 2^k$. This
+holds for $k = 11$, since $39^2 = 1521 \leq 2048 = 2^{11}$; this case
+is the axiom \emph{BaseComputation}. All larger numbers are roomy by
+induction.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[Numerals]
+    $2$ is a natural number and $3$ is a natural number and $10$ is a natural number and $0 < 3$ and $1 \leq 10 + 1$ and $1 \leq 2$ and $0 \leq 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $0 < 2$ (by TwoPower).
+    (2) $3$ is a natural number (by 1, Three, SuccessorNatural).
+    $3 * 3$ is a natural number (by 2, ProductNatural).
+    (3) $10$ is a natural number (by Ten, SuccessorNatural).
+    $2 < 2 + 1$ (by LessSuccessor).
+
+    (4) $0 < 3$ (by 1, Three, LessTransitive).
+    $0 \leq 10$ (by 3, NaturalNonnegative).
+    $0 + 1 \leq 10 + 1$ (by LessEqAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1 < 2$ (by TwoPositive).
+    Hence the thesis (by 1, 2, 3, 4, LessEq).
+  \end{proof}
+
+  \begin{lemma}[Triple]
+    $3 * x = (x + x) + x$ and $x * 3 = (x + x) + x$.
+  \end{lemma}
+  \begin{proof}
+    $(2 + 1) * x = (2 * x) + (1 * x)$ (by DistributiveRight).
+    $2 * x = x + x$ (by Double).
+    $1 * x = x$ (by OneMul).
+    $3 * x = (x + x) + x$ (by Three).
+    Hence the thesis (by MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[QuadStep]
+    Let $s,d$ be real numbers such that $0 \leq d$ and $3 * d \leq s$.
+    Then $(s + d) * (s + d) \leq 2 * (s * s)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $3 * d = (d + d) + d$ and $3 * s = (s + s) + s$ (by Triple).
+    $0 + 0 \leq d + d$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by ZeroAdd).
+    $0 + d \leq (d + d) + d$ (by LessEqAdd).
+    $0 + d = d$ (by ZeroAdd).
+
+    (2) $d \leq s$ (by 1, LessEqTransitive).
+    (3) $0 \leq s$ (by 2, LessEqTransitive).
+    (4) $(s + d) * (s + d) = (s * s) + (((2 * s) + d) * d)$ (by SquareOfSum).
+    $d + (2 * s) \leq s + (2 * s)$ (by 2, LessEqAdd).
+    $d + (2 * s) = (2 * s) + d$ and $s + (2 * s) = (2 * s) + s$ (by AddCommutative).
+
+    $2 * s = s + s$ (by Double).
+    (5) $(2 * s) + d \leq 3 * s$ (by 1).
+    (6) $((2 * s) + d) * d \leq (3 * s) * d$ (by 5, LessEqMulRight).
+    $(3 * s) * d = (s * 3) * d$ (by MulCommutative).
+    $(s * 3) * d = s * (3 * d)$ (by MulAssociative).
+
+    (7) $s * (3 * d) \leq s * s$ (by 3, LessEqMul).
+    (8) $((2 * s) + d) * d \leq s * s$ (by 6, 7, LessEqTransitive).
+    $(((2 * s) + d) * d) + (s * s) \leq (s * s) + (s * s)$ (by 8, LessEqAdd).
+    $(((2 * s) + d) * d) + (s * s) = (s * s) + (((2 * s) + d) * d)$ (by AddCommutative).
+    $2 * (s * s) = (s * s) + (s * s)$ (by Double).
+    Hence the thesis (by 4).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Roomy]
+    $k$ is roomy iff $(3 * (k + 2)) * (3 * (k + 2)) \leq 2^{k}$.
+  \end{definition}
+
+  \begin{axiom}[BaseComputation]
+    $(3 * ((10 + 1) + 2)) * (3 * ((10 + 1) + 2)) \leq 2^{10 + 1}$.
+  \end{axiom}
+
+  \begin{lemma}[Growth]
+    For all natural numbers $k$ if $10 + 1 \leq k$ then $k$ is roomy.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Assume $10 + 1 \leq k$.
+    (1) $2$ is a natural number and $3$ is a natural number and $10$ is a natural number and $0 < 3$ and $1 \leq 10 + 1$ (by Numerals).
+    (2) $10 + 1$ is a natural number (by 1, SuccessorNatural).
+
+    Case $k = 10 + 1$.
+    Hence the thesis (by 2, BaseComputation, Roomy).
+    End.
+
+    Case $k \neq 10 + 1$.
+    $10 + 1 < k$ (by LessEq).
+    $0 \leq 10 + 1$ (by 2, NaturalNonnegative).
+    $k \neq 0$ (by 2, NotLessEq).
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    (3) $k = i + 1$ (by SubAdd).
+    $i < k$ (by LessSuccessor).
+    $i \prec k$ (by InductionOrder).
+    (0) If $10 + 1 \leq i$ then $i$ is roomy.
+
+    (4) $10 + 1 \leq i$ (by 2, 3, LessSuccessorLessEq).
+    $i$ is roomy (by 0, 4).
+    $i + 2$ is a natural number (by 1, SumNatural).
+    Take a natural number $s$ such that $s = 3 * (i + 2)$ (by 1, ProductNatural).
+    (5) $s * s \leq 2^{i}$ (by Roomy).
+    $(i + 1) + 2 = (i + 2) + 1$ (by AddAssociative, AddCommutative).
+    $3 * ((i + 2) + 1) = (3 * (i + 2)) + (3 * 1)$ (by Distributive).
+    $3 * 1 = 3$ (by MulOne).
+    (6) $3 * (k + 2) = s + 3$ (by 3).
+
+    (7) $1 \leq i$ (by 1, 2, 4, LessEqTransitive).
+    $1 + 2 \leq i + 2$ (by 7, LessEqAdd).
+    $1 + 2 = 2 + 1$ (by AddCommutative).
+    $3 \leq i + 2$ (by Three).
+    (8) $0 \leq 3$ (by 1, LessEq).
+    (9) $3 * 3 \leq s$ (by 8, LessEqMul).
+    (10) $(s + 3) * (s + 3) \leq 2 * (s * s)$ (by 8, 9, QuadStep).
+    (11) $0 \leq 2$ (by Numerals).
+    $2^{i}$ is a real number.
+    $2 * (s * s) \leq 2 * 2^{i}$ (by 5, 11, LessEqMul).
+    $2^{i + 1} = 2^{i} * 2$ (by PowerSuccessor).
+    $2^{i} * 2 = 2 * 2^{i}$ (by MulCommutative).
+    $(s + 3) * (s + 3) \leq 2^{k}$ (by 3, 10, LessEqTransitive).
+    Hence $k$ is roomy (by 6, Roomy).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[LessCancelAdd]
+    Let $z$ be a real number.
+    If $x + z < y + z$ then $x < y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x + z < y + z$.
+    $(x + z) + (-z) < (y + z) + (-z)$ (by LessAdd).
+    $(x + z) - z = x$ and $(y + z) - z = y$ (by AddSub).
+  \end{proof}
+
+  \begin{lemma}[ExponentGap]
+    Let $a,r$ be natural numbers such that $a + 3 \leq r$.
+    Then $a * (r + 2) < r * r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $3$ is a natural number and $0 < 3$ and $0 \leq 2$ (by Numerals).
+    (2) $r + 2$ is a natural number and $a + 3$ is a natural number (by 1, SumNatural).
+    (3) $0 \leq r + 2$ and $0 \leq r$ (by 2, NaturalNonnegative).
+    (4) $(a + 3) * (r + 2) \leq r * (r + 2)$ (by 3, LessEqMulRight).
+    (5) $(a + 3) * (r + 2) = (a * (r + 2)) + (3 * (r + 2))$ (by DistributiveRight).
+    (6) $r * (r + 2) = (r * r) + (r * 2)$ (by Distributive).
+
+    $3 * (r + 2) = ((r + 2) + (r + 2)) + (r + 2)$ (by Triple).
+    $2 * (r + 2) = (r + 2) + (r + 2)$ (by Double).
+    (7) $3 * (r + 2) = (2 * (r + 2)) + (r + 2)$.
+    $0 + r \leq 2 + r$ (by 1, LessEqAdd).
+    $0 + r = r$ (by ZeroAdd).
+    $2 + r = r + 2$ (by AddCommutative).
+
+    $r \leq r + 2$.
+    (8) $2 * r \leq 2 * (r + 2)$ (by 1, LessEqMul).
+    $0 + 2 \leq r + 2$ (by 3, LessEqAdd).
+    $0 + 2 = 2$ (by ZeroAdd).
+    $0 < 2$ (by TwoPositive).
+    (9) $0 < r + 2$ (by LessLessEq).
+
+    $2 * (r + 2)$ is a natural number (by 1, 2, ProductNatural).
+    $0 + (2 * (r + 2)) < (r + 2) + (2 * (r + 2))$ (by 9, LessAdd).
+    $0 + (2 * (r + 2)) = 2 * (r + 2)$ (by ZeroAdd).
+    $(r + 2) + (2 * (r + 2)) = (2 * (r + 2)) + (r + 2)$ (by AddCommutative).
+    $2 * (r + 2) < 3 * (r + 2)$ (by 7).
+    $2 * r = r * 2$ (by MulCommutative).
+    (10) $r * 2 < 3 * (r + 2)$ (by 8, LessEqLess).
+
+    $a * (r + 2)$ is a natural number and $r * r$ is a natural number and $r * 2$ is a natural number and $3 * (r + 2)$ is a natural number (by 1, 2, ProductNatural).
+    $(r * 2) + (a * (r + 2)) < (3 * (r + 2)) + (a * (r + 2))$ (by 10, LessAdd).
+    $(r * 2) + (a * (r + 2)) = (a * (r + 2)) + (r * 2)$ and $(3 * (r + 2)) + (a * (r + 2)) = (a * (r + 2)) + (3 * (r + 2))$ (by AddCommutative).
+    $(a * (r + 2)) + (r * 2) < (a * (r + 2)) + (3 * (r + 2))$.
+    $(a * (r + 2)) + (r * 2) < (r * r) + (r * 2)$ (by 4, 5, 6, LessLessEq).
+    Hence the thesis (by LessCancelAdd).
+  \end{proof}
+\end{forthel}
+
+
+\section{There is no barren number from $2^{10}$ on}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[CubeStep]
+    Let $e,t$ be natural numbers.
+    Assume $2^{n} \leq n^{e} * 2^{t + t}$ and $(t + t) + t \leq n$.
+    Then $2^{n} \leq n^{e * 3}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $3$ is a natural number and $1 \leq 2$ and $0 \leq 2$ (by Numerals).
+    (2) $t + t$ is a natural number and $n + n$ is a natural number (by SumNatural).
+    (3) $2^{n}$ is a natural number and $0 < 2^{n}$ and $2^{t + t}$ is a natural number and $2^{n + n}$ is a natural number and $0 < 2^{n + n}$ (by 2, TwoPower).
+    (4) $n^{e}$ is a natural number (by PowerNatural).
+
+    (5) $0 \leq 2^{n}$ (by 3, LessEq).
+    $n^{e} * 2^{t + t}$ is a natural number (by 3, 4, ProductNatural).
+    (6) $(2^{n})^{3} \leq (n^{e} * 2^{t + t})^{3}$ (by 1, 3, 5, PowerMonotone).
+    (7) $(n^{e} * 2^{t + t})^{3} = (n^{e})^{3} * (2^{t + t})^{3}$ (by 1, PowerOfProduct).
+    (8) $(2^{n})^{3} = 2^{n * 3}$ and $(n^{e})^{3} = n^{e * 3}$ and $(2^{t + t})^{3} = 2^{(t + t) * 3}$ (by 1, 2, PowerOfPower).
+
+    $(t + t) * 3 = (t * 3) + (t * 3)$ (by DistributiveRight).
+    $t * 3 = (t + t) + t$ (by Triple).
+    $((t + t) + t) + ((t + t) + t) \leq n + n$ (by LessEqAddBoth).
+    (9) $(t + t) * 3 \leq n + n$.
+    $(t + t) * 3$ is a natural number (by 1, 2, ProductNatural).
+
+    (10) $2^{(t + t) * 3} \leq 2^{n + n}$ (by 1, 2, 9, ExponentMonotone).
+    $n * 3 = (n + n) + n$ (by Triple).
+    $(n + n) + n = n + (n + n)$ (by AddCommutative).
+    $2^{n + (n + n)} = 2^{n} * 2^{n + n}$ (by 2, PowerOfSum).
+    (11) $2^{n * 3} = 2^{n} * 2^{n + n}$.
+
+    $e * 3$ is a natural number (by 1, ProductNatural).
+    (12) $n^{e * 3}$ is a natural number (by PowerNatural).
+    (13) $0 \leq n^{e * 3}$ (by 12, NaturalNonnegative).
+    $2^{(t + t) * 3}$ is a real number.
+    (14) $n^{e * 3} * 2^{(t + t) * 3} \leq n^{e * 3} * 2^{n + n}$ (by 3, 10, 12, 13, LessEqMul).
+    $2^{n} * 2^{n + n} \leq n^{e * 3} * 2^{(t + t) * 3}$ (by 6, 7, 8, 11).
+    $2^{n} * 2^{n + n}$ is a real number and $n^{e * 3} * 2^{(t + t) * 3}$ is a real number and $n^{e * 3} * 2^{n + n}$ is a real number.
+    (15) $2^{n} * 2^{n + n} \leq n^{e * 3} * 2^{n + n}$ (by 14, LessEqTransitive).
+    $2^{n} * 2^{n + n} = 2^{n + n} * 2^{n}$ and $n^{e * 3} * 2^{n + n} = 2^{n + n} * n^{e * 3}$ (by MulCommutative).
+    $2^{n + n} * 2^{n} \leq 2^{n + n} * n^{e * 3}$ (by 15).
+    Hence the thesis (by 3, 12, LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[RootAboveSize]
+    Let $r$ be a root floor of $n$.
+    Let $v$ be a binary size of $n$ that is roomy.
+    Then $(3 * (v + 1)) + 3 \leq r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $3$ is a natural number (by Numerals).
+    (2) $r * r \leq n$ and $n < (r + 1) * (r + 1)$ (by RootFloor).
+    (3) $2^{v} \leq n$ and $n < 2^{v + 1}$ (by BinarySize).
+    $v + 2$ is a natural number and $v + 1$ is a natural number (by 1, SumNatural, OneNatural).
+    Take a natural number $s$ such that $s = 3 * (v + 2)$ (by 1, ProductNatural).
+
+    (4) $s * s \leq 2^{v}$ (by Roomy).
+    $r + 1$ is a natural number (by SuccessorNatural).
+    $2^{v}$ is a natural number (by TwoPower).
+    $s * s$ is a natural number and $(r + 1) * (r + 1)$ is a natural number (by ProductNatural).
+    $s * s \leq n$ (by 3, 4, LessEqTransitive).
+    (5) $s * s < (r + 1) * (r + 1)$ (by 2, LessEqLess).
+
+    (6) $s < r + 1$.
+    Proof.
+    Assume the contrary.
+    $r + 1 \leq s$ (by LessEqTotal).
+    $(r + 1) * (r + 1) \leq s * s$ (by SquareMonotone).
+    Contradiction (by 5, NotLessEq).
+    Qed.
+
+    (7) $s \leq r$ (by 6, LessSuccessorLessEq).
+    $v + (1 + 1) = (v + 1) + 1$ (by AddAssociative).
+    $v + 2 = (v + 1) + 1$ (by Two).
+    $3 * ((v + 1) + 1) = (3 * (v + 1)) + (3 * 1)$ (by Distributive).
+    $3 * 1 = 3$ (by MulOne).
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{theorem}[TooLarge]
+    Let $r$ be a root floor of $n$.
+    Let $v$ be a binary size of $n$ that is roomy.
+    Then it is wrong that $2^{n} \leq n^{(r + 2) * 3}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $2$ is a natural number and $3$ is a natural number and $1 \leq 2$ (by Numerals).
+    (2) $r * r \leq n$ (by RootFloor).
+    (3) $n < 2^{v + 1}$ (by BinarySize).
+    Take a natural number $w$ such that $w = v + 1$ (by SuccessorNatural).
+    Take a natural number $a$ such that $a = 3 * w$ (by 1, ProductNatural).
+    $(3 * (v + 1)) + 3 \leq r$ (by RootAboveSize).
+    (4) $a * (r + 2) < r * r$ (by ExponentGap).
+    $r + 2$ is a natural number (by 1, SumNatural).
+
+    Take a natural number $E$ such that $E = (r + 2) * 3$ (by 1, ProductNatural).
+    $w * ((r + 2) * 3) = w * (3 * (r + 2))$ (by MulCommutative).
+    $w * (3 * (r + 2)) = (w * 3) * (r + 2)$ (by MulAssociative).
+    $w * 3 = 3 * w$ (by MulCommutative).
+    (5) $w * E = a * (r + 2)$.
+
+    (6) $w * E$ is a natural number (by ProductNatural).
+    $r * r$ is a natural number (by ProductNatural).
+    (7) $w * E < n$ (by 2, 4, 5, LessLessEq).
+    $(w * E) + 1$ is a natural number (by 6, SuccessorNatural).
+    (8) $(w * E) + 1 \leq n$ (by 6, 7, Discrete).
+
+    (9) $2^{w}$ is a natural number and $2^{w * E}$ is a natural number and $0 < 2^{w * E}$ and $2^{n}$ is a natural number (by 6, TwoPower).
+    $0 \leq n$ (by NaturalNonnegative).
+    $n \leq 2^{w}$ (by 3, LessEq).
+    (10) $n^{E} \leq (2^{w})^{E}$ (by 9, PowerMonotone).
+    (11) $(2^{w})^{E} = 2^{w * E}$ (by PowerOfPower).
+    (12) $2^{(w * E) + 1} \leq 2^{n}$ (by 1, 6, 8, ExponentMonotone).
+    $2^{(w * E) + 1} = 2^{w * E} * 2$ (by 6, PowerSuccessor).
+    $2^{w * E} * 2 = 2 * 2^{w * E}$ (by MulCommutative).
+    $2 * 2^{w * E} = 2^{w * E} + 2^{w * E}$ (by Double).
+    $0 + 2^{w * E} < 2^{w * E} + 2^{w * E}$ (by 9, LessAdd).
+    $0 + 2^{w * E} = 2^{w * E}$ (by ZeroAdd).
+    (13) $2^{w * E} < 2^{(w * E) + 1}$.
+    $n^{E}$ is a natural number (by PowerNatural).
+    $2^{(w * E) + 1}$ is a real number.
+    (14) $2^{n} \leq 2^{w * E}$ (by 9, 10, 11, LessEqTransitive).
+    $2^{n} < 2^{(w * E) + 1}$ (by 9, 13, 14, LessEqLess).
+    Contradiction (by 9, 12, NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[BertrandLarge]
+    Assume $2^{10} \leq n$.
+    Then $n$ is not barren.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $2$ is a natural number and $3$ is a natural number and $10$ is a natural number and $1 \leq 2$ (by Numerals).
+    (2) $2^{10}$ is a natural number and $0 < 2^{10}$ and $2^{10 + 1}$ is a natural number (by 1, SuccessorNatural, TwoPower).
+    $2^{1} = 2$ (by PowerOne).
+    $1 < 2$ (by TwoPositive).
+    $1 \leq 10 + 1$ (by Numerals).
+
+    $0 + 1 = 1$ (by ZeroAdd).
+    $0 \leq 10$ (by 1, NaturalNonnegative).
+    $1 \leq 10$ or $10 = 0$ (by 1, NonzeroPositive).
+    $10 = (3 * 3) + 1$ (by Ten).
+    $3 * 3$ is a natural number (by 1, ProductNatural).
+    $3 * 3 < (3 * 3) + 1$ (by LessSuccessor).
+
+    $0 \leq 3 * 3$ (by NaturalNonnegative).
+    $0 < 10$ (by LessEqLess).
+    $10 \neq 0$ (by LessIrreflexive).
+    $1 \leq 10$.
+    $2^{1} \leq 2^{10}$ (by 1, OneNatural, ExponentMonotone).
+    (3) $1 < n$ (by 2, LessLessEq, LessEqTransitive).
+
+    $0 < n$ (by 2, LessLessEq).
+    (4) $n \neq 0$ (by LessIrreflexive).
+    (5) $n + n$ is a natural number (by SumNatural).
+    $0 \leq n$ (by NaturalNonnegative).
+    $0 + n \leq n + n$ (by LessEqAdd).
+    $0 + n = n$ (by ZeroAdd).
+    (6) $n + n \neq 0$ (by 4, 5, LessEqAntisymmetric, NaturalNonnegative).
+
+    Take a root floor $r$ of $n + n$ (by 5, RootFloorExists).
+    Take a third $t$ of $n + n$ (by 5, ThirdExists).
+    Take a binary size $v$ of $n + n$ (by 5, 6, BinarySizeExists).
+    (7) $r * r \leq n + n$ and $n + n < (r + 1) * (r + 1)$ (by 5, RootFloor).
+    (8) $(t + t) + t \leq n + n$ and $n + n < ((t + 1) + (t + 1)) + (t + 1)$ (by 5, ThirdFloor).
+    (9) $2^{v} \leq n + n$ and $n + n < 2^{v + 1}$ (by 5, BinarySize).
+
+    (10) $10 + 1 \leq v$.
+    Proof.
+    Assume the contrary.
+    $10 + 1$ is a natural number (by 1, SuccessorNatural).
+    $v < 10 + 1$ (by LessEqTotal).
+    $v + 1 \leq 10 + 1$ (by Discrete).
+    $v + 1$ is a natural number (by SuccessorNatural).
+    $2^{v + 1} \leq 2^{10 + 1}$ (by 1, ExponentMonotone).
+
+    $2^{10 + 1} = 2^{10} * 2$ (by 1, PowerSuccessor).
+    $2^{10} * 2 = 2 * 2^{10}$ (by MulCommutative).
+    $2 * 2^{10} = 2^{10} + 2^{10}$ (by Double).
+    $2^{10} + 2^{10} \leq n + n$ (by 2, LessEqAddBoth).
+    $2^{v + 1}$ is a natural number (by TwoPower).
+    $2^{v + 1} \leq n + n$ (by 2, 5, LessEqTransitive).
+    Contradiction (by 9, NotLessEq).
+    Qed.
+
+    (11) $v$ is roomy (by 10, Growth).
+    (12) $\Binom{n}{n} \leq (n + n)^{r + 1} * 2^{t + t}$ (by 3, 7, 8, UpperBound).
+    (13) $2^{n + n} \leq (n + n) * \Binom{n}{n}$ (by 4, CentralLowerBound).
+    $r + 1$ is a natural number (by SuccessorNatural).
+    $(n + n)^{(r + 1) + 1} = (n + n)^{r + 1} * (n + n)$ (by PowerSuccessor).
+    $(r + 1) + 1 = r + (1 + 1)$ (by AddAssociative).
+    (14) $(n + n)^{r + 2} = (n + n)^{r + 1} * (n + n)$ (by Two).
+    (15) $(n + n)^{r + 1}$ is a natural number (by 5, PowerNatural).
+    $t + t$ is a natural number (by SumNatural).
+    (16) $2^{t + t}$ is a natural number (by TwoPower).
+    (17) $\Binom{n}{n}$ is a natural number (by BinomialFacts).
+    (18) $0 \leq n + n$ (by 5, NaturalNonnegative).
+    $(n + n)^{r + 1} * 2^{t + t}$ is a natural number (by 15, 16, ProductNatural).
+    $(n + n) * \Binom{n}{n} \leq (n + n) * ((n + n)^{r + 1} * 2^{t + t})$ (by 12, 17, 18, LessEqMul).
+    $(n + n) * ((n + n)^{r + 1} * 2^{t + t}) = ((n + n) * (n + n)^{r + 1}) * 2^{t + t}$ (by MulAssociative).
+    $(n + n) * (n + n)^{r + 1} = (n + n)^{r + 1} * (n + n)$ (by MulCommutative).
+    $(n + n) * \Binom{n}{n} \leq (n + n)^{r + 2} * 2^{t + t}$ (by 14).
+    $2^{n + n}$ is a natural number (by 5, TwoPower).
+    $(n + n) * \Binom{n}{n}$ is a natural number (by 5, 17, ProductNatural).
+    $r + 2$ is a natural number (by 1, SumNatural).
+    $(n + n)^{r + 2}$ is a natural number (by 5, PowerNatural).
+    $(n + n)^{r + 2} * 2^{t + t}$ is a natural number (by 16, ProductNatural).
+    (19) $2^{n + n} \leq (n + n)^{r + 2} * 2^{t + t}$ (by 13, LessEqTransitive).
+    (20) $2^{n + n} \leq (n + n)^{(r + 2) * 3}$ (by 5, 8, 19, CubeStep).
+    Contradiction (by 5, 11, 20, TooLarge).
+  \end{proof}
+\end{forthel}
+
+
+\section{Small numbers}
+
+The digits $4, \dots, 9$ and the numbers of the chain are abbreviations
+in decimal notation. That the numbers are prime, and the inequalities
+between them, were checked with Python and are assumed.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  Let $4$ stand for $3 + 1$.
+  Let $5$ stand for $4 + 1$.
+  Let $6$ stand for $5 + 1$.
+  Let $7$ stand for $6 + 1$.
+  Let $8$ stand for $7 + 1$.
+  Let $9$ stand for $8 + 1$.
+  Let $13$ stand for $10 + 3$.
+
+  Let $23$ stand for $(2 * 10) + 3$.
+  Let $43$ stand for $(4 * 10) + 3$.
+  Let $83$ stand for $(8 * 10) + 3$.
+  Let $163$ stand for $(((1 * 10) + 6) * 10) + 3$.
+  Let $317$ stand for $(((3 * 10) + 1) * 10) + 7$.
+  Let $631$ stand for $(((6 * 10) + 3) * 10) + 1$.
+  Let $1259$ stand for $(((((1 * 10) + 2) * 10) + 5) * 10) + 9$.
+
+  \begin{axiom}[PrimeChain]
+    $3$ is prime and $5$ is prime and $7$ is prime and $13$ is prime and $23$ is prime and $43$ is prime and $83$ is prime and $163$ is prime and $317$ is prime and $631$ is prime and $1259$ is prime.
+  \end{axiom}
+
+  \begin{axiom}[ChainSteps]
+    $3 \leq 2 + 2$ and $5 \leq 3 + 3$ and $7 \leq 5 + 5$ and $13 \leq 7 + 7$ and $23 \leq 13 + 13$ and $43 \leq 23 + 23$ and $83 \leq 43 + 43$ and $163 \leq 83 + 83$ and $317 \leq 163 + 163$ and $631 \leq 317 + 317$ and $1259 \leq 631 + 631$ and $2^{10} \leq 1259$.
+  \end{axiom}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[DigitsNatural]
+    $2$ is a natural number and $3$ is a natural number and $4$ is a natural number and $5$ is a natural number and $6$ is a natural number and $7$ is a natural number and $8$ is a natural number and $9$ is a natural number and $10$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $3$ is a natural number and $10$ is a natural number (by Numerals).
+    (2) $4$ is a natural number (by 1, SuccessorNatural).
+    (3) $5$ is a natural number (by 2, SuccessorNatural).
+    (4) $6$ is a natural number (by 3, SuccessorNatural).
+    (5) $7$ is a natural number (by 4, SuccessorNatural).
+    (6) $8$ is a natural number (by 5, SuccessorNatural).
+    (7) $9$ is a natural number (by 6, SuccessorNatural).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[ChainNatural]
+    $13$ is a natural number and $23$ is a natural number and $43$ is a natural number and $83$ is a natural number and $163$ is a natural number and $317$ is a natural number and $631$ is a natural number and $1259$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $3$ is a natural number and $4$ is a natural number and $5$ is a natural number and $6$ is a natural number and $7$ is a natural number and $8$ is a natural number and $9$ is a natural number and $10$ is a natural number (by DigitsNatural).
+    (2) $13$ is a natural number (by 1, SumNatural).
+
+    $2 * 10$ is a natural number and $4 * 10$ is a natural number and $8 * 10$ is a natural number and $1 * 10$ is a natural number and $3 * 10$ is a natural number and $6 * 10$ is a natural number (by 1, OneNatural, ProductNatural).
+    (3) $23$ is a natural number and $43$ is a natural number and $83$ is a natural number (by 1, SumNatural).
+    $(1 * 10) + 6$ is a natural number and $(3 * 10) + 1$ is a natural number and $(6 * 10) + 3$ is a natural number and $(1 * 10) + 2$ is a natural number (by 1, OneNatural, SumNatural).
+
+    $((1 * 10) + 6) * 10$ is a natural number and $((3 * 10) + 1) * 10$ is a natural number and $((6 * 10) + 3) * 10$ is a natural number and $((1 * 10) + 2) * 10$ is a natural number (by 1, ProductNatural).
+    (4) $163$ is a natural number and $317$ is a natural number and $631$ is a natural number (by 1, OneNatural, SumNatural).
+    $(((1 * 10) + 2) * 10) + 5$ is a natural number (by 1, SumNatural).
+    $((((1 * 10) + 2) * 10) + 5) * 10$ is a natural number (by 1, ProductNatural).
+    (5) $1259$ is a natural number (by 1, SumNatural).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[TwoIsPrime]
+    $2$ is prime.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $0 < 2$ (by TwoPower).
+    (2) $1 < 2$ (by TwoPositive).
+    $2 \neq 0$ (by 1, LessIrreflexive).
+
+    (3) For every divisor $m$ of $2$ we have $m = 1$ or $m = 2$.
+    Proof.
+    Let $m$ be a divisor of $2$.
+    $m$ is a natural number.
+    (4) $m \leq 2$ (by 1, DivisorLessEq).
+    $m \neq 0$ (by 1, ZeroDivides).
+    (5) $1 \leq m$ (by NonzeroPositive).
+
+    Case $m = 1$.
+    End.
+
+    Case $m \neq 1$.
+    $1 < m$ (by 5, LessEq).
+    $1 + 1 \leq m$ (by OneNatural, Discrete).
+    $2 \leq m$ (by Two).
+    Hence $m = 2$ (by 4, LessEqAntisymmetric).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, Prime).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[Link]
+    Let $p$ be a natural number.
+    Let $q$ be a prime number such that $q \leq p + p$.
+    Assume $p \leq n$ and $n < q$.
+    Then $n$ is not barren.
+  \end{lemma}
+  \begin{proof}
+    $q$ is a natural number.
+    $p + p \leq n + n$ (by LessEqAddBoth).
+    $p + p$ is a natural number and $n + n$ is a natural number (by SumNatural).
+    $q \leq n + n$ (by LessEqTransitive).
+    Hence the thesis (by Barren).
+  \end{proof}
+
+  \begin{theorem}[BertrandSmall]
+    Assume $n \neq 0$ and $n < 2^{10}$.
+    Then $n$ is not barren.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (1) $2$ is a natural number and $3$ is a natural number and $4$ is a natural number and $5$ is a natural number and $6$ is a natural number and $7$ is a natural number and $8$ is a natural number and $9$ is a natural number and $10$ is a natural number (by DigitsNatural).
+    (2) $13$ is a natural number and $23$ is a natural number and $43$ is a natural number and $83$ is a natural number and $163$ is a natural number and $317$ is a natural number and $631$ is a natural number and $1259$ is a natural number (by ChainNatural).
+    (3) $3$ is prime and $5$ is prime and $7$ is prime and $13$ is prime and $23$ is prime and $43$ is prime and $83$ is prime and $163$ is prime and $317$ is prime and $631$ is prime and $1259$ is prime (by PrimeChain).
+
+    (4) $3 \leq 2 + 2$ and $5 \leq 3 + 3$ and $7 \leq 5 + 5$ and $13 \leq 7 + 7$ and $23 \leq 13 + 13$ and $43 \leq 23 + 23$ and $83 \leq 43 + 43$ and $163 \leq 83 + 83$ and $317 \leq 163 + 163$ and $631 \leq 317 + 317$ and $1259 \leq 631 + 631$ and $2^{10} \leq 1259$ (by ChainSteps).
+    (5) $2$ is prime (by TwoIsPrime).
+    (6) $1 \leq n$ (by NonzeroPositive).
+    $2 \leq 1 + 1$ (by Two, LessEqReflexive).
+
+    (7) $2 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 2$ (by 1, LessEqTotal).
+    $n$ is not barren (by 1, 5, 6, OneNatural, Link).
+    Contradiction.
+    Qed.
+
+    (8) $3 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 3$ (by 1, LessEqTotal).
+    $n$ is not barren (by 1, 3, 4, 7, Link).
+    Contradiction.
+    Qed.
+
+    (9) $5 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 5$ (by 1, LessEqTotal).
+    $n$ is not barren (by 1, 3, 4, 8, Link).
+    Contradiction.
+    Qed.
+
+    (10) $7 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 7$ (by 1, LessEqTotal).
+    $n$ is not barren (by 1, 3, 4, 9, Link).
+    Contradiction.
+    Qed.
+
+    (11) $13 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 13$ (by 2, LessEqTotal).
+    $n$ is not barren (by 1, 2, 3, 4, 10, Link).
+    Contradiction.
+    Qed.
+
+    (12) $23 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 23$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 11, Link).
+    Contradiction.
+    Qed.
+
+    (13) $43 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 43$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 12, Link).
+    Contradiction.
+    Qed.
+
+    (14) $83 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 83$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 13, Link).
+    Contradiction.
+    Qed.
+
+    (15) $163 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 163$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 14, Link).
+    Contradiction.
+    Qed.
+
+    (16) $317 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 317$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 15, Link).
+    Contradiction.
+    Qed.
+
+    (17) $631 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 631$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 16, Link).
+    Contradiction.
+    Qed.
+
+    (18) $1259 \leq n$.
+    Proof.
+    Assume the contrary.
+    $n < 1259$ (by 2, LessEqTotal).
+    $n$ is not barren (by 2, 3, 4, 17, Link).
+    Contradiction.
+    Qed.
+
+    $2^{10}$ is a natural number (by 1, TwoPower).
+    $2^{10} \leq n$ (by 2, 4, 18, LessEqTransitive).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bertrand's postulate}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{theorem}[Bertrand]
+    Assume $n \neq 0$.
+    Then there exists a prime number $p$ such that $n < p$ and $p \leq 2 * n$.
+  \end{theorem}
+  \begin{proof}
+    $10$ is a natural number (by Numerals).
+    $2^{10}$ is a natural number (by TwoPower).
+    $n < 2^{10}$ or $2^{10} \leq n$ (by LessEqTotal).
+    $n$ is not barren (by BertrandSmall, BertrandLarge).
+    Take a prime number $p$ such that $n < p$ and $p \leq n + n$ (by Barren).
+    $2 * n = n + n$ (by Double).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized: the primality of the eleven numbers of the chain and
+the two groups of numerical inequalities (assumed, see above); sharper
+statements such as the existence of a prime in $(n, 2n)$ for $n > 1$ or
+in shorter intervals; the estimates of Chebyshev for the number of
+primes.
+
+\end{document}

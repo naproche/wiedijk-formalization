@@ -1,0 +1,420 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 78:\\ The Cauchy--Schwarz Inequality}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 78 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the Cauchy--Schwarz
+inequality:
+
+\begin{plan}
+  For all real numbers $a_0,\dots,a_{n-1}$ and $b_0,\dots,b_{n-1}$,
+  \[ \Bigl(\sum_{i<n} a_i b_i\Bigr)^2 \;\leq\;
+     \Bigl(\sum_{i<n} a_i^2\Bigr) \cdot \Bigl(\sum_{i<n} b_i^2\Bigr). \]
+\end{plan}
+
+\noindent
+A.-L.~Cauchy proved the inequality for finite sums in his \emph{Cours
+d'analyse} (1821); the versions for integrals are due to V.~Bunyakovsky
+(1859) and H.~A.~Schwarz (1888). In the language of vectors it says
+$\langle a,b \rangle^2 \leq \|a\|^2 \cdot \|b\|^2$.
+
+
+\section*{The statement}
+
+The numbers $a_i$ and $b_i$ are given by real sequences $a$ and $b$ (maps
+on $\mathbb{N}$, of which only the first $n$ terms matter). The library
+has sums $\sum_{i<n} f(i)$ of sequences $f$, so the three sums are taken
+over sequences $p$, $q$, $r$ with
+\[ p(i) = a(i) \cdot a(i), \qquad q(i) = a(i) \cdot b(i), \qquad
+   r(i) = b(i) \cdot b(i); \]
+a sequence $q$ with $q(i) = a(i) \cdot b(i)$ for all $i$ is called a
+\emph{termwise product} of $a$ and $b$.
+The theorem reads
+$\sum_{i<n} q(i) \cdot \sum_{i<n} q(i) \leq
+ \sum_{i<n} p(i) \cdot \sum_{i<n} r(i)$.
+It is the inequality between the squares; the form
+$\abs{\sum a_i b_i} \leq \sqrt{\sum a_i^2} \cdot \sqrt{\sum b_i^2}$ needs
+square roots, which the library does not have. The case of equality is
+not treated.
+
+
+\section*{Proof plan}
+
+Write $A = \sum a_i^2$, $B = \sum b_i^2$, $C = \sum a_i b_i$.
+
+\begin{enumerate}
+\item \emph{A nonnegative quadratic form.} For all real numbers $s$, $t$
+  \[ 0 \;\leq\; \sum_{i<n} (s a_i - t b_i)^2
+     \;=\; (s^2 A + t^2 B) - 2 s t\, C, \]
+  since squares are nonnegative, $(s a_i - t b_i)^2 =
+  (s^2 a_i^2 + t^2 b_i^2) - 2st\, a_i b_i$, and finite sums are linear.
+\item \emph{$B > 0$.} Take $s = B$ and $t = C$ in 1:
+  $0 \leq (B^2 A + C^2 B) - 2 B C^2 = B \cdot (AB - C^2)$. Dividing by
+  the positive number $B$ gives $0 \leq AB - C^2$.
+\item \emph{$A > 0$.} Symmetrically, with $s = C$ and $t = A$:
+  $0 \leq (C^2 A + A^2 B) - 2 C A C = A \cdot (AB - C^2)$.
+\item \emph{$A = B = 0$.} Take $s = 1$ and $t = C$ in 1:
+  $0 \leq -2 C^2$. Hence $C^2 \leq 0 = AB$.
+\end{enumerate}
+
+\noindent
+Since $A$ and $B$ are sums of squares, they are nonnegative, so there are
+no other cases. The usual proof considers the polynomial
+$\sum (a_i t + b_i)^2$ in $t$ and its discriminant, or substitutes
+$t = -C/A$; the choices in 2 and 3 avoid division.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{SumAdd}, \emph{SumScale}, \emph{SumSub},
+  \emph{SumNonnegative} (sums and powers): finite sums are linear, and
+  sums of nonnegative terms are nonnegative;
+\item \emph{SquareNonnegative}, \emph{SquareOfDifference},
+  \emph{PositiveFactor}, \emph{SubLessEq}, \emph{SumNonnegativeReals},
+  \emph{NegLessEq} (signs and absolute value): $0 \leq x \cdot x$;
+  $(x - y)^2 = (x^2 + y^2) - 2xy$; if $0 < x$ and $0 \leq x \cdot y$ then
+  $0 \leq y$; if $0 \leq y - x$ then $x \leq y$;
+\item the field laws, in particular \emph{MulShuffle}:
+  $(x \cdot y) \cdot (z \cdot w) = (x \cdot z) \cdot (y \cdot w)$, and
+  \emph{Double}: $2 \cdot x = x + x$ (real numbers).
+\end{itemize}
+The absolute value itself is not used.
+
+
+\section*{Some algebra}
+
+\begin{forthel}
+  \begin{lemma}[CancelDouble]
+    Let $X,Y$ be real numbers.
+    Then $(X + Y) - (Y + Y) = X - Y$.
+  \end{lemma}
+  \begin{proof}
+    $-(Y + Y) = (-Y) + (-Y)$ (by NegAdd).
+    $(X + Y) + ((-Y) + (-Y)) = (X + (-Y)) + (Y + (-Y))$ (by AddShuffle).
+    $Y + (-Y) = 0$ (by AddNegative).
+    $(X + (-Y)) + 0 = X + (-Y)$ (by AddZero).
+  \end{proof}
+
+  \begin{lemma}[FactorOut]
+    Let $A,B,C$ be real numbers.
+    Then $(((B * B) * A) + ((C * C) * B)) - ((2 * (B * C)) * C) = B * ((A * B) - (C * C))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $X$ such that $X = B * (A * B)$.
+    Take a real number $Y$ such that $Y = B * (C * C)$.
+
+    (1) $(B * B) * A = X$.
+
+    Proof.
+    $(B * B) * A = B * (B * A)$ (by MulAssociative).
+    $B * A = A * B$ (by MulCommutative).
+    Qed.
+
+    (2) $(C * C) * B = Y$ (by MulCommutative).
+
+    (3) $(2 * (B * C)) * C = Y + Y$.
+
+    Proof.
+    $(2 * (B * C)) * C = 2 * ((B * C) * C)$ (by MulAssociative).
+    $(B * C) * C = B * (C * C)$ (by MulAssociative).
+    $2 * Y = Y + Y$ (by Double).
+    Qed.
+
+    $(X + Y) - (Y + Y) = X - Y$ (by CancelDouble).
+    $B * ((A * B) - (C * C)) = X - Y$ (by SubDistributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[FactorOutSymmetric]
+    Let $A,B,C$ be real numbers.
+    Then $(((C * C) * A) + ((A * A) * B)) - ((2 * (C * A)) * C) = A * ((A * B) - (C * C))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $X$ such that $X = A * (A * B)$.
+    Take a real number $Y$ such that $Y = A * (C * C)$.
+
+    (1) $(A * A) * B = X$ (by MulAssociative).
+
+    (2) $(C * C) * A = Y$ (by MulCommutative).
+
+    (3) $(2 * (C * A)) * C = Y + Y$.
+
+    Proof.
+    $(2 * (C * A)) * C = 2 * ((C * A) * C)$ (by MulAssociative).
+    $C * A = A * C$ (by MulCommutative).
+    $(A * C) * C = A * (C * C)$ (by MulAssociative).
+    $2 * Y = Y + Y$ (by Double).
+    Qed.
+
+    $Y + X = X + Y$ (by AddCommutative).
+    $(X + Y) - (Y + Y) = X - Y$ (by CancelDouble).
+    $A * ((A * B) - (C * C)) = X - Y$ (by SubDistributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ScaledSquare]
+    Let $s,t,X,Y$ be real numbers.
+    Then $0 \leq (((s * s) * (X * X)) + ((t * t) * (Y * Y))) - ((2 * (s * t)) * (X * Y))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $U$ such that $U = s * X$.
+    Take a real number $V$ such that $V = t * Y$.
+    $(U - V) * (U - V) = ((U * U) + (V * V)) - (2 * (U * V))$ (by SquareOfDifference).
+    $U * U = (s * s) * (X * X)$ (by MulShuffle).
+    $V * V = (t * t) * (Y * Y)$ (by MulShuffle).
+    $U * V = (s * t) * (X * Y)$ (by MulShuffle).
+    $2 * ((s * t) * (X * Y)) = (2 * (s * t)) * (X * Y)$ (by MulAssociative).
+    $0 \leq (U - V) * (U - V)$ (by SquareNonnegative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{A nonnegative quadratic form}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{definition}[TermwiseProduct]
+    Let $a,b$ be real sequences.
+    A termwise product of $a$ and $b$ is a real sequence $q$ such that $q(i) = a(i) * b(i)$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[QuadraticForm]
+    Let $a,b$ be real sequences.
+    Let $p$ be a termwise product of $a$ and $a$.
+    Let $q$ be a termwise product of $a$ and $b$.
+    Let $r$ be a termwise product of $b$ and $b$.
+    Let $s,t$ be real numbers.
+    Then $0 \leq (((s * s) * \Sum{p}{n}) + ((t * t) * \Sum{r}{n})) - ((2 * (s * t)) * \Sum{q}{n})$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $c$ such that $c = s * s$.
+    Take a real number $e$ such that $e = t * t$.
+    Take a real number $w$ such that $w = 2 * (s * t)$.
+
+    $p,q,r$ are real sequences (by TermwiseProduct).
+
+    (1) For all natural numbers $i$ we have $i \in \mathbb{N}$ and $p(i),q(i),r(i)$ are real numbers (by RealSequence, NaturalNumber).
+
+    Define $u(i) = c * p(i)$ for $i$ in $\mathbb{N}$.
+    Define $v(i) = e * r(i)$ for $i$ in $\mathbb{N}$.
+    Define $z(i) = w * q(i)$ for $i$ in $\mathbb{N}$.
+
+    (2) $u,v,z$ are real sequences (by 1, RealSequence).
+
+    Define $g(i) = u(i) + v(i)$ for $i$ in $\mathbb{N}$.
+
+    (3) $g$ is a real sequence (by 1, 2, RealSequence).
+
+    Define $d(i) = g(i) - z(i)$ for $i$ in $\mathbb{N}$.
+
+    (4) $d$ is a real sequence (by 1, 2, 3, RealSequence).
+
+    (5) For all natural numbers $i$ we have $0 \leq d(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a real number $X$ such that $X = a(i)$ (by RealSequence).
+    Take a real number $Y$ such that $Y = b(i)$ (by RealSequence).
+    Then $p(i) = X * X$ and $q(i) = X * Y$ and $r(i) = Y * Y$ (by TermwiseProduct).
+    $i \in \mathbb{N}$ (by 1).
+    Hence $d(i) = ((c * (X * X)) + (e * (Y * Y))) - (w * (X * Y))$.
+    $0 \leq (((s * s) * (X * X)) + ((t * t) * (Y * Y))) - ((2 * (s * t)) * (X * Y))$ (by ScaledSquare).
+    Hence $0 \leq ((c * (X * X)) + (e * (Y * Y))) - (w * (X * Y))$.
+    Hence $0 \leq d(i)$.
+    Qed.
+
+    (6) $\Sum{u}{n} = c * \Sum{p}{n}$ (by 2, 1, SumScale).
+
+    (7) $\Sum{v}{n} = e * \Sum{r}{n}$ (by 2, 1, SumScale).
+
+    (8) $\Sum{z}{n} = w * \Sum{q}{n}$ (by 2, 1, SumScale).
+
+    (9) $\Sum{g}{n} = \Sum{u}{n} + \Sum{v}{n}$ (by 2, 3, 1, SumAdd).
+
+    (10) $\Sum{d}{n} = \Sum{g}{n} - \Sum{z}{n}$ (by 2, 3, 4, 1, SumSub).
+
+    $0 \leq \Sum{d}{n}$ (by 4, 5, SumNonnegative).
+    Hence the thesis (by 6, 7, 8, 9, 10).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The Cauchy--Schwarz inequality}
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{theorem}[CauchySchwarz]
+    Let $a,b$ be real sequences.
+    Let $p$ be a termwise product of $a$ and $a$.
+    Let $q$ be a termwise product of $a$ and $b$.
+    Let $r$ be a termwise product of $b$ and $b$.
+    Then $\Sum{q}{n} * \Sum{q}{n} \leq \Sum{p}{n} * \Sum{r}{n}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $A$ such that $A = \Sum{p}{n}$.
+    Take a real number $B$ such that $B = \Sum{r}{n}$.
+    Take a real number $C$ such that $C = \Sum{q}{n}$.
+
+    $p,q,r$ are real sequences (by TermwiseProduct).
+
+    (1) $0 \leq A$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ we have $0 \leq p(i)$.
+
+    Let $i$ be a natural number.
+    $a(i)$ is a real number (by RealSequence).
+    $p(i) = a(i) * a(i)$ (by TermwiseProduct).
+    Hence the thesis (by SquareNonnegative).
+    End.
+
+    Hence the thesis (by SumNonnegative).
+    Qed.
+
+    (2) $0 \leq B$.
+
+    Proof.
+    Let us show that for all natural numbers $i$ we have $0 \leq r(i)$.
+
+    Let $i$ be a natural number.
+    $b(i)$ is a real number (by RealSequence).
+    $r(i) = b(i) * b(i)$ (by TermwiseProduct).
+    Hence the thesis (by SquareNonnegative).
+    End.
+
+    Hence the thesis (by SumNonnegative).
+    Qed.
+
+    (3) $A = \Sum{p}{n}$ and $B = \Sum{r}{n}$ and $C = \Sum{q}{n}$.
+
+    Case $0 < B$.
+    $0 \leq (((B * B) * \Sum{p}{n}) + ((C * C) * \Sum{r}{n})) - ((2 * (B * C)) * \Sum{q}{n})$ (by QuadraticForm).
+    Hence $0 \leq (((B * B) * A) + ((C * C) * B)) - ((2 * (B * C)) * C)$ (by 3).
+    Hence $0 \leq B * ((A * B) - (C * C))$ (by FactorOut).
+    Hence $0 \leq (A * B) - (C * C)$ (by PositiveFactor).
+    Hence $C * C \leq A * B$ (by SubLessEq).
+    End.
+
+    Case $0 < A$.
+    $0 \leq (((C * C) * \Sum{p}{n}) + ((A * A) * \Sum{r}{n})) - ((2 * (C * A)) * \Sum{q}{n})$ (by QuadraticForm).
+    Hence $0 \leq (((C * C) * A) + ((A * A) * B)) - ((2 * (C * A)) * C)$ (by 3).
+    Hence $0 \leq A * ((A * B) - (C * C))$ (by FactorOutSymmetric).
+    Hence $0 \leq (A * B) - (C * C)$ (by PositiveFactor).
+    Hence $C * C \leq A * B$ (by SubLessEq).
+    End.
+
+    Case $A = 0$ and $B = 0$.
+    Take a real number $W$ such that $W = C * C$.
+    $0 \leq W$ (by SquareNonnegative).
+
+    (4) $0 \leq -(W + W)$.
+
+    Proof.
+    $0 \leq (((1 * 1) * \Sum{p}{n}) + ((C * C) * \Sum{r}{n})) - ((2 * (1 * C)) * \Sum{q}{n})$ (by QuadraticForm).
+    Hence $0 \leq (((1 * 1) * A) + ((C * C) * B)) - ((2 * (1 * C)) * C)$ (by 3).
+    $(1 * 1) * 0 = 0$ and $(C * C) * 0 = 0$ (by MulZero).
+    $0 + 0 = 0$ (by AddZero).
+    $1 * C = C$ (by OneMul).
+    $(2 * C) * C = 2 * (C * C)$ (by MulAssociative).
+    $2 * W = W + W$ (by Double).
+    $0 + (-(W + W)) = -(W + W)$ (by ZeroAdd).
+    Qed.
+
+    (5) $W + W \leq 0$.
+
+    Proof.
+    $-(-(W + W)) \leq -0$ (by 4, NegLessEq).
+    $-(-(W + W)) = W + W$ (by NegNeg).
+    $-0 = 0$ (by NegZero).
+    Qed.
+
+    $0 + W \leq W + W$ (by LessEqAdd).
+    $0 + W = W$ (by ZeroAdd).
+    Hence $W \leq 0$ (by 5, LessEqTransitive).
+    $A * B = 0$ (by MulZero).
+    End.
+
+    Hence the thesis (by 1, 2, LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The usual form with square roots}
+
+\noindent
+With the square root of the library file on roots (which was written
+after this file) the inequality takes its usual form
+\[ \Bigl| \sum_{i<n} a_i b_i \Bigr| \;\leq\;
+   \sqrt{\sum_{i<n} a_i^2} \cdot \sqrt{\sum_{i<n} b_i^2}. \]
+It follows from the squared form, since the square root is increasing,
+$\sqroot{x \cdot x} = |x|$ and
+$\sqroot{x \cdot y} = \sqroot{x} \cdot \sqroot{y}$.
+
+\begin{forthel}
+  Let $n$ denote a natural number.
+
+  \begin{lemma}[SumOfSquaresNonnegative]
+    Let $a$ be a real sequence.
+    Let $p$ be a termwise product of $a$ and $a$.
+    Then $0 \leq \Sum{p}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real sequence (by TermwiseProduct).
+
+    (1) For all natural numbers $i$ we have $0 \leq p(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $a(i)$ is a real number (by RealSequence).
+    $p(i) = a(i) * a(i)$ (by TermwiseProduct).
+    $0 \leq a(i) * a(i)$ (by SquareNonnegative).
+    Qed.
+
+    Hence the thesis (by SumNonnegative).
+  \end{proof}
+
+  \begin{theorem}[CauchySchwarzRoots]
+    Let $a,b$ be real sequences.
+    Let $p$ be a termwise product of $a$ and $a$.
+    Let $q$ be a termwise product of $a$ and $b$.
+    Let $r$ be a termwise product of $b$ and $b$.
+    Then $0 \leq \Sum{p}{n}$ and $0 \leq \Sum{r}{n}$ and
+    \[ \abs{\Sum{q}{n}} \leq \sqroot{\Sum{p}{n}} * \sqroot{\Sum{r}{n}}. \]
+  \end{theorem}
+  \begin{proof}
+    $p$ is a real sequence and $q$ is a real sequence and $r$ is a real sequence (by TermwiseProduct).
+    (1) $0 \leq \Sum{p}{n}$ and $0 \leq \Sum{r}{n}$ (by SumOfSquaresNonnegative).
+    Take a real number $P$ such that $P = \Sum{p}{n}$.
+    Take a real number $Q$ such that $Q = \Sum{q}{n}$.
+    Take a real number $R$ such that $R = \Sum{r}{n}$.
+    $Q * Q \leq P * R$ (by CauchySchwarz).
+    $0 \leq Q * Q$ (by SquareNonnegative).
+    $0 \leq P * R$ and $\sqroot{Q * Q} \leq \sqroot{P * R}$ (by SquareRootMonotone).
+    $\sqroot{Q * Q} = \abs{Q}$ (by SquareRootOfSquare).
+    $\sqroot{P * R} = \sqroot{P} * \sqroot{R}$ (by SquareRootProduct, 1).
+    Hence $\abs{Q} \leq \sqroot{P} * \sqroot{R}$.
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+\end{document}

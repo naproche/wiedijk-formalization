@@ -1,0 +1,647 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Logarithmic Derivatives of Power Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A real sequence $g$ \emph{feeds} a real sequence $a$ (file on series
+tools) if $a \cdot g + a' = 0$ as power series, i.e.\
+$g = -a'/a$ is the negative logarithmic derivative of $a$. This file
+proves three facts for a sequence $a$ with $a(0) \neq 0$.
+\begin{itemize}
+\item \emph{FeedExists}: some real sequence feeds $a$. The terms are
+  determined recursively, as for the sigmoid sequence (file on sigmoid
+  sequences).
+\item \emph{FeedFactorialIntegral}: if $a(0) = h$ is an integer and
+  all $c! \cdot a(c)$ are integers, then all
+  $h^{c + 1} \cdot (c! \cdot g(c))$ are integers.
+\item \emph{FeedDamper}: the twist $V = \sum_c a(c) z^{c} x^{c}$ of $a$
+  by a complex number $z$, i.e.\ $V(x) = A(z x)$, satisfies
+  $V \cdot G + V' = 0$ for the series $G$ with the coefficients
+  $g(c) z^{c + 1}$.
+\end{itemize}
+These generalize the sigmoid sequence of the proof that $\pi$ is
+transcendental from $a = 1 + e^{x}$ to
+$a = \sum_k b(k) e^{k x}$, as needed for the theorem of Hermite and
+Lindemann (Wiedijk \#56).
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/weighted-sums.ftl.tex}]
+  [read \path{wiedijk/library/algebra/lindemann-stages.ftl.tex}]
+  [prover vampire]
+  [timelimit 10]
+  [checktime 10]
+  [synonym nourish/-es]
+  [synonym feed/-s]
+  [synonym clear/-s]
+  [synonym reflect/-s]
+  [synonym coincide/-s]
+  [synonym cut/-s]
+  [synonym fade/-s]
+  [synonym whiten/-s]
+  [synonym derive/-s]
+  [synonym twist/-s]
+  [synonym match/-es]
+\end{forthel}
+
+
+\section{Existence}
+
+\noindent
+$g$ \emph{nourishes $a$ below $n$} if the equation
+$\conv{a}{g}(c) + (c + 1) \cdot a(c + 1) = 0$ holds for all $c < n$.
+At $c = n$ the equation reads
+$\sdot{g}{u}{n} + g(n) \cdot a(0) + (n + 1) \cdot a(n + 1) = 0$ for the
+reflection $u$ of $a$ at $n$, and determines $g(n)$ since
+$a(0) \neq 0$ (\emph{NourishExtend}, \emph{NourishUnique}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Nourishes]
+    Let $g,a$ be real sequences.
+    $g$ nourishes $a$ below $n$ iff for all natural numbers $c$ such that $c < n$ we have $\conv{a}{g}(c) + ((c + 1) * a(c + 1)) = 0$.
+  \end{definition}
+
+  \begin{lemma}[NourishShorter]
+    Let $g,a$ be real sequences such that $g$ nourishes $a$ below $n$. Assume $m \leq n$.
+    Then $g$ nourishes $a$ below $m$.
+  \end{lemma}
+  \begin{proof}
+    Let $c$ be a natural number such that $c < m$.
+    $c < n$ (by LessLessEq).
+    Hence $\conv{a}{g}(c) + ((c + 1) * a(c + 1)) = 0$ (by Nourishes).
+  \end{proof}
+
+  \begin{lemma}[NourishValue]
+    Let $g,a$ be real sequences such that $g$ nourishes $a$ below $n$. Assume $k < n$.
+    Then $\conv{a}{g}(k) + ((k + 1) * a(k + 1)) = 0$.
+  \end{lemma}
+
+  \begin{lemma}[NourishAlgebra]
+    Let $c,d,v,h$ be real numbers such that $v * h = -(c + d)$.
+    Then $(c + (v * h)) + d = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(c + d) = (-c) + (-d)$ (by NegAdd).
+    (2) $c + ((-c) + (-d)) = (c + (-c)) + (-d)$ (by AddAssociative).
+    (3) $c + (-c) = 0$ and $0 + (-d) = -d$ (by AddNegative, ZeroAdd).
+    (4) $(-d) + d = 0$ (by AddNegative, AddCommutative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DivideOut]
+    Let $h,t$ be real numbers such that $h \neq 0$.
+    Then there exists a real number $v$ such that $v * h = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h$ is nonzero.
+    (2) $1/h$ is a real number and $h * (1/h) = 1$ (by 1, MulReciprocal).
+    Take a real number $v$ such that $v = t * (1/h)$ (by 2).
+    (3) $v * h = t * ((1/h) * h)$ (by 2, MulAssociative).
+    (4) $(1/h) * h = 1$ (by 2, MulCommutative).
+    (5) $t * 1 = t$ (by MulOne).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[NourishExtend]
+    Let $g,a$ be real sequences such that $g$ nourishes $a$ below $n$. Assume $a(0) \neq 0$.
+    Then there exists a real sequence $T$ such that $T$ nourishes $a$ below $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $C$ such that $C$ is a cut of $g$ at $n$ (by CutExists).
+    (1) $C$ fades at $n$ and $C$ coincides with $g$ below $n$ and $g$ coincides with $C$ below $n$ (by CutFacts).
+    Take a real sequence $u$ such that $u$ reflects $a$ at $n$ (by ReflectExists).
+    (ru) $u$ is a real sequence and $u$ reflects $a$ at $n$.
+    (a0) $a(0)$ is a real number and $n + 1$ is a natural number and $a(n + 1)$ is a real number (by ZeroNatural, SuccessorNatural, RealSequence).
+    Take real numbers $c,d$ such that $c = \sdot{C}{u}{n}$ and $d = (n + 1) * a(n + 1)$ (by a0, RealSequence).
+    Take a real number $v$ such that $v * a(0) = -(c + d)$ (by a0, DivideOut).
+
+    (2) For all natural numbers $i$ $C(i)$ is a real number (by RealSequence).
+    For all natural numbers $i$ ($i = n$ or $i \neq n$).
+    Define \[ T(i) = \begin{cases} v & : i = n \\ C(i) & : i \neq n \end{cases} \] for $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $T(i)$ is a real number.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i = n$.
+
+    $T(i) = v$.
+    End.
+    Case $i \neq n$.
+    $T(i) = C(i)$.
+    End.
+    Qed.
+    (4) $T$ is a real sequence (by 3, RealSequence).
+
+    (5) $T(n) = v$.
+    (6) $T$ coincides with $C$ below $n$ and $T$ coincides with $g$ below $n$.
+    Proof.
+    (61) For all natural numbers $i$ such that $i < n$ we have $T(i) = C(i)$ and $T(i) = g(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    $i \neq n$.
+
+    $T(i) = C(i)$.
+    $C(i) = g(i)$ (by 1, CoincideValue).
+    Qed.
+    Hence the thesis (by 4, 61, CoincidesBelow).
+    Qed.
+    (7) $\conv{a}{T}(n) = \sdot{T}{u}{n} + (T(n) * a(0))$ (by 4, ru, SettleTop).
+    (8) $\sdot{T}{u}{n} = \sdot{C}{u}{n}$ (by 4, 6, ru, SDotLeftBelow).
+
+    (10) $\conv{a}{T}(n) = c + (v * a(0))$ (by 5, 7, 8).
+    (11) $(c + (v * a(0))) + d = 0$ (by a0, NourishAlgebra).
+    (12) $\conv{a}{T}(n) + ((n + 1) * a(n + 1)) = 0$ (by 10, 11).
+    (13) $a$ coincides with $a$ below $n$ (by SelfCoincide).
+    (14) $\conv{a}{T}$ coincides with $\conv{a}{g}$ below $n$ (by 4, 6, 13, ConvCongruence).
+    (15) $\conv{a}{T}$ is a real sequence and $\conv{a}{g}$ is a real sequence (by 4, ConvSequence).
+    (16) For all natural numbers $i$ such that $i < n + 1$ we have $\conv{a}{T}(i) + ((i + 1) * a(i + 1)) = 0$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < n + 1$.
+    $i \leq n$ (by LessSuccessorLessEq).
+    Case $i = n$.
+    Hence the thesis (by 12).
+    End.
+    Case $i \neq n$.
+
+    (161) $i < n$.
+    (163) $\conv{a}{T}(i) = \conv{a}{g}(i)$ (by 14, 15, 161, CoincideValue).
+    (164) $\conv{a}{g}(i) + ((i + 1) * a(i + 1)) = 0$ (by 161, NourishValue).
+    Hence the thesis (by 163, 164).
+    End.
+    Qed.
+    Hence $T$ nourishes $a$ below $n + 1$ (by 4, 16, a0, Nourishes).
+  \end{proof}
+
+  \begin{lemma}[NourishPrefix]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    For all natural numbers $n$ there exists a real sequence $g$ such that $g$ nourishes $a$ below $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    (1) For all natural numbers $c$ such that $c < 0$ we have $\conv{a}{a}(c) + ((c + 1) * a(c + 1)) = 0$.
+    Proof.
+    Let $c$ be a natural number such that $c < 0$.
+    $0 \leq c$ (by NaturalNonnegative).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    $a$ nourishes $a$ below $0$ (by 1, ZeroNatural, Nourishes).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    Take a real sequence $g$ such that $g$ nourishes $a$ below $l$.
+    Take a real sequence $T$ such that $T$ nourishes $a$ below $l + 1$ (by NourishExtend).
+    End.
+  \end{proof}
+
+  \begin{lemma}[NourishUniqueAlgebra]
+    Let $s,t,h,D,d$ be real numbers such that $h \neq 0$ and $(D + (s * h)) + d = 0$ and $(D + (t * h)) + d = 0$.
+    Then $s = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(D + (s * h)) + d = (D + (t * h)) + d$.
+    (2) $D + (s * h) = D + (t * h)$ (by 1, AddCancel).
+    (3) $s * h = t * h$ (by 2, AddCancelLeft).
+    (4) $h * s = h * t$ (by 3, MulCommutative).
+    (5) $h$ is nonzero.
+    Hence the thesis (by 4, 5, MulCancel).
+  \end{proof}
+
+  \begin{lemma}[NourishUnique]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    For all natural numbers $n$ and all real sequences $S,T$ if $S$ nourishes $a$ below $n$ and $T$ nourishes $a$ below $n$ then $S$ coincides with $T$ below $n$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $S,T$ be real sequences. Assume that $S$ nourishes $a$ below $n$ and $T$ nourishes $a$ below $n$.
+    Case $n = 0$.
+    (1) For all natural numbers $c$ such that $c < 0$ we have $S(c) = T(c)$.
+    Proof.
+
+    Let $c$ be a natural number such that $c < 0$.
+    $0 \leq c$ (by NaturalNonnegative).
+    Contradiction (by NotLessEq).
+    Qed.
+    Hence the thesis (by 1, ZeroNatural, CoincidesBelow).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    (2) $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+
+    (3) $l \leq n$ (by 2).
+    (4) $S$ nourishes $a$ below $l$ and $T$ nourishes $a$ below $l$ (by 3, NourishShorter).
+    (5) $S$ coincides with $T$ below $l$ (by 4).
+    Take a real sequence $u$ such that $u$ reflects $a$ at $l$ (by ReflectExists).
+    (ru) $u$ is a real sequence and $u$ reflects $a$ at $l$.
+
+    (6) $\conv{a}{S}(l) = \sdot{S}{u}{l} + (S(l) * a(0))$ and $\conv{a}{T}(l) = \sdot{T}{u}{l} + (T(l) * a(0))$ (by ru, SettleTop).
+    (7) $\sdot{S}{u}{l} = \sdot{T}{u}{l}$ (by 5, ru, SDotLeftBelow).
+    (8) $\conv{a}{S}(l) + ((l + 1) * a(l + 1)) = 0$ and $\conv{a}{T}(l) + ((l + 1) * a(l + 1)) = 0$ (by 2, NourishValue).
+    Take real numbers $s,t,h,D,d$ such that $s = S(l)$ and $t = T(l)$ and $h = a(0)$ and $D = \sdot{T}{u}{l}$ and $d = (l + 1) * a(l + 1)$ (by SuccessorNatural, ZeroNatural, RealSequence).
+    (10) $(D + (s * h)) + d = 0$ and $(D + (t * h)) + d = 0$ (by 6, 7, 8).
+
+    (11) $S(l) = T(l)$ (by 10, NourishUniqueAlgebra).
+    (12) For all natural numbers $i$ such that $i < n$ we have $S(i) = T(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    $i < l + 1$.
+
+    $i \leq l$ (by LessSuccessorLessEq).
+    Case $i = l$.
+    Hence the thesis (by 11).
+    End.
+    Case $i \neq l$.
+
+    $i < l$.
+    Hence $S(i) = T(i)$ (by 5, CoincideValue).
+    End.
+    Qed.
+    Hence the thesis (by 12, CoincidesBelow).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FeedTermExists]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    Then there exists a real number $v$ such that for all real sequences $T$ if $T$ nourishes $a$ below $k + 1$ then $T(k) = v$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number and $k < k + 1$ (by SuccessorNatural, LessSuccessor).
+    Take a real sequence $S$ such that $S$ nourishes $a$ below $k + 1$ (by 0, NourishPrefix).
+    Take a real number $v$ such that $v = S(k)$ (by RealSequence).
+    For all real sequences $T$ if $T$ nourishes $a$ below $k + 1$ then $T(k) = v$.
+    Proof.
+    Let $T$ be a real sequence such that $T$ nourishes $a$ below $k + 1$.
+    $T$ coincides with $S$ below $k + 1$ (by 0, NourishUnique).
+    Hence $T(k) = S(k)$ (by 0, CoincideValue).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[FeedTermUnique]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    Let $v,w$ be real numbers.
+    Assume that for all real sequences $T$ if $T$ nourishes $a$ below $k + 1$ then $T(k) = v$.
+    Assume that for all real sequences $T$ if $T$ nourishes $a$ below $k + 1$ then $T(k) = w$.
+    Then $v = w$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number (by SuccessorNatural).
+    Take a real sequence $S$ such that $S$ nourishes $a$ below $k + 1$ (by 0, NourishPrefix).
+    $S(k) = v$ and $S(k) = w$.
+  \end{proof}
+
+  \begin{definition}[FeedTerm]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    $\fdterm{a}{k}$ is a real number $v$ such that for all real sequences $T$ if $T$ nourishes $a$ below $k + 1$ then $T(k) = v$.
+  \end{definition}
+
+  \begin{lemma}[FeedTermValue]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    Let $T$ be a real sequence such that $T$ nourishes $a$ below $n$. Assume $k < n$.
+    Then $\fdterm{a}{k}$ is a real number and $T(k) = \fdterm{a}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number and $k + 1 \leq n$ (by SuccessorNatural, Discrete).
+    (1) $T$ nourishes $a$ below $k + 1$ (by 0, NourishShorter).
+    Hence the thesis (by 1, FeedTerm).
+  \end{proof}
+
+  \begin{theorem}[FeedExists]
+    Let $a$ be a real sequence such that $a(0) \neq 0$.
+    Then there exists a real sequence $g$ such that $g$ feeds $a$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all natural numbers $c$ $\fdterm{a}{c}$ is a real number (by FeedTerm).
+    Define $Z(c) = \fdterm{a}{c}$ for $c \in \mathbb{N}$.
+    (2) For all natural numbers $c$ ($Z(c) = \fdterm{a}{c}$ and $Z(c)$ is a real number) (by 1).
+    (3) $Z$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $c$ we have $\conv{a}{Z}(c) + ((c + 1) * a(c + 1)) = 0$.
+    Proof.
+
+    Let $c$ be a natural number.
+    (40) $c + 1$ is a natural number and $c < c + 1$ (by SuccessorNatural, LessSuccessor).
+    Take a real sequence $S$ such that $S$ nourishes $a$ below $c + 1$ (by 40, NourishPrefix).
+    (st) $S$ is a real sequence and $S$ nourishes $a$ below $c + 1$.
+    (41) For all natural numbers $i$ such that $i < c + 1$ we have $Z(i) = S(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < c + 1$.
+
+    $S(i) = \fdterm{a}{i}$ (by 40, st, FeedTermValue).
+    Hence the thesis (by 2).
+    Qed.
+    (42) $Z$ coincides with $S$ below $c + 1$ (by 3, st, 40, 41, CoincidesBelow).
+    (43) $a$ coincides with $a$ below $c + 1$ (by 40, SelfCoincide).
+    (44) $\conv{a}{Z}$ coincides with $\conv{a}{S}$ below $c + 1$ (by 3, st, 40, 42, 43, ConvCongruence).
+
+    (45) $\conv{a}{Z}$ is a real sequence and $\conv{a}{S}$ is a real sequence (by 3, st, ConvSequence).
+    (46) $\conv{a}{Z}(c) = \conv{a}{S}(c)$ (by 40, 44, 45, CoincideValue).
+    (47) $\conv{a}{S}(c) + ((c + 1) * a(c + 1)) = 0$ (by 40, st, NourishValue).
+    Hence the thesis (by 46, 47).
+    Qed.
+    (5) $Z$ feeds $a$ (by 3, 4, Feeds).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{Integrality}
+
+\noindent
+$a$ \emph{has whole factorial terms} if all $c! \cdot a(c)$ are
+integers. Multiplying the equation at $c$ by $h^{c} \cdot c!$ with
+$h = a(0)$ gives $h^{c + 1} \cdot (c! \cdot g(c))$ as a sum of
+products of integers, since
+$c! = \binom{c}{i} \cdot i! \cdot (c - i)!$
+(\emph{FactorialFeedClears}, \emph{FeedFactorialIntegral}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[WholeFactorialTerms]
+    Let $a$ be a real sequence.
+    $a$ has whole factorial terms iff $\fac{c} * a(c)$ is an integer for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[FactorialFeedClears]
+    Let $a,g,u$ be real sequences such that $u$ reflects $a$ at $n$. Let $h$ be an integer.
+    Assume that $a$ has whole factorial terms and $h$ whitens $g$ steeply below $n$.
+    Then $h^{n} * \fac{n}$ clears $g$ and $u$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (h0) $h$ is a real number (by Integer).
+    (0) $\fac{n}$ is a real number and $h^{n}$ is a real number (by h0, FactorialNatural).
+    (1) For all natural numbers $i$ if $i < n$ then $(h^{n} * \fac{n}) * (g(i) * u(i))$ is an integer.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+
+    (10) $i \leq n$.
+    Take a natural number $j$ such that $j = n - i$ (by 10, NaturalDifference).
+    (11) $j + i = n$ (by 10, NaturalDifference).
+    (12) $j$ is a natural number and $i + j = n$ (by 11, AddCommutative).
+    (13) $j \neq 0$.
+
+    Proof.
+    Assume $j = 0$.
+    $0 + i = i$ (by ZeroAdd).
+    $i = n$ (by 11).
+
+    Contradiction.
+    Qed.
+    Take a natural number $l$ such that $l = j - 1$ (by 12, 13, Predecessor).
+    (14) $l$ is a natural number and $j = l + 1$ (by SubAdd).
+    (15) $u(i) = a(j)$ (by ReflectValue, 12).
+    (16) $h^{i + 1} * (\fac{i} * g(i))$ is an integer (by WhitenedBelow).
+
+    (17) $\Binom{i}{j}$ is a natural number and $\Binom{i}{j}$ is a real number and $\Binom{i}{j} * (\fac{i} * \fac{j}) = \fac{(i + j)}$ (by 12, BinomialFacts).
+    (18) $\fac{j} * a(j)$ is an integer (by WholeFactorialTerms).
+    (19) $i + 1$ is a natural number and $(i + 1) + l = n$.
+    Proof.
+    $i + 1$ is a natural number (by SuccessorNatural).
+
+    $(i + 1) + l = i + (1 + l)$ (by 14, AddAssociative).
+    $1 + l = l + 1$ (by 14, AddCommutative).
+    Hence the thesis (by 12, 14).
+    Qed.
+    (20) $h^{(i + 1) + l} = h^{i + 1} * h^{l}$ (by h0, 14, 19, PowerOfSum).
+
+    (21) $h^{l}$ is an integer (by 14, IntegerPower).
+    (22) $h^{l} * (\fac{j} * a(j))$ is an integer (by 18, 21, ProductInteger).
+    Take real numbers $A,B,b,f,e$ such that $A = h^{i + 1}$ and $B = h^{l}$ and $b = \Binom{i}{j}$ and $f = \fac{i}$ and $e = \fac{j}$ (by h0, 14, 17, 19, FactorialNatural).
+    Take real numbers $s,t$ such that $s = g(i)$ and $t = a(j)$ (by 12, RealSequence).
+    (23) $((A * B) * (b * (f * e))) * (s * t) = b * ((A * (f * s)) * (B * (e * t)))$ (by EgfClearAlgebra).
+
+    (24) $b * ((A * (f * s)) * (B * (e * t)))$ is an integer (by 16, 17, 22, NaturalInteger, ProductInteger).
+    (25) $h^{n} = A * B$ (by 19, 20).
+    (26) $\fac{n} = b * (f * e)$ (by 12, 17).
+    Hence the thesis (by 15, 23, 24, 25, 26).
+    Qed.
+    Hence the thesis (by h0, 0, 1, Clears).
+  \end{proof}
+
+  \begin{lemma}[NegFromSum]
+    Assume $x + y = 0$. Then $x = -y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x = x + 0$ (by AddZero).
+    (2) $y + (-y) = 0$ (by AddNegative).
+    (3) $x + (y + (-y)) = (x + y) + (-y)$ (by AddAssociative).
+    (4) $0 + (-y) = -y$ (by ZeroAdd).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[FeedFinalAlgebra]
+    Let $Y,s,h,D,d$ be real numbers such that $(D + (s * h)) + d = 0$.
+    Then $Y * (s * h) = -((Y * D) + (Y * d))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $s * h$ is a real number and $D + d$ is a real number.
+    (1a) $D + (s * h) = (s * h) + D$ (by AddCommutative).
+    (1b) $((s * h) + D) + d = (s * h) + (D + d)$ (by AddAssociative).
+    (1c) $(s * h) + (D + d) = 0$ (by 1a, 1b).
+    (1) $s * h = -(D + d)$ (by 0, 1c, NegFromSum).
+    (2) $Y * (-(D + d)) = -(Y * (D + d))$ (by MulNegative).
+    (3) $Y * (D + d) = (Y * D) + (Y * d)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[FeedPowerAlgebra]
+    Let $p,h,f,s$ be real numbers.
+    Then $(p * h) * (f * s) = (p * f) * (s * h)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(p * h) * (f * s) = (p * f) * (h * s)$ (by MulShuffle).
+    (2) $h * s = s * h$ (by MulCommutative).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[FeedTopAlgebra]
+    Let $p,f,K,A$ be real numbers.
+    Then $(p * f) * (K * A) = p * ((f * K) * A)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(p * f) * (K * A) = p * (f * (K * A))$ (by MulAssociative).
+    (2) $f * (K * A) = (f * K) * A$ (by MulAssociative).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[FeedTopTerm]
+    Let $a$ be a real sequence such that $a$ has whole factorial terms. Let $h$ be an integer.
+    Then $(h^{k} * \fac{k}) * ((k + 1) * a(k + 1))$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    (0) $h$ is a real number and $h^{k}$ is an integer and $h^{k}$ is a real number (by Integer, IntegerPower).
+    (1) $k + 1$ is a natural number and $\fac{(k + 1)} = \fac{k} * (k + 1)$ (by SuccessorNatural, FactorialSuccessor).
+    (2) $\fac{(k + 1)} * a(k + 1)$ is an integer (by 1, WholeFactorialTerms).
+    Take real numbers $P,f,K,A$ such that $P = h^{k}$ and $f = \fac{k}$ and $K = k + 1$ and $A = a(k + 1)$ (by 0, 1, FactorialNatural, RealSequence).
+    (3) $(P * f) * (K * A) = P * ((f * K) * A)$ (by FeedTopAlgebra).
+    (4) $(f * K) * A$ is an integer (by 1, 2).
+    (5) $P * ((f * K) * A)$ is an integer (by 0, 4, ProductInteger).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+
+  \begin{definition}[FeedsWithHead]
+    Let $a,g$ be real sequences. Let $h$ be a real number.
+    $g$ feeds $a$ with head $h$ iff $g$ feeds $a$ and $h$ is an integer and $a(0) = h$ and $a$ has whole factorial terms.
+  \end{definition}
+
+  \begin{theorem}[FeedFactorialIntegral]
+    Let $a,g$ be real sequences. Let $h$ be a real number such that $g$ feeds $a$ with head $h$.
+    For all natural numbers $c$ $h^{c + 1} * (\fac{c} * g(c))$ is an integer.
+  \end{theorem}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    (hh) $g$ feeds $a$ and $h$ is an integer and $a(0) = h$ and $a$ has whole factorial terms (by FeedsWithHead).
+    (h0) $h$ is a real number (by Integer).
+    (0) $\fac{c}$ is a real number and $h^{c}$ is an integer (by FactorialNatural, IntegerPower).
+    (1) For all natural numbers $i$ such that $i < c$ $h^{i + 1} * (\fac{i} * g(i))$ is an integer.
+    Proof.
+
+    Let $i$ be a natural number such that $i < c$.
+    Hence $i \prec c$ (by InductionOrder).
+    Qed.
+    (2) $h$ whitens $g$ steeply below $c$ (by h0, 1, WhitenedFactorials).
+    Take a real sequence $u$ such that $u$ reflects $a$ at $c$ (by ReflectExists).
+    (u) $u$ is a real sequence and $u$ reflects $a$ at $c$.
+
+    (3) $h^{c} * \fac{c}$ clears $g$ and $u$ below $c$ (by u, 2, FactorialFeedClears).
+    (4) $h^{c} * \fac{c}$ is a real number (by h0, 0).
+    (5) $(h^{c} * \fac{c}) * \sdot{g}{u}{c}$ is an integer (by u, 3, 4, SDotCleared).
+    (6) $\conv{a}{g}(c) = \sdot{g}{u}{c} + (g(c) * a(0))$ (by u, SettleTop).
+    (7) $\conv{a}{g}(c) + ((c + 1) * a(c + 1)) = 0$ (by Feeds).
+    Take real numbers $p,f,s,D,d$ such that $p = h^{c}$ and $f = \fac{c}$ and $s = g(c)$ and $D = \sdot{g}{u}{c}$ and $d = (c + 1) * a(c + 1)$ (by h0, 0, SuccessorNatural, RealSequence).
+
+    (8) $(D + (s * h)) + d = 0$ (by 6, 7).
+    (9) $(p * f) * (s * h) = -(((p * f) * D) + ((p * f) * d))$ (by 8, FeedFinalAlgebra).
+    (10) $(p * f) * d$ is an integer (by FeedTopTerm).
+    (11) $-(((p * f) * D) + ((p * f) * d))$ is an integer (by 5, 10, SumInteger, NegInteger).
+    (12) $h^{c + 1} = h^{c} * h$ (by h0, PowerSuccessor).
+    (13) $(p * h) * (f * s) = (p * f) * (s * h)$ (by FeedPowerAlgebra).
+    Hence the thesis (by 9, 11, 12, 13).
+  \end{proof}
+
+  \begin{lemma}[FeedWhitens]
+    Let $a,g$ be real sequences. Let $h$ be a real number such that $g$ feeds $a$ with head $h$.
+    Then $h$ whitens $g$ steeply.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ $h^{c + 1} * (\fac{c} * g(c))$ is an integer (by FeedFactorialIntegral).
+    Hence the thesis (by 1, SteeplyWhite).
+  \end{proof}
+\end{forthel}
+
+
+\section{The damper equation}
+
+\noindent
+For a complex number $z$ let $P$ be the geometric series of $z$ and
+$P_z = z \cdot P$, so that $P_z(c) = z^{c + 1}$. The twist
+$V = a \bullet P$ of $a$ by $z$ is the series $A(z x)$, and with
+$G = g \bullet P_z$ we get $V \cdot G = (\conv{a}{g}) \bullet P_z$
+(file on twisted series) and $V' = a' \bullet P_z$. Hence
+$V \cdot G + V' = 0$ if $g$ feeds $a$ (\emph{FeedDamper}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[DamperProduct]
+    Let $a,g$ be real sequences. Let $z$ be a complex number.
+    Then $\cconv{\smod{a}{\cpowers{z}}}{\smod{g}{\cconv{\ccon{z}}{\cpowers{z}}}} = \smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpowers{z}$ is a complex sequence and $\ccon{z}$ is a complex sequence (by GeometricSeries, CConFacts).
+    (0a) $\conv{a}{g}$ is a real sequence (by ConvSequence).
+    (1) $\smod{a}{\cpowers{z}}$ is a complex sequence and $\smod{a}{\cpowers{z}}$ twists $a$ by $z$ (by TwistModulation).
+    (2) $\smod{g}{\cpowers{z}}$ is a complex sequence and $\smod{g}{\cpowers{z}}$ twists $g$ by $z$ (by TwistModulation).
+    (3) $\smod{\conv{a}{g}}{\cpowers{z}}$ is a complex sequence and $\smod{\conv{a}{g}}{\cpowers{z}}$ twists $\conv{a}{g}$ by $z$ (by 0a, TwistModulation).
+
+    (4) $\cconv{\smod{a}{\cpowers{z}}}{\smod{g}{\cpowers{z}}} = \smod{\conv{a}{g}}{\cpowers{z}}$ (by 1, 2, 3, TwistConv).
+    (5) $\smod{g}{\cconv{\ccon{z}}{\cpowers{z}}} = \cconv{\ccon{z}}{\smod{g}{\cpowers{z}}}$ (by 0, SModConstant).
+    (6) $\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}} = \cconv{\ccon{z}}{\smod{\conv{a}{g}}{\cpowers{z}}}$ (by 0, 0a, SModConstant).
+    (7) $\cconv{\smod{a}{\cpowers{z}}}{\cconv{\ccon{z}}{\smod{g}{\cpowers{z}}}} = \cconv{\ccon{z}}{\cconv{\smod{a}{\cpowers{z}}}{\smod{g}{\cpowers{z}}}}$ (by 1, 2, ScalarSwap).
+    Hence the thesis (by 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[DamperArithmetic]
+    Let $k,u,p,s$ be real numbers such that $s + (k * u) = 0$.
+    Then $(s * p) + (k * (u * p)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k * (u * p) = (k * u) * p$ (by MulAssociative).
+    (2) $(s + (k * u)) * p = (s * p) + ((k * u) * p)$ (by DistributiveRight).
+    (3) $0 * p = 0$ (by MulZero).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[FeedDamperTerm]
+    Let $a,g$ be real sequences such that $g$ feeds $a$. Let $z$ be a complex number. Let $c$ be a natural number.
+    Then $\rs{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = 0$ and $\is{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpowers{z}$ is a complex sequence and $\ccon{z}$ is a complex sequence and $\cconv{\ccon{z}}{\cpowers{z}}$ is a complex sequence (by GeometricSeries, CConFacts, CConvParts).
+    (0a) $\conv{a}{g}$ is a real sequence (by ConvSequence).
+    (1) $\smod{a}{\cpowers{z}}$ is a complex sequence and $\cder{\smod{a}{\cpowers{z}}}$ is a complex sequence and $\cder{\smod{a}{\cpowers{z}}}$ differentiates $\smod{a}{\cpowers{z}}$ (by 0, SModFacts, CDerFacts).
+
+    (3) $\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}$ is a complex sequence (by 0, 0a, SModFacts).
+    (61) $\rs{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = \rs{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}(c) + \rs{\cder{\smod{a}{\cpowers{z}}}}(c)$ and $\is{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = \is{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}(c) + \is{\cder{\smod{a}{\cpowers{z}}}}(c)$ (by 1, 3, CPlusParts).
+
+    (62) $\rs{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}(c) = \conv{a}{g}(c) * \rs{\cconv{\ccon{z}}{\cpowers{z}}}(c)$ and $\is{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}(c) = \conv{a}{g}(c) * \is{\cconv{\ccon{z}}{\cpowers{z}}}(c)$ (by 0, 0a, SModFacts).
+    (63) $\cconv{\ccon{z}}{\cpowers{z}}(c) = \cpowers{z}(c + 1)$ (by SlopeTerm).
+
+    (64) $\rs{\cconv{\ccon{z}}{\cpowers{z}}}(c) = \rs{\cpowers{z}}(c + 1)$ and $\is{\cconv{\ccon{z}}{\cpowers{z}}}(c) = \is{\cpowers{z}}(c + 1)$ (by 0, 63, SuccessorNatural, TermParts).
+    (65) $\rs{\cder{\smod{a}{\cpowers{z}}}}(c) = (c + 1) * \rs{\smod{a}{\cpowers{z}}}(c + 1)$ and $\is{\cder{\smod{a}{\cpowers{z}}}}(c) = (c + 1) * \is{\smod{a}{\cpowers{z}}}(c + 1)$ (by 1, DifferentiateTerms).
+    (66) $\rs{\smod{a}{\cpowers{z}}}(c + 1) = a(c + 1) * \rs{\cpowers{z}}(c + 1)$ and $\is{\smod{a}{\cpowers{z}}}(c + 1) = a(c + 1) * \is{\cpowers{z}}(c + 1)$ (by 0, SuccessorNatural, SModFacts).
+    (67) $\conv{a}{g}(c) + ((c + 1) * a(c + 1)) = 0$ (by Feeds).
+
+    (69) $\conv{a}{g}(c)$ is a real number and $c + 1$ is a real number and $a(c + 1)$ is a real number and $\rs{\cpowers{z}}(c + 1)$ is a real number and $\is{\cpowers{z}}(c + 1)$ is a real number (by 0, 0a, SuccessorNatural, RealSequence, PartValues).
+    (70) $(\conv{a}{g}(c) * \rs{\cpowers{z}}(c + 1)) + ((c + 1) * (a(c + 1) * \rs{\cpowers{z}}(c + 1))) = 0$ (by 67, 69, DamperArithmetic).
+    (71) $(\conv{a}{g}(c) * \is{\cpowers{z}}(c + 1)) + ((c + 1) * (a(c + 1) * \is{\cpowers{z}}(c + 1))) = 0$ (by 67, 69, DamperArithmetic).
+    Hence the thesis (by 61, 62, 64, 65, 66, 70, 71).
+  \end{proof}
+
+  \begin{theorem}[FeedDamper]
+    Let $a,g$ be real sequences such that $g$ feeds $a$. Let $z$ be a complex number.
+    Then $\cplus{\cconv{\smod{a}{\cpowers{z}}}{\smod{g}{\cconv{\ccon{z}}{\cpowers{z}}}}}{\cder{\smod{a}{\cpowers{z}}}} = \ccon{\czero}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cpowers{z}$ is a complex sequence and $\ccon{z}$ is a complex sequence and $\cconv{\ccon{z}}{\cpowers{z}}$ is a complex sequence (by GeometricSeries, CConFacts, CConvParts).
+    (0a) $\conv{a}{g}$ is a real sequence (by ConvSequence).
+    (1) $\smod{a}{\cpowers{z}}$ is a complex sequence and $\cder{\smod{a}{\cpowers{z}}}$ is a complex sequence (by 0, SModFacts, CDerFacts).
+    (2) $\cconv{\smod{a}{\cpowers{z}}}{\smod{g}{\cconv{\ccon{z}}{\cpowers{z}}}} = \smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}$ (by DamperProduct).
+
+    (3) $\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}$ is a complex sequence (by 0, 0a, SModFacts).
+    (4) $\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}$ is a complex sequence (by 1, 3, CPlusParts).
+    (5) $\czero$ is a complex number and $\ccon{\czero}$ is a complex sequence (by ConstantsComplex, CConFacts).
+    (6) For all natural numbers $c$ we have $\rs{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = \rs{\ccon{\czero}}(c)$ and $\is{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = \is{\ccon{\czero}}(c)$.
+
+    Proof.
+    Let $c$ be a natural number.
+    (61) $\rs{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = 0$ and $\is{\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}}(c) = 0$ (by FeedDamperTerm).
+    (62) $\rs{\ccon{\czero}}(c) = 0$ and $\is{\ccon{\czero}}(c) = 0$ (by ZeroParts).
+    Hence the thesis (by 61, 62).
+    Qed.
+    (7) $\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}}$ matches $\ccon{\czero}$ (by 4, 5, 6, Matches).
+    (8) $\cplus{\smod{\conv{a}{g}}{\cconv{\ccon{z}}{\cpowers{z}}}}{\cder{\smod{a}{\cpowers{z}}}} = \ccon{\czero}$ (by 4, 5, 7, MatchEqual).
+    Hence the thesis (by 2, 8).
+  \end{proof}
+\end{forthel}
+
+\end{document}

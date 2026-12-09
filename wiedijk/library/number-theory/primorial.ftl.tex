@@ -1,0 +1,1265 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Product of the Primes up to $m$}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The main results of this file are three estimates that are used in the
+proof of Bertrand's postulate (theorem 98 of the list):
+\begin{itemize}
+\item \emph{Primorial}: the product of the primes $p \leq m$ is at most
+  $4^m$, written $2^{m+m}$;
+\item \emph{CentralLowerBound}: $4^n \leq 2n \cdot \binom{2n}{n}$ for
+  $n \geq 1$;
+\item \emph{SmoothBound}: if $B(q)$ bounds every power of the prime $q$
+  that divides $N \neq 0$, and if all prime divisors of $N$ are below
+  $M$, then $N \leq B(0) \cdot B(1) \cdots B(M-1)$.
+\end{itemize}
+Products are the finite products $\Prod{f}{m} = f(0) \cdots f(m-1)$ of
+real sequences from the library file on sums and powers. A product over
+the primes is the product of a sequence that has the value $1$ at the
+numbers that are not prime. No exponents of primes and no factorization
+into primes are used; the binomial coefficient $\Binom{k}{l}$ of the
+library is $\binom{k+l}{k}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/prime-powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Finite products}
+
+The sequence $h$ \emph{blends} $f$ with $g$ if $h(k) = f(k) \cdot g(k)$
+for all $k$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Blends]
+    Let $f,g,h$ be real sequences.
+    $h$ blends $f$ with $g$ iff for all natural numbers $k$ we have $h(k) = f(k) * g(k)$.
+  \end{definition}
+
+  \begin{lemma}[ProdOfBlend]
+    Let $f,g,h$ be real sequences such that $h$ blends $f$ with $g$.
+    For all natural numbers $m$ we have $\Prod{h}{m} = \Prod{f}{m} * \Prod{g}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    $\Prod{h}{0} = 1$ and $\Prod{f}{0} = 1$ and $\Prod{g}{0} = 1$ (by ProdZero).
+    $1 * 1 = 1$ (by MulOne).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) $\Prod{h}{i} = \Prod{f}{i} * \Prod{g}{i}$.
+    (1) $\Prod{h}{i + 1} = \Prod{h}{i} * h(i)$ and $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ and $\Prod{g}{i + 1} = \Prod{g}{i} * g(i)$ (by ProdSuccessor).
+    (2) $h(i) = f(i) * g(i)$ (by Blends).
+    $f(i),g(i)$ are real numbers (by RealSequence).
+    $(\Prod{f}{i} * \Prod{g}{i}) * (f(i) * g(i)) = (\Prod{f}{i} * f(i)) * (\Prod{g}{i} * g(i))$ (by MulShuffle).
+    Hence the thesis (by 0, 1, 2).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+Two forms of monotonicity: $f$ \emph{stays under $g$ below $m$} if
+$0 \leq f(k) \leq g(k)$ for $k < m$, and $f$ \emph{stays within $x$
+below $m$} if $0 \leq f(k) \leq x$ for $k < m$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[StaysUnder]
+    Let $f,g$ be real sequences.
+    $f$ stays under $g$ below $m$ iff for all natural numbers $k$ if $k < m$ then $0 \leq f(k)$ and $f(k) \leq g(k)$.
+  \end{definition}
+
+  \begin{lemma}[ProdMonotone]
+    Let $f,g$ be real sequences.
+    For all natural numbers $m$ if $f$ stays under $g$ below $m$ then $0 \leq \Prod{f}{m}$ and $\Prod{f}{m} \leq \Prod{g}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume that $f$ stays under $g$ below $m$.
+
+    Case $m = 0$.
+    $\Prod{f}{0} = 1$ and $\Prod{g}{0} = 1$ (by ProdZero).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $1 \leq 1$ (by LessEqReflexive).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    (1) $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $f$ stays under $g$ below $i$ then $0 \leq \Prod{f}{i}$ and $\Prod{f}{i} \leq \Prod{g}{i}$.
+
+    $f$ stays under $g$ below $i$.
+    Proof.
+    Let $k$ be a natural number such that $k < i$.
+    $k < m$ (by 1, LessTransitive).
+    Hence $0 \leq f(k)$ and $f(k) \leq g(k)$ (by StaysUnder).
+    Qed.
+
+    (2) $0 \leq \Prod{f}{i}$ and $\Prod{f}{i} \leq \Prod{g}{i}$ (by 0).
+    (3) $0 \leq f(i)$ and $f(i) \leq g(i)$ (by 1, StaysUnder).
+    (4) $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ and $\Prod{g}{i + 1} = \Prod{g}{i} * g(i)$ (by ProdSuccessor).
+    $f(i),g(i)$ are real numbers (by RealSequence).
+    $\Prod{f}{i} * f(i) \leq \Prod{g}{i} * g(i)$ (by 2, 3, ProductMonotone).
+    $0 \leq \Prod{f}{i} * f(i)$ (by 2, 3, ProductNonnegative).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+
+  \begin{definition}[StaysWithin]
+    Let $f$ be a real sequence.
+    Let $x$ be a real number.
+    $f$ stays within $x$ below $m$ iff for all natural numbers $k$ if $k < m$ then $0 \leq f(k)$ and $f(k) \leq x$.
+  \end{definition}
+
+  \begin{lemma}[ProdPowerBound]
+    Let $f$ be a real sequence.
+    Let $x$ be a real number.
+    For all natural numbers $m$ if $f$ stays within $x$ below $m$ then $0 \leq \Prod{f}{m}$ and $\Prod{f}{m} \leq x^{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume that $f$ stays within $x$ below $m$.
+
+    Case $m = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    $x^{0} = 1$ (by PowerZero).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $1 \leq 1$ (by LessEqReflexive).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    (1) $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $f$ stays within $x$ below $i$ then $0 \leq \Prod{f}{i}$ and $\Prod{f}{i} \leq x^{i}$.
+
+    $f$ stays within $x$ below $i$.
+    Proof.
+    Let $k$ be a natural number such that $k < i$.
+    $k < m$ (by 1, LessTransitive).
+    Hence $0 \leq f(k)$ and $f(k) \leq x$ (by StaysWithin).
+    Qed.
+
+    (2) $0 \leq \Prod{f}{i}$ and $\Prod{f}{i} \leq x^{i}$ (by 0).
+    (3) $0 \leq f(i)$ and $f(i) \leq x$ (by 1, StaysWithin).
+    (4) $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ (by ProdSuccessor).
+    (5) $x^{i + 1} = x^{i} * x$ (by PowerSuccessor).
+    $f(i)$ is a real number (by RealSequence).
+    $\Prod{f}{i} * f(i) \leq x^{i} * x$ (by 2, 3, ProductMonotone).
+    $0 \leq \Prod{f}{i} * f(i)$ (by 2, 3, ProductNonnegative).
+    Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+The sequence $f$ \emph{is trivial from $n$} if $f(k) = 1$ for all
+$k \geq n$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[TrivialFrom]
+    Let $f$ be a real sequence.
+    $f$ is trivial from $n$ iff for all natural numbers $k$ if $n \leq k$ then $f(k) = 1$.
+  \end{definition}
+
+  \begin{lemma}[ProdTail]
+    Let $f$ be a real sequence that is trivial from $n$.
+    For all natural numbers $m$ if $n \leq m$ then $\Prod{f}{m} = \Prod{f}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $n \leq m$.
+
+    Case $m = n$.
+    End.
+
+    Case $m \neq n$.
+    $n < m$ (by LessEq).
+    $0 \leq n$ (by NaturalNonnegative).
+    $m \neq 0$ (by NotLessEq).
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $n \leq i$ then $\Prod{f}{i} = \Prod{f}{n}$.
+    (1) $n \leq i$ (by LessSuccessorLessEq).
+    $f(i) = 1$ (by 1, TrivialFrom).
+    $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ (by ProdSuccessor).
+    $\Prod{f}{i} * 1 = \Prod{f}{i}$ (by MulOne).
+    Hence the thesis (by 0, 1).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ProdTrivial]
+    Let $f$ be a real sequence that is trivial from $0$.
+    Then $\Prod{f}{m} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq m$ (by NaturalNonnegative).
+    $\Prod{f}{m} = \Prod{f}{0}$ (by ProdTail, ZeroNatural).
+    Hence the thesis (by ProdZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bounding a number by bounds for its prime powers}
+
+The number $R$ \emph{peels $N$ at $p$ by $a$} if $N = p^a \cdot R$ and
+$p$ does not divide $R$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Peels]
+    Let $R,N,p,a$ be natural numbers.
+    $R$ peels $N$ at $p$ by $a$ iff $N = p^{a} * R$ and $p$ does not divide $R$.
+  \end{definition}
+
+  \begin{lemma}[PrimePowerSplit]
+    Let $p$ be a prime number.
+    For all natural numbers $N$ if $N \neq 0$ then there exist natural numbers $a,R$ such that $R$ peels $N$ at $p$ by $a$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Assume $N \neq 0$.
+    (1) $p$ is a natural number and $1 < p$ and $p \neq 0$ and $0 < p$ (by PrimeFacts).
+
+    Case $p$ does not divide $N$.
+    $p^{0} = 1$ (by PowerZero).
+    $1 * N = N$ (by OneMul).
+    $N = p^{0} * N$.
+    Hence $N$ peels $N$ at $p$ by $0$ (by 1, ZeroNatural, Peels).
+    End.
+
+    Case $p$ divides $N$.
+    Take a natural number $K$ such that $N = p * K$ (by 1, Divides).
+    $p * 0 = 0$ (by MulZero).
+    $K \neq 0$.
+    $0 < K$ (by NonzeroPositive).
+    $K$ is positive.
+    $K * 1 < K * p$ (by 1, LessMul).
+    $K * 1 = K$ (by MulOne).
+    $K * p = p * K$ (by MulCommutative).
+    $K < N$.
+    $K \prec N$ (by InductionOrder).
+    (0) If $K \neq 0$ then there exist natural numbers $e,S$ such that $S$ peels $K$ at $p$ by $e$.
+    Take natural numbers $e,S$ such that $S$ peels $K$ at $p$ by $e$ (by 0).
+    (2) $K = p^{e} * S$ and $p$ does not divide $S$ (by 1, Peels).
+    (3) $p^{e}$ is a natural number and $p^{e + 1} = p^{e} * p$ (by PowerFacts).
+    $p * (p^{e} * S) = (p * p^{e}) * S$ (by MulAssociative).
+    $p * p^{e} = p^{e} * p$ (by MulCommutative).
+    $N = p^{e + 1} * S$ (by 2, 3).
+    $e + 1$ is a natural number (by SuccessorNatural).
+    Hence $S$ peels $N$ at $p$ by $e + 1$ (by 1, 2, Peels).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+The sequence $B$ \emph{dominates $N$ below $M$} if all its values are
+at least $1$, every prime divisor of $N$ is less than $M$, and
+$q^b \leq B(q)$ whenever a prime power $q^b$ divides $N$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Dominates]
+    Let $B$ be a real sequence.
+    Let $N,M$ be natural numbers.
+    $B$ dominates $N$ below $M$ iff (for all natural numbers $k$ we have $1 \leq B(k)$) and (for all prime numbers $q$ if $q$ divides $N$ then $q < M$) and (for all prime numbers $q$ and all natural numbers $b$ if $q^{b}$ divides $N$ then $q^{b} \leq B(q)$).
+  \end{definition}
+
+  \begin{lemma}[DominatesNothing]
+    Let $B$ be a real sequence.
+    Let $N$ be a natural number such that $N \neq 0$ and $B$ dominates $N$ below $0$.
+    Then $N = 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $1 \leq N$ (by NonzeroPositive).
+    $1 < N$ (by LessEq).
+    Take a prime divisor $q$ of $N$ (by PrimeDivisor).
+    $q$ is a natural number.
+    $q < 0$ (by ZeroNatural, Dominates).
+    $0 \leq q$ (by NaturalNonnegative).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[DominatesNonPrime]
+    Let $B$ be a real sequence.
+    Let $N,i$ be natural numbers such that $B$ dominates $N$ below $i + 1$.
+    Assume that $i$ is not prime.
+    Then $B$ dominates $N$ below $i$.
+  \end{lemma}
+  \begin{proof}
+    $i + 1$ is a natural number (by SuccessorNatural).
+    (1) For all natural numbers $k$ we have $1 \leq B(k)$ (by Dominates).
+
+    (2) For all prime numbers $q$ if $q$ divides $N$ then $q < i$.
+    Proof.
+    Let $q$ be a prime number such that $q$ divides $N$.
+    $q$ is a natural number.
+    $q < i + 1$ (by Dominates).
+    $q \leq i$ (by LessSuccessorLessEq).
+    $q \neq i$.
+    Hence $q < i$ (by LessEq).
+    Qed.
+
+    (3) For all prime numbers $q$ and all natural numbers $b$ if $q^{b}$ divides $N$ then $q^{b} \leq B(q)$ (by Dominates).
+    Hence the thesis (by 1, 2, 3, Dominates).
+  \end{proof}
+
+  \begin{lemma}[DominatesPeeled]
+    Let $B$ be a real sequence.
+    Let $N$ be a natural number.
+    Let $i$ be a prime number such that $B$ dominates $N$ below $i + 1$.
+    Let $R,a$ be natural numbers such that $R$ peels $N$ at $i$ by $a$.
+    Then $B$ dominates $R$ below $i$ and $i^{a} \leq B(i)$ and $N = i^{a} * R$.
+  \end{lemma}
+  \begin{proof}
+    (4) $i$ is a natural number (by PrimeFacts).
+    $i + 1$ is a natural number (by SuccessorNatural).
+    (5) $N = i^{a} * R$ and $i$ does not divide $R$ (by 4, Peels).
+    (6) $i^{a}$ is a natural number (by PowerFacts).
+    $i^{a} * R = R * i^{a}$ (by MulCommutative).
+    (7) $R$ divides $N$ (by 5, 6, Divides).
+    (8) $i^{a}$ divides $N$ (by 5, 6, Divides).
+    (1) For all natural numbers $k$ we have $1 \leq B(k)$ (by Dominates).
+
+    (2) For all prime numbers $q$ if $q$ divides $R$ then $q < i$.
+    Proof.
+    Let $q$ be a prime number such that $q$ divides $R$.
+    $q$ is a natural number.
+    $q$ divides $N$ (by 7, DividesTransitive).
+
+    $q < i + 1$ (by Dominates).
+    $q \leq i$ (by 4, LessSuccessorLessEq).
+    $q \neq i$ (by 5).
+    Hence $q < i$ (by LessEq).
+    Qed.
+
+    (3) For all prime numbers $q$ and all natural numbers $b$ if $q^{b}$ divides $R$ then $q^{b} \leq B(q)$.
+    Proof.
+    Let $q$ be a prime number.
+    Let $b$ be a natural number such that $q^{b}$ divides $R$.
+    $q^{b}$ is a natural number (by PowerFacts).
+    $q^{b}$ divides $N$ (by 7, DividesTransitive).
+    Hence $q^{b} \leq B(q)$ (by Dominates).
+    Qed.
+
+    (9) $B$ dominates $R$ below $i$ (by 1, 2, 3, 4, Dominates).
+    (10) $i^{a} \leq B(i)$ (by 8, Dominates).
+    Hence the thesis (by 5, 9, 10).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{theorem}[SmoothBound]
+    Let $B$ be a real sequence.
+    For all natural numbers $M$ and all natural numbers $N$ if $N \neq 0$ and $B$ dominates $N$ below $M$ then $N \leq \Prod{B}{M}$.
+  \end{theorem}
+  \begin{proof}[by induction on $M$]
+    Let $M$ be a natural number.
+    Let $N$ be a natural number.
+    Assume $N \neq 0$ and $B$ dominates $N$ below $M$.
+
+    Case $M = 0$.
+    $N = 1$ (by DominatesNothing).
+    $\Prod{B}{0} = 1$ (by ProdZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $M \neq 0$.
+    Take a natural number $i$ such that $i = M - 1$ (by Predecessor).
+    (1) $M = i + 1$ (by SubAdd).
+    $i < M$ (by LessSuccessor).
+    $i \prec M$ (by InductionOrder).
+
+    (0) For all natural numbers $K$ if $K \neq 0$ and $B$ dominates $K$ below $i$ then $K \leq \Prod{B}{i}$.
+    (2) $\Prod{B}{i + 1} = \Prod{B}{i} * B(i)$ (by ProdSuccessor).
+    (3) $1 \leq B(i)$ (by Dominates).
+    $B(i)$ is a real number (by RealSequence).
+    (4) $B$ dominates $N$ below $i + 1$ (by 1).
+
+    Case $i$ is not prime.
+    $B$ dominates $N$ below $i$ (by 4, DominatesNonPrime).
+    (5) $N \leq \Prod{B}{i}$ (by 0).
+    $0 \leq N$ (by NaturalNonnegative).
+    (6) $0 \leq \Prod{B}{i}$ (by 5, LessEqTransitive).
+    $\Prod{B}{i} * 1 \leq \Prod{B}{i} * B(i)$ (by 3, 6, LessEqMul).
+    $\Prod{B}{i} * 1 = \Prod{B}{i}$ (by MulOne).
+    Hence the thesis (by 1, 2, 5, LessEqTransitive).
+    End.
+
+    Case $i$ is prime.
+    Take natural numbers $a,R$ such that $R$ peels $N$ at $i$ by $a$ (by PrimePowerSplit).
+    (7) $B$ dominates $R$ below $i$ and $i^{a} \leq B(i)$ and $N = i^{a} * R$ (by 4, DominatesPeeled).
+    (8) $i^{a}$ is a natural number (by PowerFacts).
+    $i^{a} * 0 = 0$ (by MulZero).
+    $R \neq 0$ (by 7).
+    (9) $R \leq \Prod{B}{i}$ (by 0, 7).
+    (10) $0 \leq R$ and $0 \leq i^{a}$ (by 8, NaturalNonnegative).
+    $R * i^{a} \leq \Prod{B}{i} * B(i)$ (by 7, 9, 10, ProductMonotone).
+    $R * i^{a} = i^{a} * R$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 7).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Products of different primes}
+
+A \emph{prime sieve} is the sequence $P$ with $P(k) = k$ for prime $k$
+and $P(k) = 1$ otherwise; its products are the products of the primes
+below a bound.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[PrimeSieve]
+    A prime sieve is a real sequence $P$ such that for all natural numbers $k$ (if $k$ is prime then $P(k) = k$) and (if $k$ is not prime then $P(k) = 1$).
+  \end{definition}
+
+  \begin{lemma}[PrimeSieveExists]
+    There exists a prime sieve.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number.
+    Define \[ P(k) = \begin{cases} k & : k \in \Primes \\ 1 & : k \notin \Primes \end{cases} \] for $k \in \mathbb{N}$.
+
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all natural numbers $k$ $P(k)$ is a real number (by 1, NaturalNumber).
+    $P$ is a real sequence (by 1, 2, RealSequence).
+    (3) For all natural numbers $k$ if $k$ is prime then $k \in \Primes$ (by 1, Primes).
+    (4) For all natural numbers $k$ if $k$ is not prime then $k \notin \Primes$ (by Primes).
+    For all natural numbers $k$ (if $k$ is prime then $P(k) = k$) and (if $k$ is not prime then $P(k) = 1$) (by 1, 3, 4).
+    Hence $P$ is a prime sieve (by PrimeSieve).
+  \end{proof}
+\end{forthel}
+
+\noindent
+A \emph{cut of $f$ at $n$} replaces the values $f(k)$ with $k < n$ by
+$1$; its products are the products of $f$ over the indices from $n$ on.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[CutOf]
+    Let $f$ be a real sequence.
+    A cut of $f$ at $n$ is a real sequence $g$ such that for all natural numbers $k$ (if $k < n$ then $g(k) = 1$) and (if $n \leq k$ then $g(k) = f(k)$).
+  \end{definition}
+
+  \begin{lemma}[CutExists]
+    Let $f$ be a real sequence.
+    Then there exists a cut of $f$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number.
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $f(k)$ is a real number (by NaturalNumber, RealSequence).
+    Define \[ g(k) = \begin{cases} 1 & : k < n \\ f(k) & : n \leq k \end{cases} \] for $k \in \mathbb{N}$.
+
+    (3) For all natural numbers $k$ $k < n$ or $n \leq k$ (by LessEqTotal).
+    (4) For all natural numbers $k$ if $k < n$ then it is wrong that $n \leq k$ (by NotLessEq).
+    (5) For all natural numbers $k$ $g(k)$ is a real number (by 1, 2, 3).
+    $g$ is a real sequence (by 1, 5, RealSequence).
+    For all natural numbers $k$ (if $k < n$ then $g(k) = 1$) and (if $n \leq k$ then $g(k) = f(k)$) (by 1, 4).
+    Hence $g$ is a cut of $f$ at $n$ (by CutOf).
+  \end{proof}
+
+  \begin{lemma}[CutBelow]
+    Let $f$ be a real sequence.
+    Let $g$ be a cut of $f$ at $n$.
+    For all natural numbers $m$ if $m \leq n$ then $\Prod{g}{m} = 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $m \leq n$.
+
+    Case $m = 0$.
+    Hence the thesis (by ProdZero).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    (1) $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $i \leq n$ then $\Prod{g}{i} = 1$.
+    (2) $i < n$ (by 1, LessLessEq).
+    $i \leq n$ (by 2, LessEq).
+    $g(i) = 1$ (by 2, CutOf).
+    $\Prod{g}{i + 1} = \Prod{g}{i} * g(i)$ (by ProdSuccessor).
+    $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by 0).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CutProduct]
+    Let $f$ be a real sequence.
+    Let $g$ be a cut of $f$ at $n$.
+    For all natural numbers $m$ if $n \leq m$ then $\Prod{f}{m} = \Prod{f}{n} * \Prod{g}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $n \leq m$.
+
+    Case $m = n$.
+    $n \leq n$ (by LessEqReflexive).
+    $\Prod{g}{n} = 1$ (by CutBelow).
+    $\Prod{f}{n} * 1 = \Prod{f}{n}$ (by MulOne).
+    End.
+
+    Case $m \neq n$.
+    $n < m$ (by LessEq).
+    $0 \leq n$ (by NaturalNonnegative).
+    $m \neq 0$ (by NotLessEq).
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $n \leq i$ then $\Prod{f}{i} = \Prod{f}{n} * \Prod{g}{i}$.
+    (1) $n \leq i$ (by LessSuccessorLessEq).
+    (2) $g(i) = f(i)$ (by 1, CutOf).
+    (3) $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ and $\Prod{g}{i + 1} = \Prod{g}{i} * g(i)$ (by ProdSuccessor).
+    $f(i)$ is a real number (by RealSequence).
+    $(\Prod{f}{n} * \Prod{g}{i}) * f(i) = \Prod{f}{n} * (\Prod{g}{i} * f(i))$ (by MulAssociative).
+    Hence the thesis (by 0, 1, 2, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+The sequence $f$ \emph{sifts $X$ below $m$} if every value $f(k)$ with
+$k < m$ is $1$, or $k$ is a prime divisor of $X$ and $f(k) = k$. A
+product of different prime divisors of $X$ divides $X$:
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{definition}[Sifts]
+    Let $f$ be a real sequence.
+    Let $X$ be a natural number.
+    $f$ sifts $X$ below $m$ iff for all natural numbers $k$ if $k < m$ then $f(k) = 1$ or ($k$ is prime and $f(k) = k$ and $k$ divides $X$).
+  \end{definition}
+
+  \begin{lemma}[SiftShorter]
+    Let $f$ be a real sequence.
+    Let $X$ be a natural number.
+    Assume that $f$ sifts $X$ below $m + 1$.
+    Then $f$ sifts $X$ below $m$ and ($f(m) = 1$ or ($m$ is prime and $f(m) = m$ and $m$ divides $X$)) and $f$ has natural terms below $m$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number (by SuccessorNatural).
+    (1) $m < m + 1$ (by LessSuccessor).
+
+    (2) For all natural numbers $k$ if $k < m$ then $f(k) = 1$ or ($k$ is prime and $f(k) = k$ and $k$ divides $X$).
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    $k < m + 1$ (by 1, LessTransitive).
+    Hence the thesis (by Sifts).
+    Qed.
+
+    (3) $f$ sifts $X$ below $m$ (by 2, Sifts).
+    (4) $f(m) = 1$ or ($m$ is prime and $f(m) = m$ and $m$ divides $X$) (by 1, Sifts).
+
+    (5) For all natural numbers $k$ such that $k < m$ $f(k)$ is a natural number.
+    Proof.
+    Let $k$ be a natural number such that $k < m$.
+    $f(k) = 1$ or $f(k) = k$ (by 2).
+    Hence $f(k)$ is a natural number (by OneNatural).
+    Qed.
+
+    $f$ has natural terms below $m$ (by 5, NaturalTerms).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SiftNoDivisor]
+    Let $f$ be a real sequence.
+    Let $X$ be a natural number.
+    Let $i$ be a prime number such that $f$ sifts $X$ below $i$ and $f$ has natural terms below $i$.
+    Then $i$ does not divide $\Prod{f}{i}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $i$ is a natural number and $1 < i$ and $i$ does not divide $1$ (by PrimeFacts).
+    $\Prod{f}{i}$ is a natural number (by 1, NaturalProd).
+    Take a natural number $c$ such that $\Prod{f}{i} = i * c$ (by 1, Divides).
+    Take a natural number $j$ such that $j < i$ and $i$ divides $f(j)$ (by 1, PrimeDividesProd).
+
+    (2) $f(j) = 1$ or ($j$ is prime and $f(j) = j$ and $j$ divides $X$) (by 1, Sifts).
+    $f(j) \neq 1$ (by 1).
+    $j$ is prime and $i$ divides $j$ (by 2).
+    $j \neq 0$ (by PrimeFacts).
+    $i \leq j$ (by 1, DivisorLessEq).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{theorem}[SiftProductDivides]
+    Let $f$ be a real sequence.
+    Let $X$ be a natural number.
+    For all natural numbers $m$ if $f$ sifts $X$ below $m$ then $\Prod{f}{m}$ is a natural number and $\Prod{f}{m}$ divides $X$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume that $f$ sifts $X$ below $m$.
+
+    Case $m = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    $1 * X = X$ (by OneMul).
+    $1$ divides $X$ (by OneNatural, Divides).
+    Hence the thesis (by OneNatural).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (1) $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+
+    (0) If $f$ sifts $X$ below $i$ then $\Prod{f}{i}$ is a natural number and $\Prod{f}{i}$ divides $X$.
+    $f$ sifts $X$ below $i + 1$ (by 1).
+    (2) $f$ sifts $X$ below $i$ and ($f(i) = 1$ or ($i$ is prime and $f(i) = i$ and $i$ divides $X$)) and $f$ has natural terms below $i$ (by SiftShorter).
+    Take a natural number $R$ such that $R = \Prod{f}{i}$ (by 0, 2).
+    (3) $R$ divides $X$ (by 0, 2).
+    (4) $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ (by ProdSuccessor).
+
+    Case $f(i) = 1$.
+    $R * 1 = R$ (by MulOne).
+    Hence the thesis (by 1, 3, 4).
+    End.
+
+    Case $f(i) \neq 1$.
+    (5) $i$ is prime and $f(i) = i$ and $i$ divides $X$ (by 2).
+    (6) $i$ does not divide $R$ (by 2, 5, SiftNoDivisor).
+    Take a natural number $Y$ such that $X = R * Y$ (by 3, Divides).
+    $i$ divides $R * Y$ (by 5).
+    $i$ divides $R$ or $i$ divides $Y$ (by 5, EuclidsLemma).
+    $i$ divides $Y$ (by 6).
+    Take a natural number $Z$ such that $Y = i * Z$ (by Divides).
+    $R * (i * Z) = (R * i) * Z$ (by MulAssociative).
+    (7) $X = (R * i) * Z$.
+    $R * i$ is a natural number (by ProductNatural).
+    $R * i$ divides $X$ (by 7, Divides).
+    Hence the thesis (by 1, 4, 5).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Two estimates for binomial coefficients}
+
+By the quotient of two consecutive coefficients:
+$\binom{2j+3}{j+1} \cdot (j+2) = \binom{2j+1}{j} \cdot 2 (2j+3)$ and
+$\binom{2n+2}{n+1} \cdot (n+1) = \binom{2n}{n} \cdot 2 (2n+1)$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[RatioCancel]
+    Let $B,C,F,G,x,y,z$ be real numbers.
+    Assume that $F * G$ is nonzero.
+    Assume $C * ((F * x) * (G * y)) = (B * (F * G)) * z$.
+    Then $C * (x * y) = B * z$.
+  \end{lemma}
+  \begin{proof}
+    $(F * x) * (G * y) = (F * G) * (x * y)$ (by MulShuffle).
+    $C * ((F * G) * (x * y)) = (C * (F * G)) * (x * y)$ (by MulAssociative).
+    $C * (F * G) = (F * G) * C$ and $B * (F * G) = (F * G) * B$ (by MulCommutative).
+    $((F * G) * C) * (x * y) = (F * G) * (C * (x * y))$ (by MulAssociative).
+    $((F * G) * B) * z = (F * G) * (B * z)$ (by MulAssociative).
+    $(F * G) * (C * (x * y)) = (F * G) * (B * z)$.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+
+  \begin{lemma}[HalfCancel]
+    Let $B,C,x,y,w$ be real numbers.
+    Assume that $y$ is nonzero.
+    Assume $C * (x * y) = B * ((y + y) * w)$.
+    Then $C * x = B * (2 * w)$.
+  \end{lemma}
+  \begin{proof}
+    $C * (x * y) = (C * x) * y$ (by MulAssociative).
+    $(C * x) * y = y * (C * x)$ (by MulCommutative).
+    (1) $C * (x * y) = y * (C * x)$.
+    $2 * y = y + y$ (by Double).
+    $2 * y = y * 2$ (by MulCommutative).
+    $(y * 2) * w = y * (2 * w)$ (by MulAssociative).
+
+    $B * (y * (2 * w)) = (B * y) * (2 * w)$ (by MulAssociative).
+    $B * y = y * B$ (by MulCommutative).
+    $(y * B) * (2 * w) = y * (B * (2 * w))$ (by MulAssociative).
+    (2) $B * ((y + y) * w) = y * (B * (2 * w))$.
+    $y * (C * x) = y * (B * (2 * w))$ (by 1, 2).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[TwoPower]
+    $2$ is a natural number and $0 < 2$ and $2^{k}$ is a natural number and $0 < 2^{k}$ and $2^{(k + 1) + (k + 1)} = 2^{k + k} * (2 * 2)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number (by Two, OneNatural, SumNatural).
+    (2) $0 < 2$ (by TwoPositive).
+    (3) $2^{k}$ is a natural number (by 1, PowerNatural).
+    (4) $0 < 2^{k}$ (by 2, PowerPositive).
+    $k + k$ is a natural number (by SumNatural).
+    $(k + k) + 1$ is a natural number (by SuccessorNatural).
+
+    $(k + 1) + (k + 1) = ((k + 1) + k) + 1$ (by AddAssociative).
+    $(k + 1) + k = (k + k) + 1$ (by AddAssociative, AddCommutative).
+    (5) $(k + 1) + (k + 1) = ((k + k) + 1) + 1$.
+    $2^{((k + k) + 1) + 1} = 2^{(k + k) + 1} * 2$ (by PowerSuccessor).
+    $2^{(k + k) + 1} = 2^{k + k} * 2$ (by PowerSuccessor).
+    $(2^{k + k} * 2) * 2 = 2^{k + k} * (2 * 2)$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[FactorialTwoSteps]
+    $\fac{((m + 1) + 1)} = \fac{m} * ((m + 1) * ((m + 1) + 1))$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number (by SuccessorNatural).
+    $\fac{((m + 1) + 1)} = \fac{(m + 1)} * ((m + 1) + 1)$ (by FactorialSuccessor).
+    $\fac{(m + 1)} = \fac{m} * (m + 1)$ (by FactorialSuccessor).
+    $(\fac{m} * (m + 1)) * ((m + 1) + 1) = \fac{m} * ((m + 1) * ((m + 1) + 1))$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[OddBinomialStep]
+    Let $j$ be a natural number.
+    Then $\Binom{(j + 1) + 1}{j + 1} \leq \Binom{j + 1}{j} * (2 * 2)$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $a$ such that $a = j + 1$ (by SuccessorNatural).
+    $a + 1$ is a natural number (by SuccessorNatural).
+    (1) $\Binom{a}{j}$ is a natural number and $\Binom{a}{j} * (\fac{a} * \fac{j}) = \fac{(a + j)}$ (by BinomialFacts).
+    (2) $\Binom{a + 1}{a}$ is a natural number and $\Binom{a + 1}{a} * (\fac{(a + 1)} * \fac{a}) = \fac{((a + 1) + a)}$ (by BinomialFacts).
+    (3) $\fac{(a + 1)} = \fac{a} * (a + 1)$ (by FactorialSuccessor).
+    (4) $\fac{a} = \fac{j} * a$ (by FactorialSuccessor).
+
+    $a + j$ is a natural number (by SumNatural).
+    $(a + 1) + (j + 1) = ((a + 1) + j) + 1$ (by AddAssociative).
+    $(a + 1) + j = (a + j) + 1$ (by AddAssociative, AddCommutative).
+    (5) $(a + 1) + a = ((a + j) + 1) + 1$.
+    $a + (j + 1) = (a + j) + 1$ (by AddAssociative).
+    (6) $(a + j) + 1 = a + a$.
+    (7) $\fac{(((a + j) + 1) + 1)} = \fac{(a + j)} * (((a + j) + 1) * (((a + j) + 1) + 1))$ (by FactorialTwoSteps).
+
+    (8) $\fac{a} * \fac{j}$ is a natural number and $\fac{a} * \fac{j}$ is nonzero (by FactorialProduct).
+    $\Binom{a + 1}{a} * ((\fac{a} * (a + 1)) * (\fac{j} * a)) = (\Binom{a}{j} * (\fac{a} * \fac{j})) * ((a + a) * ((a + a) + 1))$ (by 1, 2, 3, 4, 5, 6, 7).
+    $\fac{a},\fac{j}$ are real numbers (by FactorialFacts).
+    (9) $\Binom{a + 1}{a} * ((a + 1) * a) = \Binom{a}{j} * ((a + a) * ((a + a) + 1))$ (by 8, RatioCancel).
+    $0 \leq j$ (by NaturalNonnegative).
+    (10) $0 < a$ (by LessSuccessor, LessEqLess).
+    $a$ is nonzero (by 10, LessIrreflexive).
+    (11) $\Binom{a + 1}{a} * (a + 1) = \Binom{a}{j} * (2 * ((a + a) + 1))$ (by 9, HalfCancel).
+
+    $a + a$ is a natural number (by SumNatural).
+    $(a + a) + 1 < ((a + a) + 1) + 1$ (by LessSuccessor).
+    $(a + 1) + (a + 1) = ((a + 1) + a) + 1$ (by AddAssociative).
+    $(a + 1) + a = (a + a) + 1$ (by AddAssociative, AddCommutative).
+    $(a + a) + 1 \leq (a + 1) + (a + 1)$ (by LessEq).
+    $2 * (a + 1) = (a + 1) + (a + 1)$ (by Double).
+    (12) $(a + a) + 1 \leq 2 * (a + 1)$.
+    (13) $0 \leq 2$ (by TwoPositive, LessEq).
+    (14) $2 * ((a + a) + 1) \leq 2 * (2 * (a + 1))$ (by 12, 13, LessEqMul).
+    (15) $0 \leq \Binom{a}{j}$ (by 1, NaturalNonnegative).
+    $\Binom{a}{j} * (2 * ((a + a) + 1)) \leq \Binom{a}{j} * (2 * (2 * (a + 1)))$ (by 14, 15, LessEqMul).
+    $2 * (2 * (a + 1)) = (2 * 2) * (a + 1)$ (by MulAssociative).
+    $\Binom{a}{j} * ((2 * 2) * (a + 1)) = (\Binom{a}{j} * (2 * 2)) * (a + 1)$ (by MulAssociative).
+    (16) $\Binom{a + 1}{a} * (a + 1) \leq (\Binom{a}{j} * (2 * 2)) * (a + 1)$ (by 11).
+    $\Binom{a + 1}{a} * (a + 1) = (a + 1) * \Binom{a + 1}{a}$ and $(\Binom{a}{j} * (2 * 2)) * (a + 1) = (a + 1) * (\Binom{a}{j} * (2 * 2))$ (by MulCommutative).
+    (17) $(a + 1) * \Binom{a + 1}{a} \leq (a + 1) * (\Binom{a}{j} * (2 * 2))$ (by 16).
+    $a < a + 1$ (by LessSuccessor).
+    $0 < a + 1$ (by 10, LessTransitive).
+    Hence $\Binom{a + 1}{a} \leq \Binom{a}{j} * (2 * 2)$ (by 17, LessEqCancel).
+  \end{proof}
+
+  \begin{theorem}[OddBinomialBound]
+    For all natural numbers $j$ we have $\Binom{j + 1}{j} \leq 2^{j + j}$.
+  \end{theorem}
+  \begin{proof}[by induction on $j$]
+    Let $j$ be a natural number.
+
+    Case $j = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Binom{1}{0} = 1$ (by BinomialZero, OneNatural).
+    $0 + 0 = 0$ (by ZeroAdd).
+    $2^{0} = 1$ (by PowerZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $j \neq 0$.
+    Take a natural number $i$ such that $i = j - 1$ (by Predecessor).
+    (1) $j = i + 1$ (by SubAdd).
+    $i < j$ (by LessSuccessor).
+    $i \prec j$ (by InductionOrder).
+    (0) $\Binom{i + 1}{i} \leq 2^{i + i}$.
+    (2) $\Binom{(i + 1) + 1}{i + 1} \leq \Binom{i + 1}{i} * (2 * 2)$ (by OddBinomialStep).
+    (3) $2^{(i + 1) + (i + 1)} = 2^{i + i} * (2 * 2)$ and $0 < 2$ (by TwoPower).
+    $2 * 2$ is positive (by 3, PositiveProduct).
+    (4) $0 \leq 2 * 2$ (by LessEq).
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $\Binom{i + 1}{i}$ is a real number and $\Binom{(i + 1) + 1}{i + 1}$ is a real number (by BinomialMul).
+    $i + i$ is a natural number (by SumNatural).
+    $2^{i + i}$ is a real number.
+    $(2 * 2) * \Binom{i + 1}{i} \leq (2 * 2) * 2^{i + i}$ (by 0, 4, LessEqMul).
+    $(2 * 2) * \Binom{i + 1}{i} = \Binom{i + 1}{i} * (2 * 2)$ and $(2 * 2) * 2^{i + i} = 2^{i + i} * (2 * 2)$ (by MulCommutative).
+    $\Binom{i + 1}{i} * (2 * 2) \leq 2^{(i + 1) + (i + 1)}$ (by 3).
+    Hence the thesis (by 1, 2, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[CentralStep]
+    $\Binom{n + 1}{n + 1} * (n + 1) = \Binom{n}{n} * (2 * ((n + n) + 1))$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $a$ such that $a = n + 1$ (by SuccessorNatural).
+    (1) $\Binom{n}{n}$ is a natural number and $\Binom{n}{n} * (\fac{n} * \fac{n}) = \fac{(n + n)}$ (by BinomialFacts).
+    (2) $\Binom{a}{a}$ is a natural number and $\Binom{a}{a} * (\fac{a} * \fac{a}) = \fac{(a + a)}$ (by BinomialFacts).
+    (3) $\fac{a} = \fac{n} * a$ (by FactorialSuccessor).
+    $n + n$ is a natural number (by SumNatural).
+
+    $(n + 1) + (n + 1) = ((n + 1) + n) + 1$ (by AddAssociative).
+    $(n + 1) + n = (n + n) + 1$ (by AddAssociative, AddCommutative).
+    (4) $a + a = ((n + n) + 1) + 1$.
+    (5) $\fac{(((n + n) + 1) + 1)} = \fac{(n + n)} * (((n + n) + 1) * (((n + n) + 1) + 1))$ (by FactorialTwoSteps).
+    (6) $((n + n) + 1) * (a + a) = (a + a) * ((n + n) + 1)$ (by MulCommutative).
+
+    (7) $\fac{n} * \fac{n}$ is a natural number and $\fac{n} * \fac{n}$ is nonzero (by FactorialProduct).
+    $\Binom{a}{a} * ((\fac{n} * a) * (\fac{n} * a)) = (\Binom{n}{n} * (\fac{n} * \fac{n})) * ((a + a) * ((n + n) + 1))$ (by 1, 2, 3, 4, 5, 6).
+    $\fac{n}$ is a real number (by FactorialFacts).
+    (8) $\Binom{a}{a} * (a * a) = \Binom{n}{n} * ((a + a) * ((n + n) + 1))$ (by 7, RatioCancel).
+    $0 \leq n$ (by NaturalNonnegative).
+    (9) $0 < a$ (by LessSuccessor, LessEqLess).
+    $a$ is nonzero (by 9, LessIrreflexive).
+    Hence $\Binom{a}{a} * a = \Binom{n}{n} * (2 * ((n + n) + 1))$ (by 8, HalfCancel).
+  \end{proof}
+
+  \begin{theorem}[CentralLowerBound]
+    For all natural numbers $n$ if $n \neq 0$ then $2^{n + n} \leq (n + n) * \Binom{n}{n}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (1) $n = i + 1$ (by SubAdd).
+    (2) $2$ is a natural number and $0 < 2$ and $2^{(i + 1) + (i + 1)} = 2^{i + i} * (2 * 2)$ (by TwoPower).
+    (3) $\Binom{i + 1}{i + 1} * (i + 1) = \Binom{i}{i} * (2 * ((i + i) + 1))$ (by CentralStep).
+    (4) $\Binom{i}{i}$ is a natural number and $\Binom{n}{n}$ is a natural number (by BinomialFacts).
+    $i + i$ is a natural number (by SumNatural).
+    (5) $(i + i) + 1$ is a natural number (by SuccessorNatural).
+
+    $2 * n = n + n$ (by Double).
+    $(2 * n) * \Binom{n}{n} = 2 * (n * \Binom{n}{n})$ (by MulAssociative).
+    $n * \Binom{n}{n} = \Binom{n}{n} * n$ (by MulCommutative).
+    $2 * (\Binom{i}{i} * (2 * ((i + i) + 1))) = (2 * \Binom{i}{i}) * (2 * ((i + i) + 1))$ (by MulAssociative).
+    $2 * \Binom{i}{i} = \Binom{i}{i} * 2$ (by MulCommutative).
+    $(\Binom{i}{i} * 2) * (2 * ((i + i) + 1)) = (\Binom{i}{i} * ((i + i) + 1)) * (2 * 2)$ (by MulShuffle, MulCommutative).
+    (6) $(n + n) * \Binom{n}{n} = (\Binom{i}{i} * ((i + i) + 1)) * (2 * 2)$ (by 1, 3).
+    $2 * 2$ is positive (by 2, PositiveProduct).
+    (7) $0 \leq 2 * 2$ (by LessEq).
+
+    Case $i = 0$.
+    $\Binom{0}{0} = 1$ (by BinomialZero, ZeroNatural).
+    $0 + 0 = 0$ (by ZeroAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1 * 1 = 1$ (by MulOne).
+
+    $2^{0} = 1$ (by PowerZero).
+    $1 * (2 * 2) = 2 * 2$ (by OneMul).
+    $(n + n) * \Binom{n}{n} = 2 * 2$ (by 6).
+    $2^{n + n} = 2 * 2$ (by 1, 2).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $i \neq 0$.
+    $i < n$ (by 1, LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $2^{i + i} \leq (i + i) * \Binom{i}{i}$.
+    $i + i < (i + i) + 1$ (by LessSuccessor).
+    (8) $i + i \leq (i + i) + 1$ (by LessEq).
+    (9) $0 \leq \Binom{i}{i}$ (by 4, NaturalNonnegative).
+    $\Binom{i}{i} * (i + i) \leq \Binom{i}{i} * ((i + i) + 1)$ (by 8, 9, LessEqMul).
+    $\Binom{i}{i} * (i + i) = (i + i) * \Binom{i}{i}$ (by MulCommutative).
+    $2^{i + i}$ is a real number.
+    (10) $2^{i + i} \leq \Binom{i}{i} * ((i + i) + 1)$ (by 0, LessEqTransitive).
+    $\Binom{i}{i} * ((i + i) + 1)$ is a natural number (by 4, 5, ProductNatural).
+    $(2 * 2) * 2^{i + i} \leq (2 * 2) * (\Binom{i}{i} * ((i + i) + 1))$ (by 7, 10, LessEqMul).
+    $(2 * 2) * 2^{i + i} = 2^{i + i} * (2 * 2)$ and $(2 * 2) * (\Binom{i}{i} * ((i + i) + 1)) = (\Binom{i}{i} * ((i + i) + 1)) * (2 * 2)$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 6).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The product of the primes up to $m$}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[HalfExists]
+    For all natural numbers $m$ there exists a natural number $j$ such that $m = j + j$ or $m = (j + j) + 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+
+    Case $m = 0$.
+    $0 + 0 = 0$ (by ZeroAdd).
+    Hence the thesis (by ZeroNatural).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (1) $m = i + 1$ (by SubAdd).
+    $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) There exists a natural number $j$ such that $i = j + j$ or $i = (j + j) + 1$.
+    Take a natural number $j$ such that $i = j + j$ or $i = (j + j) + 1$ (by 0).
+
+    Case $i = j + j$.
+    Hence $m = (j + j) + 1$ (by 1).
+    End.
+
+    Case $i = (j + j) + 1$.
+    $j + 1$ is a natural number (by SuccessorNatural).
+    $(j + 1) + (j + 1) = ((j + 1) + j) + 1$ (by AddAssociative).
+    $(j + 1) + j = (j + j) + 1$ (by AddAssociative, AddCommutative).
+    Hence $m = (j + 1) + (j + 1)$ (by 1).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[SieveFacts]
+    Let $P$ be a prime sieve.
+    Then $P(k)$ is a natural number and $1 \leq P(k)$ and $0 \leq \Prod{P}{m}$ and ($P(k) = 1$ or ($k$ is prime and $P(k) = k$)).
+  \end{lemma}
+  \begin{proof}
+    (1) (If $k$ is prime then $P(k) = k$) and (if $k$ is not prime then $P(k) = 1$) (by PrimeSieve).
+    (2) $P(k) = 1$ or ($k$ is prime and $P(k) = k$) (by 1).
+    (3) $P(k)$ is a natural number (by 2, OneNatural).
+
+    (4) $1 \leq P(k)$.
+    Proof.
+    Case $P(k) = 1$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $P(k) \neq 1$.
+    $k$ is prime and $P(k) = k$ (by 2).
+    $1 < k$ (by PrimeFacts).
+    Hence the thesis (by LessEq).
+    End.
+    Qed.
+
+    (5) For all natural numbers $i$ if $i < m$ then $0 \leq P(i)$ and $P(i) \leq P(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    (If $i$ is prime then $P(i) = i$) and (if $i$ is not prime then $P(i) = 1$) (by PrimeSieve).
+    $P(i)$ is a natural number (by OneNatural).
+    Hence $0 \leq P(i)$ and $P(i) \leq P(i)$ (by NaturalNonnegative, LessEqReflexive).
+    Qed.
+
+    $P$ stays under $P$ below $m$ (by 5, StaysUnder).
+    $0 \leq \Prod{P}{m}$ (by ProdMonotone).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[EvenSieve]
+    Let $P$ be a prime sieve.
+    Let $j$ be a natural number.
+    Then $P(j + j) \leq 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2$ is a natural number and $0 < 2$ (by TwoPower).
+    $j + j$ is a natural number (by SumNatural).
+    (2) $P(j + j) = 1$ or ($j + j$ is prime and $P(j + j) = j + j$) (by SieveFacts).
+
+    Case $P(j + j) = 1$.
+    $1 < 2$ (by TwoPositive).
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $P(j + j) \neq 1$.
+    (3) $j + j$ is prime and $P(j + j) = j + j$ (by 2).
+    $2 * j = j + j$ (by Double).
+    $2$ divides $j + j$ (by 1, Divides).
+    $2$ is a divisor of $j + j$ (by 1).
+    $2 = 1$ or $2 = j + j$ (by 3, Prime).
+    $1 < 2$ (by TwoPositive).
+    $2 \neq 1$ (by LessIrreflexive).
+    $P(j + j) = 2$ (by 3).
+    Hence the thesis (by LessEqReflexive).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+Every prime $q$ with $j + 2 \leq q \leq 2j + 1$ divides
+$\binom{2j+1}{j}$, since it divides $(2j+1)!$ and not $(j+1)! \cdot j!$.
+So the product of these primes is at most $\binom{2j+1}{j} \leq 4^j$.
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[MiddlePrimeDivides]
+    Let $j$ be a natural number.
+    Let $q$ be a prime number such that $(j + 1) + 1 \leq q$ and $q \leq (j + 1) + j$.
+    Then $q$ divides $\Binom{j + 1}{j}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $a$ such that $a = j + 1$ (by SuccessorNatural).
+    (1) $q$ is a natural number and $1 < q$ (by PrimeFacts).
+    (2) $\Binom{a}{j}$ is a natural number and $\Binom{a}{j} * (\fac{a} * \fac{j}) = \fac{(a + j)}$ (by BinomialFacts).
+    $a + j$ is a natural number (by SumNatural).
+    $1 \leq q$ (by 1, LessEq).
+    $q$ divides $\fac{(a + j)}$ (by 1, DividesFactorial).
+    (3) $\fac{a}$ is a natural number and $\fac{j}$ is a natural number (by FactorialFacts).
+    $\fac{a} * \fac{j}$ is a natural number (by 3, ProductNatural).
+    (4) $q$ divides $\Binom{a}{j}$ or $q$ divides $\fac{a} * \fac{j}$ (by 2, EuclidsLemma).
+
+    (5) $q$ does not divide $\fac{a} * \fac{j}$.
+    Proof.
+    Assume the contrary.
+    (6) $q$ divides $\fac{a}$ or $q$ divides $\fac{j}$ (by 3, EuclidsLemma).
+    $j < a$ (by LessSuccessor).
+    $a < a + 1$ (by LessSuccessor).
+    (7) $a < q$ (by LessLessEq).
+    (8) $j < q$ (by 7, LessTransitive).
+
+    Case $q$ divides $\fac{a}$.
+    $q \leq a$ (by PrimeDividesFactorial).
+    Contradiction (by 7, NotLessEq).
+    End.
+
+    Case $q$ divides $\fac{j}$.
+    $q \leq j$ (by PrimeDividesFactorial).
+    Contradiction (by 8, NotLessEq).
+    End.
+    Qed.
+
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[CutSifts]
+    Let $P$ be a prime sieve.
+    Let $j$ be a natural number.
+    Let $g$ be a cut of $P$ at $(j + 1) + 1$.
+    Then $g$ sifts $\Binom{j + 1}{j}$ below $((j + 1) + j) + 1$.
+  \end{lemma}
+  \begin{proof}
+    (6) $j + 1$ is a natural number (by SuccessorNatural).
+    (7) $(j + 1) + 1$ is a natural number (by 6, SuccessorNatural).
+    (8) $(j + 1) + j$ is a natural number (by 6, SumNatural).
+    (9) $((j + 1) + j) + 1$ is a natural number (by 8, SuccessorNatural).
+    (10) $\Binom{j + 1}{j}$ is a natural number (by 6, BinomialFacts).
+
+    (1) For all natural numbers $k$ if $k < ((j + 1) + j) + 1$ then $g(k) = 1$ or ($k$ is prime and $g(k) = k$ and $k$ divides $\Binom{j + 1}{j}$).
+    Proof.
+    Let $k$ be a natural number such that $k < ((j + 1) + j) + 1$.
+    (2) (If $k < (j + 1) + 1$ then $g(k) = 1$) and (if $(j + 1) + 1 \leq k$ then $g(k) = P(k)$) (by 7, CutOf).
+    (3) $P(k) = 1$ or ($k$ is prime and $P(k) = k$) (by SieveFacts).
+
+    Case $k < (j + 1) + 1$.
+    Hence the thesis (by 2).
+    End.
+
+    Case $(j + 1) + 1 \leq k$.
+    (4) $g(k) = P(k)$ (by 2).
+
+    Case $P(k) = 1$.
+    Hence the thesis (by 4).
+    End.
+
+    Case $P(k) \neq 1$.
+    (5) $k$ is prime and $P(k) = k$ (by 3).
+    (11) $k \leq (j + 1) + j$ (by 8, LessSuccessorLessEq).
+    $k$ divides $\Binom{j + 1}{j}$ (by 5, 11, MiddlePrimeDivides).
+    Hence the thesis (by 4, 5).
+    End.
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 9, 10, Sifts).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $k,l,m,n,b,c$ denote natural numbers.
+
+  \begin{lemma}[PrimorialOdd]
+    Let $P$ be a prime sieve.
+    Let $j$ be a natural number.
+    Assume $\Prod{P}{(j + 1) + 1} \leq 2^{(j + 1) + (j + 1)}$.
+    Then $\Prod{P}{((j + 1) + j) + 1} \leq 2^{((j + 1) + j) + ((j + 1) + j)}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $a$ such that $a = j + 1$ (by SuccessorNatural).
+    (1) $a + 1$ is a natural number (by SuccessorNatural).
+    (2) $a + j$ is a natural number (by SumNatural).
+    (3) $(a + j) + 1$ is a natural number (by 2, SuccessorNatural).
+    Take a cut $g$ of $P$ at $a + 1$ (by 1, CutExists).
+    (4) $g$ sifts $\Binom{a}{j}$ below $(a + j) + 1$ (by CutSifts).
+    (5) $\Binom{a}{j}$ is a natural number and $\Binom{a}{j} * (\fac{a} * \fac{j}) = \fac{(a + j)}$ (by BinomialFacts).
+    (6) $\Prod{g}{(a + j) + 1}$ is a natural number and $\Prod{g}{(a + j) + 1}$ divides $\Binom{a}{j}$ (by 3, 4, 5, SiftProductDivides).
+
+    $\fac{(a + j)} \neq 0$ (by 2, FactorialFacts).
+    $0 * (\fac{a} * \fac{j}) = 0$ (by MulZero).
+    $\Binom{a}{j} \neq 0$ (by 5).
+    (7) $\Prod{g}{(a + j) + 1} \leq \Binom{a}{j}$ (by 5, 6, DivisorLessEq).
+    (8) $\Binom{a}{j} \leq 2^{j + j}$ (by OddBinomialBound).
+    $j + j$ is a natural number and $a + a$ is a natural number (by SumNatural).
+    $2^{j + j}$ is a real number and $2^{a + a}$ is a real number.
+    (9) $\Prod{g}{(a + j) + 1} \leq 2^{j + j}$ (by 5, 6, 7, 8, LessEqTransitive).
+
+    $0 \leq j$ (by NaturalNonnegative).
+    $0 + a \leq j + a$ (by LessEqAdd).
+    $0 + a = a$ (by ZeroAdd).
+    $j + a = a + j$ (by AddCommutative).
+    $a \leq a + j$.
+    (10) $a + 1 \leq (a + j) + 1$ (by LessEqAdd).
+    (11) $\Prod{P}{(a + j) + 1} = \Prod{P}{a + 1} * \Prod{g}{(a + j) + 1}$ (by 1, 3, 10, CutProduct).
+    (12) $0 \leq \Prod{P}{a + 1}$ (by 1, SieveFacts).
+    (13) $0 \leq \Prod{g}{(a + j) + 1}$ (by 6, NaturalNonnegative).
+    $\Prod{P}{a + 1}$ is a real number.
+    (14) $\Prod{P}{a + 1} * \Prod{g}{(a + j) + 1} \leq 2^{a + a} * 2^{j + j}$ (by 6, 9, 12, 13, ProductMonotone).
+    $2^{(a + a) + (j + j)} = 2^{a + a} * 2^{j + j}$ (by PowerOfSum).
+    $(a + j) + (a + j) = (a + a) + (j + j)$ (by AddShuffle).
+    Hence the thesis (by 11, 14).
+  \end{proof}
+
+  \begin{lemma}[PrimorialNext]
+    Let $P$ be a prime sieve.
+    Let $i$ be a natural number.
+    Assume $\Prod{P}{i + 1} \leq 2^{i + i}$ and $P(i + 1) \leq 2 * 2$.
+    Then $\Prod{P}{(i + 1) + 1} \leq 2^{(i + 1) + (i + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $i + 1$ is a natural number (by SuccessorNatural).
+    (2) $2^{(i + 1) + (i + 1)} = 2^{i + i} * (2 * 2)$ (by TwoPower).
+    (3) $\Prod{P}{(i + 1) + 1} = \Prod{P}{i + 1} * P(i + 1)$ (by 1, ProdSuccessor).
+    (4) $0 \leq \Prod{P}{i + 1}$ and $P(i + 1)$ is a natural number (by 1, SieveFacts).
+    (5) $0 \leq P(i + 1)$ (by 4, NaturalNonnegative).
+
+    $i + i$ is a natural number (by SumNatural).
+    $2^{i + i}$ is a real number.
+    $\Prod{P}{i + 1}$ is a real number.
+    $\Prod{P}{i + 1} * P(i + 1) \leq 2^{i + i} * (2 * 2)$ (by 4, 5, ProductMonotone).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{theorem}[Primorial]
+    Let $P$ be a prime sieve.
+    For all natural numbers $m$ we have $\Prod{P}{m + 1} \leq 2^{m + m}$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    (1) $2$ is a natural number and $0 < 2$ (by TwoPower).
+    $2 * 2$ is positive (by 1, PositiveProduct).
+    $1 < 2$ (by TwoPositive).
+    $2 * 1 < 2 * 2$ (by 1, LessMul).
+    $2 * 1 = 2$ (by MulOne).
+    (2) $1 \leq 2 * 2$ and $2 \leq 2 * 2$ (by LessTransitive, LessEq).
+
+    Case $m = 0$.
+    $\Prod{P}{0 + 1} = \Prod{P}{0} * P(0)$ (by ProdSuccessor, ZeroNatural).
+    $\Prod{P}{0} = 1$ (by ProdZero).
+    $P(0) = 1$ or ($0$ is prime and $P(0) = 0$) (by ZeroNatural, SieveFacts).
+    $1 * 1 = 1$ (by MulOne).
+    $1 * 0 = 0$ (by MulZero).
+
+    $0 < 1$ (by ZeroLessOne).
+    (3) $\Prod{P}{0 + 1} \leq 1$ (by LessEq, LessEqReflexive).
+    $0 + 0 = 0$ (by ZeroAdd).
+    $2^{0} = 1$ (by PowerZero).
+    Hence the thesis (by 3).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (4) $m = i + 1$ (by SubAdd).
+    (5) $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (6) $\Prod{P}{i + 1} \leq 2^{i + i}$.
+    Take a natural number $j$ such that $m = j + j$ or $m = (j + j) + 1$ (by HalfExists).
+
+    Case $m = j + j$.
+    $P(j + j) \leq 2$ (by EvenSieve).
+    $P(m)$ is a natural number (by SieveFacts).
+    $P(i + 1) \leq 2 * 2$ (by 1, 2, 4, LessEqTransitive).
+    $\Prod{P}{(i + 1) + 1} \leq 2^{(i + 1) + (i + 1)}$ (by 6, PrimorialNext).
+    Hence the thesis (by 4).
+    End.
+
+    Case $m = (j + j) + 1$.
+
+    Case $j = 0$.
+    $0 + 0 = 0$ (by ZeroAdd).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $m = 1$.
+    $1$ is not prime (by PrimeFacts, LessIrreflexive).
+
+    $P(1) = 1$ (by OneNatural, PrimeSieve).
+    $P(i + 1) \leq 2 * 2$ (by 2, 4).
+    $\Prod{P}{(i + 1) + 1} \leq 2^{(i + 1) + (i + 1)}$ (by 6, PrimorialNext).
+    Hence the thesis (by 4).
+    End.
+
+    Case $j \neq 0$.
+    $j + 1$ is a natural number (by SuccessorNatural).
+    $(j + 1) + j = (j + j) + 1$ (by AddAssociative, AddCommutative).
+    (7) $m = (j + 1) + j$.
+    $0 < j$ (by NonzeroPositive).
+    $0 + (j + 1) < j + (j + 1)$ (by LessAdd).
+    $0 + (j + 1) = j + 1$ (by ZeroAdd).
+    $j + (j + 1) = (j + 1) + j$ (by AddCommutative).
+    $j + 1 < m$ (by 7).
+    $j + 1 \prec m$ (by InductionOrder).
+    (8) $\Prod{P}{(j + 1) + 1} \leq 2^{(j + 1) + (j + 1)}$.
+    (9) $\Prod{P}{((j + 1) + j) + 1} \leq 2^{((j + 1) + j) + ((j + 1) + j)}$ (by 8, PrimorialOdd).
+    Hence the thesis (by 7, 9).
+    End.
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,719 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Ring Laws for Complex Power Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The convolution of complex sequences is commutative
+(\emph{ComplexCommutative}) and associative
+(\emph{ComplexAssociative}), and it distributes over the termwise sum
+$\cplus{F}{G}$ (\emph{SeriesDistributive}). The proofs follow the
+pattern of the real case: for polynomials the laws hold because the
+values $\cval{F}{n}{x}$ of complex polynomials at real numbers $x$
+multiply and add like complex numbers (\emph{ComplexRender},
+\emph{CPlusRender}); polynomials with the same values at all real
+numbers have the same coefficients; and the first $n$ terms of a
+product or a sum only depend on the first $n$ terms of the arguments
+(\emph{ComplexCongruence}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/complex-series.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym coincide/-s]
+
+  [synonym fade/-s]
+
+  [synonym render/-s]
+
+  [synonym join/-s]
+
+  [synonym cut/-s]
+
+  [synonym match/matches]
+
+  [synonym separate/-s]
+
+  [synonym die/-s]
+
+  [synonym agree/-s]
+
+  [synonym clip/-s]
+\end{forthel}
+
+
+
+\section{Values of complex polynomials}
+
+\noindent
+$F$ \emph{dies at $n$} if both parts fade at $n$;
+$\cval{F}{n}{x} = (\poly{\rs{F}}{n}{x}, \poly{\is{F}}{n}{x})$ is the
+value at the real number $x$ of the polynomial with the first $n$
+coefficients of $F$. $F$ \emph{is level with $G$ below $n$} if these
+values agree for all $x$; then $F(k) = G(k)$ for $k < n$
+(\emph{LevelTerms}).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Dies]
+    Let $F$ be a complex sequence.
+    $F$ dies at $n$ iff $\rs{F}$ fades at $n$ and $\is{F}$ fades at $n$.
+  \end{definition}
+
+  \begin{definition}[CVal]
+    Let $F$ be a complex sequence.
+    $\cval{F}{n}{x} = (\poly{\rs{F}}{n}{x},\poly{\is{F}}{n}{x})$.
+  \end{definition}
+
+  \begin{lemma}[CValFacts]
+    Let $F$ be a complex sequence.
+    Then $\cval{F}{n}{x}$ is a complex number and $\cval{F}{n}{x} = (\poly{\rs{F}}{n}{x},\poly{\is{F}}{n}{x})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence (by PartValues).
+    Take real numbers $a,b$ such that $a = \poly{\rs{F}}{n}{x}$ and $b = \poly{\is{F}}{n}{x}$ (by 0).
+    (1) $\cval{F}{n}{x} = (a,b)$ (by CVal).
+    $(a,b)$ is a complex number (by ComplexIntro).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[SeparateRender]
+    Let $A,B,C,D,R$ be real sequences.
+    Assume that $A$ fades at $n$ and $B$ fades at $n$ and $C$ fades at $m$ and $D$ fades at $m$.
+    Assume that $R$ separates $\conv{A}{C}$ from $\conv{B}{D}$.
+    Then $R$ fades at $n + m$ and $\poly{R}{n + m}{x} = (\poly{A}{n}{x} * \poly{C}{m}{x}) - (\poly{B}{n}{x} * \poly{D}{m}{x})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\conv{A}{C}$ is a real sequence and $\conv{B}{D}$ is a real sequence (by ConvSequence).
+    Take real sequences $H,K$ such that $H = \conv{A}{C}$ and $K = \conv{B}{D}$ (by 0).
+    (1) $H$ renders $A$ at $n$ times $C$ at $m$ (by CauchyExact).
+    (2) $K$ renders $B$ at $n$ times $D$ at $m$ (by CauchyExact).
+    (3) $H$ fades at $n + m$ and $\poly{H}{n + m}{x} = \poly{A}{n}{x} * \poly{C}{m}{x}$ (by 1, RenderValue).
+    (4) $K$ fades at $n + m$ and $\poly{K}{n + m}{x} = \poly{B}{n}{x} * \poly{D}{m}{x}$ (by 2, RenderValue).
+    (5) $R$ separates $H$ from $K$.
+    (6) $R$ fades at $n + m$.
+
+    Proof.
+    Let $i$ be a natural number such that $n + m \leq i$.
+    $H(i) = 0$ (by 3, SumNatural, FadeValue).
+    $K(i) = 0$ (by 4, SumNatural, FadeValue).
+    $R(i) = H(i) - K(i)$ (by 5, SeparatePoly).
+    $0 - 0 = 0$.
+    Qed.
+    (7) $\poly{R}{n + m}{x} = \poly{H}{n + m}{x} - \poly{K}{n + m}{x}$ (by 5, SumNatural, SeparatePoly).
+    Hence the thesis (by 3, 4, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[JoinRender]
+    Let $A,B,C,D,R$ be real sequences.
+    Assume that $A$ fades at $n$ and $B$ fades at $n$ and $C$ fades at $m$ and $D$ fades at $m$.
+    Assume that $R$ joins $\conv{A}{C}$ and $\conv{B}{D}$.
+    Then $R$ fades at $n + m$ and $\poly{R}{n + m}{x} = (\poly{A}{n}{x} * \poly{C}{m}{x}) + (\poly{B}{n}{x} * \poly{D}{m}{x})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\conv{A}{C}$ is a real sequence and $\conv{B}{D}$ is a real sequence (by ConvSequence).
+    Take real sequences $H,K$ such that $H = \conv{A}{C}$ and $K = \conv{B}{D}$ (by 0).
+    (1) $H$ renders $A$ at $n$ times $C$ at $m$ (by CauchyExact).
+    (2) $K$ renders $B$ at $n$ times $D$ at $m$ (by CauchyExact).
+    (3) $H$ fades at $n + m$ and $\poly{H}{n + m}{x} = \poly{A}{n}{x} * \poly{C}{m}{x}$ (by 1, RenderValue).
+    (4) $K$ fades at $n + m$ and $\poly{K}{n + m}{x} = \poly{B}{n}{x} * \poly{D}{m}{x}$ (by 2, RenderValue).
+    (5) $R$ joins $H$ and $K$.
+    (6) $R$ fades at $n + m$.
+
+    Proof.
+    Let $i$ be a natural number such that $n + m \leq i$.
+    $H(i) = 0$ (by 3, SumNatural, FadeValue).
+    $K(i) = 0$ (by 4, SumNatural, FadeValue).
+    $R(i) = H(i) + K(i)$ (by 5, JoinPoly).
+    $0 + 0 = 0$.
+    Qed.
+    (7) $\poly{R}{n + m}{x} = \poly{H}{n + m}{x} + \poly{K}{n + m}{x}$ (by 5, SumNatural, JoinPoly).
+    Hence the thesis (by 3, 4, 6, 7).
+  \end{proof}
+
+  \begin{theorem}[ComplexRender]
+    Let $F,G$ be complex sequences.
+    Assume that $F$ dies at $n$ and $G$ dies at $m$.
+    Then $\cconv{F}{G}$ dies at $n + m$ and $\cval{\cconv{F}{G}}{n + m}{x} = \cmul{\cval{F}{n}{x}}{\cval{G}{m}{x}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    Take real sequences $A,B,C,D$ such that $A = \rs{F}$ and $B = \is{F}$ and $C = \rs{G}$ and $D = \is{G}$ (by 0).
+    (1) $A$ fades at $n$ and $B$ fades at $n$ (by Dies).
+    (2) $C$ fades at $m$ and $D$ fades at $m$ (by Dies).
+    (3) $\cconv{F}{G}$ is a complex sequence (by CConvParts).
+
+    Take a complex sequence $P$ such that $P = \cconv{F}{G}$ (by 3).
+    (4) $\rs{P}$ is a real sequence and $\is{P}$ is a real sequence (by PartValues).
+    Take real sequences $R,S$ such that $R = \rs{P}$ and $S = \is{P}$ (by 4).
+    (4a) $R = \rs{P}$ and $S = \is{P}$.
+    (5) $R$ separates $\conv{A}{C}$ from $\conv{B}{D}$ and $S$ joins $\conv{A}{D}$ and $\conv{B}{C}$ (by CConvSeparates).
+
+    (6) $R$ fades at $n + m$ and $\poly{R}{n + m}{x} = (\poly{A}{n}{x} * \poly{C}{m}{x}) - (\poly{B}{n}{x} * \poly{D}{m}{x})$ (by 1, 2, 5, SeparateRender).
+    (7) $S$ fades at $n + m$ and $\poly{S}{n + m}{x} = (\poly{A}{n}{x} * \poly{D}{m}{x}) + (\poly{B}{n}{x} * \poly{C}{m}{x})$ (by 1, 2, 5, JoinRender).
+    (8) $P$ dies at $n + m$ (by 6, 7, SumNatural, Dies).
+    Take real numbers $a,b,c,d$ such that $a = \poly{A}{n}{x}$ and $b = \poly{B}{n}{x}$ and $c = \poly{C}{m}{x}$ and $d = \poly{D}{m}{x}$.
+    (9) $\cval{F}{n}{x} = (a,b)$ (by CValFacts).
+
+    (10) $\cval{G}{m}{x} = (c,d)$ (by CValFacts).
+    (11) $\cval{P}{n + m}{x} = (\poly{R}{n + m}{x},\poly{S}{n + m}{x})$ (by 4a, SumNatural, CValFacts).
+    (12) $\cmul{(a,b)}{(c,d)} = ((a * c) - (b * d),(a * d) + (b * c))$ (by ProductOfPairs).
+    (13) $\cval{P}{n + m}{x} = ((a * c) - (b * d),(a * d) + (b * c))$ (by 6, 7, 11).
+    Hence the thesis (by 8, 9, 10, 12, 13).
+  \end{proof}
+
+  \begin{definition}[ComplexEquivalent]
+    Let $F,G$ be complex sequences.
+    $F$ is level with $G$ below $n$ iff $\cval{F}{n}{t} = \cval{G}{n}{t}$ for all real numbers $t$.
+  \end{definition}
+
+  \begin{lemma}[LevelTerms]
+    Let $F,G$ be complex sequences such that $F$ is level with $G$ below $n$.
+    Assume $k < n$.
+    Then $\rs{F}(k) = \rs{G}(k)$ and $\is{F}(k) = \is{G}(k)$ and $F(k) = G(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    Take real sequences $A,B,C,D$ such that $A = \rs{F}$ and $B = \is{F}$ and $C = \rs{G}$ and $D = \is{G}$ (by 0).
+    (1) For all real numbers $t$ we have $\poly{A}{n}{t} = \poly{C}{n}{t}$ and $\poly{B}{n}{t} = \poly{D}{n}{t}$.
+    Proof.
+    Let $t$ be a real number.
+    (2) $\cval{F}{n}{t} = \cval{G}{n}{t}$ (by ComplexEquivalent).
+
+    (3) $\cval{F}{n}{t} = (\poly{A}{n}{t},\poly{B}{n}{t})$ (by CValFacts).
+    (4) $\cval{G}{n}{t} = (\poly{C}{n}{t},\poly{D}{n}{t})$ (by CValFacts).
+    (5) $(\poly{A}{n}{t},\poly{B}{n}{t}) = (\poly{C}{n}{t},\poly{D}{n}{t})$ (by 2, 3, 4).
+    Hence the thesis (by 5, PairEquality).
+    Qed.
+    (6) $A$ is equivalent to $C$ below $n$.
+    Proof.
+
+    Let $t$ be a real number.
+    $\poly{A}{n}{t} = \poly{C}{n}{t}$ (by 1).
+    Qed.
+    (7) $B$ is equivalent to $D$ below $n$.
+    Proof.
+    Let $t$ be a real number.
+
+    $\poly{B}{n}{t} = \poly{D}{n}{t}$ (by 1).
+    Qed.
+    (8) $A(k) = C(k)$ (by 6, CoefficientsEqual).
+    (9) $B(k) = D(k)$ (by 7, CoefficientsEqual).
+    (10) $F(k) = (A(k),B(k))$ (by PartValues).
+    (11) $G(k) = (C(k),D(k))$ (by PartValues).
+    Hence the thesis (by 8, 9, 10, 11).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Commutativity and associativity}
+
+\noindent
+$F$ \emph{agrees with $G$ below $n$} if the parts coincide below $n$,
+and a \emph{clip} of $F$ at $n$ is a complex polynomial that agrees
+with $F$ below $n$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[Agrees]
+    Let $F,G$ be complex sequences.
+    $F$ agrees with $G$ below $n$ iff $\rs{F}$ coincides with $\rs{G}$ below $n$ and $\is{F}$ coincides with $\is{G}$ below $n$.
+  \end{definition}
+
+  \begin{lemma}[AgreeValue]
+    Let $F,G$ be complex sequences such that $F$ agrees with $G$ below $n$.
+    Assume $k < n$.
+    Then $\rs{F}(k) = \rs{G}(k)$ and $\is{F}(k) = \is{G}(k)$ and $F(k) = G(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\rs{F}$ coincides with $\rs{G}$ below $n$ and $\is{F}$ coincides with $\is{G}$ below $n$ (by Agrees).
+    (2) $\rs{F}(k) = \rs{G}(k)$ (by 0, 1, CoincideValue).
+    (3) $\is{F}(k) = \is{G}(k)$ (by 0, 1, CoincideValue).
+    $F(k) = (\rs{F}(k),\is{F}(k))$ (by PartValues).
+    $G(k) = (\rs{G}(k),\is{G}(k))$ (by PartValues).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[Clip]
+    Let $F$ be a complex sequence.
+    A clip of $F$ at $n$ is a complex sequence $C$ such that $C$ dies at $n$ and $F$ agrees with $C$ below $n$.
+  \end{definition}
+
+  \begin{lemma}[ClipExists]
+    Let $F$ be a complex sequence.
+    Then there exists a complex sequence $C$ such that $C$ is a clip of $F$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence (by PartValues).
+    Take a real sequence $A$ such that $A$ is a cut of $\rs{F}$ at $n$ (by 0, CutExists).
+    Take a real sequence $B$ such that $B$ is a cut of $\is{F}$ at $n$ (by 0, CutExists).
+    (1) $A$ fades at $n$ and $\rs{F}$ coincides with $A$ below $n$ (by 0, CutFacts).
+    (2) $B$ fades at $n$ and $\is{F}$ coincides with $B$ below $n$ (by 0, CutFacts).
+
+    Take a complex sequence $C$ such that for all natural numbers $c$ we have $C(c) = (A(c),B(c))$ (by PairingExists).
+    (3) For all natural numbers $c$ we have $\rs{C}(c) = A(c)$ and $\is{C}(c) = B(c)$.
+    Proof.
+    Let $c$ be a natural number.
+    $C(c) = (\rs{C}(c),\is{C}(c))$ and $\rs{C}(c)$ is a real number and $\is{C}(c)$ is a real number (by PartValues).
+
+    $C(c) = (A(c),B(c))$.
+    $A(c)$ is a real number and $B(c)$ is a real number (by RealSequence).
+    Hence the thesis (by PairEquality).
+    Qed.
+    (4) $\rs{C}$ is a real sequence and $\is{C}$ is a real sequence (by PartValues).
+
+    (5) $\rs{C}$ fades at $n$.
+    Proof.
+    Let $i$ be a natural number such that $n \leq i$.
+    $A(i) = 0$ (by 1, FadeValue).
+    Hence $\rs{C}(i) = 0$ (by 3).
+    Qed.
+
+    (6) $\is{C}$ fades at $n$.
+    Proof.
+    Let $i$ be a natural number such that $n \leq i$.
+    $B(i) = 0$ (by 2, FadeValue).
+    Hence $\is{C}(i) = 0$ (by 3).
+    Qed.
+    (7) $\rs{F}$ coincides with $\rs{C}$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+
+    $\rs{F}(c) = A(c)$ (by 0, 1, CoincideValue).
+    Hence $\rs{F}(c) = \rs{C}(c)$ (by 3).
+    Qed.
+    (8) $\is{F}$ coincides with $\is{C}$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+
+    $\is{F}(c) = B(c)$ (by 0, 2, CoincideValue).
+    Hence $\is{F}(c) = \is{C}(c)$ (by 3).
+    Qed.
+    (9) $C$ dies at $n$ (by 5, 6, Dies).
+    (10) $F$ agrees with $C$ below $n$ (by 7, 8, Agrees).
+    Hence $C$ is a clip of $F$ at $n$ (by 9, 10, Clip).
+  \end{proof}
+
+  \begin{lemma}[ClipFacts]
+    Let $F$ be a complex sequence. Let $C$ be a complex sequence such that $C$ is a clip of $F$ at $n$.
+    Then $C$ dies at $n$ and $F$ agrees with $C$ below $n$.
+  \end{lemma}
+
+  \begin{lemma}[ComplexCongruence]
+    Let $F,G,A,B$ be complex sequences.
+    Assume that $F$ agrees with $A$ below $n$ and $G$ agrees with $B$ below $n$.
+    Then $\cconv{F}{G}$ agrees with $\cconv{A}{B}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\rs{A}$ is a real sequence and $\is{A}$ is a real sequence and $\rs{B}$ is a real sequence and $\is{B}$ is a real sequence (by PartValues).
+    (2) $\rs{F}$ coincides with $\rs{A}$ below $n$ and $\is{F}$ coincides with $\is{A}$ below $n$ (by Agrees).
+
+    (3) $\rs{G}$ coincides with $\rs{B}$ below $n$ and $\is{G}$ coincides with $\is{B}$ below $n$ (by Agrees).
+    (4) $\conv{\rs{F}}{\rs{G}}$ coincides with $\conv{\rs{A}}{\rs{B}}$ below $n$ (by 0, 1, 2, 3, ConvCongruence).
+    (5) $\conv{\is{F}}{\is{G}}$ coincides with $\conv{\is{A}}{\is{B}}$ below $n$ (by 0, 1, 2, 3, ConvCongruence).
+    (6) $\conv{\rs{F}}{\is{G}}$ coincides with $\conv{\rs{A}}{\is{B}}$ below $n$ (by 0, 1, 2, 3, ConvCongruence).
+
+    (7) $\conv{\is{F}}{\rs{G}}$ coincides with $\conv{\is{A}}{\rs{B}}$ below $n$ (by 0, 1, 2, 3, ConvCongruence).
+    (8) $\cconv{F}{G}$ is a complex sequence and $\cconv{A}{B}$ is a complex sequence (by CConvParts).
+    (9) $\rs{\cconv{F}{G}}$ is a real sequence and $\is{\cconv{F}{G}}$ is a real sequence and $\rs{\cconv{A}{B}}$ is a real sequence and $\is{\cconv{A}{B}}$ is a real sequence (by 8, PartValues).
+
+    (10) $\conv{\rs{F}}{\rs{G}}$ is a real sequence and $\conv{\is{F}}{\is{G}}$ is a real sequence and $\conv{\rs{F}}{\is{G}}$ is a real sequence and $\conv{\is{F}}{\rs{G}}$ is a real sequence (by 0, ConvSequence).
+    (11) $\conv{\rs{A}}{\rs{B}}$ is a real sequence and $\conv{\is{A}}{\is{B}}$ is a real sequence and $\conv{\rs{A}}{\is{B}}$ is a real sequence and $\conv{\is{A}}{\rs{B}}$ is a real sequence (by 1, ConvSequence).
+    (12) $\rs{\cconv{F}{G}}$ coincides with $\rs{\cconv{A}{B}}$ below $n$.
+    Proof.
+
+    Let $c$ be a natural number such that $c < n$.
+    $\rs{\cconv{F}{G}}(c) = \conv{\rs{F}}{\rs{G}}(c) - \conv{\is{F}}{\is{G}}(c)$ (by CConvParts).
+    $\rs{\cconv{A}{B}}(c) = \conv{\rs{A}}{\rs{B}}(c) - \conv{\is{A}}{\is{B}}(c)$ (by CConvParts).
+    $\conv{\rs{F}}{\rs{G}}(c) = \conv{\rs{A}}{\rs{B}}(c)$ (by 4, 10, 11, CoincideValue).
+    $\conv{\is{F}}{\is{G}}(c) = \conv{\is{A}}{\is{B}}(c)$ (by 5, 10, 11, CoincideValue).
+    Qed.
+    (13) $\is{\cconv{F}{G}}$ coincides with $\is{\cconv{A}{B}}$ below $n$.
+
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    $\is{\cconv{F}{G}}(c) = \conv{\rs{F}}{\is{G}}(c) + \conv{\is{F}}{\rs{G}}(c)$ (by CConvParts).
+    $\is{\cconv{A}{B}}(c) = \conv{\rs{A}}{\is{B}}(c) + \conv{\is{A}}{\rs{B}}(c)$ (by CConvParts).
+    $\conv{\rs{F}}{\is{G}}(c) = \conv{\rs{A}}{\is{B}}(c)$ (by 6, 10, 11, CoincideValue).
+    $\conv{\is{F}}{\rs{G}}(c) = \conv{\is{A}}{\rs{B}}(c)$ (by 7, 10, 11, CoincideValue).
+    Qed.
+    Hence the thesis (by 8, 12, 13, Agrees).
+  \end{proof}
+
+  \begin{lemma}[ComplexCommutative]
+    Let $F,G$ be complex sequences.
+    Then $\cconv{F}{G} = \cconv{G}{F}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cconv{F}{G}$ is a complex sequence and $\cconv{G}{F}$ is a complex sequence (by CConvParts).
+    (1) $\cconv{F}{G}$ matches $\cconv{G}{F}$.
+    Proof.
+    Let $c$ be a natural number.
+    Take a natural number $N$ such that $N = c + 1$ (by SuccessorNatural).
+    (2) $c < N$ (by LessSuccessor).
+    Take a complex sequence $A$ such that $A$ is a clip of $F$ at $N$ (by ClipExists).
+
+    Take a complex sequence $B$ such that $B$ is a clip of $G$ at $N$ (by ClipExists).
+    (3) $A$ dies at $N$ and $F$ agrees with $A$ below $N$ (by ClipFacts).
+    (4) $B$ dies at $N$ and $G$ agrees with $B$ below $N$ (by ClipFacts).
+    (5) $\cconv{A}{B}$ is a complex sequence and $\cconv{B}{A}$ is a complex sequence (by CConvParts).
+    Take complex sequences $H,K$ such that $H = \cconv{A}{B}$ and $K = \cconv{B}{A}$ (by 5).
+    (6) $H$ is level with $K$ below $N + N$.
+    Proof.
+    Let $t$ be a real number.
+
+    $\cval{H}{N + N}{t} = \cmul{\cval{A}{N}{t}}{\cval{B}{N}{t}}$ (by 3, 4, ComplexRender).
+    $\cval{K}{N + N}{t} = \cmul{\cval{B}{N}{t}}{\cval{A}{N}{t}}$ (by 3, 4, ComplexRender).
+    $\cval{A}{N}{t}$ is a complex number and $\cval{B}{N}{t}$ is a complex number (by CValFacts).
+    $\cmul{\cval{A}{N}{t}}{\cval{B}{N}{t}} = \cmul{\cval{B}{N}{t}}{\cval{A}{N}{t}}$ (by ComplexProductCommutative).
+    Qed.
+    $N \leq N + N$ (by LessEqPlus).
+    (7) $c < N + N$ (by 2, LessLessEq).
+
+    (8) $\rs{H}(c) = \rs{K}(c)$ and $\is{H}(c) = \is{K}(c)$ (by 6, 7, SumNatural, LevelTerms).
+    (9) $\cconv{F}{G}$ agrees with $H$ below $N$ (by 3, 4, ComplexCongruence).
+    (10) $\cconv{G}{F}$ agrees with $K$ below $N$ (by 3, 4, ComplexCongruence).
+    (11) $\rs{\cconv{F}{G}}(c) = \rs{H}(c)$ and $\is{\cconv{F}{G}}(c) = \is{H}(c)$ (by 0, 2, 9, AgreeValue).
+    (12) $\rs{\cconv{G}{F}}(c) = \rs{K}(c)$ and $\is{\cconv{G}{F}}(c) = \is{K}(c)$ (by 0, 2, 10, AgreeValue).
+    Hence $\rs{\cconv{F}{G}}(c) = \rs{\cconv{G}{F}}(c)$ and $\is{\cconv{F}{G}}(c) = \is{\cconv{G}{F}}(c)$ (by 8, 11, 12).
+    Qed.
+    Hence the thesis (by 0, 1, MatchEqual).
+  \end{proof}
+
+  \begin{lemma}[TripleRenderLeft]
+    Let $A,B,C$ be complex sequences such that $A$ dies at $n$ and $B$ dies at $n$ and $C$ dies at $n$.
+    Then $\cval{\cconv{\cconv{A}{B}}{C}}{(n + n) + n}{x} = \cmul{\cmul{\cval{A}{n}{x}}{\cval{B}{n}{x}}}{\cval{C}{n}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cconv{A}{B}$ is a complex sequence (by CConvParts).
+    Take a complex sequence $U$ such that $U = \cconv{A}{B}$ (by 1).
+    (2) $U$ dies at $n + n$ and $\cval{U}{n + n}{x} = \cmul{\cval{A}{n}{x}}{\cval{B}{n}{x}}$ (by ComplexRender).
+    (3) $n + n$ is a natural number (by SumNatural).
+    (4) $\cval{\cconv{U}{C}}{(n + n) + n}{x} = \cmul{\cval{U}{n + n}{x}}{\cval{C}{n}{x}}$ (by 2, 3, ComplexRender).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+
+  \begin{lemma}[TripleRenderRight]
+    Let $A,B,C$ be complex sequences such that $A$ dies at $n$ and $B$ dies at $n$ and $C$ dies at $n$.
+    Then $\cval{\cconv{A}{\cconv{B}{C}}}{(n + n) + n}{x} = \cmul{\cval{A}{n}{x}}{\cmul{\cval{B}{n}{x}}{\cval{C}{n}{x}}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cconv{B}{C}$ is a complex sequence (by CConvParts).
+    Take a complex sequence $V$ such that $V = \cconv{B}{C}$ (by 1).
+    (2) $V$ dies at $n + n$ and $\cval{V}{n + n}{x} = \cmul{\cval{B}{n}{x}}{\cval{C}{n}{x}}$ (by ComplexRender).
+    (3) $n + n$ is a natural number (by SumNatural).
+    (4) $\cval{\cconv{A}{V}}{n + (n + n)}{x} = \cmul{\cval{A}{n}{x}}{\cval{V}{n + n}{x}}$ (by 2, 3, ComplexRender).
+    (5) $(n + n) + n = n + (n + n)$ (by AddAssociative).
+    Hence the thesis (by 2, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[TripleLevel]
+    Let $A,B,C$ be complex sequences such that $A$ dies at $n$ and $B$ dies at $n$ and $C$ dies at $n$.
+    Then $\cconv{\cconv{A}{B}}{C}$ is level with $\cconv{A}{\cconv{B}{C}}$ below $(n + n) + n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cconv{A}{B}$ is a complex sequence and $\cconv{B}{C}$ is a complex sequence (by CConvParts).
+    (2) $\cconv{\cconv{A}{B}}{C}$ is a complex sequence and $\cconv{A}{\cconv{B}{C}}$ is a complex sequence (by 1, CConvParts).
+    Let $t$ be a real number.
+    Take complex numbers $a,b,d$ such that $a = \cval{A}{n}{t}$ and $b = \cval{B}{n}{t}$ and $d = \cval{C}{n}{t}$ (by CValFacts).
+    (3) $\cval{\cconv{\cconv{A}{B}}{C}}{(n + n) + n}{t} = \cmul{\cmul{a}{b}}{d}$ (by TripleRenderLeft).
+    (4) $\cval{\cconv{A}{\cconv{B}{C}}}{(n + n) + n}{t} = \cmul{a}{\cmul{b}{d}}$ (by TripleRenderRight).
+    (5) $\cmul{\cmul{a}{b}}{d} = \cmul{a}{\cmul{b}{d}}$ (by ComplexProductAssociative).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[ComplexAssociative]
+    Let $E,F,G$ be complex sequences.
+    Then $\cconv{\cconv{E}{F}}{G} = \cconv{E}{\cconv{F}{G}}$.
+  \end{lemma}
+  \begin{proof}
+    (a) $\cconv{E}{F}$ is a complex sequence and $\cconv{F}{G}$ is a complex sequence (by CConvParts).
+    (0a) $\cconv{\cconv{E}{F}}{G}$ is a complex sequence and $\cconv{E}{\cconv{F}{G}}$ is a complex sequence (by a, CConvParts).
+    (1) $\cconv{\cconv{E}{F}}{G}$ matches $\cconv{E}{\cconv{F}{G}}$.
+    Proof.
+    Let $c$ be a natural number.
+    Take a natural number $N$ such that $N = c + 1$ (by SuccessorNatural).
+    (2) $c < N$ (by LessSuccessor).
+
+    Take a complex sequence $A$ such that $A$ is a clip of $E$ at $N$ (by ClipExists).
+    Take a complex sequence $B$ such that $B$ is a clip of $F$ at $N$ (by ClipExists).
+    Take a complex sequence $C$ such that $C$ is a clip of $G$ at $N$ (by ClipExists).
+    (3) $A$ dies at $N$ and $E$ agrees with $A$ below $N$ (by ClipFacts).
+    (4) $B$ dies at $N$ and $F$ agrees with $B$ below $N$ (by ClipFacts).
+    (5) $C$ dies at $N$ and $G$ agrees with $C$ below $N$ (by ClipFacts).
+    (6) $\cconv{A}{B}$ is a complex sequence and $\cconv{B}{C}$ is a complex sequence (by CConvParts).
+    (9) $N + N$ is a natural number (by SumNatural).
+
+    (13) $\cconv{\cconv{A}{B}}{C}$ is a complex sequence and $\cconv{A}{\cconv{B}{C}}$ is a complex sequence (by 6, CConvParts).
+    (14) $(N + N) + N = N + (N + N)$ (by AddAssociative).
+    (15) $\cconv{\cconv{A}{B}}{C}$ is level with $\cconv{A}{\cconv{B}{C}}$ below $(N + N) + N$ (by 3, 4, 5, TripleLevel).
+    $N \leq N + (N + N)$ (by 9, LessEqPlus).
+    (16) $c < (N + N) + N$ (by 2, 14, LessLessEq).
+    (17) $\rs{\cconv{\cconv{A}{B}}{C}}(c) = \rs{\cconv{A}{\cconv{B}{C}}}(c)$ and $\is{\cconv{\cconv{A}{B}}{C}}(c) = \is{\cconv{A}{\cconv{B}{C}}}(c)$ (by 9, 13, 15, 16, SumNatural, LevelTerms).
+    (18) $\cconv{E}{F}$ agrees with $\cconv{A}{B}$ below $N$ (by 3, 4, ComplexCongruence).
+
+    (19) $\cconv{F}{G}$ agrees with $\cconv{B}{C}$ below $N$ (by 4, 5, ComplexCongruence).
+    (20) $\cconv{\cconv{E}{F}}{G}$ agrees with $\cconv{\cconv{A}{B}}{C}$ below $N$ (by a, 5, 6, 18, ComplexCongruence).
+    (21) $\cconv{E}{\cconv{F}{G}}$ agrees with $\cconv{A}{\cconv{B}{C}}$ below $N$ (by a, 3, 6, 19, ComplexCongruence).
+    (22) $\rs{\cconv{\cconv{E}{F}}{G}}(c) = \rs{\cconv{\cconv{A}{B}}{C}}(c)$ and $\is{\cconv{\cconv{E}{F}}{G}}(c) = \is{\cconv{\cconv{A}{B}}{C}}(c)$ (by 0a, 2, 13, 20, AgreeValue).
+
+    (23) $\rs{\cconv{E}{\cconv{F}{G}}}(c) = \rs{\cconv{A}{\cconv{B}{C}}}(c)$ and $\is{\cconv{E}{\cconv{F}{G}}}(c) = \is{\cconv{A}{\cconv{B}{C}}}(c)$ (by 0a, 2, 13, 21, AgreeValue).
+    Hence $\rs{\cconv{\cconv{E}{F}}{G}}(c) = \rs{\cconv{E}{\cconv{F}{G}}}(c)$ and $\is{\cconv{\cconv{E}{F}}{G}}(c) = \is{\cconv{E}{\cconv{F}{G}}}(c)$ (by 17, 22, 23).
+    Qed.
+    Hence the thesis (by 0a, 1, MatchEqual).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The termwise sum and the distributive law}
+
+\noindent
+$\cplus{F}{G}$ is the complex sequence with the terms
+$F(c) \oplus G(c)$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[TermwiseSumExists]
+    Let $F,G$ be complex sequences.
+    Then there exists a complex sequence $S$ such that for all natural numbers $c$ we have $S(c) = (\rs{F}(c) + \rs{G}(c),\is{F}(c) + \is{G}(c))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    Take a real sequence $A$ such that $A$ joins $\rs{F}$ and $\rs{G}$ (by 0, JoinExists).
+    Take a real sequence $B$ such that $B$ joins $\is{F}$ and $\is{G}$ (by 0, JoinExists).
+    Take a complex sequence $S$ such that for all natural numbers $c$ we have $S(c) = (A(c),B(c))$ (by PairingExists).
+    Let $c$ be a natural number.
+    $A(c) = \rs{F}(c) + \rs{G}(c)$ (by 0, JoinPoly).
+    $B(c) = \is{F}(c) + \is{G}(c)$ (by 0, JoinPoly).
+    $S(c) = (A(c),B(c))$.
+  \end{proof}
+
+  \begin{definition}[TermwiseSum]
+    Let $F,G$ be complex sequences.
+    A termwise sum of $F$ and $G$ is a complex sequence $S$ such that for all natural numbers $c$ we have $S(c) = (\rs{F}(c) + \rs{G}(c),\is{F}(c) + \is{G}(c))$.
+  \end{definition}
+
+  \begin{lemma}[TermwiseSumUnique]
+    Let $F,G$ be complex sequences.
+    Let $S$ be a termwise sum of $F$ and $G$.
+    Let $T$ be a termwise sum of $F$ and $G$.
+    Then $S = T$.
+  \end{lemma}
+  \begin{proof}
+    (1) $S$ is a complex sequence and $T$ is a complex sequence (by TermwiseSum).
+    (2) $S$ is a map and $T$ is a map and $\dom(S) = \mathbb{N}$ and $\dom(T) = \mathbb{N}$ (by 1, ComplexTerm).
+    (3) $S$ is termwise equal to $T$.
+    Proof.
+    Let $c$ be a natural number.
+    $S(c) = (\rs{F}(c) + \rs{G}(c),\is{F}(c) + \is{G}(c))$ (by TermwiseSum).
+    $T(c) = (\rs{F}(c) + \rs{G}(c),\is{F}(c) + \is{G}(c))$ (by TermwiseSum).
+    Qed.
+    Hence the thesis (by 2, 3, SequenceEquality).
+  \end{proof}
+
+  \begin{definition}[CPlus]
+    Let $F,G$ be complex sequences.
+    $\cplus{F}{G}$ is a complex sequence $S$ such that $S$ is a termwise sum of $F$ and $G$.
+  \end{definition}
+
+  \begin{lemma}[CPlusParts]
+    Let $F,G$ be complex sequences.
+    Then $\cplus{F}{G}$ is a complex sequence and $\rs{\cplus{F}{G}}(k) = \rs{F}(k) + \rs{G}(k)$ and $\is{\cplus{F}{G}}(k) = \is{F}(k) + \is{G}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\cplus{F}{G}$ is a complex sequence and $\cplus{F}{G}$ is a termwise sum of $F$ and $G$ (by CPlus).
+    Take a complex sequence $P$ such that $P = \cplus{F}{G}$ (by 1).
+    Take real numbers $a,b$ such that $a = \rs{F}(k) + \rs{G}(k)$ and $b = \is{F}(k) + \is{G}(k)$ (by 0, RealSequence).
+    (2) $P(k) = (a,b)$ (by 1, TermwiseSum).
+    (3) $P(k) = (\rs{P}(k),\is{P}(k))$ and $\rs{P}(k)$ is a real number and $\is{P}(k)$ is a real number (by PartValues).
+    (4) $(\rs{P}(k),\is{P}(k)) = (a,b)$ (by 2, 3).
+    $\rs{P}(k) = a$ and $\is{P}(k) = b$ (by 3, 4, PairEquality).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[CPlusJoins]
+    Let $F,G$ be complex sequences.
+    Then $\rs{\cplus{F}{G}}$ joins $\rs{F}$ and $\rs{G}$ and $\is{\cplus{F}{G}}$ joins $\is{F}$ and $\is{G}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\cplus{F}{G}$ is a complex sequence (by CPlusParts).
+    (2) $\rs{\cplus{F}{G}}$ is a real sequence and $\is{\cplus{F}{G}}$ is a real sequence (by 1, PartValues).
+    (4) $\rs{\cplus{F}{G}}$ joins $\rs{F}$ and $\rs{G}$.
+    Proof.
+    Let $c$ be a natural number.
+
+    $\rs{\cplus{F}{G}}(c) = \rs{F}(c) + \rs{G}(c)$ (by CPlusParts).
+    Qed.
+    (5) $\is{\cplus{F}{G}}$ joins $\is{F}$ and $\is{G}$.
+    Proof.
+    Let $c$ be a natural number.
+    $\is{\cplus{F}{G}}(c) = \is{F}(c) + \is{G}(c)$ (by CPlusParts).
+    Qed.
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[CPlusRender]
+    Let $F,G$ be complex sequences.
+    Then $\cval{\cplus{F}{G}}{n}{x} = \cadd{\cval{F}{n}{x}}{\cval{G}{n}{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\cplus{F}{G}$ is a complex sequence (by CPlusParts).
+    (2) $\rs{\cplus{F}{G}}$ is a real sequence and $\is{\cplus{F}{G}}$ is a real sequence (by 1, PartValues).
+    (3) $\rs{\cplus{F}{G}}$ joins $\rs{F}$ and $\rs{G}$ and $\is{\cplus{F}{G}}$ joins $\is{F}$ and $\is{G}$ (by CPlusJoins).
+    (4) $\poly{\rs{\cplus{F}{G}}}{n}{x} = \poly{\rs{F}}{n}{x} + \poly{\rs{G}}{n}{x}$ (by 0, 2, 3, JoinPoly).
+    (5) $\poly{\is{\cplus{F}{G}}}{n}{x} = \poly{\is{F}}{n}{x} + \poly{\is{G}}{n}{x}$ (by 0, 2, 3, JoinPoly).
+
+    (6) $\cval{\cplus{F}{G}}{n}{x} = (\poly{\rs{\cplus{F}{G}}}{n}{x},\poly{\is{\cplus{F}{G}}}{n}{x})$ (by 1, CValFacts).
+    (7) $\cval{F}{n}{x} = (\poly{\rs{F}}{n}{x},\poly{\is{F}}{n}{x})$ (by CValFacts).
+    (8) $\cval{G}{n}{x} = (\poly{\rs{G}}{n}{x},\poly{\is{G}}{n}{x})$ (by CValFacts).
+    Take real numbers $a,b,c,d$ such that $a = \poly{\rs{F}}{n}{x}$ and $b = \poly{\is{F}}{n}{x}$ and $c = \poly{\rs{G}}{n}{x}$ and $d = \poly{\is{G}}{n}{x}$ (by 0).
+    (9) $\cadd{(a,b)}{(c,d)} = (a + c,b + d)$ (by SumOfPairs).
+    Hence the thesis (by 4, 5, 6, 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[CPlusDies]
+    Let $F,G$ be complex sequences such that $F$ dies at $n$ and $G$ dies at $n$.
+    Then $\cplus{F}{G}$ dies at $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) $\cplus{F}{G}$ is a complex sequence (by CPlusParts).
+    (2) $\rs{\cplus{F}{G}}$ is a real sequence and $\is{\cplus{F}{G}}$ is a real sequence (by 1, PartValues).
+    (3) $\rs{F}$ fades at $n$ and $\is{F}$ fades at $n$ and $\rs{G}$ fades at $n$ and $\is{G}$ fades at $n$ (by Dies).
+    (4) $\rs{\cplus{F}{G}}$ fades at $n$.
+    Proof.
+    Let $i$ be a natural number such that $n \leq i$.
+    $\rs{\cplus{F}{G}}(i) = \rs{F}(i) + \rs{G}(i)$ (by CPlusParts).
+    $\rs{F}(i) = 0$ and $\rs{G}(i) = 0$ (by 0, 3, FadeValue).
+
+    $0 + 0 = 0$.
+    Qed.
+    (5) $\is{\cplus{F}{G}}$ fades at $n$.
+    Proof.
+    Let $i$ be a natural number such that $n \leq i$.
+
+    $\is{\cplus{F}{G}}(i) = \is{F}(i) + \is{G}(i)$ (by CPlusParts).
+    $\is{F}(i) = 0$ and $\is{G}(i) = 0$ (by 0, 3, FadeValue).
+    $0 + 0 = 0$.
+    Qed.
+    Hence the thesis (by 1, 4, 5, Dies).
+  \end{proof}
+
+  \begin{lemma}[CPlusCongruence]
+    Let $F,G,A,B$ be complex sequences.
+    Assume that $F$ agrees with $A$ below $n$ and $G$ agrees with $B$ below $n$.
+    Then $\cplus{F}{G}$ agrees with $\cplus{A}{B}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cplus{F}{G}$ is a complex sequence and $\cplus{A}{B}$ is a complex sequence (by CPlusParts).
+    (2) $\rs{\cplus{F}{G}}$ is a real sequence and $\is{\cplus{F}{G}}$ is a real sequence and $\rs{\cplus{A}{B}}$ is a real sequence and $\is{\cplus{A}{B}}$ is a real sequence (by 1, PartValues).
+    (3) $\rs{\cplus{F}{G}}$ coincides with $\rs{\cplus{A}{B}}$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    $\rs{\cplus{F}{G}}(c) = \rs{F}(c) + \rs{G}(c)$ (by CPlusParts).
+    $\rs{\cplus{A}{B}}(c) = \rs{A}(c) + \rs{B}(c)$ (by CPlusParts).
+    $\rs{F}(c) = \rs{A}(c)$ (by AgreeValue).
+
+    $\rs{G}(c) = \rs{B}(c)$ (by AgreeValue).
+    Qed.
+    (4) $\is{\cplus{F}{G}}$ coincides with $\is{\cplus{A}{B}}$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+
+    $\is{\cplus{F}{G}}(c) = \is{F}(c) + \is{G}(c)$ (by CPlusParts).
+    $\is{\cplus{A}{B}}(c) = \is{A}(c) + \is{B}(c)$ (by CPlusParts).
+    $\is{F}(c) = \is{A}(c)$ (by AgreeValue).
+    $\is{G}(c) = \is{B}(c)$ (by AgreeValue).
+    Qed.
+    Hence the thesis (by 1, 3, 4, Agrees).
+  \end{proof}
+
+  \begin{lemma}[DistributiveLevel]
+    Let $A,B,C$ be complex sequences such that $A$ dies at $n$ and $B$ dies at $n$ and $C$ dies at $n$.
+    Then $\cconv{A}{\cplus{B}{C}}$ is level with $\cplus{\cconv{A}{B}}{\cconv{A}{C}}$ below $n + n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cplus{B}{C}$ is a complex sequence and $\cplus{B}{C}$ dies at $n$ (by CPlusParts, CPlusDies).
+    (2) $\cconv{A}{B}$ is a complex sequence and $\cconv{A}{C}$ is a complex sequence (by CConvParts).
+    (3) $\cconv{A}{\cplus{B}{C}}$ is a complex sequence (by 1, CConvParts).
+    (4) $\cplus{\cconv{A}{B}}{\cconv{A}{C}}$ is a complex sequence (by 2, CPlusParts).
+    Let $t$ be a real number.
+    (5) $\cval{\cconv{A}{\cplus{B}{C}}}{n + n}{t} = \cmul{\cval{A}{n}{t}}{\cval{\cplus{B}{C}}{n}{t}}$ (by 1, ComplexRender).
+
+    (6) $\cval{\cplus{B}{C}}{n}{t} = \cadd{\cval{B}{n}{t}}{\cval{C}{n}{t}}$ (by CPlusRender).
+    (7) $\cval{\cplus{\cconv{A}{B}}{\cconv{A}{C}}}{n + n}{t} = \cadd{\cval{\cconv{A}{B}}{n + n}{t}}{\cval{\cconv{A}{C}}{n + n}{t}}$ (by 2, SumNatural, CPlusRender).
+    (8) $\cval{\cconv{A}{B}}{n + n}{t} = \cmul{\cval{A}{n}{t}}{\cval{B}{n}{t}}$ (by ComplexRender).
+    (9) $\cval{\cconv{A}{C}}{n + n}{t} = \cmul{\cval{A}{n}{t}}{\cval{C}{n}{t}}$ (by ComplexRender).
+    Take complex numbers $a,b,d$ such that $a = \cval{A}{n}{t}$ and $b = \cval{B}{n}{t}$ and $d = \cval{C}{n}{t}$ (by CValFacts).
+    (10) $\cmul{a}{\cadd{b}{d}} = \cadd{\cmul{a}{b}}{\cmul{a}{d}}$ (by ComplexDistributive).
+    Hence the thesis (by 5, 6, 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{theorem}[SeriesDistributive]
+    Let $E,F,G$ be complex sequences.
+    Then $\cconv{E}{\cplus{F}{G}} = \cplus{\cconv{E}{F}}{\cconv{E}{G}}$.
+  \end{theorem}
+  \begin{proof}
+    (a) $\cplus{F}{G}$ is a complex sequence and $\cconv{E}{F}$ is a complex sequence and $\cconv{E}{G}$ is a complex sequence (by CPlusParts, CConvParts).
+    (0) $\cconv{E}{\cplus{F}{G}}$ is a complex sequence and $\cplus{\cconv{E}{F}}{\cconv{E}{G}}$ is a complex sequence (by a, CPlusParts, CConvParts).
+    (1) $\cconv{E}{\cplus{F}{G}}$ matches $\cplus{\cconv{E}{F}}{\cconv{E}{G}}$.
+    Proof.
+    Let $c$ be a natural number.
+    Take a natural number $N$ such that $N = c + 1$ (by SuccessorNatural).
+    (2) $c < N$ (by LessSuccessor).
+
+    Take a complex sequence $A$ such that $A$ is a clip of $E$ at $N$ (by ClipExists).
+    Take a complex sequence $B$ such that $B$ is a clip of $F$ at $N$ (by ClipExists).
+    Take a complex sequence $C$ such that $C$ is a clip of $G$ at $N$ (by ClipExists).
+    (3) $A$ dies at $N$ and $E$ agrees with $A$ below $N$ (by ClipFacts).
+    (4) $B$ dies at $N$ and $F$ agrees with $B$ below $N$ (by ClipFacts).
+    (5) $C$ dies at $N$ and $G$ agrees with $C$ below $N$ (by ClipFacts).
+    (6) $\cplus{B}{C}$ is a complex sequence and $\cconv{A}{B}$ is a complex sequence and $\cconv{A}{C}$ is a complex sequence (by CPlusParts, CConvParts).
+
+    (7) $\cconv{A}{\cplus{B}{C}}$ is a complex sequence and $\cplus{\cconv{A}{B}}{\cconv{A}{C}}$ is a complex sequence (by 6, CPlusParts, CConvParts).
+    (8) $\cconv{A}{\cplus{B}{C}}$ is level with $\cplus{\cconv{A}{B}}{\cconv{A}{C}}$ below $N + N$ (by 3, 4, 5, DistributiveLevel).
+    $N \leq N + N$ (by LessEqPlus).
+    (9) $c < N + N$ (by 2, LessLessEq).
+    (10) $\rs{\cconv{A}{\cplus{B}{C}}}(c) = \rs{\cplus{\cconv{A}{B}}{\cconv{A}{C}}}(c)$ and $\is{\cconv{A}{\cplus{B}{C}}}(c) = \is{\cplus{\cconv{A}{B}}{\cconv{A}{C}}}(c)$ (by 7, 8, 9, SumNatural, LevelTerms).
+    (11) $\cplus{F}{G}$ agrees with $\cplus{B}{C}$ below $N$ (by 4, 5, CPlusCongruence).
+    (12) $\cconv{E}{\cplus{F}{G}}$ agrees with $\cconv{A}{\cplus{B}{C}}$ below $N$ (by a, 3, 6, 11, ComplexCongruence).
+
+    (13) $\cconv{E}{F}$ agrees with $\cconv{A}{B}$ below $N$ (by 3, 4, ComplexCongruence).
+    (14) $\cconv{E}{G}$ agrees with $\cconv{A}{C}$ below $N$ (by 3, 5, ComplexCongruence).
+    (15) $\cplus{\cconv{E}{F}}{\cconv{E}{G}}$ agrees with $\cplus{\cconv{A}{B}}{\cconv{A}{C}}$ below $N$ (by a, 6, 13, 14, CPlusCongruence).
+    (16) $\rs{\cconv{E}{\cplus{F}{G}}}(c) = \rs{\cconv{A}{\cplus{B}{C}}}(c)$ and $\is{\cconv{E}{\cplus{F}{G}}}(c) = \is{\cconv{A}{\cplus{B}{C}}}(c)$ (by 0, 2, 7, 12, AgreeValue).
+
+    (17) $\rs{\cplus{\cconv{E}{F}}{\cconv{E}{G}}}(c) = \rs{\cplus{\cconv{A}{B}}{\cconv{A}{C}}}(c)$ and $\is{\cplus{\cconv{E}{F}}{\cconv{E}{G}}}(c) = \is{\cplus{\cconv{A}{B}}{\cconv{A}{C}}}(c)$ (by 0, 2, 7, 15, AgreeValue).
+    Hence $\rs{\cconv{E}{\cplus{F}{G}}}(c) = \rs{\cplus{\cconv{E}{F}}{\cconv{E}{G}}}(c)$ and $\is{\cconv{E}{\cplus{F}{G}}}(c) = \is{\cplus{\cconv{E}{F}}{\cconv{E}{G}}}(c)$ (by 10, 16, 17).
+    Qed.
+    Hence the thesis (by 0, 1, MatchEqual).
+  \end{proof}
+\end{forthel}
+
+\end{document}

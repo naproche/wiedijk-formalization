@@ -1,0 +1,522 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Theorem 97:\\ Cramer's Rule}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 97 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Cramer's rule, published by
+Gabriel Cramer in the appendix of his \emph{Introduction \`a l'analyse
+des lignes courbes alg\'ebriques} (1750); Colin Maclaurin's
+\emph{Treatise of Algebra} (1748) already contains the cases of two and
+three unknowns.
+
+\begin{plan}
+  Let $A$ be an $n \times n$ matrix with $\det A \neq 0$. Then the system
+  of linear equations $A \cdot x = b$ has exactly one solution, namely
+  \[ x_i = \frac{\det A_i}{\det A} \qquad (i = 1, \dots, n), \]
+  where $A_i$ arises from $A$ by replacing the $i$-th column by $b$.
+\end{plan}
+
+\noindent
+The rule is formalized here for real matrices of arbitrary size $n$,
+with the matrices and determinants of the library. (An earlier version
+of this file treated two and three unknowns with determinants that
+were written out.)
+
+
+\section*{The statement}
+
+A real matrix is a real-valued function $A$ on
+$\mathbb{N} \times \mathbb{N}$, the ``$n \times n$ matrix $A$'' is its
+upper left $n \times n$ block, and $\dt{n}{A}$ is the determinant of
+this block. Vectors are real sequences, of which the first $n$ terms
+matter; indices begin with $0$. The matrix $A$ with column $i$ replaced
+by the sequence $b$ is $\cins{A}{i}{b}$ (library file
+\texttt{adjugate.ftl.tex}).
+\begin{itemize}
+\item A \emph{solution of $A$ and $b$ of size $n$} is a real sequence
+  $x$ with
+  \[ \sum_{d<n} A(c,d) \cdot x(d) \;=\; b(c) \qquad\text{for all } c < n, \]
+  where the sum is written as the scalar product
+  $\sdot{\row{A}{c}}{x}{n}$ of row $c$ of $A$ with $x$.
+\item A \emph{Cramer sequence of $A$ and $b$ of size $n$} is a real
+  sequence $y$ with
+  \[ \dt{n}{A} \cdot y(c) \;=\; \dt{n}{\cins{A}{c}{b}}
+     \qquad\text{for all } c < n. \]
+\end{itemize}
+The theorems are:
+\begin{itemize}
+\item \emph{CramerFormula}: every solution is a Cramer sequence. This
+  holds for every matrix, also if its determinant is $0$.
+\item \emph{CramerQuotients}: if $\dt{n}{A} \neq 0$, then every
+  solution $x$ satisfies
+  $x(i) = \dt{n}{\cins{A}{i}{b}} / \dt{n}{A}$ for all $i < n$.
+\item \emph{UniqueSolution}: if $\dt{n}{A} \neq 0$, then two solutions
+  agree in their first $n$ terms.
+\item \emph{SolutionExists}: if $\dt{n}{A} \neq 0$, then there is a
+  solution.
+\item \emph{CramersRule}: if $\dt{n}{A} \neq 0$, then every Cramer
+  sequence is a solution; so the quotients of the rule do solve the
+  system. (\emph{CramerSequenceExists}: there is a Cramer sequence.)
+\end{itemize}
+Not formalized: systems with determinant $0$ (apart from
+\emph{CramerFormula}), matrices over other fields or rings, and the
+evaluation of the determinants for small $n$; so the formulas for two
+and three unknowns in the classical notation are not derived from the
+general rule.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item Let $G = \adj{n}{A}$ be the adjugate of the block of size
+  $n + 1$. By \emph{AdjugateProduct} the product $G \cdot A$ is
+  $\dt{n+1}{A}$ times the identity matrix. If $A \cdot x = b$, then
+  \[ \sum_{c} G(i,c) \cdot b(c) \;=\; \sum_{d} (G \cdot A)(i,d) \cdot x(d)
+     \;=\; \dt{n+1}{A} \cdot x(i) \]
+  (lemma \emph{BilinearSquare} of the library for the exchange of the
+  two summations, lemma \emph{PickedTerm} for the sum with one term).
+  By \emph{ColumnExpansion} the left side is the determinant of
+  $\cins{A}{i}{b}$. This is \emph{CramerStep}; it proves the formula,
+  the quotients and the uniqueness.
+\item For the existence we need a matrix $B$ with
+  $A \cdot B = \dt{n+1}{A} \cdot \idm$, a product in the other order.
+  The library provides one (\emph{AdjugateRight}, proved with the
+  determinant of the transpose). Choose $w$ with
+  $\dt{n+1}{A} \cdot w(c) = b(c)$ and let $z = B \cdot w$. Then
+  \[ \sum_{d} A(c,d) \cdot z(d) \;=\; \sum_{e} (A \cdot B)(c,e) \cdot w(e)
+     \;=\; \dt{n+1}{A} \cdot w(c) \;=\; b(c) \]
+  (\emph{InverseImage}, \emph{SolutionExistsSuccessor}).
+\item A Cramer sequence agrees with this solution in its first $n$
+  terms, by the formula of step 1. Hence it is a solution.
+\item The statements for the size $0$ are empty; all other sizes are of
+  the form $n + 1$.
+\end{enumerate}
+
+
+\section*{What is used from the library}
+
+\begin{itemize}
+\item \texttt{algebra/adjugate.ftl.tex}: the adjugate $\adj{n}{A}$, the
+  matrix $\cins{A}{i}{b}$, and the theorems \emph{AdjugateProduct},
+  \emph{AdjugateRight}, \emph{ColumnExpansion}, \emph{PickedTerm};
+\item through it the three files on determinants (rows, columns,
+  Laplace expansion), the files on matrices and on double sums
+  (\emph{BilinearSquare}, scalar products), and the basis of the
+  library (real numbers, finite sums).
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/adjugate.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym solution/-s]
+\end{forthel}
+
+
+\section{Solutions and Cramer sequences}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[Solution]
+    Let $A$ be a real matrix. Let $b$ be a real sequence.
+    A solution of $A$ and $b$ of size $n$ is a real sequence $x$ such that
+    for all natural numbers $c$ if $c < n$ then $\sdot{\row{A}{c}}{x}{n} = b(c)$.
+  \end{definition}
+
+  \begin{definition}[CramerSequence]
+    Let $A$ be a real matrix. Let $b$ be a real sequence.
+    A Cramer sequence of $A$ and $b$ of size $n$ is a real sequence $y$ such that
+    for all natural numbers $c$ if $c < n$ then ($\cins{A}{c}{b}$ is a real matrix and $\dt{n}{A} * y(c) = \dt{n}{\cins{A}{c}{b}}$).
+  \end{definition}
+
+  \begin{lemma}[SolutionDrawn]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Let $x$ be a solution of $A$ and $b$ of size $n$.
+    Then $x$ is a real sequence and $b$ is drawn from $x$ through $A$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x$ is a real sequence (by Solution).
+    (2) $b$ is drawn from $x$ through $A$ below $n$.
+    Proof.
+    Let $c$ be a natural number such that $c < n$.
+    $\sdot{\row{A}{c}}{x}{n} = b(c)$ (by Solution).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Every solution satisfies Cramer's formula}
+
+First for the sizes $n + 1$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[CramerStep]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Let $x$ be a solution of $A$ and $b$ of size $n + 1$.
+    Assume $i < n + 1$.
+    Then $\cins{A}{i}{b}$ is a real matrix and $\dt{n + 1}{A} * x(i) = \dt{n + 1}{\cins{A}{i}{b}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $x$ is a real sequence and $b$ is drawn from $x$ through $A$ below $n + 1$ (by 0, SolutionDrawn).
+    Take a real matrix $G$ such that $G = \adj{n}{A}$ (by AdjugateFacts).
+    Take a real sequence $g$ such that $g = \row{G}{i}$ (by RowFacts).
+    Take a real matrix $P$ such that $P = \mmul{n + 1}{G}{A}$ (by 0, ProductFacts).
+    Take a real sequence $u$ such that $u = \row{P}{i}$ (by RowFacts).
+    Take a real number $D$ such that $D = \dt{n + 1}{A}$ (by 0, DeterminantReal).
+
+    (2) $u$ is fed by $g$ through $A$ below $n + 1$.
+    Proof.
+    Let $d$ be a natural number such that $d < n + 1$.
+    (a) $u(d) = P(i,d)$ (by RowFacts).
+    (c) $\mmul{n + 1}{G}{A}(i,d) = \sdot{\row{G}{i}}{\col{A}{d}}{n + 1}$ (by 0, ProductFacts).
+    Hence the thesis (by a, c).
+    Qed.
+    (3) $\sdot{u}{x}{n + 1} = \sdot{g}{b}{n + 1}$ (by 0, 1, 2, BilinearSquare).
+
+    (4) $u$ picks $i$ by $D$ below $n + 1$.
+    Proof.
+    Let $d$ be a natural number such that $d < n + 1$.
+    (a) $u(d) = P(i,d)$ (by RowFacts).
+    (c) $\mmul{n + 1}{\adj{n}{A}}{A}(i,d) = \idm(i,d) * \dt{n + 1}{A}$ (by AdjugateProduct).
+    Hence the thesis (by a, c).
+    Qed.
+    (5) $\sdot{u}{x}{n + 1} = D * x(i)$ (by 0, 1, 4, PickedTerm).
+    (6) $\cins{A}{i}{b}$ is a real matrix
+    and $\dt{n + 1}{\cins{A}{i}{b}} = \sdot{\row{\adj{n}{A}}{i}}{b}{n + 1}$ (by ColumnExpansion).
+    Hence the thesis (by 3, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[CramerFormulaSuccessor]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Let $x$ be a solution of $A$ and $b$ of size $n + 1$.
+    Then $x$ is a Cramer sequence of $A$ and $b$ of size $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    Let us show that $x$ is a Cramer sequence of $A$ and $b$ of size $n + 1$.
+    $x$ is a real sequence (by 0, Solution).
+    Let $c$ be a natural number. Assume $c < n + 1$.
+    Hence the thesis (by CramerStep).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+For the size $0$ there is nothing to prove.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[SizeZero]
+    Let $A$ be a real matrix. Let $b,x$ be real sequences.
+    Then $x$ is a Cramer sequence of $A$ and $b$ of size $0$ and $x$ is a solution of $A$ and $b$ of size $0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0$ is a natural number (by ZeroNatural).
+    (1) For all natural numbers $c$ it is wrong that $c < 0$ (by NaturalNonnegative, NotLessEq).
+    (2) $x$ is a Cramer sequence of $A$ and $b$ of size $0$.
+    Proof.
+    $x$ is a real sequence.
+    Let $c$ be a natural number. Assume $c < 0$.
+
+    Contradiction (by 1).
+    Qed.
+    (3) $x$ is a solution of $A$ and $b$ of size $0$.
+    Proof.
+    $x$ is a real sequence.
+    Let $c$ be a natural number. Assume $c < 0$.
+    Contradiction (by 1).
+    Qed.
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{theorem}[CramerFormula]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Let $x$ be a solution of $A$ and $b$ of size $n$.
+    Then $x$ is a Cramer sequence of $A$ and $b$ of size $n$.
+  \end{theorem}
+  \begin{proof}
+    (0) $x$ is a real sequence (by Solution).
+    Case $n = 0$.
+    (a) $x$ is a Cramer sequence of $A$ and $b$ of size $0$ (by 0, SizeZero).
+    Hence the thesis (by a).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $e$ such that $e = n - 1$ (by Predecessor).
+    (1) $n = e + 1$ (by SubAdd).
+    (2) $x$ is a solution of $A$ and $b$ of size $e + 1$ (by 1).
+    (3) $x$ is a Cramer sequence of $A$ and $b$ of size $e + 1$ (by 2, CramerFormulaSuccessor).
+    Hence the thesis (by 1, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+If the determinant is not $0$, we can divide.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{theorem}[CramerQuotients]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Let $x$ be a solution of $A$ and $b$ of size $n$.
+    Assume that $\dt{n}{A}$ is nonzero. Assume $i < n$.
+    Then $\cins{A}{i}{b}$ is a real matrix and \[ x(i) = \frac{\dt{n}{\cins{A}{i}{b}}}{\dt{n}{A}}. \]
+  \end{theorem}
+  \begin{proof}
+    (1) $x$ is a Cramer sequence of $A$ and $b$ of size $n$ (by CramerFormula).
+    (2) $\cins{A}{i}{b}$ is a real matrix and $\dt{n}{A} * x(i) = \dt{n}{\cins{A}{i}{b}}$ (by 1, CramerSequence).
+    (3) $x(i)$ is a real number and $\dt{n}{\cins{A}{i}{b}}$ is a real number (by 1, 2, RealSequence, DeterminantReal).
+    Hence the thesis (by 2, 3, FractionUnique).
+  \end{proof}
+
+  \begin{theorem}[UniqueSolution]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Let $x,y$ be solutions of $A$ and $b$ of size $n$.
+    Assume that $\dt{n}{A}$ is nonzero. Assume $i < n$.
+    Then $x(i) = y(i)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $x$ is a Cramer sequence of $A$ and $b$ of size $n$ (by CramerFormula).
+    (2) $y$ is a Cramer sequence of $A$ and $b$ of size $n$ (by CramerFormula).
+    (3) $\dt{n}{A} * x(i) = \dt{n}{\cins{A}{i}{b}}$ (by 1, CramerSequence).
+    (4) $\dt{n}{A} * y(i) = \dt{n}{\cins{A}{i}{b}}$ (by 2, CramerSequence).
+    (5) $x(i)$ is a real number and $y(i)$ is a real number (by 1, 2, RealSequence).
+    Hence the thesis (by 3, 4, 5, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Existence of a solution}
+
+Two auxiliary sequences: the right side divided by a number, and the
+image of a sequence under a matrix.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[DividedSequence]
+    Let $b$ be a real sequence. Let $D$ be a real number. Assume that $D$ is nonzero.
+    Then there exists a real sequence $w$ such that for all natural numbers $c$ we have $D * w(c) = b(c)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $r$ such that $r = 1/D$.
+    (0) $D * r = 1$ (by MulReciprocal).
+    (1) For all natural numbers $c$ ($c \in \dom(b)$ and $b(c)$ is a real number) (by RealSequence).
+    (2) For all $c \in \mathbb{N}$ ($c \in \dom(b)$ and $b(c)$ is a real number) (by 1).
+    Define $w(c) = r * b(c)$ for $c$ in $\mathbb{N}$.
+    (3) For all natural numbers $c$ we have $c \in \mathbb{N}$.
+    (4) For all natural numbers $c$ we have $c \in \dom(w)$ and $w(c)$ is a real number and $D * w(c) = b(c)$.
+    Proof.
+
+    Let $c$ be a natural number.
+    (a) $c \in \dom(w)$ and $w(c) = r * b(c)$ (by 3).
+    (d) $b(c)$ is a real number (by 1).
+    (e) $D * (r * b(c)) = (D * r) * b(c)$ (by d, MulAssociative).
+    (f) $1 * b(c) = b(c)$ (by d, OneMul).
+    Hence the thesis (by 0, a, d, e, f).
+    Qed.
+    (5) $w$ is a real sequence (by 4, RealSequence).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[ImageSequence]
+    Let $B$ be a real matrix. Let $w$ be a real sequence.
+    Then there exists a real sequence $z$ such that for all natural numbers $c$ we have $z(c) = \sdot{\row{B}{c}}{w}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ $\row{B}{c}$ is a real sequence (by RowFacts).
+    (2) For all $c \in \mathbb{N}$ $\row{B}{c}$ is a real sequence (by 1).
+    Define $z(c) = \sdot{\row{B}{c}}{w}{n}$ for $c$ in $\mathbb{N}$.
+    (3) For all natural numbers $c$ we have $c \in \mathbb{N}$.
+    (4) For all natural numbers $c$ we have $c \in \dom(z)$ and $z(c) = \sdot{\row{B}{c}}{w}{n}$ and $z(c)$ is a real number (by 1, 3).
+    (5) $z$ is a real sequence (by 4, RealSequence).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+A matrix $B$ \emph{inverts $A$ by $D$ below $m$} if the product
+$A \cdot B$ of the blocks of size $m$ is $D$ times the identity
+matrix.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[Inverts]
+    Let $A,B$ be real matrices. Let $D$ be a real number.
+    $B$ inverts $A$ by $D$ below $m$ iff for all natural numbers $c,d$ such that $c < m$ and $d < m$
+    we have $\mmul{m}{A}{B} \in \Mat$ and $\mmul{m}{A}{B}(c,d) = \idm(c,d) * D$.
+  \end{definition}
+
+  \begin{lemma}[RightInverse]
+    Let $A$ be a real matrix.
+    Then there exists a real matrix $B$ such that $B$ inverts $A$ by $\dt{n + 1}{A}$ below $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $0$ is a natural number and $0 < n + 1$ (by SuccessorNatural, ZeroNatural, LessSuccessor, NaturalNonnegative, LessEqLess).
+    (1) $\trp{A}$ is a real matrix and $\adj{n}{\trp{A}}$ is a real matrix and $\trp{\adj{n}{\trp{A}}}$ is a real matrix (by 0, AdjugateRight).
+    Take a real matrix $B$ such that $B = \trp{\adj{n}{\trp{A}}}$ (by 1).
+    Take a real number $D$ such that $D = \dt{n + 1}{A}$ (by 0, DeterminantReal).
+    (2) $B$ inverts $A$ by $D$ below $n + 1$.
+    Proof.
+
+    Let $c,d$ be natural numbers such that $c < n + 1$ and $d < n + 1$.
+    (a) $\mmul{n + 1}{A}{B}$ is a real matrix (by 0, ProductFacts).
+    (e) $\mmul{n + 1}{A}{B} \in \Mat$ (by a, MatricesElements).
+    (f) $\mmul{n + 1}{A}{\trp{\adj{n}{\trp{A}}}}(c,d) = \idm(c,d) * \dt{n + 1}{A}$ (by AdjugateRight).
+    Hence the thesis (by e, f).
+    Qed.
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[InverseImage]
+    Let $A,B$ be real matrices. Let $D$ be a real number. Let $w,z$ be real sequences.
+    Assume that $B$ inverts $A$ by $D$ below $m$. Assume that $z$ is drawn from $w$ through $B$ below $m$.
+    Assume $i < m$.
+    Then $\row{A}{i}$ is a real sequence and $\sdot{\row{A}{i}}{z}{m} = D * w(i)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $g$ such that $g = \row{A}{i}$ (by RowFacts).
+    Take a real matrix $P$ such that $P = \mmul{m}{A}{B}$ (by ProductFacts).
+    Take a real sequence $u$ such that $u = \row{P}{i}$ (by RowFacts).
+
+    (2) $u$ is fed by $g$ through $B$ below $m$.
+    Proof.
+    Let $d$ be a natural number such that $d < m$.
+    (a) $u(d) = P(i,d)$ (by RowFacts).
+    (c) $\mmul{m}{A}{B}(i,d) = \sdot{\row{A}{i}}{\col{B}{d}}{m}$ (by ProductFacts).
+    Hence the thesis (by a, c).
+    Qed.
+    (3) $\sdot{u}{w}{m} = \sdot{g}{z}{m}$ (by 2, BilinearSquare).
+
+    (4) $u$ picks $i$ by $D$ below $m$.
+    Proof.
+    Let $d$ be a natural number such that $d < m$.
+    (a) $u(d) = P(i,d)$ (by RowFacts).
+    (c) $\mmul{m}{A}{B}(i,d) = \idm(i,d) * D$ (by Inverts).
+    Hence the thesis (by a, c).
+    Qed.
+    (5) $\sdot{u}{w}{m} = D * w(i)$ (by 4, PickedTerm).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[SolutionExistsSuccessor]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Assume that $\dt{n + 1}{A}$ is nonzero.
+    Then there exists a real sequence $z$ such that $z$ is a solution of $A$ and $b$ of size $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    Take a real number $D$ such that $D = \dt{n + 1}{A}$ (by 0, DeterminantReal).
+    Take a real sequence $w$ such that for all natural numbers $c$ we have $D * w(c) = b(c)$ (by DividedSequence).
+    Take a real matrix $B$ such that $B$ inverts $A$ by $\dt{n + 1}{A}$ below $n + 1$ (by RightInverse).
+    Take a real sequence $z$ such that for all natural numbers $c$ we have $z(c) = \sdot{\row{B}{c}}{w}{n + 1}$ (by 0, ImageSequence).
+    (2) $z$ is drawn from $w$ through $B$ below $n + 1$.
+    Proof.
+    Let $c$ be a natural number such that $c < n + 1$.
+
+    $z(c) = \sdot{\row{B}{c}}{w}{n + 1}$.
+    Qed.
+    (3) $z$ is a solution of $A$ and $b$ of size $n + 1$.
+    Proof.
+    $z$ is a real sequence.
+
+    Let $c$ be a natural number. Assume $c < n + 1$.
+    (a) $\sdot{\row{A}{c}}{z}{n + 1} = D * w(c)$ (by 0, 2, InverseImage).
+    (d) $D * w(c) = b(c)$.
+    Hence the thesis (by a, d).
+    Qed.
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{theorem}[SolutionExists]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Assume that $\dt{n}{A}$ is nonzero.
+    Then there exists a real sequence $z$ such that $z$ is a solution of $A$ and $b$ of size $n$.
+  \end{theorem}
+  \begin{proof}
+    Case $n = 0$.
+    $b$ is a solution of $A$ and $b$ of size $0$ (by SizeZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $e$ such that $e = n - 1$ (by Predecessor).
+
+    (1) $n = e + 1$ (by SubAdd).
+    (2) $\dt{e + 1}{A}$ is nonzero (by 1).
+    Take a real sequence $z$ such that $z$ is a solution of $A$ and $b$ of size $e + 1$ (by 2, SolutionExistsSuccessor).
+    (3) $z$ is a solution of $A$ and $b$ of size $n$ (by 1).
+    Hence the thesis (by 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Cramer's rule}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p,q$ denote natural numbers.
+
+  \begin{theorem}[CramersRule]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Assume that $\dt{n}{A}$ is nonzero.
+    Let $y$ be a Cramer sequence of $A$ and $b$ of size $n$.
+    Then $y$ is a solution of $A$ and $b$ of size $n$.
+  \end{theorem}
+  \begin{proof}
+    (0) $y$ is a real sequence (by CramerSequence).
+    Take a real sequence $x$ such that $x$ is a solution of $A$ and $b$ of size $n$ (by SolutionExists).
+    (1) $x$ is a Cramer sequence of $A$ and $b$ of size $n$ (by CramerFormula).
+    (2) $y$ coincides with $x$ below $n$.
+    Proof.
+
+    Let $c$ be a natural number such that $c < n$.
+    (a) $\dt{n}{A} * x(c) = \dt{n}{\cins{A}{c}{b}}$ (by 1, CramerSequence).
+    (d) $\dt{n}{A} * y(c) = \dt{n}{\cins{A}{c}{b}}$ (by CramerSequence).
+    (e) $x(c)$ is a real number and $y(c)$ is a real number (by 0, RealSequence).
+    Hence the thesis (by a, d, e, MulCancel).
+    Qed.
+
+    (3) $y$ is a solution of $A$ and $b$ of size $n$.
+    Proof.
+    $y$ is a real sequence (by 0).
+    Let $c$ be a natural number. Assume $c < n$.
+    (f) $\row{A}{c}$ is a real sequence (by RowFacts).
+
+    (g) $\sdot{\row{A}{c}}{y}{n} = \sdot{\row{A}{c}}{x}{n}$ (by 0, 2, f, SDotRightBelow).
+    (h) $\sdot{\row{A}{c}}{x}{n} = b(c)$ (by Solution).
+    Hence the thesis (by g, h).
+    Qed.
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[CramerSequenceExists]
+    Let $A$ be a real matrix. Let $b$ be a real sequence. Assume that $\dt{n}{A}$ is nonzero.
+    Then there exists a real sequence $y$ such that $y$ is a Cramer sequence of $A$ and $b$ of size $n$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $x$ such that $x$ is a solution of $A$ and $b$ of size $n$ (by SolutionExists).
+    $x$ is a Cramer sequence of $A$ and $b$ of size $n$ (by CramerFormula).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,1005 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Real Algebra for the Klein Model}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The Klein model of the hyperbolic plane (files \texttt{klein-points} and
+the following ones) has the points of the open unit disc. The hyperbolic
+cosine of the distance of two points $a$ and $b$ is
+\[ \mathrm{ch}(a,b) = \frac{1 - a \cdot b}{\sqrt{1 - a \cdot a}\,\sqrt{1 - b \cdot b}}. \]
+The proofs of Tarski's axioms in this model reduce to identities and
+inequalities between real numbers, which are collected here, in the small
+context of the file \texttt{segment-algebra}:
+\begin{itemize}
+\item the identity of Lagrange
+  $(xu + yv)^2 + (xv - yu)^2 = (x^2 + y^2)(u^2 + v^2)$ and the gap
+  $(1 - a \cdot b)^2 - (1 - a \cdot a)(1 - b \cdot b) \geq |a - b|^2 (1 - b \cdot b)$,
+  which shows $\mathrm{ch}(a,b) \geq 1$ with equality only for $a = b$;
+\item a bound for points on a segment (the disc is convex);
+\item the algebra of the \emph{weights}: if $b$ lies between $a$ and $x$,
+  then $\mathrm{ch}(c,b) = \alpha\,\mathrm{ch}(c,a) + \beta\,\mathrm{ch}(c,x)$ for all
+  $c$, and $\mathrm{ch}(a,b)$, $\mathrm{ch}(b,x)$ determine $\alpha$, $\beta$ and
+  $\mathrm{ch}(a,x)$ (\emph{CoshSame}, \emph{CoshSameWeights});
+\item a root of a quadratic equation and the identity behind the segment
+  construction;
+\item the linear equation of the points that are as far from $p$ as from $q$.
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/segment-algebra.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Squares}
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinSquareSum]
+    $(x + y) * (x + y) = ((x * x) + (y * y)) + ((x * y) + (x * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + y) * (x + y) = (x * x) + (((2 * x) + y) * y)$ (by SquareOfSum).
+    (2) $((2 * x) + y) * y = ((2 * x) * y) + (y * y)$ (by DistributiveRight).
+    (3) $(2 * x) * y = 2 * (x * y)$ (by MulAssociative).
+    (4) $2 * (x * y) = (x * y) + (x * y)$ (by Double).
+    (5) $((x * y) + (x * y)) + (y * y) = (y * y) + ((x * y) + (x * y))$ (by AddCommutative).
+    (6) $(x * x) + ((y * y) + ((x * y) + (x * y))) = ((x * x) + (y * y)) + ((x * y) + (x * y))$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[KleinSquareDifference]
+    $((x - y) * (x - y)) + ((x * y) + (x * y)) = (x * x) + (y * y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x - y) * (x - y) = ((x * x) + (y * y)) - (2 * (x * y))$ (by SquareOfDifference).
+    (2) $2 * (x * y) = (x * y) + (x * y)$ (by Double).
+    Hence the thesis (by 1, 2, SubAdd).
+  \end{proof}
+
+  \begin{lemma}[KleinCrossCancel]
+    $(x + z) + (y - z) = x + y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + z) + (y - z) = x + (z + (y - z))$ (by AddAssociative).
+    (2) $z + (y - z) = y$ (by AddSubCancel).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[KleinDropCommon]
+    $(x - z) - (y - z) = x - y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x - y) + (y - z) = x - z$ (by Telescope).
+    (2) $((x - y) + (y - z)) - (y - z) = x - y$ (by AddSub).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[KleinAddCancelLessEq]
+    Assume $x + z \leq y + z$.
+    Then $x \leq y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + z) + (-z) \leq (y + z) + (-z)$ (by LessEqAdd).
+    (2) $(x + z) + (-z) = x + (z + (-z))$ and $(y + z) + (-z) = y + (z + (-z))$ (by AddAssociative).
+    (3) $z + (-z) = 0$ (by AddNegative).
+    (4) $x + 0 = x$ and $y + 0 = y$ (by AddZero).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{The identity of Lagrange}
+
+\begin{forthel}
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinTwoSquares]
+    Let $v$ be a real number.
+    Then $(((x * u) + (y * v)) * ((x * u) + (y * v))) + (((x * v) - (y * u)) * ((x * v) - (y * u))) = ((x * x) + (y * y)) * ((u * u) + (v * v))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $P,Q,R,S$ such that $P = (x * x) * (u * u)$ and $Q = (y * y) * (v * v)$ and $R = (x * x) * (v * v)$ and $S = (y * y) * (u * u)$.
+    (1) $(x * u) * (x * u) = P$ and $(y * v) * (y * v) = Q$ and $(x * v) * (x * v) = R$ and $(y * u) * (y * u) = S$ (by MulShuffle).
+    (2) $(x * v) * (y * u) = (x * y) * (v * u)$ and $(x * u) * (y * v) = (x * y) * (u * v)$ (by MulShuffle).
+    (3) $v * u = u * v$ (by MulCommutative).
+    Take a real number $n$ such that $n = (x * u) * (y * v)$.
+    (4) $(x * v) * (y * u) = n$ (by 2, 3).
+
+    (5) $((x * u) + (y * v)) * ((x * u) + (y * v)) = (P + Q) + (n + n)$ (by 1, KleinSquareSum).
+    (6) $(((x * v) - (y * u)) * ((x * v) - (y * u))) + (n + n) = R + S$ (by 1, 4, KleinSquareDifference).
+    (7) $((x * v) - (y * u)) * ((x * v) - (y * u)) = (R + S) - (n + n)$ (by 6, AddSub).
+    (8) $((P + Q) + (n + n)) + ((R + S) - (n + n)) = (P + Q) + (R + S)$ (by KleinCrossCancel).
+
+    (9) $((x * x) + (y * y)) * ((u * u) + (v * v)) = ((x * x) * ((u * u) + (v * v))) + ((y * y) * ((u * u) + (v * v)))$ (by DistributiveRight).
+    (10) $(x * x) * ((u * u) + (v * v)) = P + R$ and $(y * y) * ((u * u) + (v * v)) = S + Q$ (by Distributive).
+    (11) $(P + Q) + (R + S) = (P + R) + (Q + S)$ (by AddShuffle).
+    (12) $Q + S = S + Q$ (by AddCommutative).
+    Hence the thesis (by 5, 7, 8, 9, 10, 11, 12).
+  \end{proof}
+\end{forthel}
+
+
+\section{Points of the disc}
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinDotBound]
+    Let $v$ be a real number.
+    Assume $(x * x) + (y * y) < 1$ and $(u * u) + (v * v) < 1$.
+    Then $(x * u) + (y * v) < 1$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,E,F,n$ such that $d = (x * u) + (y * v)$ and $E = (x * x) + (y * y)$ and $F = (u * u) + (v * v)$ and $n = ((x * v) - (y * u)) * ((x * v) - (y * u))$.
+    (1) $(d * d) + n = E * F$ (by KleinTwoSquares).
+    (2) $0 \leq n$ (by SquareNonnegative).
+    (3) $d * d \leq E * F$.
+
+    Proof.
+    $(d * d) + 0 \leq (d * d) + n$ (by 2, LessEqAdd, AddCommutative).
+    $(d * d) + 0 = d * d$ (by AddZero).
+    Hence the thesis (by 1).
+    Qed.
+
+    (4) $0 \leq E$ (by SquareNonnegative, SumNonnegativeReals).
+    (5) $F \leq 1$ (by LessEq).
+    (6) $E * F \leq E * 1$ (by 4, 5, LessEqMul).
+    (7) $E * 1 = E$ (by MulOne).
+    (8) $d * d < 1$ (by 3, 6, 7, LessEqTransitive, LessEqLess).
+
+    Assume the contrary.
+    Then $1 \leq d$ (by LessEqTotal).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    Then $1 * 1 \leq d * d$ (by SquareMonotone).
+    $1 * 1 = 1$ (by MulOne).
+    Contradiction (by 8, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[KleinSquareFromOne]
+    $((1 - d) * (1 - d)) + (d + d) = 1 + (d * d)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((1 - d) * (1 - d)) + ((1 * d) + (1 * d)) = (1 * 1) + (d * d)$ (by KleinSquareDifference).
+    (2) $1 * d = d$ (by OneMul).
+    (3) $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[KleinProductFromOne]
+    $((1 - z) * (1 - w)) + (z + w) = 1 + (z * w)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(1 - z) * (1 - w) = (1 * (1 - w)) - (z * (1 - w))$ (by SubDistributiveRight).
+    (2) $1 * (1 - w) = 1 - w$ (by OneMul).
+    (3) $z * (1 - w) = (z * 1) - (z * w)$ (by SubDistributive).
+    (4) $z * 1 = z$ (by MulOne).
+    Take real numbers $P,Q$ such that $P = 1 - w$ and $Q = z - (z * w)$.
+    (5) $(1 - z) * (1 - w) = P - Q$ (by 1, 2, 3, 4).
+
+    (6) $z - Q = z * w$ (by SubSubCancel).
+    (7) $(P - Q) + z = P + (z - Q)$ (by AddCommutative, AddSubSwap).
+    (8) $((P - Q) + z) + w = (P - Q) + (z + w)$ (by AddAssociative).
+    (9) $(P + (z * w)) + w = (P + w) + (z * w)$ (by SwapLast).
+    (10) $P + w = 1$ (by SubAdd).
+    Hence the thesis (by 5, 6, 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[KleinDistanceSum]
+    Let $v$ be a real number.
+    Then $(((x - u) * (x - u)) + ((y - v) * (y - v))) + (((x * u) + (y * v)) + ((x * u) + (y * v))) = ((x * x) + (y * y)) + ((u * u) + (v * v))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((x - u) * (x - u)) + ((x * u) + (x * u)) = (x * x) + (u * u)$ (by KleinSquareDifference).
+    (2) $((y - v) * (y - v)) + ((y * v) + (y * v)) = (y * y) + (v * v)$ (by KleinSquareDifference).
+    (3) $((x * u) + (y * v)) + ((x * u) + (y * v)) = ((x * u) + (x * u)) + ((y * v) + (y * v))$ (by AddShuffle).
+    (4) $(((x - u) * (x - u)) + ((y - v) * (y - v))) + (((x * u) + (x * u)) + ((y * v) + (y * v))) = (((x - u) * (x - u)) + ((x * u) + (x * u))) + (((y - v) * (y - v)) + ((y * v) + (y * v)))$ (by AddShuffle).
+    (5) $((x * x) + (u * u)) + ((y * y) + (v * v)) = ((x * x) + (y * y)) + ((u * u) + (v * v))$ (by AddShuffle).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[KleinCrossShift]
+    Let $v$ be a real number.
+    Then $(x * v) - (y * u) = ((x - u) * v) - ((y - v) * u)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x - u) * v = (x * v) - (u * v)$ (by SubDistributiveRight).
+    (2) $(y - v) * u = (y * u) - (v * u)$ (by SubDistributiveRight).
+    (3) $v * u = u * v$ (by MulCommutative).
+    (4) $((x * v) - (u * v)) - ((y * u) - (u * v)) = (x * v) - (y * u)$ (by KleinDropCommon).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{The gap}
+
+\noindent
+For $a = (x,y)$ and $b = (u,v)$ with $D = a \cdot b$, $E = a \cdot a$,
+$F = b \cdot b$ we have $EF = D^2 + c$ and $E + F = d + 2D$ with
+$c = (xv - yu)^2$ and $d = |a - b|^2$; hence
+$(1 - E)(1 - F) + d = (1 - D)^2 + c$, and $c \leq d F$ gives
+$(1 - E)(1 - F) + d (1 - F) \leq (1 - D)^2$ (\emph{KleinGap}).
+
+\begin{forthel}
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinGapIdentity]
+    Let $D,E,F,c,d$ be real numbers.
+    Assume $E * F = (D * D) + c$ and $E + F = d + (D + D)$.
+    Then $((1 - E) * (1 - F)) + d = ((1 - D) * (1 - D)) + c$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $G,H$ such that $G = (1 - D) * (1 - D)$ and $H = (1 - E) * (1 - F)$.
+    (1) $G + (D + D) = 1 + (D * D)$ (by KleinSquareFromOne).
+    (2) $H + (E + F) = 1 + (E * F)$ (by KleinProductFromOne).
+    (3) $1 + ((D * D) + c) = (1 + (D * D)) + c$ (by AddAssociative).
+    (4) $H + (d + (D + D)) = (G + (D + D)) + c$ (by 1, 2, 3).
+    (5) $H + (d + (D + D)) = (H + d) + (D + D)$ (by AddAssociative).
+    (6) $(G + (D + D)) + c = (G + c) + (D + D)$ (by SwapLast).
+    (7) $(H + d) + (D + D) = (G + c) + (D + D)$ (by 4, 5, 6).
+    Hence $H + d = G + c$ (by 7, AddCancel).
+  \end{proof}
+
+  \begin{lemma}[KleinGap]
+    Let $v$ be a real number.
+    Assume $(u * u) + (v * v) < 1$.
+    Then $((1 - ((x * x) + (y * y))) * (1 - ((u * u) + (v * v)))) + ((((x - u) * (x - u)) + ((y - v) * (y - v))) * (1 - ((u * u) + (v * v)))) \leq (1 - ((x * u) + (y * v))) * (1 - ((x * u) + (y * v)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $D,E,F$ such that $D = (x * u) + (y * v)$ and $E = (x * x) + (y * y)$ and $F = (u * u) + (v * v)$.
+    Take real numbers $c,d$ such that $c = ((x * v) - (y * u)) * ((x * v) - (y * u))$ and $d = ((x - u) * (x - u)) + ((y - v) * (y - v))$.
+    Take real numbers $G,H$ such that $G = (1 - D) * (1 - D)$ and $H = (1 - E) * (1 - F)$.
+    (1) $E * F = (D * D) + c$ (by KleinTwoSquares).
+    (2) $E + F = d + (D + D)$ (by KleinDistanceSum).
+    (3) $H + d = G + c$ (by 1, 2, KleinGapIdentity).
+
+    (4) $c \leq d * F$.
+
+    Proof.
+    $(x * v) - (y * u) = ((x - u) * v) - ((y - v) * u)$ (by KleinCrossShift).
+    Take a real number $n$ such that $n = (((x - u) * u) + ((y - v) * v)) * (((x - u) * u) + ((y - v) * v))$.
+    $n + c = d * F$ (by KleinTwoSquares).
+    $0 \leq n$ (by SquareNonnegative).
+    $0 + c \leq n + c$ (by LessEqAdd).
+    $0 + c = c$ (by ZeroAdd).
+    Hence the thesis.
+    Qed.
+
+    (5) $(d * F) + (d * (1 - F)) = d$.
+
+    Proof.
+    $(d * F) + (d * (1 - F)) = d * (F + (1 - F))$ (by Distributive).
+    $F + (1 - F) = 1$ (by AddSubCancel).
+    $d * 1 = d$ (by MulOne).
+    Hence the thesis.
+    Qed.
+
+    (6) $(H + (d * (1 - F))) + c \leq (H + (d * (1 - F))) + (d * F)$ (by 4, LessEqAdd, AddCommutative).
+    (7) $(H + (d * (1 - F))) + (d * F) = H + ((d * (1 - F)) + (d * F))$ (by AddAssociative).
+    (8) $(d * (1 - F)) + (d * F) = d$ (by 5, AddCommutative).
+    (9) $(H + (d * (1 - F))) + c \leq G + c$ (by 3, 6, 7, 8).
+    (10) $H + (d * (1 - F)) \leq G$ (by 9, KleinAddCancelLessEq).
+    Hence the thesis (by 10).
+  \end{proof}
+
+  \begin{lemma}[KleinGapOrder]
+    Let $v$ be a real number.
+    Assume $(u * u) + (v * v) < 1$.
+    Then $(1 - ((x * x) + (y * y))) * (1 - ((u * u) + (v * v))) \leq (1 - ((x * u) + (y * v))) * (1 - ((x * u) + (y * v)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,F,H$ such that $d = ((x - u) * (x - u)) + ((y - v) * (y - v))$ and $F = (u * u) + (v * v)$ and $H = (1 - ((x * x) + (y * y))) * (1 - F)$.
+    (1) $H + (d * (1 - F)) \leq (1 - ((x * u) + (y * v))) * (1 - ((x * u) + (y * v)))$ (by KleinGap).
+    (2) $0 \leq d$ (by SquareNonnegative, SumNonnegativeReals).
+    (3) $0 \leq 1 - F$ (by LessSub, LessEq).
+    (4) $0 \leq d * (1 - F)$ (by 2, 3, ProductNonnegative).
+    (5) $H + 0 \leq H + (d * (1 - F))$ (by 4, LessEqAdd, AddCommutative).
+    (6) $H + 0 = H$ (by AddZero).
+    Hence the thesis (by 1, 5, 6, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[KleinGapEqual]
+    Let $v$ be a real number.
+    Assume $(u * u) + (v * v) < 1$.
+    Assume $(1 - ((x * x) + (y * y))) * (1 - ((u * u) + (v * v))) = (1 - ((x * u) + (y * v))) * (1 - ((x * u) + (y * v)))$.
+    Then $x = u$ and $y = v$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,F,H$ such that $d = ((x - u) * (x - u)) + ((y - v) * (y - v))$ and $F = (u * u) + (v * v)$ and $H = (1 - ((x * x) + (y * y))) * (1 - F)$.
+    (1) $H + (d * (1 - F)) \leq H$ (by KleinGap).
+    (2) $H + (d * (1 - F)) \leq H + 0$ (by 1, AddZero).
+    (3) $d * (1 - F) \leq 0$ (by 2, KleinAddCancelLessEq, AddCommutative).
+    (4) $0 \leq d$ (by SquareNonnegative, SumNonnegativeReals).
+    (5) $0 < 1 - F$ (by LessSub).
+    (6) $0 \leq d * (1 - F)$ (by 4, 5, LessEq, ProductNonnegative).
+    (7) $d * (1 - F) = 0$ (by 3, 6, LessEqAntisymmetric).
+    (8) $d = 0$.
+
+    Proof.
+    $1 - F$ is nonzero (by 5, LessIrreflexive).
+    $(1 - F) * d = (1 - F) * 0$ (by 7, MulCommutative, MulZero).
+    Hence the thesis (by MulCancel).
+    Qed.
+
+    (9) $x - u = 0$ and $y - v = 0$ (by 8, SquaresVanish).
+    Hence the thesis (by 9, SubAdd, ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+
+\section{Convexity}
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinConvexBound]
+    Assume $0 \leq s$ and $0 \leq t$ and $s + t = 1$.
+    Assume $a < 1$ and $c < 1$ and $0 \leq q$ and $b = ((s * a) + (t * c)) - ((s * t) * q)$.
+    Then $b < 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq (s * t) * q$ (by ProductNonnegative).
+    (2) $b \leq (s * a) + (t * c)$ (by 1, SubNonnegative).
+    (3) $(s * a) + (t * c) < 1$.
+
+    Proof.
+    Case $a \leq c$.
+    $s * a \leq s * c$ (by LessEqMul).
+    $(s * a) + (t * c) \leq (s * c) + (t * c)$ (by LessEqAdd).
+    $(s * c) + (t * c) = (s + t) * c$ (by DistributiveRight).
+    $(s + t) * c = c$ (by OneMul).
+    Hence the thesis (by LessEqLess).
+    End.
+
+    Case $c < a$.
+    $t * c \leq t * a$ (by LessEq, LessEqMul).
+    $(t * c) + (s * a) \leq (t * a) + (s * a)$ (by LessEqAdd).
+    $(t * a) + (s * a) = (t + s) * a$ (by DistributiveRight).
+    $t + s = 1$ (by AddCommutative).
+
+    $(t + s) * a = a$ (by OneMul).
+    $(s * a) + (t * c) = (t * c) + (s * a)$ (by AddCommutative).
+    Hence the thesis (by LessEqLess).
+    End.
+    Qed.
+
+    Hence the thesis (by 2, 3, LessEqLess).
+  \end{proof}
+\end{forthel}
+
+
+\section{Weights}
+
+\noindent
+If $b = s a + t x$ with $s + t = 1$, then $1 - c \cdot b = s (1 - c \cdot a)
++ t (1 - c \cdot x)$ (\emph{KleinNumerator}); with the scale factors of the
+points this gives the linear relation between the hyperbolic cosines.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinNumerator]
+    Let $r$ be a real number.
+    Assume $s + t = 1$ and $r = (s * p) + (t * q)$.
+    Then $1 - r = (s * (1 - p)) + (t * (1 - q))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 = (s * 1) + (t * 1)$ (by WeightSplit).
+    (2) $((s * 1) + (t * 1)) - ((s * p) + (t * q)) = ((s * 1) - (s * p)) + ((t * 1) - (t * q))$ (by SumsDifference).
+    (3) $(s * 1) - (s * p) = s * (1 - p)$ and $(t * 1) - (t * q) = t * (1 - q)$ (by SubDistributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[KleinScaleTerm]
+    Let $n$ be a real number.
+    Assume $g * h = s * n$.
+    Then $s * (k * (c * n)) = (c * h) * (g * k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s * (k * (c * n)) = (k * c) * (s * n)$ (by MulAssociative, MulCommutative).
+    (2) $(k * c) * (g * h) = (c * h) * (g * k)$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[KleinCancelProduct]
+    Let $n$ be a real number.
+    Assume $0 < g$ and $0 < h$ and $k * (g * h) = (g * h) * n$.
+    Then $k = n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g * h$ is positive (by PositiveProduct).
+    (2) $g * h$ is nonzero (by 1, LessIrreflexive).
+    (3) $(g * h) * k = (g * h) * n$ (by MulCommutative).
+    Hence the thesis (by 2, 3, MulCancel).
+  \end{proof}
+
+  \begin{lemma}[KleinWeightSum]
+    Let $n,r$ be real numbers.
+    Assume $0 < g$ and $0 < h$.
+    Assume $k * (g * h) = (s * (a * (g * n))) + (t * (b * (g * r)))$.
+    Assume $c * h = s * n$ and $d * h = t * r$.
+    Then $k = (c * a) + (d * b)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s * (a * (g * n)) = (g * h) * (c * a)$ (by KleinScaleTerm).
+    (2) $t * (b * (g * r)) = (g * h) * (d * b)$ (by KleinScaleTerm).
+    (3) $((g * h) * (c * a)) + ((g * h) * (d * b)) = (g * h) * ((c * a) + (d * b))$ (by Distributive).
+    (4) $k * (g * h) = (g * h) * ((c * a) + (d * b))$ (by 1, 2, 3).
+    Hence the thesis (by 4, KleinCancelProduct).
+  \end{proof}
+
+  \begin{lemma}[KleinFiveCancel]
+    Let $n,r$ be real numbers.
+    Assume $k = (g * a) + (h * n)$ and $k = (g * a) + (h * r)$ and $0 < h$.
+    Then $n = r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h * n = h * r$ (by AddCancelLeft).
+    (2) $h$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by 1, 2, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Hyperbolic cosines on a segment}
+
+\noindent
+Let $b$ lie between $a$ and $x$ with the weights $\alpha$, $\beta$, and let
+$A = \mathrm{ch}(a,b)$, $X = \mathrm{ch}(b,x)$, $m = \mathrm{ch}(a,x)$. Then
+$A = \alpha + \beta m$, $X = \alpha m + \beta$ and $1 = \alpha A + \beta X$
+(file \texttt{klein-weights}); these six facts are bundled as
+$\cdat{A}{X}{\alpha}{\beta}{m}$. They give
+\[ 1 - m^2 = A(A - mX) + X(X - mA), \qquad AX = m + \alpha\beta(1 - m^2) \leq m, \]
+so $m$ is the larger root of a quadratic equation whose coefficients depend
+on $A$ and $X$ only (\emph{CoshSame}); for $m > 1$ the weights are
+$\alpha = (A - mX)/(1 - m^2)$, $\beta = (X - mA)/(1 - m^2)$
+(\emph{CoshSameWeights}). In hyperbolic terms: the distance from $a$ to
+$x$ is the sum of the distances from $a$ to $b$ and from $b$ to $x$.
+
+\begin{forthel}
+  Let $g,h,m,n$ denote real numbers.
+  Let $A,X$ denote real numbers.
+
+  \begin{definition}[CoshData]
+    $\cdat{A}{X}{g}{h}{m}$ iff $0 \leq g$ and $0 \leq h$ and $1 \leq m$ and $A = g + (h * m)$ and $X = (g * m) + h$ and $1 = (g * A) + (h * X)$.
+  \end{definition}
+
+  \begin{lemma}[CoshLinear]
+    Assume $A = g + (h * m)$ and $X = (g * m) + h$.
+    Then $A - (m * X) = g * (1 - (m * m))$ and $X - (m * A) = h * (1 - (m * m))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m * X = (m * (g * m)) + (m * h)$ (by Distributive).
+    (2) $m * (g * m) = g * (m * m)$ and $m * h = h * m$ (by MulAssociative, MulCommutative).
+    (3) $(g + (h * m)) - ((g * (m * m)) + (h * m)) = (g - (g * (m * m))) + ((h * m) - (h * m))$ (by SumsDifference).
+    (4) $(h * m) - (h * m) = 0$ (by SubSelf).
+    (5) $g - (g * (m * m)) = (g * 1) - (g * (m * m))$ (by MulOne).
+    (6) $(g * 1) - (g * (m * m)) = g * (1 - (m * m))$ (by SubDistributive).
+    (7) $A - (m * X) = g * (1 - (m * m))$ (by 1, 2, 3, 4, 5, 6, AddZero).
+
+    (8) $m * A = (m * g) + (m * (h * m))$ (by Distributive).
+    (9) $m * g = g * m$ and $m * (h * m) = h * (m * m)$ (by MulAssociative, MulCommutative).
+    (10) $((g * m) + h) - ((g * m) + (h * (m * m))) = ((g * m) - (g * m)) + (h - (h * (m * m)))$ (by SumsDifference).
+    (11) $(g * m) - (g * m) = 0$ (by SubSelf).
+    (12) $h - (h * (m * m)) = (h * 1) - (h * (m * m))$ (by MulOne).
+    (13) $(h * 1) - (h * (m * m)) = h * (1 - (m * m))$ (by SubDistributive).
+    (14) $X - (m * A) = h * (1 - (m * m))$ (by 8, 9, 10, 11, 12, 13, ZeroAdd).
+    Hence the thesis (by 7, 14).
+  \end{proof}
+
+  \begin{lemma}[CoshQuadratic]
+    Assume $A - (m * X) = g * (1 - (m * m))$ and $X - (m * A) = h * (1 - (m * m))$ and $1 = (g * A) + (h * X)$.
+    Then $1 - (m * m) = (A * (A - (m * X))) + (X * (X - (m * A)))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $n$ such that $n = 1 - (m * m)$.
+    (1) $n = n * 1$ (by MulOne).
+    (2) $n * ((g * A) + (h * X)) = (n * (g * A)) + (n * (h * X))$ (by Distributive).
+    (3) $n * (g * A) = A * (g * n)$ and $n * (h * X) = X * (h * n)$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[CoshNormal]
+    Assume $A = g + (h * m)$ and $X = (g * m) + h$ and $1 = (g * A) + (h * X)$.
+    Then $1 = ((g * g) + (h * h)) + ((g * h) * (m + m))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g * A = (g * g) + (g * (h * m))$ (by Distributive).
+    (2) $h * X = (h * (g * m)) + (h * h)$ (by Distributive).
+    (3) $g * (h * m) = (g * h) * m$ and $h * (g * m) = (g * h) * m$ (by MulAssociative, MulCommutative).
+    (4) $((g * g) + ((g * h) * m)) + (((g * h) * m) + (h * h)) = ((g * g) + ((g * h) * m)) + ((h * h) + ((g * h) * m))$ (by AddCommutative).
+    (4a) $((g * g) + ((g * h) * m)) + ((h * h) + ((g * h) * m)) = ((g * g) + (h * h)) + (((g * h) * m) + ((g * h) * m))$ (by AddShuffle).
+    (5) $((g * h) * m) + ((g * h) * m) = (g * h) * (m + m)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, 4, 4a, 5).
+  \end{proof}
+
+  \begin{lemma}[CoshProduct]
+    Assume $A = g + (h * m)$ and $X = (g * m) + h$ and $1 = ((g * g) + (h * h)) + ((g * h) * (m + m))$.
+    Then $A * X = m + ((g * h) * (1 - (m * m)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $P,S$ such that $P = g * h$ and $S = (g * g) + (h * h)$.
+    (1) $A * X = (g * ((g * m) + h)) + ((h * m) * ((g * m) + h))$ (by DistributiveRight).
+    (2) $g * ((g * m) + h) = (g * (g * m)) + P$ (by Distributive).
+    (3) $(h * m) * ((g * m) + h) = ((h * m) * (g * m)) + ((h * m) * h)$ (by Distributive).
+    (4) $g * (g * m) = (g * g) * m$ and $(h * m) * h = (h * h) * m$ and $(h * m) * (g * m) = P * (m * m)$ (by MulAssociative, MulCommutative, MulShuffle).
+    (5) $(((g * g) * m) + P) + ((P * (m * m)) + ((h * h) * m)) = (((g * g) * m) + ((h * h) * m)) + (P + (P * (m * m)))$ (by AddShuffle, AddCommutative).
+    (6) $((g * g) * m) + ((h * h) * m) = S * m$ (by DistributiveRight).
+    (7) $A * X = (S * m) + (P + (P * (m * m)))$ (by 1, 2, 3, 4, 5, 6).
+
+    (8) $S = 1 - (P * (m + m))$ (by AddSub).
+    (9) $S * m = m - ((P * (m + m)) * m)$ (by 8, SubDistributiveRight, OneMul).
+    (10) $(P * (m + m)) * m = (P * (m * m)) + (P * (m * m))$ (by MulAssociative, DistributiveRight, Distributive).
+    Take a real number $Q$ such that $Q = P * (m * m)$.
+    (11) $A * X = (m - (Q + Q)) + (P + Q)$ (by 7, 9, 10).
+    (12) $(m - (Q + Q)) + (P + Q) = m + ((P + Q) - (Q + Q))$ (by AddSubSwap, AddCommutative).
+    (13) $(P + Q) - (Q + Q) = P - Q$ (by SumsDifference, SubSelf, AddZero).
+    (14) $P - Q = P * (1 - (m * m))$ (by MulOne, SubDistributive).
+    Hence the thesis (by 11, 12, 13, 14).
+  \end{proof}
+
+  \begin{lemma}[CoshAbove]
+    Assume $0 \leq g$ and $0 \leq h$ and $1 \leq m$ and $A * X = m + ((g * h) * (1 - (m * m)))$.
+    Then $A * X \leq m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 1$ (by ZeroLessOne, LessEq).
+    (2) $1 * 1 \leq m * m$ (by 1, SquareMonotone).
+    (3) $1 * 1 = 1$ (by MulOne).
+    (4) $1 - (m * m) \leq 0$ (by 2, 3, LessEqAdd, SubAdd, ZeroAdd, KleinAddCancelLessEq).
+    (5) $0 \leq g * h$ (by ProductNonnegative).
+
+    (6) $(g * h) * (1 - (m * m)) \leq (g * h) * 0$ (by 4, 5, LessEqMul).
+    (7) $(g * h) * 0 = 0$ (by MulZero).
+    (8) $((g * h) * (1 - (m * m))) + m \leq 0 + m$ (by 6, 7, LessEqAdd).
+    (9) $((g * h) * (1 - (m * m))) + m = m + ((g * h) * (1 - (m * m)))$ (by AddCommutative).
+    (10) $0 + m = m$ (by ZeroAdd).
+    Hence the thesis (by 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[KleinRootShape]
+    Assume $1 - (m * m) = (A * (A - (m * X))) + (X * (X - (m * A)))$.
+    Then $(m - (A * X)) * (m - (A * X)) = (1 + ((A * X) * (A * X))) - ((A * A) + (X * X))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $P,S,Q$ such that $P = A * X$ and $S = (A * A) + (X * X)$ and $Q = (m * P) + (m * P)$.
+    (1) $A * (m * X) = m * P$ and $X * (m * A) = m * P$ (by MulAssociative, MulCommutative).
+    (2) $A * (A - (m * X)) = (A * A) - (m * P)$ (by 1, SubDistributive).
+    (3) $X * (X - (m * A)) = (X * X) - (m * P)$ (by 1, SubDistributive).
+    (4) $((A * A) - (m * P)) + ((X * X) - (m * P)) = S - Q$ (by SumsDifference).
+
+    (5) $1 - (m * m) = S - Q$ (by 2, 3, 4).
+    (6) $(1 - (m * m)) + (m * m) = 1$ (by SubAdd).
+    (7) $(S - Q) + (m * m) = (m * m) + (S - Q)$ (by AddCommutative).
+    (8) $(m * m) + (S - Q) = S + ((m * m) - Q)$ (by AddSubSwap).
+    (9) $S + ((m * m) - Q) = 1$ (by 5, 6, 7, 8).
+
+    (10) $(m * m) - Q = 1 - S$ (by 9, AddSubLeft).
+    (11) $m * m = (1 - S) + Q$ (by 10, SubAdd).
+    (12) $((m - P) * (m - P)) + Q = (m * m) + (P * P)$ (by KleinSquareDifference).
+    (13) $((1 - S) + Q) + (P * P) = ((1 - S) + (P * P)) + Q$ (by SwapLast).
+    (14) $((m - P) * (m - P)) + Q = ((1 - S) + (P * P)) + Q$ (by 11, 12, 13).
+
+    (15) $(m - P) * (m - P) = (1 - S) + (P * P)$ (by 14, AddCancel).
+    (16) $(1 - S) + (P * P) = (P * P) + (1 - S)$ (by AddCommutative).
+    (17) $(P * P) + (1 - S) = 1 + ((P * P) - S)$ (by AddSubSwap).
+    (18) $1 + ((P * P) - S) = (1 + (P * P)) - S$ (by AddAssociative).
+    Hence the thesis (by 15, 16, 17, 18).
+  \end{proof}
+
+  \begin{lemma}[KleinRootsAbove]
+    Assume $1 - (m * m) = (A * (A - (m * X))) + (X * (X - (m * A)))$.
+    Assume $1 - (n * n) = (A * (A - (n * X))) + (X * (X - (n * A)))$.
+    Assume $A * X \leq m$ and $A * X \leq n$.
+    Then $m = n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(m - (A * X)) * (m - (A * X)) = (1 + ((A * X) * (A * X))) - ((A * A) + (X * X))$ (by KleinRootShape).
+    (2) $(n - (A * X)) * (n - (A * X)) = (1 + ((A * X) * (A * X))) - ((A * A) + (X * X))$ (by KleinRootShape).
+    (3) $0 \leq m - (A * X)$ and $0 \leq n - (A * X)$ (by LessEqSub).
+    (4) $m - (A * X) = n - (A * X)$ (by 1, 2, 3, SquareRootsAgree).
+    Hence the thesis (by 4, SubAdd).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $g,h,m,n$ denote real numbers.
+  Let $A,X$ denote real numbers.
+
+  \begin{lemma}[CoshFacts]
+    Assume $\cdat{A}{X}{g}{h}{m}$.
+    Then $1 - (m * m) = (A * (A - (m * X))) + (X * (X - (m * A)))$ and $A * X \leq m$ and $A - (m * X) = g * (1 - (m * m))$ and $X - (m * A) = h * (1 - (m * m))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq g$ and $0 \leq h$ and $1 \leq m$ and $A = g + (h * m)$ and $X = (g * m) + h$ and $1 = (g * A) + (h * X)$ (by CoshData).
+    (2) $A - (m * X) = g * (1 - (m * m))$ and $X - (m * A) = h * (1 - (m * m))$ (by 1, CoshLinear).
+    (3) $1 - (m * m) = (A * (A - (m * X))) + (X * (X - (m * A)))$ (by 1, 2, CoshQuadratic).
+    (4) $1 = ((g * g) + (h * h)) + ((g * h) * (m + m))$ (by 1, CoshNormal).
+    (5) $A * X = m + ((g * h) * (1 - (m * m)))$ (by 1, 4, CoshProduct).
+    (6) $A * X \leq m$ (by 1, 5, CoshAbove).
+    Hence the thesis (by 2, 3, 6).
+  \end{proof}
+
+  \begin{lemma}[CoshSame]
+    Let $g',h'$ be real numbers.
+    Assume $\cdat{A}{X}{g}{h}{m}$ and $\cdat{A}{X}{g'}{h'}{n}$.
+    Then $m = n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 - (m * m) = (A * (A - (m * X))) + (X * (X - (m * A)))$ and $A * X \leq m$ (by CoshFacts).
+    (2) $1 - (n * n) = (A * (A - (n * X))) + (X * (X - (n * A)))$ and $A * X \leq n$ (by CoshFacts).
+    Hence the thesis (by 1, 2, KleinRootsAbove).
+  \end{proof}
+
+  \begin{lemma}[CoshSameWeights]
+    Let $g',h'$ be real numbers.
+    Assume $\cdat{A}{X}{g}{h}{m}$ and $\cdat{A}{X}{g'}{h'}{m}$ and $1 < m$.
+    Then $g = g'$ and $h = h'$.
+  \end{lemma}
+  \begin{proof}
+    (1) $A - (m * X) = g * (1 - (m * m))$ and $X - (m * A) = h * (1 - (m * m))$ (by CoshFacts).
+    (2) $A - (m * X) = g' * (1 - (m * m))$ and $X - (m * A) = h' * (1 - (m * m))$ (by CoshFacts).
+    (3) $0 \leq 1$ (by ZeroLessOne, LessEq).
+    (4) $1 * 1 < m * m$ (by 3, SquareIncreasing).
+    (5) $1 * 1 = 1$ (by MulOne).
+    (6) $1 - (m * m)$ is nonzero.
+
+    Proof.
+    Assume the contrary.
+    Then $1 - (m * m) = 0$.
+    Then $1 = m * m$ (by SubAdd, ZeroAdd).
+    Contradiction (by 4, 5, LessIrreflexive).
+    Qed.
+
+    (7) $(1 - (m * m)) * g = (1 - (m * m)) * g'$ (by 1, 2, MulCommutative).
+    (8) $(1 - (m * m)) * h = (1 - (m * m)) * h'$ (by 1, 2, MulCommutative).
+    Hence the thesis (by 6, 7, 8, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{A root of a quadratic equation}
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinQuadraticRoot]
+    Let $r$ be a real number.
+    Assume $0 < a$ and $0 \leq c$ and $0 \leq r$ and $r * r = (b * b) + (a * c)$ and $t * a = r - b$.
+    Then $0 \leq t$ and $(a * (t * t)) + (b * (t + t)) = c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq a * c$ (by LessEq, ProductNonnegative).
+    (2) $b \leq r$.
+
+    Proof.
+    Assume the contrary.
+    Then $r < b$ (by LessEqTotal).
+    Then $r * r < b * b$ (by SquareIncreasing).
+    $(b * b) + 0 \leq (b * b) + (a * c)$ (by 1, LessEqAdd, AddCommutative).
+    $(b * b) + 0 = b * b$ (by AddZero).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (3) $0 \leq r - b$ (by 2, LessEqSub).
+    (4) $0 \leq a * t$ (by 3, MulCommutative).
+    (5) $0 \leq t$ (by 4, PositiveFactor).
+
+    (6) $a * ((a * (t * t)) + (b * (t + t))) = ((t * a) * (t * a)) + (b * ((t * a) + (t * a)))$.
+
+    Proof.
+    $a * ((a * (t * t)) + (b * (t + t))) = (a * (a * (t * t))) + (a * (b * (t + t)))$ (by Distributive).
+    $a * (a * (t * t)) = (t * a) * (t * a)$ (by MulAssociative, MulCommutative, MulShuffle).
+    $a * (b * (t + t)) = b * ((t * a) + (t * a))$ (by MulAssociative, MulCommutative, Distributive, DistributiveRight).
+    Hence the thesis.
+    Qed.
+
+    (7) $((r - b) * (r - b)) + (b * ((r - b) + (r - b))) = (r - b) * ((r - b) + (b + b))$.
+
+    Proof.
+    $b * ((r - b) + (r - b)) = (b * (r - b)) + (b * (r - b))$ (by Distributive).
+    $b * (r - b) = (r - b) * b$ (by MulCommutative).
+    $((r - b) * b) + ((r - b) * b) = (r - b) * (b + b)$ (by Distributive).
+    $((r - b) * (r - b)) + ((r - b) * (b + b)) = (r - b) * ((r - b) + (b + b))$ (by Distributive).
+    Hence the thesis.
+    Qed.
+
+    (8) $(r - b) + (b + b) = r + b$ (by AddAssociative, SubAdd).
+    (9) $(r - b) * (r + b) = (r * r) - (b * b)$ (by SquaresDifference).
+    (10) $(r * r) - (b * b) = a * c$ (by AddSubLeft).
+    (11) $a * ((a * (t * t)) + (b * (t + t))) = a * c$ (by 6, 7, 8, 9, 10).
+    (12) $a$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by 5, 11, 12, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{The segment construction}
+
+\noindent
+Let $a = (a_1, a_2)$ be a point of the disc, $w = (w_1, w_2)$ a direction and
+$x = a + t w$. With $A = 1 - a \cdot a$, $p = a \cdot w$ and $W = w \cdot w$
+we have $1 - a \cdot x = A - t p$ and $1 - x \cdot x = A - 2 t p - t^2 W$.
+The condition $\mathrm{ch}(a,x) = k$ becomes
+$(A - tp)^2 = k^2 A (A - 2tp - t^2 W)$, a quadratic equation for $t$:
+\[ (p^2 + k^2 A W)\, t^2 + 2 A p (k^2 - 1)\, t = A^2 (k^2 - 1) \]
+(\emph{KleinExtensionCheck}, with $K = k^2$). Its nonnegative root
+(\emph{KleinQuadraticRoot}) gives the point $x$.
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinLinearSix]
+    Let $n,r,v$ be real numbers.
+    Assume $(p + q) + ((r - s) + (r - s)) = n - v$.
+    Then $(v + p) - (s + s) = (n - (r + r)) - q$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(r - s) + (r - s) = (r + r) - (s + s)$ (by SumsDifference).
+    (2) $((p + q) + ((r + r) - (s + s))) + v = n$ (by 1, SubAdd).
+    (3) $((p + q) + ((r + r) - (s + s))) + v = (v + p) + (q + ((r + r) - (s + s)))$ (by AddAssociative, AddCommutative).
+    (4) $q + ((r + r) - (s + s)) = (r + r) + (q - (s + s))$ (by AddSubSwap).
+    (5) $(v + p) + ((r + r) + (q - (s + s))) = (r + r) + ((v + p) + (q - (s + s)))$ (by SwapFront).
+
+    (6) $(v + p) + (q - (s + s)) = q + ((v + p) - (s + s))$ (by AddSubSwap).
+    (7) $n = (r + r) + (q + ((v + p) - (s + s)))$ (by 2, 3, 4, 5, 6).
+    (8) $n - (r + r) = q + ((v + p) - (s + s))$ (by 7, AddSubLeft).
+    (9) $(n - (r + r)) - q = (v + p) - (s + s)$ (by 8, AddSubLeft).
+    Hence the thesis (by 9).
+  \end{proof}
+
+  \begin{lemma}[KleinExtensionCheck]
+    Let $K$ be a real number.
+    Assume $((((p * p) + (K * (a * w))) * (t * t)) + (((a * p) * (K - 1)) * (t + t))) = (a * a) * (K - 1)$.
+    Then $(a - (t * p)) * (a - (t * p)) = (K * a) * ((a - ((t * p) + (t * p))) - ((t * t) * w))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $T,U$ such that $T = t * p$ and $U = t * t$.
+    Take real numbers $Z,Z',Y,V,Y',V'$ such that $Z = a * a$ and $Z' = T * T$ and $Y = a * T$ and $V = (K * a) * (U * w)$ and $Y' = K * Z$ and $V' = K * Y$.
+    (1) $(a - T) * (a - T) = (Z + Z') - (Y + Y)$.
+
+    Proof.
+    $((a - T) * (a - T)) + ((a * T) + (a * T)) = (a * a) + (T * T)$ (by KleinSquareDifference).
+    Hence the thesis (by AddSub).
+    Qed.
+
+    (2) $((p * p) + (K * (a * w))) * U = Z' + V$.
+
+    Proof.
+    $((p * p) + (K * (a * w))) * U = ((p * p) * U) + ((K * (a * w)) * U)$ (by DistributiveRight).
+    $(p * p) * U = T * T$ (by MulShuffle, MulCommutative).
+    $(K * (a * w)) * U = (K * a) * (U * w)$ (by MulAssociative, MulCommutative).
+    Hence the thesis.
+    Qed.
+
+    (3) $((a * p) * (K - 1)) * (t + t) = (V' - Y) + (V' - Y)$.
+
+    Proof.
+    $((a * p) * (K - 1)) * (t + t) = (((a * p) * (K - 1)) * t) + (((a * p) * (K - 1)) * t)$ (by Distributive).
+    $((a * p) * (K - 1)) * t = (K - 1) * Y$ (by MulAssociative, MulCommutative).
+    $(K - 1) * Y = (K * Y) - (1 * Y)$ (by SubDistributiveRight).
+    $1 * Y = Y$ (by OneMul).
+    Hence the thesis.
+    Qed.
+
+    (4) $(a * a) * (K - 1) = Y' - Z$ (by SubDistributive, MulOne, MulCommutative).
+    (5) $(Z' + V) + ((V' - Y) + (V' - Y)) = Y' - Z$ (by 2, 3, 4).
+    (6) $(Z + Z') - (Y + Y) = (Y' - (V' + V')) - V$ (by 5, KleinLinearSix).
+
+    (7) $(K * a) * ((a - (T + T)) - (U * w)) = (Y' - (V' + V')) - V$.
+
+    Proof.
+    $(K * a) * ((a - (T + T)) - (U * w)) = ((K * a) * (a - (T + T))) - ((K * a) * (U * w))$ (by SubDistributive).
+    $(K * a) * (a - (T + T)) = ((K * a) * a) - ((K * a) * (T + T))$ (by SubDistributive).
+    $(K * a) * a = Y'$ (by MulAssociative).
+    $(K * a) * (T + T) = V' + V'$ (by Distributive, MulAssociative).
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[KleinExtensionPositive]
+    Let $K,n,l$ be real numbers.
+    Assume $0 < a$ and $0 < K$ and $0 \leq w$.
+    Assume $n = a - (t * p)$ and $l = (a - ((t * p) + (t * p))) - ((t * t) * w)$ and $n * n = (K * a) * l$.
+    Then $0 < l$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < K * a$ (by PositiveProduct).
+    (2) $n \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    Then $a = t * p$ (by SubAdd, ZeroAdd).
+    (b1) $n * n = 0$ (by MulZero).
+    (b2) $(K * a) * l = (K * a) * 0$ (by b1, MulZero).
+    (b3) $K * a$ is nonzero (by 1, LessIrreflexive).
+    (b4) $l = 0$ (by b2, b3, MulCancel).
+    (b5a) $(t * p) + (t * p) = a + a$.
+    (b5b) $a - (a + a) = (a - a) - a$ (by SubSub).
+
+    (b5c) $a - a = 0$ (by SubSelf).
+    (b5d) $0 - a = -a$ (by ZeroAdd).
+    (b5) $a - ((t * p) + (t * p)) = -a$ (by b5a, b5b, b5c, b5d).
+    (b6) $0 \leq (t * t) * w$ (by SquareNonnegative, ProductNonnegative).
+    (b7) $(-a) - ((t * t) * w) \leq -a$ (by b6, SubNonnegative).
+    (b8) $-a < 0$ (by NegLess, NegZero).
+    Hence $l < 0$ (by b5, b7, b8, LessEqLess).
+    Contradiction (by b4, LessIrreflexive).
+    Qed.
+
+    (3) $0 < n * n$.
+
+    Proof.
+    $n < 0$ or $0 < n$ (by 2, LessTotal).
+    Case $0 < n$.
+    Hence the thesis (by PositiveProduct).
+    End.
+
+    Case $n < 0$.
+    $0 < -n$ (by NegNegative).
+    $(-n) * (-n) = n * n$ (by MulNegNeg).
+    Hence the thesis (by PositiveProduct).
+    End.
+    Qed.
+
+    (4) $0 \leq l$ (by 1, 3, LessEq, PositiveFactor).
+    (5) $l \neq 0$ (by 3, MulZero, LessIrreflexive).
+    Hence the thesis (by 4, 5, LessEq).
+  \end{proof}
+
+  \begin{lemma}[KleinCoshFromSquare]
+    Let $n$ be a real number.
+    Assume $0 < g$ and $0 < h$ and $0 \leq k$ and $0 \leq n$.
+    Assume $c * (g * h) = n$ and $n * n = (k * k) * ((g * g) * (h * h))$.
+    Then $c = k$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < g * h$ (by PositiveProduct).
+    (2) $0 \leq k * (g * h)$ (by 1, LessEq, ProductNonnegative).
+    (3) $(k * (g * h)) * (k * (g * h)) = (k * k) * ((g * g) * (h * h))$ (by MulShuffle).
+    (4) $k * (g * h) = n$ (by 2, 3, SquareRootsAgree).
+    (5) $c * (g * h) = (g * h) * k$ (by 4, MulCommutative).
+    Hence the thesis (by 5, KleinCancelProduct).
+  \end{proof}
+
+  \begin{lemma}[KleinDotShift]
+    Let $v$ be a real number.
+    Then $(x * (x + (t * u))) + (y * (y + (t * v))) = ((x * x) + (y * y)) + (t * ((x * u) + (y * v)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * (x + (t * u)) = (x * x) + (x * (t * u))$ and $y * (y + (t * v)) = (y * y) + (y * (t * v))$ (by Distributive).
+    (2) $x * (t * u) = t * (x * u)$ and $y * (t * v) = t * (y * v)$ (by MulAssociative, MulCommutative).
+    (3) $((x * x) + (t * (x * u))) + ((y * y) + (t * (y * v))) = ((x * x) + (y * y)) + ((t * (x * u)) + (t * (y * v)))$ (by AddShuffle).
+    (4) $(t * (x * u)) + (t * (y * v)) = t * ((x * u) + (y * v))$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[KleinSquareShift]
+    Let $v$ be a real number.
+    Then $((x + (t * u)) * (x + (t * u))) + ((y + (t * v)) * (y + (t * v))) = (((x * x) + (y * y)) + ((t * ((x * u) + (y * v))) + (t * ((x * u) + (y * v))))) + ((t * t) * ((u * u) + (v * v)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $P,Q$ such that $P = t * (x * u)$ and $Q = t * (y * v)$.
+    (1) $(x + (t * u)) * (x + (t * u)) = ((x * x) + ((t * u) * (t * u))) + ((x * (t * u)) + (x * (t * u)))$ (by KleinSquareSum).
+    (2) $(y + (t * v)) * (y + (t * v)) = ((y * y) + ((t * v) * (t * v))) + ((y * (t * v)) + (y * (t * v)))$ (by KleinSquareSum).
+    (3) $x * (t * u) = P$ and $y * (t * v) = Q$ (by MulAssociative, MulCommutative).
+    (4) $(t * u) * (t * u) = (t * t) * (u * u)$ and $(t * v) * (t * v) = (t * t) * (v * v)$ (by MulShuffle).
+
+    (5) $((t * t) * (u * u)) + ((t * t) * (v * v)) = (t * t) * ((u * u) + (v * v))$ (by Distributive).
+    (6) $(P + P) + (Q + Q) = (P + Q) + (P + Q)$ (by AddShuffle).
+    (7) $P + Q = t * ((x * u) + (y * v))$ (by Distributive).
+    Take real numbers $R,S$ such that $R = (t * t) * (u * u)$ and $S = (t * t) * (v * v)$.
+    (8) $(((x * x) + R) + (P + P)) + (((y * y) + S) + (Q + Q)) = (((x * x) + (y * y)) + ((P + P) + (Q + Q))) + (R + S)$.
+
+    Proof.
+    $(((x * x) + R) + (P + P)) = ((x * x) + (P + P)) + R$ (by SwapLast).
+    $(((y * y) + S) + (Q + Q)) = ((y * y) + (Q + Q)) + S$ (by SwapLast).
+    $(((x * x) + (P + P)) + R) + (((y * y) + (Q + Q)) + S) = (((x * x) + (P + P)) + ((y * y) + (Q + Q))) + (R + S)$ (by AddShuffle).
+    $((x * x) + (P + P)) + ((y * y) + (Q + Q)) = ((x * x) + (y * y)) + ((P + P) + (Q + Q))$ (by AddShuffle).
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Points equally far from two points}
+
+\noindent
+If $\mathrm{ch}(z,p) = \mathrm{ch}(z,q)$, then
+$\sigma_q (1 - z \cdot p) = \sigma_p (1 - z \cdot q)$ for the scale factors
+$\sigma_p = \sqrt{1 - p \cdot p}$, $\sigma_q = \sqrt{1 - q \cdot q}$, that is,
+$z \cdot (\sigma_q p - \sigma_p q) = \sigma_q - \sigma_p$: the point $z$
+lies on a line (\emph{KleinLevelLinear}).
+
+\begin{forthel}
+  Let $a,b,c,d,g,h,k,m$ denote real numbers.
+  Let $p,q,s,t,u,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[KleinLevel]
+    Let $e,f$ be real numbers.
+    Assume $c * (g * e) = 1 - a$ and $c * (g * f) = 1 - b$.
+    Then $f * (1 - a) = e * (1 - b)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f * (c * (g * e)) = e * (c * (g * f))$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[KleinLevelLinear]
+    Let $e,f,P,P',Q,Q'$ be real numbers.
+    Assume $f * (1 - ((x * P) + (y * P'))) = e * (1 - ((x * Q) + (y * Q')))$.
+    Then $(x * ((f * P) - (e * Q))) + (y * ((f * P') - (e * Q'))) = f - e$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $D,D'$ such that $D = (x * P) + (y * P')$ and $D' = (x * Q) + (y * Q')$.
+    (1) $f * (1 - D) = f - (f * D)$ and $e * (1 - D') = e - (e * D')$ (by SubDistributive, MulOne).
+    (2) $f - (f * D) = e - (e * D')$ (by 1).
+    (3) $f - e = (f * D) - (e * D')$.
+
+    Proof.
+    $(f - (f * D)) + (f * D) = f$ (by SubAdd).
+    $(e - (e * D')) + (f * D) = f$ (by 2).
+    $(e - (e * D')) + (f * D) = (f * D) + (e - (e * D'))$ (by AddCommutative).
+    $(f * D) + (e - (e * D')) = e + ((f * D) - (e * D'))$ (by AddSubSwap).
+    $e + ((f * D) - (e * D')) = f$.
+    Hence the thesis (by AddSubLeft).
+    Qed.
+
+    (4) $f * D = (x * (f * P)) + (y * (f * P'))$ (by Distributive, MulAssociative, MulCommutative).
+    (5) $e * D' = (x * (e * Q)) + (y * (e * Q'))$ (by Distributive, MulAssociative, MulCommutative).
+    (6) $((x * (f * P)) + (y * (f * P'))) - ((x * (e * Q)) + (y * (e * Q'))) = ((x * (f * P)) - (x * (e * Q))) + ((y * (f * P')) - (y * (e * Q')))$ (by SumsDifference).
+    (7) $(x * (f * P)) - (x * (e * Q)) = x * ((f * P) - (e * Q))$ and $(y * (f * P')) - (y * (e * Q')) = y * ((f * P') - (e * Q'))$ (by SubDistributive).
+    Hence the thesis (by 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[KleinLevelDifference]
+    Let $N,N',H,X,X',Y,Y'$ be real numbers.
+    Assume $(X * N) + (X' * N') = H$ and $(Y * N) + (Y' * N') = H$.
+    Then $(N * (Y - X)) + (N' * (Y' - X')) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N * (Y - X) = (Y * N) - (X * N)$ and $N' * (Y' - X') = (Y' * N') - (X' * N')$ (by SubDistributive, MulCommutative).
+    (2) $((Y * N) - (X * N)) + ((Y' * N') - (X' * N')) = ((Y * N) + (Y' * N')) - ((X * N) + (X' * N'))$ (by SumsDifference).
+    (3) $H - H = 0$ (by SubSelf).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[KleinLevelNormal]
+    Let $e,f,P,P',Q,Q'$ be real numbers.
+    Assume $0 < e$ and $0 < f$.
+    Assume $(x * ((f * P) - (e * Q))) + (y * ((f * P') - (e * Q'))) = f - e$.
+    Assume $(f * P) - (e * Q) = 0$ and $(f * P') - (e * Q') = 0$.
+    Then $P = Q$ and $P' = Q'$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f - e = 0$ (by MulZero, AddZero).
+    (2) $f = e$ (by 1, SubAdd, ZeroAdd).
+    (3) $e * P = e * Q$ and $e * P' = e * Q'$ (by 2, SubAdd, ZeroAdd).
+    (4) $e$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by 3, 4, MulCancel).
+  \end{proof}
+\end{forthel}
+
+\end{document}

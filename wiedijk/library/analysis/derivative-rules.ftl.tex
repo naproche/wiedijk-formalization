@@ -1,0 +1,953 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Rules for Derivatives}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file continues the library file on derivatives. It proves that
+derivatives at interior points are unique, that a map is continuous at
+every point where it has a derivative, and the rules for multiples, sums
+and differences of maps, for the product of a map with the linear map
+$u \mapsto u - a$, and for the powers $u \mapsto (u - a)^{n}$.
+
+The maps in these rules are described by notions. For example, a
+\emph{scaling of $f$ by $k$} is a real map $p$ whose domain is contained
+in the domain of $f$ and which satisfies $p(u) = k \cdot f(u)$. The
+domain of $p$ may be smaller than the domain of $f$, so that the rules
+also cover restrictions of maps to subintervals.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/differentiation.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/powers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Estimates}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[SubSubLeft]
+    $(x - y) - (x - z) = z - y$.
+  \end{lemma}
+  \begin{proof}
+    $-(x - z) = z - x$ (by NegSub).
+    $(x - y) + (z - x) = (z - x) + (x - y)$ (by AddCommutative).
+    $(z - x) + (x - y) = z - y$ (by Telescope).
+  \end{proof}
+
+  \begin{lemma}[AddSubShuffle]
+    $(x + y) - (z + w) = (x - z) + (y - w)$.
+  \end{lemma}
+  \begin{proof}
+    $-(z + w) = (-z) + (-w)$ (by NegAdd).
+    $(x + y) + ((-z) + (-w)) = (x + (-z)) + (y + (-w))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[SubAsSum]
+    $x - y = x + ((-1) * y)$.
+  \end{lemma}
+  \begin{proof}
+    $(-1) * y = -(1 * y)$ (by NegMul).
+    $1 * y = y$ (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[SubZeroEqual]
+    If $x - y = 0$ then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x - y = 0$.
+    $(x - y) + y = x$ (by SubAdd).
+    $0 + y = y$ (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[MulSwapRight]
+    $(x * y) * z = (x * z) * y$.
+  \end{lemma}
+  \begin{proof}
+    $(x * y) * z = x * (y * z)$ (by MulAssociative).
+    $y * z = z * y$ (by MulCommutative).
+    $x * (z * y) = (x * z) * y$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[LessAddBoth]
+    If $x < y$ and $z < w$ then $x + z < y + w$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x < y$ and $z < w$.
+    $x + z < y + z$ (by LessAdd).
+    $z + y < w + y$ (by LessAdd).
+    $z + y = y + z$ and $w + y = y + w$ (by AddCommutative).
+    Hence the thesis (by LessTransitive).
+  \end{proof}
+
+  \begin{lemma}[AbsSubBound]
+    $\abs{x - y} \leq \abs{x} + \abs{y}$.
+  \end{lemma}
+  \begin{proof}
+    $\abs{x + (-y)} \leq \abs{x} + \abs{-y}$ (by TriangleInequality).
+    $\abs{-y} = \abs{y}$ (by AbsNeg).
+  \end{proof}
+
+  \begin{lemma}[AbsBoundPlusOne]
+    $0 < \abs{x} + 1$ and $\abs{x} \leq \abs{x} + 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+    $\abs{x} < \abs{x} + 1$ (by LessSuccessor).
+    Hence $0 < \abs{x} + 1$ (by LessEqLess).
+    $\abs{x} \leq \abs{x} + 1$ (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[ScaledLessEq]
+    Let $k,E,K,e,m$ be real numbers.
+    Assume $0 < K$ and $\abs{k} \leq K$ and $0 \leq m$.
+    Assume $\abs{E} \leq (e * (1/K)) * m$.
+    Then $\abs{k * E} \leq e * m$.
+  \end{lemma}
+  \begin{proof}
+    $K$ is nonzero (by ReciprocalPositive).
+    $\abs{k * E} = \abs{k} * \abs{E}$ (by AbsMul).
+    $0 \leq \abs{k}$ and $0 \leq \abs{E}$ (by AbsNonnegative).
+    Take a real number $B$ such that $B = (e * (1/K)) * m$.
+    Then $\abs{k} * \abs{E} \leq K * B$ (by ProductMonotone).
+    $K * ((e * (1/K)) * m) = (K * (e * (1/K))) * m$ (by MulAssociative).
+    $K * (e * (1/K)) = e$ (by MulReciprocalCancel).
+    Hence $K * B = e * m$.
+  \end{proof}
+
+  \begin{lemma}[ScaledLess]
+    Let $k,E,K,e$ be real numbers.
+    Assume $0 < K$ and $\abs{k} \leq K$.
+    Assume $\abs{E} < e * (1/K)$.
+    Then $\abs{k * E} < e$.
+  \end{lemma}
+  \begin{proof}
+    $K$ is nonzero (by ReciprocalPositive).
+    $\abs{k * E} = \abs{k} * \abs{E}$ (by AbsMul).
+    $0 \leq \abs{E}$ (by AbsNonnegative).
+    $\abs{k} * \abs{E} \leq K * \abs{E}$ (by LessEqMulRight).
+    $K * \abs{E} < K * (e * (1/K))$ (by LessMul).
+    $K * (e * (1/K)) = e$ (by MulReciprocalCancel).
+    Hence the thesis (by LessEqLess).
+  \end{proof}
+
+  \begin{lemma}[HalfBoundLessEq]
+    Let $e,m$ be real numbers.
+    Assume $\abs{x} \leq (e * (1/2)) * m$ and $\abs{y} \leq (e * (1/2)) * m$.
+    Then $\abs{x + y} \leq e * m$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero (by Half).
+    Take a real number $q$ such that $q = e * (1/2)$.
+    $\abs{x + y} \leq \abs{x} + \abs{y}$ (by TriangleInequality).
+    $\abs{x} + \abs{y} \leq (q * m) + (q * m)$ (by LessEqAddBoth).
+    $(q + q) * m = (q * m) + (q * m)$ (by DistributiveRight).
+    $q + q = e$ (by Half).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[HalfBoundLess]
+    Let $e$ be a real number.
+    Assume $\abs{x} < e * (1/2)$ and $\abs{y} < e * (1/2)$.
+    Then $\abs{x + y} < e$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is nonzero (by Half).
+    Take a real number $q$ such that $q = e * (1/2)$.
+    $\abs{x + y} \leq \abs{x} + \abs{y}$ (by TriangleInequality).
+    $\abs{x} + \abs{y} < q + q$ (by LessAddBoth).
+    $q + q = e$ (by Half).
+    Hence the thesis (by LessEqLess).
+  \end{proof}
+\end{forthel}
+
+
+\section{Uniqueness of derivatives}
+
+A derivative of $f$ at $c$ is determined by the values of $f$ near $c$.
+If $c$ has an inner radius in the domain of $f$, there are such values
+on both sides of $c$, and the derivative is unique. (At an isolated point
+of the domain every real number is a derivative.)
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{theorem}[DerivativeUnique]
+    Let $f$ be a real map and $c \in \dom(f)$.
+    Assume that $c$ is a real number.
+    Let $s$ be an inner radius of $f$ at $c$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $D$ be a derivative of $f$ at $c$.
+    Then $d = D$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    $f(c)$ is a real number (by RealMapValue).
+    $d$ is a real number and $D$ is a real number (by Derivative).
+    $s$ is a positive real number (by InnerRadius).
+
+    (1) For all real numbers $u$ if $c - s < u$ and $u < c + s$ then $u \in \dom(f)$ (by InnerRadius).
+
+    Take a real number $M$ such that $M = \abs{d - D}$.
+    Then $0 < M$ (by AbsPositive).
+    Take a real number $p$ such that $p = M * (1/2)$.
+    Then $0 < p$ (by HalfPositive).
+    $p < M$ (by HalfLess).
+    Take a real number $q$ such that $q = p * (1/2)$.
+    Then $0 < q$ (by HalfPositive).
+    $q + q = p$ (by Half).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq q * \abs{u - c}$ (by Derivative).
+    Take a positive real number $t$ such that for all $u \in \dom(f)$ if $\abs{u - c} < t$ then $\abs{(f(u) - f(c)) - (D * (u - c))} \leq q * \abs{u - c}$ (by Derivative).
+    Take a positive real number $v$ such that $v < r$ and $v < t$ (by SmallerPositive).
+    Take a positive real number $h$ such that $h < v$ and $h < s$ (by SmallerPositive).
+    Then $h < r$ and $h < t$ (by LessTransitive).
+    Take a real number $u$ such that $u = c + h$.
+    $c - s < c$ and $c < c + h$ (by AddLess).
+    $h + c < s + c$ (by LessAdd).
+    $h + c = c + h$ and $s + c = c + s$ (by AddCommutative).
+    Hence $c - s < u$ and $u < c + s$ (by LessTransitive).
+    Hence $u \in \dom(f)$ (by 1).
+    $f(u)$ is a real number (by RealMapValue).
+    $u - c = h$ (by AddSubLeft).
+    $0 \leq h$ (by LessEq).
+    $\abs{h} = h$ (by AbsNonnegativeArgument).
+    Hence $\abs{u - c} < r$ and $\abs{u - c} < t$.
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Then $\abs{X - (d * h)} \leq q * h$ and $\abs{X - (D * h)} \leq q * h$.
+    $(X - (D * h)) - (X - (d * h)) = (d * h) - (D * h)$ (by SubSubLeft).
+    $(d - D) * h = (d * h) - (D * h)$ (by SubDistributiveRight).
+    $\abs{(X - (D * h)) - (X - (d * h))} \leq \abs{X - (D * h)} + \abs{X - (d * h)}$ (by AbsSubBound).
+    $\abs{X - (D * h)} + \abs{X - (d * h)} \leq (q * h) + (q * h)$ (by LessEqAddBoth).
+    $(q + q) * h = (q * h) + (q * h)$ (by DistributiveRight).
+    Hence $\abs{(d - D) * h} \leq p * h$ (by LessEqTransitive).
+    $\abs{(d - D) * h} = \abs{d - D} * \abs{h}$ (by AbsMul).
+    Hence $M * h \leq p * h$.
+    $h * M = M * h$ and $h * p = p * h$ (by MulCommutative).
+    Hence $h * M \leq h * p$.
+    Hence $M \leq p$ (by LessEqCancel).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Differentiable maps are continuous}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{theorem}[DerivativeContinuous]
+    Let $f$ be a real map and $c \in \dom(f)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Then $f$ is continuous at $c$.
+  \end{theorem}
+  \begin{proof}
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $d$ is a real number (by Derivative).
+    Take a real number $K$ such that $K = \abs{d} + 1$.
+    Then $0 < K$ (by AbsBoundPlusOne).
+    $K$ is nonzero and $0 < 1/K$ (by ReciprocalPositive).
+    $1$ is a positive real number (by ZeroLessOne).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq 1 * \abs{u - c}$ (by Derivative).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $t$ such that for all $u \in \dom(f)$ if $\abs{u - c} < t$ then $\abs{f(u) - f(c)} < e$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/K)$ (by PositiveProduct).
+    Take a positive real number $t$ such that $t < r$ and $t < e * (1/K)$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(f)$ if $\abs{u - c} < t$ then $\abs{f(u) - f(c)} < e$.
+
+    Let $u \in \dom(f)$.
+    Assume $\abs{u - c} < t$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Take a real number $w$ such that $w = u - c$.
+    Take a real number $m$ such that $m = \abs{w}$.
+    $m < r$ and $m < e * (1/K)$ (by LessTransitive).
+    Hence $\abs{X - (d * w)} \leq 1 * m$.
+    $1 * m = m$ (by OneMul).
+    $(X - (d * w)) + (d * w) = X$ (by SubAdd).
+    $\abs{(X - (d * w)) + (d * w)} \leq \abs{X - (d * w)} + \abs{d * w}$ (by TriangleInequality).
+    $\abs{d * w} = \abs{d} * m$ (by AbsMul).
+    $\abs{X - (d * w)} + (\abs{d} * m) \leq m + (\abs{d} * m)$ (by LessEqAdd).
+    $m + (\abs{d} * m) = (\abs{d} * m) + m$ (by AddCommutative).
+    $(\abs{d} + 1) * m = (\abs{d} * m) + (1 * m)$ (by DistributiveRight).
+    Hence $\abs{X} \leq K * m$.
+    $K * m < K * (e * (1/K))$ (by LessMul).
+    $K * (e * (1/K)) = e$ (by MulReciprocalCancel).
+    Hence $\abs{X} < e$ (by LessEqLess).
+    End.
+    End.
+
+    Hence the thesis (by ContinuousAt).
+  \end{proof}
+
+  \begin{lemma}[DifferentiableContinuous]
+    Let $f$ be a real map.
+    Assume that for all $c \in \dom(f)$ there exists a derivative of $f$ at $c$.
+    Then $f$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    Let us show that $f$ is continuous at every element of $\dom(f)$.
+
+    Let $c \in \dom(f)$.
+    Take a derivative $d$ of $f$ at $c$.
+    Then $f$ is continuous at $c$ (by DerivativeContinuous).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+\end{forthel}
+
+
+\section{Multiples}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[Scaling]
+    Let $f$ be a real map and $k$ be a real number.
+    A scaling of $f$ by $k$ is a real map $p$ such that $\dom(p) \subseteq \dom(f)$ and $p(u) = k * f(u)$ for all $u \in \dom(p)$.
+  \end{definition}
+
+  \begin{lemma}[ScalingDerivative]
+    Let $f$ be a real map and $k$ be a real number.
+    Let $p$ be a scaling of $f$ by $k$.
+    Let $c \in \dom(p)$.
+    Assume $c \in \dom(f)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Then $k * d$ is a derivative of $p$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real map and $\dom(p) \subseteq \dom(f)$ (by Scaling).
+
+    (1) $p(u) = k * f(u)$ for all $u \in \dom(p)$ (by Scaling).
+
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $d$ is a real number (by Derivative).
+    Take a real number $K$ such that $K = \abs{k} + 1$.
+    Then $0 < K$ and $\abs{k} \leq K$ (by AbsBoundPlusOne).
+    $K$ is nonzero and $0 < 1/K$ (by ReciprocalPositive).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - ((k * d) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/K)$ (by PositiveProduct).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq (e * (1/K)) * \abs{u - c}$ (by Derivative).
+
+    Let us show that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - ((k * d) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(p)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Take a real number $w$ such that $w = u - c$.
+    Take a real number $E$ such that $E = X - (d * w)$.
+    Then $\abs{E} \leq (e * (1/K)) * \abs{w}$.
+    $0 \leq \abs{w}$ (by AbsNonnegative).
+    $p(u) = k * f(u)$ and $p(c) = k * f(c)$ (by 1).
+    $k * (f(u) - f(c)) = (k * f(u)) - (k * f(c))$ (by SubDistributive).
+    Hence $p(u) - p(c) = k * X$.
+    $(k * d) * w = k * (d * w)$ (by MulAssociative).
+    $(k * X) - (k * (d * w)) = k * E$ (by SubDistributive).
+    Hence $(p(u) - p(c)) - ((k * d) * (u - c)) = k * E$.
+    $\abs{k * E} \leq e * \abs{w}$ (by ScaledLessEq).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{lemma}[ScalingContinuous]
+    Let $f$ be a real map that is continuous.
+    Let $k$ be a real number.
+    Let $p$ be a scaling of $f$ by $k$.
+    Then $p$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real map and $\dom(p) \subseteq \dom(f)$ (by Scaling).
+
+    (1) $p(u) = k * f(u)$ for all $u \in \dom(p)$ (by Scaling).
+
+    Take a real number $K$ such that $K = \abs{k} + 1$.
+    Then $0 < K$ and $\abs{k} \leq K$ (by AbsBoundPlusOne).
+    $K$ is nonzero and $0 < 1/K$ (by ReciprocalPositive).
+
+    Let us show that $p$ is continuous at every element of $\dom(p)$.
+
+    Let $c \in \dom(p)$.
+    Then $c \in \dom(f)$.
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    $f$ is continuous at $c$ (by Continuous).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{p(u) - p(c)} < e$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/K)$ (by PositiveProduct).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{f(u) - f(c)} < e * (1/K)$ (by ContinuousAt).
+
+    Let us show that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{p(u) - p(c)} < e$.
+
+    Let $u \in \dom(p)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Then $\abs{X} < e * (1/K)$.
+    $p(u) = k * f(u)$ and $p(c) = k * f(c)$ (by 1).
+    $k * (f(u) - f(c)) = (k * f(u)) - (k * f(c))$ (by SubDistributive).
+    Hence $p(u) - p(c) = k * X$.
+    $\abs{k * X} < e$ (by ScaledLess).
+    End.
+    End.
+
+    Hence $p$ is continuous at $c$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums and differences}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[PointwiseSum]
+    Let $f,g$ be real maps.
+    A pointwise sum of $f$ and $g$ is a real map $h$ such that $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ and $h(u) = f(u) + g(u)$ for all $u \in \dom(h)$.
+  \end{definition}
+
+  \begin{lemma}[SumDerivative]
+    Let $f,g$ be real maps.
+    Let $h$ be a pointwise sum of $f$ and $g$.
+    Let $c \in \dom(h)$.
+    Assume $c \in \dom(f)$ and $c \in \dom(g)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $D$ be a derivative of $g$ at $c$.
+    Then $d + D$ is a derivative of $h$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ (by PointwiseSum).
+
+    (1) $h(u) = f(u) + g(u)$ for all $u \in \dom(h)$ (by PointwiseSum).
+
+    $c$ is a real number and $f(c)$ is a real number and $g(c)$ is a real number (by RealMapValue).
+    $d$ is a real number and $D$ is a real number (by Derivative).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - ((d + D) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/2)$ (by HalfPositive).
+    Take a positive real number $s$ such that for all $u \in \dom(f)$ if $\abs{u - c} < s$ then $\abs{(f(u) - f(c)) - (d * (u - c))} \leq (e * (1/2)) * \abs{u - c}$ (by Derivative).
+    Take a positive real number $t$ such that for all $u \in \dom(g)$ if $\abs{u - c} < t$ then $\abs{(g(u) - g(c)) - (D * (u - c))} \leq (e * (1/2)) * \abs{u - c}$ (by Derivative).
+    Take a positive real number $r$ such that $r < s$ and $r < t$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - ((d + D) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(h)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$ and $u \in \dom(g)$.
+    $u$ is a real number and $f(u)$ is a real number and $g(u)$ is a real number (by RealMapValue).
+    Take a real number $w$ such that $w = u - c$.
+    $\abs{w} < s$ and $\abs{w} < t$ (by LessTransitive).
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Take a real number $Y$ such that $Y = g(u) - g(c)$.
+    Then $\abs{X - (d * w)} \leq (e * (1/2)) * \abs{w}$ and $\abs{Y - (D * w)} \leq (e * (1/2)) * \abs{w}$.
+    $h(u) = f(u) + g(u)$ and $h(c) = f(c) + g(c)$ (by 1).
+    $(f(u) + g(u)) - (f(c) + g(c)) = (f(u) - f(c)) + (g(u) - g(c))$ (by AddSubShuffle).
+    Hence $h(u) - h(c) = X + Y$.
+    $(d + D) * w = (d * w) + (D * w)$ (by DistributiveRight).
+    $(X + Y) - ((d * w) + (D * w)) = (X - (d * w)) + (Y - (D * w))$ (by AddSubShuffle).
+    Hence $(h(u) - h(c)) - ((d + D) * (u - c)) = (X - (d * w)) + (Y - (D * w))$.
+    $\abs{(X - (d * w)) + (Y - (D * w))} \leq e * \abs{w}$ (by HalfBoundLessEq).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{lemma}[SumContinuous]
+    Let $f,g$ be real maps.
+    Assume that $f$ is continuous and $g$ is continuous.
+    Let $h$ be a pointwise sum of $f$ and $g$.
+    Then $h$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ (by PointwiseSum).
+
+    (1) $h(u) = f(u) + g(u)$ for all $u \in \dom(h)$ (by PointwiseSum).
+
+    Let us show that $h$ is continuous at every element of $\dom(h)$.
+
+    Let $c \in \dom(h)$.
+    Then $c \in \dom(f)$ and $c \in \dom(g)$.
+    $c$ is a real number and $f(c)$ is a real number and $g(c)$ is a real number (by RealMapValue).
+    $f$ is continuous at $c$ and $g$ is continuous at $c$ (by Continuous).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{h(u) - h(c)} < e$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/2)$ (by HalfPositive).
+    Take a positive real number $s$ such that for all $u \in \dom(f)$ if $\abs{u - c} < s$ then $\abs{f(u) - f(c)} < e * (1/2)$ (by ContinuousAt).
+    Take a positive real number $t$ such that for all $u \in \dom(g)$ if $\abs{u - c} < t$ then $\abs{g(u) - g(c)} < e * (1/2)$ (by ContinuousAt).
+    Take a positive real number $r$ such that $r < s$ and $r < t$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{h(u) - h(c)} < e$.
+
+    Let $u \in \dom(h)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$ and $u \in \dom(g)$.
+    $u$ is a real number and $f(u)$ is a real number and $g(u)$ is a real number (by RealMapValue).
+    $\abs{u - c} < s$ and $\abs{u - c} < t$ (by LessTransitive).
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Take a real number $Y$ such that $Y = g(u) - g(c)$.
+    Then $\abs{X} < e * (1/2)$ and $\abs{Y} < e * (1/2)$.
+    $h(u) = f(u) + g(u)$ and $h(c) = f(c) + g(c)$ (by 1).
+    $(f(u) + g(u)) - (f(c) + g(c)) = (f(u) - f(c)) + (g(u) - g(c))$ (by AddSubShuffle).
+    Hence $h(u) - h(c) = X + Y$.
+    $\abs{X + Y} < e$ (by HalfBoundLess).
+    End.
+    End.
+
+    Hence $h$ is continuous at $c$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+
+  \begin{definition}[PointwiseDifference]
+    Let $f,g$ be real maps.
+    A pointwise difference of $f$ and $g$ is a real map $h$ such that $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ and $h(u) = f(u) - g(u)$ for all $u \in \dom(h)$.
+  \end{definition}
+
+  \begin{lemma}[NegativeMapExists]
+    Let $g$ be a real map.
+    Let $A$ be a subclass of $\dom(g)$.
+    Then there exists a map $n$ such that $\dom(n) = A$ and $n(u) = (-1) * g(u)$ for all $u \in A$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $u \in A$ we have $u \in \dom(g)$ and $g(u)$ is a real number (by RealMapValue).
+
+    Define $n(u) = (-1) * g(u)$ for $u \in A$.
+  \end{proof}
+
+  \begin{lemma}[DifferenceAsSum]
+    Let $f,g$ be real maps.
+    Let $h$ be a pointwise difference of $f$ and $g$.
+    Let $n$ be a map such that $\dom(n) = \dom(h)$ and $n(u) = (-1) * g(u)$ for all $u \in \dom(h)$.
+    Then $n$ is a scaling of $g$ by $-1$ and $h$ is a pointwise sum of $f$ and $n$.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ (by PointwiseDifference).
+
+    (1) $h(u) = f(u) - g(u)$ for all $u \in \dom(h)$ (by PointwiseDifference).
+
+    (2) For all $u \in \dom(h)$ we have $u \in \dom(g)$ and $g(u)$ is a real number and $u \in \dom(f)$ and $f(u)$ is a real number (by RealMapValue).
+
+    $\dom(h) \subseteq \mathbb{R}$ (by RealMap).
+    $n(u)$ is a real number for all $u \in \dom(n)$ (by 2).
+    Hence $n$ is a real map (by RealMap).
+    $n(u) = (-1) * g(u)$ for all $u \in \dom(n)$.
+    Hence $n$ is a scaling of $g$ by $-1$ (by Scaling).
+
+    (3) $h(u) = f(u) + n(u)$ for all $u \in \dom(h)$.
+
+    Proof.
+    Let $u \in \dom(h)$.
+    $g(u)$ is a real number and $f(u)$ is a real number (by 2).
+    $f(u) - g(u) = f(u) + ((-1) * g(u))$ (by SubAsSum).
+    Hence the thesis (by 1).
+    Qed.
+
+    $\dom(h) \subseteq \dom(n)$.
+    Hence $h$ is a pointwise sum of $f$ and $n$ (by 3, PointwiseSum).
+  \end{proof}
+
+  \begin{lemma}[DifferenceDerivative]
+    Let $f,g$ be real maps.
+    Let $h$ be a pointwise difference of $f$ and $g$.
+    Let $c \in \dom(h)$.
+    Assume $c \in \dom(f)$ and $c \in \dom(g)$.
+    Let $d$ be a derivative of $f$ at $c$.
+    Let $D$ be a derivative of $g$ at $c$.
+    Then $d - D$ is a derivative of $h$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(h) \subseteq \dom(g)$ (by PointwiseDifference).
+    Take a map $n$ such that $\dom(n) = \dom(h)$ and $n(u) = (-1) * g(u)$ for all $u \in \dom(h)$ (by NegativeMapExists).
+    Then $n$ is a scaling of $g$ by $-1$ and $h$ is a pointwise sum of $f$ and $n$ (by DifferenceAsSum).
+    $n$ is a real map (by Scaling).
+    $c \in \dom(n)$.
+    $d$ is a real number and $D$ is a real number (by Derivative).
+    $(-1) * D$ is a derivative of $n$ at $c$ (by ScalingDerivative).
+    Hence $d + ((-1) * D)$ is a derivative of $h$ at $c$ (by SumDerivative).
+    $d - D = d + ((-1) * D)$ (by SubAsSum).
+  \end{proof}
+
+  \begin{lemma}[DifferenceContinuous]
+    Let $f,g$ be real maps.
+    Assume that $f$ is continuous and $g$ is continuous.
+    Let $h$ be a pointwise difference of $f$ and $g$.
+    Then $h$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    $\dom(h) \subseteq \dom(g)$ (by PointwiseDifference).
+    Take a map $n$ such that $\dom(n) = \dom(h)$ and $n(u) = (-1) * g(u)$ for all $u \in \dom(h)$ (by NegativeMapExists).
+    Then $n$ is a scaling of $g$ by $-1$ and $h$ is a pointwise sum of $f$ and $n$ (by DifferenceAsSum).
+    $n$ is a real map (by Scaling).
+    $n$ is continuous (by ScalingContinuous).
+    Hence the thesis (by SumContinuous).
+  \end{proof}
+\end{forthel}
+
+
+\section{Constant maps and the product with a linear map}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ZeroBound]
+    Let $e$ be a positive real number.
+    Then $\abs{0} \leq e * \abs{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\abs{0} = 0$ (by AbsZero).
+    $0 \leq e$ (by LessEq).
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+    Hence the thesis (by ProductNonnegative).
+  \end{proof}
+
+  \begin{lemma}[ConstantDerivative]
+    Let $f$ be a real map and $c \in \dom(f)$.
+    Assume that $f(u) = f(c)$ for all $u \in \dom(f)$.
+    Then $0$ is a derivative of $f$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a real number and $f(c)$ is a real number (by RealMapValue).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (0 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that $r = 1$ (by ZeroLessOne).
+
+    Let us show that for all $u \in \dom(f)$ if $\abs{u - c} < r$ then $\abs{(f(u) - f(c)) - (0 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(f)$.
+    Assume $\abs{u - c} < r$.
+    $u$ is a real number (by RealMapValue).
+    $f(u) = f(c)$.
+    $f(c) - f(c) = 0$ (by SubSelf).
+    $0 * (u - c) = 0$ (by MulZero).
+    $0 - 0 = 0$ (by SubZero).
+    Hence $(f(u) - f(c)) - (0 * (u - c)) = 0$.
+    $\abs{0} \leq e * \abs{u - c}$ (by ZeroBound).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{lemma}[ShiftDerivative]
+    Let $a$ be a real number.
+    Let $p$ be a real map such that $p(u) = u - a$ for all $u \in \dom(p)$.
+    Let $c \in \dom(p)$.
+    Then $1$ is a derivative of $p$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a real number and $p(c)$ is a real number (by RealMapValue).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - (1 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that $r = 1$ (by ZeroLessOne).
+
+    Let us show that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - (1 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(p)$.
+    Assume $\abs{u - c} < r$.
+    $u$ is a real number (by RealMapValue).
+    $p(u) = u - a$ and $p(c) = c - a$.
+    $(u - a) - (c - a) = u - c$ (by SubSubRight).
+    $1 * (u - c) = u - c$ (by OneMul).
+    $(u - c) - (u - c) = 0$ (by SubSelf).
+    Hence $(p(u) - p(c)) - (1 * (u - c)) = 0$.
+    $\abs{0} \leq e * \abs{u - c}$ (by ZeroBound).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{lemma}[LinearProductIdentity]
+    Let $Q,P,u,c,a,d$ be real numbers.
+    Then $((Q * (u - a)) - (P * (c - a))) - (((d * (c - a)) + P) * (u - c)) = (((Q - P) - (d * (u - c))) * (u - a)) + ((d * (u - c)) * (u - c))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $w$ such that $w = u - c$.
+    Take a real number $v$ such that $v = c - a$.
+    Take a real number $z$ such that $z = u - a$.
+    Then $w + v = z$ (by Telescope).
+    $z - v = w$ (by SubSubRight).
+    Take a real number $X$ such that $X = Q - P$.
+    Take a real number $E$ such that $E = X - (d * w)$.
+
+    (1) $(Q * z) - (P * v) = (X * z) + (P * w)$.
+
+    Proof.
+    $X * z = (Q * z) - (P * z)$ (by SubDistributiveRight).
+    $P * (z - v) = (P * z) - (P * v)$ (by SubDistributive).
+    $((Q * z) - (P * z)) + ((P * z) - (P * v)) = (Q * z) - (P * v)$ (by Telescope).
+    Qed.
+
+    (2) $((d * v) + P) * w = ((d * v) * w) + (P * w)$ (by DistributiveRight).
+
+    (3) $((X * z) + (P * w)) - (((d * v) * w) + (P * w)) = (X * z) - ((d * v) * w)$.
+
+    Proof.
+    $((X * z) + (P * w)) - (((d * v) * w) + (P * w)) = ((X * z) - ((d * v) * w)) + ((P * w) - (P * w))$ (by AddSubShuffle).
+    $(P * w) - (P * w) = 0$ (by SubSelf).
+    $((X * z) - ((d * v) * w)) + 0 = (X * z) - ((d * v) * w)$ (by AddZero).
+    Qed.
+
+    (4) $X * z = (E * z) + (((d * w) * w) + ((d * v) * w))$.
+
+    Proof.
+    $E + (d * w) = X$ (by SubAdd).
+    $(E + (d * w)) * z = (E * z) + ((d * w) * z)$ (by DistributiveRight).
+    $(d * w) * (w + v) = ((d * w) * w) + ((d * w) * v)$ (by Distributive).
+    $(d * w) * v = (d * v) * w$ (by MulSwapRight).
+    Qed.
+
+    (5) $((E * z) + (((d * w) * w) + ((d * v) * w))) - ((d * v) * w) = (E * z) + ((d * w) * w)$.
+
+    Proof.
+    $(E * z) + (((d * w) * w) + ((d * v) * w)) = ((E * z) + ((d * w) * w)) + ((d * v) * w)$ (by AddAssociative).
+    $(((E * z) + ((d * w) * w)) + ((d * v) * w)) - ((d * v) * w) = (E * z) + ((d * w) * w)$ (by AddSub).
+    Qed.
+
+    $((Q * z) - (P * v)) - (((d * v) + P) * w) = (X * z) - ((d * v) * w)$ (by 1, 2, 3).
+    Hence $((Q * z) - (P * v)) - (((d * v) + P) * w) = (E * z) + ((d * w) * w)$ (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[LinearProduct]
+    Let $q$ be a real map and $a$ be a real number.
+    A linear product of $q$ at $a$ is a real map $h$ such that $\dom(h) \subseteq \dom(q)$ and $h(u) = q(u) * (u - a)$ for all $u \in \dom(h)$.
+  \end{definition}
+
+  \begin{lemma}[LinearProductDerivative]
+    Let $q$ be a real map and $a$ be a real number.
+    Let $h$ be a linear product of $q$ at $a$.
+    Let $c \in \dom(h)$.
+    Assume $c \in \dom(q)$.
+    Let $d$ be a derivative of $q$ at $c$.
+    Then $(d * (c - a)) + q(c)$ is a derivative of $h$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(q)$ (by LinearProduct).
+
+    (1) $h(u) = q(u) * (u - a)$ for all $u \in \dom(h)$ (by LinearProduct).
+
+    $c$ is a real number and $q(c)$ is a real number (by RealMapValue).
+    $d$ is a real number (by Derivative).
+    Take a real number $v$ such that $v = c - a$.
+    Take a real number $K$ such that $K = \abs{v} + 1$.
+    Then $0 < K$ (by AbsBoundPlusOne).
+    $K$ is nonzero and $0 < 1/K$ (by ReciprocalPositive).
+    Take a real number $M$ such that $M = \abs{d} + 1$.
+    Then $0 < M$ and $\abs{d} \leq M$ (by AbsBoundPlusOne).
+    $M$ is nonzero and $0 < 1/M$ (by ReciprocalPositive).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - (((d * (c - a)) + q(c)) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a real number $j$ such that $j = e * (1/2)$.
+    Then $0 < j$ (by HalfPositive).
+    $0 < j * (1/K)$ and $0 < j * (1/M)$ (by PositiveProduct).
+    Take a positive real number $s$ such that for all $u \in \dom(q)$ if $\abs{u - c} < s$ then $\abs{(q(u) - q(c)) - (d * (u - c))} \leq (j * (1/K)) * \abs{u - c}$ (by Derivative).
+    $1$ is a positive real number (by ZeroLessOne).
+    Take a positive real number $t$ such that $t < j * (1/M)$ and $t < 1$ (by SmallerPositive).
+    Take a positive real number $r$ such that $r < s$ and $r < t$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - (((d * (c - a)) + q(c)) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(h)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(q)$.
+    $u$ is a real number and $q(u)$ is a real number (by RealMapValue).
+    Take a real number $w$ such that $w = u - c$.
+    Take a real number $z$ such that $z = u - a$.
+    Take a real number $m$ such that $m = \abs{w}$.
+    $0 \leq m$ (by AbsNonnegative).
+    $m < s$ and $m < t$ (by LessTransitive).
+    Hence $m < j * (1/M)$ and $m < 1$ (by LessTransitive).
+    Take a real number $E$ such that $E = (q(u) - q(c)) - (d * w)$.
+    Then $\abs{E} \leq (j * (1/K)) * m$.
+
+    (2) $\abs{z} \leq K$.
+
+    Proof.
+    $w + v = z$ (by Telescope).
+    $\abs{w + v} \leq m + \abs{v}$ (by TriangleInequality).
+    $m \leq 1$ (by LessEq).
+    Hence $m + \abs{v} \leq 1 + \abs{v}$ (by LessEqAdd).
+    $1 + \abs{v} = \abs{v} + 1$ (by AddCommutative).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    (3) $\abs{E * z} \leq j * m$.
+
+    Proof.
+    $\abs{z * E} \leq j * m$ (by 2, ScaledLessEq).
+    $z * E = E * z$ (by MulCommutative).
+    Qed.
+
+    (4) $\abs{(d * w) * w} \leq j * m$.
+
+    Proof.
+    $\abs{d * w} < j$ (by ScaledLess).
+    Hence $\abs{d * w} \leq j$ (by LessEq).
+    $\abs{(d * w) * w} = \abs{d * w} * m$ (by AbsMul).
+    Hence the thesis (by LessEqMulRight).
+    Qed.
+
+    $\abs{(E * z) + ((d * w) * w)} \leq e * m$ (by 3, 4, HalfBoundLessEq).
+    $h(u) = q(u) * (u - a)$ and $h(c) = q(c) * (c - a)$ (by 1).
+    $((q(u) * (u - a)) - (q(c) * (c - a))) - (((d * (c - a)) + q(c)) * (u - c)) = (((q(u) - q(c)) - (d * (u - c))) * (u - a)) + ((d * (u - c)) * (u - c))$ (by LinearProductIdentity).
+    Hence $(h(u) - h(c)) - (((d * (c - a)) + q(c)) * (u - c)) = (E * z) + ((d * w) * w)$.
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Powers}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[ShiftedPower]
+    Let $a$ be a real number.
+    A shifted power of degree $n$ at $a$ is a real map $p$ such that $p(u) = (u - a)^{n}$ for all $u \in \dom(p)$.
+  \end{definition}
+
+  \begin{theorem}[ShiftedPowerDerivative]
+    Let $a$ be a real number.
+    For all natural numbers $n$ and all real maps $p$ if $p$ is a shifted power of degree $n + 1$ at $a$ then $(n + 1) * (c - a)^{n}$ is a derivative of $p$ at $c$ for all $c \in \dom(p)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $p$ be a real map.
+    Assume that $p$ is a shifted power of degree $n + 1$ at $a$.
+
+    (1) For all $u \in \dom(p)$ we have $p(u) = (u - a)^{n + 1}$ and $u$ is a real number (by RealMapValue, ShiftedPower).
+
+    Let us show that $(n + 1) * (c - a)^{n}$ is a derivative of $p$ at $c$ for all $c \in \dom(p)$.
+
+    Let $c \in \dom(p)$.
+    $c$ is a real number (by 1).
+    Take a real number $v$ such that $v = c - a$.
+
+    Case $n = 0$.
+    $0 + 1 = 1$ (by ZeroAdd).
+
+    (2) $p(u) = u - a$ for all $u \in \dom(p)$.
+
+    Proof.
+    Let $u \in \dom(p)$.
+    $u$ is a real number and $p(u) = (u - a)^{n + 1}$ (by 1).
+    $(u - a)^{1} = u - a$ (by PowerOne).
+    Qed.
+
+    Hence $1$ is a derivative of $p$ at $c$ (by ShiftDerivative).
+    $v^{0} = 1$ (by PowerZero).
+    $1 * 1 = 1$ (by MulOne).
+    Hence $(n + 1) * (c - a)^{n} = 1$.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+
+    Define $q(u) = (u - a)^{m + 1}$ for $u \in \dom(p)$.
+
+    $\dom(q) = \dom(p)$.
+    $\dom(p) \subseteq \mathbb{R}$ (by RealMap).
+
+    (3) For all $u \in \dom(q)$ we have $q(u) = (u - a)^{m + 1}$ and $u$ is a real number and $q(u)$ is a real number.
+
+    Proof.
+    Let $u \in \dom(q)$.
+    Then $u \in \dom(p)$.
+    $u$ is a real number (by 1).
+    Qed.
+
+    $q$ is a real map (by 3, RealMap).
+    Hence $q$ is a shifted power of degree $m + 1$ at $a$ (by 3, ShiftedPower).
+    $c \in \dom(q)$.
+    Hence $(m + 1) * (c - a)^{m}$ is a derivative of $q$ at $c$.
+
+    (4) $p(u) = q(u) * (u - a)$ for all $u \in \dom(p)$.
+
+    Proof.
+    Let $u \in \dom(p)$.
+    $u$ is a real number and $p(u) = (u - a)^{n + 1}$ (by 1).
+    $u \in \dom(q)$.
+    $q(u) = (u - a)^{m + 1}$ (by 3).
+    $(u - a)^{(m + 1) + 1} = (u - a)^{m + 1} * (u - a)$ (by PowerSuccessor, SuccessorNatural).
+    Qed.
+
+    $\dom(p) \subseteq \dom(q)$.
+    Hence $p$ is a linear product of $q$ at $a$ (by 4, LinearProduct).
+    $(((m + 1) * (c - a)^{m}) * (c - a)) + q(c)$ is a derivative of $p$ at $c$ (by LinearProductDerivative).
+    Take a real number $W$ such that $W = v^{m}$.
+    Take a real number $V$ such that $V = v^{m + 1}$.
+    Then $V = W * v$ (by PowerSuccessor).
+    $q(c) = V$ (by 3).
+    $m + 1$ is a real number.
+    $((m + 1) * W) * v = (m + 1) * (W * v)$ (by MulAssociative).
+    $((m + 1) + 1) * V = ((m + 1) * V) + (1 * V)$ (by DistributiveRight).
+    $1 * V = V$ (by OneMul).
+    Hence $(((m + 1) * W) * v) + V = (n + 1) * V$.
+    Hence $(n + 1) * (c - a)^{n}$ is a derivative of $p$ at $c$.
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[ShiftedPowerContinuous]
+    Let $a$ be a real number.
+    Let $p$ be a shifted power of degree $n + 1$ at $a$.
+    Then $p$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    $p$ is a real map (by ShiftedPower).
+
+    Let us show that for all $c \in \dom(p)$ there exists a derivative of $p$ at $c$.
+
+    Let $c \in \dom(p)$.
+    Then $(n + 1) * (c - a)^{n}$ is a derivative of $p$ at $c$ (by ShiftedPowerDerivative).
+    End.
+
+    Hence the thesis (by DifferentiableContinuous).
+  \end{proof}
+\end{forthel}
+\end{document}

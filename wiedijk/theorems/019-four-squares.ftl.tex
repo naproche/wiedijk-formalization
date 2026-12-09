@@ -1,0 +1,1414 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 19:\\ The Four Squares Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 19 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of J.~L.~Lagrange
+(1770):
+
+\begin{plan}
+  Every natural number is the sum of four squares of natural numbers:
+  \[ n = a^2 + b^2 + c^2 + d^2 . \]
+\end{plan}
+
+
+\section*{The statement}
+
+A \emph{sum of four squares} is a natural number $n$ for which there are
+natural numbers $a,b,c,d$ with $n = (a a + b b) + (c c + d d)$. The
+theorem is \emph{FourSquaresTheorem} (every natural number is a sum of
+four squares), and \emph{Lagrange} states it with the four numbers.
+
+
+\section*{Proof plan}
+
+The proof is the classical one of Lagrange and Euler.
+
+\begin{enumerate}
+\item \emph{Products} (\emph{FourSquaresProduct}). By Euler's four-square
+  identity (library file) a product of two sums of four squares is a sum
+  of four squares of integers, and the square of an integer is the square
+  of a natural number.
+\item \emph{A multiple of $p$} (\emph{SquaresPlusOne}). Let $p = 2h + 1$
+  be an odd prime. The $h + 1$ numbers $x^2$, $0 \leq x \leq h$, have
+  different remainders modulo $p$ (\emph{SquareResiduesDistinct}). So the
+  $h + 1$ numbers $(x^2 \bmod p) + 1$ and the $h + 1$ numbers
+  $p - (y^2 \bmod p)$ lie in $\{1,\dots,p\}$, and two of them are equal:
+  $x^2 + y^2 + 1 = p m$ with $0 < m \leq h < p$.
+\item \emph{Descent} (\emph{Descent}). Let $1 < m < p$ and
+  $m p = a^2 + b^2 + c^2 + d^2$. Choose integers $e,f,g,h$ with
+  $a = e + m q$, \dots, $d = h + m t$ and $-m < 2e \leq m$, \dots\ (we say
+  that $e$ \emph{balances} $a$ modulo $m$ by $q$). Then
+  $e^2 + f^2 + g^2 + h^2 = m k$ with $0 \leq k \leq m$.
+  If $k = 0$ then $e = \dots = h = 0$, and if $k = m$ then
+  $2e = \dots = 2h = m$; in both cases $m$ divides $p$, which is
+  impossible. In the remaining case the four numbers of Euler's identity
+  for $(a,b,c,d)$ and $(e,f,g,h)$ are multiples $m u$, $m v$, $m w$,
+  $m z$ of $m$, and
+  \[ m^2 (u^2 + v^2 + w^2 + z^2) = (m p)(m k), \qquad
+     k p = u^2 + v^2 + w^2 + z^2 . \]
+\item \emph{Primes} (\emph{PrimeFourSquares}). The least $l > 0$ such
+  that $l p$ is a sum of four squares is $1$, by the descent.
+\item \emph{All numbers}. $0$, $1$ and $2$ are sums of four squares, and
+  every $n > 1$ is $q k$ with a prime $q$ and $k < n$; induction on $n$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/residues.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/four-square-identity.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/counting-maps.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use \emph{FourSquareIdentity} and the lemmas
+on squares of sums of the file on the four-square identity; the integers
+(\emph{IntegerSquare}, \emph{IntegerCofactor} and the closure
+properties); \emph{DivisionWithRemainder}; the residue $\rem{a}{n}$
+(\emph{RemProperty}); \emph{EuclidsLemma}; \emph{PrimeDivisor};
+\emph{EvenOrOdd}; \emph{InjectiveImage} and the rules of counting;
+\emph{LeastElementPrinciple}.
+
+
+\section*{Sums of four squares and products}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[FourSquares]
+    A sum of four squares is a natural number $n$ such that there exist natural numbers $a,b,c,d$ such that $n = ((a * a) + (b * b)) + ((c * c) + (d * d))$.
+  \end{definition}
+
+  \begin{lemma}[IntegerFourSquares]
+    Let $w,x,y,z$ be integers.
+    Let $n$ be a natural number.
+    Assume $n = ((w * w) + (x * x)) + ((y * y) + (z * z))$.
+    Then $n$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $a$ such that $a * a = w * w$ (by IntegerSquare).
+    Take a natural number $b$ such that $b * b = x * x$ (by IntegerSquare).
+    Take a natural number $c$ such that $c * c = y * y$ (by IntegerSquare).
+    Take a natural number $d$ such that $d * d = z * z$ (by IntegerSquare).
+    $n = ((a * a) + (b * b)) + ((c * c) + (d * d))$.
+    Hence the thesis (by FourSquares).
+  \end{proof}
+
+  \begin{lemma}[IntegerDifference]
+    Let $x,y$ be integers.
+    Then $x - y$ is an integer and $x + y$ is an integer and $x * y$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    $-y$ is an integer (by NegInteger).
+    Hence $x - y$ is an integer (by SumInteger).
+    $x + y$ is an integer (by SumInteger).
+    $x * y$ is an integer (by ProductInteger).
+  \end{proof}
+
+  \begin{lemma}[FourSquaresProduct]
+    Assume that $m$ is a sum of four squares and $n$ is a sum of four squares.
+    Then $m * n$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $a,b,c,d$ such that $m = ((a * a) + (b * b)) + ((c * c) + (d * d))$ (by FourSquares).
+    Take natural numbers $e,f,g,h$ such that $n = ((e * e) + (f * f)) + ((g * g) + (h * h))$ (by FourSquares).
+    $a,b,c,d$ are integers (by NaturalInteger).
+    $e,f,g,h$ are integers (by NaturalInteger).
+
+    $a * e$ is an integer and $b * f$ is an integer and $c * g$ is an integer and $d * h$ is an integer (by IntegerDifference).
+    $a * f$ is an integer and $b * e$ is an integer and $c * h$ is an integer and $d * g$ is an integer (by IntegerDifference).
+    $a * g$ is an integer and $b * h$ is an integer and $c * e$ is an integer and $d * f$ is an integer (by IntegerDifference).
+    $a * h$ is an integer and $b * g$ is an integer and $c * f$ is an integer and $d * e$ is an integer (by IntegerDifference).
+
+    $(a * e) + (b * f)$ is an integer and $(c * g) + (d * h)$ is an integer (by IntegerDifference).
+    $(a * f) - (b * e)$ is an integer and $(c * h) - (d * g)$ is an integer (by IntegerDifference).
+    $(a * g) - (b * h)$ is an integer and $(c * e) - (d * f)$ is an integer (by IntegerDifference).
+    $(a * h) + (b * g)$ is an integer and $(c * f) + (d * e)$ is an integer (by IntegerDifference).
+
+    Take an integer $p$ such that $p = ((a * e) + (b * f)) + ((c * g) + (d * h))$ (by IntegerDifference).
+    Take an integer $q$ such that $q = ((a * f) - (b * e)) + ((c * h) - (d * g))$ (by IntegerDifference).
+    Take an integer $r$ such that $r = ((a * g) - (b * h)) - ((c * e) - (d * f))$ (by IntegerDifference).
+    Take an integer $s$ such that $s = ((a * h) + (b * g)) - ((c * f) + (d * e))$ (by IntegerDifference).
+
+    $((p * p) + (q * q)) + ((r * r) + (s * s)) = (((a * a) + (b * b)) + ((c * c) + (d * d))) * (((e * e) + (f * f)) + ((g * g) + (h * h)))$ (by FourSquareIdentity).
+    Hence $m * n = ((p * p) + (q * q)) + ((r * r) + (s * s))$.
+    $m * n$ is a natural number (by ProductNatural).
+    Hence the thesis (by IntegerFourSquares).
+  \end{proof}
+
+  \begin{lemma}[SmallFourSquares]
+    $0$ is a sum of four squares and $1$ is a sum of four squares and $2$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number and $1$ is a natural number and $2$ is a natural number (by ZeroNatural, OneNatural, TwoNatural).
+    $0 * 0 = 0$ (by MulZero).
+    $1 * 1 = 1$ (by MulOne).
+    $0 + 0 = 0$ (by AddZero).
+    $1 + 0 = 1$ (by AddZero).
+    $1 + 1 = 2$ (by Two).
+    $2 + 0 = 2$ (by AddZero).
+    $0 = ((0 * 0) + (0 * 0)) + ((0 * 0) + (0 * 0))$.
+    $1 = ((1 * 1) + (0 * 0)) + ((0 * 0) + (0 * 0))$.
+    $2 = ((1 * 1) + (1 * 1)) + ((0 * 0) + (0 * 0))$.
+    Hence the thesis (by FourSquares).
+  \end{proof}
+
+  \begin{lemma}[NonnegativeInteger]
+    Let $x$ be an integer such that $0 \leq x$.
+    Then $x$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    Case $x$ is a natural number.
+    End.
+
+    Case $-x$ is a natural number.
+    $0 \leq -x$ (by NaturalNonnegative).
+    Hence $0 + x \leq (-x) + x$ (by LessEqAdd).
+    $0 + x = x$ (by ZeroAdd).
+    $(-x) + x = 0$ (by AddCommutative, AddNegative).
+    Hence $x \leq 0$.
+    Hence $x = 0$ (by LessEqAntisymmetric).
+    Hence the thesis (by ZeroNatural).
+    End.
+
+    Hence the thesis (by IntegerCases).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Balanced residues}
+
+\noindent
+For $m \neq 0$ every natural number $x$ is $y + m t$ with integers $y$,
+$t$ and $-m < 2y \leq m$. Then $(2y)^2 \leq m^2$, with equality only for
+$2y = m$.
+
+\begin{forthel}
+  Let $m,x$ denote natural numbers.
+  Let $y,t,u$ denote real numbers.
+
+  \begin{definition}[Balances]
+    $y$ balances $x$ modulo $m$ by $t$ iff $y$ is an integer and $t$ is an integer and $x = y + (m * t)$ and $-m < 2 * y$ and $2 * y \leq m$.
+  \end{definition}
+
+  \begin{lemma}[BalancedResidueExists]
+    Assume $m \neq 0$.
+    Then there exist real numbers $v,w$ such that $v$ balances $x$ modulo $m$ by $w$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $q,r$ such that $x = (m * q) + r$ and $r < m$ (by DivisionWithRemainder).
+    $0 < m$ (by NonzeroPositive).
+    $0 \leq r$ (by NaturalNonnegative).
+    $2 * r = r + r$ and $2 * m = m + m$ (by Double).
+    $0 < 2$ (by TwoPositive).
+
+    Case $2 * r \leq m$.
+    $r$ is an integer and $q$ is an integer (by NaturalInteger).
+    $x = r + (m * q)$ (by AddCommutative).
+    $0 + 0 \leq r + r$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by AddZero).
+    $-m < 0$ (by NegLess, NegZero).
+    Hence $-m < 2 * r$ (by LessLessEq).
+    Hence $r$ balances $x$ modulo $m$ by $q$ (by Balances).
+    End.
+
+    Case $m < 2 * r$.
+    Take a real number $y$ such that $y = r - m$.
+    Take a natural number $t$ such that $t = q + 1$ (by SuccessorNatural).
+    $y$ is an integer (by DifferenceInteger).
+    $t$ is an integer (by NaturalInteger).
+
+    (1) $x = y + (m * t)$.
+
+    Proof.
+    $m * (q + 1) = (m * q) + (m * 1)$ (by Distributive).
+    $m * 1 = m$ (by MulOne).
+    $(r - m) + ((m * q) + m) = ((r - m) + m) + (m * q)$ (by AddCommutative, AddAssociative).
+    $(r - m) + m = r$ (by SubAdd).
+    $r + (m * q) = (m * q) + r$ (by AddCommutative).
+    Qed.
+
+    (2) $2 * y = (2 * r) - (2 * m)$ (by SubDistributive).
+
+    (3) $2 * y \leq m$.
+
+    Proof.
+    $r + r < m + r$ (by LessAdd).
+    $r + m < m + m$ (by LessAdd).
+    $m + r = r + m$ (by AddCommutative).
+    Hence $2 * r < 2 * m$ (by LessTransitive).
+    Hence $(2 * r) - (2 * m) < (2 * m) - (2 * m)$ (by LessAdd).
+    $(2 * m) - (2 * m) = 0$ (by SubSelf).
+    Hence $2 * y < m$ (by 2, LessTransitive).
+    Qed.
+
+    (4) $-m < 2 * y$.
+
+    Proof.
+    $m - (2 * m) < (2 * r) - (2 * m)$ (by LessAdd).
+    $m - (m + m) = (m - m) - m$ (by SubSub).
+    $m - m = 0$ (by SubSelf).
+    $0 - m = -m$ (by ZeroAdd).
+    Qed.
+
+    Hence $y$ balances $x$ modulo $m$ by $t$ (by 1, 3, 4, Balances).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[DifferenceOfSquaresRule]
+    Let $v,w$ be real numbers.
+    Then $(v - w) * (v + w) = (v * v) - (w * w)$.
+  \end{lemma}
+  \begin{proof}
+    $(v - w) * (v + w) = (v * (v + w)) - (w * (v + w))$ (by SubDistributiveRight).
+    $v * (v + w) = (v * v) + (v * w)$ (by Distributive).
+    $w * (v + w) = (w * v) + (w * w)$ (by Distributive).
+    $w * v = v * w$ (by MulCommutative).
+    $((v * v) + (v * w)) - ((v * w) + (w * w)) = (((v * v) + (v * w)) - (v * w)) - (w * w)$ (by SubSub).
+    $((v * v) + (v * w)) - (v * w) = v * v$ (by AddSub).
+  \end{proof}
+
+  \begin{lemma}[BalancedBound]
+    Assume $-m < u$ and $u \leq m$.
+    Then $u * u \leq m * m$ and (if $u * u = m * m$ then $u = m$).
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq m - u$ (by LessEqSub).
+    $(-m) + m < u + m$ (by LessAdd).
+    $(-m) + m = 0$ (by AddCommutative, AddNegative).
+    $u + m = m + u$ (by AddCommutative).
+    (2) Hence $0 < m + u$.
+    $0 \leq m + u$ (by 2, LessEq).
+    Hence $0 \leq (m - u) * (m + u)$ (by 1, ProductNonnegative).
+    (3) $(m - u) * (m + u) = (m * m) - (u * u)$ (by DifferenceOfSquaresRule).
+    Hence $u * u \leq m * m$ (by SubLessEq).
+
+    Let us show that if $u * u = m * m$ then $u = m$.
+
+    Assume $u * u = m * m$.
+    Then $(m - u) * (m + u) = 0$ (by 3, SubSelf).
+    $(m + u) * (m - u) = (m - u) * (m + u)$ (by MulCommutative).
+    $(m + u) * 0 = 0$ (by MulZero).
+    $m + u$ is nonzero (by 2, LessIrreflexive).
+    Hence $m - u = 0$ (by MulCancel).
+    Hence $(m - u) + u = 0 + u$.
+    Hence $m = u$ (by SubAdd, ZeroAdd).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BalancedSquare]
+    Assume that $y$ balances $x$ modulo $m$ by $t$.
+    Then $y$ is an integer and $t$ is an integer and $x = y + (m * t)$ and $(2 * y) * (2 * y) \leq m * m$ and (if $(2 * y) * (2 * y) = m * m$ then $2 * y = m$).
+  \end{lemma}
+  \begin{proof}
+    $y$ is an integer and $t$ is an integer and $x = y + (m * t)$ and $-m < 2 * y$ and $2 * y \leq m$ (by Balances).
+    Take a real number $u$ such that $u = 2 * y$.
+    $u * u \leq m * m$ and (if $u * u = m * m$ then $u = m$) (by BalancedBound).
+  \end{proof}
+
+  \begin{lemma}[ShiftSquare]
+    $(y + (u * t)) * (y + (u * t)) = (y * y) + (u * ((2 * (y * t)) + (u * (t * t))))$.
+  \end{lemma}
+  \begin{proof}
+    $((y * y) + (u * (u * (t * t)))) + (u * (2 * (y * t))) = (y * y) + ((u * (u * (t * t))) + (u * (2 * (y * t))))$ (by AddAssociative).
+    $(u * (u * (t * t))) + (u * (2 * (y * t))) = u * ((u * (t * t)) + (2 * (y * t)))$ (by Distributive).
+    $(u * (t * t)) + (2 * (y * t)) = (2 * (y * t)) + (u * (t * t))$ (by AddCommutative).
+    (3) $((y * y) + (u * (u * (t * t)))) + (u * (2 * (y * t))) = (y * y) + (u * ((2 * (y * t)) + (u * (t * t))))$.
+
+    $(u * t) * (u * t) = (u * u) * (t * t)$ (by MulShuffle).
+    $(u * u) * (t * t) = u * (u * (t * t))$ (by MulAssociative).
+    $y * (u * t) = (y * u) * t$ (by MulAssociative).
+    $y * u = u * y$ (by MulCommutative).
+    $(u * y) * t = u * (y * t)$ (by MulAssociative).
+    $2 * (u * (y * t)) = (2 * u) * (y * t)$ (by MulAssociative).
+    $2 * u = u * 2$ (by MulCommutative).
+    $(u * 2) * (y * t) = u * (2 * (y * t))$ (by MulAssociative).
+    (1) Hence $(u * t) * (u * t) = u * (u * (t * t))$ and $2 * (y * (u * t)) = u * (2 * (y * t))$.
+    $(y + (u * t)) * (y + (u * t)) = ((y * y) + ((u * t) * (u * t))) + (2 * (y * (u * t)))$ (by PlainSquareOfSum).
+    (2) Hence $(y + (u * t)) * (y + (u * t)) = ((y * y) + (u * (u * (t * t)))) + (u * (2 * (y * t)))$ (by 1).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[CancelCommonSummand]
+    Let $c,g,h$ be real numbers.
+    Then $(c + g) - (c + h) = g - h$.
+  \end{lemma}
+  \begin{proof}
+    $(c + g) - (c + h) = ((c + g) - c) - h$ (by SubSub).
+    $(c + g) - c = g$ (by AddSubLeft).
+  \end{proof}
+
+  \begin{lemma}[CrossResidue]
+    Let $a,b,e,f,q,r$ be real numbers.
+    Assume $a = e + (u * q)$ and $b = f + (u * r)$.
+    Then $(a * f) - (b * e) = u * ((q * f) - (r * e))$ and $(a * e) + (b * f) = ((e * e) + (f * f)) + (u * ((q * e) + (r * f)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(e + (u * q)) * f = (e * f) + ((u * q) * f)$ (by DistributiveRight).
+    (2) $(f + (u * r)) * e = (f * e) + ((u * r) * e)$ (by DistributiveRight).
+    $(u * q) * f = u * (q * f)$ and $(u * r) * e = u * (r * e)$ (by MulAssociative).
+    $f * e = e * f$ (by MulCommutative).
+    $((e * f) + (u * (q * f))) - ((e * f) + (u * (r * e))) = (u * (q * f)) - (u * (r * e))$ (by CancelCommonSummand).
+    $(u * (q * f)) - (u * (r * e)) = u * ((q * f) - (r * e))$ (by SubDistributive).
+    Hence $(a * f) - (b * e) = u * ((q * f) - (r * e))$ (by 1, 2).
+
+    (3) $(e + (u * q)) * e = (e * e) + ((u * q) * e)$ (by DistributiveRight).
+    (4) $(f + (u * r)) * f = (f * f) + ((u * r) * f)$ (by DistributiveRight).
+    $(u * q) * e = u * (q * e)$ and $(u * r) * f = u * (r * f)$ (by MulAssociative).
+    $((e * e) + (u * (q * e))) + ((f * f) + (u * (r * f))) = ((e * e) + (f * f)) + ((u * (q * e)) + (u * (r * f)))$ (by AddShuffle).
+    $(u * (q * e)) + (u * (r * f)) = u * ((q * e) + (r * f))$ (by Distributive).
+    Hence $(a * e) + (b * f) = ((e * e) + (f * f)) + (u * ((q * e) + (r * f)))$ (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Four numbers}
+
+\noindent
+Rules for sums of four real numbers: sums of bounded numbers, sums of
+squares that are $0$, common factors.
+
+\begin{forthel}
+  Let $x,y,z,w,c,u$ denote real numbers.
+
+  \begin{lemma}[FourSplit]
+    Let $A,B,C,D,E,F,G,H$ be real numbers.
+    Then $((A + (u * E)) + (B + (u * F))) + ((C + (u * G)) + (D + (u * H))) = ((A + B) + (C + D)) + (u * ((E + F) + (G + H)))$.
+  \end{lemma}
+  \begin{proof}
+    $(A + (u * E)) + (B + (u * F)) = (A + B) + ((u * E) + (u * F))$ (by AddShuffle).
+    $(C + (u * G)) + (D + (u * H)) = (C + D) + ((u * G) + (u * H))$ (by AddShuffle).
+    $(u * E) + (u * F) = u * (E + F)$ (by Distributive).
+    $(u * G) + (u * H) = u * (G + H)$ (by Distributive).
+    $((A + B) + (u * (E + F))) + ((C + D) + (u * (G + H))) = ((A + B) + (C + D)) + ((u * (E + F)) + (u * (G + H)))$ (by AddShuffle).
+    $(u * (E + F)) + (u * (G + H)) = u * ((E + F) + (G + H))$ (by Distributive).
+  \end{proof}
+
+  \begin{lemma}[FourScaled]
+    $((u * x) + (u * y)) + ((u * z) + (u * w)) = u * ((x + y) + (z + w))$.
+  \end{lemma}
+  \begin{proof}
+    $(u * x) + (u * y) = u * (x + y)$ (by Distributive).
+    $(u * z) + (u * w) = u * (z + w)$ (by Distributive).
+    $(u * (x + y)) + (u * (z + w)) = u * ((x + y) + (z + w))$ (by Distributive).
+  \end{proof}
+
+  \begin{lemma}[StrictSum]
+    Assume $x < c$ and $y \leq u$.
+    Then $x + y < c + u$.
+  \end{lemma}
+  \begin{proof}
+    $x + y < c + y$ (by LessAdd).
+    $y + c \leq u + c$ (by LessEqAdd).
+    Hence $c + y \leq c + u$ (by AddCommutative).
+    Hence the thesis (by LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[FourBounded]
+    Assume $x \leq c$ and $y \leq c$ and $z \leq c$ and $w \leq c$.
+    Then $(x + y) + (z + w) \leq (c + c) + (c + c)$.
+  \end{lemma}
+  \begin{proof}
+    $x + y \leq c + c$ (by LessEqAddBoth).
+    $z + w \leq c + c$ (by LessEqAddBoth).
+    Hence the thesis (by LessEqAddBoth).
+  \end{proof}
+
+  \begin{lemma}[FourBoundedFirst]
+    Assume $x \leq c$ and $y \leq c$ and $z \leq c$ and $w \leq c$.
+    Assume $(x + y) + (z + w) = (c + c) + (c + c)$.
+    Then $x = c$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x < c$ (by LessEq).
+    Hence $x + y < c + c$ (by StrictSum).
+    $z + w \leq c + c$ (by LessEqAddBoth).
+    Hence $(x + y) + (z + w) < (c + c) + (c + c)$ (by StrictSum).
+    Contradiction (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[FourBoundedEqual]
+    Assume $x \leq c$ and $y \leq c$ and $z \leq c$ and $w \leq c$.
+    Assume $(x + y) + (z + w) = (c + c) + (c + c)$.
+    Then $x = c$ and $y = c$ and $z = c$ and $w = c$.
+  \end{lemma}
+  \begin{proof}
+    $x = c$ (by FourBoundedFirst).
+    $(y + x) + (z + w) = (c + c) + (c + c)$ (by AddCommutative).
+    Hence $y = c$ (by FourBoundedFirst).
+
+    $(z + w) + (x + y) = (c + c) + (c + c)$ (by AddCommutative).
+    Hence $z = c$ (by FourBoundedFirst).
+    $(w + z) + (x + y) = (c + c) + (c + c)$ (by AddCommutative).
+    Hence $w = c$ (by FourBoundedFirst).
+  \end{proof}
+
+  \begin{lemma}[SquareZero]
+    Assume $x * x = 0$.
+    Then $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x$ is nonzero.
+    $x * 0 = 0$ (by MulZero).
+    Hence $x * x = x * 0$.
+    Hence $x = 0$ (by MulCancel).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[FourSquaresZero]
+    Assume $((x * x) + (y * y)) + ((z * z) + (w * w)) = 0$.
+    Then $x = 0$ and $y = 0$ and $z = 0$ and $w = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $A,B,C,D$ such that $A = -(x * x)$ and $B = -(y * y)$ and $C = -(z * z)$ and $D = -(w * w)$.
+    $0 \leq x * x$ and $0 \leq y * y$ and $0 \leq z * z$ and $0 \leq w * w$ (by SquareNonnegative).
+    (1) $A \leq 0$ and $B \leq 0$ and $C \leq 0$ and $D \leq 0$ (by NegLessEq, NegZero).
+
+    $(A + B) + (C + D) = -(((x * x) + (y * y)) + ((z * z) + (w * w)))$ (by NegAdd).
+    $-0 = 0$ (by NegZero).
+    $(0 + 0) + (0 + 0) = 0$ (by AddZero).
+    (2) Hence $(A + B) + (C + D) = (0 + 0) + (0 + 0)$.
+    $A = 0$ and $B = 0$ and $C = 0$ and $D = 0$ (by 1, 2, FourBoundedEqual).
+
+    $-(-(x * x)) = x * x$ and $-(-(y * y)) = y * y$ and $-(-(z * z)) = z * z$ and $-(-(w * w)) = w * w$ (by NegNeg).
+    Hence $x * x = 0$ and $y * y = 0$ and $z * z = 0$ and $w * w = 0$ (by NegZero).
+    Hence the thesis (by SquareZero).
+  \end{proof}
+
+  \begin{lemma}[DoubledSquare]
+    $(2 * x) * (2 * x) = (2 * 2) * (x * x)$ and $(c + c) + (c + c) = (2 * 2) * c$ and $0 < 2 * 2$.
+  \end{lemma}
+  \begin{proof}
+    $(2 * x) * (2 * x) = (2 * 2) * (x * x)$ (by MulShuffle).
+    $2 * c = c + c$ (by Double).
+    $2 * (2 * c) = (2 * c) + (2 * c)$ (by Double).
+    $2 * (2 * c) = (2 * 2) * c$ (by MulAssociative).
+    $0 < 2$ (by TwoPositive).
+    $2$ is positive.
+    Hence $2 * 2$ is positive (by PositiveProduct).
+  \end{proof}
+
+  \begin{lemma}[SwapMiddleDifferences]
+    $(x - y) - (z - w) = (x - z) - (y - w)$ and $(x + y) - (z + w) = (x - w) + (y - z)$.
+  \end{lemma}
+  \begin{proof}
+    $(x - y) - (z - w) = (x + w) - (y + z)$ (by DiffOfDiffs).
+    $(x - z) - (y - w) = (x + w) - (z + y)$ (by DiffOfDiffs).
+    $z + y = y + z$ (by AddCommutative).
+
+    $(x - w) + (y - z) = ((x - w) + y) - z$ (by SumPlusDiff).
+    $(x - w) + y = y + (x - w)$ (by AddCommutative).
+    $y + (x - w) = (y + x) - w$ (by SumPlusDiff).
+    $((y + x) - w) - z = (y + x) - (w + z)$ (by SubSub).
+    $y + x = x + y$ and $w + z = z + w$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[ScaledSquares]
+    $(u * x) * (u * x) = (u * u) * (x * x)$ and $(u * x) * (u * y) = (u * u) * (x * y)$ and $(u * x) - (u * y) = u * (x - y)$ and $(u * x) + (u * y) = u * (x + y)$.
+  \end{lemma}
+  \begin{proof}
+    $(u * x) * (u * x) = (u * u) * (x * x)$ (by MulShuffle).
+    $(u * x) * (u * y) = (u * u) * (x * y)$ (by MulShuffle).
+    $(u * x) - (u * y) = u * (x - y)$ (by SubDistributive).
+    $(u * x) + (u * y) = u * (x + y)$ (by Distributive).
+  \end{proof}
+\end{forthel}
+
+
+\section*{One residue}
+
+\begin{forthel}
+  Let $m,p,x$ denote natural numbers.
+  Let $e,q$ denote real numbers.
+
+  \begin{lemma}[ResidueSquare]
+    Assume that $e$ balances $x$ modulo $m$ by $q$.
+    Then $x * x = (e * e) + (m * ((2 * (e * q)) + (m * (q * q))))$ and $(2 * (e * q)) + (m * (q * q))$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    $e$ is an integer and $q$ is an integer and $x = e + (m * q)$ (by BalancedSquare).
+    $(e + (m * q)) * (e + (m * q)) = (e * e) + (m * ((2 * (e * q)) + (m * (q * q))))$ (by ShiftSquare).
+    $2$ is an integer and $m$ is an integer (by TwoNatural, NaturalInteger).
+    $e * q$ is an integer and $q * q$ is an integer (by IntegerDifference).
+    Hence $2 * (e * q)$ is an integer and $m * (q * q)$ is an integer (by IntegerDifference).
+    Hence $(2 * (e * q)) + (m * (q * q))$ is an integer (by IntegerDifference).
+  \end{proof}
+
+  \begin{lemma}[BalancedCross]
+    Let $y$ be a natural number.
+    Let $f,r$ be real numbers.
+    Assume that $e$ balances $x$ modulo $m$ by $q$ and $f$ balances $y$ modulo $m$ by $r$.
+    Then $(x * f) - (y * e) = m * ((q * f) - (r * e))$ and $(x * e) + (y * f) = ((e * e) + (f * f)) + (m * ((q * e) + (r * f)))$.
+  \end{lemma}
+  \begin{proof}
+    $x = e + (m * q)$ (by BalancedSquare).
+    $y = f + (m * r)$ (by BalancedSquare).
+    (6) $x * f = (e * f) + ((m * q) * f)$ and $y * e = (f * e) + ((m * r) * e)$ (by DistributiveRight).
+    (7) $x * e = (e * e) + ((m * q) * e)$ and $y * f = (f * f) + ((m * r) * f)$ (by DistributiveRight).
+
+    (1) $((e * f) + (m * (q * f))) - ((e * f) + (m * (r * e))) = (m * (q * f)) - (m * (r * e))$ (by CancelCommonSummand).
+    (2) $(m * (q * f)) - (m * (r * e)) = m * ((q * f) - (r * e))$ (by SubDistributive).
+    (3) $((e * e) + (m * (q * e))) + ((f * f) + (m * (r * f))) = ((e * e) + (f * f)) + ((m * (q * e)) + (m * (r * f)))$ (by AddShuffle).
+    (4) $(m * (q * e)) + (m * (r * f)) = m * ((q * e) + (r * f))$ (by Distributive).
+    (5) $(m * q) * f = m * (q * f)$ and $(m * r) * e = m * (r * e)$ and $(m * q) * e = m * (q * e)$ and $(m * r) * f = m * (r * f)$ (by MulAssociative).
+    $f * e = e * f$ (by MulCommutative).
+
+    $(x * f) - (y * e) = m * ((q * f) - (r * e))$ (by 1, 2, 5, 6).
+    $(x * e) + (y * f) = ((e * e) + (f * f)) + (m * ((q * e) + (r * f)))$ (by 3, 4, 5, 7).
+  \end{proof}
+
+  \begin{lemma}[NoProperDivisor]
+    Assume that $p$ is prime.
+    Assume $1 < m$ and $m < p$.
+    Let $C$ be an integer.
+    Then $p \neq m * C$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $m * C = p$.
+    Hence $m$ divides $p$ (by IntegerCofactor).
+    Hence $m = 1$ or $m = p$ (by Prime).
+    Contradiction (by LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[TermMultipleZero]
+    Assume that $q$ is an integer.
+    Assume $e = 0$.
+    Then $(2 * (e * q)) + (m * (q * q)) = m * (q * q)$ and $q * q$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    $0 * q = 0$ (by MulZero).
+    $2 * 0 = 0$ (by MulZero).
+    $0 + (m * (q * q)) = m * (q * q)$ (by ZeroAdd).
+    $q * q$ is an integer (by IntegerDifference).
+  \end{proof}
+
+  \begin{lemma}[TermMultipleHalf]
+    Assume that $q$ is an integer.
+    Then $(2 * (e * q)) + ((2 * e) * (q * q)) = (2 * e) * (q + (q * q))$ and $q + (q * q)$ is an integer.
+  \end{lemma}
+  \begin{proof}
+    $((2 * e) * q) + ((2 * e) * (q * q)) = (2 * e) * (q + (q * q))$ (by Distributive).
+    $2 * (e * q) = (2 * e) * q$ (by MulAssociative).
+    $q * q$ is an integer (by IntegerDifference).
+    Hence $q + (q * q)$ is an integer (by IntegerDifference).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The descent}
+
+\noindent
+The proof of the descent lemma has six parts, marked (91) to (97): the
+quotient $k$; the bound $k \leq m$ and the case of equality; $k \neq 0$;
+$k \neq m$; the four multiples of $m$; and the sum of four squares for
+$k p$. The terms $2 e q + m q^2$ are the differences
+$(a^2 - e^2)/m$.
+
+\begin{forthel}
+  Let $m,p$ denote natural numbers.
+
+  \begin{lemma}[Descent]
+    Assume that $p$ is prime and $1 < m$ and $m < p$.
+    Assume that $m * p$ is a sum of four squares.
+    Then there exists a natural number $k$ such that $k \neq 0$ and $k < m$ and $k * p$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $a,b,c,d$ such that $m * p = ((a * a) + (b * b)) + ((c * c) + (d * d))$ (by FourSquares).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $m \neq 0$ (by LessTransitive, LessIrreflexive).
+    Take real numbers $e,q$ such that $e$ balances $a$ modulo $m$ by $q$ (by BalancedResidueExists).
+    Take real numbers $f,r$ such that $f$ balances $b$ modulo $m$ by $r$ (by BalancedResidueExists).
+    Take real numbers $g,s$ such that $g$ balances $c$ modulo $m$ by $s$ (by BalancedResidueExists).
+    Take real numbers $h,t$ such that $h$ balances $d$ modulo $m$ by $t$ (by BalancedResidueExists).
+
+    $e$ is an integer and $q$ is an integer and $a = e + (m * q)$ (by BalancedSquare).
+    $f$ is an integer and $r$ is an integer and $b = f + (m * r)$ (by BalancedSquare).
+    $g$ is an integer and $s$ is an integer and $c = g + (m * s)$ (by BalancedSquare).
+    $h$ is an integer and $t$ is an integer and $d = h + (m * t)$ (by BalancedSquare).
+
+    (91) There exists a natural number $K$ such that $((e * e) + (f * f)) + ((g * g) + (h * h)) = m * K$ and $p = K + ((((2 * (e * q)) + (m * (q * q))) + ((2 * (f * r)) + (m * (r * r)))) + (((2 * (g * s)) + (m * (s * s))) + ((2 * (h * t)) + (m * (t * t)))))$.
+
+    Proof.
+    (101) $a * a = (e * e) + (m * ((2 * (e * q)) + (m * (q * q))))$ and $(2 * (e * q)) + (m * (q * q))$ is an integer (by ResidueSquare).
+    (102) $b * b = (f * f) + (m * ((2 * (f * r)) + (m * (r * r))))$ and $(2 * (f * r)) + (m * (r * r))$ is an integer (by ResidueSquare).
+    (103) $c * c = (g * g) + (m * ((2 * (g * s)) + (m * (s * s))))$ and $(2 * (g * s)) + (m * (s * s))$ is an integer (by ResidueSquare).
+    (104) $d * d = (h * h) + (m * ((2 * (h * t)) + (m * (t * t))))$ and $(2 * (h * t)) + (m * (t * t))$ is an integer (by ResidueSquare).
+
+    Take integers $A,B$ such that $A = (2 * (e * q)) + (m * (q * q))$ and $B = (2 * (f * r)) + (m * (r * r))$ (by 101, 102).
+    Take integers $C,D$ such that $C = (2 * (g * s)) + (m * (s * s))$ and $D = (2 * (h * t)) + (m * (t * t))$ (by 103, 104).
+    Take a real number $Y$ such that $Y = ((e * e) + (f * f)) + ((g * g) + (h * h))$.
+    Take an integer $S$ such that $S = (A + B) + (C + D)$ (by IntegerDifference).
+
+    $(((e * e) + (m * A)) + ((f * f) + (m * B))) + (((g * g) + (m * C)) + ((h * h) + (m * D))) = (((e * e) + (f * f)) + ((g * g) + (h * h))) + (m * ((A + B) + (C + D)))$ (by FourSplit).
+    (105) Hence $m * p = Y + (m * S)$ (by 101, 102, 103, 104).
+
+    $p$ is an integer (by NaturalInteger).
+    Take an integer $K$ such that $K = p - S$ (by IntegerDifference).
+    $m * (p - S) = (m * p) - (m * S)$ (by SubDistributive).
+    $(Y + (m * S)) - (m * S) = Y$ (by AddSub).
+    (106) Hence $m * K = Y$ (by 105).
+
+    $0 \leq e * e$ and $0 \leq f * f$ and $0 \leq g * g$ and $0 \leq h * h$ (by SquareNonnegative).
+    $0 \leq (e * e) + (f * f)$ and $0 \leq (g * g) + (h * h)$ (by SumNonnegativeReals).
+    (107) Hence $0 \leq Y$ (by SumNonnegativeReals).
+    $0 < m$ (by NonzeroPositive).
+
+    Let us show that $0 \leq K$.
+
+    Assume the contrary.
+    Then $K < 0$ (by LessEqTotal).
+    Hence $m * K < m * 0$ (by LessMul).
+    $m * 0 = 0$ (by MulZero).
+    Hence $Y < 0$ (by 106).
+    Contradiction (by 107, NotLessEq).
+    End.
+
+    Hence $K$ is a natural number (by NonnegativeInteger).
+    $(p - S) + S = p$ (by SubAdd).
+    Hence $p = K + S$.
+    Hence $((e * e) + (f * f)) + ((g * g) + (h * h)) = m * K$ and $p = K + ((((2 * (e * q)) + (m * (q * q))) + ((2 * (f * r)) + (m * (r * r)))) + (((2 * (g * s)) + (m * (s * s))) + ((2 * (h * t)) + (m * (t * t)))))$ (by 106).
+  
+    Qed.
+
+    Take a natural number $k$ such that $((e * e) + (f * f)) + ((g * g) + (h * h)) = m * k$ and $p = k + ((((2 * (e * q)) + (m * (q * q))) + ((2 * (f * r)) + (m * (r * r)))) + (((2 * (g * s)) + (m * (s * s))) + ((2 * (h * t)) + (m * (t * t)))))$ (by 91).
+    (92) $p = k + ((((2 * (e * q)) + (m * (q * q))) + ((2 * (f * r)) + (m * (r * r)))) + (((2 * (g * s)) + (m * (s * s))) + ((2 * (h * t)) + (m * (t * t)))))$.
+
+    (93) $k \leq m$ and (if $k = m$ then $2 * e = m$ and $2 * f = m$ and $2 * g = m$ and $2 * h = m$).
+
+    Proof.
+    (201) $(2 * e) * (2 * e) \leq m * m$ and (if $(2 * e) * (2 * e) = m * m$ then $2 * e = m$) (by BalancedSquare).
+    (202) $(2 * f) * (2 * f) \leq m * m$ and (if $(2 * f) * (2 * f) = m * m$ then $2 * f = m$) (by BalancedSquare).
+    (203) $(2 * g) * (2 * g) \leq m * m$ and (if $(2 * g) * (2 * g) = m * m$ then $2 * g = m$) (by BalancedSquare).
+    (204) $(2 * h) * (2 * h) \leq m * m$ and (if $(2 * h) * (2 * h) = m * m$ then $2 * h = m$) (by BalancedSquare).
+
+    Take real numbers $A,B,C,D$ such that $A = (2 * e) * (2 * e)$ and $B = (2 * f) * (2 * f)$ and $C = (2 * g) * (2 * g)$ and $D = (2 * h) * (2 * h)$.
+    Take real numbers $M,z$ such that $M = m * m$ and $z = 2 * 2$.
+    (205) $(A + B) + (C + D) \leq (M + M) + (M + M)$ (by 201, 202, 203, 204, FourBounded).
+
+    $A = z * (e * e)$ and $B = z * (f * f)$ and $C = z * (g * g)$ and $D = z * (h * h)$ (by DoubledSquare).
+    $((z * (e * e)) + (z * (f * f))) + ((z * (g * g)) + (z * (h * h))) = z * (((e * e) + (f * f)) + ((g * g) + (h * h)))$ (by FourScaled).
+    (206) Hence $(A + B) + (C + D) = z * (m * k)$.
+    (207) $(M + M) + (M + M) = z * M$ and $0 < z$ (by DoubledSquare).
+
+    $z * (m * k) \leq z * (m * m)$ (by 205, 206, 207).
+    Hence $m * k \leq m * m$ (by 207, LessEqCancel).
+    $0 < m$ (by NonzeroPositive).
+    Hence $k \leq m$ (by LessEqCancel).
+
+    Let us show that if $k = m$ then $2 * e = m$ and $2 * f = m$ and $2 * g = m$ and $2 * h = m$.
+
+    Assume $k = m$.
+    Then $(A + B) + (C + D) = (M + M) + (M + M)$ (by 206, 207).
+    Hence $A = M$ and $B = M$ and $C = M$ and $D = M$ (by 201, 202, 203, 204, FourBoundedEqual).
+    Hence the thesis (by 201, 202, 203, 204).
+    End.
+  
+    Qed.
+
+    (94) $k \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    $m * 0 = 0$ (by MulZero).
+    Hence $((e * e) + (f * f)) + ((g * g) + (h * h)) = 0$.
+    Hence $e = 0$ and $f = 0$ and $g = 0$ and $h = 0$ (by FourSquaresZero).
+    (301) $(2 * (e * q)) + (m * (q * q)) = m * (q * q)$ and $q * q$ is an integer (by TermMultipleZero).
+    (302) $(2 * (f * r)) + (m * (r * r)) = m * (r * r)$ and $r * r$ is an integer (by TermMultipleZero).
+    (303) $(2 * (g * s)) + (m * (s * s)) = m * (s * s)$ and $s * s$ is an integer (by TermMultipleZero).
+    (304) $(2 * (h * t)) + (m * (t * t)) = m * (t * t)$ and $t * t$ is an integer (by TermMultipleZero).
+
+    Take integers $A,B,C,D$ such that $A = q * q$ and $B = r * r$ and $C = s * s$ and $D = t * t$ (by 301, 302, 303, 304).
+    $((m * A) + (m * B)) + ((m * C) + (m * D)) = m * ((A + B) + (C + D))$ (by FourScaled).
+    $A + B$ is an integer and $C + D$ is an integer (by IntegerDifference).
+    Take an integer $E$ such that $E = (A + B) + (C + D)$ (by IntegerDifference).
+    $0 + (m * E) = m * E$ (by ZeroAdd).
+    $p \neq m * E$ (by NoProperDivisor).
+    Hence $p \neq 0 + ((((2 * (e * q)) + (m * (q * q))) + ((2 * (f * r)) + (m * (r * r)))) + (((2 * (g * s)) + (m * (s * s))) + ((2 * (h * t)) + (m * (t * t)))))$ (by 301, 302, 303, 304).
+    Contradiction (by 92, AddCommutative).
+  
+    Qed.
+
+    (95) $k \neq m$.
+
+    Proof.
+    $q * q$ is an integer and $r * r$ is an integer and $s * s$ is an integer and $t * t$ is an integer (by IntegerDifference).
+    $q + (q * q)$ is an integer and $r + (r * r)$ is an integer and $s + (s * s)$ is an integer and $t + (t * t)$ is an integer (by IntegerDifference).
+    $(q + (q * q)) + (r + (r * r))$ is an integer and $(s + (s * s)) + (t + (t * t))$ is an integer (by IntegerDifference).
+    (406) $((m * (q + (q * q))) + (m * (r + (r * r)))) + ((m * (s + (s * s))) + (m * (t + (t * t)))) = m * (((q + (q * q)) + (r + (r * r))) + ((s + (s * s)) + (t + (t * t))))$ (by FourScaled).
+
+    Take an integer $E$ such that $E = ((q + (q * q)) + (r + (r * r))) + ((s + (s * s)) + (t + (t * t)))$ (by IntegerDifference).
+    $1$ is an integer (by OneNatural, NaturalInteger).
+    Take an integer $F$ such that $F = 1 + E$ (by IntegerDifference).
+    $m * (1 + E) = (m * 1) + (m * E)$ (by Distributive).
+    $m * 1 = m$ (by MulOne).
+    (407) $p \neq m + (m * E)$ (by NoProperDivisor).
+
+    Assume the contrary.
+    (405) $(2 * (e * q)) + (m * (q * q)) = m * (q + (q * q))$ and $(2 * (f * r)) + (m * (r * r)) = m * (r + (r * r))$ and $(2 * (g * s)) + (m * (s * s)) = m * (s + (s * s))$ and $(2 * (h * t)) + (m * (t * t)) = m * (t + (t * t))$.
+
+    Proof.
+    $2 * e = m$ and $2 * f = m$ and $2 * g = m$ and $2 * h = m$ (by 93).
+    $(2 * (e * q)) + (m * (q * q)) = m * (q + (q * q))$ (by TermMultipleHalf).
+    $(2 * (f * r)) + (m * (r * r)) = m * (r + (r * r))$ (by TermMultipleHalf).
+    $(2 * (g * s)) + (m * (s * s)) = m * (s + (s * s))$ (by TermMultipleHalf).
+    $(2 * (h * t)) + (m * (t * t)) = m * (t + (t * t))$ (by TermMultipleHalf).
+    Qed.
+
+    Hence $p \neq m + ((((2 * (e * q)) + (m * (q * q))) + ((2 * (f * r)) + (m * (r * r)))) + (((2 * (g * s)) + (m * (s * s))) + ((2 * (h * t)) + (m * (t * t)))))$ (by 405, 406, 407).
+    Contradiction (by 92).
+    Qed.
+
+    (96) There exist integers $u,v,w,z$ such that $((a * e) + (b * f)) + ((c * g) + (d * h)) = m * u$ and $((a * f) - (b * e)) + ((c * h) - (d * g)) = m * v$ and $((a * g) - (b * h)) - ((c * e) - (d * f)) = m * w$ and $((a * h) + (b * g)) - ((c * f) + (d * e)) = m * z$.
+
+    Proof.
+    (501) $(a * f) - (b * e) = m * ((q * f) - (r * e))$ and $(a * e) + (b * f) = ((e * e) + (f * f)) + (m * ((q * e) + (r * f)))$ (by BalancedCross).
+    (502) $(c * h) - (d * g) = m * ((s * h) - (t * g))$ and $(c * g) + (d * h) = ((g * g) + (h * h)) + (m * ((s * g) + (t * h)))$ (by BalancedCross).
+    (503) $(a * g) - (c * e) = m * ((q * g) - (s * e))$ (by BalancedCross).
+    (504) $(b * h) - (d * f) = m * ((r * h) - (t * f))$ (by BalancedCross).
+    (505) $(a * h) - (d * e) = m * ((q * h) - (t * e))$ (by BalancedCross).
+    (506) $(b * g) - (c * f) = m * ((r * g) - (s * f))$ (by BalancedCross).
+
+    $q * e$ is an integer and $r * f$ is an integer and $s * g$ is an integer and $t * h$ is an integer (by IntegerDifference).
+    $q * f$ is an integer and $r * e$ is an integer and $s * h$ is an integer and $t * g$ is an integer (by IntegerDifference).
+    $q * g$ is an integer and $s * e$ is an integer and $r * h$ is an integer and $t * f$ is an integer (by IntegerDifference).
+    $q * h$ is an integer and $t * e$ is an integer and $r * g$ is an integer and $s * f$ is an integer (by IntegerDifference).
+
+    Take integers $A,B$ such that $A = (q * e) + (r * f)$ and $B = (s * g) + (t * h)$ (by IntegerDifference).
+    Take integers $C,D$ such that $C = (q * f) - (r * e)$ and $D = (s * h) - (t * g)$ (by IntegerDifference).
+    Take integers $E,F$ such that $E = (q * g) - (s * e)$ and $F = (r * h) - (t * f)$ (by IntegerDifference).
+    Take integers $G,H$ such that $G = (q * h) - (t * e)$ and $H = (r * g) - (s * f)$ (by IntegerDifference).
+    $k$ is an integer (by NaturalInteger).
+    $A + B$ is an integer (by IntegerDifference).
+    Take an integer $u$ such that $u = k + (A + B)$ (by IntegerDifference).
+    Take an integer $v$ such that $v = C + D$ (by IntegerDifference).
+    Take an integer $w$ such that $w = E - F$ (by IntegerDifference).
+    Take an integer $z$ such that $z = G + H$ (by IntegerDifference).
+
+    (507) $((a * e) + (b * f)) + ((c * g) + (d * h)) = m * u$.
+
+    Proof.
+    $(((e * e) + (f * f)) + (m * A)) + (((g * g) + (h * h)) + (m * B)) = (((e * e) + (f * f)) + ((g * g) + (h * h))) + ((m * A) + (m * B))$ (by AddShuffle).
+    $(m * A) + (m * B) = m * (A + B)$ (by Distributive).
+    $(m * k) + (m * (A + B)) = m * (k + (A + B))$ (by Distributive).
+    Hence the thesis (by 501, 502).
+    Qed.
+
+    (508) $((a * f) - (b * e)) + ((c * h) - (d * g)) = m * v$.
+
+    Proof.
+    $(m * C) + (m * D) = m * (C + D)$ (by Distributive).
+    Hence the thesis (by 501, 502).
+    Qed.
+
+    (509) $((a * g) - (b * h)) - ((c * e) - (d * f)) = m * w$.
+
+    Proof.
+    $((a * g) - (b * h)) - ((c * e) - (d * f)) = ((a * g) - (c * e)) - ((b * h) - (d * f))$ (by SwapMiddleDifferences).
+    $(m * E) - (m * F) = m * (E - F)$ (by SubDistributive).
+    Hence the thesis (by 503, 504).
+    Qed.
+
+    (510) $((a * h) + (b * g)) - ((c * f) + (d * e)) = m * z$.
+
+    Proof.
+    $((a * h) + (b * g)) - ((c * f) + (d * e)) = ((a * h) - (d * e)) + ((b * g) - (c * f))$ (by SwapMiddleDifferences).
+    $(m * G) + (m * H) = m * (G + H)$ (by Distributive).
+    Hence the thesis (by 505, 506).
+    Qed.
+  
+    Qed.
+
+    (97) $k * p$ is a sum of four squares.
+
+    Proof.
+    Take integers $u,v,w,z$ such that $((a * e) + (b * f)) + ((c * g) + (d * h)) = m * u$ and $((a * f) - (b * e)) + ((c * h) - (d * g)) = m * v$ and $((a * g) - (b * h)) - ((c * e) - (d * f)) = m * w$ and $((a * h) + (b * g)) - ((c * f) + (d * e)) = m * z$ (by 96).
+    Take real numbers $A,B,C,D$ such that $A = m * u$ and $B = m * v$ and $C = m * w$ and $D = m * z$.
+    (601) $((A * A) + (B * B)) + ((C * C) + (D * D)) = (((a * a) + (b * b)) + ((c * c) + (d * d))) * (((e * e) + (f * f)) + ((g * g) + (h * h)))$ (by FourSquareIdentity).
+
+    Take a real number $M$ such that $M = m * m$.
+    $(m * u) * (m * u) = M * (u * u)$ and $(m * v) * (m * v) = M * (v * v)$ (by ScaledSquares).
+    $(m * w) * (m * w) = M * (w * w)$ and $(m * z) * (m * z) = M * (z * z)$ (by ScaledSquares).
+    $((M * (u * u)) + (M * (v * v))) + ((M * (w * w)) + (M * (z * z))) = M * (((u * u) + (v * v)) + ((w * w) + (z * z)))$ (by FourScaled).
+    (602) Hence $((A * A) + (B * B)) + ((C * C) + (D * D)) = M * (((u * u) + (v * v)) + ((w * w) + (z * z)))$.
+
+    $(m * p) * (m * k) = M * (p * k)$ (by MulShuffle).
+    (603) Hence $M * (((u * u) + (v * v)) + ((w * w) + (z * z))) = M * (p * k)$ (by 601, 602).
+    $M \neq 0$ (by ProductNonzero).
+    Hence $((u * u) + (v * v)) + ((w * w) + (z * z)) = p * k$ (by 603, MulCancel).
+
+    Take a natural number $n$ such that $n = k * p$ (by ProductNatural).
+    $n = p * k$ (by MulCommutative).
+    Hence $n = ((u * u) + (v * v)) + ((w * w) + (z * z))$.
+    Hence $n$ is a sum of four squares (by IntegerFourSquares).
+  
+    Qed.
+
+    $k < m$ (by 93, 95, LessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Squares modulo an odd prime}
+
+\begin{forthel}
+  Let $h,i,j,k,m,n,p,x,y$ denote natural numbers.
+
+  \begin{lemma}[OddPrimeHalf]
+    Assume that $p$ is prime and $p \neq 2$.
+    Then there exists a natural number $h$ such that $p = (2 * h) + 1$ and $h \neq 0$ and $h < p$ and $h + h < p$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoNatural).
+    Take a natural number $l$ such that $p = 2 * l$ or $p = (2 * l) + 1$ (by EvenOrOdd).
+    $1 < p$ (by Prime).
+
+    Case $p = 2 * l$.
+    Then $2$ divides $p$ (by Divides).
+    Hence $2 = 1$ or $2 = p$ (by Prime).
+    $1 < 2$ (by TwoPositive).
+    Contradiction (by LessIrreflexive).
+    End.
+
+    Case $p = (2 * l) + 1$.
+    (1) $l \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    $2 * 0 = 0$ (by MulZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    Hence $p = 1$.
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    $2 * l = l + l$ (by Double).
+    $l + l$ is a natural number (by SumNatural).
+    (2) $l + l < p$ (by LessSuccessor).
+    $0 \leq l$ (by NaturalNonnegative).
+    $0 + l \leq l + l$ (by LessEqAdd).
+    Hence $l \leq l + l$ (by ZeroAdd).
+    Hence $l < p$ (by 2, LessEqLess).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquareResiduesDistinct]
+    Assume that $p$ is prime.
+    Assume $x < y$ and $y + y < p$.
+    Then $\rem{x * x}{p} \neq \rem{y * y}{p}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $1 < p$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $p \neq 0$ (by LessTransitive, LessIrreflexive).
+    $x * x$ is a natural number and $y * y$ is a natural number (by ProductNatural).
+    Take a natural number $r$ such that $r = \rem{x * x}{p}$ (by RemProperty).
+    $x * x$ has remainder $r$ modulo $p$ and $y * y$ has remainder $r$ modulo $p$ (by RemProperty).
+    Take a natural number $c$ such that $x * x = (p * c) + r$ (by Remainder).
+    Take a natural number $d$ such that $y * y = (p * d) + r$ (by Remainder).
+
+    $x \leq y$ (by LessEq).
+    Take a natural number $u$ such that $u = y - x$ (by DifferenceNatural).
+    Take a natural number $v$ such that $v = y + x$ (by SumNatural).
+    $u * v$ is a natural number (by ProductNatural).
+    (1) $u * v = (y * y) - (x * x)$ (by DifferenceOfSquaresRule).
+
+    $p * c$ is a natural number and $p * d$ is a natural number (by ProductNatural).
+    $(p * d) + r = r + (p * d)$ and $(p * c) + r = r + (p * c)$ (by AddCommutative).
+    $(r + (p * d)) - (r + (p * c)) = (p * d) - (p * c)$ (by CancelCommonSummand).
+    Hence $(y * y) - (x * x) = (p * d) - (p * c)$.
+    $(p * d) - (p * c) = p * (d - c)$ (by SubDistributive).
+    $d - c$ is an integer (by DifferenceInteger).
+    Hence $p * (d - c) = u * v$ (by 1).
+    Hence $p$ divides $u * v$ (by IntegerCofactor).
+    (2) Hence $p$ divides $u$ or $p$ divides $v$ (by EuclidsLemma).
+
+    $0 \leq x$ (by NaturalNonnegative).
+    (3) $0 < y$ (by LessEqLess).
+    $u$ is positive (by LessSub).
+    Hence $u \neq 0$ (by LessIrreflexive).
+    $y - x \leq y$ (by SubNonnegative).
+    $0 + y \leq y + y$ (by 3, LessEq, LessEqAdd).
+    Hence $y \leq y + y$ (by ZeroAdd).
+    $y + y$ is a natural number (by SumNatural).
+    Hence $u < p$ (by LessEqTransitive, LessEqLess).
+
+    $x + y < y + y$ (by LessAdd).
+    $y + x = x + y$ (by AddCommutative).
+    Hence $v < p$ (by LessTransitive).
+    $0 + x \leq y + x$ (by 3, LessEq, LessEqAdd).
+    $0 < y + x$ (by 3, SumNonnegativeReals, LessLessEq, AddZero, LessAdd).
+    Hence $v \neq 0$ (by LessIrreflexive).
+
+    Case $p$ divides $u$.
+    Then $p \leq u$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+    End.
+
+    Case $p$ divides $v$.
+    Then $p \leq v$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+    End.
+
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[SquareResiduesInjective]
+    Assume that $p$ is prime.
+    Assume $x + x < p$ and $y + y < p$.
+    Assume $\rem{x * x}{p} = \rem{y * y}{p}$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    Case $x < y$.
+    Then $\rem{x * x}{p} \neq \rem{y * y}{p}$ (by SquareResiduesDistinct).
+    Contradiction.
+    End.
+
+    Case $y < x$.
+    Then $\rem{y * y}{p} \neq \rem{x * x}{p}$ (by SquareResiduesDistinct).
+    Contradiction.
+    End.
+
+    Hence the thesis (by LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Two squares and one}
+
+\begin{forthel}
+  Let $h,k,m,n,p$ denote natural numbers.
+
+  \begin{lemma}[ResiduesAddToPrime]
+    Let $x,y,r,s$ be natural numbers.
+    Assume that $x * x$ has remainder $r$ modulo $p$ and $y * y$ has remainder $s$ modulo $p$.
+    Assume $r + 1 = p - s$.
+    Then there exists a natural number $q$ such that $q \neq 0$ and $((x * x) + (y * y)) + 1 = p * q$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $c$ such that $x * x = (p * c) + r$ (by Remainder).
+    Take a natural number $d$ such that $y * y = (p * d) + s$ (by Remainder).
+    $(r + 1) + s = (p - s) + s$.
+    (2) Hence $(r + 1) + s = p$ (by SubAdd).
+    $((p * c) + r) + ((p * d) + s) = ((p * c) + (p * d)) + (r + s)$ (by AddShuffle).
+    $(((p * c) + (p * d)) + (r + s)) + 1 = ((p * c) + (p * d)) + ((r + s) + 1)$ (by AddAssociative).
+    $(r + s) + 1 = (r + 1) + s$ (by AddAssociative, AddCommutative).
+    $(p * c) + (p * d) = p * (c + d)$ (by Distributive).
+    $p * ((c + d) + 1) = (p * (c + d)) + (p * 1)$ (by Distributive).
+    $p * 1 = p$ (by MulOne).
+    (1) Hence $((x * x) + (y * y)) + 1 = p * ((c + d) + 1)$ (by 2).
+    $c + d$ is a natural number (by SumNatural).
+    $(c + d) + 1$ is a natural number and $(c + d) + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[Collides]
+    Let $x,y$ be natural numbers.
+    Assume $p \neq 0$.
+    $x$ collides with $y$ modulo $p$ iff $\rem{x * x}{p} + 1 = p - \rem{y * y}{p}$.
+  \end{definition}
+
+  \begin{lemma}[CollisionGivesMultiple]
+    Let $x,y$ be natural numbers.
+    Assume $p \neq 0$.
+    Assume that $x$ collides with $y$ modulo $p$.
+    Then there exists a natural number $q$ such that $q \neq 0$ and $((x * x) + (y * y)) + 1 = p * q$.
+  \end{lemma}
+  \begin{proof}
+    $x * x$ is a natural number and $y * y$ is a natural number (by ProductNatural).
+    $\rem{x * x}{p}$ is a natural number and $\rem{y * y}{p}$ is a natural number (by RemProperty).
+    $x * x$ has remainder $\rem{x * x}{p}$ modulo $p$ and $y * y$ has remainder $\rem{y * y}{p}$ modulo $p$ (by RemProperty).
+    $\rem{x * x}{p} + 1 = p - \rem{y * y}{p}$ (by Collides).
+    Hence the thesis (by ResiduesAddToPrime).
+  \end{proof}
+
+  \begin{lemma}[SmallSquaresBound]
+    Let $x,y$ be natural numbers.
+    Assume $x \leq h$ and $y \leq h$ and $h \neq 0$.
+    Then $((x * x) + (y * y)) + 1 \leq h * ((2 * h) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x$ and $0 \leq y$ (by NaturalNonnegative).
+    $x * x \leq h * h$ (by ProductMonotone).
+    $y * y \leq h * h$ (by ProductMonotone).
+    $(x * x) + (y * y) \leq (h * h) + (h * h)$ (by LessEqAddBoth).
+    $1 \leq h$ (by NonzeroPositive).
+    Hence $((x * x) + (y * y)) + 1 \leq ((h * h) + (h * h)) + h$ (by LessEqAddBoth).
+    $2 * h = h + h$ (by Double).
+    $h * ((h + h) + 1) = (h * (h + h)) + (h * 1)$ (by Distributive).
+    $h * (h + h) = (h * h) + (h * h)$ (by Distributive).
+    $h * 1 = h$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[SegmentCardinality]
+    $\Seq{1}{n}$ is a finite set and $\card{\Seq{1}{n}} = n$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\Seq{1}{n}$ is a set (by SegmentSet).
+    $\Seq{1}{n}$ is equinumerous to $\Seq{1}{n}$ (by EquinumerousReflexive).
+    Hence the thesis (by CardinalityCount).
+  \end{proof}
+
+  \begin{lemma}[ShiftedResidues]
+    Assume $p \neq 0$.
+    Let $r$ be a natural number such that $r < p$.
+    Then $r + 1 \in \Seq{1}{p}$ and $p - r \in \Seq{1}{p}$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $r + 1$ is a natural number (by SuccessorNatural).
+    $r + 1 \leq p$ (by Discrete).
+    $0 \leq r$ (by NaturalNonnegative).
+    $0 + 1 \leq r + 1$ (by LessEqAdd).
+    Hence $1 \leq r + 1$ (by ZeroAdd).
+    Hence $r + 1 \in \Seq{1}{p}$ (by Segment).
+
+    $r \leq p$ (by LessEq).
+    $p - r$ is a natural number (by DifferenceNatural).
+    $p - r$ is positive (by LessSub).
+    Hence $p - r \neq 0$ (by LessIrreflexive).
+    Hence $1 \leq p - r$ (by NonzeroPositive).
+    $p - r \leq p$ (by SubNonnegative).
+    Hence $p - r \in \Seq{1}{p}$ (by Segment).
+  \end{proof}
+
+  \begin{lemma}[OverlapCount]
+    Let $A,B$ be finite classes such that $A \subseteq \Seq{1}{n}$ and $B \subseteq \Seq{1}{n}$.
+    Assume $n < \card{A} + \card{B}$.
+    Then there exists an element of $A$ that is an element of $B$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $A$ is disjoint from $B$ (by Disjoint).
+    Hence $A \cup B$ is finite and $\card{A \cup B} = \card{A} + \card{B}$ (by CardinalityUnion).
+    $\Seq{1}{n}$ is a finite set and $\card{\Seq{1}{n}} = n$ (by SegmentCardinality).
+    $A \cup B \subseteq \Seq{1}{n}$ (by Union, Subclass).
+    Hence $\card{A \cup B} \leq n$ (by SubclassFinite).
+    $\card{A}$ is a natural number and $\card{B}$ is a natural number (by CardinalitySegment).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $n,p$ denote natural numbers.
+
+  \begin{lemma}[SquaresPlusOne]
+    Assume that $p$ is prime and $p \neq 2$.
+    Then there exist natural numbers $a,b,c$ such that $c \neq 0$ and $c < p$ and $((a * a) + (b * b)) + 1 = p * c$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $h$ such that $p = (2 * h) + 1$ and $h \neq 0$ and $h < p$ and $h + h < p$ (by OddPrimeHalf).
+    $1 < p$ (by Prime).
+    $0 < 1$ (by ZeroLessOne).
+    $0 < p$ (by LessTransitive).
+    $p \neq 0$ (by LessIrreflexive).
+    $1$ is a natural number (by OneNatural).
+    Take a natural number $l$ such that $l = h + 1$ (by SuccessorNatural).
+    Take a finite set $I$ such that $I = \Seq{1}{l}$ and $\card{I} = l$ (by SegmentCardinality).
+
+    (1) For all $i \in I$ $i - 1$ is a natural number and $i - 1 \leq h$ and $(i - 1) + (i - 1) < p$.
+
+    Proof.
+    Let $i \in I$.
+    Then $i$ is a natural number and $1 \leq i$ and $i \leq h + 1$ (by Segment).
+    $i \neq 0$ (by LessLessEq, LessIrreflexive).
+    Take a natural number $x$ such that $x = i - 1$ (by Predecessor).
+    $x + 1 = i$ (by SubAdd).
+    $x + 1 \leq h + 1$.
+    $(x + 1) - 1 \leq (h + 1) - 1$ (by LessEqAdd).
+    Hence $x \leq h$ (by AddSub).
+    $x + x \leq h + h$ (by LessEqAddBoth).
+    Hence $x + x < p$ (by LessEqLess).
+    Qed.
+
+    (2) For all $i \in I$ $(i - 1) * (i - 1)$ is a natural number and $\rem{(i - 1) * (i - 1)}{p}$ is a natural number and $\rem{(i - 1) * (i - 1)}{p} < p$.
+
+    Proof.
+    Let $i \in I$.
+    Then $i - 1$ is a natural number (by 1).
+    Hence $(i - 1) * (i - 1)$ is a natural number (by ProductNatural).
+    Hence the thesis (by RemProperty).
+    Qed.
+
+    Define $f(i) = \rem{(i - 1) * (i - 1)}{p} + 1$ for $i \in I$.
+    Define $g(i) = p - \rem{(i - 1) * (i - 1)}{p}$ for $i \in I$.
+
+    (3) For all $i,j \in I$ if $\rem{(i - 1) * (i - 1)}{p} = \rem{(j - 1) * (j - 1)}{p}$ then $i = j$.
+
+    Proof.
+    Let $i,j \in I$.
+    Assume $\rem{(i - 1) * (i - 1)}{p} = \rem{(j - 1) * (j - 1)}{p}$.
+    Take natural numbers $x,y$ such that $x = i - 1$ and $y = j - 1$ (by 1).
+    $x + x < p$ and $y + y < p$ (by 1).
+    Hence $x = y$ (by SquareResiduesInjective).
+    $(i - 1) + 1 = i$ and $(j - 1) + 1 = j$ (by SubAdd).
+    Qed.
+
+    (4) $f$ is injective.
+
+    Proof.
+    Let us show that for all $i,j \in \dom(f)$ if $f(i) = f(j)$ then $i = j$.
+
+    Let $i,j \in \dom(f)$.
+    Assume $f(i) = f(j)$.
+    Then $i,j \in I$.
+    Take natural numbers $r,s$ such that $r = \rem{(i - 1) * (i - 1)}{p}$ and $s = \rem{(j - 1) * (j - 1)}{p}$ (by 2).
+    $r + 1 = s + 1$.
+    Hence $r = s$ (by AddCancel).
+    Hence $i = j$ (by 3).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    (5) $g$ is injective.
+
+    Proof.
+    Let us show that for all $i,j \in \dom(g)$ if $g(i) = g(j)$ then $i = j$.
+
+    Let $i,j \in \dom(g)$.
+    Assume $g(i) = g(j)$.
+    Then $i,j \in I$.
+    Take natural numbers $r,s$ such that $r = \rem{(i - 1) * (i - 1)}{p}$ and $s = \rem{(j - 1) * (j - 1)}{p}$ (by 2).
+    $p - r = p - s$.
+    $p - (p - r) = r$ and $p - (p - s) = s$ (by SubSubCancel).
+    Hence $r = s$.
+    Hence $i = j$ (by 3).
+    End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    $I \subseteq \dom(f)$ and $I \subseteq \dom(g)$ (by SubclassReflexive).
+    (6) $f[I]$ is finite and $\card{f[I]} = l$ (by 4, InjectiveImage).
+    (7) $g[I]$ is finite and $\card{g[I]} = l$ (by 5, InjectiveImage).
+
+    (8) $f[I] \subseteq \Seq{1}{p}$.
+
+    Proof.
+    Let us show that every element of $f[I]$ is an element of $\Seq{1}{p}$.
+
+    Let $w \in f[I]$.
+    Take $i \in I$ such that $f(i) = w$ (by ImageWitness).
+    Take a natural number $r$ such that $r = \rem{(i - 1) * (i - 1)}{p}$ and $r < p$ (by 2).
+    $w = r + 1$.
+    Hence $w \in \Seq{1}{p}$ (by ShiftedResidues).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (9) $g[I] \subseteq \Seq{1}{p}$.
+
+    Proof.
+    Let us show that every element of $g[I]$ is an element of $\Seq{1}{p}$.
+
+    Let $w \in g[I]$.
+    Take $i \in I$ such that $g(i) = w$ (by ImageWitness).
+    Take a natural number $r$ such that $r = \rem{(i - 1) * (i - 1)}{p}$ and $r < p$ (by 2).
+    $w = p - r$.
+    Hence $w \in \Seq{1}{p}$ (by ShiftedResidues).
+    End.
+
+    Hence the thesis (by Subclass).
+    Qed.
+
+    (10) $p < l + l$.
+
+    Proof.
+    $2 * h = h + h$ (by Double).
+    $(h + 1) + (h + 1) = ((h + h) + 1) + 1$ (by AddShuffle, AddAssociative).
+    Hence $l + l = p + 1$.
+    Hence the thesis (by LessSuccessor).
+    Qed.
+
+    (14) $p < \card{f[I]} + \card{g[I]}$ (by 6, 7, 10).
+    $f[I]$ is a finite class and $g[I]$ is a finite class (by 6, 7).
+
+    (15) There exist $i,j \in I$ such that $f(i) = g(j)$.
+
+    Proof.
+    Take an element $w$ of $f[I]$ such that $w \in g[I]$ (by 8, 9, 14, OverlapCount).
+    Take $i \in I$ such that $f(i) = w$ (by ImageWitness).
+    Take $j \in I$ such that $g(j) = w$ (by ImageWitness).
+    Hence $f(i) = g(j)$.
+    Qed.
+
+    Take $i,j \in I$ such that $f(i) = g(j)$ (by 15).
+    $i - 1$ is a natural number and $j - 1$ is a natural number (by 1).
+    $\rem{(i - 1) * (i - 1)}{p} + 1 = p - \rem{(j - 1) * (j - 1)}{p}$.
+    Hence $i - 1$ collides with $j - 1$ modulo $p$ (by Collides).
+    Take a natural number $m$ such that $m \neq 0$ and $(((i - 1) * (i - 1)) + ((j - 1) * (j - 1))) + 1 = p * m$ (by CollisionGivesMultiple).
+    (13) $(((i - 1) * (i - 1)) + ((j - 1) * (j - 1))) + 1 = p * m$.
+
+    $i - 1 \leq h$ and $j - 1 \leq h$ (by 1).
+    Hence $(((i - 1) * (i - 1)) + ((j - 1) * (j - 1))) + 1 \leq h * ((2 * h) + 1)$ (by SmallSquaresBound).
+    $h * p = p * h$ (by MulCommutative).
+    Hence $p * m \leq p * h$ (by 13).
+    Hence $m \leq h$ (by LessEqCancel).
+    Hence $m < p$ (by LessEqLess).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $n,p$ denote natural numbers.
+
+  \begin{lemma}[FourSquaresIntro]
+    Let $a,b,c,d$ be natural numbers.
+    Then $((a * a) + (b * b)) + ((c * c) + (d * d))$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    $a * a$ is a natural number and $b * b$ is a natural number and $c * c$ is a natural number and $d * d$ is a natural number (by ProductNatural).
+    $(a * a) + (b * b)$ is a natural number and $(c * c) + (d * d)$ is a natural number (by SumNatural).
+    Hence $((a * a) + (b * b)) + ((c * c) + (d * d))$ is a natural number (by SumNatural).
+    Hence the thesis (by FourSquares).
+  \end{proof}
+
+  \begin{lemma}[SquaresPlusOneFourSquares]
+    Let $x,y$ be natural numbers.
+    Then $((x * x) + (y * y)) + 1$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number and $0$ is a natural number (by OneNatural, ZeroNatural).
+    (1) $((x * x) + (y * y)) + ((1 * 1) + (0 * 0))$ is a sum of four squares (by FourSquaresIntro).
+    $1 * 1 = 1$ (by MulOne).
+    $0 * 0 = 0$ (by MulZero).
+    $1 + 0 = 1$ (by AddZero).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[PrimeMultipleFourSquares]
+    Assume that $p$ is prime and $p \neq 2$.
+    Then there exists a natural number $l$ such that $l \neq 0$ and $l < p$ and $l * p$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $x,y,l$ such that $l \neq 0$ and $l < p$ and $((x * x) + (y * y)) + 1 = p * l$ (by SquaresPlusOne).
+    $((x * x) + (y * y)) + 1$ is a sum of four squares (by SquaresPlusOneFourSquares).
+    $l * p = p * l$ (by MulCommutative).
+    Hence $l * p$ is a sum of four squares.
+  \end{proof}
+
+  \begin{lemma}[PrimeFourSquares]
+    Assume that $p$ is prime.
+    Then $p$ is a sum of four squares.
+  \end{lemma}
+  \begin{proof}
+    Case $p = 2$.
+    Then the thesis (by SmallFourSquares).
+    End.
+
+    Case $p \neq 2$.
+    Define $X = \{l \in \mathbb{N} \mid$ $l \neq 0$ and $l < p$ and $l * p$ is a sum of four squares $\}$.
+    $X$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Take a natural number $j$ such that $j \neq 0$ and $j < p$ and $j * p$ is a sum of four squares (by PrimeMultipleFourSquares).
+    $j \in \mathbb{N}$.
+    Hence $j \in X$.
+    Hence $X$ is nonempty (by Nonempty).
+    Take a least element $l$ of $X$ (by LeastElementPrinciple).
+    $l \in X$ (by LeastElement).
+    (1) $l$ is a natural number and $l \neq 0$ and $l < p$ and $l * p$ is a sum of four squares.
+
+    Let us show that $l = 1$.
+
+    Assume the contrary.
+    $1 \leq l$ (by 1, NonzeroPositive).
+    Hence $1 < l$ (by LessEq).
+    Take a natural number $k$ such that $k \neq 0$ and $k < l$ and $k * p$ is a sum of four squares (by 1, Descent).
+    $k < p$ (by 1, LessTransitive).
+    $k \in \mathbb{N}$.
+    Hence $k \in X$.
+    Hence $l \leq k$ (by LeastElement).
+    Contradiction (by NotLessEq).
+    End.
+
+    $1 * p = p$ (by OneMul).
+    Hence the thesis (by 1).
+    End.
+  \end{proof}
+
+  \begin{theorem}[FourSquaresTheorem]
+    For all natural numbers $n$ $n$ is a sum of four squares.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    Then the thesis (by SmallFourSquares).
+    End.
+
+    Case $n = 1$.
+    Then the thesis (by SmallFourSquares).
+    End.
+
+    Case $n \neq 0$ and $n \neq 1$.
+    $1 \leq n$ (by NonzeroPositive).
+    Hence $1 < n$ (by LessEq).
+    Take a prime divisor $q$ of $n$ (by PrimeDivisor).
+    $q$ is a natural number and $q$ is prime and $q$ divides $n$.
+    Take a natural number $k$ such that $n = q * k$ (by Divides).
+    $k \neq 0$ (by MulZero).
+    $0 < k$ (by NonzeroPositive).
+    $1 < q$ (by Prime).
+    $1 * k < q * k$ (by LessMulRight).
+    $1 * k = k$ (by OneMul).
+    Hence $k < n$.
+    Hence $k \prec n$ (by InductionOrder).
+    Hence $k$ is a sum of four squares.
+    $q$ is a sum of four squares (by PrimeFourSquares).
+    Hence $q * k$ is a sum of four squares (by FourSquaresProduct).
+    End.
+  \end{proof}
+
+  \begin{corollary}[Lagrange]
+    There exist natural numbers $a,b,c,d$ such that $n = ((a * a) + (b * b)) + ((c * c) + (d * d))$.
+  \end{corollary}
+  \begin{proof}
+    $n$ is a sum of four squares (by FourSquaresTheorem).
+    Hence the thesis (by FourSquares).
+  \end{proof}
+\end{forthel}
+\noindent
+Not formalized: the number of representations (Jacobi), and the theorem
+of Legendre and Gauss on sums of three squares.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item J. L. Lagrange: \emph{D\'emonstration d'un th\'eor\`eme
+  d'arithm\'etique}, Nouveaux M\'emoires de l'Acad\'emie royale des
+  Sciences et Belles-Lettres de Berlin (1770).
+\item L. Euler: \emph{Novae demonstrationes circa resolutionem numerorum
+  in quadrata}, Nova Acta Eruditorum (1773).
+\item G. H. Hardy, E. M. Wright: \emph{An Introduction to the Theory of
+  Numbers}, §20.5.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,555 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Weighted Sums of Exponential Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A formal power series $Q$ \emph{amasses $t$ with weights $w$ below $N$}
+if it is the sum $\sum_{j < N} w(j) \cdot e^{t(j) x}$ of exponential
+series with complex weights. The file on subset sums treats the case
+of unit weights. The main theorem is \emph{ProductAmasses}: if $P$
+amasses $t$ with weights $w$ below $N$ and $Q$ amasses $s$ with weights
+$c$ below $M$, then the product $P \cdot Q$ amasses the list of the
+sums $t(j) + s(k)$ with the weights $w(j) \cdot c(k)$ below
+$N \cdot M$. The pair $(j,k)$ has the number $N \cdot k + j$.
+
+These products are used in the proof of the theorem of Hermite and
+Lindemann (Wiedijk \#56), where $\prod_i B(e^{\alpha_i x})$ is written
+as a sum of exponential series for a polynomial $B$ and a list of
+complex numbers $\alpha_i$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/subset-sums.ftl.tex}]
+  [read \path{wiedijk/library/algebra/complex-modulus.ftl.tex}]
+  [prover vampire]
+  [timelimit 10]
+  [checktime 10]
+  [synonym family/families]
+  [synonym tally/tallies]
+  [synonym spread/-s]
+  [synonym append/-s]
+  [synonym amass/-es]
+\end{forthel}
+
+
+\section{Blocks of indices}
+
+\noindent
+For $N \neq 0$ every natural number is $N \cdot q + r$ with $r < N$,
+in exactly one way (\emph{BlockExists}, \emph{BlockUnique}). The
+numbers $q$ and $r$ are written $\bquo{n}{N}$ and $\brem{n}{N}$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[TimesSuccessor]
+    Let $N,q$ be natural numbers.
+    Then $N * (q + 1) = (N * q) + N$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N * (q + 1) = (N * q) + (N * 1)$ (by Distributive).
+    Hence the thesis (by 1, MulOne).
+  \end{proof}
+
+  \begin{lemma}[AddOneShift]
+    Let $a,b$ be natural numbers.
+    Then $(a + b) + 1 = a + (b + 1)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[BlockExists]
+    Let $N$ be a natural number such that $N \neq 0$.
+    For all natural numbers $n$ there exist natural numbers $q,p$ such that $p < N$ and $n = (N * q) + p$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    (1) $0 < N$ (by NonzeroPositive).
+    (2) $(N * 0) + 0 = 0$ (by MulZero, AddZero).
+    Hence the thesis (by 1, 2, ZeroNatural).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (c1) $n = m + 1$ (by SubAdd).
+    (c2) $m < n$ (by c1, LessSuccessor).
+    (c3) $m \prec n$ (by c2, InductionOrder).
+    Take natural numbers $q,p$ such that $p < N$ and $m = (N * q) + p$ (by c3).
+    (3) $p + 1 \leq N$ (by Discrete).
+    (4) $p + 1 < N$ or $p + 1 = N$ (by 3).
+
+    Case $p + 1 < N$.
+    (5a) $((N * q) + p) + 1 = (N * q) + (p + 1)$ (by ProductNatural, AddOneShift).
+    (5) $n = (N * q) + (p + 1)$ (by c1, 5a).
+    (6) $p + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by 5, 6).
+    End.
+    Case $p + 1 = N$.
+
+    (7a) $((N * q) + p) + 1 = (N * q) + (p + 1)$ (by ProductNatural, AddOneShift).
+    (7) $n = (N * q) + N$ (by c1, 7a).
+    (8) $N * (q + 1) = (N * q) + N$ (by TimesSuccessor).
+    (9) $(N * (q + 1)) + 0 = N * (q + 1)$ (by AddZero).
+    (10) $q + 1$ is a natural number and $0 < N$ (by SuccessorNatural, NonzeroPositive).
+    Hence the thesis (by 7, 8, 9, 10, ZeroNatural).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[BlockLess]
+    Let $N,q,p,a,b$ be natural numbers. Assume $p < N$ and $q < a$.
+    Then $(N * q) + p < (N * a) + b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q + 1 \leq a$ (by Discrete).
+    (2) $0 \leq N$ (by NaturalNonnegative).
+    (3) $N * (q + 1) \leq N * a$ (by 1, 2, LessEqMul).
+    (4) $N * (q + 1) = (N * q) + N$ (by TimesSuccessor).
+    (5) $p + (N * q) < N + (N * q)$ (by LessAdd).
+
+    (6) $(N * q) + p < (N * q) + N$ (by 5, AddCommutative).
+    (7) $0 \leq b$ (by NaturalNonnegative).
+    (8) $0 + (N * a) \leq b + (N * a)$ (by 7, LessEqAdd).
+    (9) $N * a \leq (N * a) + b$ (by 8, ZeroAdd, AddCommutative).
+    (10) $(N * q) + p < N * a$ (by 3, 4, 6, LessLessEq).
+    Hence the thesis (by 9, 10, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[BlockUnique]
+    Let $N,q,p,a,b$ be natural numbers. Assume $p < N$ and $b < N$ and $(N * q) + p = (N * a) + b$.
+    Then $q = a$ and $p = b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q = a$.
+    Proof.
+    Assume the contrary.
+    (11) $q < a$ or $a < q$ (by LessTotal).
+    Case $q < a$.
+    $(N * q) + p < (N * a) + b$ (by BlockLess).
+
+    Contradiction (by LessIrreflexive).
+    End.
+    Case $a < q$.
+    $(N * a) + b < (N * q) + p$ (by BlockLess).
+    Contradiction (by LessIrreflexive).
+    End.
+    Qed.
+    (2) $(N * q) + p = (N * q) + b$ (by 1).
+    Hence the thesis (by 1, 2, AddCancelLeft).
+  \end{proof}
+
+  \begin{definition}[BlockQuotient]
+    Let $N$ be a natural number such that $N \neq 0$.
+    $\bquo{n}{N}$ is a natural number $q$ such that there exists a natural number $p$ such that $p < N$ and $n = (N * q) + p$.
+  \end{definition}
+
+  \begin{definition}[BlockRemainder]
+    Let $N$ be a natural number such that $N \neq 0$.
+    $\brem{n}{N}$ is a natural number $p$ such that $p < N$ and $n = (N * \bquo{n}{N}) + p$.
+  \end{definition}
+
+  \begin{lemma}[BlockValues]
+    Let $N$ be a natural number such that $N \neq 0$. Let $q,p$ be natural numbers such that $p < N$.
+    Then $(N * q) + p$ is a natural number and $\bquo{(N * q) + p}{N} = q$ and $\brem{(N * q) + p}{N} = p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(N * q) + p$ is a natural number (by ProductNatural, SumNatural).
+    (2) $\bquo{(N * q) + p}{N}$ is a natural number and $\brem{(N * q) + p}{N}$ is a natural number and $\brem{(N * q) + p}{N} < N$ and $(N * q) + p = (N * \bquo{(N * q) + p}{N}) + \brem{(N * q) + p}{N}$ (by 1, BlockQuotient, BlockRemainder).
+    Hence the thesis (by 1, 2, BlockUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{Lists of sums and products in blocks}
+
+\noindent
+A \emph{block sum} of $a$ and $b$ at $N$ has the term $a(p) + b(q)$ at
+the place $N \cdot q + p$ for $p < N$, and a \emph{block product} the
+term $a(p) \cdot b(q)$. Both exist for $N \neq 0$ (define the term
+at $n$ with $\bquo{n}{N}$ and $\brem{n}{N}$).
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[BlockSum]
+    Let $a,b$ be complex sequences. Let $N$ be a natural number.
+    A block sum of $a$ and $b$ at $N$ is a complex sequence $u$ such that $u((N * q) + p) = \cadd{a(p)}{b(q)}$ for all natural numbers $q,p$ such that $p < N$.
+  \end{definition}
+
+  \begin{definition}[BlockProduct]
+    Let $a,b$ be complex sequences. Let $N$ be a natural number.
+    A block product of $a$ and $b$ at $N$ is a complex sequence $u$ such that $u((N * q) + p) = \cmul{a(p)}{b(q)}$ for all natural numbers $q,p$ such that $p < N$.
+  \end{definition}
+
+  \begin{lemma}[BlockSumExists]
+    Let $a,b$ be complex sequences. Let $N$ be a natural number such that $N \neq 0$.
+    Then there exists a block sum of $a$ and $b$ at $N$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ ($\bquo{i}{N}$ is a natural number and $\brem{i}{N}$ is a natural number and $\cadd{a(\brem{i}{N})}{b(\bquo{i}{N})}$ is a complex number).
+    Proof.
+    Let $i$ be a natural number.
+    (11) $\bquo{i}{N}$ is a natural number and $\brem{i}{N}$ is a natural number (by BlockQuotient, BlockRemainder).
+    (12) $a(\brem{i}{N})$ is a complex number and $b(\bquo{i}{N})$ is a complex number (by 11, ComplexTerm).
+    Hence the thesis (by 11, 12, ComplexClosed).
+    Qed.
+    Define $u(i) = \cadd{a(\brem{i}{N})}{b(\bquo{i}{N})}$ for $i \in \mathbb{N}$.
+    (2) $u$ is a map such that $\dom(u) = \mathbb{N}$.
+
+    (3) For all natural numbers $i$ we have $u(i) \in \mathbb{C}$ (by 1, ComplexNumber).
+    (4) $u$ is a complex sequence (by 2, 3, ComplexSequence).
+    (5) For all natural numbers $q,p$ such that $p < N$ we have $u((N * q) + p) = \cadd{a(p)}{b(q)}$.
+    Proof.
+    Let $q,p$ be natural numbers such that $p < N$.
+
+    (51) $(N * q) + p$ is a natural number and $\bquo{(N * q) + p}{N} = q$ and $\brem{(N * q) + p}{N} = p$ (by BlockValues).
+    (52) $u((N * q) + p) = \cadd{a(\brem{(N * q) + p}{N})}{b(\bquo{(N * q) + p}{N})}$ (by 51).
+    Hence the thesis (by 51, 52).
+    Qed.
+    Hence the thesis (by 4, 5, BlockSum).
+  \end{proof}
+
+  \begin{lemma}[BlockProductExists]
+    Let $a,b$ be complex sequences. Let $N$ be a natural number such that $N \neq 0$.
+    Then there exists a block product of $a$ and $b$ at $N$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ ($\bquo{i}{N}$ is a natural number and $\brem{i}{N}$ is a natural number and $\cmul{a(\brem{i}{N})}{b(\bquo{i}{N})}$ is a complex number).
+    Proof.
+    Let $i$ be a natural number.
+    (11) $\bquo{i}{N}$ is a natural number and $\brem{i}{N}$ is a natural number (by BlockQuotient, BlockRemainder).
+    (12) $a(\brem{i}{N})$ is a complex number and $b(\bquo{i}{N})$ is a complex number (by 11, ComplexTerm).
+    Hence the thesis (by 11, 12, ComplexClosed).
+    Qed.
+    Define $u(i) = \cmul{a(\brem{i}{N})}{b(\bquo{i}{N})}$ for $i \in \mathbb{N}$.
+    (2) $u$ is a map such that $\dom(u) = \mathbb{N}$.
+
+    (3) For all natural numbers $i$ we have $u(i) \in \mathbb{C}$ (by 1, ComplexNumber).
+    (4) $u$ is a complex sequence (by 2, 3, ComplexSequence).
+    (5) For all natural numbers $q,p$ such that $p < N$ we have $u((N * q) + p) = \cmul{a(p)}{b(q)}$.
+    Proof.
+    Let $q,p$ be natural numbers such that $p < N$.
+
+    (51) $(N * q) + p$ is a natural number and $\bquo{(N * q) + p}{N} = q$ and $\brem{(N * q) + p}{N} = p$ (by BlockValues).
+    (52) $u((N * q) + p) = \cmul{a(\brem{(N * q) + p}{N})}{b(\bquo{(N * q) + p}{N})}$ (by 51).
+    Hence the thesis (by 51, 52).
+    Qed.
+    Hence the thesis (by 4, 5, BlockProduct).
+  \end{proof}
+\end{forthel}
+
+
+\section{Constant factors}
+
+\noindent
+Rules for constant series $\ccon{z}$: products of constants
+(\emph{ConstantTimes}), cancellation (\emph{ConstantCancel}), and
+moving a constant factor to the front (\emph{ScalarSwap}); together
+with rules for the negative of a complex number.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{lemma}[NegativeSum]
+    Let $u,v$ be complex numbers.
+    Then $\cneg{\cadd{u}{v}} = \cadd{\cneg{u}}{\cneg{v}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\repart{u}$ is a real number and $\impart{u}$ is a real number and $\repart{v}$ is a real number and $\impart{v}$ is a real number (by ComplexForm).
+    (2) $\cadd{u}{v} = (\repart{u} + \repart{v},\impart{u} + \impart{v})$ and $\cadd{u}{v}$ is a complex number (by ComplexSum, ComplexClosed).
+    (3) $\repart{\cadd{u}{v}} = \repart{u} + \repart{v}$ and $\impart{\cadd{u}{v}} = \impart{u} + \impart{v}$ (by 1, 2, PartsOfPair).
+    (4) $\cneg{\cadd{u}{v}} = (-\repart{\cadd{u}{v}},-\impart{\cadd{u}{v}})$ (by 2, ComplexNegative).
+
+    (5) $\cneg{u} = (-\repart{u},-\impart{u})$ and $\cneg{v} = (-\repart{v},-\impart{v})$ (by ComplexNegative).
+    (6) $\cadd{(-\repart{u},-\impart{u})}{(-\repart{v},-\impart{v})} = ((-\repart{u}) + (-\repart{v}),(-\impart{u}) + (-\impart{v}))$ (by 1, SumOfPairs).
+    (7) $-(\repart{u} + \repart{v}) = (-\repart{u}) + (-\repart{v})$ and $-(\impart{u} + \impart{v}) = (-\impart{u}) + (-\impart{v})$ (by 1, NegAdd).
+    Hence the thesis (by 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[NegativeTimesAlgebra]
+    Let $p,q,a,b$ be real numbers.
+    Then $(p * (-a)) - (q * (-b)) = -((p * a) - (q * b))$ and $(p * (-b)) + (q * (-a)) = -((p * b) + (q * a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p * (-a) = -(p * a)$ and $q * (-b) = -(q * b)$ and $p * (-b) = -(p * b)$ and $q * (-a) = -(q * a)$ (by MulNegative).
+    (2) $(-(p * a)) - (-(q * b)) = -((p * a) - (q * b))$ (by NegAdd).
+    (3) $(-(p * b)) + (-(q * a)) = -((p * b) + (q * a))$ (by NegAdd).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[NegativeTimes]
+    Let $w,u$ be complex numbers.
+    Then $\cmul{w}{\cneg{u}} = \cneg{\cmul{w}{u}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\repart{w}$ is a real number and $\impart{w}$ is a real number and $\repart{u}$ is a real number and $\impart{u}$ is a real number (by ComplexForm).
+    (2) $\cneg{u} = (-\repart{u},-\impart{u})$ and $\cneg{u}$ is a complex number (by ComplexNegative, NegativeComplex).
+    (3) $\repart{\cneg{u}} = -\repart{u}$ and $\impart{\cneg{u}} = -\impart{u}$ (by 1, 2, PartsOfPair).
+    (4) $\cmul{w}{\cneg{u}} = ((\repart{w} * \repart{\cneg{u}}) - (\impart{w} * \impart{\cneg{u}}),(\repart{w} * \impart{\cneg{u}}) + (\impart{w} * \repart{\cneg{u}}))$ (by 2, ComplexProduct).
+
+    (5) $\cmul{w}{u} = ((\repart{w} * \repart{u}) - (\impart{w} * \impart{u}),(\repart{w} * \impart{u}) + (\impart{w} * \repart{u}))$ and $\cmul{w}{u}$ is a complex number (by ComplexProduct, ComplexClosed).
+    (6) $\repart{\cmul{w}{u}} = (\repart{w} * \repart{u}) - (\impart{w} * \impart{u})$ and $\impart{\cmul{w}{u}} = (\repart{w} * \impart{u}) + (\impart{w} * \repart{u})$ (by 1, 5, PartsOfPair).
+
+    (7) $\cneg{\cmul{w}{u}} = (-\repart{\cmul{w}{u}},-\impart{\cmul{w}{u}})$ (by 5, ComplexNegative).
+    (8) $(\repart{w} * (-\repart{u})) - (\impart{w} * (-\impart{u})) = -((\repart{w} * \repart{u}) - (\impart{w} * \impart{u}))$ and $(\repart{w} * (-\impart{u})) + (\impart{w} * (-\repart{u})) = -((\repart{w} * \impart{u}) + (\impart{w} * \repart{u}))$ (by 1, NegativeTimesAlgebra).
+    Hence the thesis (by 3, 4, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[NegativeZero]
+    $\cneg{\czero} = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\czero = (0,0)$ (by ComplexConstants).
+    (2) $\cneg{(0,0)} = (-0,-0)$ (by NegativeOfPair).
+    Hence the thesis (by 1, 2, NegZero).
+  \end{proof}
+
+  \begin{lemma}[ConstantTimes]
+    Let $z,w$ be complex numbers.
+    Then $\cconv{\ccon{z}}{\ccon{w}} = \ccon{\cmul{z}{w}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\cmul{z}{w}$ is a complex number (by CConFacts, ComplexClosed).
+    (1) $\cconv{\ccon{z}}{\ccon{w}}$ is a complex sequence and $\ccon{\cmul{z}{w}}$ is a complex sequence (by 0, CConvParts, CConFacts).
+    (2) For all natural numbers $c$ we have $\cconv{\ccon{z}}{\ccon{w}}(c) = \ccon{\cmul{z}{w}}(c)$.
+    Proof.
+    Let $c$ be a natural number.
+
+    (20) $\cconv{\ccon{z}}{\ccon{w}}(c) = \cmul{z}{\ccon{w}(c)}$ (by 0, ConstantConv).
+    Case $c = 0$.
+    (21) $\ccon{w}(0) = w$ and $\ccon{\cmul{z}{w}}(0) = \cmul{z}{w}$ (by 0, CConFacts).
+    Hence the thesis (by 20, 21).
+    End.
+
+    Case $c \neq 0$.
+    Take a natural number $d$ such that $d = c - 1$ (by Predecessor).
+    (22) $c = d + 1$ (by SubAdd).
+    (23) $\ccon{w}(d + 1) = \czero$ and $\ccon{\cmul{z}{w}}(d + 1) = \czero$ (by 0, CConFacts).
+    (24) $\cmul{z}{\czero} = \czero$ (by ComplexZeroLaws).
+    Hence the thesis (by 20, 22, 23, 24).
+    End.
+    Qed.
+    Hence the thesis (by 1, 2, TermwiseEquality).
+  \end{proof}
+
+  \begin{lemma}[ConstantCancel]
+    Let $v$ be a complex number.
+    Then $\cplus{\ccon{\cneg{v}}}{\ccon{v}} = \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cneg{v}$ is a complex number and $\cadd{v}{\cneg{v}} = \czero$ (by NegativeComplex).
+    (2) $\cadd{\cneg{v}}{v} = \cadd{v}{\cneg{v}}$ (by 1, ComplexSumCommutative).
+    (3) $\cplus{\ccon{\cneg{v}}}{\ccon{v}} = \ccon{\cadd{\cneg{v}}{v}}$ (by 1, ConstantPlus).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[PlusShuffle]
+    Let $A,B,C,D$ be complex sequences.
+    Then $\cplus{\cplus{A}{B}}{\cplus{C}{D}} = \cplus{\cplus{A}{C}}{\cplus{B}{D}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cplus{A}{B}$ is a complex sequence and $\cplus{C}{D}$ is a complex sequence and $\cplus{B}{D}$ is a complex sequence and $\cplus{A}{C}$ is a complex sequence and $\cplus{B}{C}$ is a complex sequence and $\cplus{C}{B}$ is a complex sequence (by CPlusParts).
+    (00) $\cplus{B}{\cplus{C}{D}}$ is a complex sequence and $\cplus{C}{\cplus{B}{D}}$ is a complex sequence (by 0, CPlusParts).
+    (1) $\cplus{\cplus{A}{B}}{\cplus{C}{D}} = \cplus{A}{\cplus{B}{\cplus{C}{D}}}$ (by 0, CPlusLaws).
+    (2) $\cplus{B}{\cplus{C}{D}} = \cplus{\cplus{B}{C}}{D}$ (by CPlusLaws).
+
+    (3) $\cplus{B}{C} = \cplus{C}{B}$ (by CPlusLaws).
+    (4) $\cplus{\cplus{C}{B}}{D} = \cplus{C}{\cplus{B}{D}}$ (by CPlusLaws).
+    (5) $\cplus{A}{\cplus{C}{\cplus{B}{D}}} = \cplus{\cplus{A}{C}}{\cplus{B}{D}}$ (by 0, 00, CPlusLaws).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[ScalarSwap]
+    Let $F,G$ be complex sequences. Let $z$ be a complex number.
+    Then $\cconv{F}{\cconv{\ccon{z}}{G}} = \cconv{\ccon{z}}{\cconv{F}{G}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence (by CConFacts).
+    (1) $\cconv{F}{\ccon{z}}$ is a complex sequence and $\cconv{\ccon{z}}{F}$ is a complex sequence (by 0, CConvParts).
+    (2) $\cconv{F}{\cconv{\ccon{z}}{G}} = \cconv{\cconv{F}{\ccon{z}}}{G}$ (by 0, ComplexAssociative).
+    (3) $\cconv{F}{\ccon{z}} = \cconv{\ccon{z}}{F}$ (by 0, ComplexCommutative).
+    (4) $\cconv{\cconv{\ccon{z}}{F}}{G} = \cconv{\ccon{z}}{\cconv{F}{G}}$ (by 0, ComplexAssociative).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[WeightedTermProduct]
+    Let $a,b,z,v$ be complex numbers.
+    Then $\cconv{\cconv{\ccon{a}}{\cexps{z}}}{\cconv{\ccon{b}}{\cexps{v}}} = \cconv{\ccon{\cmul{a}{b}}}{\cexps{\cadd{z}{v}}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{a}$ is a complex sequence and $\ccon{b}$ is a complex sequence and $\cexps{z}$ is a complex sequence and $\cexps{v}$ is a complex sequence (by CConFacts, CExpsFacts).
+    (1) $\cconv{\ccon{b}}{\cexps{v}}$ is a complex sequence and $\cconv{\cexps{z}}{\cexps{v}}$ is a complex sequence (by 0, CConvParts).
+    (2) $\cconv{\cconv{\ccon{a}}{\cexps{z}}}{\cconv{\ccon{b}}{\cexps{v}}} = \cconv{\ccon{a}}{\cconv{\cexps{z}}{\cconv{\ccon{b}}{\cexps{v}}}}$ (by 0, 1, ComplexAssociative).
+    (3) $\cconv{\cexps{z}}{\cconv{\ccon{b}}{\cexps{v}}} = \cconv{\ccon{b}}{\cconv{\cexps{z}}{\cexps{v}}}$ (by 0, ScalarSwap).
+
+    (4) $\cconv{\ccon{a}}{\cconv{\ccon{b}}{\cconv{\cexps{z}}{\cexps{v}}}} = \cconv{\cconv{\ccon{a}}{\ccon{b}}}{\cconv{\cexps{z}}{\cexps{v}}}$ (by 0, 1, ComplexAssociative).
+    (5) $\cconv{\ccon{a}}{\ccon{b}} = \ccon{\cmul{a}{b}}$ (by ConstantTimes).
+    (6) $\cconv{\cexps{z}}{\cexps{v}} = \cexps{\cadd{z}{v}}$ (by ExponentialAddition).
+    Hence the thesis (by 2, 3, 4, 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Weighted sums}
+
+\noindent
+A \emph{weighted family} of $t$ and $w$ has the terms
+$w(c) \cdot e^{t(c) x}$, and $Q$ \emph{amasses $t$ with weights $w$
+below $N$} if $Q$ is the sum of the first $N$ terms. \emph{BlockLadder}
+is the induction over the blocks behind \emph{ProductAmasses}: the
+product of $P$ with the $M$-th term of $Q$ is a sum over the $M$-th
+block, by \emph{WeightedTermProduct} and the rules for ladders of series.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+
+  \begin{definition}[WeightedFamily]
+    Let $t,w$ be complex sequences.
+    A weighted family of $t$ and $w$ is a series family $f$ such that $f(c) = \cconv{\ccon{w(c)}}{\cexps{t(c)}}$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[WeightedFamilyExists]
+    Let $t,w$ be complex sequences.
+    Then there exists a series family $f$ such that $f$ is a weighted family of $t$ and $w$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ ($\cconv{\ccon{w(c)}}{\cexps{t(c)}}$ is a complex sequence and $\cconv{\ccon{w(c)}}{\cexps{t(c)}} \in \CSq$).
+    Proof.
+    Let $c$ be a natural number.
+    (11) $w(c)$ is a complex number and $t(c)$ is a complex number (by ComplexTerm).
+    (12) $\ccon{w(c)}$ is a complex sequence and $\cexps{t(c)}$ is a complex sequence (by 11, CConFacts, CExpsFacts).
+    (13) $\cconv{\ccon{w(c)}}{\cexps{t(c)}}$ is a complex sequence (by 12, CConvParts).
+    Hence the thesis (by 13, ComplexSequencesElements).
+    Qed.
+
+    Define $f(c) = \cconv{\ccon{w(c)}}{\cexps{t(c)}}$ for $c \in \mathbb{N}$.
+    (2) $f$ is a map such that $\dom(f) = \mathbb{N}$.
+    (3) For all natural numbers $c$ $f(c)$ is a complex sequence (by 1).
+    (4) $f$ is a series family (by 2, 3, SeriesFamily).
+    (5) For all natural numbers $c$ we have $f(c) = \cconv{\ccon{w(c)}}{\cexps{t(c)}}$.
+    Hence $f$ is a weighted family of $t$ and $w$ (by 4, 5, WeightedFamily).
+  \end{proof}
+
+  \begin{lemma}[WeightedFamilyTerm]
+    Let $t,w$ be complex sequences. Let $f$ be a weighted family of $t$ and $w$.
+    Then $f$ is a series family and $t(k)$ is a complex number and $w(k)$ is a complex number and $f(k) = \cconv{\ccon{w(k)}}{\cexps{t(k)}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f$ is a series family (by WeightedFamily).
+    (2) $t(k)$ is a complex number and $w(k)$ is a complex number (by ComplexTerm).
+    Hence the thesis (by 1, 2, WeightedFamily).
+  \end{proof}
+
+  \begin{definition}[WeightedAmasses]
+    Let $t,w,Q$ be complex sequences. Let $N$ be a natural number.
+    $Q$ amasses $t$ with weights $w$ below $N$ iff for all series families $f$ such that $f$ is a weighted family of $t$ and $w$ we have $\lsum{f}{N} = Q$.
+  \end{definition}
+
+  \begin{lemma}[BlockTerm]
+    Let $t,w,s,c$ be complex sequences. Let $N$ be a natural number. Let $u$ be a block sum of $t$ and $s$ at $N$. Let $\rho$ be a block product of $w$ and $c$ at $N$.
+    Let $f$ be a weighted family of $t$ and $w$. Let $g$ be a weighted family of $s$ and $c$. Let $h$ be a weighted family of $u$ and $\rho$.
+    Let $q,p$ be natural numbers such that $p < N$.
+    Then $h((N * q) + p) = \cconv{g(q)}{f(p)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $(N * q) + p$ is a natural number (by ProductNatural, SumNatural).
+    (1) $h((N * q) + p) = \cconv{\ccon{\rho((N * q) + p)}}{\cexps{u((N * q) + p)}}$ (by 0, WeightedFamilyTerm).
+    (2) $u((N * q) + p) = \cadd{t(p)}{s(q)}$ and $\rho((N * q) + p) = \cmul{w(p)}{c(q)}$ (by BlockSum, BlockProduct).
+    (3) $t(p)$ is a complex number and $w(p)$ is a complex number and $f(p) = \cconv{\ccon{w(p)}}{\cexps{t(p)}}$ (by WeightedFamilyTerm).
+
+    (4) $s(q)$ is a complex number and $c(q)$ is a complex number and $g(q) = \cconv{\ccon{c(q)}}{\cexps{s(q)}}$ (by WeightedFamilyTerm).
+    (5) $\cconv{\cconv{\ccon{c(q)}}{\cexps{s(q)}}}{\cconv{\ccon{w(p)}}{\cexps{t(p)}}} = \cconv{\ccon{\cmul{c(q)}{w(p)}}}{\cexps{\cadd{s(q)}{t(p)}}}$ (by 3, 4, WeightedTermProduct).
+    (6) $\cmul{c(q)}{w(p)} = \cmul{w(p)}{c(q)}$ and $\cadd{s(q)}{t(p)} = \cadd{t(p)}{s(q)}$ (by 3, 4, ComplexProductCommutative, ComplexSumCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{theorem}[BlockLadder]
+    Let $t,w,s,c$ be complex sequences. Let $N$ be a natural number. Let $u$ be a block sum of $t$ and $s$ at $N$. Let $\rho$ be a block product of $w$ and $c$ at $N$.
+    Let $f$ be a weighted family of $t$ and $w$. Let $g$ be a weighted family of $s$ and $c$. Let $h$ be a weighted family of $u$ and $\rho$.
+    For all natural numbers $M$ we have $\cconv{\lsum{f}{N}}{\lsum{g}{M}} = \lsum{h}{N * M}$.
+  \end{theorem}
+  \begin{proof}[by induction on $M$]
+    Let $M$ be a natural number.
+    (a) $f$ is a series family and $g$ is a series family and $h$ is a series family (by WeightedFamilyTerm).
+    (b) $\lsum{f}{N}$ is a complex sequence (by a, LSumRules).
+    Case $M = 0$.
+    (1) $\lsum{g}{0} = \ccon{\czero}$ and $\lsum{h}{0} = \ccon{\czero}$ (by a, LSumRules).
+
+    (2) $N * 0 = 0$ (by MulZero).
+    (3) $\czero$ is a complex number and $\ccon{\czero}$ is a complex sequence (by ConstantsComplex, CConFacts).
+    (4) $\cconv{\lsum{f}{N}}{\ccon{\czero}} = \cconv{\ccon{\czero}}{\lsum{f}{N}}$ (by b, 3, ComplexCommutative).
+    (5) $\cconv{\ccon{\czero}}{\lsum{f}{N}} = \ccon{\czero}$ (by b, ZeroConv).
+    Hence the thesis (by 1, 2, 4, 5).
+    End.
+
+    Case $M \neq 0$.
+    Take a natural number $m$ such that $m = M - 1$ (by Predecessor).
+    (c1) $M = m + 1$ (by SubAdd).
+    (c2) $m < M$ (by c1, LessSuccessor).
+    (c3) $m \prec M$ (by c2, InductionOrder).
+    (6) $\cconv{\lsum{f}{N}}{\lsum{g}{m}} = \lsum{h}{N * m}$ (by c3).
+    (7) $\lsum{g}{m}$ is a complex sequence and $g(m)$ is a complex sequence and $\lsum{g}{m + 1} = \cplus{\lsum{g}{m}}{g(m)}$ (by a, LSumRules, FamilyTerm).
+    (8) $\cconv{\lsum{f}{N}}{\cplus{\lsum{g}{m}}{g(m)}} = \cplus{\cconv{\lsum{f}{N}}{\lsum{g}{m}}}{\cconv{\lsum{f}{N}}{g(m)}}$ (by b, 7, SeriesDistributive).
+    Take a series family $b$ such that for all natural numbers $i$ we have $b(i) = \cconv{g(m)}{f(i)}$ (by a, 7, SpreadFamilyExists).
+
+    (9) $b$ spreads $g(m)$ over $f$ below $N$ (by a, 7, Spreads).
+    (10) $\lsum{b}{N} = \cconv{g(m)}{\lsum{f}{N}}$ (by a, 7, 9, SumLadderConv).
+    (11) $\cconv{\lsum{f}{N}}{g(m)} = \cconv{g(m)}{\lsum{f}{N}}$ (by b, 7, ComplexCommutative).
+    (13) $N * m$ is a natural number (by ProductNatural).
+    (12) $h$ appends $b$ to $h$ at $N * m$ below $N$.
+
+    Proof.
+    (121) For all natural numbers $i$ such that $i < N * m$ we have $h(i) = h(i)$.
+    (121a) $h$ tallies with $h$ below $N * m$ (by a, 13, 121, Tallies).
+    (122) For all natural numbers $i$ such that $i < N$ we have $h((N * m) + i) = b(i)$.
+    Proof.
+
+    Let $i$ be a natural number such that $i < N$.
+    (1221) $h((N * m) + i) = \cconv{g(m)}{f(i)}$ (by BlockTerm).
+    (1222) $b(i) = \cconv{g(m)}{f(i)}$.
+    Hence the thesis (by 1221, 1222).
+    Qed.
+    Hence the thesis (by a, 121a, 122, Appends).
+    Qed.
+
+    (14) $\lsum{h}{(N * m) + N} = \cplus{\lsum{h}{N * m}}{\lsum{b}{N}}$ (by a, 12, 13, SumLadderAppend).
+    (15) $N * M = (N * m) + N$ (by c1, TimesSuccessor).
+    Hence the thesis (by 6, 7, 8, 10, 11, 14, 15).
+    End.
+  \end{proof}
+
+  \begin{theorem}[ProductAmasses]
+    Let $t,w,s,c$ be complex sequences. Let $N,M$ be natural numbers. Let $u$ be a block sum of $t$ and $s$ at $N$. Let $\rho$ be a block product of $w$ and $c$ at $N$.
+    Let $P,Q$ be complex sequences. Assume that $P$ amasses $t$ with weights $w$ below $N$ and $Q$ amasses $s$ with weights $c$ below $M$.
+    Then $\cconv{P}{Q}$ amasses $u$ with weights $\rho$ below $N * M$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cconv{P}{Q}$ is a complex sequence and $N * M$ is a natural number (by CConvParts, ProductNatural).
+    Take a series family $f$ such that $f$ is a weighted family of $t$ and $w$ (by WeightedFamilyExists).
+    Take a series family $g$ such that $g$ is a weighted family of $s$ and $c$ (by WeightedFamilyExists).
+    (1) $\lsum{f}{N} = P$ and $\lsum{g}{M} = Q$ (by WeightedAmasses).
+    (2) For all series families $h$ such that $h$ is a weighted family of $u$ and $\rho$ we have $\lsum{h}{N * M} = \cconv{P}{Q}$.
+
+    Proof.
+    Let $h$ be a series family such that $h$ is a weighted family of $u$ and $\rho$.
+    $\cconv{\lsum{f}{N}}{\lsum{g}{M}} = \lsum{h}{N * M}$ (by BlockLadder).
+    Hence the thesis (by 1).
+    Qed.
+    Hence the thesis (by 0, 2, WeightedAmasses).
+  \end{proof}
+\end{forthel}
+
+\end{document}

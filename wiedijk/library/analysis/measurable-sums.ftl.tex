@@ -1,0 +1,551 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Sums of Measurable Maps}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The pointwise sum $\msum{f}{g}$ of two measurable maps with values in
+$[0,\infty]$ is measurable. For the proof we use that the numbers
+$i \cdot \dy{l}$ are dense in the nonnegative real numbers: we have
+$f(x) + g(x) > t$ if and only if $f(x) > t$ or $g(x) > t$ or there is
+a number $r = i \cdot \dy{l}$ with $f(x) > r$ and $g(x) > t - r$. So
+every level set of $\msum{f}{g}$ is a countable union of measurable
+sets. The file belongs to the measure library.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/series-prefixes.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Dyadic numbers are dense}
+
+\noindent
+Between two real numbers $0 \leq a < b$ there is a number
+$i \cdot \dy{l}$. We choose the mesh $\dy{l}$ smaller than $b - a$ and
+take the least $i$ with $a < i \cdot \dy{l}$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[MultipleAbove]
+    Let $a$ be a real number. Let $h$ be a positive real number.
+    Then there exists a natural number $i$ such that $a < i * h$.
+  \end{lemma}
+  \begin{proof}
+    Take a positive real number $r$ such that $r = 1/h$ and $h * r = 1$ (by PositiveFacts).
+    Take a natural number $i$ such that $a * r < i$ (by Archimedean).
+    (1) $h * (a * r) < h * i$ (by LessMul).
+    (2) $h * (a * r) = (h * a) * r$ (by MulAssociative).
+    (3) $h * a = a * h$ (by MulCommutative).
+    (4) $(a * h) * r = a * (h * r)$ (by MulAssociative).
+    (5) $a * 1 = a$ (by MulOne).
+    (6) $a < h * i$ (by 1, 2, 3, 4, 5).
+    Hence $a < i * h$ (by 6, MulCommutative).
+  \end{proof}
+
+  \begin{theorem}[DyadicBetween]
+    Let $a,b$ be real numbers such that $0 \leq a$ and $a < b$.
+    Then there exists a natural number $i$ such that there exists a natural number $l$ such that $a < i * \dy{l}$ and $i * \dy{l} < b$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $e$ such that $e = b - a$.
+    (1) $e$ is positive (by LessSub).
+    Take a natural number $l$ such that $\dy{l} < e$ (by 1, DyadicSmall).
+    Take a positive real number $h$ such that $h = \dy{l}$ (by DyadicFacts).
+    Define $J = \{ i \in \mathbb{N} \mid a < i * h \}$.
+
+    (2) $J$ is a subclass of $\mathbb{N}$.
+    Take a natural number $p$ such that $a < p * h$ (by MultipleAbove).
+    (3) $p \in J$.
+    (4) $J$ is nonempty (by 3).
+    Take a least element $i$ of $J$ (by 2, 4, LeastElementPrinciple).
+    (5) $i$ is a natural number and $a < i * h$.
+
+    (6) $i \neq 0$.
+
+    Proof.
+    Assume $i = 0$.
+    (a) $0 * h = 0$ (by MulZero).
+    (b) $a < 0$ (by 5, a).
+    Contradiction (by b, NotLessEq).
+    Qed.
+
+    Take a natural number $q$ such that $q = i - 1$ (by 6, Predecessor).
+    (7) $i = q + 1$ (by SubAdd).
+    (8) $q < i$ (by 7, LessSuccessor).
+
+    (9) $q \notin J$.
+
+    Proof.
+    Assume $q \in J$.
+    (a) $i \leq q$ (by LeastElement).
+    Contradiction (by 8, a, NotLessEq).
+    Qed.
+
+    (10) It is wrong that $a < q * h$ (by 9).
+    (11) $q * h \leq a$ (by 10, LessEqTotal).
+    (12) $(q + 1) * h = (q * h) + (1 * h)$ (by DistributiveRight).
+    (13) $1 * h = h$ (by OneMul).
+    (14) $(q * h) + h \leq a + h$ (by 11, LessEqAdd).
+
+    (15) $h + a < e + a$ (by LessAdd).
+    (16) $e + a = b$ (by SubAdd).
+    (17) $a + h < b$ (by 15, 16, AddCommutative).
+    (18) $i * h \leq a + h$ (by 7, 12, 13, 14).
+    (19) $i * h < b$ (by 17, 18, LessEqLess).
+    Hence the thesis (by 5, 19).
+  \end{proof}
+\end{forthel}
+
+
+\section{When a sum exceeds a bound}
+
+\noindent
+Let $u, v \in [0,\infty]$. If $u > r$ and $v > s$ then
+$u + v > r + s$. Conversely, if $u + v > t$ but $u \leq t$ and
+$v \leq t$, then there are a dyadic number $r$ and a real number
+$s \geq 0$ with $r + s = t$, $u > r$ and $v > s$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[SumExceedsJoin]
+    Let $r,s$ be real numbers such that $0 \leq r$ and $0 \leq s$.
+    Assume that it is wrong that $u \eleq r$. Assume that it is wrong that $v \eleq s$.
+    Then $r + s$ is an extended number and it is wrong that $\eplus{u}{v} \eleq r + s$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\eplus{r}{s} = r + s$ and $0 \leq r + s$ (by SumOfReals).
+    (0a) $r + s$ is an extended number (by 0, ExtendedIntro).
+    (0b) $\eplus{u}{v}$ is an extended number (by ExtendedSum).
+
+    (1) It is wrong that $\eplus{u}{v} \eleq r + s$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\eplus{u}{v}$ is a real number and $\eplus{u}{v} \leq r + s$ (by 0, 0b, ExtendedBelowReal).
+    (b) $\eplus{u}{v} \neq \oo$ (by a, InfinityNotReal).
+    (c) $u$ is a real number and $v$ is a real number and $0 \leq u$ and $0 \leq v$ and $\eplus{u}{v} = u + v$ (by b, SumFinite).
+    (d) It is wrong that $u \leq r$ (by c, ExtendedRealOrder).
+    (e) It is wrong that $v \leq s$ (by c, ExtendedRealOrder).
+
+    (f) $r < u$ and $s < v$ (by c, d, e, LessEqTotal).
+    (g) $r + s < u + s$ (by c, f, LessAdd).
+    (h) $s + u < v + u$ (by c, f, LessAdd).
+    (i) $u + s < u + v$ (by c, h, AddCommutative).
+    (k) $r + s < u + v$ (by c, g, i, LessTransitive).
+    Contradiction (by a, c, k, NotLessEq).
+    Qed.
+
+    Hence the thesis (by 0a, 1).
+  \end{proof}
+
+  \begin{definition}[Separates]
+    Let $t,r$ be real numbers such that $0 \leq r$.
+    $r$ separates $u$ from $v$ at $t$ iff (it is wrong that $u \eleq r$) and there exists a real number $s$ such that $0 \leq s$ and $r + s = t$ and it is wrong that $v \eleq s$.
+  \end{definition}
+
+  \begin{lemma}[SumExceedsSplit]
+    Let $t$ be a real number such that $0 \leq t$.
+    Assume that it is wrong that $\eplus{u}{v} \eleq t$. Assume $u \eleq t$ and $v \eleq t$.
+    Then there exists a natural number $i$ such that there exists a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ separates $u$ from $v$ at $t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u$ is a real number and $0 \leq u$ and $u \leq t$ (by ExtendedBelowReal).
+    (2) $v$ is a real number and $0 \leq v$ and $v \leq t$ (by ExtendedBelowReal).
+    (3) $\eplus{u}{v} = u + v$ and $0 \leq u + v$ (by 1, 2, SumOfReals).
+    (4) It is wrong that $u + v \leq t$ (by 3, ExtendedRealOrder).
+    (5) $t < u + v$ (by 1, 2, 4, LessEqTotal).
+    Take a real number $a$ such that $a = t - v$.
+    (6) $0 \leq a$ (by 2, LessEqSub).
+    (7) $t - v < (u + v) - v$ (by 1, 2, 5, LessAdd).
+    (8) $(u + v) - v = u$ (by 1, 2, AddSub).
+
+    (9) $a < u$ (by 7, 8).
+    Take a natural number $i$ such that there exists a natural number $l$ such that $a < i * \dy{l}$ and $i * \dy{l} < u$ (by 1, 6, 9, DyadicBetween).
+    Take a natural number $l$ such that $a < i * \dy{l}$ and $i * \dy{l} < u$.
+    Take a real number $r$ such that $r = i * \dy{l}$ (by DyadicFacts).
+    (10) $r < t$ (by 1, LessLessEq).
+
+    (11) $0 \leq r$ (by 6, LessEqLess, LessEq).
+    Take a real number $s$ such that $s = t - r$.
+    (12) $0 \leq s$ (by 10, LessEq, LessEqSub).
+    (13) $s + r = t$ (by SubAdd).
+    (14) $r + s = t$ (by 13, AddCommutative).
+
+    (15) It is wrong that $u \eleq r$.
+
+    Proof.
+    Assume $u \eleq r$.
+    (a) $u \leq r$ (by 1, 11, ExtendedRealOrder).
+    Contradiction (by a, NotLessEq).
+    Qed.
+
+    (16) It is wrong that $v \eleq s$.
+
+    Proof.
+    Assume $v \eleq s$.
+    (a) $v \leq s$ (by 2, 12, ExtendedRealOrder).
+    (b) $v + r \leq s + r$ (by 2, a, LessEqAdd).
+    (c) $v + r \leq t$ (by 13, b).
+
+    (d) $(v + r) - v \leq t - v$ (by 2, c, LessEqAdd).
+    (e) $v + r = r + v$ (by 2, AddCommutative).
+    (f) $(r + v) - v = r$ (by 2, AddSub).
+    (g) $r \leq a$ (by d, e, f).
+    Contradiction (by g, NotLessEq).
+    Qed.
+
+    (17) $r$ separates $u$ from $v$ at $t$ (by 11, 12, 14, 15, 16, Separates).
+    Hence the thesis (by 11, 17).
+  \end{proof}
+\end{forthel}
+
+
+\section{The pointwise sum}
+
+\noindent
+For maps $f$ and $g$ on the same domain with values in $[0,\infty]$
+the map $\msum{f}{g}$ sends $x$ to $f(x) + g(x)$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[MapSumExists]
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$.
+    Then there exists a map $p$ such that $\dom(p) = \dom(f)$ and for all $x \in \dom(f)$ $p(x) = \eplus{f(x)}{g(x)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \dom(f)$ $f(x)$ is an extended number and $g(x)$ is an extended number (by ExtendedMap).
+    Define $p(x) = \eplus{f(x)}{g(x)}$ for $x \in \dom(f)$.
+  \end{proof}
+
+  \begin{definition}[MapSum]
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$.
+    $\msum{f}{g}$ is a map $p$ such that $\dom(p) = \dom(f)$ and for all $x \in \dom(f)$ $p(x) = \eplus{f(x)}{g(x)}$.
+  \end{definition}
+
+  \begin{lemma}[MapSumValue]
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$.
+    Then $\msum{f}{g}$ is an extended map and $\dom(\msum{f}{g}) = \dom(f)$ and for all $x \in \dom(f)$ ($f(x)$ is an extended number and $g(x)$ is an extended number and $\msum{f}{g}(x) = \eplus{f(x)}{g(x)}$).
+  \end{lemma}
+  \begin{proof}
+    Take a map $p$ such that $p = \msum{f}{g}$.
+    (1) $\dom(p) = \dom(f)$ and for all $x \in \dom(f)$ $p(x) = \eplus{f(x)}{g(x)}$ (by MapSum).
+    (2) For all $x \in \dom(f)$ $f(x)$ is an extended number and $g(x)$ is an extended number (by ExtendedMap).
+    (3) For all $x \in \dom(p)$ $p(x)$ is an extended number (by 1, 2, ExtendedSum).
+    (4) $p$ is an extended map (by 3, ExtendedMap).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Cells and slabs}
+
+\noindent
+For real numbers $t, r \geq 0$ the \emph{cell} $\cell{f}{g}{t}{r}$
+consists of all $x$ with $f(x) > r$ and $g(x) > t - r$, where
+$r \leq t$. It is the intersection of two level sets or empty. The
+\emph{slab} $\slab{f}{g}{t}{l}$ is the union of the cells for the
+numbers $r = i \cdot \dy{l}$.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{definition}[Cell]
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$. Let $t,r$ be real numbers such that $0 \leq r$.
+    $\cell{f}{g}{t}{r} = \{x \in \dom(f) \mid r$ separates $f(x)$ from $g(x)$ at $t \}$.
+  \end{definition}
+
+  \begin{lemma}[CellMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$ and $f$ is measurable over $S$ and $g$ is measurable over $S$.
+    Let $t,r$ be real numbers such that $0 \leq r$.
+    Then $\cell{f}{g}{t}{r} \in S$.
+  \end{lemma}
+  \begin{proof}
+    (0) $r$ is an extended number (by ExtendedIntro).
+
+    Case $r \leq t$.
+    Take a real number $q$ such that $q = t - r$.
+    (1) $0 \leq q$ (by LessEqSub).
+    (2) $q + r = t$ (by SubAdd).
+    (3) $r + q = t$ (by 2, AddCommutative).
+    (4) $q$ is an extended number (by 1, ExtendedIntro).
+    (5) $\lev{f}{r} \in S$ and $\lev{g}{q} \in S$ (by 0, 4, MeasurableMap).
+    (6) $\lev{f}{r} \cap \lev{g}{q} \in S$ (by 5, SigmaIntersection).
+
+    (7) $\cell{f}{g}{t}{r} \subseteq \lev{f}{r} \cap \lev{g}{q}$.
+
+    Proof.
+    Let $x \in \cell{f}{g}{t}{r}$.
+    (a0) $x \in \dom(f)$ and $r$ separates $f(x)$ from $g(x)$ at $t$ (by Cell).
+    (a) $x \in \dom(f)$ and it is wrong that $f(x) \eleq r$ (by a0, ExtendedMap, Separates).
+    Take a real number $s$ such that $0 \leq s$ and $r + s = t$ and it is wrong that $g(x) \eleq s$ (by a0, ExtendedMap, Separates).
+
+    (b) $s = q$ (by 3, AddCancelLeft).
+    (c) $x \in \lev{f}{r}$ (by 0, a, LevelElement).
+    (d) $x \in \dom(g)$.
+    (e) $x \in \lev{g}{q}$ (by 4, b, d, LevelElement).
+    Hence the thesis (by c, e).
+    Qed.
+
+    (8) $\lev{f}{r} \cap \lev{g}{q} \subseteq \cell{f}{g}{t}{r}$.
+
+    Proof.
+    Let $x \in \lev{f}{r} \cap \lev{g}{q}$.
+    (a) $x \in \lev{f}{r}$ and $x \in \lev{g}{q}$.
+    (b) $x \in \dom(f)$ and it is wrong that $f(x) \eleq r$ (by 0, a, LevelDomain).
+    (c) It is wrong that $g(x) \eleq q$ (by 4, a, LevelDomain).
+
+    (d) There exists a real number $s$ such that $0 \leq s$ and $r + s = t$ and it is wrong that $g(x) \eleq s$ (by 1, 3, c).
+    (d1) $f(x)$ is an extended number and $g(x)$ is an extended number (by b, ExtendedMap).
+    (d2) $r$ separates $f(x)$ from $g(x)$ at $t$ (by b, d, d1, Separates).
+    Hence the thesis (by b, d2, Cell).
+    Qed.
+
+    (9) $\cell{f}{g}{t}{r} = \lev{f}{r} \cap \lev{g}{q}$ (by 7, 8, Extensionality).
+    Hence the thesis (by 6, 9).
+    End.
+
+    Case $t < r$.
+    (1) $\cell{f}{g}{t}{r} \subseteq \emptyset$.
+
+    Proof.
+    Let $x \in \cell{f}{g}{t}{r}$.
+    (a0) $x \in \dom(f)$ and $r$ separates $f(x)$ from $g(x)$ at $t$ (by Cell).
+    Take a real number $s$ such that $0 \leq s$ and $r + s = t$ and it is wrong that $g(x) \eleq s$ (by a0, ExtendedMap, Separates).
+    (a) $0 + r \leq s + r$ (by LessEqAdd).
+    (b) $r \leq t$ (by a, ZeroAdd, AddCommutative).
+    Contradiction (by b, NotLessEq).
+    Qed.
+
+    (2) $\emptyset \subseteq \cell{f}{g}{t}{r}$.
+    (3) $\cell{f}{g}{t}{r} = \emptyset$ (by 1, 2, Extensionality).
+    Hence the thesis (by 3, SigmaEmpty).
+    End.
+  \end{proof}
+
+  \begin{definition}[Slab]
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$. Let $t$ be a real number. Let $l$ be a natural number.
+    $\slab{f}{g}{t}{l} = \{x \in \dom(f) \mid$ there exists a natural number $i$ such that $x \in \cell{f}{g}{t}{i * \dy{l}} \}$.
+  \end{definition}
+
+  \begin{lemma}[DyadicGrid]
+    Let $i,l$ be natural numbers.
+    Then $i * \dy{l}$ is a real number and $0 \leq i * \dy{l}$.
+  \end{lemma}
+  \begin{proof}
+    Take a positive real number $h$ such that $h = \dy{l}$ (by DyadicFacts).
+    (1) $0 \leq h$ (by PositiveFacts).
+    (2) $0 \leq i$ (by NaturalNonnegative).
+    (3) $h * 0 \leq h * i$ (by 1, 2, LessEqMul).
+    Hence the thesis (by 3, MulZero, MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[SlabMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$ and $f$ is measurable over $S$ and $g$ is measurable over $S$.
+    Let $t$ be a real number. Let $l$ be a natural number.
+    Then $\slab{f}{g}{t}{l} \in S$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $i * \dy{l}$ is a real number and $0 \leq i * \dy{l}$ (by DyadicGrid).
+    (2) For all $i \in \mathbb{N}$ $\cell{f}{g}{t}{i * \dy{l}} \in S$ (by 1, CellMeasurable).
+    Define $A(i) = \cell{f}{g}{t}{i * \dy{l}}$ for $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (4) For all natural numbers $i$ $i \in \dom(A)$ and $A(i) = \cell{f}{g}{t}{i * \dy{l}}$ and $A(i) \in S$ (by 2, 3).
+    (5) For all natural numbers $i$ $A(i)$ is a set (by 4, SigmaElement).
+    (6) $A$ is a sequence of sets (by 4, 5, SetSequence).
+    (7) $A$ is a sequence in $S$ (by 4, 6, SequenceIn).
+    (8) $\sunion{A} \in S$ (by 7, SigmaSequenceUnion).
+
+    (9) $\sunion{A} \subseteq \slab{f}{g}{t}{l}$.
+
+    Proof.
+    Let $x \in \sunion{A}$.
+    Take a natural number $i$ such that $x \in A(i)$ (by 6, SequenceUnion).
+    (a) $x \in \cell{f}{g}{t}{i * \dy{l}}$ (by 4).
+    (b) $x \in \dom(f)$ (by 1, 3, a, Cell).
+    Hence the thesis (by a, b, Slab).
+    Qed.
+
+    (10) $\slab{f}{g}{t}{l} \subseteq \sunion{A}$.
+
+    Proof.
+    Let $x \in \slab{f}{g}{t}{l}$.
+    Take a natural number $i$ such that $x \in \cell{f}{g}{t}{i * \dy{l}}$ (by Slab).
+    (a) $x \in A(i)$ (by 4).
+    Hence the thesis (by 6, a, SequenceUnion).
+    Qed.
+
+    (11) $\sunion{A} = \slab{f}{g}{t}{l}$ (by 9, 10, Extensionality).
+    Hence the thesis (by 8, 11).
+  \end{proof}
+\end{forthel}
+
+
+\section{The sum is measurable}
+
+\noindent
+The level set of $\msum{f}{g}$ at a real number $t$ is the union of
+the level sets of $f$ and $g$ at $t$ and of all slabs. The level set
+at $\infty$ is empty.
+
+\begin{forthel}
+  Let $u,v,w$ denote extended numbers.
+  Let $j,k,m,n,N$ denote natural numbers.
+
+  \begin{lemma}[SlabUnion]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$ and $f$ is measurable over $S$ and $g$ is measurable over $S$.
+    Let $t$ be a real number.
+    Then there exists a sequence $B$ in $S$ such that $\sunion{B} \in S$ and for all natural numbers $l$ $B(l) = \slab{f}{g}{t}{l}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \mathbb{N}$ $\slab{f}{g}{t}{l} \in S$ (by SlabMeasurable).
+    Define $B(l) = \slab{f}{g}{t}{l}$ for $l \in \mathbb{N}$.
+    (2) For all natural numbers $l$ $l \in \mathbb{N}$.
+    (3) For all natural numbers $l$ $l \in \dom(B)$ and $B(l) = \slab{f}{g}{t}{l}$ and $B(l) \in S$ (by 1, 2).
+    (4) For all natural numbers $l$ $B(l)$ is a set (by 3, SigmaElement).
+    (5) $B$ is a sequence of sets (by 3, 4, SetSequence).
+    (6) $B$ is a sequence in $S$ (by 3, 5, SequenceIn).
+    (7) $\sunion{B} \in S$ (by 6, SigmaSequenceUnion).
+    Hence the thesis (by 3, 6, 7).
+  \end{proof}
+
+  \begin{theorem}[SumMeasurable]
+    Let $X$ be a set. Let $S$ be a sigma algebra on $X$.
+    Let $f,g$ be extended maps such that $\dom(g) = \dom(f)$ and $f$ is measurable over $S$ and $g$ is measurable over $S$.
+    Then $\msum{f}{g}$ is an extended map and $\msum{f}{g}$ is measurable over $S$.
+  \end{theorem}
+  \begin{proof}
+    Take an extended map $p$ such that $p = \msum{f}{g}$ (by MapSumValue).
+    (0) $\dom(p) = \dom(f)$ and for all $x \in \dom(f)$ ($f(x)$ is an extended number and $g(x)$ is an extended number and $p(x) = \eplus{f(x)}{g(x)}$) (by MapSumValue).
+
+    (1) For all extended numbers $t$ $\lev{p}{t} \in S$.
+
+    Proof.
+    Let $t$ be an extended number.
+
+    Case $t = \oo$.
+    (a) $\lev{p}{t} \subseteq \emptyset$.
+
+    Proof.
+    Let $x \in \lev{p}{t}$.
+    (a1) $p(x)$ is an extended number and it is wrong that $p(x) \eleq t$ (by LevelDomain).
+    Contradiction (by a1, ExtendedTop).
+    Qed.
+
+    (b) $\emptyset \subseteq \lev{p}{t}$.
+    (c) $\lev{p}{t} = \emptyset$ (by a, b, Extensionality).
+    Hence the thesis (by c, SigmaEmpty).
+    End.
+
+    Case $t \neq \oo$.
+    (a) $t$ is a real number and $0 \leq t$ (by ExtendedCases).
+    Take a sequence $B$ in $S$ such that $\sunion{B} \in S$ and for all natural numbers $l$ $B(l) = \slab{f}{g}{t}{l}$ (by a, SlabUnion).
+    (b) $\lev{f}{t} \in S$ and $\lev{g}{t} \in S$ (by MeasurableMap).
+    (c) $\lev{f}{t} \cup \lev{g}{t} \in S$ (by b, SigmaUnion).
+    (d) $(\lev{f}{t} \cup \lev{g}{t}) \cup \sunion{B} \in S$ (by c, SigmaUnion).
+
+    (e) $\lev{p}{t} \subseteq (\lev{f}{t} \cup \lev{g}{t}) \cup \sunion{B}$.
+
+    Proof.
+    Let $x \in \lev{p}{t}$.
+    (e1) $x \in \dom(p)$ and it is wrong that $p(x) \eleq t$ (by LevelDomain).
+    (e2) $x \in \dom(f)$ and $x \in \dom(g)$ and $f(x)$ is an extended number and $g(x)$ is an extended number (by 0, e1).
+
+    Case $x \in \lev{f}{t}$ or $x \in \lev{g}{t}$.
+    End.
+
+    Case $x \notin \lev{f}{t}$ and $x \notin \lev{g}{t}$.
+    (e3) $f(x) \eleq t$ and $g(x) \eleq t$ (by e2, LevelElement).
+    (e3a) It is wrong that $\eplus{f(x)}{g(x)} \eleq t$ (by 0, e1, e2).
+    (e3b) There exists a natural number $i$ such that there exists a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ separates $f(x)$ from $g(x)$ at $t$ (by a, e2, e3, e3a, SumExceedsSplit, DyadicGrid, ExtendedIntro).
+    Take a natural number $i$ such that there exists a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ separates $f(x)$ from $g(x)$ at $t$ (by e3b).
+    Take a natural number $l$ such that $0 \leq i * \dy{l}$ and $i * \dy{l}$ separates $f(x)$ from $g(x)$ at $t$.
+    (e4) $i * \dy{l}$ is a real number and $0 \leq i * \dy{l}$ (by DyadicGrid).
+
+    (e4a) $i * \dy{l}$ separates $f(x)$ from $g(x)$ at $t$.
+    (e5) $x \in \cell{f}{g}{t}{i * \dy{l}}$ (by e2, e4, e4a, Cell).
+    (e6) $x \in \slab{f}{g}{t}{l}$ (by e2, e5, Slab).
+    (e7) $x \in B(l)$ (by e6).
+    (e8) $x \in \sunion{B}$ (by e7, SequenceIn, SequenceUnion).
+    End.
+    Qed.
+
+    (f) $(\lev{f}{t} \cup \lev{g}{t}) \cup \sunion{B} \subseteq \lev{p}{t}$.
+
+    Proof.
+    Let $x \in (\lev{f}{t} \cup \lev{g}{t}) \cup \sunion{B}$.
+    (f0) $x \in \lev{f}{t}$ or $x \in \lev{g}{t}$ or $x \in \sunion{B}$.
+
+    (f1) If $x \in \lev{f}{t}$ then $x \in \lev{p}{t}$.
+
+    Proof.
+    Assume $x \in \lev{f}{t}$.
+    (g1) $x \in \dom(f)$ and it is wrong that $f(x) \eleq t$ (by LevelDomain).
+    (g2) $f(x)$ is an extended number and $g(x)$ is an extended number and $p(x) = \eplus{f(x)}{g(x)}$ (by 0, g1).
+    (g3) $f(x) \eleq p(x)$ (by g2, ExtendedSumUpper).
+    (g4) It is wrong that $p(x) \eleq t$ (by g1, g2, g3, ExtendedSum, ExtendedTransitive).
+    Hence the thesis (by 0, g1, g4, LevelElement).
+    Qed.
+
+    (f2) If $x \in \lev{g}{t}$ then $x \in \lev{p}{t}$.
+
+    Proof.
+    Assume $x \in \lev{g}{t}$.
+    (g1) $x \in \dom(g)$ and it is wrong that $g(x) \eleq t$ (by LevelDomain).
+    (g2) $x \in \dom(f)$ and $f(x)$ is an extended number and $g(x)$ is an extended number and $p(x) = \eplus{f(x)}{g(x)}$ (by 0, g1).
+    (g3) $g(x) \eleq p(x)$ (by g2, ExtendedSumUpper).
+    (g4) It is wrong that $p(x) \eleq t$ (by g1, g2, g3, ExtendedSum, ExtendedTransitive).
+    Hence the thesis (by 0, g2, g4, LevelElement).
+    Qed.
+
+    (f3) If $x \in \sunion{B}$ then $x \in \lev{p}{t}$.
+
+    Proof.
+    Assume $x \in \sunion{B}$.
+    Take a natural number $l$ such that $x \in B(l)$ (by SequenceIn, SequenceUnion).
+    (g1) $x \in \slab{f}{g}{t}{l}$.
+    Take a natural number $i$ such that $x \in \cell{f}{g}{t}{i * \dy{l}}$ (by g1, Slab).
+    Take a real number $r$ such that $r = i * \dy{l}$ and $0 \leq r$ (by DyadicGrid).
+
+    (g2a) $x \in \dom(f)$ and $r$ separates $f(x)$ from $g(x)$ at $t$ (by Cell).
+    (g2) $x \in \dom(f)$ and it is wrong that $f(x) \eleq r$ (by g2a, ExtendedMap, Separates).
+    Take a real number $s$ such that $0 \leq s$ and $r + s = t$ and it is wrong that $g(x) \eleq s$ (by g2a, ExtendedMap, Separates).
+    (g3) $f(x)$ is an extended number and $g(x)$ is an extended number and $p(x) = \eplus{f(x)}{g(x)}$ (by 0, g2).
+    (g4) It is wrong that $\eplus{f(x)}{g(x)} \eleq r + s$ (by g2, g3, SumExceedsJoin).
+    Hence the thesis (by 0, g2, g3, g4, LevelElement).
+    Qed.
+
+    Hence the thesis (by f0, f1, f2, f3).
+    Qed.
+
+    (g) $\lev{p}{t} = (\lev{f}{t} \cup \lev{g}{t}) \cup \sunion{B}$ (by e, f, Extensionality).
+    Hence the thesis (by d, g).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, MeasurableMap).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,149 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 99, third part:\\ The Probability of a Crossing}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 99 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the needle problem of
+G.-L.~Leclerc, Comte de Buffon:
+
+\begin{plan}
+  A needle of length $l$ is dropped on a floor that is ruled with
+  parallel lines at the distance $d$. If $l \leq d$, the probability
+  that the needle crosses a line is $\dfrac{2l}{\pi d}$; if $l \geq d$,
+  it is
+  $\dfrac{2l}{\pi d} - \dfrac{2}{\pi d}\bigl(\sqrt{l^2 - d^2}
+  + d \arcsin \frac{d}{l}\bigr) + 1$.
+\end{plan}
+
+\noindent
+The position of the needle is the point $(t,x)$ of the rectangle
+$\nspace{d} = [0,\pi] \times [0,\frac{d}{2}]$ (angle with the lines,
+distance of the midpoint from the nearest line), and the needle crosses a
+line if and only if $x \leq \frac{l}{2} \sin t$ (first file of \#99,
+\texttt{099-buffon-needle-problem}). The needle is dropped at random: the
+position is distributed according to the uniform distribution
+$P = \unif{\lam \otimes \lam}{\nspace{d}}$ of the library file
+\texttt{uniform-distributions}, which assigns to every measurable set
+$E \subseteq \nspace{d}$ the probability
+$(\lam \otimes \lam)(E) / (\lam \otimes \lam)(\nspace{d})$, where
+$\lam \otimes \lam$ is the plane Lebesgue measure. \emph{NeedleModel}
+says that $P$ is a probability measure on the measurable subsets of
+$\nspace{d}$, that the crossing event $\ncross{l}{d}$ is one of them, and
+that its probability is $\frac{1}{\pi d/2} \int_0^\pi m$ with the capped
+crossing bound $m$. \emph{BuffonNeedle} gives the value
+$\frac{2l}{\pi d}$ for $l \leq d$; the value for $l \geq d$ is
+\emph{BuffonLongNeedle} in the fifth file of \#99.
+
+\section*{Proof plan}
+
+The crossing event is the closed band between the zero map and the
+capped crossing bound $m(t) = \min(\frac{l}{2} \sin t, \frac{d}{2})$ on
+$[0,\pi]$ (\emph{CrossingBand}, second file
+\texttt{099a-buffon-crossing-band}), so its area is $\int_0^\pi m$ by the
+library theorem \emph{BandArea} (Cavalieri's principle). The rectangle has
+the area $\pi \cdot \frac{d}{2}$ (\emph{NeedleSpaceArea}). For $l \leq d$
+we have $m = h$ and $\int_0^\pi h = l$; for $l \geq d$ the integral is
+\emph{CappedIntegral} of the fourth file.
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/099a-buffon-crossing-band.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15]
+\end{forthel}
+
+\section{The probability}
+
+\begin{forthel}
+  Let $x,y,l,d,t$ denote real numbers.
+
+  \begin{theorem}[NeedleModel]
+    Assume $0 < d$ and $0 \leq l$.
+    Let $m$ be a capped crossing bound of $l$ and $d$.
+    Then $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}$ is a measure on $\tsig{\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})}{\nspace{d}}$ and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}$ is a probability on $\nspace{d}$ and $\ncross{l}{d} \in \dom(\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}})$ and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}(\ncross{l}{d}) = (1/(\pi * (d * (1/2)))) * \Int{m}{0}{\pi}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2$ is nonzero and $1/2$ is a real number and $d * (1/2)$ is a real number and $\pi$ is a real number and $\pi * (d * (1/2))$ is a real number (by Half, AngleInterval).
+    (1) $\mathbb{R} \times \mathbb{R}$ is a set and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ spreads over $\nspace{d}$ in $\mathbb{R} \times \mathbb{R}$ (by PlaneSpreads).
+    (2) $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}$ is a measure on $\tsig{\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})}{\nspace{d}}$ and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}$ is a probability on $\nspace{d}$ (by 1, UniformDistribution).
+
+    (3) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a charge and $\nspace{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by NeedleGuard).
+    (4) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a map (by 3, Charge).
+    (5) $\nspace{d}$ is a class (by NeedleSpace).
+    (6) $\ncross{l}{d}$ is a class (by CrossingEvent).
+    (7) $\ncross{l}{d} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ncross{l}{d}) = \Int{m}{0}{\pi}$ (by CrossingMeasure).
+
+    (8) $\ncross{l}{d} \subseteq \nspace{d}$ (by CrossingInSpace).
+    (9) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d}) = \pi * (d * (1/2))$ and $\pi * (d * (1/2))$ is a positive real number (by NeedleSpaceArea).
+    (10) $\ncross{l}{d} \subseteq \mathbb{R} \times \mathbb{R}$ (by CrossingPlane).
+    (11) $\ncross{l}{d}$ is a set (by 1, 10, Separation).
+    (12) $\ncross{l}{d} \in \tsig{\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})}{\nspace{d}}$ (by 7, 8, 11, TraceAlgebraIntro).
+
+    (13) $\dom(\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}) = \tsig{\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})}{\nspace{d}}$ and for all $E \in \tsig{\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})}{\nspace{d}}$ ($E \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(E)$ is a real number and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}(E) = (1/\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})) * \pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(E)$) (by 1, UniformValues).
+    (14) $\ncross{l}{d} \in \dom(\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}})$ (by 12, 13).
+
+    (15) $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ncross{l}{d})$ is a real number and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}(\ncross{l}{d}) = (1/\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})) * \pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ncross{l}{d})$ (by 12, 13).
+    (16) $(1/\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\nspace{d})) * \pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ncross{l}{d}) = (1/(\pi * (d * (1/2)))) * \Int{m}{0}{\pi}$ (by 7, 9).
+    Hence the thesis (by 2, 14, 15, 16).
+  \end{proof}
+
+  \begin{theorem}[BuffonNeedle]
+    Assume $0 < d$ and $0 \leq l$ and $l \leq d$.
+    Then $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}$ is a measure on $\tsig{\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})}{\nspace{d}}$ and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}$ is a probability on $\nspace{d}$ and $\ncross{l}{d} \in \dom(\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}})$ and $\unif{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\nspace{d}}(\ncross{l}{d}) = \frac{2 * l}{\pi * d}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2$ is nonzero and $1/2$ is a real number and $d * (1/2)$ is a real number and $\pi$ is a real number and $\pi * (d * (1/2))$ is a real number (by Half, AngleInterval).
+    Take a real map $m$ such that $m$ is a capped crossing bound of $l$ and $d$ (by CappedBound, CappedBoundExists).
+    Take a real map $h$ such that $h$ is a crossing bound of $l$ (by CrossingBound, CrossingBoundExists).
+
+    (2) $m$ is continuous and $\dom(m) = \Icc{0}{\pi}$ (by CappedBound).
+    (3) $h$ is continuous and $\Icc{0}{\pi} \subseteq \dom(h)$ and $\Int{h}{0}{\pi} = l$ (by CrossingArea).
+
+    (4) $0 \leq \pi$ (by AngleInterval).
+    (5) For all $u \in \Icc{0}{\pi}$ $m(u) = h(u)$ (by CappedShort).
+    (6) $\Int{m}{0}{\pi} = \Int{h}{0}{\pi}$ (by 2, 3, 4, 5, SubclassReflexive, IntegralAgrees).
+    (7) $\pi * (d * (1/2))$ is nonzero and $\pi * d$ is nonzero and $\frac{\Int{h}{0}{\pi}}{\pi * (d * (1/2))} = \frac{2 * l}{\pi * d}$ (by CrossingRatio).
+    (8) $\frac{\Int{h}{0}{\pi}}{\pi * (d * (1/2))} = \Int{h}{0}{\pi} * (1/(\pi * (d * (1/2))))$ (by 7, Fraction).
+    (9) $(1/(\pi * (d * (1/2)))) * \Int{h}{0}{\pi} = \Int{h}{0}{\pi} * (1/(\pi * (d * (1/2))))$ (by MulCommutative).
+    (10) $(1/(\pi * (d * (1/2)))) * \Int{m}{0}{\pi} = \frac{2 * l}{\pi * d}$ (by 6, 7, 8, 9).
+    Hence the thesis (by NeedleModel, 10).
+  \end{proof}
+
+\end{forthel}
+
+\noindent
+For $l = d$ both formulas give $\frac{2}{\pi}$.
+
+Not formalized: the plane, the needle and the lines, and the equivalence
+of ``the needle crosses a line'' with $x \leq \frac{l}{2} \sin t$ (the
+model is that of the textbooks); the position of the needle as a random
+variable on an abstract probability space (here the sample space is the
+rectangle of the positions itself).
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item G.-L. Leclerc de Buffon: \emph{Essai d'arithm\'etique morale},
+  Suppl\'ement \`a l'Histoire Naturelle, vol.~4, 1777.
+\item M. Aigner and G. M. Ziegler: \emph{Proofs from THE BOOK}, chapter
+  ``Buffon's needle problem''.
+\item The formula for the long needle: e.g.\ mathlib, file
+  \texttt{Archive/Wiedijk100Theorems/BuffonsNeedle.lean}
+  (\texttt{buffon\_long}).
+\end{itemize}
+
+\end{document}

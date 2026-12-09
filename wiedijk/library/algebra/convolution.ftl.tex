@@ -1,0 +1,366 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Convolution of Real Sequences}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+A real sequence $F = (F(0), F(1), F(2), \dots)$ can be read as the
+sequence of coefficients of a formal power series
+$F(0) + F(1) x + F(2) x^2 + \dots$. The product of two such series has
+the coefficients
+\[ (F \ast G)(r) = \sum_{i + j = r} F(i) \cdot G(j), \]
+the \emph{convolution} or \emph{Cauchy product} of $F$ and $G$. This
+file defines the convolution $\conv{F}{G}$ of two real sequences and
+proves its first properties. No convergence is involved: all sums are
+finite, and the files of this group treat power series purely
+algebraically. They are the basis of the proof that $\pi$ is
+transcendental (Wiedijk \#53).
+
+The sum over $i + j = r$ is written with the scalar products of the
+library: a sequence $u$ \emph{reflects} $G$ at $r$ if $u(i) = G(j)$
+whenever $i + j = r$, and then
+$(F \ast G)(r) = \sdot{F}{u}{r + 1} = \sum_{i \leq r} F(i) \cdot u(i)$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/polynomial-products.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+
+  [synonym coincide/-s]
+
+  [synonym reflect/-s]
+
+  [synonym fade/-s]
+
+  [synonym trim/-s]
+
+  [synonym convolution/-s]
+\end{forthel}
+
+
+
+\section{Reflections and the convolution}
+
+\noindent
+Reflections exist (\emph{ReflectExists}), and the scalar product
+$\sdot{F}{u}{r + 1}$ does not depend on the choice of the reflection
+$u$ of $G$ at $r$ (\emph{ReflectDot}). So there is exactly one
+\emph{convolution} of $F$ and $G$, a sequence $H$ with
+$H(c) = \sdot{F}{u}{c + 1}$ for every reflection $u$ of $G$ at $c$; it
+is denoted by $\conv{F}{G}$. \emph{ConvValue} is the working form of
+the definition.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $F,G$ denote real sequences.
+
+  \begin{definition}[Reflects]
+    Let $u$ be a real sequence.
+    $u$ reflects $G$ at $r$ iff for all natural numbers $i,j$ such that $i + j = r$ we have $u(i) = G(j)$.
+  \end{definition}
+
+  \begin{lemma}[ReflectExists]
+    There exists a real sequence $u$ such that $u$ reflects $G$ at $r$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $i \leq r$ then $r - i$ is a natural number and $G(r - i)$ is a real number and $(r - i) + i = r$ (by NaturalDifference, RealSequence).
+    For all natural numbers $i$ ($i \leq r$ or $r < i$).
+    Define \[ u(i) = \begin{cases} G(r - i) & : i \leq r \\ 0 & : r < i \end{cases} \] for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $u(i)$ is a real number.
+    Proof.
+
+    Let $i$ be a natural number.
+    Case $i \leq r$.
+    $u(i) = G(r - i)$.
+    $G(r - i)$ is a real number (by 1).
+    End.
+    Case $r < i$.
+
+    $u(i) = 0$.
+    End.
+    Qed.
+    (3) $u$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $i,j$ such that $i + j = r$ we have $u(i) = G(j)$.
+    Proof.
+    Let $i,j$ be natural numbers such that $i + j = r$.
+
+    $i \leq i + j$ (by LessEqPlus).
+    (5) $i \leq r$.
+    $u(i) = G(r - i)$ (by 5).
+    $(i + j) - i = j$.
+    Hence $u(i) = G(j)$.
+    Qed.
+    Hence $u$ reflects $G$ at $r$ (by 3, 4, Reflects).
+  \end{proof}
+
+  \begin{lemma}[ReflectValue]
+    Let $u$ be a real sequence such that $u$ reflects $G$ at $r$.
+    Let $i,j$ be natural numbers such that $i + j = r$.
+    Then $u(i) = G(j)$.
+  \end{lemma}
+
+  \begin{lemma}[ReflectDot]
+    Let $u,v$ be real sequences such that $u$ reflects $G$ at $r$ and $v$ reflects $G$ at $r$.
+    Then $\sdot{F}{u}{r + 1} = \sdot{F}{v}{r + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u$ coincides with $v$ below $r + 1$.
+    Proof.
+    Let $c$ be a natural number such that $c < r + 1$.
+    $c \leq r$ (by LessSuccessorLessEq).
+    Take a natural number $j$ such that $j = r - c$ (by NaturalDifference).
+
+    $j + c = r$ (by NaturalDifference).
+    (2) $c + j = r$ (by AddCommutative).
+    $u(c) = G(j)$ (by 2, ReflectValue).
+    $v(c) = G(j)$ (by 2, ReflectValue).
+    Qed.
+    Hence the thesis (by 1, SDotRightBelow).
+  \end{proof}
+
+  \begin{definition}[Convolution]
+    A convolution of $F$ and $G$ is a map $H$ such that $\dom(H) = \mathbb{N}$ and for all natural numbers $c$ and all real sequences $u$ if $u$ reflects $G$ at $c$ then $H(c) = \sdot{F}{u}{c + 1}$.
+  \end{definition}
+
+  \begin{lemma}[ConvolutionExists]
+    There exists a real sequence $H$ such that $\dom(H) = \mathbb{N}$ and for all natural numbers $c$ and all real sequences $u$ if $u$ reflects $G$ at $c$ then $H(c) = \sdot{F}{u}{c + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ there exists a real number $s$ such that for all real sequences $u$ if $u$ reflects $G$ at $c$ then $s = \sdot{F}{u}{c + 1}$.
+    Proof.
+    Let $c$ be a natural number.
+    Take a real sequence $v$ such that $v$ reflects $G$ at $c$ (by ReflectExists).
+    Take a real number $s$ such that $s = \sdot{F}{v}{c + 1}$.
+
+    For all real sequences $u$ if $u$ reflects $G$ at $c$ then $s = \sdot{F}{u}{c + 1}$ (by ReflectDot).
+    Qed.
+    Define $H(c) = $ choose a real number $s$ such that for all real sequences $u$ if $u$ reflects $G$ at $c$ then $s = \sdot{F}{u}{c + 1}$ in $s$ for $c \in \mathbb{N}$.
+    (2) For all natural numbers $c$ $H(c)$ is a real number.
+    (3) $H$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $c$ and all real sequences $u$ if $u$ reflects $G$ at $c$ then $H(c) = \sdot{F}{u}{c + 1}$.
+  \end{proof}
+
+  \begin{lemma}[ConvolutionUnique]
+    Let $H,K$ be convolutions of $F$ and $G$.
+    Then $H = K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $H$ is a map and $K$ is a map and $\dom(H) = \mathbb{N}$ and $\dom(K) = \mathbb{N}$ (by Convolution).
+    (2) $H$ is termwise equal to $K$.
+    Proof.
+    Let $c$ be a natural number.
+    Take a real sequence $v$ such that $v$ reflects $G$ at $c$ (by ReflectExists).
+    $H(c) = \sdot{F}{v}{c + 1}$ (by Convolution).
+    $K(c) = \sdot{F}{v}{c + 1}$ (by Convolution).
+    Qed.
+    Hence the thesis (by 1, 2, SequenceEquality).
+  \end{proof}
+
+  \begin{definition}[Conv]
+    $\conv{F}{G}$ is a map $H$ such that $H$ is a convolution of $F$ and $G$.
+  \end{definition}
+
+  \begin{lemma}[ConvValue]
+    Let $u$ be a real sequence such that $u$ reflects $G$ at $r$.
+    Then $\conv{F}{G}$ is a real sequence and $\conv{F}{G}(r) = \sdot{F}{u}{r + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $H$ such that $\dom(H) = \mathbb{N}$ and for all natural numbers $c$ and all real sequences $v$ if $v$ reflects $G$ at $c$ then $H(c) = \sdot{F}{v}{c + 1}$ (by ConvolutionExists).
+    (1) $H$ is a convolution of $F$ and $G$.
+    Proof.
+    $H$ is a map such that $\dom(H) = \mathbb{N}$.
+    Qed.
+    (2) $\conv{F}{G}$ is a convolution of $F$ and $G$ (by Conv).
+    (3) $\conv{F}{G} = H$ (by 1, 2, ConvolutionUnique).
+    $H(r) = \sdot{F}{u}{r + 1}$.
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[ConvSequence]
+    $\conv{F}{G}$ is a real sequence and $\conv{F}{G}(r)$ is a real number and $\dom(\conv{F}{G}) = \mathbb{N}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $u$ such that $u$ reflects $G$ at $r$ (by ReflectExists).
+    (1) $\conv{F}{G}$ is a real sequence (by ConvValue).
+    $\conv{F}{G}(r)$ is a real number (by 1, RealSequence).
+    $\conv{F}{G}$ is a convolution of $F$ and $G$ (by Conv).
+    Hence $\dom(\conv{F}{G}) = \mathbb{N}$ (by Convolution).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Peeling off the first term}
+
+\noindent
+A sequence $E$ \emph{trims} $F$ if $E(i) = F(i + 1)$ for all $i$: the
+power series of $E$ is that of $F$ without its constant term, divided
+by $x$. Writing $F = F(0) + x \cdot E$ gives
+\[ (F \ast G)(r + 1) = F(0) \cdot G(r + 1) + (E \ast G)(r) \]
+(\emph{ConvPeel}); this identity drives most inductions on
+convolutions. A sequence \emph{fades at $n$} if all its terms from
+index $n$ on are $0$, i.e.\ if it is (the coefficient sequence of) a
+polynomial of degree less than $n$.
+
+\begin{forthel}
+  Let $k,l,m,n,r$ denote natural numbers.
+  Let $x,y$ denote real numbers.
+  Let $F,G$ denote real sequences.
+
+  \begin{definition}[Trims]
+    Let $E$ be a real sequence.
+    $E$ trims $F$ iff $E(i) = F(i + 1)$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{lemma}[TrimExists]
+    There exists a real sequence $E$ such that $E$ trims $F$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ $i + 1$ is a natural number and $F(i + 1)$ is a real number (by SuccessorNatural, RealSequence).
+    Define $E(i) = F(i + 1)$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $E(i)$ is a real number (by 1).
+    (3) $E$ is a real sequence (by 2, RealSequence).
+    (4) For all natural numbers $i$ we have $E(i) = F(i + 1)$.
+    Hence $E$ trims $F$ (by 3, 4, Trims).
+  \end{proof}
+
+  \begin{lemma}[TrimValue]
+    Let $E$ be a real sequence such that $E$ trims $F$.
+    Then $E(k) = F(k + 1)$.
+  \end{lemma}
+
+  \begin{lemma}[SumPeel]
+    Let $f,g$ be real sequences such that $g$ trims $f$.
+    For all natural numbers $n$ we have $\Sum{f}{n + 1} = f(0) + \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    $\Sum{g}{0} = 0$ (by SumZero).
+    $\Sum{f}{0 + 1} = \Sum{f}{0} + f(0)$ (by SumSuccessor).
+
+    $f(0)$ is a real number (by RealSequence).
+    $0 + f(0) = f(0) + 0$.
+    End.
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    (1) $\Sum{f}{l + 1} = f(0) + \Sum{g}{l}$.
+    (2) $\Sum{f}{(l + 1) + 1} = \Sum{f}{l + 1} + f(l + 1)$ (by SumSuccessor).
+
+    (3) $\Sum{g}{l + 1} = \Sum{g}{l} + g(l)$ (by SumSuccessor).
+    (4) $g(l) = f(l + 1)$ (by TrimValue).
+    Take real numbers $a,b,c$ such that $a = f(0)$ and $b = \Sum{g}{l}$ and $c = g(l)$.
+    $(a + b) + c = a + (b + c)$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ConvPeel]
+    Let $E$ be a real sequence such that $E$ trims $F$.
+    Then $\conv{F}{G}(0) = F(0) * G(0)$ and $\conv{F}{G}(r + 1) = (F(0) * G(r + 1)) + \conv{E}{G}(r)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $r + 1$ is a natural number (by SuccessorNatural).
+    Let us show that $\conv{F}{G}(0) = F(0) * G(0)$.
+    Take a real sequence $w$ such that $w$ reflects $G$ at $0$ (by ReflectExists).
+    $0 + 0 = 0$.
+    (a1) $w(0) = G(0)$ (by ReflectValue).
+    (a2) $\conv{F}{G}(0) = \sdot{F}{w}{0 + 1}$ (by ConvValue).
+
+    (a3) $\sdot{F}{w}{0 + 1} = \sdot{F}{w}{0} + (F(0) * w(0))$ (by SDotSuccessor).
+    (a4) $\sdot{F}{w}{0} = 0$ (by SDotZero).
+    $F(0)$ is a real number and $G(0)$ is a real number (by RealSequence).
+    $0 + (F(0) * G(0)) = F(0) * G(0)$.
+    Hence the thesis (by a1, a2, a3, a4).
+    End.
+
+    Take a real sequence $u$ such that $u$ reflects $G$ at $r + 1$ (by 0, ReflectExists).
+    Take a real sequence $v$ such that $v$ trims $u$ (by TrimExists).
+    (1) $v$ reflects $G$ at $r$.
+    Proof.
+    Let $i,j$ be natural numbers such that $i + j = r$.
+    $(i + 1) + j = (i + j) + 1$.
+    (2) $(i + 1) + j = r + 1$.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $u(i + 1) = G(j)$ (by 2, ReflectValue).
+    $v(i) = u(i + 1)$ (by TrimValue).
+    Qed.
+    (3) $\conv{F}{G}(r + 1) = \sdot{F}{u}{(r + 1) + 1}$ (by 0, ConvValue).
+    (4) $\conv{E}{G}(r) = \sdot{E}{v}{r + 1}$ (by 1, ConvValue).
+    (5) $\tprod{F}{u}$ is a real sequence and $\tprod{E}{v}$ is a real sequence (by TProdFacts).
+    (6) $\tprod{E}{v}$ trims $\tprod{F}{u}$.
+    Proof.
+    Let $i$ be a natural number.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $\tprod{E}{v}(i) = E(i) * v(i)$ (by TProdFacts).
+    $\tprod{F}{u}(i + 1) = F(i + 1) * u(i + 1)$ (by TProdFacts).
+    $E(i) = F(i + 1)$ (by TrimValue).
+    $v(i) = u(i + 1)$ (by TrimValue).
+    Qed.
+    (7) $\Sum{\tprod{F}{u}}{(r + 1) + 1} = \tprod{F}{u}(0) + \Sum{\tprod{E}{v}}{r + 1}$ (by 0, 5, 6, SumPeel).
+    (8) $\tprod{F}{u}(0) = F(0) * u(0)$ (by TProdFacts).
+    $0 + (r + 1) = r + 1$.
+    (9) $u(0) = G(r + 1)$ (by 0, ReflectValue).
+    (10) $\sdot{F}{u}{(r + 1) + 1} = \Sum{\tprod{F}{u}}{(r + 1) + 1}$ (by SDot).
+    (11) $\sdot{E}{v}{r + 1} = \Sum{\tprod{E}{v}}{r + 1}$ (by SDot).
+    Hence $\conv{F}{G}(r + 1) = (F(0) * G(r + 1)) + \conv{E}{G}(r)$ (by 3, 4, 7, 8, 9, 10, 11).
+  \end{proof}
+
+  \begin{definition}[Fades]
+    $F$ fades at $n$ iff $F(i) = 0$ for all natural numbers $i$ such that $n \leq i$.
+  \end{definition}
+
+  \begin{lemma}[FadeValue]
+    Assume that $F$ fades at $n$. Assume $n \leq k$.
+    Then $F(k) = 0$.
+  \end{lemma}
+
+  \begin{lemma}[FadeLater]
+    Assume that $F$ fades at $n$.
+    Then $F$ fades at $n + k$ and $\poly{F}{n + k}{x} = \poly{F}{n}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ such that $n \leq i$ we have $F(i) = 0$ (by Fades).
+    (2) $F$ fades at $n + k$.
+    Proof.
+    Let $i$ be a natural number such that $n + k \leq i$.
+    $n \leq n + k$ (by LessEqPlus).
+    $n \leq i$ (by LessEqTransitive).
+    Hence $F(i) = 0$ (by 1).
+    Qed.
+    $\poly{F}{n + k}{x} = \poly{F}{n}{x}$ (by 1, PolyPad).
+  \end{proof}
+
+  \begin{lemma}[TrimFades]
+    Let $E$ be a real sequence such that $E$ trims $F$.
+    Assume that $F$ fades at $n + 1$.
+    Then $E$ fades at $n$.
+  \end{lemma}
+  \begin{proof}
+    Let $i$ be a natural number such that $n \leq i$.
+    $n + 1 \leq i + 1$ (by LessEqAdd).
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $F(i + 1) = 0$ (by FadeValue).
+    $E(i) = F(i + 1)$ (by TrimValue).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,494 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Continuous Functions on Closed Intervals}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A continuous real function on a closed interval $\Icc{a}{b}$ is bounded
+and attains a greatest and a least value (K.~Weierstrass). Both facts are
+derived from one principle about subclasses of an interval, which plays
+the role of the compactness of $\Icc{a}{b}$:
+
+\begin{quote}
+  \emph{Interval induction.} Let $S \subseteq \Icc{a}{b}$ contain $a$.
+  Assume that every $x \in \Icc{a}{b}$ has a radius $r > 0$ such that $S$
+  contains all points $z < x + r$ of the interval as soon as it contains
+  some point $y > x - r$. Then $b \in S$.
+\end{quote}
+
+\noindent
+The proof takes the supremum $s$ of $S$: by the assumption for $x = s$
+the class $S$ contains $s$ and, if $s < b$, points beyond $s$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/continuity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Interval induction}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{lemma}[PointAbove]
+    Let $c,d$ be real numbers such that $a \leq c$ and $c < b$ and $0 < d$.
+    Then there exists $x \in \Icc{a}{b}$ such that $c < x$ and $x < c + d$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $h$ such that $h = d * (1/2)$.
+    Then $0 < h$ (by HalfPositive).
+    $h < d$ (by HalfLess).
+    $c < c + h$ and $c < c + d$ (by AddLess).
+    $h + c < d + c$ (by LessAdd).
+    $h + c = c + h$ and $d + c = c + d$ (by AddCommutative).
+    Hence $c + h < c + d$.
+
+    Case $c + h \leq b$.
+    $a \leq c + h$ (by LessEq, LessEqTransitive).
+    Hence $c + h \in \Icc{a}{b}$ (by IntervalElement).
+    End.
+
+    Case $b < c + h$.
+    Then $b < c + d$ (by LessTransitive).
+    $a \leq b$ (by LessEq, LessEqTransitive).
+    $b \leq b$ (by LessEqReflexive).
+    Hence $b \in \Icc{a}{b}$ (by IntervalElement).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[Progressive]
+    Let $S$ be a subclass of $\Icc{a}{b}$.
+    $S$ is progressive from $a$ to $b$ iff for every $x \in \Icc{a}{b}$ there exists a positive real number $r$ such that for all $y \in S$ and all $z \in \Icc{a}{b}$ if $x - r < y$ and $z < x + r$ then $z \in S$.
+  \end{definition}
+
+  \begin{theorem}[IntervalInduction]
+    Assume $a \leq b$.
+    Let $S$ be a subclass of $\Icc{a}{b}$ such that $a \in S$.
+    Assume that $S$ is progressive from $a$ to $b$.
+    Then $b \in S$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $x \in \Icc{a}{b}$ $x$ is a real number and $a \leq x$ and $x \leq b$ (by IntervalBounds).
+
+    (2) $S$ is a subclass of $\mathbb{R}$ and $b$ is an upper bound of $S$.
+
+    Proof.
+    Every element of $S$ is an element of $\Icc{a}{b}$ (by Subclass).
+    Hence every element of $S$ is an element of $\mathbb{R}$ (by 1, Reals).
+    Hence $S$ is a subclass of $\mathbb{R}$ (by Subclass).
+    $x \leq b$ for all $x \in S$ (by 1).
+    Hence the thesis (by UpperBound).
+    Qed.
+
+    $S$ is nonempty (by Nonempty).
+    Take a supremum $s$ of $S$ (by 2, Completeness).
+    Then $s$ is an upper bound of $S$ (by 2, Supremum).
+    $a \in \Icc{a}{b}$ (by Subclass).
+    $a \leq s$ (by 1, UpperBound).
+    $s \leq b$ (by 2, Supremum).
+    Hence $s \in \Icc{a}{b}$ (by IntervalElement).
+    Take a positive real number $r$ such that for all $y \in S$ and all $z \in \Icc{a}{b}$ if $s - r < y$ and $z < s + r$ then $z \in S$ (by Progressive).
+    $s - r < s$ and $s < s + r$ (by AddLess).
+    Take $y \in S$ such that $s - r < y$ (by 2, SupremumApproximation).
+
+    (3) For all $z \in \Icc{a}{b}$ if $z < s + r$ then $z \in S$.
+
+    (4) $s = b$.
+
+    Proof.
+    Assume the contrary.
+    Then $s < b$ (by LessEq).
+    Take $x \in \Icc{a}{b}$ such that $s < x$ and $x < s + r$ (by PointAbove).
+    Then $x \in S$ (by 3).
+    $x$ is a real number (by 1).
+    Hence $x \leq s$ (by UpperBound).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence $s \in S$ (by 3).
+    Hence $b \in S$ (by 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Boundedness}
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{lemma}[NearValues]
+    Let $f$ be a real map that is continuous.
+    Let $x \in \dom(f)$.
+    Let $e$ be a positive real number.
+    Then there exists a positive real number $r$ such that for all $u \in \dom(f)$ if $x - r < u$ and $u < x + r$ then $f(u) < f(x) + e$ and $f(x) - e < f(u)$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a real number and $f(x)$ is a real number (by RealMapValue).
+    $f$ is continuous at $x$ (by Continuous).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $\abs{u - x} < r$ then $\abs{f(u) - f(x)} < e$ (by ContinuousAt).
+
+    Let us show that for all $u \in \dom(f)$ if $x - r < u$ and $u < x + r$ then $f(u) < f(x) + e$ and $f(x) - e < f(u)$.
+
+    Let $u \in \dom(f)$.
+    Assume $x - r < u$ and $u < x + r$.
+    $u$ is a real number and $f(u)$ is a real number (by RealMapValue).
+    $\abs{u - x} < r$ (by DistanceLess).
+    Hence $\abs{f(u) - f(x)} < e$.
+    Hence $f(u) - f(x) < e$ and $-(f(u) - f(x)) < e$ (by AbsLess).
+
+    (1) $f(u) < f(x) + e$.
+
+    Proof.
+    $(f(u) - f(x)) + f(x) < e + f(x)$ (by LessAdd).
+    $(f(u) - f(x)) + f(x) = f(u)$ (by SubAdd).
+    $e + f(x) = f(x) + e$ (by AddCommutative).
+    Qed.
+
+    (2) $f(x) - e < f(u)$.
+
+    Proof.
+    $-(f(u) - f(x)) = f(x) - f(u)$ (by NegSub).
+    $(f(x) - f(u)) + (f(u) - e) < e + (f(u) - e)$ (by LessAdd).
+    $(f(x) - f(u)) + (f(u) - e) = f(x) - e$ (by Telescope).
+    $e + (f(u) - e) = f(u)$ (by AddSubCancel).
+    Qed.
+    End.
+  \end{proof}
+
+  \begin{theorem}[ContinuousBounded]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Then there exists a real number $M$ such that $f(x) \leq M$ for all $x \in \Icc{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $x \in \Icc{a}{b}$ we have $x \in \dom(f)$ and $x$ is a real number and $f(x)$ is a real number and $a \leq x$ and $x \leq b$ (by RealMapValue, IntervalBounds).
+
+    Define $S = \{x \in \Icc{a}{b} \mid$ there exists a real number $c$ such that for all $t \in \Icc{a}{b}$ if $t \leq x$ then $f(t) \leq c \}$.
+    $S$ is a subclass of $\Icc{a}{b}$.
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+
+    (2) $a \in S$.
+
+    Proof.
+    Let us show that for all $t \in \Icc{a}{b}$ if $t \leq a$ then $f(t) \leq f(a)$.
+
+    Let $t \in \Icc{a}{b}$.
+    Assume $t \leq a$.
+    $a \leq t$ (by 1).
+    Hence $t = a$ (by 1, LessEqAntisymmetric).
+    $f(a) \leq f(a)$ (by 1, LessEqReflexive).
+    End.
+
+    $f(a)$ is a real number (by 1).
+    Qed.
+
+    (3) $S$ is progressive from $a$ to $b$.
+
+    Proof.
+    Let us show that for every $x \in \Icc{a}{b}$ there exists a positive real number $r$ such that for all $y \in S$ and all $z \in \Icc{a}{b}$ if $x - r < y$ and $z < x + r$ then $z \in S$.
+
+    Let $x \in \Icc{a}{b}$.
+    $x \in \dom(f)$ and $f(x)$ is a real number (by 1).
+    $0 < 1$ (by ZeroLessOne).
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $x - r < u$ and $u < x + r$ then $f(u) < f(x) + 1$ and $f(x) - 1 < f(u)$ (by NearValues).
+
+    Let us show that for all $y \in S$ and all $z \in \Icc{a}{b}$ if $x - r < y$ and $z < x + r$ then $z \in S$.
+
+    Let $y \in S$ and $z \in \Icc{a}{b}$.
+    Assume $x - r < y$ and $z < x + r$.
+    $y \in \Icc{a}{b}$.
+    $y$ is a real number and $z$ is a real number (by 1).
+    Take a real number $c$ such that for all $t \in \Icc{a}{b}$ if $t \leq y$ then $f(t) \leq c$.
+    Take a real number $m$ such that $m = f(x) + 1$.
+    Take a real number $C$ such that $C = \abs{c} + \abs{m}$.
+    $c \leq \abs{c}$ and $m \leq \abs{m}$ (by AbsUpperBound).
+    $0 \leq \abs{c}$ and $0 \leq \abs{m}$ (by AbsNonnegative).
+
+    (4) $c \leq C$ and $m \leq C$.
+
+    Proof.
+    $c + 0 \leq \abs{c} + \abs{m}$ (by LessEqAddBoth).
+    $c + 0 = c$ (by AddZero).
+    $0 + m \leq \abs{c} + \abs{m}$ (by LessEqAddBoth).
+    $0 + m = m$ (by ZeroAdd).
+    Qed.
+
+    Let us show that for all $t \in \Icc{a}{b}$ if $t \leq z$ then $f(t) \leq C$.
+
+    Let $t \in \Icc{a}{b}$.
+    Assume $t \leq z$.
+    $t \in \dom(f)$ and $t$ is a real number and $f(t)$ is a real number (by 1).
+
+    Case $t \leq y$.
+    Then $f(t) \leq c$.
+    Hence $f(t) \leq C$ (by 4, LessEqTransitive).
+    End.
+
+    Case $y < t$.
+    Then $x - r < t$ (by LessTransitive).
+    $t < x + r$ (by LessEqLess).
+    Hence $f(t) < m$.
+    Hence $f(t) \leq C$ (by 4, LessEq, LessEqTransitive).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Hence $z \in S$.
+    End.
+    End.
+
+    Hence the thesis (by Progressive).
+    Qed.
+
+    Hence $b \in S$ (by 2, 3, IntervalInduction).
+    Take a real number $M$ such that for all $t \in \Icc{a}{b}$ if $t \leq b$ then $f(t) \leq M$.
+    Hence $f(x) \leq M$ for all $x \in \Icc{a}{b}$ (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Greatest and least values}
+
+Let $M$ be the supremum of the values of $f$. If $M$ were not a value,
+then every point $x$ would have a neighbourhood on which $f$ stays below
+some bound smaller than $M$, namely below
+$f(x) + \frac{M - f(x)}{2}$. By interval induction $f$ would stay below
+some bound smaller than $M$ on the whole interval.
+
+\begin{forthel}
+  Let $a,b$ denote real numbers.
+
+  \begin{theorem}[MaximumAttained]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Then there exists $p \in \Icc{a}{b}$ such that $f(x) \leq f(p)$ for all $x \in \Icc{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+
+    (1) For all $x \in \Icc{a}{b}$ we have $x \in \dom(f)$ and $x$ is a real number and $f(x)$ is a real number and $a \leq x$ and $x \leq b$ (by RealMapValue, IntervalBounds).
+
+    $a \leq a$ and $b \leq b$ (by LessEqReflexive).
+    $a \in \Icc{a}{b}$ and $b \in \Icc{a}{b}$ (by IntervalElement).
+    Take a real number $B$ such that $f(x) \leq B$ for all $x \in \Icc{a}{b}$ (by ContinuousBounded).
+    Define $V = \{v \in \mathbb{R} \mid$ there exists $x \in \Icc{a}{b}$ such that $v = f(x) \}$.
+    $V$ is a subclass of $\mathbb{R}$.
+
+    (2) For all $x \in \Icc{a}{b}$ we have $f(x) \in V$.
+
+    Proof.
+    Let $x \in \Icc{a}{b}$.
+    $f(x)$ is a real number (by 1).
+    Hence $f(x) \in \mathbb{R}$ (by Reals).
+    Qed.
+
+    (3) $B$ is an upper bound of $V$.
+
+    Proof.
+    Let us show that $v \leq B$ for all $v \in V$.
+
+    Let $v \in V$.
+    Take $x \in \Icc{a}{b}$ such that $v = f(x)$.
+    Then $f(x) \leq B$.
+    End.
+
+    Hence the thesis (by UpperBound).
+    Qed.
+
+    $f(a) \in V$ (by 2).
+    Hence $V$ is nonempty (by Nonempty).
+    Take a supremum $M$ of $V$ (by 3, Completeness).
+    Then $M$ is an upper bound of $V$ (by Supremum).
+
+    (4) For all $x \in \Icc{a}{b}$ we have $f(x) \leq M$ (by 2, UpperBound).
+
+    (5) For all $x \in \Icc{a}{b}$ we have $f(x) < M$.
+
+    Proof.
+    Let $x \in \Icc{a}{b}$.
+    $f(x)$ is a real number (by 1).
+    $f(x) \leq M$ (by 4).
+    Assume the contrary.
+    Then $f(x) = M$ (by LessEq).
+    Hence $f(t) \leq f(x)$ for all $t \in \Icc{a}{b}$ (by 4).
+    Contradiction.
+    Qed.
+
+    Define $S = \{x \in \Icc{a}{b} \mid$ there exists a real number $c$ such that $c < M$ and for all $t \in \Icc{a}{b}$ if $t \leq x$ then $f(t) \leq c \}$.
+    $S$ is a subclass of $\Icc{a}{b}$.
+
+    (6) $a \in S$.
+
+    Proof.
+    Let us show that for all $t \in \Icc{a}{b}$ if $t \leq a$ then $f(t) \leq f(a)$.
+
+    Let $t \in \Icc{a}{b}$.
+    Assume $t \leq a$.
+    $a \leq t$ (by 1).
+    Hence $t = a$ (by 1, LessEqAntisymmetric).
+    $f(a) \leq f(a)$ (by 1, LessEqReflexive).
+    End.
+
+    $f(a)$ is a real number and $f(a) < M$ (by 1, 5).
+    Qed.
+
+    (7) $S$ is progressive from $a$ to $b$.
+
+    Proof.
+    Let us show that for every $x \in \Icc{a}{b}$ there exists a positive real number $r$ such that for all $y \in S$ and all $z \in \Icc{a}{b}$ if $x - r < y$ and $z < x + r$ then $z \in S$.
+
+    Let $x \in \Icc{a}{b}$.
+    $x \in \dom(f)$ and $f(x)$ is a real number (by 1).
+    $f(x) < M$ (by 5).
+    Take a real number $e$ such that $e = (M - f(x)) * (1/2)$.
+    $0 < M - f(x)$ (by LessSub).
+    Hence $0 < e$ (by HalfPositive).
+    Take a real number $m$ such that $m = f(x) + e$.
+
+    (8) $m < M$.
+
+    Proof.
+    $e < M - f(x)$ (by HalfLess).
+    Hence $e + f(x) < (M - f(x)) + f(x)$ (by LessAdd).
+    $(M - f(x)) + f(x) = M$ (by SubAdd).
+    $e + f(x) = f(x) + e$ (by AddCommutative).
+    Qed.
+
+    Take a positive real number $r$ such that for all $u \in \dom(f)$ if $x - r < u$ and $u < x + r$ then $f(u) < f(x) + e$ and $f(x) - e < f(u)$ (by NearValues).
+
+    Let us show that for all $y \in S$ and all $z \in \Icc{a}{b}$ if $x - r < y$ and $z < x + r$ then $z \in S$.
+
+    Let $y \in S$ and $z \in \Icc{a}{b}$.
+    Assume $x - r < y$ and $z < x + r$.
+    $y \in \Icc{a}{b}$.
+    $y$ is a real number and $z$ is a real number (by 1).
+    Take a real number $c$ such that $c < M$ and for all $t \in \Icc{a}{b}$ if $t \leq y$ then $f(t) \leq c$.
+
+    (9) There exists a real number $C$ such that $C < M$ and $c \leq C$ and $m \leq C$.
+
+    Proof.
+    Case $c \leq m$.
+    $m \leq m$ (by LessEqReflexive).
+    End.
+
+    Case $m < c$.
+    $m \leq c$ (by LessEq).
+    $c \leq c$ (by LessEqReflexive).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    Qed.
+
+    Take a real number $C$ such that $C < M$ and $c \leq C$ and $m \leq C$ (by 9).
+
+    Let us show that for all $t \in \Icc{a}{b}$ if $t \leq z$ then $f(t) \leq C$.
+
+    Let $t \in \Icc{a}{b}$.
+    Assume $t \leq z$.
+    $t \in \dom(f)$ and $t$ is a real number and $f(t)$ is a real number (by 1).
+
+    Case $t \leq y$.
+    Then $f(t) \leq c$.
+    Hence $f(t) \leq C$ (by LessEqTransitive).
+    End.
+
+    Case $y < t$.
+    Then $x - r < t$ (by LessTransitive).
+    $t < x + r$ (by LessEqLess).
+    Hence $f(t) < m$.
+    Hence $f(t) \leq C$ (by LessEq, LessEqTransitive).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Hence $z \in S$.
+    End.
+    End.
+
+    Hence the thesis (by Progressive).
+    Qed.
+
+    $b \in S$ (by 6, 7, IntervalInduction).
+    Take a real number $c$ such that $c < M$ and for all $t \in \Icc{a}{b}$ if $t \leq b$ then $f(t) \leq c$.
+
+    (10) $c$ is an upper bound of $V$.
+
+    Proof.
+    Let us show that $v \leq c$ for all $v \in V$.
+
+    Let $v \in V$.
+    Take $x \in \Icc{a}{b}$ such that $v = f(x)$.
+    $x \leq b$ (by 1).
+    Hence $f(x) \leq c$.
+    End.
+
+    Hence the thesis (by UpperBound).
+    Qed.
+
+    Hence $M \leq c$ (by Supremum).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{theorem}[MinimumAttained]
+    Assume $a \leq b$.
+    Let $f$ be a real map that is continuous.
+    Assume $\dom(f) = \Icc{a}{b}$.
+    Then there exists $q \in \Icc{a}{b}$ such that $f(q) \leq f(x)$ for all $x \in \Icc{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $x \in \Icc{a}{b}$ we have $x \in \dom(f)$ and $x$ is a real number and $f(x)$ is a real number (by RealMapValue).
+
+    Define $g(x) = -f(x)$ for $x \in \Icc{a}{b}$.
+
+    (2) $g$ is a real map.
+
+    Proof.
+    $\dom(g) = \dom(f)$.
+    $\dom(f) \subseteq \mathbb{R}$ (by RealMap).
+
+    Let us show that $g(u)$ is a real number for all $u \in \dom(g)$.
+
+    Let $u \in \dom(g)$.
+    Then $u \in \Icc{a}{b}$.
+    $f(u)$ is a real number (by 1).
+    $g(u) = -f(u)$.
+    End.
+
+    Hence the thesis (by RealMap).
+    Qed.
+
+    (3) $\dom(g) = \dom(f)$ and $g(u) = -f(u)$ for all $u \in \dom(f)$.
+
+    $g$ is continuous (by 2, 3, NegContinuous).
+    $\dom(g) = \Icc{a}{b}$.
+    Take $q \in \Icc{a}{b}$ such that $g(x) \leq g(q)$ for all $x \in \Icc{a}{b}$ (by 2, MaximumAttained).
+
+    Let us show that $f(q) \leq f(x)$ for all $x \in \Icc{a}{b}$.
+
+    Let $x \in \Icc{a}{b}$.
+    $f(x)$ is a real number and $f(q)$ is a real number (by 1).
+    $g(x) \leq g(q)$.
+    $g(x) = -f(x)$ and $g(q) = -f(q)$.
+    Hence $-(-f(q)) \leq -(-f(x))$ (by NegLessEq).
+    $-(-f(q)) = f(q)$ and $-(-f(x)) = f(x)$ (by NegNeg).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

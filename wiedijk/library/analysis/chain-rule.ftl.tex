@@ -1,0 +1,188 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk library: The chain rule}
+\author{Preliminaries in \Naproche}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file proves the chain rule: if $g$ has the derivative $D$ at $c$ and
+$f$ has the derivative $d$ at $g(c)$, then $f \circ g$ has the derivative
+$d \cdot D$ at $c$. It is used for theorem 9 (area of a circle).
+
+A \emph{composition of $f$ after $g$} is a real map $h$ with
+$\dom(h) \subseteq \dom(g)$, $g(u) \in \dom(f)$ and $h(u) = f(g(u))$ for
+all $u \in \dom(h)$. So $h$ may be defined on a part of the domain of $g$
+only, as for the other rules in the library, and derivatives are taken
+relative to the domains.
+
+
+\section*{Proof plan}
+
+Let $\Delta = g(u) - g(c)$ and $t = u - c$. Then
+\[ (f(g(u)) - f(g(c))) - dD \cdot t
+   = \bigl( (f(g(u)) - f(g(c))) - d \Delta \bigr) + d \, (\Delta - D t) . \]
+For $u$ near $c$ the second term is at most $\frac{e}{2} |t|$ by the
+derivative of $g$. The same derivative gives $|\Delta| \leq (|D| + 1) |t|$,
+and $g$ is continuous at $c$, so $\Delta$ is small and the first term is
+at most $\frac{e}{2(|D|+1)} |\Delta| \leq \frac{e}{2} |t|$ by the
+derivative of $f$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/derivative-rules.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proof uses \emph{Derivative},
+\emph{DerivativeContinuous}, \emph{SmallerPositive}, \emph{ScaledLessEq},
+\emph{HalfBoundLessEq}, \emph{AbsBoundPlusOne}, \emph{HalfPositive} and
+the triangle inequality (theorem 91).
+
+
+\section*{Two estimates}
+
+\begin{forthel}
+  Let $x,y,z,w$ denote real numbers.
+
+  \begin{lemma}[IncrementBound]
+    Let $D,t$ be real numbers.
+    Assume $\abs{x - (D * t)} \leq 1 * \abs{t}$.
+    Then $\abs{x} \leq (\abs{D} + 1) * \abs{t}$.
+  \end{lemma}
+  \begin{proof}
+    $(x - (D * t)) + (D * t) = x$ (by SubAdd).
+    $\abs{(x - (D * t)) + (D * t)} \leq \abs{x - (D * t)} + \abs{D * t}$ (by TriangleInequality).
+    $\abs{D * t} = \abs{D} * \abs{t}$ (by AbsMul).
+    $1 * \abs{t} = \abs{t}$ (by OneMul).
+    $\abs{x - (D * t)} + (\abs{D} * \abs{t}) \leq \abs{t} + (\abs{D} * \abs{t})$ (by LessEqAdd).
+    $\abs{t} + (\abs{D} * \abs{t}) = (\abs{D} * \abs{t}) + (1 * \abs{t})$ (by AddCommutative, OneMul).
+    $(\abs{D} * \abs{t}) + (1 * \abs{t}) = (\abs{D} + 1) * \abs{t}$ (by DistributiveRight).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[FirstTermBound]
+    Let $E,q,J,m$ be real numbers.
+    Assume $0 < J$ and $0 < q$ and $0 \leq m$.
+    Assume $\abs{E} \leq (q * (1/J)) * \abs{x}$ and $\abs{x} \leq J * m$.
+    Then $\abs{E} \leq q * m$.
+  \end{lemma}
+  \begin{proof}
+    $J$ is positive.
+    $J$ is nonzero and $1/J$ is positive (by ReciprocalPositive).
+    $0 < q * (1/J)$ (by PositiveProduct).
+    $0 \leq q * (1/J)$ (by LessEq).
+    $(q * (1/J)) * \abs{x} \leq (q * (1/J)) * (J * m)$ (by LessEqMul).
+    $(q * (1/J)) * (J * m) = q * (((1/J) * J) * m)$ (by MulAssociative).
+    $(1/J) * J = J * (1/J)$ (by MulCommutative).
+    $J * (1/J) = 1$ (by MulReciprocal).
+    $1 * m = m$ (by OneMul).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[ChainIdentity]
+    Let $F,d,D,t$ be real numbers.
+    Then $(F - (d * x)) + (d * (x - (D * t))) = F - ((d * D) * t)$.
+  \end{lemma}
+  \begin{proof}
+    $(F - (d * x)) + ((d * x) - (d * (D * t))) = F - (d * (D * t))$ (by Telescope).
+    $d * (x - (D * t)) = (d * x) - (d * (D * t))$ (by SubDistributive).
+    $d * (D * t) = (d * D) * t$ (by MulAssociative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The chain rule}
+
+\begin{forthel}
+  \begin{definition}[Composition]
+    Let $f,g$ be real maps.
+    A composition of $f$ after $g$ is a real map $h$ such that $\dom(h) \subseteq \dom(g)$ and for all $u \in \dom(h)$ we have $g(u) \in \dom(f)$ and $h(u) = f(g(u))$.
+  \end{definition}
+
+  \begin{theorem}[ChainRule]
+    Let $f,g$ be real maps.
+    Let $h$ be a composition of $f$ after $g$.
+    Let $c \in \dom(h)$.
+    Assume $c \in \dom(g)$ and $g(c) \in \dom(f)$.
+    Let $d$ be a derivative of $f$ at $g(c)$.
+    Let $D$ be a derivative of $g$ at $c$.
+    Then $d * D$ is a derivative of $h$ at $c$.
+  \end{theorem}
+  \begin{proof}
+    (1) $h$ is a real map and $\dom(h) \subseteq \dom(g)$ and for all $u \in \dom(h)$ we have $g(u) \in \dom(f)$ and $h(u) = f(g(u))$ (by Composition).
+    $c$ is a real number and $g(c)$ is a real number and $f(g(c))$ is a real number (by RealMapValue).
+    $d,D$ are real numbers.
+    $g$ is continuous at $c$ (by DerivativeContinuous).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - ((d * D) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    $0 < e * (1/2)$ (by HalfPositive).
+    $e * (1/2)$ is positive.
+    Take a real number $K$ such that $K = \abs{d} + 1$.
+    Take a real number $J$ such that $J = \abs{D} + 1$.
+    (2) $0 < K$ and $\abs{d} \leq K$ and $0 < J$ (by AbsBoundPlusOne).
+    $K$ is positive and $J$ is positive.
+    $1/K$ is positive and $1/J$ is positive (by ReciprocalPositive).
+    $(e * (1/2)) * (1/K)$ is positive and $(e * (1/2)) * (1/J)$ is positive (by PositiveProduct).
+    $1$ is positive (by ZeroLessOne).
+
+    Take a positive real number $R$ such that for all $v \in \dom(f)$ if $\abs{v - g(c)} < R$ then $\abs{(f(v) - f(g(c))) - (d * (v - g(c)))} \leq ((e * (1/2)) * (1/J)) * \abs{v - g(c)}$ (by Derivative).
+    Take a positive real number $A$ such that for all $u \in \dom(g)$ if $\abs{u - c} < A$ then $\abs{(g(u) - g(c)) - (D * (u - c))} \leq ((e * (1/2)) * (1/K)) * \abs{u - c}$ (by Derivative).
+    Take a positive real number $B$ such that for all $u \in \dom(g)$ if $\abs{u - c} < B$ then $\abs{(g(u) - g(c)) - (D * (u - c))} \leq 1 * \abs{u - c}$ (by Derivative).
+    Take a positive real number $C$ such that for all $u \in \dom(g)$ if $\abs{u - c} < C$ then $\abs{g(u) - g(c)} < R$ (by ContinuousAt).
+
+    Take a positive real number $s$ such that $s < A$ and $s < B$ (by SmallerPositive).
+    Take a positive real number $r$ such that $r < s$ and $r < C$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{(h(u) - h(c)) - ((d * D) * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(h)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(g)$ (by 1, Subclass).
+    $g(u) \in \dom(f)$ and $h(u) = f(g(u))$ and $h(c) = f(g(c))$ (by 1).
+    $u$ is a real number and $g(u)$ is a real number and $f(g(u))$ is a real number (by RealMapValue).
+    Take real numbers $t,y$ such that $t = u - c$ and $y = g(u) - g(c)$.
+    $0 \leq \abs{t}$ (by AbsNonnegative).
+    $\abs{t} < A$ and $\abs{t} < B$ and $\abs{t} < C$ (by LessTransitive).
+
+    (3) $\abs{y - (D * t)} \leq ((e * (1/2)) * (1/K)) * \abs{t}$.
+    (4) $\abs{y - (D * t)} \leq 1 * \abs{t}$.
+    (5) $\abs{y} < R$.
+    (6) $\abs{(f(g(u)) - f(g(c))) - (d * y)} \leq ((e * (1/2)) * (1/J)) * \abs{y}$ (by 5).
+
+    $\abs{y} \leq J * \abs{t}$ (by 4, IncrementBound).
+    (7) Hence $\abs{(f(g(u)) - f(g(c))) - (d * y)} \leq (e * (1/2)) * \abs{t}$ (by 2, 6, FirstTermBound).
+    (8) $\abs{d * (y - (D * t))} \leq (e * (1/2)) * \abs{t}$ (by 2, 3, ScaledLessEq).
+
+    Take a real number $F$ such that $F = f(g(u)) - f(g(c))$.
+    (9) $\abs{(F - (d * y)) + (d * (y - (D * t)))} \leq e * \abs{t}$ (by 7, 8, HalfBoundLessEq).
+    $(F - (d * y)) + (d * (y - (D * t))) = F - ((d * D) * t)$ (by ChainIdentity).
+    Hence $\abs{(h(u) - h(c)) - ((d * D) * (u - c))} \leq e * \abs{u - c}$ (by 9).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item G. W. Leibniz 1676; W. Rudin: \emph{Principles of Mathematical
+  Analysis}, Theorem 5.5.
+\end{itemize}
+
+\end{document}

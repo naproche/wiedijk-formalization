@@ -1,0 +1,1072 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 9:\\ The Area of a Circle}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 9 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of Archimedes:
+
+\begin{plan}
+  The area of a circle of radius $r$ is $\pi r^2$.
+\end{plan}
+
+
+\section*{The statement}
+
+The disc of radius $r$ around the origin lies between the graphs of
+$-f$ and $f$, where $f(t) = \sqrt{r^2 - t^2}$ for $-r \leq t \leq r$.
+Its area is therefore
+\[ \int_{-r}^{r} \bigl( f(t) - (-f(t)) \bigr) \, dt
+   = 2 \int_{-r}^{r} \sqrt{r^2 - t^2} \, dt , \]
+and the theorem is stated as
+$2 * \Int{f}{-r}{r} = \pi * (r * r)$. The integral is that of the
+library file on the integral, and $\pi$ is the number of the library
+file on $\pi$: the smallest positive zero of the sine, which is defined
+by its power series.
+
+The map $f$ is introduced without mentioning the square root: a
+\emph{semicircle map of radius $r$} is a real map $f$ on $\Icc{-r}{r}$
+with $f(t) \geq 0$ and $t^2 + f(t)^2 = r^2$, so its graph is the upper
+half of the circle. There is exactly one such map, namely
+$t \mapsto \sqrt{r^2 - t^2}$ (\emph{SemicircleMapExists},
+\emph{SemicircleValue}).
+
+
+\section*{Proof plan}
+
+The integral is the increment $A(r) - A(-r)$ of an antiderivative $A$
+of $f$, which exists since $f$ is continuous. Instead of computing $A$
+(which would need the arcsine) we walk along the circle: let
+\[ K(u) = A(-r \cos u) \qquad (0 \leq u \leq \pi) . \]
+Since $f(-r \cos u) = r \sin u$, the chain rule gives
+$K'(u) = r \sin u \cdot r \sin u$. On the other hand let
+\[ N(u) = r^2 \, \bigl( 2u - (\sin u + \cos u)^2 \bigr) . \]
+Then
+\[ N'(u) = r^2 \, \bigl( 2 - 2 (\sin u + \cos u)(\cos u - \sin u) \bigr)
+         = 4 r^2 \sin^2 u . \]
+So $4K - N$ has the derivative $0$ and takes the same value at $0$ and
+at $\pi$ by the mean value theorem. With $K(0) = A(-r)$, $K(\pi) = A(r)$,
+$N(0) = -r^2$ and $N(\pi) = r^2 (2\pi - 1)$ this is
+$4 (A(r) - A(-r)) = 2 \pi r^2$.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/integral.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/pi.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/chain-rule.ftl.tex}]
+
+  [synonym antiderivative/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Square roots of nearby numbers}
+
+The square root is subadditive, and therefore
+$|\sqrt{x} - \sqrt{y}| \leq \sqrt{|x - y|}$. This will give the
+continuity of the semicircle.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[SquareRootOfSum]
+    Assume $0 \leq y$ and $0 \leq z$.
+    Then $0 \leq y + z$ and $\sqroot{y + z} \leq \sqroot{y} + \sqroot{z}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq y + z$ (by SumNonnegativeReals).
+    Take a real number $a$ such that $a = \sqroot{y}$ and $0 \leq a$ and $a * a = y$ (by SquareRootProperty).
+    Take a real number $b$ such that $b = \sqroot{z}$ and $0 \leq b$ and $b * b = z$ (by SquareRootProperty).
+    $0 \leq a + b$ (by SumNonnegativeReals).
+    (1) $(a + b) * (a + b) = (a * a) + (((2 * a) + b) * b)$ (by SquareOfSum).
+    $2 * a = a + a$ (by Double).
+
+    $0 \leq a + a$ (by SumNonnegativeReals).
+    $0 + b \leq (2 * a) + b$ (by LessEqAdd).
+    Hence $b \leq (2 * a) + b$ (by ZeroAdd).
+    Hence $b * b \leq ((2 * a) + b) * b$ (by LessEqMulRight).
+    Hence $(b * b) + (a * a) \leq (((2 * a) + b) * b) + (a * a)$ (by LessEqAdd).
+    Hence $y + z \leq (a + b) * (a + b)$ (by 1, AddCommutative).
+
+    $\sqroot{y + z} \leq \sqroot{(a + b) * (a + b)}$ (by SquareRootMonotone).
+
+    $\sqroot{(a + b) * (a + b)} = a + b$ (by SquareRootUnique).
+  \end{proof}
+
+  \begin{lemma}[SquareRootDifference]
+    Assume $0 \leq y$ and $y \leq x$.
+    Then $0 \leq x$ and $0 \leq x - y$ and $\abs{\sqroot{x} - \sqroot{y}} \leq \sqroot{x - y}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq x$ (by LessEqTransitive).
+    $0 \leq x - y$ (by LessEqSub).
+    $y + (x - y) = x$ (by AddSubCancel).
+    $\sqroot{y + (x - y)} \leq \sqroot{y} + \sqroot{x - y}$ (by SquareRootOfSum).
+    Take real numbers $a,b,c$ such that $a = \sqroot{x}$ and $b = \sqroot{y}$ and $c = \sqroot{x - y}$ (by SquareRootProperty).
+
+    $a \leq b + c$.
+    Hence $a - b \leq (b + c) - b$ (by LessEqAdd).
+    $(b + c) - b = c$ (by AddSubLeft).
+    $b \leq a$ (by SquareRootMonotone).
+    $0 \leq a - b$ (by LessEqSub).
+    Hence $\abs{a - b} = a - b$ (by AbsNonnegativeArgument).
+  \end{proof}
+
+  \begin{lemma}[SquareRootClose]
+    Assume $0 \leq x$ and $0 \leq y$.
+    Then $\abs{\sqroot{x} - \sqroot{y}} \leq \sqroot{\abs{x - y}}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq \abs{x - y}$ (by AbsNonnegative).
+    $\sqroot{x}$ is a real number and $\sqroot{y}$ is a real number (by SquareRootProperty).
+
+    Case $y \leq x$.
+    $\abs{\sqroot{x} - \sqroot{y}} \leq \sqroot{x - y}$ (by SquareRootDifference).
+    $0 \leq x - y$ (by LessEqSub).
+    $\abs{x - y} = x - y$ (by AbsNonnegativeArgument).
+    End.
+
+    Case $x < y$.
+    $x \leq y$ (by LessEq).
+    $\abs{\sqroot{y} - \sqroot{x}} \leq \sqroot{y - x}$ (by SquareRootDifference).
+    $0 \leq y - x$ (by LessEqSub).
+    $\abs{y - x} = y - x$ (by AbsNonnegativeArgument).
+    $\abs{x - y} = \abs{y - x}$ (by AbsSymmetric).
+    $\abs{\sqroot{x} - \sqroot{y}} = \abs{\sqroot{y} - \sqroot{x}}$ (by AbsSymmetric).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{The semicircle}
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[InsideCircle]
+    Assume $0 \leq r$.
+    Let $x \in \Icc{-r}{r}$.
+    Then $\abs{x} \leq r$ and $x * x \leq r * r$ and $0 \leq (r * r) - (x * x)$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is a real number and $-r \leq x$ and $x \leq r$ (by IntervalBounds).
+    $-x \leq -(-r)$ (by NegLessEq).
+    $-(-r) = r$ (by NegNeg).
+    Hence $\abs{x} \leq r$ (by AbsLeastBound).
+    $0 \leq \abs{x}$ (by AbsNonnegative).
+    $\abs{x} * \abs{x} \leq r * r$ (by ProductMonotone).
+    $x * x = \abs{x} * \abs{x}$ (by SquareAsAbs).
+    Hence $x * x \leq r * r$.
+    Hence $0 \leq (r * r) - (x * x)$ (by LessEqSub).
+  \end{proof}
+
+  \begin{definition}[SemicircleMap]
+    A semicircle map of radius $r$ is a real map $f$ such that $\dom(f) = \Icc{-r}{r}$ and for all $t \in \Icc{-r}{r}$ we have $0 \leq f(t)$ and $(t * t) + (f(t) * f(t)) = r * r$.
+  \end{definition}
+
+  \begin{lemma}[SemicircleMapExists]
+    Assume $0 \leq r$.
+    Then there exists a semicircle map of radius $r$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $t \in \Icc{-r}{r}$ $t$ is a real number and $0 \leq (r * r) - (t * t)$ (by InsideCircle, IntervalBounds).
+    (2) For all $t \in \Icc{-r}{r}$ $\sqroot{(r * r) - (t * t)}$ is a real number (by 1, SquareRootProperty).
+
+    Define $f(t) = \sqroot{(r * r) - (t * t)}$ for $t \in \Icc{-r}{r}$.
+    $\dom(f) \subseteq \mathbb{R}$ (by IntervalReal).
+    Hence $f$ is a real map (by 2, RealMap).
+
+    Let us show that for all $t \in \Icc{-r}{r}$ we have $0 \leq f(t)$ and $(t * t) + (f(t) * f(t)) = r * r$.
+
+    Let $t \in \Icc{-r}{r}$.
+    $t$ is a real number and $0 \leq (r * r) - (t * t)$ (by 1).
+    Take a real number $s$ such that $s = \sqroot{(r * r) - (t * t)}$ and $0 \leq s$ and $s * s = (r * r) - (t * t)$ (by SquareRootProperty).
+    $f(t) = s$.
+    $(t * t) + ((r * r) - (t * t)) = r * r$ (by AddSubCancel).
+    End.
+
+    Hence $f$ is a semicircle map of radius $r$ (by SemicircleMap).
+  \end{proof}
+
+  \begin{lemma}[SemicircleValue]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Let $t \in \Icc{-r}{r}$.
+    Then $t \in \dom(f)$ and $f(t)$ is a real number and $0 \leq f(t)$ and $0 \leq (r * r) - (t * t)$ and $f(t) = \sqroot{(r * r) - (t * t)}$.
+  \end{lemma}
+  \begin{proof}
+    $f$ is a real map and $\dom(f) = \Icc{-r}{r}$ (by SemicircleMap).
+    $t$ is a real number (by IntervalBounds).
+    $f(t)$ is a real number (by RealMapValue).
+    $0 \leq f(t)$ and $(t * t) + (f(t) * f(t)) = r * r$ (by SemicircleMap).
+    $((t * t) + (f(t) * f(t))) - (t * t) = f(t) * f(t)$ (by AddSubLeft).
+    Hence $f(t) * f(t) = (r * r) - (t * t)$.
+    $0 \leq (r * r) - (t * t)$ (by InsideCircle).
+    $\sqroot{f(t) * f(t)} = f(t)$ (by SquareRootUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{The semicircle is continuous}
+
+For $t,u \in \Icc{-r}{r}$ we have
+$|(r^2 - u^2) - (r^2 - t^2)| = |t - u| \, |t + u| \leq 2r \, |t - u|$.
+Given $e$ we choose $q < e$ and $d$ with $d \, (2r + 1) = q^2$; then
+$|u - t| < d$ implies $|f(u) - f(t)| \leq q < e$.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{definition}[Suits]
+    Let $q,d$ be real numbers.
+    $d$ suits $q$ within $r$ iff $d * ((r + r) + 1) = q * q$.
+  \end{definition}
+
+  \begin{lemma}[SmallRadius]
+    Let $e$ be a positive real number.
+    Assume $0 \leq r$.
+    Then there exist positive real numbers $q,d$ such that $q < e$ and $d$ suits $q$ within $r$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $q$ such that $q = e * (1/2)$.
+    $0 < q$ (by HalfPositive).
+    $q < e$ (by HalfLess).
+    $q$ is positive.
+    $q * q$ is positive (by PositiveProduct).
+    Take a real number $N$ such that $N = (r + r) + 1$.
+    $0 \leq r + r$ (by SumNonnegativeReals).
+    $r + r < N$ (by LessSuccessor).
+    Hence $0 < N$ (by LessEqLess).
+
+    $N$ is positive.
+    $N$ is nonzero and $1/N$ is positive (by ReciprocalPositive).
+    Take a real number $d$ such that $d = (q * q) * (1/N)$.
+    $d$ is positive (by PositiveProduct).
+    $((q * q) * (1/N)) * N = (q * q) * ((1/N) * N)$ (by MulAssociative).
+
+    $(1/N) * N = N * (1/N)$ (by MulCommutative).
+    $N * (1/N) = 1$ (by MulReciprocal).
+    $(q * q) * 1 = q * q$ (by MulOne).
+    Hence $d * N = q * q$.
+    Hence $d$ suits $q$ within $r$ (by Suits).
+  \end{proof}
+
+  \begin{lemma}[SemicircleClose]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Let $c,t \in \dom(f)$.
+    Let $q,d$ be positive real numbers such that $d$ suits $q$ within $r$.
+    Assume $\abs{t - c} < d$.
+    Then $\abs{f(t) - f(c)} \leq q$.
+  \end{lemma}
+  \begin{proof}
+    $c \in \Icc{-r}{r}$ and $t \in \Icc{-r}{r}$ (by SemicircleMap).
+    $t,c$ are real numbers (by IntervalBounds).
+    (1) $0 \leq (r * r) - (t * t)$ and $f(t) = \sqroot{(r * r) - (t * t)}$ (by SemicircleValue).
+    (2) $0 \leq (r * r) - (c * c)$ and $f(c) = \sqroot{(r * r) - (c * c)}$ (by SemicircleValue).
+    Take real numbers $A,B$ such that $A = (r * r) - (t * t)$ and $B = (r * r) - (c * c)$.
+    (3) $\abs{\sqroot{A} - \sqroot{B}} \leq \sqroot{\abs{A - B}}$ (by 1, 2, SquareRootClose).
+
+    $((r * r) - (t * t)) - ((r * r) - (c * c)) = (c * c) - (t * t)$ (by SubSubLeft).
+    $(c - t) * (c + t) = (c * c) - (t * t)$ (by DifferenceOfTwoSquares).
+    $\abs{(c - t) * (c + t)} = \abs{c - t} * \abs{c + t}$ (by AbsMul).
+    (4) Hence $\abs{A - B} = \abs{c - t} * \abs{c + t}$.
+
+    $\abs{c - t} = \abs{t - c}$ (by AbsSymmetric).
+    (5) $\abs{c - t} \leq d$ (by LessEq).
+    $\abs{c} \leq r$ and $\abs{t} \leq r$ (by InsideCircle).
+    $\abs{c + t} \leq \abs{c} + \abs{t}$ (by TriangleInequality).
+    $\abs{c} + \abs{t} \leq r + r$ (by LessEqAddBoth).
+    (6) Hence $\abs{c + t} \leq r + r$ (by LessEqTransitive).
+
+    $0 \leq \abs{c - t}$ and $0 \leq \abs{c + t}$ (by AbsNonnegative).
+    $\abs{c - t} * \abs{c + t} \leq d * (r + r)$ (by 5, 6, ProductMonotone).
+    $r + r \leq (r + r) + 1$ (by LessSuccessor, LessEq).
+    $d * ((r + r) + 1) = q * q$ (by Suits).
+    $0 \leq d$ (by LessEq).
+    $d * (r + r) \leq d * ((r + r) + 1)$ (by LessEqMul).
+    (7) Hence $\abs{A - B} \leq q * q$ (by 4, LessEqTransitive).
+
+    $0 \leq \abs{A - B}$ (by AbsNonnegative).
+    $\sqroot{\abs{A - B}} \leq \sqroot{q * q}$ (by 7, SquareRootMonotone).
+    $0 \leq q$ (by LessEq).
+    $\sqroot{q * q} = q$ (by SquareRootUnique).
+    $\sqroot{A}$ is a real number and $\sqroot{B}$ is a real number and $\sqroot{\abs{A - B}}$ is a real number (by 1, 2, SquareRootProperty).
+    Hence $\abs{\sqroot{A} - \sqroot{B}} \leq q$ (by 3, LessEqTransitive).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[SemicircleContinuous]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Then $f$ is continuous.
+  \end{theorem}
+  \begin{proof}
+    $f$ is a real map (by SemicircleMap).
+
+    Let us show that $f$ is continuous at every element of $\dom(f)$.
+
+    Let $c \in \dom(f)$.
+
+    Let us show that for every positive real number $e$ there exists a positive real number $d$ such that for all $t \in \dom(f)$ if $\abs{t - c} < d$ then $\abs{f(t) - f(c)} < e$.
+
+    Let $e$ be a positive real number.
+    Take positive real numbers $q,d$ such that $q < e$ and $d$ suits $q$ within $r$ (by SmallRadius).
+
+    Let us show that for all $t \in \dom(f)$ if $\abs{t - c} < d$ then $\abs{f(t) - f(c)} < e$.
+
+    Let $t \in \dom(f)$.
+    Assume $\abs{t - c} < d$.
+    $\abs{f(t) - f(c)} \leq q$ (by SemicircleClose).
+    $f(t)$ is a real number and $f(c)$ is a real number (by RealMapValue).
+    Hence $\abs{f(t) - f(c)} < e$ (by LessEqLess).
+    End.
+    End.
+
+    Hence $f$ is continuous at $c$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+\end{forthel}
+
+
+\section{The semicircle in terms of the angle}
+
+For $0 \leq t \leq \pi$ the sine is not negative, since $\pi$ is its
+smallest positive zero. Hence the point with the abscissa $-r \cos t$ on
+the semicircle has the ordinate $r \sin t$.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[SinNonnegative]
+    Assume $0 \leq t$ and $t \leq \pi$.
+    Then $0 \leq \sin(t)$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by PiPositive).
+    $\sin(t)$ is a real number (by SinValue).
+
+    Case $t = 0$.
+    $\sin(0) = 0$ (by ValuesAtZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $t = \pi$.
+    $\sin(\pi) = 0$ (by ValuesAtPi).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $t \neq 0$ and $t \neq \pi$.
+    Then $0 < t$ and $t < \pi$ (by LessEq).
+    Hence $0 < \sin(t)$ (by SinPositive).
+    Hence the thesis (by LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CircleParameter]
+    Assume $0 \leq r$.
+    Let $s,c$ be real numbers such that $(s * s) + (c * c) = 1$ and $-1 \leq c$ and $c \leq 1$.
+    Then $(-r) * c \in \Icc{-r}{r}$ and $(((-r) * c) * ((-r) * c)) + ((r * s) * (r * s)) = r * r$.
+  \end{lemma}
+  \begin{proof}
+    $r * c \leq r * 1$ (by LessEqMul).
+    $r * 1 = r$ (by MulOne).
+    $-r \leq -(r * c)$ (by NegLessEq).
+    $r * (-1) \leq r * c$ (by LessEqMul).
+    $r * (-1) = -(r * 1)$ (by MulNegative).
+    $-(r * c) \leq -(-r)$ (by NegLessEq).
+    $-(-r) = r$ (by NegNeg).
+    $(-r) * c = -(r * c)$ (by NegMul).
+    Hence $(-r) * c \in \Icc{-r}{r}$ (by IntervalElement).
+
+    $(-(r * c)) * (-(r * c)) = (r * c) * (r * c)$ (by MulNegNeg).
+    $(r * c) * (r * c) = (r * r) * (c * c)$ (by MulShuffle).
+    $(r * s) * (r * s) = (r * r) * (s * s)$ (by MulShuffle).
+    $((r * r) * (c * c)) + ((r * r) * (s * s)) = (r * r) * ((c * c) + (s * s))$ (by Distributive).
+    $(c * c) + (s * s) = (s * s) + (c * c)$ (by AddCommutative).
+    $(r * r) * 1 = r * r$ (by MulOne).
+  \end{proof}
+
+  \begin{lemma}[SemicircleAtParameter]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Assume $0 \leq t$ and $t \leq \pi$.
+    Then $(-r) * \cos(t) \in \Icc{-r}{r}$ and $(-r) * \cos(t) \in \dom(f)$ and $f((-r) * \cos(t)) = r * \sin(t)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $s,c$ such that $s = \sin(t)$ and $c = \cos(t)$ (by SinValue, CosValue).
+    $(s * s) + (c * c) = 1$ (by Pythagoras).
+    $-1 \leq c$ and $c \leq 1$ (by CosBounds).
+    Take a real number $u$ such that $u = (-r) * c$.
+    (1) $u \in \Icc{-r}{r}$ and $(u * u) + ((r * s) * (r * s)) = r * r$ (by CircleParameter).
+
+    $f$ is a real map and $\dom(f) = \Icc{-r}{r}$ (by SemicircleMap).
+    $f(u)$ is a real number (by 1, RealMapValue).
+    (2) $0 \leq f(u)$ and $(u * u) + (f(u) * f(u)) = r * r$ (by 1, SemicircleMap).
+    $(u * u) + (f(u) * f(u)) = (u * u) + ((r * s) * (r * s))$ (by 1, 2).
+    Hence $f(u) * f(u) = (r * s) * (r * s)$ (by AddCancelLeft).
+
+    $0 \leq s$ (by SinNonnegative).
+    $0 \leq r * s$ (by ProductNonnegative).
+
+    $\sqroot{f(u) * f(u)} = f(u)$ (by 2, SquareRootUnique).
+    $\sqroot{(r * s) * (r * s)} = r * s$ (by SquareRootUnique).
+    Hence $f(u) = r * s$.
+  \end{proof}
+\end{forthel}
+
+\noindent
+The next two lemmas are the algebra behind $N' = 4 r^2 \sin^2$; here $s$
+and $c$ stand for the sine and the cosine.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[DoubleDifference]
+    Let $p,q$ be real numbers such that $p + q = 1$.
+    Then $(2 * 1) - (2 * (q - p)) = (2 * 2) * p$.
+  \end{lemma}
+  \begin{proof}
+    $(q - p) + (p + p) = q + p$ (by CancelCross).
+    $q + p = p + q$ (by AddCommutative).
+    Hence $((q - p) + (p + p)) - (q - p) = 1 - (q - p)$.
+    Hence $p + p = 1 - (q - p)$ (by AddSubLeft).
+    $2 * (1 - (q - p)) = (2 * 1) - (2 * (q - p))$ (by SubDistributive).
+    $p + p = 2 * p$ (by Double).
+    $2 * (2 * p) = (2 * 2) * p$ (by MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[CircleAlgebra]
+    Let $s,c$ be real numbers such that $(s * s) + (c * c) = 1$.
+    Then $((2 * 2) * ((r * s) * ((-r) * (-s)))) - ((r * r) * ((2 * 1) - ((2 * (s + c)) * (c + (-s))))) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $(-r) * (-s) = r * s$ (by MulNegNeg).
+    $(r * s) * (r * s) = (r * r) * (s * s)$ (by MulShuffle).
+    $(2 * 2) * ((r * r) * (s * s)) = ((2 * 2) * (r * r)) * (s * s)$ (by MulAssociative).
+    $(2 * 2) * (r * r) = (r * r) * (2 * 2)$ (by MulCommutative).
+    $((r * r) * (2 * 2)) * (s * s) = (r * r) * ((2 * 2) * (s * s))$ (by MulAssociative).
+    (1) Hence $(2 * 2) * ((r * s) * ((-r) * (-s))) = (r * r) * ((2 * 2) * (s * s))$.
+
+    $c + (-s) = c - s$.
+    $(s + c) * (c - s) = (c + s) * (c - s)$ (by AddCommutative).
+    $(c - s) * (c + s) = (c * c) - (s * s)$ (by DifferenceOfTwoSquares).
+    $(c + s) * (c - s) = (c - s) * (c + s)$ (by MulCommutative).
+    $(2 * (s + c)) * (c + (-s)) = 2 * ((s + c) * (c + (-s)))$ (by MulAssociative).
+    (2) Hence $(2 * (s + c)) * (c + (-s)) = 2 * ((c * c) - (s * s))$.
+
+    (3) $(2 * 1) - (2 * ((c * c) - (s * s))) = (2 * 2) * (s * s)$ (by DoubleDifference).
+    Hence the thesis (by 1, 2, 3, SubSelf).
+  \end{proof}
+\end{forthel}
+
+
+\section{The transported antiderivative}
+
+A \emph{transport} of $A$ with radius $r$ is the map
+$K(u) = A(-r \cos u)$ on $\Icc{0}{\pi}$ of the proof plan. It is the
+composition of $A$ after the \emph{angle map} $g(u) = -r \cos u$, and
+its derivative is computed with the chain rule.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[ParameterInterval]
+    $\pi$ is a real number and $0 < \pi$ and $0 \leq \pi$ and $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ and $\Icc{0}{\pi} \subseteq \mathbb{R}$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number and $0 < \pi$ (by PiPositive).
+    $0 \leq \pi$ (by LessEq).
+    $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ (by IntervalEndpoints).
+    $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by IntervalReal).
+  \end{proof}
+
+  \begin{definition}[Transport]
+    Let $A$ be a real map.
+    A transport of $A$ with radius $r$ is a real map $K$ such that $\dom(K) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $(-r) * \cos(u) \in \dom(A)$ and $K(u) = A((-r) * \cos(u))$.
+  \end{definition}
+
+  \begin{definition}[AngleMap]
+    An angle map of radius $r$ is a real map $g$ such that $\dom(g) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $g(u) = (-r) * \cos(u)$.
+  \end{definition}
+
+  \begin{lemma}[AngleMapExists]
+    There exists an angle map of radius $r$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $\cos(u)$ is a real number (by ParameterInterval, IntervalBounds, CosValue).
+    Define $g(u) = (-r) * \cos(u)$ for $u \in \Icc{0}{\pi}$.
+    $\dom(g) \subseteq \mathbb{R}$ (by ParameterInterval).
+    For all $u \in \dom(g)$ $g(u)$ is a real number (by 1).
+    Hence $g$ is a real map (by RealMap).
+    Hence $g$ is an angle map of radius $r$ (by AngleMap).
+  \end{proof}
+
+  \begin{lemma}[AngleMapDerivative]
+    Let $g$ be an angle map of radius $r$.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $c \in \dom(g)$ and $(-r) * (-\sin(c))$ is a derivative of $g$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g$ is a real map and $\dom(g) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $g(u) = (-r) * \cos(u)$ (by AngleMap).
+    $\pi$ is a real number (by ParameterInterval).
+    $c$ is a real number (by IntervalBounds).
+    (4) $-\sin(c)$ is a derivative of $\cos$ at $c$ (by CosDerivative).
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ and $c \in \dom(\cos)$ (by CosValue).
+
+    $\dom(g) \subseteq \dom(\cos)$ (by 1, ParameterInterval).
+    For all $u \in \dom(g)$ we have $g(u) = (-r) * \cos(u)$ (by 1).
+    Hence $g$ is a scaling of $\cos$ by $-r$ (by Scaling).
+    $c \in \dom(g)$ (by 1).
+    Hence the thesis (by 4, ScalingDerivative).
+  \end{proof}
+
+  \begin{lemma}[AngleMapValue]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Let $g$ be an angle map of radius $r$.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $g(c) \in \Icc{-r}{r}$ and $f(g(c)) = r * \sin(c)$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by ParameterInterval).
+    $c$ is a real number and $0 \leq c$ and $c \leq \pi$ (by IntervalBounds).
+    (3) $(-r) * \cos(c) \in \Icc{-r}{r}$ and $f((-r) * \cos(c)) = r * \sin(c)$ (by SemicircleAtParameter).
+    $g(c) = (-r) * \cos(c)$ (by AngleMap).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[TransportDerivative]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Let $A$ be an antiderivative of $f$ from $-r$ to $r$.
+    Let $K$ be a transport of $A$ with radius $r$.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $c \in \dom(K)$ and $(r * \sin(c)) * ((-r) * (-\sin(c)))$ is a derivative of $K$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    Take a real map $g$ such that $g$ is an angle map of radius $r$ (by AngleMap, AngleMapExists).
+    (2) $g(c) \in \Icc{-r}{r}$ and $f(g(c)) = r * \sin(c)$ (by AngleMapValue).
+    (3) $c \in \dom(g)$ and $(-r) * (-\sin(c))$ is a derivative of $g$ at $c$ (by AngleMapDerivative).
+    (4) $A$ is a real map and $g(c) \in \dom(A)$ and $f(g(c))$ is a derivative of $A$ at $g(c)$ (by 2, AntiderivativeProperty).
+
+    Let us show that $K$ is a composition of $A$ after $g$.
+    (5) $K$ is a real map and $\dom(K) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $(-r) * \cos(u) \in \dom(A)$ and $K(u) = A((-r) * \cos(u))$ (by Transport).
+    (6) $\dom(g) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $g(u) = (-r) * \cos(u)$ (by AngleMap).
+    $\dom(K) \subseteq \dom(g)$ (by 5, 6, SubclassReflexive).
+    For all $u \in \dom(K)$ we have $g(u) \in \dom(A)$ and $K(u) = A(g(u))$ (by 5, 6).
+    Hence the thesis (by Composition).
+    End.
+
+    $c \in \dom(K)$ (by Transport).
+    (7) $f(g(c)) * ((-r) * (-\sin(c)))$ is a derivative of $K$ at $c$ (by 3, 4, ChainRule).
+    Hence the thesis (by 2, 7).
+  \end{proof}
+
+  \begin{lemma}[TransportEndpoints]
+    Let $A$ be a real map.
+    Let $K$ be a transport of $A$ with radius $r$.
+    Then $-r \in \dom(A)$ and $r \in \dom(A)$ and $K(0) = A(-r)$ and $K(\pi) = A(r)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $u \in \Icc{0}{\pi}$ we have $(-r) * \cos(u) \in \dom(A)$ and $K(u) = A((-r) * \cos(u))$ (by Transport).
+    $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ (by ParameterInterval).
+    $\cos(0) = 1$ (by ValuesAtZero).
+    $\cos(\pi) = -1$ (by ValuesAtPi).
+    $(-r) * 1 = -r$ (by MulOne).
+    $(-r) * (-1) = r * 1$ (by MulNegNeg).
+    $r * 1 = r$ (by MulOne).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{The comparison map}
+
+A \emph{comparison map} of radius $r$ is the map $N$ of the proof plan.
+It is built from the identity, the sine and the cosine with the rules
+for scalings, sums, differences and squares, and so is its derivative.
+The intermediate maps are the \emph{squared sum map}
+$u \mapsto (\sin u + \cos u)^2$, the \emph{doubling map} $u \mapsto 2u$
+and their difference, the \emph{gap map}. They are introduced as notions
+of their own, so that each rule is applied to maps about which nothing
+else is known in the context.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[IdentityDerivative]
+    Let $p$ be a real map such that $p(u) = u$ for all $u \in \dom(p)$.
+    Let $c \in \dom(p)$.
+    Then $1$ is a derivative of $p$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $c$ is a real number and $p(c)$ is a real number (by RealMapValue).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - (1 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $r$ such that $r = 1$ (by ZeroLessOne).
+
+    Let us show that for all $u \in \dom(p)$ if $\abs{u - c} < r$ then $\abs{(p(u) - p(c)) - (1 * (u - c))} \leq e * \abs{u - c}$.
+
+    Let $u \in \dom(p)$.
+    Assume $\abs{u - c} < r$.
+    $u$ is a real number (by RealMapValue).
+    $p(u) = u$ and $p(c) = c$.
+    $1 * (u - c) = u - c$ (by OneMul).
+
+    $(u - c) - (u - c) = 0$ (by SubSelf).
+    Hence $(p(u) - p(c)) - (1 * (u - c)) = 0$.
+    $\abs{0} \leq e * \abs{u - c}$ (by ZeroBound).
+    End.
+    End.
+
+    Hence the thesis (by Derivative).
+  \end{proof}
+
+  \begin{definition}[ComparisonMap]
+    A comparison map of radius $r$ is a real map $N$ such that $\dom(N) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $N(u) = (r * r) * ((2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u))))$.
+  \end{definition}
+
+  \begin{lemma}[ComparisonMapExists]
+    There exists a comparison map of radius $r$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $\sin(u)$ is a real number and $\cos(u)$ is a real number (by ParameterInterval, IntervalBounds, SinValue, CosValue).
+    (2) For all $u \in \Icc{0}{\pi}$ $2 * u$ is a real number and $(\sin(u) + \cos(u)) * (\sin(u) + \cos(u))$ is a real number (by 1).
+    (3) For all $u \in \Icc{0}{\pi}$ $(r * r) * ((2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u))))$ is a real number (by 2).
+    Define $N(u) = (r * r) * ((2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u))))$ for $u \in \Icc{0}{\pi}$.
+    $\dom(N) \subseteq \mathbb{R}$ (by ParameterInterval).
+    For all $u \in \dom(N)$ $N(u)$ is a real number (by 3).
+    Hence $N$ is a real map (by RealMap).
+    Hence $N$ is a comparison map of radius $r$ (by ComparisonMap).
+  \end{proof}
+
+  \begin{lemma}[ComparisonEndpoints]
+    Let $N$ be a comparison map of radius $r$.
+    Then $N(0) = -(r * r)$ and $N(\pi) = (r * r) * ((2 * \pi) - 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $u \in \Icc{0}{\pi}$ we have $N(u) = (r * r) * ((2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u))))$ (by ComparisonMap).
+    $\pi$ is a real number and $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ (by ParameterInterval).
+    (2) $N(0) = (r * r) * ((2 * 0) - ((\sin(0) + \cos(0)) * (\sin(0) + \cos(0))))$ (by 1).
+    (3) $N(\pi) = (r * r) * ((2 * \pi) - ((\sin(\pi) + \cos(\pi)) * (\sin(\pi) + \cos(\pi))))$ (by 1).
+
+    $\sin(0) = 0$ and $\cos(0) = 1$ (by ValuesAtZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1 * 1 = 1$ (by MulOne).
+    $2 * 0 = 0$ (by MulZero).
+    $0 - 1 = -1$ (by ZeroAdd).
+    $(r * r) * (-1) = -((r * r) * 1)$ (by MulNegative).
+    $(r * r) * 1 = r * r$ (by MulOne).
+    Hence $N(0) = -(r * r)$ (by 2).
+
+    $\sin(\pi) = 0$ and $\cos(\pi) = -1$ (by ValuesAtPi).
+    $0 + (-1) = -1$ (by ZeroAdd).
+    $(-1) * (-1) = 1 * 1$ (by MulNegNeg).
+    Hence $N(\pi) = (r * r) * ((2 * \pi) - 1)$ (by 3).
+  \end{proof}
+
+  \begin{definition}[SquaredSumMap]
+    A squared sum map is a real map $Q$ such that $\dom(Q) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $Q(u) = (\sin(u) + \cos(u)) * (\sin(u) + \cos(u))$.
+  \end{definition}
+
+  \begin{lemma}[SquaredSumDerivative]
+    Let $Q$ be a squared sum map.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $(2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c)))$ is a derivative of $Q$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Q$ is a real map and $\dom(Q) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $Q(u) = (\sin(u) + \cos(u)) * (\sin(u) + \cos(u))$ (by SquaredSumMap).
+    (2) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $\sin(u)$ is a real number and $\cos(u)$ is a real number (by ParameterInterval, IntervalBounds, SinValue, CosValue).
+    $c$ is a real number (by 2).
+    (3) $\cos(c)$ is a derivative of $\sin$ at $c$ (by SinDerivative).
+    (4) $-\sin(c)$ is a derivative of $\cos$ at $c$ (by CosDerivative).
+    $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ and $c \in \dom(\sin)$ (by SinValue).
+    $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ and $c \in \dom(\cos)$ (by CosValue).
+    (5) $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by ParameterInterval).
+
+    Define $S(u) = \sin(u) + \cos(u)$ for $u \in \Icc{0}{\pi}$.
+    For all $u \in \dom(S)$ $S(u)$ is a real number (by 2).
+    Hence $S$ is a real map (by 5, RealMap).
+    $\dom(S) \subseteq \dom(\sin)$ and $\dom(S) \subseteq \dom(\cos)$ (by 5).
+    Hence $S$ is a pointwise sum of $\sin$ and $\cos$ (by PointwiseSum).
+    $c \in \dom(S)$.
+    (6) $\cos(c) + (-\sin(c))$ is a derivative of $S$ at $c$ (by 3, 4, SumDerivative).
+
+    $\dom(Q) = \dom(S)$ (by 1).
+    For all $u \in \dom(S)$ we have $Q(u) = S(u) * S(u)$ (by 1).
+    Hence $Q$ is a squaring of $S$ (by Squaring).
+    (7) $(2 * S(c)) * (\cos(c) + (-\sin(c)))$ is a derivative of $Q$ at $c$ (by 6, SquareDerivative).
+    $S(c) = \sin(c) + \cos(c)$.
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{definition}[DoublingMap]
+    A doubling map is a real map $T$ such that $\dom(T) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $T(u) = 2 * u$.
+  \end{definition}
+
+  \begin{lemma}[DoublingDerivative]
+    Let $T$ be a doubling map.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $2 * 1$ is a derivative of $T$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $T$ is a real map and $\dom(T) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $T(u) = 2 * u$ (by DoublingMap).
+    (2) For all $u \in \Icc{0}{\pi}$ $u$ is a real number (by ParameterInterval, IntervalBounds).
+    (5) $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by ParameterInterval).
+
+    Define $P(u) = u$ for $u \in \Icc{0}{\pi}$.
+    For all $u \in \dom(P)$ $P(u)$ is a real number (by 2).
+    Hence $P$ is a real map (by 5, RealMap).
+    For all $u \in \dom(P)$ we have $P(u) = u$.
+    $c \in \dom(P)$.
+    (8) $1$ is a derivative of $P$ at $c$ (by IdentityDerivative).
+
+    $\dom(T) \subseteq \dom(P)$ (by 1, SubclassReflexive).
+    For all $u \in \dom(T)$ we have $T(u) = 2 * P(u)$ (by 1).
+    $2$ is a real number.
+    Hence $T$ is a scaling of $P$ by $2$ (by Scaling).
+    $c \in \dom(T)$ (by 1).
+    Hence $2 * 1$ is a derivative of $T$ at $c$ (by 8, ScalingDerivative).
+  \end{proof}
+
+  \begin{definition}[GapMap]
+    A gap map is a real map $M$ such that $\dom(M) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $M(u) = (2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u)))$.
+  \end{definition}
+
+  \begin{lemma}[AuxiliaryMapsExist]
+    There exists a squared sum map and there exists a doubling map and there exists a gap map.
+  \end{lemma}
+  \begin{proof}
+    (2) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $\sin(u)$ is a real number and $\cos(u)$ is a real number (by ParameterInterval, IntervalBounds, SinValue, CosValue).
+    (3) For all $u \in \Icc{0}{\pi}$ $2 * u$ is a real number and $(\sin(u) + \cos(u)) * (\sin(u) + \cos(u))$ is a real number (by 2).
+    (4) $(2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u)))$ is a real number for all $u \in \Icc{0}{\pi}$ (by 3).
+    (5) $\Icc{0}{\pi} \subseteq \mathbb{R}$ (by ParameterInterval).
+
+    Define $Q(u) = (\sin(u) + \cos(u)) * (\sin(u) + \cos(u))$ for $u \in \Icc{0}{\pi}$.
+    For all $u \in \dom(Q)$ $Q(u)$ is a real number (by 3).
+    Hence $Q$ is a real map (by 5, RealMap).
+    Hence $Q$ is a squared sum map (by SquaredSumMap).
+
+    Define $T(u) = 2 * u$ for $u \in \Icc{0}{\pi}$.
+    For all $u \in \dom(T)$ $T(u)$ is a real number (by 3).
+    Hence $T$ is a real map (by 5, RealMap).
+    Hence $T$ is a doubling map (by DoublingMap).
+
+    Define $M(u) = (2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u)))$ for $u \in \Icc{0}{\pi}$.
+    For all $u \in \dom(M)$ $M(u)$ is a real number (by 4).
+    Hence $M$ is a real map (by 5, RealMap).
+    Hence $M$ is a gap map (by GapMap).
+  \end{proof}
+
+  \begin{lemma}[GapStep]
+    Let $Q$ be a squared sum map.
+    Let $T$ be a doubling map.
+    Let $M$ be a pointwise difference of $T$ and $Q$.
+    Let $c \in \Icc{0}{\pi}$.
+    Assume $c \in \dom(M)$.
+    Then $(2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c))))$ is a derivative of $M$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    (7) $(2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c)))$ is a derivative of $Q$ at $c$ (by SquaredSumDerivative).
+    (9) $2 * 1$ is a derivative of $T$ at $c$ (by DoublingDerivative).
+    $c \in \dom(T)$ (by DoublingMap).
+    $c \in \dom(Q)$ (by SquaredSumMap).
+    Hence the thesis (by 7, 9, DifferenceDerivative).
+  \end{proof}
+
+  \begin{lemma}[GapDerivative]
+    Let $M$ be a gap map.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $c \in \dom(M)$ and $(2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c))))$ is a derivative of $M$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    Take a real map $Q$ such that $Q$ is a squared sum map (by SquaredSumMap, AuxiliaryMapsExist).
+    Take a real map $T$ such that $T$ is a doubling map (by DoublingMap, AuxiliaryMapsExist).
+    $M$ is a real map (by GapMap).
+
+    Let us show that $M$ is a pointwise difference of $T$ and $Q$.
+    (1) $\dom(M) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $M(u) = (2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u)))$ (by GapMap).
+    (2) $\dom(Q) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $Q(u) = (\sin(u) + \cos(u)) * (\sin(u) + \cos(u))$ (by SquaredSumMap).
+    (3) $\dom(T) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $T(u) = 2 * u$ (by DoublingMap).
+    $\dom(M) \subseteq \dom(T)$ and $\dom(M) \subseteq \dom(Q)$ (by 1, 2, 3, SubclassReflexive).
+    For all $u \in \dom(M)$ we have $M(u) = T(u) - Q(u)$ (by 1, 2, 3).
+    Hence the thesis (by PointwiseDifference).
+    End.
+
+    $c \in \dom(M)$ (by GapMap).
+    Hence the thesis (by GapStep).
+  \end{proof}
+
+  \begin{lemma}[ComparisonDerivative]
+    Let $N$ be a comparison map of radius $r$.
+    Let $c \in \Icc{0}{\pi}$.
+    Then $c \in \dom(N)$ and $(r * r) * ((2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c)))))$ is a derivative of $N$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    Take a real map $M$ such that $M$ is a gap map (by GapMap, AuxiliaryMapsExist).
+    $N$ is a real map (by ComparisonMap).
+    $r * r$ is a real number.
+    (10) $(2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c))))$ is a derivative of $M$ at $c$ (by GapDerivative).
+
+    Let us show that $N$ is a scaling of $M$ by $r * r$.
+    (1) $\dom(N) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $N(u) = (r * r) * ((2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u))))$ (by ComparisonMap).
+    (2) $\dom(M) = \Icc{0}{\pi}$ and for all $u \in \Icc{0}{\pi}$ we have $M(u) = (2 * u) - ((\sin(u) + \cos(u)) * (\sin(u) + \cos(u)))$ (by GapMap).
+    $\dom(N) \subseteq \dom(M)$ (by 1, 2, SubclassReflexive).
+    For all $u \in \dom(N)$ we have $N(u) = (r * r) * M(u)$ (by 1, 2).
+    Hence the thesis (by Scaling).
+    End.
+
+    $c \in \dom(N)$ (by ComparisonMap).
+    Hence the thesis (by 10, ScalingDerivative).
+  \end{proof}
+\end{forthel}
+
+
+\section{The balance}
+
+A \emph{balance} of $K$ against $N$ is the map $4K - N$ on
+$\Icc{0}{\pi}$. Its derivative vanishes everywhere: this is
+\emph{BalanceStep} for one point and \emph{BalanceFlat} for the map.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{definition}[Balance]
+    Let $K,N$ be real maps.
+    A balance of $K$ against $N$ is a real map $H$ such that $\dom(H) = \Icc{0}{\pi}$ and $\Icc{0}{\pi} \subseteq \dom(K)$ and $\Icc{0}{\pi} \subseteq \dom(N)$ and for all $u \in \Icc{0}{\pi}$ we have $H(u) = ((2 * 2) * K(u)) - N(u)$.
+  \end{definition}
+
+  \begin{lemma}[QuadrupleExists]
+    Let $A$ be a real map.
+    Let $K$ be a transport of $A$ with radius $r$.
+    Then there exists a real map $L$ such that $L$ is a scaling of $K$ by $2 * 2$ and $\Icc{0}{\pi} \subseteq \dom(L)$.
+  \end{lemma}
+  \begin{proof}
+    $K$ is a real map and $\dom(K) = \Icc{0}{\pi}$ (by Transport).
+    (2) For all $u \in \Icc{0}{\pi}$ $K(u)$ is a real number (by RealMapValue).
+    $2 * 2$ is a real number.
+
+    Define $L(u) = (2 * 2) * K(u)$ for $u \in \Icc{0}{\pi}$.
+    $\dom(L) \subseteq \mathbb{R}$ (by ParameterInterval).
+    For all $u \in \dom(L)$ $L(u)$ is a real number (by 2).
+    Hence $L$ is a real map (by RealMap).
+    $\dom(L) \subseteq \dom(K)$ (by SubclassReflexive).
+    For all $u \in \dom(L)$ we have $L(u) = (2 * 2) * K(u)$.
+    Hence $L$ is a scaling of $K$ by $2 * 2$ (by Scaling).
+    $\Icc{0}{\pi} \subseteq \dom(L)$ (by SubclassReflexive).
+  \end{proof}
+
+  \begin{lemma}[BalanceStep]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Let $A$ be an antiderivative of $f$ from $-r$ to $r$.
+    Let $K$ be a transport of $A$ with radius $r$.
+    Let $N$ be a comparison map of radius $r$.
+    Let $L$ be a scaling of $K$ by $2 * 2$.
+    Let $H$ be a pointwise difference of $L$ and $N$.
+    Let $c \in \Icc{0}{\pi}$.
+    Assume $c \in \dom(H)$ and $c \in \dom(L)$.
+    Then $0$ is a derivative of $H$ at $c$.
+  \end{lemma}
+  \begin{proof}
+    $\pi$ is a real number (by ParameterInterval).
+    $c$ is a real number (by IntervalBounds).
+    $\sin(c)$ is a real number (by SinValue).
+    $\cos(c)$ is a real number (by CosValue).
+    $(\sin(c) * \sin(c)) + (\cos(c) * \cos(c)) = 1$ (by Pythagoras).
+    (3) $((2 * 2) * ((r * \sin(c)) * ((-r) * (-\sin(c))))) - ((r * r) * ((2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c)))))) = 0$ (by CircleAlgebra).
+
+    (4) $c \in \dom(K)$ and $(r * \sin(c)) * ((-r) * (-\sin(c)))$ is a derivative of $K$ at $c$ (by TransportDerivative).
+    (5) $c \in \dom(N)$ and $(r * r) * ((2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c)))))$ is a derivative of $N$ at $c$ (by ComparisonDerivative).
+    $K$ is a real map (by Transport).
+    $N$ is a real map (by ComparisonMap).
+    $2 * 2$ is a real number.
+    (6) $(2 * 2) * ((r * \sin(c)) * ((-r) * (-\sin(c))))$ is a derivative of $L$ at $c$ (by 4, ScalingDerivative).
+    $((2 * 2) * ((r * \sin(c)) * ((-r) * (-\sin(c))))) - ((r * r) * ((2 * 1) - ((2 * (\sin(c) + \cos(c))) * (\cos(c) + (-\sin(c))))))$ is a derivative of $H$ at $c$ (by 5, 6, DifferenceDerivative).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[BalanceFlat]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Let $A$ be an antiderivative of $f$ from $-r$ to $r$.
+    Let $K$ be a transport of $A$ with radius $r$.
+    Let $N$ be a comparison map of radius $r$.
+    Let $H$ be a balance of $K$ against $N$.
+    Then $H$ is flat.
+  \end{lemma}
+  \begin{proof}
+    $A$ is a real map (by Antiderivative).
+    $K$ is a real map (by Transport).
+    $N$ is a real map (by ComparisonMap).
+    $H$ is a real map (by Balance).
+    Take a real map $L$ such that $L$ is a scaling of $K$ by $2 * 2$ and $\Icc{0}{\pi} \subseteq \dom(L)$ (by QuadrupleExists).
+
+    Let us show that $H$ is a pointwise difference of $L$ and $N$.
+    (1) $\dom(H) = \Icc{0}{\pi}$ and $\Icc{0}{\pi} \subseteq \dom(N)$ and for all $u \in \Icc{0}{\pi}$ we have $H(u) = ((2 * 2) * K(u)) - N(u)$ (by Balance).
+    (2) For all $u \in \dom(L)$ we have $L(u) = (2 * 2) * K(u)$ (by Scaling).
+    $\dom(H) \subseteq \dom(L)$ and $\dom(H) \subseteq \dom(N)$ (by 1).
+    For all $u \in \dom(H)$ we have $H(u) = L(u) - N(u)$ (by 1, 2, Subclass).
+    Hence the thesis (by PointwiseDifference).
+    End.
+
+    Let us show that for all $c \in \dom(H)$ $0$ is a derivative of $H$ at $c$.
+    Let $c \in \dom(H)$.
+    $c \in \Icc{0}{\pi}$ (by Balance).
+    $c \in \dom(L)$ (by Subclass).
+    Hence $0$ is a derivative of $H$ at $c$ (by BalanceStep).
+    End.
+
+    Hence the thesis (by Flat).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The last lemma solves the equation $H(\pi) = H(0)$ for $2x$, where $x$
+stands for $A(r)$, $y$ for $r^2$ and $p$ for $\pi$.
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{lemma}[FinalAlgebra]
+    Let $p$ be a real number.
+    Assume $((2 * 2) * x) - (y * ((2 * p) - 1)) = ((2 * 2) * 0) - (-y)$.
+    Then $2 * x = p * y$.
+  \end{lemma}
+  \begin{proof}
+    $(2 * 2) * 0 = 0$ (by MulZero).
+    $0 - (-y) = 0 + (-(-y))$.
+    $-(-y) = y$ (by NegNeg).
+    $0 + y = y$ (by ZeroAdd).
+    (1) Hence $((2 * 2) * x) - (y * ((2 * p) - 1)) = y$.
+
+    $(((2 * 2) * x) - (y * ((2 * p) - 1))) + (y * ((2 * p) - 1)) = (2 * 2) * x$ (by SubAdd).
+    (2) Hence $(2 * 2) * x = y + (y * ((2 * p) - 1))$ (by 1).
+
+    $y * 1 = y$ (by MulOne).
+    $(y * 1) + (y * ((2 * p) - 1)) = y * (1 + ((2 * p) - 1))$ (by Distributive).
+    $1 + ((2 * p) - 1) = 2 * p$ (by AddSubCancel).
+    $y * (2 * p) = (2 * p) * y$ (by MulCommutative).
+    $(2 * p) * y = 2 * (p * y)$ (by MulAssociative).
+    (3) Hence $(2 * 2) * x = 2 * (p * y)$ (by 2).
+
+    $(2 * 2) * x = 2 * (2 * x)$ (by MulAssociative).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero.
+    Hence the thesis (by 3, MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{The theorem}
+
+\begin{forthel}
+  Let $x,y,z,r,t$ denote real numbers.
+
+  \begin{theorem}[AreaOfCircle]
+    Assume $0 \leq r$.
+    Let $f$ be a semicircle map of radius $r$.
+    Then $f$ is continuous and $\Icc{-r}{r} \subseteq \dom(f)$ and $2 * \Int{f}{-r}{r} = \pi * (r * r)$.
+  \end{theorem}
+  \begin{proof}
+    $f$ is a real map and $\dom(f) = \Icc{-r}{r}$ (by SemicircleMap).
+    (1) $f$ is continuous (by SemicircleContinuous).
+    (2) $\Icc{-r}{r} \subseteq \dom(f)$ (by SubclassReflexive).
+    $-r \leq 0$ (by NegLessEq, NegZero).
+    (3) $-r \leq r$ (by LessEqTransitive).
+    Take an antiderivative $A$ of $f$ from $-r$ to $r$ such that $A(-r) = 0$ (by 1, 2, 3, AntiderivativeExists).
+
+    (4) $\Int{f}{-r}{r}$ is a real number and $\Int{f}{-r}{r} = A(r) - A(-r)$ (by 1, 2, 3, IntegralOfDerivative).
+    (5) $A$ is a real map and $\dom(A) = \Icc{-r}{r}$ (by Antiderivative).
+    $r \in \Icc{-r}{r}$ (by 3, IntervalEndpoints).
+    $A(r)$ is a real number (by 5, RealMapValue).
+    $A(r) - 0 = A(r)$ (by SubZero).
+    (6) Hence $\Int{f}{-r}{r} = A(r)$ (by 4).
+
+    $\pi$ is a real number and $0 < \pi$ (by ParameterInterval).
+    (7) For all $u \in \Icc{0}{\pi}$ $u$ is a real number and $0 \leq u$ and $u \leq \pi$ (by IntervalBounds).
+    (8) For all $u \in \Icc{0}{\pi}$ we have $(-r) * \cos(u) \in \dom(A)$ (by 5, 7, SemicircleAtParameter).
+    (9) For all $u \in \Icc{0}{\pi}$ $A((-r) * \cos(u))$ is a real number (by 5, 8, RealMapValue).
+    Define $K(u) = A((-r) * \cos(u))$ for $u \in \Icc{0}{\pi}$.
+
+    $\dom(K) \subseteq \mathbb{R}$ (by ParameterInterval).
+    For all $u \in \dom(K)$ $K(u)$ is a real number (by 9).
+    Hence $K$ is a real map (by RealMap).
+    Hence $K$ is a transport of $A$ with radius $r$ (by 8, Transport).
+    (10) $K(0) = A(-r)$ and $K(\pi) = A(r)$ (by TransportEndpoints).
+
+    Take a real map $N$ such that $N$ is a comparison map of radius $r$ (by ComparisonMap, ComparisonMapExists).
+    (11) $N$ is a real map and $\dom(N) = \Icc{0}{\pi}$ (by ComparisonMap).
+    (12) $N(0) = -(r * r)$ and $N(\pi) = (r * r) * ((2 * \pi) - 1)$ (by ComparisonEndpoints).
+    (13) For all $u \in \Icc{0}{\pi}$ $N(u)$ is a real number and $(2 * 2) * K(u)$ is a real number (by 9, 11, RealMapValue).
+    (14) $((2 * 2) * K(u)) - N(u)$ is a real number for all $u \in \Icc{0}{\pi}$ (by 13).
+
+    Define $H(u) = ((2 * 2) * K(u)) - N(u)$ for $u \in \Icc{0}{\pi}$.
+    $\dom(H) \subseteq \mathbb{R}$ (by ParameterInterval).
+    For all $u \in \dom(H)$ $H(u)$ is a real number (by 14).
+    Hence $H$ is a real map (by RealMap).
+    $\Icc{0}{\pi} \subseteq \dom(K)$ and $\Icc{0}{\pi} \subseteq \dom(N)$ (by 11, SubclassReflexive).
+    Hence $H$ is a balance of $K$ against $N$ (by Balance).
+    Hence $H$ is flat (by BalanceFlat).
+    $\dom(H) = \Icc{0}{\pi}$.
+    (15) $H(\pi) = H(0)$ (by FlatEndpoints).
+
+    $0 \in \Icc{0}{\pi}$ and $\pi \in \Icc{0}{\pi}$ (by ParameterInterval).
+    $H(\pi) = ((2 * 2) * K(\pi)) - N(\pi)$.
+    $H(0) = ((2 * 2) * K(0)) - N(0)$.
+    $r * r$ is a real number.
+    Hence $((2 * 2) * A(r)) - ((r * r) * ((2 * \pi) - 1)) = ((2 * 2) * 0) - (-(r * r))$ (by 10, 12, 15).
+    Hence $2 * A(r) = \pi * (r * r)$ (by FinalAlgebra).
+    Hence the thesis (by 1, 2, 6).
+  \end{proof}
+\end{forthel}
+
+\noindent
+For $r = 1$ the theorem says that $\pi$, defined as the smallest
+positive zero of the sine, is the area of the unit disc.
+
+Not formalized: a general notion of area (the area of the disc is taken
+to be the integral above by definition); the circumference $2 \pi r$ of
+the circle, which needs the length of a curve; the arcsine and the
+explicit antiderivative
+$\frac{1}{2} \bigl( t \sqrt{r^2 - t^2} + r^2 \arcsin \frac{t}{r} \bigr)$
+of the semicircle map.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item Archimedes: \emph{Measurement of a Circle}, Proposition 1 (the
+  area of a circle equals that of a right triangle whose legs are the
+  radius and the circumference).
+\item The proof by the substitution $t = -r \cos u$ is the usual one of
+  calculus textbooks, e.g.\ M. Spivak: \emph{Calculus}, chapter on
+  integration in elementary terms. Here the substitution rule is
+  replaced by a direct application of the chain rule and the mean value
+  theorem.
+\end{itemize}
+
+\end{document}

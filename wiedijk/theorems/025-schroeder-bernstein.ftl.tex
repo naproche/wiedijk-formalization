@@ -1,0 +1,347 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 25:\\ The Schr\"oder--Bernstein Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 25 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the Schr\"oder--Bernstein
+theorem, also called the Cantor--Bernstein theorem:
+
+\begin{plan}
+  If there are an injection from $A$ into $B$ and an injection from $B$
+  into $A$, then there is a bijection between $A$ and $B$.
+\end{plan}
+
+\noindent
+The theorem was stated by G.~Cantor without proof. R.~Dedekind found a
+proof in 1887 which he did not publish, E.~Schr\"oder announced a proof in
+1896 which turned out to be faulty, and F.~Bernstein gave the first
+published correct proof in 1897; it appeared in E.~Borel's \emph{Le\c{c}ons
+sur la th\'eorie des fonctions} (1898). The theorem does not need the axiom
+of choice. The proof that is formalized here goes through the
+decomposition theorem of S.~Banach (\emph{Un th\'eor\`eme sur les
+transformations biunivoques}, 1924) and obtains the decomposition from the
+fixed point theorem of Knaster and Tarski.
+
+
+\section*{The statement}
+
+The theorem is stated for sets $A$ and $B$ and maps
+$f : A \rightarrow B$ and $g : B \rightarrow A$ that are injective, and
+its conclusion is that $A$ is equinumerous to $B$, i.e.\ that there is a
+bijection between $A$ and $B$ in the sense of the library file on
+functions. The restriction to sets (instead of arbitrary classes) is
+needed by the proof, which collects subsets of $A$ into the power set of
+$A$ and applies a map to them.
+
+Banach's decomposition is stated in the form that is used:
+there is a subset $C$ of $A$ such that $g[B \setminus f[C]] =
+A \setminus C$. So $A$ splits into $C$ and $A \setminus C$, $B$ splits
+into $f[C]$ and $B \setminus f[C]$, $f$ maps the first part of $A$ onto
+the first part of $B$, and $g$ maps the second part of $B$ onto the second
+part of $A$. The decomposition does not require $f$ and $g$ to be
+injective.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Banach's decomposition.} For $X \subseteq A$ let
+  $F(X) = A \setminus g[B \setminus f[X]]$. If $X \subseteq Y$ then
+  $f[X] \subseteq f[Y]$, hence $B \setminus f[Y] \subseteq
+  B \setminus f[X]$, hence $g[B \setminus f[Y]] \subseteq
+  g[B \setminus f[X]]$, hence $F(X) \subseteq F(Y)$. So $F$ is a monotone
+  map on the power set of $A$, and it has a fixed point $C$ by the theorem
+  of Knaster and Tarski. Since $g[B \setminus f[C]] \subseteq A$, the
+  equation $C = A \setminus g[B \setminus f[C]]$ gives
+  $A \setminus C = g[B \setminus f[C]]$.
+\item \emph{The bijection.} Every $x \in A \setminus C$ is of the form
+  $g(y)$ with $y \in B \setminus f[C]$; let $k(x)$ be such a $y$. (As $g$
+  is injective, $y$ is uniquely determined.) Define $h : A \rightarrow B$
+  by $h(x) = f(x)$ for $x \in C$ and $h(x) = k(x)$ for
+  $x \in A \setminus C$.
+\item \emph{$h$ is injective.} Let $h(x) = h(x')$. If $x,x' \in C$ then
+  $x = x'$ since $f$ is injective. If $x,x' \notin C$ then
+  $x = g(k(x)) = g(k(x')) = x'$. The mixed case is impossible, since then
+  one of the values lies in $f[C]$ and the other one in
+  $B \setminus f[C]$.
+\item \emph{$h$ is surjective.} Let $y \in B$. If $y \in f[C]$ then
+  $y = f(x) = h(x)$ for some $x \in C$. Otherwise $x = g(y)$ is an element
+  of $A \setminus C$, and $g(k(x)) = x = g(y)$ implies $h(x) = k(x) = y$
+  since $g$ is injective.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/set-theory/fixed-points.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{Subclass}, \emph{Subset}, \emph{Difference},
+  \emph{Extensionality}, \emph{Separation}, \emph{PowerClass} (sets);
+\item \emph{Image}, \emph{ImageElement}, \emph{ImageWitness},
+  \emph{ImageMonotone} (functions): the image $f[X]$ of a class under a
+  map and its basic properties;
+\item \emph{MapFromTo}, \emph{Injective}, \emph{Surjective},
+  \emph{Bijection}, \emph{Equinumerous} (functions);
+\item \emph{Monotone}, \emph{KnasterTarski} (fixed points): every monotone
+  map on the power set of a set has a fixed point.
+\end{itemize}
+
+
+\section*{Banach's decomposition}
+
+\begin{forthel}
+  Let $A,B$ denote sets.
+  Let $f,g$ denote maps.
+
+  \begin{lemma}[ImageInCodomain]
+    Assume $f : A \rightarrow B$. Let $X$ be a subclass of $A$.
+    Then $f[X] \subseteq B$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(f) = A$ (by MapFromTo).
+
+    Let us show that every element of $f[X]$ is an element of $B$.
+
+    Let $y \in f[X]$.
+    Take $x \in X$ such that $f(x) = y$ (by ImageWitness).
+    Then $x \in A$ (by Subclass).
+    Hence $f(x) \in B$ (by MapFromTo).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BanachDecomposition]
+    Assume $f : A \rightarrow B$ and $g : B \rightarrow A$.
+    Then there exists a subset $C$ of $A$ such that $g[B \setminus f[C]] = A \setminus C$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(f) = A$ and $\dom(g) = B$ (by MapFromTo).
+
+    (1) For all subsets $X$ of $A$ $B \setminus f[X] \subseteq B$ and $g[B \setminus f[X]] \subseteq A$.
+
+    Proof.
+    Let $X$ be a subset of $A$.
+    $B \setminus f[X] \subseteq B$ (by Difference, Subclass).
+    Hence the thesis (by ImageInCodomain).
+    Qed.
+
+    Define $F(X) = A \setminus g[B \setminus f[X]]$ for $X \in \Pow{A}$.
+
+    (2) $F : \Pow{A} \rightarrow \Pow{A}$.
+
+    Proof.
+    Let us show that for all $X \in \Pow{A}$ we have $F(X) \in \Pow{A}$.
+
+    Let $X \in \Pow{A}$.
+    $A \setminus g[B \setminus f[X]] \subseteq A$ (by Difference, Subclass).
+    Hence $F(X)$ is a subset of $A$ (by Separation, Subset).
+    Hence $F(X) \in \Pow{A}$ (by PowerClass).
+    End.
+
+    Hence the thesis (by MapFromTo).
+    Qed.
+
+    (3) For all subsets $X,Y$ of $A$ if $X \subseteq Y$ then $F(X) \subseteq F(Y)$.
+
+    Proof.
+    Let $X,Y$ be subsets of $A$.
+    Assume $X \subseteq Y$.
+    $X,Y \in \Pow{A}$ (by PowerClass).
+    $f[X] \subseteq f[Y]$ (by ImageMonotone).
+    Hence $B \setminus f[Y] \subseteq B \setminus f[X]$ (by Difference, Subclass).
+    $B \setminus f[X] \subseteq B$ (by 1).
+    Hence $g[B \setminus f[Y]] \subseteq g[B \setminus f[X]]$ (by ImageMonotone).
+    Hence $A \setminus g[B \setminus f[X]] \subseteq A \setminus g[B \setminus f[Y]]$ (by Difference, Subclass).
+    Qed.
+
+    $F$ is monotone on $A$ (by 2, 3, Monotone).
+    Take a subset $C$ of $A$ such that $F(C) = C$ (by KnasterTarski).
+    $C \in \Pow{A}$ (by PowerClass).
+    Hence $C = A \setminus g[B \setminus f[C]]$.
+    Take a class $E$ such that $E = g[B \setminus f[C]]$.
+    Then $E \subseteq A$ (by 1).
+    $C = A \setminus E$.
+
+    (4) $E \subseteq A \setminus C$.
+
+    Proof.
+    Let us show that every element of $E$ is an element of $A \setminus C$.
+
+    Let $x \in E$.
+    Then $x \in A$ (by Subclass).
+    $x \notin A \setminus E$ (by Difference).
+    Hence $x \notin C$.
+    Hence $x \in A \setminus C$ (by Difference).
+    End. Qed.
+
+    (5) $A \setminus C \subseteq E$.
+
+    Proof.
+    Let us show that every element of $A \setminus C$ is an element of $E$.
+
+    Let $x \in A \setminus C$.
+    Then $x \in A$ and $x \notin C$ (by Difference).
+    Hence $x \notin A \setminus E$.
+    Hence $x \in E$ (by Difference).
+    End. Qed.
+
+    Hence $E = A \setminus C$ (by 4, 5, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The Schr\"oder--Bernstein theorem}
+
+\begin{forthel}
+  Let $A,B$ denote sets.
+  Let $f,g$ denote maps.
+
+  \begin{theorem}[SchroederBernstein]
+    Assume that $f : A \rightarrow B$ and $f$ is injective.
+    Assume that $g : B \rightarrow A$ and $g$ is injective.
+    Then $A$ is equinumerous to $B$.
+  \end{theorem}
+  \begin{proof}
+    $\dom(f) = A$ and $\dom(g) = B$ (by MapFromTo).
+    Take a subset $C$ of $A$ such that $g[B \setminus f[C]] = A \setminus C$ (by BanachDecomposition).
+    Take a class $R$ such that $R = B \setminus f[C]$.
+    Then $R \subseteq B$ (by Difference, Subclass).
+    $g[R] = A \setminus C$.
+
+    (1) For all $x \in A \setminus C$ there exists $y \in R$ such that $g(y) = x$.
+
+    Proof.
+    Let $x \in A \setminus C$.
+    Then $x \in g[R]$.
+    Hence the thesis (by ImageWitness).
+    Qed.
+
+    Define $k(x) =$ choose $y \in R$ such that $g(y) = x$ in $y$ for $x \in A \setminus C$.
+
+    (2) For all $x \in A \setminus C$ we have $k(x) \in R$ and $g(k(x)) = x$.
+
+    Define \[ h(x) = \begin{cases} f(x) & : x \in C \\ k(x) & : x \notin C \end{cases} \] for $x \in A$.
+
+    (3) For all $x \in C$ we have $h(x) = f(x)$ and $h(x) \in f[C]$.
+
+    Proof.
+    Let $x \in C$.
+    Then $x \in A$ (by Subclass).
+    Hence $h(x) = f(x)$.
+    $f(x) \in f[C]$ (by ImageElement).
+    Qed.
+
+    (4) For all $x \in A$ if $x \notin C$ then $h(x) = k(x)$ and $h(x) \in R$ and $g(h(x)) = x$.
+
+    Proof.
+    Let $x \in A$.
+    Assume $x \notin C$.
+    Then $x \in A \setminus C$ (by Difference).
+    $h(x) = k(x)$.
+    Hence the thesis (by 2).
+    Qed.
+
+    (5) $h : A \rightarrow B$.
+
+    Proof.
+    Let us show that for all $x \in A$ we have $h(x) \in B$.
+
+    Let $x \in A$.
+
+    Case $x \in C$.
+    Then $h(x) = f(x)$ (by 3).
+    $f(x) \in B$ (by MapFromTo).
+    End.
+
+    Case $x \notin C$.
+    Then $h(x) \in R$ (by 4).
+    Hence $h(x) \in B$ (by Subclass).
+    End. End.
+
+    Hence the thesis (by MapFromTo).
+    Qed.
+
+    (6) $h$ is injective.
+
+    Proof.
+    Let us show that for all $x,y \in \dom(h)$ if $h(x) = h(y)$ then $x = y$.
+
+    Let $x,y \in \dom(h)$.
+    Assume $h(x) = h(y)$.
+    Then $x,y \in A$.
+
+    Case $x \in C$ and $y \in C$.
+    Then $h(x) = f(x)$ and $h(y) = f(y)$ (by 3).
+    Hence $f(x) = f(y)$.
+    Hence $x = y$ (by Injective).
+    End.
+
+    Case $x \notin C$ and $y \notin C$.
+    Then $g(h(x)) = x$ and $g(h(y)) = y$ (by 4).
+    Hence $x = y$.
+    End.
+
+    Case $x \in C$ and $y \notin C$.
+    Then $h(x) \in f[C]$ (by 3).
+    $h(y) \in R$ (by 4).
+    Hence $h(y) \notin f[C]$ (by Difference).
+    Contradiction.
+    End.
+
+    Case $x \notin C$ and $y \in C$.
+    Then $h(y) \in f[C]$ (by 3).
+    $h(x) \in R$ (by 4).
+    Hence $h(x) \notin f[C]$ (by Difference).
+    Contradiction.
+    End. End.
+
+    Hence the thesis (by Injective).
+    Qed.
+
+    (7) $h$ is surjective onto $B$.
+
+    Proof.
+    Let us show that for every $y \in B$ there exists $x \in \dom(h)$ such that $h(x) = y$.
+
+    Let $y \in B$.
+
+    Case $y \in f[C]$.
+    Take $x \in C$ such that $f(x) = y$ (by ImageWitness).
+    Then $x \in A$ (by Subclass).
+    $h(x) = y$ (by 3).
+    End.
+
+    Case $y \notin f[C]$.
+    Then $y \in R$ (by Difference).
+    Hence $g(y) \in g[R]$ (by ImageElement).
+    Take $x \in A \setminus C$ such that $x = g(y)$.
+    Then $x \in A$ and $x \notin C$ (by Difference).
+    Hence $h(x) \in R$ and $g(h(x)) = x$ (by 4).
+    $h(x) \in B$ (by Subclass).
+    Hence $h(x) = y$ (by Injective).
+    End. End.
+
+    Hence the thesis (by Surjective).
+    Qed.
+
+    $h$ is a bijection between $A$ and $B$ (by 5, 6, 7, Bijection).
+    Hence the thesis (by Equinumerous).
+  \end{proof}
+\end{forthel}
+\end{document}

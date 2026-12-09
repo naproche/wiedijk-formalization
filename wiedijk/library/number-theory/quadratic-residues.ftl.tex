@@ -1,0 +1,1127 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Quadratic Residues}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A natural number $a$ is a \emph{square modulo $p$} (a quadratic
+residue) if $x \cdot x \equiv a$ modulo $p$ for some natural number
+$x$. The \emph{Legendre symbol} $\leg{a}{p}$ is $1$ if $a$ is a square
+modulo $p$ and $-1$ otherwise; it is used only for primes $p$ that do
+not divide $a$. An odd prime is written $q = 2h + 1$; this is the
+predicate ``$h$ halves $q$''. The main results:
+\begin{itemize}
+\item \emph{NonResiduePower}: if $a$ is not a square modulo $q$ then
+  $a^h \equiv -1$. The numbers $1, \dots, q - 1$ are paired by
+  $x \cdot y \equiv a$, so their product $(q-1)!$ is congruent to
+  $a^h$, and $(q-1)! \equiv -1$ by Wilson's theorem.
+\item \emph{GaussLemma}: let $r_k$ be the remainder of $a \cdot k$
+  modulo $q$ and $e_k = 1$ if $r_k \leq h$, $e_k = -1$ otherwise. Then
+  $a^h \equiv e_1 \cdots e_h$. Here the numbers $s_k = r_k$ or
+  $q - r_k$ are a rearrangement of $1, \dots, h$.
+\item \emph{EulerCriterion}: $a^h \equiv \leg{a}{q}$ modulo $q$; and
+  \emph{LegendreByTwist}: $\leg{a}{q} = e_1 \cdots e_h$.
+\end{itemize}
+The sequences are defined on all natural numbers; at $k = 0$ they have
+the values $s_0 = 0$ and $e_0 = 1$, and the products run over
+$k = 0, \dots, h$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/rearrangement.ftl.tex}]
+
+  [read \path{wiedijk/theorems/051-wilsons-theorem.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Squares modulo $p$ and the Legendre symbol}
+
+\begin{forthel}
+  Let $m,n,k,N,a,p,h$ denote natural numbers.
+
+  \begin{definition}[QuadraticResidue]
+    A square modulo $p$ is a natural number $a$ such that there exists a natural number $x$ such that $x * x$ is congruent to $a$ modulo $p$.
+  \end{definition}
+
+  \begin{lemma}[LegendreExists]
+    There exists a real number $s$ such that (if $a$ is a square modulo $p$ then $s = 1$) and (if $a$ is not a square modulo $p$ then $s = -1$).
+  \end{lemma}
+  \begin{proof}
+    Case $a$ is a square modulo $p$.
+    $1$ is a real number.
+    End.
+
+    Case $a$ is not a square modulo $p$.
+    $-1$ is a real number.
+    End.
+  \end{proof}
+
+  \begin{definition}[Legendre]
+    $\leg{a}{p}$ is a real number $s$ such that (if $a$ is a square modulo $p$ then $s = 1$) and (if $a$ is not a square modulo $p$ then $s = -1$).
+  \end{definition}
+
+  \begin{lemma}[LegendreValues]
+    $\leg{a}{p}$ is a sign and (if $a$ is a square modulo $p$ then $\leg{a}{p} = 1$) and (if $a$ is not a square modulo $p$ then $\leg{a}{p} = -1$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\leg{a}{p}$ is a real number and (if $a$ is a square modulo $p$ then $\leg{a}{p} = 1$) and (if $a$ is not a square modulo $p$ then $\leg{a}{p} = -1$) (by Legendre).
+    $\leg{a}{p} = 1$ or $\leg{a}{p} = -1$ (by 1).
+    Hence the thesis (by 1, Sign).
+  \end{proof}
+\end{forthel}
+
+
+\section{The product of $1, \dots, N$ as a product of a mask}
+
+\begin{forthel}
+  Let $m,n,k,N,a,p,h$ denote natural numbers.
+
+  \begin{lemma}[MaskFactorial]
+    Let $I$ be an identity sequence.
+    Let $u$ be a mask of $I$ on $\Seq{1}{N}$.
+    For all natural numbers $n$ if $n \leq N$ then $\Prod{u}{n + 1} = \fac{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \leq N$.
+    (1) For all objects $x$ ($x \in \Seq{1}{N}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq N$)) (by Segment, NaturalNumber).
+    (2) For all natural numbers $j$ (if $j \in \Seq{1}{N}$ then $u(j) = I(j)$) and (if $j \notin \Seq{1}{N}$ then $u(j) = 1$) (by Mask).
+
+    Case $n = 0$.
+    $0 < 1$ (by ZeroLessOne).
+    $0 \notin \Seq{1}{N}$ (by 1, NotLessEq).
+    $u(0) = 1$ (by 2, ZeroNatural).
+    $\Prod{u}{0 + 1} = \Prod{u}{0} * u(0)$ (by ProdSuccessor, ZeroNatural).
+    $\Prod{u}{0} = 1$ (by ProdZero).
+    $1 * 1 = 1$ (by MulOne).
+    Hence the thesis (by FactorialZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (3) $n = i + 1$ (by SubAdd).
+    (4) $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) If $i \leq N$ then $\Prod{u}{i + 1} = \fac{i}$.
+    $i \leq N$ (by 4, LessLessEq, LessEq).
+    (5) $\Prod{u}{i + 1} = \fac{i}$ (by 0).
+    $1 \leq n$ (by NonzeroPositive).
+    $n \in \Seq{1}{N}$ (by 1).
+    $u(n) = I(n)$ (by 2).
+    (6) $u(n) = n$ (by IdentitySequence).
+    $\Prod{u}{n + 1} = \Prod{u}{n} * u(n)$ (by ProdSuccessor).
+    $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialSuccessor).
+    Hence the thesis (by 3, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HalfUniqueSum]
+    Let $i,j$ be natural numbers such that $i + i = j + j$.
+    Then $i = j$.
+  \end{lemma}
+  \begin{proof}
+    $2 * i = i + i$ and $2 * j = j + j$ (by Double).
+    $0 < 2$ (by TwoPositive).
+    $2$ is nonzero (by LessIrreflexive).
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{Numbers that are not squares modulo a prime}
+
+\begin{forthel}
+  Let $m,n,k,N,a,p,h$ denote natural numbers.
+
+  \begin{definition}[Halves]
+    $h$ halves $p$ iff $p = (h + h) + 1$.
+  \end{definition}
+
+  \begin{lemma}[WilsonCongruent]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Then $\fac{(h + h)}$ is congruent to $-1$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number (by 99, PrimeBasics).
+    $h + h$ is a natural number (by 99, SumNatural).
+    $((h + h) + 1) - 1 = h + h$ (by 99, AddSub).
+    (2) $q$ divides $\fac{(h + h)} + 1$ (by 99, Wilson).
+    (3) $\fac{(h + h)} \in \mathbb{N}$ (by 99, FactorialNatural).
+
+    $\fac{(h + h)}$ is a natural number (by 99, 3, NaturalNumber).
+    Take a natural number $c$ such that $\fac{(h + h)} + 1 = q * c$ (by 99, 1, 2, Divides, SuccessorNatural).
+    $c$ is an integer (by 99, NaturalInteger).
+    $-(-1) = 1$ (by 99, NegNeg).
+    $\fac{(h + h)} - (-1) = q * c$.
+    Hence the thesis (by 99, 1, Congruent).
+  \end{proof}
+
+  \begin{lemma}[NonResiduePaired]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$ and $a$ is not a square modulo $q$.
+    Then $\Seq{1}{h + h}$ is paired for $a$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number and $q \neq 0$ (by 99, PrimeBasics).
+    (2) $h + h$ is a natural number (by 99, SumNatural).
+    (3) For all objects $x$ ($x \in \Seq{1}{h + h}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq h + h$)) (by 99, Segment, NaturalNumber).
+    (4) $h + h < q$ (by 99, 2, LessSuccessor).
+    (5) $0 < 1$ (by 99, ZeroLessOne).
+
+    (6) For all $x \in \Seq{1}{h + h}$ ($x$ is a natural number and $x \neq 0$ and $x < q$ and there exists a natural number $y$ such that $y \in \Seq{1}{h + h}$ and $y \neq x$ and $x * y$ is congruent to $a$ modulo $q$).
+    Proof.
+    Let $x \in \Seq{1}{h + h}$.
+    (7) $x$ is a natural number and $1 \leq x$ and $x \leq h + h$ (by 99, 3).
+    (8) $x \neq 0$ (by 99, 5, 7, NotLessEq).
+    (9) $x < q$ (by 99, 2, 4, 7, LessEqLess).
+    Take a natural number $w$ such that $w < q$ and $x * w$ has remainder $1$ modulo $q$ (by 99, 8, 9, InverseExists).
+
+    $x * w$ is a natural number (by 99, ProductNatural).
+    Take a natural number $c$ such that $x * w = (q * c) + 1$ (by 99, 1, Remainder).
+    $c$ is an integer (by 99, NaturalInteger).
+    $((q * c) + 1) - 1 = q * c$ (by 99, AddSub).
+    (10) $x * w$ is congruent to $1$ modulo $q$ (by 99, 1, Congruent).
+    $a * w$ is a natural number (by 99, ProductNatural).
+    (11) $\rem{a * w}{q}$ is a natural number and $\rem{a * w}{q} < q$ (by 99, 1, RemProperty).
+
+    Take a natural number $y$ such that $y = \rem{a * w}{q}$ (by 99, 11).
+    (12) $y$ is congruent to $a * w$ modulo $q$ (by 99, 1, CongruentRem).
+    (13) $x,y,w,a$ are integers and $1$ is an integer (by 99, NaturalInteger, OneNatural).
+    $a * w$ is an integer (by 99, 13, ProductInteger).
+    (14) $x$ is congruent to $x$ modulo $q$ and $a$ is congruent to $a$ modulo $q$ (by 99, 1, CongruentReflexive).
+    (15) $x * y$ is congruent to $x * (a * w)$ modulo $q$ (by 99, 1, 12, 13, 14, CongruentMul).
+    $x * (a * w) = (x * a) * w$ (by 99, MulAssociative).
+
+    $x * a = a * x$ (by 99, MulCommutative).
+    $(a * x) * w = a * (x * w)$ (by 99, MulAssociative).
+    (16) $x * (a * w) = a * (x * w)$.
+    $x * w$ is an integer (by 99, 13, ProductInteger).
+    (17) $a * (x * w)$ is congruent to $a * 1$ modulo $q$ (by 99, 1, 10, 13, 14, CongruentMul).
+    $a * 1 = a$ (by 99, MulOne).
+    (18) $x * y$ is congruent to $a$ modulo $q$ (by 99, 1, 15, 16, 17, CongruentTransitive).
+
+    (19) $y \neq 0$.
+    Proof.
+    Assume the contrary.
+    $x * 0 = 0$ (by 99, MulZero).
+    $0$ is congruent to $a$ modulo $q$ (by 99, 18).
+    $a$ is congruent to $0$ modulo $q$ (by 99, 1, CongruentSymmetric).
+    $q$ divides $a$ (by 99, 1, CongruentDivides).
+    Contradiction.
+    Qed.
+
+    (20) $y \neq x$.
+    Proof.
+    Assume the contrary.
+    $x * x$ is congruent to $a$ modulo $q$ (by 99, 18).
+    $a$ is a square modulo $q$ (by 99, 1, 7, QuadraticResidue).
+    Contradiction.
+    Qed.
+
+    $1 \leq y$ (by 99, 19, NonzeroPositive).
+    $y \leq h + h$ (by 99, 2, 11, LessSuccessorLessEq).
+    $y \in \Seq{1}{h + h}$ (by 99, 3).
+    Hence the thesis (by 99, 7, 8, 9, 18, 20).
+    Qed.
+
+    Hence the thesis (by 99, 1, 6, Paired).
+  \end{proof}
+
+  \begin{theorem}[NonResiduePower]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$ and $a$ is not a square modulo $q$.
+    Then $a^{h}$ is congruent to $-1$ modulo $q$.
+  \end{theorem}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number (by 99, PrimeBasics).
+    (2) $h + h$ is a natural number (by 99, SumNatural).
+    Take an identity sequence $I$ (by 99, IdentitySequenceExists).
+    (3) $\Seq{1}{h + h}$ is paired for $a$ modulo $q$ (by 99, NonResiduePaired).
+    $\Seq{1}{h + h}$ is equinumerous to $\Seq{1}{h + h}$ (by 99, EquinumerousReflexive).
+    (4) $\Seq{1}{h + h}$ is finite and $\card{\Seq{1}{h + h}} = h + h$ (by 99, 2, CardinalityCount).
+    $\Seq{1}{h + h}$ is balanced for $a$ modulo $q$ under $I$ (by 99, 2, 3, 4, PairedPower).
+
+    Take a natural number $j$ such that $h + h = j + j$ and $\Seq{1}{h + h}$ multiplies to $j$ for $a$ modulo $q$ under $I$ (by 99, 1, 4, Balanced).
+    (5) $j = h$ (by 99, HalfUniqueSum).
+    Take a mask $u$ of $I$ on $\Seq{1}{h + h}$ (by 99, MaskExists).
+    (6) $\Prod{u}{q}$ is congruent to $a^{h}$ modulo $q$ (by 99, 1, 5, MultipliesTo).
+    $h + h \leq h + h$ (by 99, 2, LessEqReflexive).
+    (7) $\Prod{u}{(h + h) + 1} = \fac{(h + h)}$ (by 99, 2, MaskFactorial).
+    (8) $\fac{(h + h)}$ is congruent to $-1$ modulo $q$ (by 99, WilsonCongruent).
+    $a^{h}$ is congruent to $\fac{(h + h)}$ modulo $q$ (by 99, 1, 6, 7, CongruentSymmetric).
+    Hence the thesis (by 99, 1, 8, CongruentTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Folding the remainders}
+
+A \emph{fold of $a$ modulo $p$ at $h$} is the sequence $s$ with
+$s(k) = r_k$ if $r_k \leq h$ and $s(k) = p - r_k$ otherwise, where
+$r_k$ is the remainder of $a \cdot k$; a \emph{twist} is the sequence
+$e$ of the corresponding signs. Then $a \cdot k \equiv e(k) \cdot s(k)$.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{definition}[Fold]
+    Assume $p \neq 0$.
+    A fold of $a$ modulo $p$ at $h$ is a real sequence $s$ such that for all natural numbers $k$ (if $\rem{a * k}{p} \leq h$ then $s(k) = \rem{a * k}{p}$) and (if $h < \rem{a * k}{p}$ then $s(k) = p - \rem{a * k}{p}$).
+  \end{definition}
+
+  \begin{definition}[Twist]
+    Assume $p \neq 0$.
+    A twist of $a$ modulo $p$ at $h$ is a real sequence $e$ such that for all natural numbers $k$ (if $\rem{a * k}{p} \leq h$ then $e(k) = 1$) and (if $h < \rem{a * k}{p}$ then $e(k) = -1$).
+  \end{definition}
+
+  \begin{lemma}[RemValues]
+    Assume $p \neq 0$.
+    Then $\rem{a * k}{p}$ is a natural number and $\rem{a * k}{p} < p$ and ($\rem{a * k}{p} \leq h$ or $h < \rem{a * k}{p}$) and (if $\rem{a * k}{p} \leq h$ then it is wrong that $h < \rem{a * k}{p}$).
+  \end{lemma}
+  \begin{proof}
+    $a * k$ is a natural number (by ProductNatural).
+    $\rem{a * k}{p}$ is a natural number and $\rem{a * k}{p} < p$ (by RemProperty).
+    Hence the thesis (by LessEqTotal, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[FoldExists]
+    Assume $p \neq 0$.
+    Then there exists a fold of $a$ modulo $p$ at $h$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all natural numbers $k$ ($\rem{a * k}{p}$ is a natural number and ($\rem{a * k}{p} \leq h$ or $h < \rem{a * k}{p}$) and (if $\rem{a * k}{p} \leq h$ then it is wrong that $h < \rem{a * k}{p}$)) (by RemValues).
+    (3) For all $k \in \mathbb{N}$ $\rem{a * k}{p}$ is a real number and $p - \rem{a * k}{p}$ is a real number (by 2, NaturalNumber).
+    Define \[ s(k) = \begin{cases} \rem{a * k}{p} & : \rem{a * k}{p} \leq h \\ p - \rem{a * k}{p} & : h < \rem{a * k}{p} \end{cases} \] for $k \in \mathbb{N}$.
+
+    (4) For all natural numbers $k$ $s(k)$ is a real number (by 1, 2, 3).
+    $s$ is a real sequence (by 1, 4, RealSequence).
+    For all natural numbers $k$ (if $\rem{a * k}{p} \leq h$ then $s(k) = \rem{a * k}{p}$) and (if $h < \rem{a * k}{p}$ then $s(k) = p - \rem{a * k}{p}$) (by 1, 2).
+    Hence $s$ is a fold of $a$ modulo $p$ at $h$ (by Fold).
+  \end{proof}
+
+  \begin{lemma}[TwistExists]
+    Assume $p \neq 0$.
+    Then there exists a twist of $a$ modulo $p$ at $h$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a real number and $-1$ is a real number.
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all natural numbers $k$ ($\rem{a * k}{p}$ is a natural number and ($\rem{a * k}{p} \leq h$ or $h < \rem{a * k}{p}$) and (if $\rem{a * k}{p} \leq h$ then it is wrong that $h < \rem{a * k}{p}$)) (by RemValues).
+    (3) For all $k \in \mathbb{N}$ $\rem{a * k}{p}$ is a real number (by 2, NaturalNumber).
+    Define \[ e(k) = \begin{cases} 1 & : \rem{a * k}{p} \leq h \\ -1 & : h < \rem{a * k}{p} \end{cases} \] for $k \in \mathbb{N}$.
+
+    (4) For all natural numbers $k$ $e(k)$ is a real number (by 1, 2).
+    $e$ is a real sequence (by 1, 4, RealSequence).
+    For all natural numbers $k$ (if $\rem{a * k}{p} \leq h$ then $e(k) = 1$) and (if $h < \rem{a * k}{p}$ then $e(k) = -1$) (by 1, 2).
+    Hence $e$ is a twist of $a$ modulo $p$ at $h$ (by Twist).
+  \end{proof}
+
+  \begin{lemma}[FoldCongruent]
+    Assume $p \neq 0$.
+    Let $s$ be a fold of $a$ modulo $p$ at $h$.
+    Let $e$ be a twist of $a$ modulo $p$ at $h$.
+    Then $e(k)$ is a sign and $s(k)$ is an integer and $a * k$ is congruent to $e(k) * s(k)$ modulo $p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a * k$ is a natural number (by ProductNatural).
+    Take a natural number $r$ such that $r = \rem{a * k}{p}$ (by RemValues).
+    (2) $a * k$ is congruent to $r$ modulo $p$ (by 1, CongruentRem).
+    (3) (If $r \leq h$ then $s(k) = r$) and (if $h < r$ then $s(k) = p - r$) (by Fold).
+    (4) (If $r \leq h$ then $e(k) = 1$) and (if $h < r$ then $e(k) = -1$) (by Twist).
+    (5) $r \leq h$ or $h < r$ (by LessEqTotal).
+    (6) $1$ is a sign and $-1$ is a sign (by Sign).
+    (7) $r$ is an integer and $p$ is an integer (by NaturalInteger).
+
+    Case $r \leq h$.
+    $1 * r = r$ (by OneMul).
+    Hence the thesis (by 2, 3, 4, 6, 7).
+    End.
+
+    Case $h < r$.
+    (8) $e(k) = -1$ and $s(k) = p - r$ (by 3, 4).
+    $p - r$ is an integer (by 7, NegInteger, SumInteger).
+    $(-1) * (p - r) = -(1 * (p - r))$ (by NegMul).
+    $1 * (p - r) = p - r$ (by OneMul).
+    $-(p - r) = r - p$ (by NegSub).
+    (9) $e(k) * s(k) = r - p$ (by 8).
+    $r - (r - p) = p$ (by SubSubCancel).
+    $p * 1 = p$ (by MulOne).
+    $1$ is an integer (by IntegerFacts).
+    $r$ is congruent to $r - p$ modulo $p$ (by Congruent).
+    $a * k$ is congruent to $r - p$ modulo $p$ (by 2, CongruentTransitive).
+    Hence the thesis (by 6, 8, 9).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{lemma}[ProductNotDivisible]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Assume $k \neq 0$ and $k \leq h$.
+    Then $\rem{a * k}{q}$ is a natural number and $\rem{a * k}{q} \neq 0$ and $\rem{a * k}{q} < q$ and $k < q$.
+  \end{lemma}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number and $q \neq 0$ (by 99, PrimeBasics).
+    (2) $h + h$ is a natural number (by 99, SumNatural).
+    $0 \leq h$ (by 99, NaturalNonnegative).
+    $0 + h \leq h + h$ (by 99, LessEqAdd).
+    $0 + h = h$ (by 99, ZeroAdd).
+    $h + h < q$ (by 99, 2, LessSuccessor).
+    (3) $k < q$ (by 99, 2, LessEqTransitive, LessEqLess).
+
+    (4) $q$ does not divide $k$ (by 99, 1, 3, SmallNotDivisible).
+    (5) $q$ does not divide $a * k$ (by 99, 4, EuclidsLemma).
+    (6) $a * k$ is a natural number (by 99, ProductNatural).
+    (7) $\rem{a * k}{q}$ is a natural number and $\rem{a * k}{q} < q$ and $a * k$ has remainder $\rem{a * k}{q}$ modulo $q$ (by 99, 1, 6, RemProperty).
+    Take a natural number $r$ such that $r = \rem{a * k}{q}$ (by 99, 7).
+    Take a natural number $c$ such that $a * k = (q * c) + r$ (by 99, 1, 6, 7, Remainder).
+    $(q * c) + 0 = q * c$ (by 99, AddZero).
+    $r \neq 0$ (by 99, 1, 5, 6, Divides).
+    Hence the thesis (by 99, 3, 7).
+  \end{proof}
+
+  \begin{lemma}[FoldRange]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $s$ be a fold of $a$ modulo $q$ at $h$.
+    Assume $k \neq 0$ and $k \leq h$.
+    Then $s(k)$ is a natural number and $s(k) \neq 0$ and $s(k) \leq h$.
+  \end{lemma}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number and $q \neq 0$ (by 99, PrimeBasics).
+    (2) $\rem{a * k}{q}$ is a natural number and $\rem{a * k}{q} \neq 0$ and $\rem{a * k}{q} < q$ (by 99, ProductNotDivisible).
+    Take a natural number $r$ such that $r = \rem{a * k}{q}$ (by 99, 2).
+    (3) (If $r \leq h$ then $s(k) = r$) and (if $h < r$ then $s(k) = q - r$) (by 99, 1, Fold).
+    (4) $r \leq h$ or $h < r$ (by 99, LessEqTotal).
+
+    Case $r \leq h$.
+    Hence the thesis (by 99, 2, 3).
+    End.
+
+    Case $h < r$.
+    (5) $s(k) = q - r$ (by 99, 3).
+    $r \leq q$ (by 99, 2, LessEq).
+    (6) $q - r$ is a natural number (by 99, 1, DifferenceNatural).
+    $q - r$ is positive (by 99, 2, LessSub).
+    (7) $q - r \neq 0$ (by 99, LessIrreflexive).
+    $h + 1$ is a natural number (by 99, SuccessorNatural).
+    (8) $h + 1 \leq r$ (by 99, Discrete).
+    $(q - r) + r = q$ (by 99, SubAdd).
+    $(q - r) + (h + 1) \leq (q - r) + r$ (by 99, 8, LessEqAdd, AddCommutative).
+    $h + (h + 1) = (h + h) + 1$ (by 99, AddAssociative).
+    (9) $(q - r) + (h + 1) \leq h + (h + 1)$.
+    $((q - r) + (h + 1)) + (-(h + 1)) \leq (h + (h + 1)) + (-(h + 1))$ (by 99, 9, LessEqAdd).
+    $((q - r) + (h + 1)) - (h + 1) = q - r$ and $(h + (h + 1)) - (h + 1) = h$ (by 99, AddSub).
+    $q - r \leq h$.
+    Hence the thesis (by 99, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FoldZero]
+    Assume $p \neq 0$.
+    Let $s$ be a fold of $a$ modulo $p$ at $h$.
+    Let $e$ be a twist of $a$ modulo $p$ at $h$.
+    Then $s(0) = 0$ and $e(0) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $a * 0 = 0$ (by MulZero).
+    $0 < p$ (by NonzeroPositive).
+    $\rem{0}{p} = 0$ (by ZeroNatural, RemSmall).
+    $0 \leq h$ (by NaturalNonnegative).
+    $\rem{a * 0}{p} \leq h$.
+    Hence the thesis (by ZeroNatural, Fold, Twist).
+  \end{proof}
+
+  \begin{lemma}[SignCases]
+    Let $e,d$ be signs.
+    Then $e = d$ or $d = -e$.
+  \end{lemma}
+  \begin{proof}
+    ($e = 1$ or $e = -1$) and ($d = 1$ or $d = -1$) (by Sign).
+    $-(-1) = 1$ (by NegNeg).
+  \end{proof}
+
+  \begin{lemma}[FoldInjective]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $s$ be a fold of $a$ modulo $q$ at $h$.
+    Assume $k \neq 0$ and $k \leq h$ and $l \neq 0$ and $l \leq h$.
+    Assume $s(k) = s(l)$.
+    Then $k = l$.
+  \end{lemma}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number and $q \neq 0$ (by 99, PrimeBasics).
+    Take a twist $e$ of $a$ modulo $q$ at $h$ (by 99, 1, TwistExists).
+    (2) $e(k)$ is a sign and $s(k)$ is an integer and $a * k$ is congruent to $e(k) * s(k)$ modulo $q$ (by 99, 1, FoldCongruent).
+    (3) $e(l)$ is a sign and $a * l$ is congruent to $e(l) * s(l)$ modulo $q$ (by 99, 1, FoldCongruent).
+    (4) $k < q$ and $l < q$ (by 99, ProductNotDivisible).
+    (5) $k,l$ are integers and $0$ is an integer (by 99, NaturalInteger, ZeroNatural).
+    (6) $e(k) = e(l)$ or $e(l) = -e(k)$ (by 99, 2, 3, SignCases).
+    Take a real number $t$ such that $t = e(k) * s(k)$.
+
+    Case $e(k) = e(l)$.
+    $a * l$ is congruent to $t$ modulo $q$ (by 99, 3).
+    $t$ is congruent to $a * l$ modulo $q$ (by 99, 1, CongruentSymmetric).
+    $a * k$ is congruent to $a * l$ modulo $q$ (by 99, 1, 2, CongruentTransitive).
+    $k$ is congruent to $l$ modulo $q$ (by 99, 5, CongruentCancel).
+    Hence the thesis (by 99, 1, 4, CongruentSmall).
+    End.
+
+    Case $e(l) = -e(k)$.
+    $(-e(k)) * s(k) = -(e(k) * s(k))$ (by 99, NegMul).
+    (7) $a * l$ is congruent to $-t$ modulo $q$ (by 99, 3).
+    (8) $(a * k) + (a * l)$ is congruent to $t + (-t)$ modulo $q$ (by 99, 1, 2, 7, CongruentAdd).
+    $t + (-t) = 0$ (by 99, AddNegative).
+    $a * (k + l) = (a * k) + (a * l)$ (by 99, Distributive).
+    $a * 0 = 0$ (by 99, MulZero).
+    (9) $a * (k + l)$ is congruent to $a * 0$ modulo $q$ (by 99, 8).
+    (10) $k + l$ is a natural number (by 99, SumNatural).
+    $k + l$ is an integer (by 99, 10, NaturalInteger).
+    $k + l$ is congruent to $0$ modulo $q$ (by 99, 5, 9, CongruentCancel).
+    (11) $q$ divides $k + l$ (by 99, 1, 10, CongruentDivides).
+    $k + l \leq h + h$ (by 99, LessEqAddBoth).
+    $h + h$ is a natural number (by 99, SumNatural).
+    $h + h < q$ (by 99, LessSuccessor).
+    (12) $k + l < q$ (by 99, 1, 10, LessEqLess).
+    $0 < k$ (by 99, NonzeroPositive).
+    $0 \leq l$ (by 99, NaturalNonnegative).
+    $0 + 0 < k + l$ (by 99, LessEqLess, LessAdd, LessEqAdd, AddCommutative).
+    $0 + 0 = 0$ (by 99, ZeroAdd).
+    $k + l \neq 0$ (by 99, LessIrreflexive).
+    $q \leq k + l$ (by 99, 1, 10, 11, DivisorLessEq).
+    Contradiction (by 99, 1, 10, 12, NotLessEq).
+    End.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{lemma}[FoldNatural]
+    Assume $p \neq 0$.
+    Let $s$ be a fold of $a$ modulo $p$ at $h$.
+    Then $s(k)$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rem{a * k}{p}$ is a natural number and $\rem{a * k}{p} < p$ and ($\rem{a * k}{p} \leq h$ or $h < \rem{a * k}{p}$) (by RemValues).
+    Take a natural number $r$ such that $r = \rem{a * k}{p}$ (by 1).
+    (2) (If $r \leq h$ then $s(k) = r$) and (if $h < r$ then $s(k) = p - r$) (by Fold).
+    $r \leq p$ (by 1, LessEq).
+    $p - r$ is a natural number (by DifferenceNatural).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[FoldPermutes]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $s$ be a fold of $a$ modulo $q$ at $h$.
+    Then $s$ permutes below $h + 1$.
+  \end{lemma}
+  \begin{proof}
+    (99) $q = (h + h) + 1$ (by Halves).
+    (1) $q$ is a natural number and $q \neq 0$ (by 99, PrimeBasics).
+    (12) For all natural numbers $k$ if $k \neq 0$ and $k \leq h$ then $s(k)$ is a natural number and $s(k) \neq 0$ and $s(k) \leq h$ (by 99, FoldRange).
+    (13) For all natural numbers $i,k$ if $i \neq 0$ and $i \leq h$ and $k \neq 0$ and $k \leq h$ and $s(i) = s(k)$ then $i = k$ (by 99, FoldInjective).
+    Take a twist $e$ of $a$ modulo $q$ at $h$ (by 99, 1, TwistExists).
+    (2) $s(0) = 0$ (by 99, 1, FoldZero).
+    (3) $h + 1$ is a natural number and $h < h + 1$ (by 99, SuccessorNatural, LessSuccessor).
+    $0 \leq h$ (by 99, NaturalNonnegative).
+    (4) $0 < h + 1$ (by 99, 3, LessEqLess).
+
+    (5) For all natural numbers $k$ if $k < h + 1$ then $s(k)$ is a natural number and $s(k) < h + 1$.
+    Proof.
+    Let $k$ be a natural number such that $k < h + 1$.
+    $k \leq h$ (by 99, LessSuccessorLessEq).
+
+    Case $k = 0$.
+    Hence the thesis (by 99, 2, 4, ZeroNatural).
+    End.
+
+    Case $k \neq 0$.
+    $s(k)$ is a natural number and $s(k) \leq h$ (by 99, 12).
+    Hence the thesis (by 99, 3, LessEqLess).
+    End.
+    Qed.
+
+    (6) For all natural numbers $i,k$ if $i < h + 1$ and $k < h + 1$ and $s(i) = s(k)$ then $i = k$.
+    Proof.
+    Let $i,k$ be natural numbers.
+    Assume $i < h + 1$ and $k < h + 1$ and $s(i) = s(k)$.
+    (7) $i \leq h$ and $k \leq h$ (by 99, LessSuccessorLessEq).
+    (8) If $i \neq 0$ then $s(i) \neq 0$ (by 99, 7, 12).
+    (9) If $k \neq 0$ then $s(k) \neq 0$ (by 99, 7, 12).
+
+    Case $i = 0$.
+    Hence $k = 0$ (by 99, 2, 9).
+    End.
+
+    Case $i \neq 0$.
+    (10) $i \neq 0$ and $k \neq 0$ (by 99, 2, 8).
+    (11) $s(i) = s(k)$.
+    Hence $i = k$ (by 99, 7, 10, 11, 13).
+    End.
+    Qed.
+
+    Hence the thesis (by 99, 3, 5, 6, Permutes).
+  \end{proof}
+\end{forthel}
+
+
+\section{Products of signs and of multiples}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{definition}[TermwiseProduct]
+    Let $f,g$ be real sequences.
+    A termwise product of $f$ and $g$ is a real sequence $w$ such that $w(k) = f(k) * g(k)$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[TermwiseProductExists]
+    Let $f,g$ be real sequences.
+    Then there exists a termwise product of $f$ and $g$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $f(k) * g(k)$ is a real number (by NaturalNumber, RealSequence).
+    Define $w(k) = f(k) * g(k)$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $w(k)$ is a real number (by 1, 2).
+    $w$ is a real sequence (by 1, 3, RealSequence).
+    For all natural numbers $k$ we have $w(k) = f(k) * g(k)$ (by 1).
+    Hence $w$ is a termwise product of $f$ and $g$ (by TermwiseProduct).
+  \end{proof}
+
+  \begin{lemma}[TermwiseProductProd]
+    Let $f,g$ be real sequences.
+    Let $w$ be a termwise product of $f$ and $g$.
+    For all natural numbers $n$ we have $\Prod{w}{n} = \Prod{f}{n} * \Prod{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Prod{w}{0} = 1$ and $\Prod{f}{0} = 1$ and $\Prod{g}{0} = 1$ (by ProdZero).
+    $1 * 1 = 1$ (by MulOne).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\Prod{w}{i} = \Prod{f}{i} * \Prod{g}{i}$.
+    (1) $\Prod{w}{i + 1} = \Prod{w}{i} * w(i)$ and $\Prod{f}{i + 1} = \Prod{f}{i} * f(i)$ and $\Prod{g}{i + 1} = \Prod{g}{i} * g(i)$ (by ProdSuccessor).
+    (2) $w(i) = f(i) * g(i)$ (by TermwiseProduct).
+    $f(i),g(i)$ are real numbers (by RealSequence).
+    $(\Prod{f}{i} * \Prod{g}{i}) * (f(i) * g(i)) = (\Prod{f}{i} * f(i)) * (\Prod{g}{i} * g(i))$ (by MulShuffle).
+    Hence the thesis (by 0, 1, 2).
+    End.
+  \end{proof}
+
+  \begin{definition}[Signed]
+    Let $e$ be a real sequence.
+    $e$ is signed iff $e(k)$ is a sign for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[SignedProd]
+    Let $e$ be a real sequence that is signed.
+    For all natural numbers $n$ $\Prod{e}{n}$ is a sign.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Prod{e}{0} = 1$ (by ProdZero).
+    Hence the thesis (by Sign).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    $n = i + 1$ (by SubAdd).
+    $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) $\Prod{e}{i}$ is a sign.
+    $e(i)$ is a sign (by Signed).
+    $\Prod{e}{i + 1} = \Prod{e}{i} * e(i)$ (by ProdSuccessor).
+    Hence the thesis (by 0, SignFacts).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TwistSigned]
+    Assume $p \neq 0$.
+    Let $e$ be a twist of $a$ modulo $p$ at $h$.
+    Then $e$ is signed.
+  \end{lemma}
+  \begin{proof}
+    Take a fold $s$ of $a$ modulo $p$ at $h$ (by FoldExists).
+    For all natural numbers $k$ $e(k)$ is a sign (by FoldCongruent).
+    Hence the thesis (by Signed).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{definition}[MultipleSequence]
+    A multiple sequence of $a$ is a real sequence $J$ such that $J(k) = a * k$ for all natural numbers $k$.
+  \end{definition}
+
+  \begin{lemma}[MultipleSequenceExists]
+    There exists a multiple sequence of $a$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all $k \in \mathbb{N}$ $a * k$ is a real number (by NaturalNumber).
+    Define $J(k) = a * k$ for $k$ in $\mathbb{N}$.
+    (3) For all natural numbers $k$ $J(k)$ is a real number (by 1, 2).
+    $J$ is a real sequence (by 1, 3, RealSequence).
+    For all natural numbers $k$ we have $J(k) = a * k$ (by 1).
+    Hence $J$ is a multiple sequence of $a$ (by MultipleSequence).
+  \end{proof}
+
+  \begin{lemma}[MaskMultiples]
+    Let $J$ be a multiple sequence of $a$.
+    Let $u$ be a mask of $J$ on $\Seq{1}{N}$.
+    For all natural numbers $n$ if $n \leq N$ then $\Prod{u}{n + 1} = a^{n} * \fac{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $n \leq N$.
+    (1) For all objects $x$ ($x \in \Seq{1}{N}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq N$)) (by Segment, NaturalNumber).
+    (2) For all natural numbers $j$ (if $j \in \Seq{1}{N}$ then $u(j) = J(j)$) and (if $j \notin \Seq{1}{N}$ then $u(j) = 1$) (by Mask).
+
+    Case $n = 0$.
+    $0 < 1$ (by ZeroLessOne).
+    $0 \notin \Seq{1}{N}$ (by 1, NotLessEq).
+    $u(0) = 1$ (by 2, ZeroNatural).
+    $\Prod{u}{0 + 1} = \Prod{u}{0} * u(0)$ (by ProdSuccessor, ZeroNatural).
+
+    $\Prod{u}{0} = 1$ (by ProdZero).
+    $1 * 1 = 1$ (by MulOne).
+    $a^{0} = 1$ (by PowerZero).
+    $\fac{0} = 1$ (by FactorialZero).
+    Hence the thesis.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $i$ such that $i = n - 1$ (by Predecessor).
+    (3) $n = i + 1$ (by SubAdd).
+    (4) $i < n$ (by LessSuccessor).
+    $i \prec n$ (by InductionOrder).
+    (0) If $i \leq N$ then $\Prod{u}{i + 1} = a^{i} * \fac{i}$.
+    $i \leq N$ (by 4, LessLessEq, LessEq).
+    (5) $\Prod{u}{i + 1} = a^{i} * \fac{i}$ (by 0).
+    $1 \leq n$ (by NonzeroPositive).
+    $n \in \Seq{1}{N}$ (by 1).
+    $u(n) = J(n)$ (by 2).
+    (6) $u(n) = a * n$ (by MultipleSequence).
+    (7) $\Prod{u}{n + 1} = \Prod{u}{n} * u(n)$ (by ProdSuccessor).
+    (8) $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialSuccessor).
+    (9) $a^{i + 1} = a^{i} * a$ (by PowerSuccessor).
+    $\fac{i} \in \mathbb{N}$ (by FactorialNatural).
+    $\fac{i}$ is a real number.
+    $(a^{i} * \fac{i}) * (a * n) = (a^{i} * a) * (\fac{i} * n)$ (by MulShuffle).
+    Hence the thesis (by 3, 5, 6, 7, 8, 9).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PrimeAboveFactorial]
+    Let $q$ be a prime number.
+    For all natural numbers $m$ if $m < q$ then $\fac{m}$ is a natural number and $q$ does not divide $\fac{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number.
+    Assume $m < q$.
+    (1) $q$ is a natural number and $1 < q$ (by PrimeBasics).
+    $\fac{m} \in \mathbb{N}$ (by FactorialNatural).
+    (2) $\fac{m}$ is a natural number (by NaturalNumber).
+
+    Case $m = 0$.
+    $\fac{0} = 1$ (by FactorialZero).
+    $q \neq 1$ (by 1, LessIrreflexive).
+    $q$ does not divide $1$ (by 1, DividesOne).
+    Hence the thesis (by 2).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $i$ such that $i = m - 1$ (by Predecessor).
+    (3) $m = i + 1$ (by SubAdd).
+    (4) $i < m$ (by LessSuccessor).
+    $i \prec m$ (by InductionOrder).
+    (0) If $i < q$ then $\fac{i}$ is a natural number and $q$ does not divide $\fac{i}$.
+    $i < q$ (by 1, 4, LessTransitive).
+    (5) $\fac{i}$ is a natural number and $q$ does not divide $\fac{i}$ (by 0).
+    (6) $q$ does not divide $m$ (by 1, SmallNotDivisible).
+    $\fac{(i + 1)} = \fac{i} * (i + 1)$ (by FactorialSuccessor).
+    $q$ does not divide $\fac{i} * m$ (by 5, 6, EuclidsLemma).
+    Hence the thesis (by 2, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The lemma of Gauss}
+
+The sequence $s$ is \emph{numbering} if its values are natural
+numbers; then a \emph{relabelling of $g$ by $s$} is the sequence
+$k \mapsto g(s(k))$.
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{definition}[Numbering]
+    Let $s$ be a real sequence.
+    $s$ is numbering iff $s(k)$ is a natural number for all natural numbers $k$.
+  \end{definition}
+
+  \begin{definition}[Relabelling]
+    Let $g,s$ be real sequences.
+    Assume that $s$ is numbering.
+    A relabelling of $g$ by $s$ is a real sequence $c$ such that for all natural numbers $k$ we have $c(k) = g(s(k))$.
+  \end{definition}
+
+  \begin{lemma}[RelabellingExists]
+    Let $g,s$ be real sequences.
+    Assume that $s$ is numbering.
+    Then there exists a relabelling of $g$ by $s$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ $k \in \mathbb{N}$ (by NaturalNumber).
+    (2) For all natural numbers $k$ $s(k)$ is a natural number (by Numbering).
+    (3) For all $k \in \mathbb{N}$ $s(k)$ is a natural number and $g(s(k))$ is a real number (by 2, NaturalNumber, RealSequence).
+    Define $c(k) = g(s(k))$ for $k$ in $\mathbb{N}$.
+    (4) For all natural numbers $k$ $c(k)$ is a real number (by 1, 3).
+    $c$ is a real sequence (by 1, 4, RealSequence).
+    For all natural numbers $k$ we have $c(k) = g(s(k))$ (by 1).
+    Hence $c$ is a relabelling of $g$ by $s$ (by Relabelling).
+  \end{proof}
+
+  \begin{lemma}[RelabellingRelabels]
+    Let $g,s$ be real sequences.
+    Assume that $s$ is numbering.
+    Let $c$ be a relabelling of $g$ by $s$.
+    Then $c$ relabels $g$ by $s$ below $m$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $k$ $s(k)$ is a natural number and $c(k) = g(s(k))$ (by Numbering, Relabelling).
+    Hence the thesis (by Relabels).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{lemma}[FoldNumbering]
+    Assume $p \neq 0$.
+    Let $s$ be a fold of $a$ modulo $p$ at $h$.
+    Then $s$ is numbering.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $k$ $s(k)$ is a natural number (by FoldNatural).
+    Hence the thesis (by Numbering).
+  \end{proof}
+
+  \begin{lemma}[FoldedFactorial]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $s$ be a fold of $a$ modulo $q$ at $h$.
+    Let $I$ be an identity sequence.
+    Let $u$ be a mask of $I$ on $\Seq{1}{h}$.
+    Let $c$ be a real sequence that relabels $u$ by $s$ below $h + 1$.
+    Then $\Prod{c}{h + 1} = \fac{h}$.
+  \end{lemma}
+  \begin{proof}
+    (3) $s$ permutes below $h + 1$ (by FoldPermutes).
+    $h \leq h$ (by LessEqReflexive).
+    (4) $\Prod{u}{h + 1} = \fac{h}$ (by MaskFactorial).
+    $\Prod{c}{h + 1} = \Prod{u}{h + 1}$ (by 3, Permutation).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{lemma}[GaussTerm]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $s$ be a fold of $a$ modulo $q$ at $h$.
+    Let $e$ be a twist of $a$ modulo $q$ at $h$.
+    Let $I$ be an identity sequence.
+    Let $u$ be a mask of $I$ on $\Seq{1}{h}$.
+    Assume $k < h + 1$.
+    Then (if $k = 0$ then $e(k) * u(s(k)) = 1$) and (if $k \neq 0$ then $a * k$ is congruent to $e(k) * u(s(k))$ modulo $q$) and $e(k) * u(s(k))$ is an integer and $k \leq h$ and $s(k)$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) For all objects $x$ ($x \in \Seq{1}{h}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq h$)) (by Segment, NaturalNumber).
+    (3) For all natural numbers $j$ (if $j \in \Seq{1}{h}$ then $u(j) = I(j)$) and (if $j \notin \Seq{1}{h}$ then $u(j) = 1$) (by Mask).
+    (4) $e(k)$ is a sign and $s(k)$ is an integer and $a * k$ is congruent to $e(k) * s(k)$ modulo $q$ (by 1, FoldCongruent).
+    (5) $k \leq h$ (by LessSuccessorLessEq).
+    (6) $s(k)$ is a natural number (by 1, FoldNatural).
+    (7) $e(k)$ is an integer (by 4, SignFacts).
+
+    Case $k = 0$.
+    $s(0) = 0$ and $e(0) = 1$ (by 1, FoldZero).
+    $0 < 1$ (by ZeroLessOne).
+    $0 \notin \Seq{1}{h}$ (by 2, NotLessEq).
+    $u(0) = 1$ (by 3, ZeroNatural).
+    $1 * 1 = 1$ (by MulOne).
+    $1$ is an integer (by IntegerFacts).
+    Hence the thesis (by 5, 6).
+    End.
+
+    Case $k \neq 0$.
+    $s(k)$ is a natural number and $s(k) \neq 0$ and $s(k) \leq h$ (by 5, FoldRange).
+    $1 \leq s(k)$ (by NonzeroPositive).
+    $s(k) \in \Seq{1}{h}$ (by 2).
+    $u(s(k)) = I(s(k))$ (by 3).
+    (8) $u(s(k)) = s(k)$ (by IdentitySequence).
+    $e(k) * s(k)$ is an integer (by 4, 7, ProductInteger).
+    Hence the thesis (by 4, 5, 6, 8).
+    End.
+  \end{proof}
+
+  \begin{theorem}[GaussLemma]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $e$ be a twist of $a$ modulo $q$ at $h$.
+    Then $\Prod{e}{h + 1}$ is a sign and $a^{h}$ is congruent to $\Prod{e}{h + 1}$ modulo $q$.
+  \end{theorem}
+  \begin{proof}
+    (1) $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) $h + 1$ is a natural number (by SuccessorNatural).
+    $e$ is signed (by 1, TwistSigned).
+    (3) $\Prod{e}{h + 1}$ is a sign (by 2, SignedProd).
+    Take a fold $s$ of $a$ modulo $q$ at $h$ (by 1, FoldExists).
+
+    Take an identity sequence $I$ (by IdentitySequenceExists).
+    Take a mask $u$ of $I$ on $\Seq{1}{h}$ (by MaskExists).
+    Take a multiple sequence $J$ of $a$ (by MultipleSequenceExists).
+    Take a mask $A$ of $J$ on $\Seq{1}{h}$ (by MaskExists).
+    (4) $s$ is numbering (by 1, FoldNumbering).
+
+    Take a relabelling $c$ of $u$ by $s$ (by 4, RelabellingExists).
+    $c$ relabels $u$ by $s$ below $h + 1$ (by 4, RelabellingRelabels).
+    (5) $\Prod{c}{h + 1} = \fac{h}$ (by FoldedFactorial).
+    Take a termwise product $w$ of $e$ and $c$ (by TermwiseProductExists).
+    (6) $\Prod{w}{h + 1} = \Prod{e}{h + 1} * \Prod{c}{h + 1}$ (by 2, TermwiseProductProd).
+
+    $h \leq h$ (by LessEqReflexive).
+    (7) $\Prod{A}{h + 1} = a^{h} * \fac{h}$ (by MaskMultiples).
+    (8) For all objects $x$ ($x \in \Seq{1}{h}$ iff ($x$ is a natural number and $1 \leq x$ and $x \leq h$)) (by Segment, NaturalNumber).
+    (9) For all natural numbers $j$ (if $j \in \Seq{1}{h}$ then $A(j) = J(j)$) and (if $j \notin \Seq{1}{h}$ then $A(j) = 1$) (by Mask).
+    (10) For all natural numbers $j$ we have $w(j) = e(j) * c(j)$ (by TermwiseProduct).
+    (11) For all natural numbers $j$ we have $c(j) = u(s(j))$ (by 4, Relabelling).
+
+    (12) For all natural numbers $k$ if $k < h + 1$ then $A(k)$ is an integer and $w(k)$ is an integer and $A(k)$ is congruent to $w(k)$ modulo $q$.
+    Proof.
+    Let $k$ be a natural number such that $k < h + 1$.
+    (13) (If $k = 0$ then $e(k) * u(s(k)) = 1$) and (if $k \neq 0$ then $a * k$ is congruent to $e(k) * u(s(k))$ modulo $q$) and $e(k) * u(s(k))$ is an integer and $k \leq h$ (by GaussTerm).
+    (14) $w(k) = e(k) * u(s(k))$ (by 10, 11).
+
+    Case $k = 0$.
+    $0 < 1$ (by ZeroLessOne).
+    $0 \notin \Seq{1}{h}$ (by 8, NotLessEq).
+    $A(0) = 1$ (by 9, ZeroNatural).
+    $1$ is an integer (by IntegerFacts).
+    Hence the thesis (by 1, 13, 14, CongruentReflexive).
+    End.
+
+    Case $k \neq 0$.
+    $1 \leq k$ (by NonzeroPositive).
+    $k \in \Seq{1}{h}$ (by 8, 13).
+    $A(k) = J(k)$ (by 9).
+    (15) $A(k) = a * k$ (by MultipleSequence).
+    $a * k$ is an integer (by ProductNatural, NaturalInteger).
+    Hence the thesis (by 13, 14, 15).
+    End.
+    Qed.
+
+    (16) $A$ is congruent to $w$ below $h + 1$ modulo $q$ (by 1, 2, 12, CongruentBelow).
+    (17) $\Prod{A}{h + 1}$ is congruent to $\Prod{w}{h + 1}$ modulo $q$ (by 1, 2, 16, CongruentProd).
+    (18) $\fac{h}$ is a natural number and $q$ does not divide $\fac{h}$.
+    Proof.
+    $q = (h + h) + 1$ (by Halves).
+    $0 \leq h$ (by NaturalNonnegative).
+
+    $0 + h \leq h + h$ (by LessEqAdd).
+    $0 + h = h$ (by ZeroAdd).
+    $h + h$ is a natural number (by SumNatural).
+    $h + h < q$ (by LessSuccessor).
+    $h < q$ (by LessEqLess).
+    Hence the thesis (by PrimeAboveFactorial).
+    Qed.
+
+    $a^{h} * \fac{h} = \fac{h} * a^{h}$ (by MulCommutative).
+    $\Prod{e}{h + 1} * \fac{h} = \fac{h} * \Prod{e}{h + 1}$ (by MulCommutative).
+    (19) $\fac{h} * a^{h}$ is congruent to $\fac{h} * \Prod{e}{h + 1}$ modulo $q$ (by 5, 6, 7, 17).
+    (20) $a^{h}$ is an integer (by NaturalInteger, IntegerPower).
+    (21) $\Prod{e}{h + 1}$ is an integer (by 3, SignFacts).
+    $a^{h}$ is congruent to $\Prod{e}{h + 1}$ modulo $q$ (by 18, 19, 20, 21, CongruentCancel).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{Euler's criterion}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{lemma}[OddPrime]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Then $q$ is a natural number and $q = (h + h) + 1$ and $2 < q$ and $h \neq 0$ and $h < q$ and $q \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q$ is a natural number and $1 < q$ and $q \neq 0$ (by PrimeBasics).
+    (2) $q = (h + h) + 1$ (by Halves).
+    $0 + 0 = 0$ and $0 + 1 = 1$ (by ZeroAdd).
+    (3) $h \neq 0$ (by 1, 2, LessIrreflexive).
+    $1 \leq h$ (by 3, NonzeroPositive).
+    $1 + 1 \leq h + h$ (by LessEqAddBoth).
+    $h + h$ is a natural number (by SumNatural).
+
+    $h + h < (h + h) + 1$ (by LessSuccessor).
+    $2 = 1 + 1$ (by Two).
+    (4) $2 < q$ (by 2, LessEqLess).
+    $0 \leq h$ (by NaturalNonnegative).
+    $0 + h \leq h + h$ (by LessEqAdd).
+    $0 + h = h$ (by ZeroAdd).
+    $h < q$ (by 2, LessEqLess).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SquareRootUnit]
+    Let $q$ be a prime number.
+    Assume that $q$ does not divide $a$.
+    Let $x$ be a natural number such that $x * x$ is congruent to $a$ modulo $q$.
+    Then $q$ does not divide $x$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $q$ is a natural number (by PrimeBasics).
+    $x * x$ is a natural number (by ProductNatural).
+    $q$ divides $x * x$ (by 1, DividesProduct).
+    (2) $x * x$ is congruent to $0$ modulo $q$ (by 1, CongruentDivides).
+    $a$ is congruent to $x * x$ modulo $q$ (by 1, CongruentSymmetric).
+    $a$ is congruent to $0$ modulo $q$ (by 1, 2, CongruentTransitive).
+    $q$ divides $a$ (by 1, CongruentDivides).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{theorem}[EulerCriterion]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Then $a^{h}$ is congruent to $\leg{a}{q}$ modulo $q$.
+  \end{theorem}
+  \begin{proof}
+    (1) $q$ is a natural number and $q \neq 0$ (by PrimeBasics).
+    (2) (If $a$ is a square modulo $q$ then $\leg{a}{q} = 1$) and (if $a$ is not a square modulo $q$ then $\leg{a}{q} = -1$) (by 1, LegendreValues).
+
+    Case $a$ is not a square modulo $q$.
+    $a^{h}$ is congruent to $-1$ modulo $q$ (by NonResiduePower).
+    Hence the thesis (by 2).
+    End.
+
+    Case $a$ is a square modulo $q$.
+    Take a natural number $x$ such that $x * x$ is congruent to $a$ modulo $q$ (by 1, QuadraticResidue).
+    (3) $q$ does not divide $x$ (by SquareRootUnit).
+    Take a twist $e$ of $x$ modulo $q$ at $h$ (by 1, TwistExists).
+    (4) $\Prod{e}{h + 1}$ is a sign and $x^{h}$ is congruent to $\Prod{e}{h + 1}$ modulo $q$ (by 3, GaussLemma).
+    Take a sign $d$ such that $d = \Prod{e}{h + 1}$ (by 4).
+    (5) $d$ is an integer and $d * d = 1$ (by SignFacts).
+    (6) $x$ is an integer and $a$ is an integer (by NaturalInteger).
+    (7) $x^{h}$ is an integer (by 6, IntegerPower).
+    (8) $x^{h} * x^{h}$ is congruent to $d * d$ modulo $q$ (by 1, 4, 5, 7, CongruentMul).
+    (9) $(x * x)^{h} = x^{h} * x^{h}$ (by PowerOfProduct).
+    $x * x$ is an integer (by 6, ProductInteger).
+    $a$ is congruent to $x * x$ modulo $q$ (by 1, CongruentSymmetric).
+    (10) $a^{h}$ is congruent to $(x * x)^{h}$ modulo $q$ (by 6, CongruentPower).
+    $a^{h}$ is congruent to $1$ modulo $q$ (by 1, 5, 8, 9, 10, CongruentTransitive).
+    Hence the thesis (by 2).
+    End.
+  \end{proof}
+
+  \begin{theorem}[LegendreByTwist]
+    Let $q$ be a prime number such that $h$ halves $q$.
+    Assume that $q$ does not divide $a$.
+    Let $e$ be a twist of $a$ modulo $q$ at $h$.
+    Then $\leg{a}{q} = \Prod{e}{h + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $q$ is a natural number and $2 < q$ (by OddPrime).
+    (2) $\Prod{e}{h + 1}$ is a sign and $a^{h}$ is congruent to $\Prod{e}{h + 1}$ modulo $q$ (by GaussLemma).
+    (3) $a^{h}$ is congruent to $\leg{a}{q}$ modulo $q$ (by EulerCriterion).
+    (4) $\leg{a}{q}$ is a sign (by 1, LegendreValues).
+    $\leg{a}{q}$ is congruent to $a^{h}$ modulo $q$ (by 1, 3, CongruentSymmetric).
+    $\leg{a}{q}$ is congruent to $\Prod{e}{h + 1}$ modulo $q$ (by 1, 2, CongruentTransitive).
+    Hence the thesis (by 1, 2, 4, SignsCongruent).
+  \end{proof}
+\end{forthel}
+
+
+\section{Powers of $-1$}
+
+\begin{forthel}
+  Let $m,n,k,l,N,a,p,h$ denote natural numbers.
+
+  \begin{lemma}[MinusOnePowers]
+    $(-1)^{n}$ is a sign and $(-1)^{n + n} = 1$ and $(-1)^{(n + n) + 1} = -1$ and $(-1)^{m + n} = (-1)^{m} * (-1)^{n}$ and $(-1)^{n} * (-1)^{n} = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ $(-1)^{i}$ is a sign.
+    Proof by induction on $i$.
+    Let $i$ be a natural number.
+
+    Case $i = 0$.
+    $(-1)^{0} = 1$ (by PowerZero).
+    Hence the thesis (by Sign).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $j$ such that $j = i - 1$ (by Predecessor).
+    $i = j + 1$ (by SubAdd).
+    $j < i$ (by LessSuccessor).
+    $j \prec i$ (by InductionOrder).
+
+    (0) $(-1)^{j}$ is a sign.
+    $(-1)^{j + 1} = (-1)^{j} * (-1)$ (by PowerSuccessor).
+    $-1$ is a sign (by Sign).
+    Hence the thesis (by 0, SignFacts).
+    End.
+    Qed.
+
+    (2) $(-1)^{n}$ is a sign (by 1).
+    (3) $(-1)^{n} * (-1)^{n} = 1$ (by 2, SignFacts).
+    (4) $(-1)^{n + n} = (-1)^{n} * (-1)^{n}$ (by PowerOfSum).
+    $n + n$ is a natural number (by SumNatural).
+    $(-1)^{(n + n) + 1} = (-1)^{n + n} * (-1)$ (by PowerSuccessor).
+    $1 * (-1) = -1$ (by OneMul).
+    (5) $(-1)^{(n + n) + 1} = -1$ (by 3, 4).
+    (6) $(-1)^{m + n} = (-1)^{m} * (-1)^{n}$ (by PowerOfSum).
+    Hence the thesis (by 2, 3, 4, 5, 6).
+  \end{proof}
+\end{forthel}
+
+\end{document}
