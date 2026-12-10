@@ -10,26 +10,23 @@ The present repository contains the results of an exploratory autoformalization 
 
 The formalization covers 87 of the Wiedijk theorems. A few more will be done soon, whereas others like Fermat's Last Theorem or sphere packing are out of reach. Currently there are 96 theorem files (~ 950 pdf pages) in the repository folder `theorems` and 340 library files (~ 2800 pdf pages) in `library`, organized into subfolders from `algebra` to `set-theory`. Each `.ftl.tex` file is accompanied by a corresponding `.pdf` file. The files including the pdfs can be viewed directly on GitHub. The `wiedijk` folder can be downloaded for further inspection or re-checking, as explained in the README in that folder. It is recommended to use the current version of Isabelle and copy the folder into the `math` folder in the Naproche folder of Isabelle. Opening a `.ftl.tex` file in Isabelle will start its continuous proof-checking with results displayed in an output buffer.
 
-md-Example of a Naproche versus a Lean proof. Further comments about the naturalness and that things could be much improved by more prompting or some improvements on the Naproche side.
+Let us indicate the naturalness of the formalizations by the Claude/Naproche statement of quadratic reciprocity:
 
-## 6 The law of quadratic reciprocity
-
-> Let $m, n, k, l, N, a, b, p, h, M$ denote natural numbers.
->
-> **Theorem 31 (QuadraticReciprocity).** Let $p, q$ be prime numbers such that $p \neq q$. Assume that $h$ halves $p$ and $l$ halves $q$. Then $\left(\frac{p}{q}\right) \cdot \left(\frac{q}{p}\right) = (-1)^{h \cdot l}$.
-
-
-The law of quadratic reciprocity
+## The law of quadratic reciprocity
 
 Let $m, n, k, l, N, a, b, p, h, M$ denote natural numbers.
 
-Theorem 31 (QuadraticReciprocity). Let $p, q$ be prime numbers such that $p \neq q$. Assume that $h$ halves $p$ and $l$ halves $q$. Then $\left(\frac{p}{q}\right) \cdot \left(\frac{q}{p}\right) = (-1)^{h \cdot l}$.
+**Theorem 31 (QuadraticReciprocity).** Let $p, q$ be prime numbers such that $p \neq q$. Assume that $h$ halves $p$ and $l$ halves $q$. Then $\left(\frac{p}{q}\right) \cdot \left(\frac{q}{p}\right) = (-1)^{h \cdot l}$.
 
-Our autoformalization shows that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split proof steps into smaller pieces digestible by Naproche, but it managed. Recent implementations of the Naproche approach like the Felix proof checker by Adrian De Lon should be more efficient for readable autoformalizations. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
+This compares to the Lean formalization:
 
-We hope that our experiment will help the important aim to make the spectacular results of AI in mathematics accessible to all human mathematicians whilst keeping traditional mathematical understanding, intuitions and values alive.
+```
+theorem legendreSym.quadratic_reciprocity {p q : ℕ} [Fact (Nat.Prime p)] [Fact (Nat.Prime q)]
+        (hp : p ≠ 2) (hq : q ≠ 2) (hpq : p ≠ q) :
+    legendreSym q ↑p * legendreSym p ↑q = (-1) ^ (p / 2 * (q / 2))
+```
+The LaTeX above was generated solely by Claude. By more elaborate prompting and occasional human intervention one could further improve the natural mathematical language and its layout.
 
+Our autoformalization shows that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split and modify proof steps into pieces digestible by Naproche and its ATPs, but it eventually succeeded. Recent implementations of the Naproche approach like the Felix proof checker by Adrian De Lon should be more efficient for readable autoformalizations. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
 
-
-
-
+We hope that our experiment will help the crucial aim of making spectacular results of AI in mathematics accessible to all mathematicians whilst keeping traditional mathematical understanding, intuitions and values alive.
