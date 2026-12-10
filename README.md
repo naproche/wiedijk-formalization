@@ -12,6 +12,19 @@ The formalization covers 87 of the Wiedijk theorems. A few more will be done soo
 
 md-Example of a Naproche versus a Lean proof. Further comments about the naturalness and that things could be much improved by more prompting or some improvements on the Naproche side.
 
+## 6 The law of quadratic reciprocity
+
+> Let $m, n, k, l, N, a, b, p, h, M$ denote natural numbers.
+>
+> **Theorem 31 (QuadraticReciprocity).** Let $p, q$ be prime numbers such that $p \neq q$. Assume that $h$ halves $p$ and $l$ halves $q$. Then $\left(\frac{p}{q}\right) \cdot \left(\frac{q}{p}\right) = (-1)^{h \cdot l}$.
+
+
+The law of quadratic reciprocity
+
+Let $m, n, k, l, N, a, b, p, h, M$ denote natural numbers.
+
+Theorem 31 (QuadraticReciprocity). Let $p, q$ be prime numbers such that $p \neq q$. Assume that $h$ halves $p$ and $l$ halves $q$. Then $\left(\frac{p}{q}\right) \cdot \left(\frac{q}{p}\right) = (-1)^{h \cdot l}$.
+
 Our autoformalization shows that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split proof steps into smaller pieces digestible by Naproche, but it managed. Recent implementations of the Naproche approach like the Felix proof checker by Adrian De Lon should be more efficient for readable autoformalizations. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
 
 We hope that our experiment will help the important aim to make the spectacular results of AI in mathematics accessible to all human mathematicians whilst keeping traditional mathematical understanding, intuitions and values alive.
