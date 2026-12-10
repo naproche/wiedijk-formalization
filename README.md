@@ -10,5 +10,13 @@ The present repository contains the results of an exploratory autoformalization 
 
 The formalization covers 87 of the Wiedijk theorems. A few more will be done soon, whereas others like Fermat's Last Theorem or sphere packing are out of reach. Currently there are 96 theorem files (~ 950 pdf pages) in the repository folder `theorems` and 340 library files (~ 2800 pdf pages) in `library`, organized into subfolders from `algebra` to `set-theory`. Each `.ftl.tex` file is accompanied by a corresponding `.pdf` file. The files including the pdfs can be viewed directly on GitHub. The `wiedijk` folder can be downloaded for further inspection or re-checking, as explained in the README in that folder. It is recommended to use the current version of Isabelle and copy the folder into the `math` folder in the Naproche folder of Isabelle. Opening a `.ftl.tex` file in Isabelle will start its continuous proof-checking with results displayed in an output buffer.
 
+md-Example of a Naproche versus a Lean proof. Further comments about the naturalness and that things could be much improved by more prompting or some improvements on the Naproche side.
+
+Our autoformalization shows that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split proof steps into smaller pieces digestible by Naproche, but it managed. Recent implementations of the Naproche approach like the Felix proof checker by Adrian De Lon should be more efficient for readable autoformalizations. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
+
+We hope that our experiment will help the aim to make the spectacular results of AI in mathematics accessible to all human mathematicians and to keep traditional mathematical understanding, intuitions and values alive.
+
+
+
 
 
