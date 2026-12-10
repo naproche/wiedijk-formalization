@@ -14,7 +14,7 @@ md-Example of a Naproche versus a Lean proof. Further comments about the natural
 
 Our autoformalization shows that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split proof steps into smaller pieces digestible by Naproche, but it managed. Recent implementations of the Naproche approach like the Felix proof checker by Adrian De Lon should be more efficient for readable autoformalizations. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
 
-We hope that our experiment will help the aim to make the spectacular results of AI in mathematics accessible to all human mathematicians and to keep traditional mathematical understanding, intuitions and values alive.
+We hope that our experiment will help the aim to make the spectacular results of AI in mathematics accessible to all human mathematicians whilst keeping traditional mathematical understanding, intuitions and values alive.
 
 
 
