@@ -18,15 +18,15 @@ Let $m, n, k, l, N, a, b, p, h, M$ denote natural numbers.
 
 **Theorem 31 (QuadraticReciprocity).** Let $p, q$ be prime numbers such that $p \neq q$. Assume that $h$ halves $p$ and $l$ halves $q$. Then $\left(\frac{p}{q}\right) \cdot \left(\frac{q}{p}\right) = (-1)^{h \cdot l}$.
 
-This compares to the [Lean formalization](https://leanprover-community.github.io/100.html#7):
+This snippet was generated solely by Claude. It compares to the [Lean formalization](https://leanprover-community.github.io/100.html#7):
 
 ```
 theorem legendreSym.quadratic_reciprocity {p q : ℕ} [Fact (Nat.Prime p)] [Fact (Nat.Prime q)]
         (hp : p ≠ 2) (hq : q ≠ 2) (hpq : p ≠ q) :
     legendreSym q ↑p * legendreSym p ↑q = (-1) ^ (p / 2 * (q / 2))
 ```
-The LaTeX above was generated solely by Claude. By more elaborate prompting and occasional human intervention one could further improve the natural mathematical language and its layout.
+On the other hand, the Naproche formalizations contain sections, where simple algebraic manipulations are proved awkwardly from axioms. Moreover, chains of equations are divided into single equations, since Claude made the experience that some long chains could not be discharged by the ATPs. This calls for serious improvements in the task generation by the Naproche kernel, better premise selections, and tactics for symbolic computations. With more elaborate prompting and occasional human intervention one could further improve the natural mathematical language and its layout.
 
-Our autoformalization shows that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split and modify proof steps into pieces digestible by Naproche and its ATPs, but it eventually succeeded. Recent implementations of the Naproche approach like the [Felix](https://github.com/felixprover/felix) proof checker by Adrian De Lon should be more efficient for readable large-scale autoformalizations. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
+Our autoformalization shows nevertheless that an extensive body of advanced mathematical statements and proofs can be formalized in a natural yet completely formal language, even if Naproche was originally built for much smaller formalizations. Claude had to spend considerable effort to split and modify proof steps into pieces digestible by Naproche and its ATPs, but it eventually succeeded. Recent implementations of the Naproche approach like the [Felix](https://github.com/felixprover/felix) proof checker by Adrian De Lon should allow more efficient large-scale autoformalizations in readable language. There is also work in the Naproche group toward Naproche-like sugarings of Lean code.
 
-We hope that our experiment will help the crucial aim of making spectacular results of AI in mathematics accessible to all mathematicians whilst keeping traditional mathematical understanding, intuitions and values alive.
+We hope that our experiments will help the central aim of making spectacular AI-results in mathematics accessible to every mathematician whilst keeping traditional mathematical understanding, intuitions and values alive.
