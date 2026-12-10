@@ -1,6 +1,6 @@
 # Readable Autoformalizations: Claude Formalizes 87 of 100 "Wiedijk Theorems" Autonomously in the Natural Language Proof Checker Naproche 
 
-The recent revolutionary successes of AI in mathematics leverage the interplay of frontier LLMs and verifications in the [Lean](https://lean-lang.org) prover system. The resulting formalizations, however, are technical Lean code and very difficult to be read and inspect by human mathematicians. To align mathematical intuitions with formal counterparts has become a crucial challenge.
+The monumental successes of AI in mathematics leverage the interplay of frontier LLMs and verifications in the [Lean](https://lean-lang.org) prover system. The resulting formalizations, however, are technical Lean code and very difficult to be read and inspect by human mathematicians. To align mathematical intuitions with formal counterparts has become a crucial challenge.
 
 Towards a possible solution we suggest the use of Controlled Natural Languages (CNLs) for mathematics in the formalization pipeline. By generating formalizations in a readable CNL — which also constitutes a formal language — we aim to bridge between natural language and formal logic, thereby facilitating transparent inspection and verification.
 
