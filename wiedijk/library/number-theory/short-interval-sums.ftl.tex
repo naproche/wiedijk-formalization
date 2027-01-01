@@ -1,0 +1,344 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Sums over Intervals and Real Arithmetic for Short Intervals}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The file short-intervals (Wiedijk \#5) bounds $\psi(x) - \psi(y)$ for
+$1 \leq y \leq x$ with Selberg's formula. It compares sums up to
+$\lfloor x \rfloor$ and $\lfloor y \rfloor$, and it ends with a chain of real
+inequalities. Both parts do not need the logarithm and are proved here.
+
+\paragraph{Sums over intervals.}
+If $a(i) \geq 0$ for all $i$, then $\sum_{i \leq M} a(i) \leq \sum_{i \leq N} a(i)$
+for $M \leq N$ (\emph{UptoGrowWeighs}); if $a(i) \leq 0$ for $M < i \leq N$
+($a$ \emph{shrinks between} $M$ and $N$), then
+$\sum_{i \leq N} a(i) \leq \sum_{i \leq M} a(i)$ (\emph{UptoShrink}). The
+Dirichlet convolution of two nonnegative sequences is nonnegative
+(\emph{ConvWeighs}); this is used for $\Lambda \ast \Lambda$.
+
+\paragraph{Real arithmetic.}
+Write $L(t) = \sum_{n \leq t} \Lambda(n) \log(n)$, $D(t) = \sum_{n \leq t}
+(\Lambda \ast \Lambda)(n)$, $l = \log(x)$ and $m = \log(y)$. Selberg's formula
+gives $L(x) + D(x) \leq 2xl + Cx$ and $2ym - Cy \leq L(y) + D(y)$, and $D$
+grows, so $L(x) - L(y) \leq (2xl + Cx) - (2ym - Cy)$ (\emph{IntervalStepA},
+\emph{IntervalStepB}). Since $y(l - m) = y \log(x/y) \leq x - y$,
+\[ (2xl + Cx) - (2ym - Cy) \leq 2(x - y) l + (2 + 2C) x
+   \qquad (\text{\emph{IntervalStepC}}). \]
+For $x \leq 2y$ the factor $\log(y)$ on the left is replaced by
+$\log(x) \leq \log(y) + 1$ at the cost of $\psi(x) - \psi(y) \leq 4x$
+(\emph{ShortCorollaryAlgebra}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/floor-weights.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Sums over intervals}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[ConvWeighs]
+    Let $a,b$ be real sequences.
+    Assume that $a$ weighs nonnegatively and $b$ weighs nonnegatively.
+    Then $\dconv{a}{b}$ weighs nonnegatively.
+  \end{lemma}
+  \begin{proof}
+    Let $k$ be a natural number.
+    (1) $\cvs{a}{b}{k}$ is a real sequence (by CvsValues).
+    (2) $\dconv{a}{b}(k) = \sumup{\cvs{a}{b}{k}}{k}$ (by ConvValues).
+
+    (3) For all natural numbers $n$ if $1 \leq n$ then $0 \leq \cvs{a}{b}{k}(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $1 \leq n$.
+    Then $n \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+
+    Case $n$ divides $k$.
+    (a) $\cvs{a}{b}{k}(n) = a(n) * b(k * (1/n))$ (by CvsValues).
+    (b) $k * (1/n)$ is a natural number (by QuotientNatural).
+    (c) $0 \leq a(n)$ and $0 \leq b(k * (1/n))$ (by b, WeighsNonnegatively).
+    Hence the thesis (by a, c, ProductNonnegative).
+    End.
+
+    Case $n$ does not divide $k$.
+    (a) $\cvs{a}{b}{k}(n) = 0$ (by CvsValues).
+    Hence the thesis (by a, LessEqReflexive).
+    End.
+    Qed.
+
+    (4) $0 \leq \sumup{\cvs{a}{b}{k}}{k}$ (by 1, 3, UptoNonnegative).
+    Hence $0 \leq \dconv{a}{b}(k)$ (by 2, 4).
+  \end{proof}
+
+  \begin{lemma}[UptoGrowWeighs]
+    Let $a$ be a real sequence.
+    Assume that $a$ weighs nonnegatively.
+    Assume $M \leq N$.
+    Then $\sumup{a}{M} \leq \sumup{a}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $1 \leq i$ then $0 \leq a(i)$ (by WeighsNonnegatively).
+    Hence the thesis (by 1, UptoMonotone).
+  \end{proof}
+
+  \begin{definition}[ShrinksBetween]
+    Let $a$ be a real sequence.
+    $a$ shrinks between $M$ and $N$ iff for all natural numbers $i$ if $M < i$ and $i \leq N$ then $a(i) \leq 0$.
+  \end{definition}
+
+  \begin{lemma}[UptoShrinkAux]
+    Let $a$ be a real sequence.
+    Assume that $a$ shrinks between $M$ and $N$.
+    For all natural numbers $K$ if $M \leq K$ and $K \leq N$ then $\sumup{a}{K} \leq \sumup{a}{M}$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    Assume $M \leq K$ and $K \leq N$.
+
+    Case $K = M$.
+    Hence the thesis (by UptoReal, LessEqReflexive).
+    End.
+
+    Case $K \neq M$.
+    (0) $M < K$ (by LessEq).
+    (1) $K \neq 0$ (by 0, NaturalNonnegative, LessLessEq, LessIrreflexive).
+    Take a natural number $m$ such that $m = K - 1$ (by 1, Predecessor).
+    Then $K = m + 1$ (by SubAdd).
+    Hence $m < K$ (by LessSuccessor).
+    Hence $m \prec K$ (by InductionOrder).
+    (2) $M \leq m$ (by 0, LessSuccessorLessEq).
+    (3) $m \leq N$ (by LessLessEq, LessEq).
+
+    (4) $\sumup{a}{m} \leq \sumup{a}{M}$ (by 2, 3).
+    (5) $a(m + 1) \leq 0$ (by 0, ShrinksBetween, SuccessorNatural).
+    (6) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ (by UptoStep).
+    (6a) $\sumup{a}{m}$ is a real number and $a(m + 1)$ is a real number (by UptoReal, RealSequence, SuccessorNatural).
+    (7a) $a(m + 1) + \sumup{a}{m} \leq 0 + \sumup{a}{m}$ (by 5, 6a, LessEqAdd).
+
+    (7b) $0 + \sumup{a}{m} = \sumup{a}{m}$ and $a(m + 1) + \sumup{a}{m} = \sumup{a}{m} + a(m + 1)$ (by 6a, ZeroAdd, AddCommutative).
+    (7) $\sumup{a}{m} + a(m + 1) \leq \sumup{a}{m}$ (by 7a, 7b).
+    (8) $\sumup{a}{m} + a(m + 1) \leq \sumup{a}{M}$ (by 4, 6a, 7, UptoReal, LessEqTransitive).
+    Hence the thesis (by 6, 8).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoShrink]
+    Let $a$ be a real sequence.
+    Assume that $a$ shrinks between $M$ and $N$.
+    Assume $M \leq N$.
+    Then $\sumup{a}{N} \leq \sumup{a}{M}$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    Hence the thesis (by UptoShrinkAux).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Real arithmetic}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[AbsBelowAbove]
+    Let $a,b,c$ be real numbers.
+    Assume $\abs{a - b} \leq c$.
+    Then $a \leq b + c$ and $b - c \leq a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a - b \leq c$ and $-(a - b) \leq c$ (by AbsUpperBound, LessEqTransitive).
+    (2) $(a - b) + b \leq c + b$ (by 1, LessEqAdd).
+    (3) $(a - b) + b = a$ (by SubAdd).
+    (4) $a \leq b + c$ (by 2, 3, AddCommutative).
+    (5) $-(a - b) = b - a$ (by NegSub).
+
+    (6) $(b - a) + a \leq c + a$ (by 1, 5, LessEqAdd).
+    (7) $(b - a) + a = b$ (by SubAdd).
+    (8) $b \leq c + a$ (by 6, 7).
+    (9) $b - c \leq (c + a) - c$ (by 8, LessEqAdd).
+    (10) $(c + a) - c = a$ (by AddSubLeft).
+    Hence the thesis (by 4, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[PairSolveRight]
+    Let $a,b,c$ be real numbers.
+    Assume $a + b = c$.
+    Then $b = c - a$.
+  \end{lemma}
+  \begin{proof}
+    $(a + b) - a = b$ (by AddSubLeft).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[PairDifferenceAlgebra]
+    Let $l,s,t,A,B$ be real numbers.
+    Assume $(l * s) - A \leq (l * t) - B$.
+    Then $(s - t) * l \leq A - B$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((l * s) - A) + (A - (l * t)) \leq ((l * t) - B) + (A - (l * t))$ (by LessEqAdd).
+    (2) $((l * s) - A) + (A - (l * t)) = (l * s) - (l * t)$ (by Telescope).
+    (3) $((l * t) - B) + (A - (l * t)) = A - B$.
+
+    Proof.
+    (a) $((l * t) - B) + (A - (l * t)) = (A - (l * t)) + ((l * t) - B)$ (by AddCommutative).
+    Hence the thesis (by a, Telescope).
+    Qed.
+
+    (4) $(l * s) - (l * t) = l * (s - t)$ (by SubDistributive).
+    (5) $l * (s - t) = (s - t) * l$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[QuotientAtMostOne]
+    Assume $0 < z$ and $y \leq z$.
+    Then $z$ is nonzero and $y * (1/z) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $z$ is nonzero (by LessIrreflexive).
+    (2) $z * (y * (1/z)) = y$ (by 1, MulReciprocalCancel).
+    (3) $z * 1 = z$ (by MulOne).
+    (4) $z * (y * (1/z)) \leq z * 1$ (by 2, 3).
+    Hence the thesis (by 1, 4, LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[LogQuotientBelowAlgebra]
+    Let $g$ be a real number.
+    Assume $0 < y$ and $g \leq (x * (1/y)) - 1$.
+    Then $y * g \leq x - y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y$ is nonzero (by LessIrreflexive).
+    (2) $y * g \leq y * ((x * (1/y)) - 1)$ (by LessEq, LessEqMul).
+    (3) $y * ((x * (1/y)) - 1) = (y * (x * (1/y))) - (y * 1)$ (by SubDistributive).
+    (4) $y * (x * (1/y)) = x$ (by 1, MulReciprocalCancel).
+    (5) $y * 1 = y$ (by MulOne).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[IntervalStepA]
+    Let $A,P,U,B,Q,V$ be real numbers.
+    Assume $A + P \leq U$ and $V \leq B + Q$.
+    Then $A - B \leq (U - P) - (V - Q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(A + P) - P \leq U - P$ (by LessEqAdd).
+    (2) $(A + P) - P = A$ (by AddSub).
+    (3) $V - Q \leq (B + Q) - Q$ (by LessEqAdd).
+    (4) $(B + Q) - Q = B$ (by AddSub).
+    (5) $-B \leq -(V - Q)$ (by 3, 4, NegLessEq).
+    (6) $A + (-B) \leq (U - P) + (-(V - Q))$ (by 1, 2, 5, LessEqAddBoth).
+    Hence the thesis (by 6).
+  \end{proof}
+
+  \begin{lemma}[IntervalStepB]
+    Let $U,V,P,Q$ be real numbers.
+    Assume $Q \leq P$.
+    Then $(U - P) - (V - Q) \leq U - V$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(U - P) - (V - Q) = (U - V) + (Q - P)$.
+
+    Proof.
+    (a) $(U - P) - (V - Q) = (U + (-P)) + ((-V) + Q)$ (by NegAdd, NegNeg).
+    (b) $(U + (-P)) + ((-V) + Q) = (U + (-V)) + ((-P) + Q)$ (by AddShuffle).
+    (c) $(-P) + Q = Q - P$ (by AddCommutative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (2) $Q - P \leq P - P$ (by LessEqAdd).
+    (3) $P - P = 0$ (by SubSelf).
+    (4) $(U - V) + (Q - P) \leq (U - V) + 0$ (by 2, 3, LessEqAdd, AddCommutative).
+    Hence the thesis (by 1, 4, AddZero).
+  \end{proof}
+
+  \begin{lemma}[IntervalSplitAlgebra]
+    Let $l,m$ be real numbers.
+    Then $(x * l) - (y * m) = ((x - y) * l) + (y * (l - m))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x - y) * l = (x * l) - (y * l)$ (by SubDistributiveRight).
+    (2) $y * (l - m) = (y * l) - (y * m)$ (by SubDistributive).
+    (3) $((x * l) - (y * l)) + ((y * l) - (y * m)) = (x * l) - (y * m)$ (by Telescope).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[IntervalStepC]
+    Let $l,m,C$ be real numbers.
+    Assume $0 \leq C$ and $0 \leq y$ and $y \leq x$ and $y * (l - m) \leq x - y$.
+    Then $((2 * (x * l)) + (C * x)) - ((2 * (y * m)) - (C * y)) \leq ((2 * (x - y)) * l) + ((2 + (2 * C)) * x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((2 * (x * l)) + (C * x)) - ((2 * (y * m)) - (C * y)) = ((2 * (x * l)) - (2 * (y * m))) + ((C * x) + (C * y))$.
+
+    Proof.
+    (a) $((2 * (x * l)) + (C * x)) - ((2 * (y * m)) - (C * y)) = ((2 * (x * l)) + (C * x)) + ((-(2 * (y * m))) + (C * y))$ (by NegAdd, NegNeg).
+    (b) $((2 * (x * l)) + (C * x)) + ((-(2 * (y * m))) + (C * y)) = ((2 * (x * l)) + (-(2 * (y * m)))) + ((C * x) + (C * y))$ (by AddShuffle).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) $(2 * (x * l)) - (2 * (y * m)) = 2 * ((x * l) - (y * m))$ (by SubDistributive).
+    (3) $(x * l) - (y * m) = ((x - y) * l) + (y * (l - m))$ (by IntervalSplitAlgebra).
+    (4) $x - y \leq x$ (by SubNonnegative).
+    (5a) $y * (l - m) \leq x$ (by 4, LessEqTransitive).
+    (5b) $(y * (l - m)) + ((x - y) * l) \leq x + ((x - y) * l)$ (by 5a, LessEqAdd).
+    (5) $((x - y) * l) + (y * (l - m)) \leq ((x - y) * l) + x$ (by 5b, AddCommutative).
+
+    (6) $2 * (((x - y) * l) + (y * (l - m))) \leq 2 * (((x - y) * l) + x)$ (by 5, TwoPositive, LessEq, LessEqMul).
+    (7) $2 * (((x - y) * l) + x) = ((2 * (x - y)) * l) + (2 * x)$ (by Distributive, MulAssociative).
+    (8) $C * y \leq C * x$ (by LessEqMul).
+    (9) $(C * x) + (C * y) \leq (C * x) + (C * x)$ (by 8, LessEqAdd, AddCommutative).
+    (10) $(C * x) + (C * x) = (2 * C) * x$ (by Double, MulAssociative).
+    (11) $(((2 * (x - y)) * l) + (2 * x)) + ((2 * C) * x) = ((2 * (x - y)) * l) + ((2 + (2 * C)) * x)$.
+
+    Proof.
+    (a) $(((2 * (x - y)) * l) + (2 * x)) + ((2 * C) * x) = ((2 * (x - y)) * l) + ((2 * x) + ((2 * C) * x))$ (by AddAssociative).
+    (b) $(2 * x) + ((2 * C) * x) = (2 + (2 * C)) * x$ (by DistributiveRight).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (12) $((2 * (x * l)) - (2 * (y * m))) + ((C * x) + (C * y)) \leq (((2 * (x - y)) * l) + (2 * x)) + ((2 * C) * x)$ (by 2, 3, 6, 7, 9, 10, LessEqAddBoth).
+    Hence the thesis (by 1, 11, 12).
+  \end{proof}
+
+  \begin{lemma}[ShortCorollaryAlgebra]
+    Let $P,l,m,y,C$ be real numbers.
+    Assume $P * m \leq ((2 * (x - y)) * l) + ((2 + (2 * C)) * x)$ and $0 \leq P$ and $P \leq (2 * 2) * x$ and $l \leq m + 1$.
+    Then $P * l \leq ((2 * (x - y)) * l) + (((2 + (2 * C)) + (2 * 2)) * x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $P * l \leq P * (m + 1)$ (by LessEqMul).
+    (2) $P * (m + 1) = (P * m) + P$ (by Distributive, MulOne).
+    (3) $(P * m) + P \leq (((2 * (x - y)) * l) + ((2 + (2 * C)) * x)) + ((2 * 2) * x)$ (by LessEqAddBoth).
+    (4) $(((2 * (x - y)) * l) + ((2 + (2 * C)) * x)) + ((2 * 2) * x) = ((2 * (x - y)) * l) + (((2 + (2 * C)) + (2 * 2)) * x)$.
+
+    Proof.
+    (a) $(((2 * (x - y)) * l) + ((2 + (2 * C)) * x)) + ((2 * 2) * x) = ((2 * (x - y)) * l) + (((2 + (2 * C)) * x) + ((2 * 2) * x))$ (by AddAssociative).
+    (b) $((2 + (2 * C)) * x) + ((2 * 2) * x) = ((2 + (2 * C)) + (2 * 2)) * x$ (by DistributiveRight).
+    Hence the thesis (by a, b).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+\end{document}

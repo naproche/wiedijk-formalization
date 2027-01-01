@@ -1,0 +1,732 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Substitution Rule}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For a real map $u$ on $[s,t]$ with a continuous derivative $u'$ and a
+continuous map $f$ the substitution rule says
+\[ \int_s^t f(u(\tau))\, u'(\tau)\, d\tau = \int_{u(s)}^{u(t)} f. \]
+The library's integral $\Int{f}{a}{b}$ is defined for $a \leq b$ only, so
+the rule is proved here for maps $u$ that ascend ($u(s) \leq u(t)$, and in
+fact $u$ is monotone) and, with a minus sign and the bounds exchanged, for
+maps that descend (\emph{AscendingSubstitution},
+\emph{DescendingSubstitution}). These are the cases needed for line
+integrals along the boundary of a region. The proof is the usual one: an
+integral function $J$ of $f$ is an antiderivative of $f$, so by the chain
+rule $J \circ u$ is an antiderivative of $(f \circ u)\, u'$.
+
+On a piece where $u$ is constant its derivative vanishes, and so does
+$\int_s^t \varphi(\tau)\, u'(\tau)\, d\tau$ for every continuous $\varphi$
+(\emph{StationaryPiece}); for interior points this is the uniqueness of
+derivatives, for the end points the continuity of $u'$. The file also
+contains the continuity of compositions and of pointwise products of real
+maps (the latter as in \texttt{inner-products}, which is not read here to
+keep the context small).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/integral.ftl.tex}]
+  [read \path{wiedijk/library/analysis/product-rule.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+\section{Continuity of compositions and products}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+
+  \begin{theorem}[CompositionContinuous]
+    Let $f,g$ be real maps such that $f$ is continuous.
+    Let $h$ be a composition of $f$ after $g$.
+    Assume that for all $w \in \dom(h)$ $g$ is continuous at $w$.
+    Then $h$ is continuous.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dom(h) \subseteq \dom(g)$ and for all $w \in \dom(h)$ ($g(w) \in \dom(f)$ and $h(w) = f(g(w))$) (by Composition).
+
+    Let us show that $h$ is continuous at every element of $\dom(h)$.
+    Let $c \in \dom(h)$.
+    (1) $c \in \dom(g)$ and $g(c) \in \dom(f)$ (by 0, Subclass).
+    (2) $f$ is continuous at $g(c)$ (by 1, Continuous).
+    (3) $g$ is continuous at $c$.
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $w \in \dom(h)$ if $\abs{w - c} < r$ then $\abs{h(w) - h(c)} < e$.
+    Let $e$ be a positive real number.
+    Take a positive real number $d$ such that for all $z \in \dom(f)$ if $\abs{z - g(c)} < d$ then $\abs{f(z) - f(g(c))} < e$ (by 2, ContinuousAt).
+    Take a positive real number $r$ such that for all $w \in \dom(g)$ if $\abs{w - c} < r$ then $\abs{g(w) - g(c)} < d$ (by 1, 3, ContinuousAt).
+
+    Let us show that for all $w \in \dom(h)$ if $\abs{w - c} < r$ then $\abs{h(w) - h(c)} < e$.
+    Let $w \in \dom(h)$.
+    Assume $\abs{w - c} < r$.
+    (4) $w \in \dom(g)$ and $g(w) \in \dom(f)$ (by 0, Subclass).
+    (5) $\abs{g(w) - g(c)} < d$ (by 4).
+
+    (6) $\abs{f(g(w)) - f(g(c))} < e$ (by 4, 5).
+    (7) $h(w) = f(g(w))$ and $h(c) = f(g(c))$ (by 0).
+    Hence the thesis (by 6, 7).
+    End.
+    End.
+
+    Hence $h$ is continuous at $c$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+
+  \begin{lemma}[FactorNearIdentity]
+    Let $X,Y,F,G$ be real numbers.
+    Then $((F + X) * (G + Y)) - (F * G) = (X * (G + Y)) + (F * Y)$.
+  \end{lemma}
+  \begin{proof}
+    $(F + X) * (G + Y) = (F * (G + Y)) + (X * (G + Y))$.
+    $F * (G + Y) = (F * G) + (F * Y)$.
+    (1) $(F + X) * (G + Y) = ((F * G) + (F * Y)) + (X * (G + Y))$.
+    Take real numbers $A,B,C$ such that $A = F * G$ and $B = F * Y$ and $C = X * (G + Y)$.
+    $(A + B) + C = A + (B + C)$ (by AddAssociative).
+    $(A + (B + C)) - A = B + C$ (by AddSubLeft).
+    $B + C = C + B$ (by AddCommutative).
+    Hence $((A + B) + C) - A = C + B$.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[FactorSumUpper]
+    Let $y$ be a real number such that $0 \leq y$.
+    Then $x \leq x + y$ and $x \leq y + x$.
+  \end{lemma}
+  \begin{proof}
+    $0 + x \leq y + x$ (by LessEqAdd).
+    $0 + x = x$.
+    Hence $x \leq y + x$.
+    $y + x = x + y$ (by AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[FactorPlusOne]
+    Assume $0 \leq x$.
+    Then $0 < x + 1$ and $x \leq x + 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    Hence $0 \leq 1$.
+    (1) $x \leq x + 1$ (by FactorSumUpper).
+    $0 + 1 \leq x + 1$ (by LessEqAdd).
+    $0 + 1 = 1$.
+    Hence $1 \leq x + 1$.
+    Hence $0 < x + 1$ (by LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[FactorSmall]
+    Let $e,M$ be positive real numbers.
+    Then there exists a positive real number $r$ such that $r \leq 1$ and $r * M \leq e * (1/2)$.
+  \end{lemma}
+  \begin{proof}
+    $0 < e * (1/2)$ (by HalfPositive).
+    $M$ is nonzero and $1/M$ is positive (by ReciprocalPositive).
+    Take a real number $k$ such that $k = 1/M$.
+    $M * k = 1$ (by MulReciprocal).
+    Take a real number $p$ such that $p = (e * (1/2)) * k$.
+    $0 < p$ (by PositiveProduct).
+    $0 < 1$ (by ZeroLessOne).
+    $p$ is a positive real number and $1$ is a positive real number.
+
+    Take a positive real number $r$ such that $r < 1$ and $r < p$ (by SmallerPositive).
+    Then $r < (e * (1/2)) * k$.
+    $r * M < ((e * (1/2)) * k) * M$ (by LessMulRight).
+    $((e * (1/2)) * k) * M = (e * (1/2)) * (k * M)$ (by MulAssociative).
+    $k * M = 1$ (by MulCommutative).
+    Hence $((e * (1/2)) * k) * M = e * (1/2)$ (by MulOne).
+    Hence $r \leq 1$ and $r * M \leq e * (1/2)$.
+  \end{proof}
+
+  \begin{lemma}[FactorNear]
+    Let $X,Y,F,G,M,r,e$ be real numbers.
+    Assume $0 < M$ and $\abs{F} \leq M$ and $\abs{G} + 1 \leq M$.
+    Assume $0 < r$ and $r \leq 1$ and $r * M \leq e * (1/2)$.
+    Assume $\abs{X} < r$ and $\abs{Y} < r$.
+    Then $\abs{((F + X) * (G + Y)) - (F * G)} < e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq \abs{X}$ and $0 \leq \abs{Y}$ and $0 \leq \abs{F}$ (by AbsNonnegative).
+    Take real numbers $Q,H$ such that $Q = r * M$ and $H = e * (1/2)$.
+    (10) $Q \leq H$.
+
+    $\abs{G + Y} \leq \abs{G} + \abs{Y}$ (by TriangleInequality).
+    $\abs{Y} < 1$ (by LessLessEq).
+    $\abs{G} + \abs{Y} \leq \abs{G} + 1$ (by LessEq, LessEqAdd, AddCommutative).
+    Hence $\abs{G + Y} \leq \abs{G} + 1$ (by LessEqTransitive).
+    (2) $\abs{G + Y} \leq M$ (by LessEqTransitive).
+
+    $\abs{X * (G + Y)} = \abs{X} * \abs{G + Y}$ (by AbsMul).
+    $\abs{X} * \abs{G + Y} \leq \abs{X} * M$ (by 1, 2, LessEqMul).
+    $\abs{X} * M < r * M$ (by LessMulRight).
+    Hence $\abs{X} * \abs{G + Y} < r * M$ (by LessEqLess).
+    Hence $\abs{X * (G + Y)} < Q$.
+    Hence $\abs{X * (G + Y)} < H$ (by 10, LessLessEq).
+    (3) $\abs{X * (G + Y)} < e * (1/2)$.
+
+    $\abs{F * Y} = \abs{F} * \abs{Y}$ (by AbsMul).
+    $\abs{F} * \abs{Y} \leq M * \abs{Y}$ (by 1, LessEqMulRight).
+    $M * \abs{Y} < M * r$ (by LessMul).
+    $M * r = r * M$ (by MulCommutative).
+    Hence $M * \abs{Y} < r * M$.
+    Hence $\abs{F} * \abs{Y} < r * M$ (by LessEqLess).
+    Hence $\abs{F * Y} < Q$.
+    Hence $\abs{F * Y} < H$ (by 10, LessLessEq).
+    (4) $\abs{F * Y} < e * (1/2)$.
+
+    $\abs{(X * (G + Y)) + (F * Y)} < e$ (by 3, 4, HalfBoundLess).
+    Hence the thesis (by FactorNearIdentity).
+  \end{proof}
+
+  \begin{theorem}[PointwiseProductContinuous]
+    Let $f,g$ be real maps.
+    Assume that $f$ is continuous and $g$ is continuous.
+    Let $h$ be a pointwise product of $f$ and $g$.
+    Then $h$ is continuous.
+  \end{theorem}
+  \begin{proof}
+    $h$ is a real map and $\dom(h) \subseteq \dom(f)$ and $\dom(h) \subseteq \dom(g)$ (by PointwiseProduct).
+
+    (1) $h(u) = f(u) * g(u)$ for all $u \in \dom(h)$ (by PointwiseProduct).
+
+    Let us show that $h$ is continuous at every element of $\dom(h)$.
+
+    Let $c \in \dom(h)$.
+    Then $c \in \dom(f)$ and $c \in \dom(g)$.
+    $c$ is a real number and $f(c)$ is a real number and $g(c)$ is a real number (by RealMapValue).
+    $f$ is continuous at $c$ and $g$ is continuous at $c$ (by Continuous).
+
+    Take a real number $M$ such that $M = (\abs{f(c)} + \abs{g(c)}) + 1$.
+    (2) $0 \leq \abs{f(c)}$ and $0 \leq \abs{g(c)}$ (by AbsNonnegative).
+    (3) $0 < M$ and $\abs{f(c)} \leq M$ and $\abs{g(c)} + 1 \leq M$.
+
+    Proof.
+    Take real numbers $A,B$ such that $A = \abs{f(c)}$ and $B = \abs{g(c)}$.
+    Then $0 \leq A$ and $0 \leq B$ (by 2).
+    $0 \leq A + B$ (by SumNonnegativeReals).
+    (31) $0 < (A + B) + 1$ and $A + B \leq (A + B) + 1$ (by FactorPlusOne).
+
+    (32) $A \leq A + B$ and $B \leq A + B$ (by FactorSumUpper).
+    (33) $A \leq (A + B) + 1$ (by 31, 32, LessEqTransitive).
+    (34) $B + 1 \leq (A + B) + 1$ (by 32, LessEqAdd).
+    Hence the thesis (by 31, 33, 34).
+    Qed.
+
+    Let us show that for every positive real number $e$ there exists a positive real number $r$ such that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{h(u) - h(c)} < e$.
+
+    Let $e$ be a positive real number.
+    $M$ is a positive real number (by 3).
+    Take a positive real number $q$ such that $q \leq 1$ and $q * M \leq e * (1/2)$ (by FactorSmall).
+    Take a positive real number $s$ such that for all $u \in \dom(f)$ if $\abs{u - c} < s$ then $\abs{f(u) - f(c)} < q$ (by ContinuousAt).
+    Take a positive real number $t$ such that for all $u \in \dom(g)$ if $\abs{u - c} < t$ then $\abs{g(u) - g(c)} < q$ (by ContinuousAt).
+    Take a positive real number $r$ such that $r < s$ and $r < t$ (by SmallerPositive).
+
+    Let us show that for all $u \in \dom(h)$ if $\abs{u - c} < r$ then $\abs{h(u) - h(c)} < e$.
+
+    Let $u \in \dom(h)$.
+    Assume $\abs{u - c} < r$.
+    $u \in \dom(f)$ and $u \in \dom(g)$.
+    $u$ is a real number and $f(u)$ is a real number and $g(u)$ is a real number (by RealMapValue).
+    $\abs{u - c} < s$ and $\abs{u - c} < t$ (by LessTransitive).
+    Take a real number $X$ such that $X = f(u) - f(c)$.
+    Take a real number $Y$ such that $Y = g(u) - g(c)$.
+
+    (4) $\abs{X} < q$ and $\abs{Y} < q$.
+    (5) $f(c) + X = f(u)$ and $g(c) + Y = g(u)$ (by AddSubCancel).
+    $\abs{((f(c) + X) * (g(c) + Y)) - (f(c) * g(c))} < e$ (by 3, 4, FactorNear).
+    $h(u) = f(u) * g(u)$ and $h(c) = f(c) * g(c)$ (by 1).
+    Hence $\abs{h(u) - h(c)} < e$ (by 5).
+    End.
+    End.
+
+    Hence $h$ is continuous at $c$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+\end{forthel}
+
+\section{Ascending and descending maps}
+
+\begin{forthel}
+  Let $s,t,x,y$ denote real numbers.
+
+  \begin{definition}[AscendsFromTo]
+    Let $u$ be a real map.
+    $u$ ascends from $s$ to $t$ iff $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and for all $w,z \in \Icc{s}{t}$ if $w \leq z$ then $u(w) \leq u(z)$.
+  \end{definition}
+
+  \begin{definition}[DescendsFromTo]
+    Let $u$ be a real map.
+    $u$ descends from $s$ to $t$ iff $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and for all $w,z \in \Icc{s}{t}$ if $w \leq z$ then $u(z) \leq u(w)$.
+  \end{definition}
+
+  \begin{definition}[ContinuouslyDifferentiable]
+    Let $u,\upsilon$ be real maps.
+    $\cdr{\upsilon}{u}{s}{t}$ iff $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and $\Icc{s}{t} \subseteq \dom(\upsilon)$ and $\upsilon$ is continuous and for all $w \in \Icc{s}{t}$ $\upsilon(w)$ is a derivative of $u$ at $w$.
+  \end{definition}
+
+  \begin{definition}[SubstitutionIntegrand]
+    Let $m,f,u,\upsilon$ be real maps.
+    $\sbi{m}{f}{u}{\upsilon}{s}{t}$ iff $\Icc{s}{t} \subseteq \dom(m)$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(\upsilon)$ and $u(w) \in \dom(f)$ and $m(w) = f(u(w)) * \upsilon(w)$).
+  \end{definition}
+
+  \begin{lemma}[AscendingRange]
+    Let $u$ be a real map such that $u$ ascends from $s$ to $t$.
+    Then $u(s)$ is a real number and $u(t)$ is a real number and $u(s) \leq u(t)$ and for all $w \in \Icc{s}{t}$ ($u(w) \in \Icc{u(s)}{u(t)}$).
+  \end{lemma}
+  \begin{proof}
+    (0) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and for all $w,z \in \Icc{s}{t}$ if $w \leq z$ then $u(w) \leq u(z)$ (by AscendsFromTo).
+    (1) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ (by 0, LessEqReflexive, IntervalElement).
+    (2) $u(s)$ is a real number and $u(t)$ is a real number (by 0, 1, RealMapValue).
+    (3) $u(s) \leq u(t)$ (by 0, 1).
+
+    (4) For all $w \in \Icc{s}{t}$ ($u(w) \in \Icc{u(s)}{u(t)}$).
+
+    Proof.
+    Let $w \in \Icc{s}{t}$.
+    $w$ is a real number and $s \leq w$ and $w \leq t$ (by IntervalBounds).
+    $u(w)$ is a real number (by 0, RealMapValue).
+    $u(s) \leq u(w)$ and $u(w) \leq u(t)$ (by 0, 1).
+    Hence the thesis (by IntervalElement).
+    Qed.
+
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DescendingRange]
+    Let $u$ be a real map such that $u$ descends from $s$ to $t$.
+    Then $u(s)$ is a real number and $u(t)$ is a real number and $u(t) \leq u(s)$ and for all $w \in \Icc{s}{t}$ ($u(w) \in \Icc{u(t)}{u(s)}$).
+  \end{lemma}
+  \begin{proof}
+    (0) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and for all $w,z \in \Icc{s}{t}$ if $w \leq z$ then $u(z) \leq u(w)$ (by DescendsFromTo).
+    (1) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ (by 0, LessEqReflexive, IntervalElement).
+    (2) $u(s)$ is a real number and $u(t)$ is a real number (by 0, 1, RealMapValue).
+    (3) $u(t) \leq u(s)$ (by 0, 1).
+
+    (4) For all $w \in \Icc{s}{t}$ ($u(w) \in \Icc{u(t)}{u(s)}$).
+
+    Proof.
+    Let $w \in \Icc{s}{t}$.
+    $w$ is a real number and $s \leq w$ and $w \leq t$ (by IntervalBounds).
+    $u(w)$ is a real number (by 0, RealMapValue).
+    $u(w) \leq u(s)$ and $u(t) \leq u(w)$ (by 0, 1).
+    Hence the thesis (by IntervalElement).
+    Qed.
+
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[IntegralPoint]
+    Let $f$ be a real map that is continuous.
+    Assume $x \in \dom(f)$.
+    Then $x \leq x$ and $\Icc{x}{x} \subseteq \dom(f)$ and $\Int{f}{x}{x} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \leq x$ (by LessEqReflexive).
+    (2) $\Icc{x}{x} \subseteq \dom(f)$.
+
+    Proof.
+    Let $w \in \Icc{x}{x}$.
+    $x \leq w$ and $w \leq x$ (by IntervalBounds).
+    Hence $w = x$ (by LessEqAntisymmetric).
+    Qed.
+
+    Take an antiderivative $F$ of $f$ from $x$ to $x$ such that $F(x) = 0$ (by 1, 2, AntiderivativeExists).
+    (3) $\Int{f}{x}{x} = F(x) - F(x)$ (by 1, 2, IntegralOfDerivative).
+    Hence the thesis (by 1, 2, 3, SubSelf).
+  \end{proof}
+
+  \begin{lemma}[IntegralFunctionValues]
+    Assume $x \leq y$.
+    Let $f$ be a real map that is continuous.
+    Assume $\Icc{x}{y} \subseteq \dom(f)$.
+    Let $J$ be an integral function of $f$ from $x$ to $y$.
+    Then $J$ is an antiderivative of $f$ from $x$ to $y$ and $J(x) = 0$ and $J(y) = \Int{f}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $J$ is an antiderivative of $f$ from $x$ to $y$ (by IntegralFunctionDerivative).
+    (2) $x \in \Icc{x}{y}$ and $y \in \Icc{x}{y}$ (by LessEqReflexive, IntervalElement).
+    (3) $x \in \dom(f)$ (by 2, Subclass).
+    (4) $\Icc{x}{x} \subseteq \dom(f)$ (by 2, LessEqReflexive, SubintervalDomain).
+    (5) $J(x) = \Int{f}{x}{x}$ (by 2, 4, LessEqReflexive, IntegralFunction).
+    (6) $J(y) = \Int{f}{x}{y}$ (by 2, IntegralFunction).
+    Hence the thesis (by 1, 3, 5, 6, IntegralPoint).
+  \end{proof}
+\end{forthel}
+
+\section{The substitution rule}
+
+\begin{forthel}
+  Let $s,t,x,y$ denote real numbers.
+
+  \begin{lemma}[SubstitutionPieces]
+    Let $u,\upsilon$ be real maps such that $\cdr{\upsilon}{u}{s}{t}$.
+    Let $f$ be a real map that is continuous.
+    Assume that for all $w \in \Icc{s}{t}$ $u(w) \in \dom(f)$.
+    Let $m$ be a real map such that $\dom(m) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ $m(w) = f(u(w)) * \upsilon(w)$.
+    Then $m$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    (0) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and $\Icc{s}{t} \subseteq \dom(\upsilon)$ and $\upsilon$ is continuous and for all $w \in \Icc{s}{t}$ $\upsilon(w)$ is a derivative of $u$ at $w$ (by ContinuouslyDifferentiable).
+    (1) For all $w \in \Icc{s}{t}$ $f(u(w))$ is a real number (by RealMapValue).
+    Define $c(w) = f(u(w))$ for $w \in \Icc{s}{t}$.
+    (2) $\dom(c) = \Icc{s}{t}$ and $\Icc{s}{t} \subseteq \mathbb{R}$.
+    (3) $c$ is a real map (by 1, 2, RealMap).
+
+    (4) $c$ is a composition of $f$ after $u$ (by 0, 2, 3, Composition).
+    (5) For all $w \in \dom(c)$ $u$ is continuous at $w$ (by 0, 2, DerivativeContinuous).
+    (6) $c$ is continuous (by 4, 5, CompositionContinuous).
+    (7) $m$ is a pointwise product of $c$ and $\upsilon$ (by 0, 2, PointwiseProduct).
+    Hence the thesis (by 0, 6, 7, PointwiseProductContinuous).
+  \end{proof}
+
+  \begin{definition}[LiftsAlong]
+    Let $J,f,u$ be real maps.
+    $J$ lifts $f$ along $u$ from $s$ to $t$ iff for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $u(w) \in \dom(J)$ and $u(w) \in \dom(f)$ and $f(u(w))$ is a derivative of $J$ at $u(w)$).
+  \end{definition}
+
+  \begin{lemma}[CompositeAntiderivative]
+    Let $u,\upsilon$ be real maps such that $\cdr{\upsilon}{u}{s}{t}$.
+    Let $f,m,J$ be real maps.
+    Assume that $m$ is continuous and $\sbi{m}{f}{u}{\upsilon}{s}{t}$ and $J$ lifts $f$ along $u$ from $s$ to $t$.
+    Then $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ and $\Int{m}{s}{t} = J(u(t)) - J(u(s))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and $\Icc{s}{t} \subseteq \dom(\upsilon)$ and for all $w \in \Icc{s}{t}$ $\upsilon(w)$ is a derivative of $u$ at $w$ (by ContinuouslyDifferentiable).
+    (1) $\Icc{s}{t} \subseteq \dom(m)$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(\upsilon)$ and $u(w) \in \dom(f)$ and $m(w) = f(u(w)) * \upsilon(w)$) (by SubstitutionIntegrand).
+    (2) For all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $u(w) \in \dom(J)$ and $u(w) \in \dom(f)$ and $f(u(w))$ is a derivative of $J$ at $u(w)$) (by LiftsAlong).
+    (3) For all $w \in \Icc{s}{t}$ $J(u(w))$ is a real number (by 2, RealMapValue).
+
+    Define $H(w) = J(u(w))$ for $w \in \Icc{s}{t}$.
+    (4) $\dom(H) = \Icc{s}{t}$ and $\Icc{s}{t} \subseteq \mathbb{R}$.
+    (5) $H$ is a real map (by 3, 4, RealMap).
+    (6) $H$ is a composition of $J$ after $u$ (by 0, 2, 4, 5, Composition).
+
+    (7) For all $w \in \Icc{s}{t}$ $m(w)$ is a derivative of $H$ at $w$.
+
+    Proof.
+    Let $w \in \Icc{s}{t}$.
+    (a) $w \in \dom(H)$ and $w \in \dom(u)$ and $w \in \dom(\upsilon)$ and $u(w) \in \dom(J)$ and $u(w) \in \dom(f)$ (by 0, 2, 4, Subclass).
+    (b) $f(u(w))$ is a derivative of $J$ at $u(w)$ (by 2).
+    (c) $\upsilon(w)$ is a derivative of $u$ at $w$ (by 0).
+    (d) $f(u(w)) * \upsilon(w)$ is a derivative of $H$ at $w$ (by a, b, c, 6, ChainRule).
+    Hence the thesis (by 1, d).
+    Qed.
+
+    (8) $H$ is an antiderivative of $m$ from $s$ to $t$ (by 1, 4, 5, 7, Antiderivative).
+    (9) $\Int{m}{s}{t} = H(t) - H(s)$ (by 0, 1, 8, IntegralOfDerivative).
+    (10) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ (by 0, LessEqReflexive, IntervalElement).
+    (11) $H(t) = J(u(t))$ and $H(s) = J(u(s))$ (by 10).
+    Hence the thesis (by 9, 10, 11).
+  \end{proof}
+
+  \begin{definition}[SendsInto]
+    Let $u$ be a real map.
+    $\sends{u}{s}{t}{x}{y}$ iff for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $u(w) \in \Icc{x}{y}$).
+  \end{definition}
+
+  \begin{lemma}[IntegralFunctionLifts]
+    Let $u$ be a real map.
+    Assume $x \leq y$.
+    Let $f$ be a real map that is continuous.
+    Assume $\Icc{x}{y} \subseteq \dom(f)$.
+    Assume $\sends{u}{s}{t}{x}{y}$.
+    Let $J$ be an integral function of $f$ from $x$ to $y$.
+    Then $J$ lifts $f$ along $u$ from $s$ to $t$ and $x \in \dom(J)$ and $y \in \dom(J)$ and $J(x) = 0$ and $J(y) = \Int{f}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $J$ is an antiderivative of $f$ from $x$ to $y$ and $J(x) = 0$ and $J(y) = \Int{f}{x}{y}$ (by IntegralFunctionValues).
+    (2) $\dom(J) = \Icc{x}{y}$ and for all $z \in \Icc{x}{y}$ $f(z)$ is a derivative of $J$ at $z$ (by 1, Antiderivative).
+    (3) $x \in \Icc{x}{y}$ and $y \in \Icc{x}{y}$ (by LessEqReflexive, IntervalElement).
+
+    (4) $J$ lifts $f$ along $u$ from $s$ to $t$.
+
+    Proof.
+    Let us show that for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $u(w) \in \dom(J)$ and $u(w) \in \dom(f)$ and $f(u(w))$ is a derivative of $J$ at $u(w)$).
+    Let $w \in \Icc{s}{t}$.
+    (a) $w \in \dom(u)$ and $u(w) \in \Icc{x}{y}$ (by SendsInto).
+    Hence the thesis (by 2, a, Subclass).
+    End.
+    Hence the thesis (by LiftsAlong).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{theorem}[AscendingSubstitution]
+    Let $u,\upsilon$ be real maps such that $\cdr{\upsilon}{u}{s}{t}$ and $u$ ascends from $s$ to $t$.
+    Let $f$ be a real map that is continuous.
+    Assume $\Icc{u(s)}{u(t)} \subseteq \dom(f)$.
+    Let $m$ be a real map that is continuous.
+    Assume $\sbi{m}{f}{u}{\upsilon}{s}{t}$.
+    Then $\Int{m}{s}{t} = \Int{f}{u(s)}{u(t)}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $u(s)$ is a real number and $u(t)$ is a real number and $u(s) \leq u(t)$ and for all $w \in \Icc{s}{t}$ ($u(w) \in \Icc{u(s)}{u(t)}$) (by AscendingRange).
+    Take real numbers $x,y$ such that $x = u(s)$ and $y = u(t)$.
+    (0a) $x \leq y$ and $\Icc{x}{y} \subseteq \dom(f)$ (by 0).
+    (0b) $\sends{u}{s}{t}{x}{y}$ (by 0, ContinuouslyDifferentiable, Subclass, SendsInto).
+    Take an integral function $J$ of $f$ from $x$ to $y$ (by 0a, IntegralFunctionExists).
+    (1) $J$ lifts $f$ along $u$ from $s$ to $t$ and $x \in \dom(J)$ and $y \in \dom(J)$ and $J(x) = 0$ and $J(y) = \Int{f}{x}{y}$ (by 0a, 0b, IntegralFunctionLifts).
+    (2) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ and $\Int{m}{s}{t} = J(u(t)) - J(u(s))$ (by 1, CompositeAntiderivative).
+    Hence the thesis (by 1, 2, SubZero).
+  \end{proof}
+
+  \begin{theorem}[DescendingSubstitution]
+    Let $u,\upsilon$ be real maps such that $\cdr{\upsilon}{u}{s}{t}$ and $u$ descends from $s$ to $t$.
+    Let $f$ be a real map that is continuous.
+    Assume $\Icc{u(t)}{u(s)} \subseteq \dom(f)$.
+    Let $m$ be a real map that is continuous.
+    Assume $\sbi{m}{f}{u}{\upsilon}{s}{t}$.
+    Then $\Int{m}{s}{t} = -\Int{f}{u(t)}{u(s)}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $u(s)$ is a real number and $u(t)$ is a real number and $u(t) \leq u(s)$ and for all $w \in \Icc{s}{t}$ ($u(w) \in \Icc{u(t)}{u(s)}$) (by DescendingRange).
+    Take real numbers $x,y$ such that $x = u(t)$ and $y = u(s)$.
+    (0a) $x \leq y$ and $\Icc{x}{y} \subseteq \dom(f)$ (by 0).
+    (0b) $\sends{u}{s}{t}{x}{y}$ (by 0, ContinuouslyDifferentiable, Subclass, SendsInto).
+
+    Take an integral function $J$ of $f$ from $x$ to $y$ (by 0a, IntegralFunctionExists).
+    (1) $J$ lifts $f$ along $u$ from $s$ to $t$ and $x \in \dom(J)$ and $y \in \dom(J)$ and $J(x) = 0$ and $J(y) = \Int{f}{x}{y}$ (by 0a, 0b, IntegralFunctionLifts).
+    (2) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ and $\Int{m}{s}{t} = J(u(t)) - J(u(s))$ (by 1, CompositeAntiderivative).
+    (3) $0 - \Int{f}{x}{y} = -\Int{f}{x}{y}$ (by 0a, IntegralReal, ZeroAdd).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+
+\section{Constant pieces}
+
+\begin{forthel}
+  Let $s,t,x,y$ denote real numbers.
+
+  \begin{definition}[Stays]
+    Let $\varphi$ be a real map.
+    $\cst{\varphi}{s}{t}$ iff $s \in \dom(\varphi)$ and $\Icc{s}{t} \subseteq \dom(\varphi)$ and for all $w \in \Icc{s}{t}$ $\varphi(w) = \varphi(s)$.
+  \end{definition}
+
+  \begin{definition}[ProductOnInterval]
+    Let $m,\varphi,\upsilon$ be real maps.
+    $\ptm{m}{\varphi}{\upsilon}{s}{t}$ iff $\Icc{s}{t} \subseteq \dom(m)$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(\varphi)$ and $w \in \dom(\upsilon)$ and $m(w) = \varphi(w) * \upsilon(w)$).
+  \end{definition}
+
+  \begin{lemma}[IntegralOfZero]
+    Assume $s \leq t$.
+    Let $m$ be a real map that is continuous.
+    Assume $\Icc{s}{t} \subseteq \dom(m)$ and for all $w \in \Icc{s}{t}$ $m(w) = 0$.
+    Then $\Int{m}{s}{t} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0$ bounds $m$ below from $s$ to $t$ and $0$ bounds $m$ above from $s$ to $t$ (by LessEqReflexive, BoundsBelow, BoundsAbove).
+    (2) $0 * (t - s) \leq \Int{m}{s}{t}$ and $\Int{m}{s}{t} \leq 0 * (t - s)$ (by 1, IntegralBounds).
+    (3) $0 * (t - s) = 0$ (by MulZero).
+    (4) $\Int{m}{s}{t}$ is a real number (by IntegralReal).
+    Hence the thesis (by 2, 3, 4, LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{lemma}[ZeroAtEnds]
+    Assume $s < t$.
+    Let $f$ be a real map that is continuous.
+    Assume $\Icc{s}{t} \subseteq \dom(f)$.
+    Assume that for all real numbers $w$ if $s < w$ and $w < t$ then $f(w) = 0$.
+    Then $f(s) = 0$ and $f(t) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $s \leq t$ (by LessEq).
+    (1) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ (by 0, LessEqReflexive, IntervalElement).
+    (2) $s \in \dom(f)$ and $t \in \dom(f)$ (by 1, Subclass).
+    (3) $t - s$ is a positive real number (by LessSub).
+
+    (4) $f(s) = 0$.
+
+    Proof.
+    Assume the contrary.
+    $f(s)$ is a real number (by 2, RealMapValue).
+    Take a real number $e$ such that $e = \abs{f(s) - 0}$.
+    $0 < e$ (by AbsPositive).
+
+    $f$ is continuous at $s$ (by 2, Continuous).
+    Take a positive real number $d$ such that for all $w \in \dom(f)$ if $\abs{w - s} < d$ then $\abs{f(w) - f(s)} < e$ (by ContinuousAt).
+    Take a positive real number $h$ such that $h < d$ and $h < t - s$ (by 3, SmallerPositive).
+    Take a real number $w$ such that $w = s + h$.
+    (a) $s < w$ (by AddLess).
+    (b) $w < t$.
+
+    Proof.
+    $h + s < (t - s) + s$ (by LessAdd).
+    $(t - s) + s = t$ (by SubAdd).
+    $h + s = s + h$ (by AddCommutative).
+    Qed.
+
+    (c) $w \in \Icc{s}{t}$ (by a, b, LessEq, IntervalElement).
+    (d) $w \in \dom(f)$ (by c, Subclass).
+    (e) $\abs{w - s} < d$.
+
+    Proof.
+    $w - s = h$ (by AddSubLeft).
+    $0 < h$.
+    $\abs{h} = h$ (by LessEq, AbsNonnegativeArgument).
+    Qed.
+
+    (f) $\abs{f(w) - f(s)} < e$ (by d, e).
+    (g) $f(w) = 0$ (by a, b).
+    (h) $\abs{0 - f(s)} = \abs{f(s) - 0}$ (by AbsSymmetric).
+    Hence $e < e$ (by f, g, h).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (5) $f(t) = 0$.
+
+    Proof.
+    Assume the contrary.
+    $f(t)$ is a real number (by 2, RealMapValue).
+    Take a real number $e$ such that $e = \abs{f(t) - 0}$.
+    $0 < e$ (by AbsPositive).
+
+    $f$ is continuous at $t$ (by 2, Continuous).
+    Take a positive real number $d$ such that for all $w \in \dom(f)$ if $\abs{w - t} < d$ then $\abs{f(w) - f(t)} < e$ (by ContinuousAt).
+    Take a positive real number $h$ such that $h < d$ and $h < t - s$ (by 3, SmallerPositive).
+    Take a real number $w$ such that $w = t - h$.
+    (a) $w < t$ (by SubPositive).
+    (b) $s < w$.
+
+    Proof.
+    $h + (s - h) < (t - s) + (s - h)$ (by LessAdd).
+    $h + (s - h) = s$ (by AddSubCancel).
+    $(t - s) + (s - h) = t - h$ (by Telescope).
+    Qed.
+
+    (c) $w \in \Icc{s}{t}$ (by a, b, LessEq, IntervalElement).
+    (d) $w \in \dom(f)$ (by c, Subclass).
+    (e) $\abs{w - t} < d$.
+
+    Proof.
+    $w - t = -h$.
+    $0 < h$.
+    $\abs{-h} = \abs{h}$ (by AbsNeg).
+    $\abs{h} = h$ (by LessEq, AbsNonnegativeArgument).
+    Qed.
+
+    (f) $\abs{f(w) - f(t)} < e$ (by d, e).
+    (g) $f(w) = 0$ (by a, b).
+    (h) $\abs{0 - f(t)} = \abs{f(t) - 0}$ (by AbsSymmetric).
+    Hence $e < e$ (by f, g, h).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[ConstantInside]
+    Let $u,\upsilon$ be real maps such that $\cdr{\upsilon}{u}{s}{t}$.
+    Assume $\cst{u}{s}{t}$.
+    Let $w$ be a real number such that $s < w$ and $w < t$.
+    Then $w \in \dom(\upsilon)$ and $\upsilon(w) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(u)$ and $\Icc{s}{t} \subseteq \dom(\upsilon)$ and for all $z \in \Icc{s}{t}$ $\upsilon(z)$ is a derivative of $u$ at $z$ (by ContinuouslyDifferentiable).
+    (0b) $s \in \dom(u)$ and for all $z \in \Icc{s}{t}$ $u(z) = u(s)$ (by Stays).
+    (1) $w \in \Icc{s}{t}$ (by LessEq, IntervalElement).
+    (2) $w \in \dom(u)$ and $w \in \dom(\upsilon)$ (by 0, 1, Subclass).
+    (2b) For all $z \in \Icc{s}{t}$ $u(z)$ is a real number (by 0, Subclass, RealMapValue).
+    Define $c(z) = u(z)$ for $z \in \Icc{s}{t}$.
+
+    (3) $\dom(c) = \Icc{s}{t}$ and for all $z \in \Icc{s}{t}$ $c(z) = u(z)$.
+    (3b) $\Icc{s}{t} \subseteq \mathbb{R}$ and $c$ is a real map (by 2b, 3, RealMap).
+    (4) $\upsilon(w)$ is a derivative of $c$ at $w$ (by 0, 1, 2, 3, 3b, RestrictionDerivative).
+    (5) For all $z \in \dom(c)$ $c(z) = c(w)$ (by 0b, 1, 3).
+    (6) $0$ is a derivative of $c$ at $w$ (by 1, 3, 5, ConstantDerivative).
+    Take a positive real number $r$ such that $r < w - s$ and $r < t - w$ (by LessSub, SmallerPositive).
+
+    (7) $r$ is an inner radius of $c$ at $w$.
+
+    Proof.
+    Let us show that for all real numbers $z$ if $w - r < z$ and $z < w + r$ then $z \in \dom(c)$.
+    Let $z$ be a real number.
+    Assume $w - r < z$ and $z < w + r$.
+    (a) $s < z$.
+
+    Proof.
+    $r + (s - r) < (w - s) + (s - r)$ (by LessAdd).
+    $r + (s - r) = s$ (by AddSubCancel).
+    $(w - s) + (s - r) = w - r$ (by Telescope).
+    Hence $s < w - r$.
+    Qed.
+
+    (b) $z < t$.
+
+    Proof.
+    $r + w < (t - w) + w$ (by LessAdd).
+    $(t - w) + w = t$ (by SubAdd).
+    $r + w = w + r$ (by AddCommutative).
+    Hence $w + r < t$.
+    Qed.
+
+    Hence $z \in \Icc{s}{t}$ (by a, b, LessEq, IntervalElement).
+    End.
+    Hence the thesis (by InnerRadius).
+    Qed.
+
+    Hence $\upsilon(w) = 0$ (by 1, 3, 4, 6, 7, DerivativeUnique).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{theorem}[StationaryPiece]
+    Let $u,\upsilon$ be real maps such that $\cdr{\upsilon}{u}{s}{t}$.
+    Assume $\cst{u}{s}{t}$.
+    Let $\varphi,m$ be real maps.
+    Assume that $m$ is continuous and $\ptm{m}{\varphi}{\upsilon}{s}{t}$.
+    Then $\Int{m}{s}{t} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (0p) $\Icc{s}{t} \subseteq \dom(m)$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(\varphi)$ and $w \in \dom(\upsilon)$ and $m(w) = \varphi(w) * \upsilon(w)$) (by ProductOnInterval).
+    (0) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(\upsilon)$ and $\upsilon$ is continuous (by ContinuouslyDifferentiable).
+    (2) $m$ is continuous.
+    (3) $s \in \Icc{s}{t}$ and $s \in \dom(m)$ (by 0, 0p, LessEqReflexive, IntervalElement, Subclass).
+
+    Case $s = t$.
+    $\Int{m}{s}{s} = 0$ (by 2, 3, IntegralPoint).
+    Hence the thesis (by 2).
+    End.
+
+    Case $s < t$.
+    (4) For all real numbers $w$ if $s < w$ and $w < t$ then ($w \in \dom(\upsilon)$ and $\upsilon(w) = 0$) (by ConstantInside).
+    (5) $\upsilon(s) = 0$ and $\upsilon(t) = 0$ (by 0, 4, ZeroAtEnds).
+
+    (6) For all $w \in \Icc{s}{t}$ $m(w) = 0$.
+
+    Proof.
+    Let $w \in \Icc{s}{t}$.
+    $w$ is a real number and $s \leq w$ and $w \leq t$ (by IntervalBounds).
+    (a) $\upsilon(w) = 0$.
+
+    Proof.
+    Case $w = s$. Hence the thesis (by 5). End.
+    Case $w = t$. Hence the thesis (by 5). End.
+    Case $s < w$ and $w < t$. Hence the thesis (by 4). End.
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (b) $\varphi(w)$ is a real number (by 0p, RealMapValue).
+    (c) $m(w) = \varphi(w) * \upsilon(w)$.
+    Hence $m(w) = 0$ (by a, b, c, MulZero).
+    Qed.
+
+    Hence the thesis (by 0, 0p, 2, 6, IntegralOfZero).
+    End.
+
+    Hence the thesis (by 0, LessEq).
+  \end{proof}
+\end{forthel}
+
+\end{document}

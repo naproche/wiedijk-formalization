@@ -1,0 +1,1025 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Sums over the Coordinates of Tuples}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For a tuple $p \in \Rn{n}$ let $\tsum{n}{p} = p(0) + \dots + p(n-1)$ be
+the sum of its values. It is defined with the finite sums of the library:
+the sequence $\tsq{n}{p}$ has the values $p(0), \dots, p(n-1)$ and then
+only zeros, and $\tsum{n}{p}$ is the sum of its first $n$ terms.
+
+The sums are compared value by value. If
+$p(l) \leq a\,q(l) + b\,r(l) + c\,s(l)$ for every $l < n$, then
+$\tsum{n}{p} \leq a \tsum{n}{q} + b \tsum{n}{r} + c \tsum{n}{s}$
+(\emph{TotalBelow}); the same holds with $\geq$ (\emph{TotalAbove}) and
+hence with $=$ (\emph{TotalEqual}). Three summands suffice for all
+computations of the proof of Brouwer's fixed point theorem; fewer are
+obtained with a coefficient $0$.
+
+For tuples $p, q, r, s$ the sum
+\[ \ipd{n}{p}{q}{r}{s} = \sum_{l < n} (p(l) - q(l))\,(r(l) - s(l)) \]
+is the scalar product of the differences $p - q$ and $r - s$, and
+$\ipd{n}{p}{q}{p}{q}$ is the square of the Euclidean distance of $p$ and
+$q$. The library works with this square throughout; no square roots are
+needed. The file ends with the rules for the squared distance that are
+used for limits, continuity and the projection onto convex sets.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/tuple-splitting.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{The sum of the values of a tuple}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[ZeroPaddedExists]
+    Let $p \in \Rn{n}$.
+    Then there exists a map $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $i$ (if $i < n$ then $f(i) = p(i)$) and (if $n \leq i$ then $f(i) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $i < n$ then $i \in \dom(p)$ (by TupleFacts, IndexSetFacts).
+    Define \[ f(i) = \begin{cases} p(i) & : i < n \\ 0 & : n \leq i \end{cases} \] for $i \in \mathbb{N}$.
+    (2) $\dom(f) = \mathbb{N}$.
+    (3) For all natural numbers $i$ (if $i < n$ then $f(i) = p(i)$) and (if $n \leq i$ then $f(i) = 0$) (by NaturalNumber, NotLessEq).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[ZeroPadded]
+    Let $p \in \Rn{n}$.
+    $\tsq{n}{p}$ is a map $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $i$ (if $i < n$ then $f(i) = p(i)$) and (if $n \leq i$ then $f(i) = 0$).
+  \end{definition}
+
+  \begin{lemma}[ZeroPaddedFacts]
+    Let $p \in \Rn{n}$.
+    Then $\tsq{n}{p}$ is a real sequence and for all $l \in \idx{n}$ ($p(l)$ is a real number and $\tsq{n}{p}(l) = p(l)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\tsq{n}{p}$ is a map and $\dom(\tsq{n}{p}) = \mathbb{N}$ and for all natural numbers $i$ (if $i < n$ then $\tsq{n}{p}(i) = p(i)$) and (if $n \leq i$ then $\tsq{n}{p}(i) = 0$) (by ZeroPadded).
+    (2) For all natural numbers $i$ if $i < n$ then $p(i)$ is a real number (by TupleFacts, IndexSetFacts).
+    (3) For every natural number $i$ we have $i \in \dom(\tsq{n}{p})$ and $\tsq{n}{p}(i)$ is a real number.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $i \in \dom(\tsq{n}{p})$ (by 1, NaturalNumber).
+    (b) $i < n$ or $n \leq i$ (by LessEqTotal).
+    Hence the thesis (by 1, 2, a, b).
+    Qed.
+
+    (4) $\tsq{n}{p}$ is a real sequence (by 1, 3, RealSequence).
+    (5) For all $l \in \idx{n}$ ($p(l)$ is a real number and $\tsq{n}{p}(l) = p(l)$) (by 1, 2, IndexSetFacts).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[TupleTotal]
+    Let $p \in \Rn{n}$.
+    $\tsum{n}{p}$ is a real number $s$ such that $s = \Sum{\tsq{n}{p}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[TotalFacts]
+    Let $p \in \Rn{n}$.
+    Then $\tsum{n}{p}$ is a real number and $\tsum{n}{p} = \Sum{\tsq{n}{p}}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ZeroPaddedFacts, TupleTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{Comparing sums value by value}
+
+\noindent
+The proofs are inductions over the partial sums of the first $m \leq n$
+values. In the step the inequality for the next value is added to the
+inequality for the partial sums (\emph{LinearStepBelow}, \emph{LinearStepAbove}).
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LinearRegroup]
+    Let $a,b,c,Q,R,S,v,w,t$ be real numbers.
+    Then $(((a * Q) + (b * R)) + (c * S)) + (((a * v) + (b * w)) + (c * t)) = ((a * (Q + v)) + (b * (R + w))) + (c * (S + t))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((a * Q) + (b * R)) + (c * S)) + (((a * v) + (b * w)) + (c * t)) = (((a * Q) + (b * R)) + ((a * v) + (b * w))) + ((c * S) + (c * t))$ (by AddShuffle).
+    (2) $((a * Q) + (b * R)) + ((a * v) + (b * w)) = ((a * Q) + (a * v)) + ((b * R) + (b * w))$ (by AddShuffle).
+    (3) $(a * Q) + (a * v) = a * (Q + v)$ and $(b * R) + (b * w) = b * (R + w)$ and $(c * S) + (c * t) = c * (S + t)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[LinearStepBelow]
+    Let $a,b,c,P,Q,R,S,u,v,w,t$ be real numbers. Assume that $P \leq ((a * Q) + (b * R)) + (c * S)$ and $u \leq ((a * v) + (b * w)) + (c * t)$.
+    Then $P + u \leq ((a * (Q + v)) + (b * (R + w))) + (c * (S + t))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $P + u \leq (((a * Q) + (b * R)) + (c * S)) + u$ (by LessEqAdd).
+    (2) $(((a * Q) + (b * R)) + (c * S)) + u \leq (((a * Q) + (b * R)) + (c * S)) + (((a * v) + (b * w)) + (c * t))$ (by LessEqAdd, AddCommutative).
+    (3) $P + u \leq (((a * Q) + (b * R)) + (c * S)) + (((a * v) + (b * w)) + (c * t))$ (by 1, 2, LessEqTransitive).
+    Hence the thesis (by 3, LinearRegroup).
+  \end{proof}
+
+  \begin{lemma}[LinearStepAbove]
+    Let $a,b,c,P,Q,R,S,u,v,w,t$ be real numbers. Assume that $((a * Q) + (b * R)) + (c * S) \leq P$ and $((a * v) + (b * w)) + (c * t) \leq u$.
+    Then $((a * (Q + v)) + (b * (R + w))) + (c * (S + t)) \leq P + u$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((a * Q) + (b * R)) + (c * S)) + (((a * v) + (b * w)) + (c * t)) \leq P + (((a * v) + (b * w)) + (c * t))$ (by LessEqAdd).
+    (2) $P + (((a * v) + (b * w)) + (c * t)) \leq P + u$ (by LessEqAdd, AddCommutative).
+    (3) $(((a * Q) + (b * R)) + (c * S)) + (((a * v) + (b * w)) + (c * t)) \leq P + u$ (by 1, 2, LessEqTransitive).
+    Hence the thesis (by 3, LinearRegroup).
+  \end{proof}
+
+  \begin{definition}[ValuewiseBelow]
+    Let $p,q,r,s$ be objects. Let $a,b,c$ be real numbers.
+    $p \lesq{n}{a}{q}{b}{r}{c}{s}$ iff $p,q,r,s \in \Rn{n}$ and for all $l \in \idx{n}$ $p(l) \leq ((a * q(l)) + (b * r(l))) + (c * s(l))$.
+  \end{definition}
+
+  \begin{definition}[ValuewiseAbove]
+    Let $p,q,r,s$ be objects. Let $a,b,c$ be real numbers.
+    $p \gesq{n}{a}{q}{b}{r}{c}{s}$ iff $p,q,r,s \in \Rn{n}$ and for all $l \in \idx{n}$ $((a * q(l)) + (b * r(l))) + (c * s(l)) \leq p(l)$.
+  \end{definition}
+
+  \begin{lemma}[PartialBelow]
+    Let $p,q,r,s$ be objects. Let $a,b,c$ be real numbers. Assume that $p \lesq{n}{a}{q}{b}{r}{c}{s}$.
+    Then for all natural numbers $m$ if $m \leq n$ then $\Sum{\tsq{n}{p}}{m} \leq ((a * \Sum{\tsq{n}{q}}{m}) + (b * \Sum{\tsq{n}{r}}{m})) + (c * \Sum{\tsq{n}{s}}{m})$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Assume that $m \leq n$.
+    (0) $p,q,r,s \in \Rn{n}$ and for all $l \in \idx{n}$ $p(l) \leq ((a * q(l)) + (b * r(l))) + (c * s(l))$ (by ValuewiseBelow).
+    (1) $\tsq{n}{p}$, $\tsq{n}{q}$, $\tsq{n}{r}$ and $\tsq{n}{s}$ are real sequences (by 0, ZeroPaddedFacts).
+    Case $m = 0$.
+    (a) $\Sum{\tsq{n}{p}}{0} = 0$ and $\Sum{\tsq{n}{q}}{0} = 0$ and $\Sum{\tsq{n}{r}}{0} = 0$ and $\Sum{\tsq{n}{s}}{0} = 0$ (by 1, SumZero).
+
+    (b) $((a * 0) + (b * 0)) + (c * 0) = 0$ (by MulZero, AddZero).
+    Hence the thesis (by a, b, LessEqReflexive).
+    End.
+    Case $m \neq 0$.
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor).
+    (2) $m = k + 1$ (by SubAdd).
+
+    (3) $k < m$ (by 2, LessSuccessor).
+    (4) $k \prec m$ (by 3, InductionOrder).
+    (5) $k \leq n$ and $k < n$ (by 3, LessLessEq, LessEq).
+    (6) $k \in \idx{n}$ (by 5, IndexSetFacts).
+    (7) $\Sum{\tsq{n}{p}}{k} \leq ((a * \Sum{\tsq{n}{q}}{k}) + (b * \Sum{\tsq{n}{r}}{k})) + (c * \Sum{\tsq{n}{s}}{k})$ (by 4, 5).
+    (8) $\tsq{n}{p}(k) = p(k)$ and $\tsq{n}{q}(k) = q(k)$ and $\tsq{n}{r}(k) = r(k)$ and $\tsq{n}{s}(k) = s(k)$ (by 0, 6, ZeroPaddedFacts).
+
+    (9) $p(k) \leq ((a * q(k)) + (b * r(k))) + (c * s(k))$ (by 0, 6).
+    (10) $p(k)$, $q(k)$, $r(k)$ and $s(k)$ are real numbers (by 0, 6, TupleFacts).
+    (11) $\Sum{\tsq{n}{p}}{k + 1} = \Sum{\tsq{n}{p}}{k} + p(k)$ and $\Sum{\tsq{n}{q}}{k + 1} = \Sum{\tsq{n}{q}}{k} + q(k)$ and $\Sum{\tsq{n}{r}}{k + 1} = \Sum{\tsq{n}{r}}{k} + r(k)$ and $\Sum{\tsq{n}{s}}{k + 1} = \Sum{\tsq{n}{s}}{k} + s(k)$ (by 1, 8, SumSuccessor).
+    (12) $\Sum{\tsq{n}{p}}{k} + p(k) \leq ((a * (\Sum{\tsq{n}{q}}{k} + q(k))) + (b * (\Sum{\tsq{n}{r}}{k} + r(k)))) + (c * (\Sum{\tsq{n}{s}}{k} + s(k)))$ (by 7, 9, 10, LinearStepBelow).
+    Hence the thesis (by 2, 11, 12).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PartialAbove]
+    Let $p,q,r,s$ be objects. Let $a,b,c$ be real numbers. Assume that $p \gesq{n}{a}{q}{b}{r}{c}{s}$.
+    Then for all natural numbers $m$ if $m \leq n$ then $((a * \Sum{\tsq{n}{q}}{m}) + (b * \Sum{\tsq{n}{r}}{m})) + (c * \Sum{\tsq{n}{s}}{m}) \leq \Sum{\tsq{n}{p}}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Assume that $m \leq n$.
+    (0) $p,q,r,s \in \Rn{n}$ and for all $l \in \idx{n}$ $((a * q(l)) + (b * r(l))) + (c * s(l)) \leq p(l)$ (by ValuewiseAbove).
+    (1) $\tsq{n}{p}$, $\tsq{n}{q}$, $\tsq{n}{r}$ and $\tsq{n}{s}$ are real sequences (by 0, ZeroPaddedFacts).
+    Case $m = 0$.
+    (a) $\Sum{\tsq{n}{p}}{0} = 0$ and $\Sum{\tsq{n}{q}}{0} = 0$ and $\Sum{\tsq{n}{r}}{0} = 0$ and $\Sum{\tsq{n}{s}}{0} = 0$ (by 1, SumZero).
+
+    (b) $((a * 0) + (b * 0)) + (c * 0) = 0$ (by MulZero, AddZero).
+    Hence the thesis (by a, b, LessEqReflexive).
+    End.
+    Case $m \neq 0$.
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor).
+    (2) $m = k + 1$ (by SubAdd).
+
+    (3) $k < m$ (by 2, LessSuccessor).
+    (4) $k \prec m$ (by 3, InductionOrder).
+    (5) $k \leq n$ and $k < n$ (by 3, LessLessEq, LessEq).
+    (6) $k \in \idx{n}$ (by 5, IndexSetFacts).
+    (7) $((a * \Sum{\tsq{n}{q}}{k}) + (b * \Sum{\tsq{n}{r}}{k})) + (c * \Sum{\tsq{n}{s}}{k}) \leq \Sum{\tsq{n}{p}}{k}$ (by 4, 5).
+    (8) $\tsq{n}{p}(k) = p(k)$ and $\tsq{n}{q}(k) = q(k)$ and $\tsq{n}{r}(k) = r(k)$ and $\tsq{n}{s}(k) = s(k)$ (by 0, 6, ZeroPaddedFacts).
+
+    (9) $((a * q(k)) + (b * r(k))) + (c * s(k)) \leq p(k)$ (by 0, 6).
+    (10) $p(k)$, $q(k)$, $r(k)$ and $s(k)$ are real numbers (by 0, 6, TupleFacts).
+    (11) $\Sum{\tsq{n}{p}}{k + 1} = \Sum{\tsq{n}{p}}{k} + p(k)$ and $\Sum{\tsq{n}{q}}{k + 1} = \Sum{\tsq{n}{q}}{k} + q(k)$ and $\Sum{\tsq{n}{r}}{k + 1} = \Sum{\tsq{n}{r}}{k} + r(k)$ and $\Sum{\tsq{n}{s}}{k + 1} = \Sum{\tsq{n}{s}}{k} + s(k)$ (by 1, 8, SumSuccessor).
+    (12) $((a * (\Sum{\tsq{n}{q}}{k} + q(k))) + (b * (\Sum{\tsq{n}{r}}{k} + r(k)))) + (c * (\Sum{\tsq{n}{s}}{k} + s(k))) \leq \Sum{\tsq{n}{p}}{k} + p(k)$ (by 7, 9, 10, LinearStepAbove).
+    Hence the thesis (by 2, 11, 12).
+    End.
+  \end{proof}
+
+  \begin{theorem}[TotalBelow]
+    Let $p,q,r,s$ be objects. Let $a,b,c$ be real numbers. Assume that $p \lesq{n}{a}{q}{b}{r}{c}{s}$.
+    Then $\tsum{n}{p} \leq ((a * \tsum{n}{q}) + (b * \tsum{n}{r})) + (c * \tsum{n}{s})$.
+  \end{theorem}
+  \begin{proof}
+    (1) $p,q,r,s \in \Rn{n}$ (by ValuewiseBelow).
+    (2) $\Sum{\tsq{n}{p}}{n} \leq ((a * \Sum{\tsq{n}{q}}{n}) + (b * \Sum{\tsq{n}{r}}{n})) + (c * \Sum{\tsq{n}{s}}{n})$ (by PartialBelow, LessEqReflexive).
+    Hence the thesis (by 1, 2, TotalFacts).
+  \end{proof}
+
+  \begin{theorem}[TotalAbove]
+    Let $p,q,r,s$ be objects. Let $a,b,c$ be real numbers. Assume that $p \gesq{n}{a}{q}{b}{r}{c}{s}$.
+    Then $((a * \tsum{n}{q}) + (b * \tsum{n}{r})) + (c * \tsum{n}{s}) \leq \tsum{n}{p}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $p,q,r,s \in \Rn{n}$ (by ValuewiseAbove).
+    (2) $((a * \Sum{\tsq{n}{q}}{n}) + (b * \Sum{\tsq{n}{r}}{n})) + (c * \Sum{\tsq{n}{s}}{n}) \leq \Sum{\tsq{n}{p}}{n}$ (by PartialAbove, LessEqReflexive).
+    Hence the thesis (by 1, 2, TotalFacts).
+  \end{proof}
+
+  \begin{theorem}[TotalEqual]
+    Let $p,q,r,s \in \Rn{n}$. Let $a,b,c$ be real numbers. Assume that for all $l \in \idx{n}$ $p(l) = ((a * q(l)) + (b * r(l))) + (c * s(l))$.
+    Then $\tsum{n}{p} = ((a * \tsum{n}{q}) + (b * \tsum{n}{r})) + (c * \tsum{n}{s})$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ $p(l)$, $q(l)$, $r(l)$ and $s(l)$ are real numbers (by TupleFacts).
+    (2a) For all $l \in \idx{n}$ ($p(l) \leq ((a * q(l)) + (b * r(l))) + (c * s(l))$ and $((a * q(l)) + (b * r(l))) + (c * s(l)) \leq p(l)$).
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $p(l) = ((a * q(l)) + (b * r(l))) + (c * s(l))$.
+    (b) $p(l)$ is a real number (by 1).
+    Hence the thesis (by a, b, LessEqReflexive).
+    Qed.
+
+    (2) $p \lesq{n}{a}{q}{b}{r}{c}{s}$ (by 2a, ValuewiseBelow).
+    (3) $p \gesq{n}{a}{q}{b}{r}{c}{s}$ (by 2a, ValuewiseAbove).
+    (4) $\tsum{n}{p} \leq ((a * \tsum{n}{q}) + (b * \tsum{n}{r})) + (c * \tsum{n}{s})$ (by 2, TotalBelow).
+    (5) $((a * \tsum{n}{q}) + (b * \tsum{n}{r})) + (c * \tsum{n}{s}) \leq \tsum{n}{p}$ (by 3, TotalAbove).
+    Hence the thesis (by 4, 5, TotalFacts, LessEqAntisymmetric).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bounds for sums}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[TotalNonnegative]
+    Let $p \in \Rn{n}$. Assume that for all $l \in \idx{n}$ $0 \leq p(l)$.
+    Then $0 \leq \tsum{n}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ $((0 * p(l)) + (0 * p(l))) + (0 * p(l)) \leq p(l)$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $p(l)$ is a real number (by TupleFacts).
+    (b) $((0 * p(l)) + (0 * p(l))) + (0 * p(l)) = 0$ (by a, MulZero, MulCommutative, AddZero).
+    Hence the thesis (by b).
+    Qed.
+
+    (2) $p \gesq{n}{0}{p}{0}{p}{0}{p}$ (by 1, ValuewiseAbove).
+    (3) $((0 * \tsum{n}{p}) + (0 * \tsum{n}{p})) + (0 * \tsum{n}{p}) \leq \tsum{n}{p}$ (by 2, TotalAbove).
+    (4) $((0 * \tsum{n}{p}) + (0 * \tsum{n}{p})) + (0 * \tsum{n}{p}) = 0$ (by TotalFacts, MulZero, AddZero).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[PartialTerm]
+    Let $p \in \Rn{n}$. Assume that for all $l \in \idx{n}$ $0 \leq p(l)$. Let $j \in \idx{n}$.
+    Then for all natural numbers $m$ if $m \leq n$ then $0 \leq \Sum{\tsq{n}{p}}{m}$ and (if $j < m$ then $p(j) \leq \Sum{\tsq{n}{p}}{m}$).
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Assume that $m \leq n$.
+    (0) $\tsq{n}{p}$ is a real sequence (by ZeroPaddedFacts).
+    (1) $j$ is a natural number (by IndexSetFacts).
+    Case $m = 0$.
+    (a) $\Sum{\tsq{n}{p}}{0} = 0$ (by 0, SumZero).
+    (b) It is wrong that $j < 0$ (by 1, NaturalNonnegative, NotLessEq).
+    Hence the thesis (by a, b, LessEqReflexive).
+    End.
+    Case $m \neq 0$.
+
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor).
+    (2) $m = k + 1$ (by SubAdd).
+    (3) $k < m$ (by 2, LessSuccessor).
+    (4) $k \prec m$ (by 3, InductionOrder).
+    (5) $k \leq n$ and $k < n$ (by 3, LessLessEq, LessEq).
+
+    (6) $k \in \idx{n}$ (by 5, IndexSetFacts).
+    (7) $0 \leq \Sum{\tsq{n}{p}}{k}$ and (if $j < k$ then $p(j) \leq \Sum{\tsq{n}{p}}{k}$) (by 4, 5).
+    (8) $\Sum{\tsq{n}{p}}{m} = \Sum{\tsq{n}{p}}{k} + p(k)$ (by 0, 2, 6, ZeroPaddedFacts, SumSuccessor).
+    (9) $0 \leq p(k)$ and $p(k)$ is a real number (by 6, TupleFacts).
+    (10) $\Sum{\tsq{n}{p}}{k} \leq \Sum{\tsq{n}{p}}{m}$ and $p(k) \leq \Sum{\tsq{n}{p}}{m}$.
+
+    Proof.
+    (a) $\Sum{\tsq{n}{p}}{k} + 0 \leq \Sum{\tsq{n}{p}}{k} + p(k)$ (by 9, LessEqAdd, AddCommutative).
+    (b) $0 + p(k) \leq \Sum{\tsq{n}{p}}{k} + p(k)$ (by 7, LessEqAdd).
+    Hence the thesis (by 8, a, b, AddZero, ZeroAdd).
+    Qed.
+
+    (11) $0 \leq \Sum{\tsq{n}{p}}{m}$ (by 7, 10, LessEqTransitive).
+
+    (12) If $j < m$ then $p(j) \leq \Sum{\tsq{n}{p}}{m}$.
+
+    Proof.
+    Assume that $j < m$.
+    (a) $j \leq k$ (by 1, 2, LessSuccessorLessEq).
+    (b) $j < k$ or $j = k$ (by a, LessEq).
+    Hence the thesis (by 7, 10, b, LessEqTransitive).
+    Qed.
+
+    Hence the thesis (by 11, 12).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TotalTerm]
+    Let $p \in \Rn{n}$. Assume that for all $l \in \idx{n}$ $0 \leq p(l)$. Let $j \in \idx{n}$.
+    Then $p(j) \leq \tsum{n}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $j < n$ (by IndexSetFacts).
+    (2) $p(j) \leq \Sum{\tsq{n}{p}}{n}$ (by 1, PartialTerm, LessEqReflexive).
+    Hence the thesis (by 2, TotalFacts).
+  \end{proof}
+
+  \begin{lemma}[PartialBound]
+    Let $p \in \Rn{n}$. Let $c$ be a real number. Assume that for all $l \in \idx{n}$ $p(l) \leq c$.
+    Then for all natural numbers $m$ if $m \leq n$ then $\Sum{\tsq{n}{p}}{m} \leq m * c$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Assume that $m \leq n$.
+    (0) $\tsq{n}{p}$ is a real sequence (by ZeroPaddedFacts).
+    Case $m = 0$.
+    (a) $\Sum{\tsq{n}{p}}{0} = 0$ (by 0, SumZero).
+    (b) $0 * c = 0$ (by MulZero, MulCommutative).
+    Hence the thesis (by a, b, LessEqReflexive).
+    End.
+    Case $m \neq 0$.
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor).
+
+    (2) $m = k + 1$ (by SubAdd).
+    (3) $k < m$ (by 2, LessSuccessor).
+    (4) $k \prec m$ (by 3, InductionOrder).
+    (5) $k \leq n$ and $k < n$ (by 3, LessLessEq, LessEq).
+    (6) $k \in \idx{n}$ (by 5, IndexSetFacts).
+    (7) $\Sum{\tsq{n}{p}}{k} \leq k * c$ (by 4, 5).
+    (8) $\Sum{\tsq{n}{p}}{m} = \Sum{\tsq{n}{p}}{k} + p(k)$ (by 0, 2, 6, ZeroPaddedFacts, SumSuccessor).
+    (9) $p(k) \leq c$ and $p(k)$ is a real number (by 6, TupleFacts).
+    (10) $\Sum{\tsq{n}{p}}{k} + p(k) \leq (k * c) + c$.
+
+    Proof.
+    (a) $\Sum{\tsq{n}{p}}{k} + p(k) \leq (k * c) + p(k)$ (by 7, 9, LessEqAdd).
+    (b) $(k * c) + p(k) \leq (k * c) + c$ (by 9, LessEqAdd, AddCommutative).
+    Hence the thesis (by a, b, LessEqTransitive).
+    Qed.
+
+    (11) $(k * c) + c = m * c$ (by 2, DistributiveRight, OneMul).
+    Hence the thesis (by 8, 10, 11).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TotalBound]
+    Let $p \in \Rn{n}$. Let $c$ be a real number. Assume that for all $l \in \idx{n}$ $p(l) \leq c$.
+    Then $\tsum{n}{p} \leq n * c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\Sum{\tsq{n}{p}}{n} \leq n * c$ (by PartialBound, LessEqReflexive).
+    Hence the thesis (by 1, TotalFacts).
+  \end{proof}
+
+  \begin{lemma}[PrefixSumsAgree]
+    Let $f,g$ be real sequences. Assume that for all natural numbers $k$ if $k < n$ then $f(k) = g(k)$.
+    Then for all natural numbers $m$ if $m \leq n$ then $\Sum{f}{m} = \Sum{g}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Assume that $m \leq n$.
+    Case $m = 0$.
+    Hence the thesis (by SumZero).
+    End.
+    Case $m \neq 0$.
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor).
+    (1) $m = k + 1$ (by SubAdd).
+
+    (2) $k < m$ (by 1, LessSuccessor).
+    (3) $k \prec m$ (by 2, InductionOrder).
+    (4) $k \leq n$ and $k < n$ (by 2, LessLessEq, LessEq).
+    (5) $\Sum{f}{k} = \Sum{g}{k}$ (by 3, 4).
+    (6) $f(k) = g(k)$ (by 4).
+    (7) $\Sum{f}{k + 1} = \Sum{f}{k} + f(k)$ and $\Sum{g}{k + 1} = \Sum{g}{k} + g(k)$ (by SumSuccessor).
+    Hence the thesis (by 1, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TotalSplit]
+    Let $q \in \Rn{n + 1}$.
+    Then $\tcut{n}{q} \in \Rn{n}$ and $q(n)$ is a real number and $\tsum{n + 1}{q} = \tsum{n}{\tcut{n}{q}} + q(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $\tcut{n}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tcut{n}{q}(l) = q(l)$ (by TupleCutFacts).
+    (2) $q(n)$ is a real number and $n \in \idx{n + 1}$ and $\idx{n} \subseteq \idx{n + 1}$ (by LongTupleFacts, IndexSuccessor).
+    (3) $\tsq{n + 1}{q}$ and $\tsq{n}{\tcut{n}{q}}$ are real sequences (by 0, 1, ZeroPaddedFacts).
+
+    (4) For all natural numbers $k$ if $k < n$ then $\tsq{n + 1}{q}(k) = \tsq{n}{\tcut{n}{q}}(k)$.
+
+    Proof.
+    Let $k$ be a natural number. Assume that $k < n$.
+    (a) $k \in \idx{n}$ and $k \in \idx{n + 1}$ (by 2, IndexSetFacts).
+    (b) $\tsq{n + 1}{q}(k) = q(k)$ (by 0, a, ZeroPaddedFacts).
+    (c) $\tsq{n}{\tcut{n}{q}}(k) = \tcut{n}{q}(k)$ (by 1, a, ZeroPaddedFacts).
+    Hence the thesis (by 1, a, b, c).
+    Qed.
+
+    (5) $\Sum{\tsq{n + 1}{q}}{n} = \Sum{\tsq{n}{\tcut{n}{q}}}{n}$ (by 3, 4, PrefixSumsAgree, LessEqReflexive).
+    (6) $\Sum{\tsq{n + 1}{q}}{n + 1} = \Sum{\tsq{n + 1}{q}}{n} + \tsq{n + 1}{q}(n)$ (by 3, SumSuccessor).
+    (7) $\tsq{n + 1}{q}(n) = q(n)$ (by 0, 2, ZeroPaddedFacts).
+    (8) $\tsum{n + 1}{q} = \Sum{\tsq{n + 1}{q}}{n + 1}$ and $\tsum{n}{\tcut{n}{q}} = \Sum{\tsq{n}{\tcut{n}{q}}}{n}$ (by 0, 1, TotalFacts).
+    Hence the thesis (by 1, 2, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[TotalOfZero]
+    Let $p \in \Rn{0}$.
+    Then $\tsum{0}{p} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tsq{0}{p}$ is a real sequence (by ZeroNatural, ZeroPaddedFacts).
+    (2) $\Sum{\tsq{0}{p}}{0} = 0$ (by 1, SumZero).
+    Hence the thesis (by 2, ZeroNatural, TotalFacts).
+  \end{proof}
+\end{forthel}
+
+\section{Real algebra for squared distances}
+
+\noindent
+The rules for squared distances are first proved for single values.
+\emph{DoubleSquare}: $(u+v)^2 \leq 2u^2 + 2v^2$.
+\emph{WeightedSquare}: $(u+v)^2 \leq (1+c)u^2 + (1 + 1/c)v^2$ for $c > 0$,
+since $0 \leq (cu - v)^2$ gives $2uv \leq cu^2 + v^2/c$.
+\emph{MixedSquare}: for the mixture $m = (1-t)z + tw$ of two values,
+$(y - m)^2 = (y-z)^2 - 2t(y-z)(w-z) + t^2(w-z)^2$.
+\emph{ProjectionSquareAlgebra}: with $d = z' - z$ and $e = y - y'$,
+$2(y-z)d + 2(y'-z')(z-z') + (y'-y)^2 - d^2 = (d + e)^2 \geq 0$.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $c,t,u,v,w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[SquareVanishesReal]
+    If $x * x \leq 0$ then $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $x * x \leq 0$.
+    Assume the contrary.
+    Case $0 < x$.
+    (a) $x$ is positive.
+    (b) $x * x$ is positive (by a, PositiveProduct).
+    (c) $0 < x * x$ (by b).
+    Hence a contradiction (by c, NotLessEq).
+    End.
+
+    Case $x < 0$.
+    (a) $0 < -x$ (by NegLess, NegZero).
+    (b) $-x$ is positive (by a).
+    (c) $(-x) * (-x)$ is positive (by b, PositiveProduct).
+    (d) $(-x) * (-x) = x * x$ (by MulNegNeg).
+    (e) $0 < x * x$ (by c, d).
+    Hence a contradiction (by e, NotLessEq).
+    End.
+    Hence the thesis (by LessTotal).
+  \end{proof}
+
+  \begin{lemma}[TupleDifferenceNonnegative]
+    If $0 \leq x - y$ then $y \leq x$.
+  \end{lemma}
+  \begin{proof}
+    Assume that $0 \leq x - y$.
+    (1) $0 + y \leq (x - y) + y$ (by LessEqAdd).
+    Hence the thesis (by 1, ZeroAdd, SubAdd).
+  \end{proof}
+
+  \begin{lemma}[DoubleIsSum]
+    $2 * x = x + x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2 * x = (1 + 1) * x$ (by Two).
+    (2) $(1 + 1) * x = (1 * x) + (1 * x)$ (by DistributiveRight).
+    Hence the thesis (by 1, 2, OneMul).
+  \end{proof}
+
+  \begin{lemma}[FourTermShuffle]
+    Let $A,D,E$ be real numbers.
+    Then $(A + (D + D)) + E = D + ((D + E) + A)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(A + (D + D)) + E = A + ((D + D) + E)$ (by AddAssociative).
+    (2) $(D + D) + E = D + (D + E)$ (by AddAssociative).
+    (3) $A + (D + (D + E)) = (A + D) + (D + E)$ (by AddAssociative).
+    (4) $(A + D) + (D + E) = (D + A) + (D + E)$ (by AddCommutative).
+    (5) $(D + A) + (D + E) = D + (A + (D + E))$ (by AddAssociative).
+    (6) $A + (D + E) = (D + E) + A$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[SquareOfSumPlain]
+    $(x + y) * (x + y) = ((x * x) + (y * y)) + (2 * (x * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + y) * (x + y) = (x * (x + y)) + (y * (x + y))$ (by DistributiveRight).
+    (2) $x * (x + y) = (x * x) + (x * y)$ and $y * (x + y) = (y * x) + (y * y)$ (by Distributive).
+    (3) $((x * x) + (x * y)) + ((y * x) + (y * y)) = ((x * x) + (y * y)) + ((x * y) + (y * x))$ (by AddShuffle, AddCommutative).
+    (4) $(x * y) + (y * x) = 2 * (x * y)$.
+
+    Proof.
+    (a) $y * x = x * y$ (by MulCommutative).
+    (b) $2 * (x * y) = (1 + 1) * (x * y)$ (by Two).
+    (c) $(1 + 1) * (x * y) = (1 * (x * y)) + (1 * (x * y))$ (by DistributiveRight).
+    Hence the thesis (by a, b, c, OneMul).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DoubleSquare]
+    $(u + v) * (u + v) \leq ((2 * (u * u)) + (2 * (v * v))) + (0 * w)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $S,P$ such that $S = (u * u) + (v * v)$ and $P = u * v$.
+    (1) $(u + v) * (u + v) = S + (2 * P)$ (by SquareOfSumPlain).
+    (2) $(u - v) * (u - v) = S - (2 * P)$ (by SquareOfDifference).
+    (3) $0 \leq S - (2 * P)$ (by 2, SquareNonnegative).
+    (4) $2 * P \leq S$ (by 3, TupleDifferenceNonnegative).
+    (5) $S + (2 * P) \leq S + S$ (by 4, LessEqAdd, AddCommutative).
+    (6) $S + S = (2 * (u * u)) + (2 * (v * v))$.
+
+    Proof.
+    (a) $((u * u) + (v * v)) + ((u * u) + (v * v)) = ((u * u) + (u * u)) + ((v * v) + (v * v))$ (by AddShuffle).
+    (b) $2 * (u * u) = (u * u) + (u * u)$ and $2 * (v * v) = (v * v) + (v * v)$ (by DoubleIsSum).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (7) $((2 * (u * u)) + (2 * (v * v))) + (0 * w) = (2 * (u * u)) + (2 * (v * v))$ (by MulZero, MulCommutative, AddZero).
+    Hence the thesis (by 1, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[CrossTermWeighted]
+    Assume that $0 < c$.
+    Then $c$ is nonzero and $2 * (u * v) \leq (c * (u * u)) + ((1/c) * (v * v))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $c$ is positive and $c$ is nonzero and $1/c$ is positive (by ReciprocalPositive).
+    (1) $((c * u) - v) * ((c * u) - v) = (((c * u) * (c * u)) + (v * v)) - (2 * ((c * u) * v))$ (by SquareOfDifference).
+    (2) $(c * u) * (c * u) = c * (c * (u * u))$ (by MulAssociative, MulCommutative).
+    (3) $2 * ((c * u) * v) = c * (2 * (u * v))$ (by MulAssociative, MulCommutative).
+    (4) $0 \leq ((c * (c * (u * u))) + (v * v)) - (c * (2 * (u * v)))$ (by 1, 2, 3, SquareNonnegative).
+
+    (5) $c * (2 * (u * v)) \leq (c * (c * (u * u))) + (v * v)$ (by 4, TupleDifferenceNonnegative).
+    (6) $0 \leq 1/c$ (by 0, LessEq).
+    (7) $(1/c) * (c * (2 * (u * v))) \leq (1/c) * ((c * (c * (u * u))) + (v * v))$ (by 5, 6, LessEqMul).
+    (8) $(1/c) * (c * (2 * (u * v))) = 2 * (u * v)$ (by 0, MulAssociative, MulCommutative, MulReciprocal, OneMul).
+    (9) $(1/c) * ((c * (c * (u * u))) + (v * v)) = (c * (u * u)) + ((1/c) * (v * v))$.
+
+    Proof.
+    (a) $(1/c) * ((c * (c * (u * u))) + (v * v)) = ((1/c) * (c * (c * (u * u)))) + ((1/c) * (v * v))$ (by Distributive).
+    (b) $(1/c) * (c * (c * (u * u))) = c * (u * u)$ (by 0, MulAssociative, MulCommutative, MulReciprocal, OneMul).
+    Hence the thesis (by a, b).
+    Qed.
+
+    Hence the thesis (by 0, 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[WeightedSquare]
+    Assume that $0 < c$.
+    Then $c$ is nonzero and $(u + v) * (u + v) \leq (((1 + c) * (u * u)) + ((1 + (1/c)) * (v * v))) + (0 * w)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $c$ is nonzero and $2 * (u * v) \leq (c * (u * u)) + ((1/c) * (v * v))$ (by CrossTermWeighted).
+    (1) $(u + v) * (u + v) = ((u * u) + (v * v)) + (2 * (u * v))$ (by SquareOfSumPlain).
+    (2) $((u * u) + (v * v)) + (2 * (u * v)) \leq ((u * u) + (v * v)) + ((c * (u * u)) + ((1/c) * (v * v)))$ (by 0, LessEqAdd, AddCommutative).
+    (3) $((u * u) + (v * v)) + ((c * (u * u)) + ((1/c) * (v * v))) = ((1 + c) * (u * u)) + ((1 + (1/c)) * (v * v))$.
+
+    Proof.
+    (a) $((u * u) + (v * v)) + ((c * (u * u)) + ((1/c) * (v * v))) = ((u * u) + (c * (u * u))) + ((v * v) + ((1/c) * (v * v)))$ (by AddShuffle).
+    (b) $(u * u) + (c * (u * u)) = (1 + c) * (u * u)$ (by DistributiveRight, OneMul).
+    (c) $(v * v) + ((1/c) * (v * v)) = (1 + (1/c)) * (v * v)$ (by DistributiveRight, OneMul).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (4) $(((1 + c) * (u * u)) + ((1 + (1/c)) * (v * v))) + (0 * w) = ((1 + c) * (u * u)) + ((1 + (1/c)) * (v * v))$ (by MulZero, MulCommutative, AddZero).
+    Hence the thesis (by 0, 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[MixDifference]
+    $y - (((1 - t) * z) + (t * w)) = (y - z) - (t * (w - z))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(1 - t) * z = z - (t * z)$ (by SubDistributiveRight, OneMul).
+    (2) $(z - (t * z)) + (t * w) = z + ((t * w) - (t * z))$ (by AddSubSwap, AddCommutative).
+    (3) $(t * w) - (t * z) = t * (w - z)$ (by SubDistributive).
+    (4) $y - (z + (t * (w - z))) = (y - z) - (t * (w - z))$ (by SubSub).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SquareMinusMultiple]
+    $(u - (t * v)) * (u - (t * v)) = ((1 * (u * u)) + ((-(2 * t)) * (u * v))) + ((t * t) * (v * v))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(u - (t * v)) * (u - (t * v)) = ((u * u) + ((t * v) * (t * v))) - (2 * (u * (t * v)))$ (by SquareOfDifference).
+    (2) $(t * v) * (t * v) = (t * t) * (v * v)$ (by MulAssociative, MulCommutative).
+    (3) $2 * (u * (t * v)) = (2 * t) * (u * v)$ (by MulAssociative, MulCommutative).
+    (4) $((u * u) + ((t * t) * (v * v))) - ((2 * t) * (u * v)) = ((u * u) + ((-(2 * t)) * (u * v))) + ((t * t) * (v * v))$.
+
+    Proof.
+    (a) $(-(2 * t)) * (u * v) = -((2 * t) * (u * v))$ (by NegMul).
+    (b) $((u * u) + ((t * t) * (v * v))) - ((2 * t) * (u * v)) = ((u * u) + ((t * t) * (v * v))) + (-((2 * t) * (u * v)))$.
+    (c) $((u * u) + ((t * t) * (v * v))) + (-((2 * t) * (u * v))) = ((u * u) + (-((2 * t) * (u * v)))) + ((t * t) * (v * v))$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, OneMul).
+  \end{proof}
+
+  \begin{lemma}[MixedSquare]
+    $(y - (((1 - t) * z) + (t * w))) * (y - (((1 - t) * z) + (t * w))) = ((1 * ((y - z) * (y - z))) + ((-(2 * t)) * ((y - z) * (w - z)))) + ((t * t) * ((w - z) * (w - z)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y - (((1 - t) * z) + (t * w)) = (y - z) - (t * (w - z))$ (by MixDifference).
+    Hence the thesis (by 1, SquareMinusMultiple).
+  \end{proof}
+
+  \begin{lemma}[ProjectionSquareAlgebra]
+    Let $y',z'$ be real numbers.
+    Then $(z' - z) * (z' - z) \leq ((2 * ((y - z) * (z' - z))) + (2 * ((y' - z') * (z - z')))) + (1 * ((y' - y) * (y' - y)))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,e$ such that $d = z' - z$ and $e = y - y'$.
+    (1) $z - z' = -d$ (by NegSub).
+    (2) $(y' - z') * (z - z') = -((y' - z') * d)$ (by 1, MulNegative).
+    (3) $(y - z) - (y' - z') = e + d$.
+
+    Proof.
+    (a1) $-(y' - z') = z' - y'$ (by NegSub).
+    (a2a) $z' - y' = (-y') + z'$ (by AddCommutative).
+    (a2) $(y - z) + ((-y') + z') = (y - y') + ((-z) + z')$ (by AddShuffle).
+    (a3) $(-z) + z' = z' - z$ (by AddCommutative).
+    Hence the thesis (by a1, a2a, a2, a3).
+    Qed.
+
+    (4) $((y - z) * d) + ((y' - z') * (z - z')) = (e + d) * d$.
+
+    Proof.
+    (a) $((y - z) * d) + (-((y' - z') * d)) = ((y - z) * d) - ((y' - z') * d)$.
+    (b) $((y - z) * d) - ((y' - z') * d) = ((y - z) - (y' - z')) * d$ (by SubDistributiveRight).
+    Hence the thesis (by 2, 3, a, b).
+    Qed.
+
+    (5) $(y' - y) * (y' - y) = e * e$.
+
+    Proof.
+    (a) $y' - y = -e$ (by NegSub).
+    Hence the thesis (by a, MulNegNeg).
+    Qed.
+
+    (6) $(2 * ((y - z) * d)) + (2 * ((y' - z') * (z - z'))) = (2 * (e * d)) + (2 * (d * d))$.
+
+    Proof.
+    (a) $(2 * ((y - z) * d)) + (2 * ((y' - z') * (z - z'))) = 2 * ((e + d) * d)$ (by 4, Distributive).
+    (b) $(e + d) * d = (e * d) + (d * d)$ (by DistributiveRight).
+    Hence the thesis (by a, b, Distributive).
+    Qed.
+
+    (7) $0 \leq ((d * d) + (e * e)) + (2 * (d * e))$ (by SquareOfSumPlain, SquareNonnegative).
+    (8) $d * d \leq (((2 * (e * d)) + (2 * (d * d))) + (e * e))$.
+
+    Proof.
+    (a1) $2 * (d * d) = (d * d) + (d * d)$ (by DoubleIsSum).
+    (a2) $e * d = d * e$ (by MulCommutative).
+    (a3) $((2 * (d * e)) + ((d * d) + (d * d))) + (e * e) = (d * d) + (((d * d) + (e * e)) + (2 * (d * e)))$ (by FourTermShuffle).
+    (a) $(((2 * (e * d)) + (2 * (d * d))) + (e * e)) = (d * d) + (((d * d) + (e * e)) + (2 * (d * e)))$ (by a1, a2, a3).
+    (b1) $0 + (d * d) \leq (((d * d) + (e * e)) + (2 * (d * e))) + (d * d)$ (by 7, LessEqAdd).
+    (b) $d * d \leq (d * d) + (((d * d) + (e * e)) + (2 * (d * e)))$ (by b1, ZeroAdd, AddCommutative).
+    Hence the thesis (by a, b).
+    Qed.
+
+    Hence the thesis (by 5, 6, 8, OneMul).
+  \end{proof}
+\end{forthel}
+
+\section{Scalar products of differences}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[DifferenceProductExists]
+    Let $p,q,r,s \in \Rn{n}$.
+    Then there exists a map $f$ such that $\dom(f) = \idx{n}$ and for all $l \in \idx{n}$ $f(l) = (p(l) - q(l)) * (r(l) - s(l))$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ ($l \in \dom(p)$ and $l \in \dom(q)$ and $l \in \dom(r)$ and $l \in \dom(s)$ and $p(l)$, $q(l)$, $r(l)$ and $s(l)$ are real numbers) (by TupleFacts).
+    Define $f(l) = (p(l) - q(l)) * (r(l) - s(l))$ for $l \in \idx{n}$.
+    (2) $\dom(f) = \idx{n}$.
+    (3) For all $l \in \idx{n}$ $f(l) = (p(l) - q(l)) * (r(l) - s(l))$.
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[DifferenceProduct]
+    Let $p,q,r,s \in \Rn{n}$.
+    $\tdq{n}{p}{q}{r}{s}$ is a map $f$ such that $\dom(f) = \idx{n}$ and for all $l \in \idx{n}$ $f(l) = (p(l) - q(l)) * (r(l) - s(l))$.
+  \end{definition}
+
+  \begin{lemma}[DifferenceProductFacts]
+    Let $p,q,r,s \in \Rn{n}$.
+    Then $\tdq{n}{p}{q}{r}{s} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$, $q(l)$, $r(l)$ and $s(l)$ are real numbers and $\tdq{n}{p}{q}{r}{s}(l) = (p(l) - q(l)) * (r(l) - s(l))$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ ($p(l)$, $q(l)$, $r(l)$ and $s(l)$ are real numbers) (by TupleFacts).
+    (2) $\tdq{n}{p}{q}{r}{s}$ is a map and $\dom(\tdq{n}{p}{q}{r}{s}) = \idx{n}$ and for all $l \in \idx{n}$ $\tdq{n}{p}{q}{r}{s}(l) = (p(l) - q(l)) * (r(l) - s(l))$ (by DifferenceProduct).
+    (3) For all $l \in \idx{n}$ $\tdq{n}{p}{q}{r}{s}(l)$ is a real number.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $p(l)$, $q(l)$, $r(l)$ and $s(l)$ are real numbers (by 1).
+    (b) $(p(l) - q(l)) * (r(l) - s(l))$ is a real number (by a).
+    Hence the thesis (by 2, b).
+    Qed.
+
+    (4) $\tdq{n}{p}{q}{r}{s} \in \Rn{n}$ (by 2, 3, TupleIntro).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+
+  \begin{definition}[DifferenceScalar]
+    Let $p,q,r,s \in \Rn{n}$.
+    $\ipd{n}{p}{q}{r}{s}$ is a real number $e$ such that $e = \tsum{n}{\tdq{n}{p}{q}{r}{s}}$.
+  \end{definition}
+
+  \begin{lemma}[ScalarFacts]
+    Let $p,q,r,s \in \Rn{n}$.
+    Then $\ipd{n}{p}{q}{r}{s}$ is a real number and $\ipd{n}{p}{q}{r}{s} = \tsum{n}{\tdq{n}{p}{q}{r}{s}}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by DifferenceProductFacts, TotalFacts, DifferenceScalar).
+  \end{proof}
+\end{forthel}
+
+
+\section{Squared distances}
+
+\noindent
+The squared distance of $p$ and $q$ is $\ipd{n}{p}{q}{p}{q}$. It is not
+negative, it bounds the square of every coordinate difference
+(\emph{DistanceTerm}), it vanishes only for $p = q$, and it is symmetric.
+\emph{DistanceBox} bounds it by $n c$ if every squared coordinate
+difference is at most $c$. \emph{DistanceDouble} and
+\emph{DistanceWeighted} replace the triangle inequality, and
+\emph{DistanceSplit} splits off the last coordinate.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[DistanceNonnegative]
+    Let $p,q \in \Rn{n}$.
+    Then $0 \leq \ipd{n}{p}{q}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{p}{q}{p}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$ and $q(l)$ are real numbers and $\tdq{n}{p}{q}{p}{q}(l) = (p(l) - q(l)) * (p(l) - q(l))$) (by DifferenceProductFacts).
+    (2) For all $l \in \idx{n}$ $0 \leq \tdq{n}{p}{q}{p}{q}(l)$ (by 1, SquareNonnegative).
+    (3) $0 \leq \tsum{n}{\tdq{n}{p}{q}{p}{q}}$ (by 1, 2, TotalNonnegative).
+    Hence the thesis (by 3, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[DistanceTerm]
+    Let $p,q \in \Rn{n}$. Let $j \in \idx{n}$.
+    Then $p(j)$ and $q(j)$ are real numbers and $(p(j) - q(j)) * (p(j) - q(j)) \leq \ipd{n}{p}{q}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{p}{q}{p}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$ and $q(l)$ are real numbers and $\tdq{n}{p}{q}{p}{q}(l) = (p(l) - q(l)) * (p(l) - q(l))$) (by DifferenceProductFacts).
+    (2) For all $l \in \idx{n}$ $0 \leq \tdq{n}{p}{q}{p}{q}(l)$ (by 1, SquareNonnegative).
+    (3) $\tdq{n}{p}{q}{p}{q}(j) \leq \tsum{n}{\tdq{n}{p}{q}{p}{q}}$ (by 1, 2, TotalTerm).
+    Hence the thesis (by 1, 3, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[DistanceZero]
+    Let $p,q \in \Rn{n}$. Assume that $\ipd{n}{p}{q}{p}{q} \leq 0$.
+    Then $p = q$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ $p(l) = q(l)$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $p(l)$ and $q(l)$ are real numbers and $(p(l) - q(l)) * (p(l) - q(l)) \leq \ipd{n}{p}{q}{p}{q}$ (by DistanceTerm).
+    (b) $(p(l) - q(l)) * (p(l) - q(l)) \leq 0$ (by a, LessEqTransitive).
+    (c) $p(l) - q(l) = 0$ (by a, b, SquareVanishesReal).
+    Hence the thesis (by a, c, SubAdd, ZeroAdd).
+    Qed.
+
+    Hence the thesis (by 1, TupleEqual).
+  \end{proof}
+
+  \begin{lemma}[DistanceSelf]
+    Let $p \in \Rn{n}$.
+    Then $\ipd{n}{p}{p}{p}{p} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{p}{p}{p}{p} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$ is a real number and $\tdq{n}{p}{p}{p}{p}(l) = (p(l) - p(l)) * (p(l) - p(l))$) (by DifferenceProductFacts).
+    (2) For all $l \in \idx{n}$ $\tdq{n}{p}{p}{p}{p}(l) = ((0 * p(l)) + (0 * p(l))) + (0 * p(l))$ (by 1, SubSelf, MulZero, AddZero).
+    (3) $\tsum{n}{\tdq{n}{p}{p}{p}{p}} = ((0 * \tsum{n}{p}) + (0 * \tsum{n}{p})) + (0 * \tsum{n}{p})$ (by 1, 2, TotalEqual).
+    (4) $((0 * \tsum{n}{p}) + (0 * \tsum{n}{p})) + (0 * \tsum{n}{p}) = 0$ (by TotalFacts, MulZero, AddZero).
+    Hence the thesis (by 3, 4, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[TupleDistanceSymmetric]
+    Let $p,q \in \Rn{n}$.
+    Then $\ipd{n}{p}{q}{p}{q} = \ipd{n}{q}{p}{q}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{p}{q}{p}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$ and $q(l)$ are real numbers and $\tdq{n}{p}{q}{p}{q}(l) = (p(l) - q(l)) * (p(l) - q(l))$) (by DifferenceProductFacts).
+    (2) $\tdq{n}{q}{p}{q}{p} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{q}{p}{q}{p}(l) = (q(l) - p(l)) * (q(l) - p(l))$ (by DifferenceProductFacts).
+    (3) For all $l \in \idx{n}$ $\tdq{n}{q}{p}{q}{p}(l) = ((1 * \tdq{n}{p}{q}{p}{q}(l)) + (0 * \tdq{n}{p}{q}{p}{q}(l))) + (0 * \tdq{n}{p}{q}{p}{q}(l))$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $q(l) - p(l) = -(p(l) - q(l))$ (by 1, NegSub).
+    (b) $(q(l) - p(l)) * (q(l) - p(l)) = (p(l) - q(l)) * (p(l) - q(l))$ (by a, MulNegNeg).
+    Hence the thesis (by 1, 2, b, OneMul, MulZero, AddZero).
+    Qed.
+
+    (4) $\tsum{n}{\tdq{n}{q}{p}{q}{p}} = ((1 * \tsum{n}{\tdq{n}{p}{q}{p}{q}}) + (0 * \tsum{n}{\tdq{n}{p}{q}{p}{q}})) + (0 * \tsum{n}{\tdq{n}{p}{q}{p}{q}})$ (by 1, 2, 3, TotalEqual).
+    (5) $((1 * \tsum{n}{\tdq{n}{p}{q}{p}{q}}) + (0 * \tsum{n}{\tdq{n}{p}{q}{p}{q}})) + (0 * \tsum{n}{\tdq{n}{p}{q}{p}{q}}) = \tsum{n}{\tdq{n}{p}{q}{p}{q}}$ (by 1, TotalFacts, OneMul, MulZero, AddZero).
+    Hence the thesis (by 4, 5, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[DistanceBox]
+    Let $p,q \in \Rn{n}$. Let $c$ be a real number. Assume that for all $l \in \idx{n}$ $(p(l) - q(l)) * (p(l) - q(l)) \leq c$.
+    Then $\ipd{n}{p}{q}{p}{q} \leq n * c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{p}{q}{p}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{p}{q}{p}{q}(l) = (p(l) - q(l)) * (p(l) - q(l))$ (by DifferenceProductFacts).
+    (2) For all $l \in \idx{n}$ $\tdq{n}{p}{q}{p}{q}(l) \leq c$ (by 1).
+    (3) $\tsum{n}{\tdq{n}{p}{q}{p}{q}} \leq n * c$ (by 1, 2, TotalBound).
+    Hence the thesis (by 3, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[DistanceDouble]
+    Let $p,q,r \in \Rn{n}$.
+    Then $\ipd{n}{p}{r}{p}{r} \leq ((2 * \ipd{n}{p}{q}{p}{q}) + (2 * \ipd{n}{q}{r}{q}{r})) + (0 * \ipd{n}{p}{q}{p}{q})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{p}{r}{p}{r} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$ and $r(l)$ are real numbers and $\tdq{n}{p}{r}{p}{r}(l) = (p(l) - r(l)) * (p(l) - r(l))$) (by DifferenceProductFacts).
+    (2) $\tdq{n}{p}{q}{p}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ ($q(l)$ is a real number and $\tdq{n}{p}{q}{p}{q}(l) = (p(l) - q(l)) * (p(l) - q(l))$) (by DifferenceProductFacts).
+    (3) $\tdq{n}{q}{r}{q}{r} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{q}{r}{q}{r}(l) = (q(l) - r(l)) * (q(l) - r(l))$ (by DifferenceProductFacts).
+
+    (4) $\tdq{n}{p}{r}{p}{r} \lesq{n}{2}{\tdq{n}{p}{q}{p}{q}}{2}{\tdq{n}{q}{r}{q}{r}}{0}{\tdq{n}{p}{q}{p}{q}}$.
+
+    Proof.
+    Let us show that for all $l \in \idx{n}$ $\tdq{n}{p}{r}{p}{r}(l) \leq ((2 * \tdq{n}{p}{q}{p}{q}(l)) + (2 * \tdq{n}{q}{r}{q}{r}(l))) + (0 * \tdq{n}{p}{q}{p}{q}(l))$.
+    Let $l \in \idx{n}$.
+    (a) $p(l) - r(l) = (p(l) - q(l)) + (q(l) - r(l))$ (by 1, 2, Telescope).
+    (b) $((p(l) - q(l)) + (q(l) - r(l))) * ((p(l) - q(l)) + (q(l) - r(l))) \leq ((2 * ((p(l) - q(l)) * (p(l) - q(l)))) + (2 * ((q(l) - r(l)) * (q(l) - r(l))))) + (0 * \tdq{n}{p}{q}{p}{q}(l))$ (by 1, 2, DoubleSquare).
+    Hence the thesis (by 1, 2, 3, a, b).
+    End.
+    Hence the thesis (by 1, 2, 3, ValuewiseBelow).
+    Qed.
+
+    (5) $\tsum{n}{\tdq{n}{p}{r}{p}{r}} \leq ((2 * \tsum{n}{\tdq{n}{p}{q}{p}{q}}) + (2 * \tsum{n}{\tdq{n}{q}{r}{q}{r}})) + (0 * \tsum{n}{\tdq{n}{p}{q}{p}{q}})$ (by 4, TotalBelow).
+    Hence the thesis (by 5, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[DistanceWeighted]
+    Let $p,q,r \in \Rn{n}$. Let $c$ be a real number. Assume that $0 < c$.
+    Then $c$ is nonzero and $\ipd{n}{p}{r}{p}{r} \leq (((1 + c) * \ipd{n}{p}{q}{p}{q}) + ((1 + (1/c)) * \ipd{n}{q}{r}{q}{r})) + (0 * \ipd{n}{p}{q}{p}{q})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $c$ is positive and $c$ is nonzero (by ReciprocalPositive).
+    (1) $\tdq{n}{p}{r}{p}{r} \in \Rn{n}$ and for all $l \in \idx{n}$ ($p(l)$ and $r(l)$ are real numbers and $\tdq{n}{p}{r}{p}{r}(l) = (p(l) - r(l)) * (p(l) - r(l))$) (by DifferenceProductFacts).
+    (2) $\tdq{n}{p}{q}{p}{q} \in \Rn{n}$ and for all $l \in \idx{n}$ ($q(l)$ is a real number and $\tdq{n}{p}{q}{p}{q}(l) = (p(l) - q(l)) * (p(l) - q(l))$) (by DifferenceProductFacts).
+    (3) $\tdq{n}{q}{r}{q}{r} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{q}{r}{q}{r}(l) = (q(l) - r(l)) * (q(l) - r(l))$ (by DifferenceProductFacts).
+
+    (4) $\tdq{n}{p}{r}{p}{r} \lesq{n}{1 + c}{\tdq{n}{p}{q}{p}{q}}{1 + (1/c)}{\tdq{n}{q}{r}{q}{r}}{0}{\tdq{n}{p}{q}{p}{q}}$.
+
+    Proof.
+    Let us show that for all $l \in \idx{n}$ $\tdq{n}{p}{r}{p}{r}(l) \leq (((1 + c) * \tdq{n}{p}{q}{p}{q}(l)) + ((1 + (1/c)) * \tdq{n}{q}{r}{q}{r}(l))) + (0 * \tdq{n}{p}{q}{p}{q}(l))$.
+    Let $l \in \idx{n}$.
+    (a) $p(l) - r(l) = (p(l) - q(l)) + (q(l) - r(l))$ (by 1, 2, Telescope).
+    (b) $((p(l) - q(l)) + (q(l) - r(l))) * ((p(l) - q(l)) + (q(l) - r(l))) \leq (((1 + c) * ((p(l) - q(l)) * (p(l) - q(l)))) + ((1 + (1/c)) * ((q(l) - r(l)) * (q(l) - r(l))))) + (0 * \tdq{n}{p}{q}{p}{q}(l))$ (by 1, 2, WeightedSquare).
+    Hence the thesis (by 1, 2, 3, a, b).
+    End.
+    Hence the thesis (by 0, 1, 2, 3, ValuewiseBelow).
+    Qed.
+
+    (5) $\tsum{n}{\tdq{n}{p}{r}{p}{r}} \leq (((1 + c) * \tsum{n}{\tdq{n}{p}{q}{p}{q}}) + ((1 + (1/c)) * \tsum{n}{\tdq{n}{q}{r}{q}{r}})) + (0 * \tsum{n}{\tdq{n}{p}{q}{p}{q}})$ (by 0, 4, TotalBelow).
+    Hence the thesis (by 0, 5, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[DistanceSplit]
+    Let $x,y \in \Rn{n + 1}$.
+    Then $\tcut{n}{x}, \tcut{n}{y} \in \Rn{n}$ and $x(n)$ and $y(n)$ are real numbers and $\ipd{n + 1}{x}{y}{x}{y} = \ipd{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}} + ((x(n) - y(n)) * (x(n) - y(n)))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $\tcut{n}{x} \in \Rn{n}$ and $\tcut{n}{y} \in \Rn{n}$ and for all $l \in \idx{n}$ ($\tcut{n}{x}(l) = x(l)$ and $\tcut{n}{y}(l) = y(l)$) (by TupleCutFacts).
+    (2) $x(n)$ and $y(n)$ are real numbers and $n \in \idx{n + 1}$ and $\idx{n} \subseteq \idx{n + 1}$ (by LongTupleFacts, IndexSuccessor).
+
+    (3) $\tdq{n + 1}{x}{y}{x}{y} \in \Rn{n + 1}$ and for all $l \in \idx{n + 1}$ $\tdq{n + 1}{x}{y}{x}{y}(l) = (x(l) - y(l)) * (x(l) - y(l))$ (by 0, DifferenceProductFacts).
+    (4) $\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l) = (\tcut{n}{x}(l) - \tcut{n}{y}(l)) * (\tcut{n}{x}(l) - \tcut{n}{y}(l))$ (by 1, DifferenceProductFacts).
+    (5) $\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}(l) = \tdq{n + 1}{x}{y}{x}{y}(l)$ (by 3, TupleCutFacts).
+    (6) For all $l \in \idx{n}$ $\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}(l) = \tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l)$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $l \in \idx{n + 1}$ (by 2).
+    (b) $\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}(l) = (x(l) - y(l)) * (x(l) - y(l))$ (by 3, 5, a).
+    (c) $\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l) = (x(l) - y(l)) * (x(l) - y(l))$ (by 1, 4).
+    Hence the thesis (by b, c).
+    Qed.
+
+    (7a) For all $l \in \idx{n}$ $\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}(l) = ((1 * \tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l)) + (0 * \tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l))) + (0 * \tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l))$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}(l)$ is a real number (by 4, TupleFacts).
+    Hence the thesis (by 6, a, OneMul, MulZero, MulCommutative, AddZero).
+    Qed.
+
+    (7c) $1$ and $0$ are real numbers.
+    (7b) $\tsum{n}{\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}} = ((1 * \tsum{n}{\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}}) + (0 * \tsum{n}{\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}})) + (0 * \tsum{n}{\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}})$ (by 4, 5, 7a, 7c, TotalEqual).
+    (7) $\tsum{n}{\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}} = \tsum{n}{\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}}$ (by 4, 7b, 7c, TotalFacts, OneMul, MulZero, MulCommutative, AddZero).
+    (8) $\tsum{n + 1}{\tdq{n + 1}{x}{y}{x}{y}} = \tsum{n}{\tcut{n}{\tdq{n + 1}{x}{y}{x}{y}}} + \tdq{n + 1}{x}{y}{x}{y}(n)$ (by 3, TotalSplit).
+
+    (9) $\tdq{n + 1}{x}{y}{x}{y}(n) = (x(n) - y(n)) * (x(n) - y(n))$ (by 2, 3).
+    (10) $\ipd{n + 1}{x}{y}{x}{y} = \tsum{n + 1}{\tdq{n + 1}{x}{y}{x}{y}}$ (by 0, ScalarFacts).
+    (11) $\ipd{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}} = \tsum{n}{\tdq{n}{\tcut{n}{x}}{\tcut{n}{y}}{\tcut{n}{x}}{\tcut{n}{y}}}$ (by 1, ScalarFacts).
+    Hence the thesis (by 1, 2, 7, 8, 9, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[DistanceInZero]
+    Let $x,y \in \Rn{0}$.
+    Then $\ipd{0}{x}{y}{x}{y} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{0}{x}{y}{x}{y} \in \Rn{0}$ (by ZeroNatural, DifferenceProductFacts).
+    (2) $\tsum{0}{\tdq{0}{x}{y}{x}{y}} = 0$ (by 1, TotalOfZero).
+    Hence the thesis (by 2, ZeroNatural, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[MixedDistance]
+    Let $y,z,w \in \Rn{n}$. Let $t$ be a real number.
+    Then $\tmix{n}{t}{z}{w} \in \Rn{n}$ and $\ipd{n}{y}{\tmix{n}{t}{z}{w}}{y}{\tmix{n}{t}{z}{w}} = ((1 * \ipd{n}{y}{z}{y}{z}) + ((-(2 * t)) * \ipd{n}{y}{z}{w}{z})) + ((t * t) * \ipd{n}{w}{z}{w}{z})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tmix{n}{t}{z}{w} \in \Rn{n}$ and for all $l \in \idx{n}$ ($z(l)$ and $w(l)$ are real numbers and $\tmix{n}{t}{z}{w}(l) = ((1 - t) * z(l)) + (t * w(l))$) (by TupleMixtureFacts).
+    (2) $\tdq{n}{y}{\tmix{n}{t}{z}{w}}{y}{\tmix{n}{t}{z}{w}} \in \Rn{n}$ and for all $l \in \idx{n}$ ($y(l)$ is a real number and $\tdq{n}{y}{\tmix{n}{t}{z}{w}}{y}{\tmix{n}{t}{z}{w}}(l) = (y(l) - \tmix{n}{t}{z}{w}(l)) * (y(l) - \tmix{n}{t}{z}{w}(l))$) (by 1, DifferenceProductFacts).
+
+    (3) $\tdq{n}{y}{z}{y}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{y}{z}{y}{z}(l) = (y(l) - z(l)) * (y(l) - z(l))$ (by DifferenceProductFacts).
+    (4) $\tdq{n}{y}{z}{w}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{y}{z}{w}{z}(l) = (y(l) - z(l)) * (w(l) - z(l))$ (by DifferenceProductFacts).
+    (5) $\tdq{n}{w}{z}{w}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{w}{z}{w}{z}(l) = (w(l) - z(l)) * (w(l) - z(l))$ (by DifferenceProductFacts).
+
+    (6) For all $l \in \idx{n}$ $\tdq{n}{y}{\tmix{n}{t}{z}{w}}{y}{\tmix{n}{t}{z}{w}}(l) = ((1 * \tdq{n}{y}{z}{y}{z}(l)) + ((-(2 * t)) * \tdq{n}{y}{z}{w}{z}(l))) + ((t * t) * \tdq{n}{w}{z}{w}{z}(l))$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $y(l)$, $z(l)$ and $w(l)$ are real numbers (by 1, 2).
+    (b) $\tmix{n}{t}{z}{w}(l) = ((1 - t) * z(l)) + (t * w(l))$ (by 1).
+    (c) $(y(l) - (((1 - t) * z(l)) + (t * w(l)))) * (y(l) - (((1 - t) * z(l)) + (t * w(l)))) = ((1 * ((y(l) - z(l)) * (y(l) - z(l)))) + ((-(2 * t)) * ((y(l) - z(l)) * (w(l) - z(l))))) + ((t * t) * ((w(l) - z(l)) * (w(l) - z(l))))$ (by a, MixedSquare).
+    Hence the thesis (by 2, 3, 4, 5, b, c).
+    Qed.
+
+    (6a) $1$, $-(2 * t)$ and $t * t$ are real numbers.
+    (7) $\tsum{n}{\tdq{n}{y}{\tmix{n}{t}{z}{w}}{y}{\tmix{n}{t}{z}{w}}} = ((1 * \tsum{n}{\tdq{n}{y}{z}{y}{z}}) + ((-(2 * t)) * \tsum{n}{\tdq{n}{y}{z}{w}{z}})) + ((t * t) * \tsum{n}{\tdq{n}{w}{z}{w}{z}})$ (by 1, 2, 3, 4, 5, 6, 6a, TotalEqual).
+    Hence the thesis (by 1, 7, ScalarFacts).
+  \end{proof}
+
+  \begin{lemma}[ProjectionInequality]
+    Let $y,z,y',z' \in \Rn{n}$.
+    Then $\ipd{n}{z'}{z}{z'}{z} \leq ((2 * \ipd{n}{y}{z}{z'}{z}) + (2 * \ipd{n}{y'}{z'}{z}{z'})) + (1 * \ipd{n}{y'}{y}{y'}{y})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tdq{n}{z'}{z}{z'}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ ($z'(l)$ and $z(l)$ are real numbers and $\tdq{n}{z'}{z}{z'}{z}(l) = (z'(l) - z(l)) * (z'(l) - z(l))$) (by DifferenceProductFacts).
+    (2) $\tdq{n}{y}{z}{z'}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ ($y(l)$ is a real number and $\tdq{n}{y}{z}{z'}{z}(l) = (y(l) - z(l)) * (z'(l) - z(l))$) (by DifferenceProductFacts).
+    (3) $\tdq{n}{y'}{z'}{z}{z'} \in \Rn{n}$ and for all $l \in \idx{n}$ ($y'(l)$ is a real number and $\tdq{n}{y'}{z'}{z}{z'}(l) = (y'(l) - z'(l)) * (z(l) - z'(l))$) (by DifferenceProductFacts).
+    (4) $\tdq{n}{y'}{y}{y'}{y} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tdq{n}{y'}{y}{y'}{y}(l) = (y'(l) - y(l)) * (y'(l) - y(l))$ (by DifferenceProductFacts).
+
+    (5) $\tdq{n}{z'}{z}{z'}{z} \lesq{n}{2}{\tdq{n}{y}{z}{z'}{z}}{2}{\tdq{n}{y'}{z'}{z}{z'}}{1}{\tdq{n}{y'}{y}{y'}{y}}$.
+
+    Proof.
+    Let us show that for all $l \in \idx{n}$ $\tdq{n}{z'}{z}{z'}{z}(l) \leq ((2 * \tdq{n}{y}{z}{z'}{z}(l)) + (2 * \tdq{n}{y'}{z'}{z}{z'}(l))) + (1 * \tdq{n}{y'}{y}{y'}{y}(l))$.
+    Let $l \in \idx{n}$.
+    (a) $(z'(l) - z(l)) * (z'(l) - z(l)) \leq ((2 * ((y(l) - z(l)) * (z'(l) - z(l)))) + (2 * ((y'(l) - z'(l)) * (z(l) - z'(l))))) + (1 * ((y'(l) - y(l)) * (y'(l) - y(l))))$ (by 1, 2, 3, ProjectionSquareAlgebra).
+    Hence the thesis (by 1, 2, 3, 4, a).
+    End.
+    Hence the thesis (by 1, 2, 3, 4, ValuewiseBelow).
+    Qed.
+
+    (6) $\tsum{n}{\tdq{n}{z'}{z}{z'}{z}} \leq ((2 * \tsum{n}{\tdq{n}{y}{z}{z'}{z}}) + (2 * \tsum{n}{\tdq{n}{y'}{z'}{z}{z'}})) + (1 * \tsum{n}{\tdq{n}{y'}{y}{y'}{y}})$ (by 5, TotalBelow).
+    Hence the thesis (by 6, ScalarFacts).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,362 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Generated Classes of Natural Numbers}
+\author{Logic}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Many notions of logic are defined inductively: the variables that occur in a term, the
+formulas that are provable from given axioms. In each case there is a class $A$ of
+starting elements and a rule that yields a new element from two elements that have been
+obtained before. We treat all these definitions at once. The elements will be natural
+numbers, which code terms, formulas, or pairs of such objects.
+
+A rule is a class $R$ of natural numbers. It yields $c$ from $a$ and $b$, in symbols
+$\yld{R}{a}{b}{c}$, if the number $\cpr{\cpr{a}{b}}{c}$ belongs to $R$. A
+\emph{derivation} of length $k$ is a finite sequence $f(0), \dots, f(k-1)$ in which every
+member belongs to $A$ or is obtained by $R$ from two earlier members. The members of all
+derivations form the class $\gnc{A}{R}$ that is \emph{generated} from $A$ by $R$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/cantor-pairing.ftl.tex}]
+  [read \path{wiedijk/library/logic/number-sequences.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [synonym derivation/-s]
+\end{forthel}
+
+
+\section{Derivations}
+
+\begin{forthel}
+  Let $a,b,c$ denote natural numbers.
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $A,R$ denote classes.
+
+  \begin{definition}[RuleYields]
+    $\yld{R}{a}{b}{c}$ iff $\cpr{\cpr{a}{b}}{c} \in R$.
+  \end{definition}
+
+  \begin{definition}[ObtainedBefore]
+    Let $f$ be a number sequence.
+    $\obt{R}{f}{j}{c}$ iff there exist natural numbers $l,l'$ such that
+    $l < j$ and $l' < j$ and $\yld{R}{f(l)}{f(l')}{c}$.
+  \end{definition}
+
+  \begin{definition}[Derivation]
+    Let $f$ be a number sequence.
+    $\dvn{f}{k}{A}{R}$ iff for all natural numbers $l$ if $l < k$ then
+    $f(l) \in A$ or $\obt{R}{f}{l}{f(l)}$.
+  \end{definition}
+
+  \begin{definition}[DerivedMember]
+    $c$ is derived from $A$ by $R$ iff there exists a number sequence $f$ and
+    natural numbers $l,l'$ such that $\dvn{f}{l'}{A}{R}$ and $l < l'$ and $f(l) = c$.
+  \end{definition}
+
+  \begin{definition}[GeneratedClass]
+    $\gnc{A}{R}$ is the class of natural numbers $z$ such that $z$ is derived from $A$ by $R$.
+  \end{definition}
+\end{forthel}
+
+\section{Derivations can be joined and extended}
+
+\begin{forthel}
+  Let $a,b,c$ denote natural numbers.
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $A,R$ denote classes.
+
+  \begin{lemma}[ObtainedShift]
+    Let $f,h$ be number sequences. Assume that for all natural numbers $l$ if $l < j$ then $h(m + l) = f(l)$.
+    Assume $\obt{R}{f}{j}{c}$. Then $\obt{R}{h}{m + j}{c}$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $p,q$ such that $p < j$ and $q < j$ and $\yld{R}{f(p)}{f(q)}{c}$ (by ObtainedBefore).
+    (1) $h(m + p) = f(p)$ and $h(m + q) = f(q)$.
+    (2) $m + p$ is a natural number and $m + q$ is a natural number and $m + j$ is a natural number (by SumNatural).
+    (3) $p + m < j + m$ and $q + m < j + m$ (by LessAdd).
+    (4) $m + p < m + j$ and $m + q < m + j$ (by 3, AddCommutative).
+    (5) $\yld{R}{h(m + p)}{h(m + q)}{c}$ (by 1).
+    Hence the thesis (by 2, 4, 5, ObtainedBefore).
+  \end{proof}
+
+  \begin{lemma}[ObtainedSame]
+    Let $f,h$ be number sequences. Assume $\agb{f}{h}{j}$.
+    Assume $\obt{R}{f}{j}{c}$. Then $\obt{R}{h}{j}{c}$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $p,q$ such that $p < j$ and $q < j$ and $\yld{R}{f(p)}{f(q)}{c}$ (by ObtainedBefore).
+    $f(p) = h(p)$ and $f(q) = h(q)$ (by SequencesAgree).
+    Hence $\yld{R}{h(p)}{h(q)}{c}$.
+    Hence the thesis (by ObtainedBefore).
+  \end{proof}
+
+  \begin{lemma}[DerivationsJoined]
+    Let $f,g$ be number sequences. Assume $\dvn{f}{k}{A}{R}$ and $\dvn{g}{m}{A}{R}$.
+    Then there exists a number sequence $h$ such that $\dvn{h}{k + m}{A}{R}$ and $\jns{h}{f}{k}{g}$.
+  \end{lemma}
+  \begin{proof}
+    Take a number sequence $h$ such that $\jns{h}{f}{k}{g}$ (by JoinedSequenceExists).
+    (0) $\agb{f}{h}{k}$ and for all natural numbers $l$ we have $h(k + l) = g(l)$ (by JoinedSequence).
+    $k + m$ is a natural number (by SumNatural).
+
+    (1) For all natural numbers $l$ if $l < k + m$ then $h(l) \in A$ or $\obt{R}{h}{l}{h(l)}$.
+
+    Proof.
+    Let $l$ be a natural number. Assume $l < k + m$.
+
+    Case $l < k$.
+    (a) $h(l) = f(l)$ and $f(l)$ is a natural number (by 0, SequencesAgree, NumberSequenceValue).
+    (b) $f(l) \in A$ or $\obt{R}{f}{l}{f(l)}$ (by Derivation).
+    Case $f(l) \in A$. Trivial.
+    Case $\obt{R}{f}{l}{f(l)}$.
+    $\agb{f}{h}{l}$ (by 0, LessEq, AgreeBelowShorter).
+    Hence $\obt{R}{h}{l}{f(l)}$ (by a, ObtainedSame).
+    Hence the thesis (by a).
+    End. End.
+
+    Case $k \leq l$.
+    Take a natural number $p$ such that $p = l - k$ (by DifferenceNatural).
+    (a) $k + p = l$ (by SubAdd, AddCommutative).
+
+    (b) $p < m$.
+
+    Proof.
+    $p + k = l$ and $m + k = k + m$ (by a, AddCommutative).
+    Assume the contrary.
+    Then $m \leq p$ (by LessEqTotal).
+    Hence $m + k \leq p + k$ (by LessEqAdd).
+    Hence $k + m \leq l$.
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (c) $h(l) = g(p)$ and $g(p)$ is a natural number (by 0, a, NumberSequenceValue).
+    (d) $g(p) \in A$ or $\obt{R}{g}{p}{g(p)}$ (by b, Derivation).
+    Case $g(p) \in A$.
+    Hence the thesis (by c).
+    End.
+    Case $\obt{R}{g}{p}{g(p)}$.
+
+    For all natural numbers $i'$ if $i' < p$ then $h(k + i') = g(i')$ (by 0).
+    Hence $\obt{R}{h}{k + p}{g(p)}$ (by c, ObtainedShift).
+    Hence the thesis (by a, c).
+    End. End.
+    $k \leq l$ or $l < k$ (by LessEqTotal).
+    Qed.
+
+    $\dvn{h}{k + m}{A}{R}$ (by 1, Derivation).
+  \end{proof}
+
+  \begin{lemma}[DerivationExtended]
+    Let $f$ be a number sequence. Assume $\dvn{f}{k}{A}{R}$.
+    Assume $c \in A$ or $\obt{R}{f}{k}{c}$.
+    Then $\dvn{\upd{f}{k}{c}}{k + 1}{A}{R}$.
+  \end{lemma}
+  \begin{proof}
+    Take a number sequence $h$ such that $h = \upd{f}{k}{c}$ (by UpdateAt).
+    (1) $h(k) = c$ (by UpdateAt).
+    (2) $\agb{f}{h}{k}$ (by UpdateAgree).
+    $k + 1$ is a natural number (by SuccessorNatural).
+
+    (3) For all natural numbers $l$ if $l < k + 1$ then $h(l) \in A$ or $\obt{R}{h}{l}{h(l)}$.
+
+    Proof.
+    Let $l$ be a natural number. Assume $l < k + 1$.
+    Then $l \leq k$ (by LessSuccessorLessEq).
+
+    Case $l = k$.
+    Case $c \in A$.
+    Hence the thesis (by 1).
+    End.
+    Case $\obt{R}{f}{k}{c}$.
+    Then $\obt{R}{h}{k}{c}$ (by 2, ObtainedSame).
+    Hence the thesis (by 1).
+    End. End.
+
+    Case $l < k$.
+    (a) $h(l) = f(l)$ and $f(l)$ is a natural number (by 2, SequencesAgree, NumberSequenceValue).
+    (b) $f(l) \in A$ or $\obt{R}{f}{l}{f(l)}$ (by Derivation).
+    Case $f(l) \in A$.
+    Hence the thesis (by a).
+    End.
+
+    Case $\obt{R}{f}{l}{f(l)}$.
+    $\agb{f}{h}{l}$ (by 2, LessEq, AgreeBelowShorter).
+    Hence $\obt{R}{h}{l}{f(l)}$ (by a, ObtainedSame).
+    Hence the thesis (by a).
+    End. End.
+    $l < k$ or $l = k$ (by LessEq).
+    Qed.
+
+    Hence $\dvn{h}{k + 1}{A}{R}$ (by 3, Derivation).
+  \end{proof}
+\end{forthel}
+
+
+\section{The generated class}
+
+The class $\gnc{A}{R}$ contains $A$ and is closed under the rule. Conversely, every
+element of $\gnc{A}{R}$ belongs to $A$ or is obtained by the rule from two elements of
+$\gnc{A}{R}$, and $\gnc{A}{R}$ is contained in every class that contains $A$ and is
+closed under the rule.
+
+\begin{forthel}
+  Let $a,b,c$ denote natural numbers.
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $A,R$ denote classes.
+
+  \begin{lemma}[GeneratedElement]
+    $c \in \gnc{A}{R}$ iff $c$ is derived from $A$ by $R$.
+  \end{lemma}
+  \begin{proof}
+    $c \in \mathbb{N}$ (by NaturalNumber).
+    Hence the thesis (by GeneratedClass).
+  \end{proof}
+
+  \begin{lemma}[GeneratedNatural]
+    Every element of $\gnc{A}{R}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    Let $x$ be an element of $\gnc{A}{R}$.
+    $x \in \mathbb{N}$ (by GeneratedClass).
+    Hence the thesis (by NaturalNumber, NaturalsSet).
+  \end{proof}
+
+  \begin{lemma}[MemberGenerated]
+    Let $f$ be a number sequence. Assume $\dvn{f}{k}{A}{R}$ and $j < k$.
+    Then $f(j) \in \gnc{A}{R}$.
+  \end{lemma}
+  \begin{proof}
+    $f(j)$ is a natural number (by NumberSequenceValue).
+    $f(j)$ is derived from $A$ by $R$ (by DerivedMember).
+    Hence the thesis (by GeneratedElement).
+  \end{proof}
+
+  \begin{theorem}[GeneratedStart]
+    If $c \in A$ then $c \in \gnc{A}{R}$.
+  \end{theorem}
+  \begin{proof}
+    Assume $c \in A$.
+    Take a number sequence $f$ such that for all natural numbers $l$ we have $f(l) = c$ (by ConstantSequenceExists).
+    (1) For all natural numbers $l$ if $l < 1$ then $f(l) \in A$ or $\obt{R}{f}{l}{f(l)}$.
+    (2) $1$ is a natural number and $0$ is a natural number (by OneNatural, ZeroNatural).
+    (3) $\dvn{f}{1}{A}{R}$ (by 1, 2, Derivation).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $f(0) \in \gnc{A}{R}$ (by 2, 3, MemberGenerated).
+    $f(0) = c$ (by 2).
+  \end{proof}
+
+  \begin{theorem}[GeneratedRule]
+    Assume $a \in \gnc{A}{R}$ and $b \in \gnc{A}{R}$ and $\yld{R}{a}{b}{c}$.
+    Then $c \in \gnc{A}{R}$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is derived from $A$ by $R$ and $b$ is derived from $A$ by $R$ (by GeneratedElement).
+    Take a number sequence $f$ and natural numbers $p,k$ such that
+    $\dvn{f}{k}{A}{R}$ and $p < k$ and $f(p) = a$ (by DerivedMember).
+    Take a number sequence $g$ and natural numbers $q,m$ such that
+    $\dvn{g}{m}{A}{R}$ and $q < m$ and $g(q) = b$ (by DerivedMember).
+    Take a number sequence $h$ such that $\dvn{h}{k + m}{A}{R}$ and $\jns{h}{f}{k}{g}$ (by DerivationsJoined).
+
+    (1) $k + m$ is a natural number and $k + q$ is a natural number (by SumNatural).
+    (2) $h(p) = a$ and $h(k + q) = b$ (by JoinedSequence, SequencesAgree).
+    (3) $p < k + m$ (by 1, SummandLessEq, LessLessEq).
+    (4) $k + q < k + m$ (by LessAdd, AddCommutative).
+    (5) $\yld{R}{h(p)}{h(k + q)}{c}$ (by 2).
+    (6) $\obt{R}{h}{k + m}{c}$ (by 1, 3, 4, 5, ObtainedBefore).
+
+    Take a natural number $n$ such that $n = k + m$ (by 1).
+    Take a number sequence $h'$ such that $h' = \upd{h}{n}{c}$ (by UpdateAt).
+    (7) $\dvn{h'}{n + 1}{A}{R}$ (by 6, DerivationExtended).
+    (8) $h'(n) = c$ (by UpdateAt).
+    (9) $n < n + 1$ and $n + 1$ is a natural number (by LessSuccessor, SuccessorNatural).
+    Hence $h'(n) \in \gnc{A}{R}$ (by 7, 9, MemberGenerated).
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{theorem}[GeneratedInversion]
+    Assume $c \in \gnc{A}{R}$.
+    Then $c \in A$ or there exist natural numbers $l,l'$ such that
+    $l \in \gnc{A}{R}$ and $l' \in \gnc{A}{R}$ and $\yld{R}{l}{l'}{c}$.
+  \end{theorem}
+  \begin{proof}
+    $c$ is derived from $A$ by $R$ (by GeneratedElement).
+    Take a number sequence $f$ and natural numbers $p,k$ such that
+    $\dvn{f}{k}{A}{R}$ and $p < k$ and $f(p) = c$ (by DerivedMember).
+    $f(p) \in A$ or $\obt{R}{f}{p}{f(p)}$ (by Derivation).
+
+    Case $f(p) \in A$. Trivial.
+
+    Case $\obt{R}{f}{p}{f(p)}$.
+    Take natural numbers $q,q'$ such that $q < p$ and $q' < p$ and $\yld{R}{f(q)}{f(q')}{c}$ (by ObtainedBefore).
+    $q < k$ and $q' < k$ (by LessTransitive).
+    $f(q) \in \gnc{A}{R}$ and $f(q') \in \gnc{A}{R}$ (by MemberGenerated).
+    $f(q)$ is a natural number and $f(q')$ is a natural number (by NumberSequenceValue).
+    Hence the thesis.
+    End.
+  \end{proof}
+
+  \begin{definition}[ClosedUnderRule]
+    Let $X$ be a class.
+    $X$ is stable under $R$ iff for all natural numbers $l,l',m'$ if
+    $l \in X$ and $l' \in X$ and $\yld{R}{l}{l'}{m'}$ then $m' \in X$.
+  \end{definition}
+
+  \begin{definition}[NaturalPartIn]
+    Let $X$ be a class.
+    $\nsb{A}{X}$ iff for all natural numbers $l$ if $l \in A$ then $l \in X$.
+  \end{definition}
+
+  \begin{theorem}[GeneratedInduction]
+    Let $X$ be a class. Assume that $X$ is stable under $R$ and $\nsb{A}{X}$.
+    Then $\nsb{\gnc{A}{R}}{X}$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all number sequences $f$ and all natural numbers $k$ if $\dvn{f}{k}{A}{R}$ then
+    for all natural numbers $l$ if $l < k$ then $f(l) \in X$.
+
+    Proof.
+    Let $f$ be a number sequence and $k$ be a natural number. Assume $\dvn{f}{k}{A}{R}$.
+
+    Let us show that for all natural numbers $l$ if $l < k$ then $f(l) \in X$.
+
+    Proof by induction on $l$.
+    Let $l$ be a natural number. Assume $l < k$.
+    (a) $f(l)$ is a natural number (by NumberSequenceValue).
+    $f(l) \in A$ or $\obt{R}{f}{l}{f(l)}$ (by Derivation).
+
+    Case $f(l) \in A$.
+    Hence the thesis (by a, NaturalPartIn).
+    End.
+
+    Case $\obt{R}{f}{l}{f(l)}$.
+    Take natural numbers $p,q$ such that $p < l$ and $q < l$ and $\yld{R}{f(p)}{f(q)}{f(l)}$ (by a, ObtainedBefore).
+    $p \prec l$ and $q \prec l$ (by InductionOrder).
+    $p < k$ and $q < k$ (by LessTransitive).
+    Hence $f(p) \in X$ and $f(q) \in X$.
+    $f(p)$ is a natural number and $f(q)$ is a natural number (by NumberSequenceValue).
+    Hence the thesis (by a, ClosedUnderRule).
+    End. End. Qed.
+
+    (2) For all natural numbers $l$ if $l \in \gnc{A}{R}$ then $l \in X$.
+
+    Proof.
+    Let $x$ be a natural number. Assume $x \in \gnc{A}{R}$.
+    $x$ is derived from $A$ by $R$ (by GeneratedElement).
+    Take a number sequence $f$ and natural numbers $p,k$ such that
+    $\dvn{f}{k}{A}{R}$ and $p < k$ and $f(p) = x$ (by DerivedMember).
+    Hence the thesis (by 1).
+    Qed.
+
+    Hence the thesis (by 2, NaturalPartIn).
+  \end{proof}
+\end{forthel}
+\end{document}

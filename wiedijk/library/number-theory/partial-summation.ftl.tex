@@ -1,0 +1,1123 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Partial Summation and Real Arithmetic for the Key Inequality}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file prepares stage C2 of the elementary proof of the prime number theorem
+(Wiedijk \#5) and needs no logarithm. Its main tool is Abel's partial summation
+(\emph{AbelIdentity}): for real sequences $e$, $b$ and $E_n = e_1 + \dots + e_n$,
+\[
+  \sum_{n \leq N} e_n b_n = \sum_{n \leq N} E_n (b_n - b_{n+1}) + E_N b_{N+1}.
+\]
+The terms $E_n (b_n - b_{n+1})$ form the sequence $\abl{e}{b}$. With
+$e = a - u$ this gives \emph{AbelBound}: if
+$\abs{\sum_{k \leq n} a_k - \sum_{k \leq n} u_k} \leq x n$ for all $n \geq 1$, then
+\[
+  \Bigl\lvert \sum_{n \leq N} a_n b_n - \sum_{n \leq N} u_n b_n \Bigr\rvert
+  \leq x \Bigl( \sum_{n \leq N} n \abs{b_n - b_{n+1}} + N \abs{b_{N+1}} \Bigr).
+\]
+The file remainder-weights applies it with $a_n = \Lambda(n) \log(n) + (\Lambda \ast \Lambda)(n)$,
+$u_n = 2 \log(n)$ and $b_n = \abs{R(x/n)}$. With $e = 1$ the identity reads
+$\sum_{n \leq N} n (b_n - b_{n+1}) + N b_{N+1} = \sum_{n \leq N} b_n$ (\emph{AbelOnes}).
+The first two sections collect the real arithmetic for remainder-weights.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/hyperbola-sums.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/remainder-algebra.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Real arithmetic for the variation of the error term}
+
+\noindent
+For $b_n = \abs{p_n - x/n}$ with $p_{n+1} \leq p_n$ (later $p_n = \psi(x/n)$), the
+reverse triangle inequality and $n (1/n - 1/(n+1)) = 1/(n+1) \leq 1/n$ give
+$n \abs{b_n - b_{n+1}} \leq n (p_n - p_{n+1}) + x/n$ (\emph{VariationStepAlgebra}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[AbsReverse]
+    $\abs{\abs{y} - \abs{z}} \leq \abs{y - z}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y = (y - z) + z$ (by SubAdd).
+    (2) $\abs{y} \leq \abs{y - z} + \abs{z}$ (by 1, AbsAddBound).
+    (3) $\abs{y} - \abs{z} \leq \abs{y - z}$.
+
+    Proof.
+    (a) $\abs{y} + (-\abs{z}) \leq (\abs{y - z} + \abs{z}) + (-\abs{z})$ (by 2, LessEqAdd).
+    (b) $(\abs{y - z} + \abs{z}) + (-\abs{z}) = \abs{y - z}$ (by AddAssociative, AddNegative, AddZero).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (4) $z = (z - y) + y$ (by SubAdd).
+    (5) $\abs{z} \leq \abs{z - y} + \abs{y}$ (by 4, AbsAddBound).
+    (6) $\abs{z - y} = \abs{y - z}$ (by NegSub, AbsNeg).
+    (7) $\abs{z} - \abs{y} \leq \abs{y - z}$.
+
+    Proof.
+    (a) $\abs{z} + (-\abs{y}) \leq (\abs{z - y} + \abs{y}) + (-\abs{y})$ (by 5, LessEqAdd).
+    (b) $(\abs{z - y} + \abs{y}) + (-\abs{y}) = \abs{z - y}$ (by AddAssociative, AddNegative, AddZero).
+    Hence the thesis (by 6, a, b).
+    Qed.
+
+    (8) $-(\abs{y} - \abs{z}) = \abs{z} - \abs{y}$ (by NegSub).
+    Hence the thesis (by 3, 7, 8, AbsLeastBound).
+  \end{proof}
+
+  \begin{lemma}[AbsDifferenceNonnegative]
+    Let $u,v$ be real numbers.
+    Assume $0 \leq u$ and $0 \leq v$.
+    Then $\abs{u - v} \leq u + v$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u - v \leq u$ (by SubNonnegative).
+    (2) $0 + u \leq v + u$ (by LessEqAdd).
+    (3) $u \leq u + v$ (by 2, ZeroAdd, AddCommutative).
+    (4) $-(u - v) = v - u$ (by NegSub).
+    (5) $v - u \leq v$ (by SubNonnegative).
+    (6) $0 + v \leq u + v$ (by LessEqAdd).
+    (7) $v \leq u + v$ (by 6, ZeroAdd).
+    (8) $u - v \leq u + v$ and $v - u \leq u + v$ (by 1, 3, 5, 7, LessEqTransitive).
+    Hence the thesis (by 4, 8, AbsLeastBound).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalShrink]
+    Assume $n \neq 0$ and $0 \leq x$.
+    Then $n + 1 \neq 0$ and $0 \leq x * (1/(n + 1))$ and $x * (1/(n + 1)) \leq x * (1/n)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < n$ and $n + 1 \neq 0$ and $0 < n + 1$ (by NonzeroPositive, SuccessorNonzero).
+    (2) $n \leq n + 1$ (by LessSuccessor, LessEq).
+    (3) $n$ is positive and $n + 1$ is positive (by 1).
+    (4) $1/(n + 1) \leq 1/n$ (by 2, 3, ReciprocalAntitone).
+    (5) $1/(n + 1)$ is positive (by 3, ReciprocalPositive).
+    (6) $0 \leq 1/(n + 1)$ (by 5, LessEq).
+    (7) $0 \leq x * (1/(n + 1))$ (by 6, ProductNonnegative).
+    (8) $x * (1/(n + 1)) \leq x * (1/n)$ (by 4, LessEqMul).
+    Hence the thesis (by 1, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalStepIdentity]
+    Let $s,t$ be real numbers.
+    Assume $n \neq 0$ and $s = x * (1/n)$ and $t = x * (1/(n + 1))$.
+    Then $n * (s - t) = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < n$ and $0 < n + 1$ (by NonzeroPositive, SuccessorNonzero).
+    (2) $n$ is nonzero and $n + 1$ is nonzero (by 1, ReciprocalPositive).
+    (3) $n * s = x$ (by 2, MulReciprocalCancel).
+    (4) $(n + 1) * t = x$ (by 2, MulReciprocalCancel).
+    (5) $(n + 1) * t = (n * t) + t$ (by DistributiveRight, OneMul).
+    (6) $n * (s - t) = (n * s) - (n * t)$ (by SubDistributive).
+    (7) $((n * t) + t) - (n * t) = t$ (by AddSubLeft).
+    Hence the thesis (by 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[VariationStepAlgebra]
+    Let $p,q$ be real numbers.
+    Assume $n \neq 0$ and $0 \leq x$ and $q \leq p$.
+    Then $n * \abs{\abs{p + ((-x) * (1/n))} - \abs{q + ((-x) * (1/(n + 1)))}} \leq (n * (p - q)) + (x * (1/n))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + 1 \neq 0$ and $0 \leq x * (1/(n + 1))$ and $x * (1/(n + 1)) \leq x * (1/n)$ (by ReciprocalShrink).
+    Take real numbers $s,t$ such that $s = x * (1/n)$ and $t = x * (1/(n + 1))$.
+    (2) $(-x) * (1/n) = -s$ and $(-x) * (1/(n + 1)) = -t$ (by NegMul).
+    (3) $p + (-s) = p - s$ and $q + (-t) = q - t$.
+
+    (4) $(p - s) - (q - t) = (p - q) - (s - t)$.
+
+    Proof.
+    (a) $(p - s) - (q - t) = (p - s) + (t - q)$ (by NegSub).
+    (b) $(p - s) + (t - q) = (p + (-s)) + (t + (-q))$.
+    (c) $(p + (-s)) + (t + (-q)) = (p + (-q)) + ((-s) + t)$ (by AddShuffle, AddCommutative).
+    (d) $(-s) + t = -(s - t)$ (by NegSub, AddCommutative).
+    (e) $(p + (-q)) + (-(s - t)) = (p - q) - (s - t)$.
+    Hence the thesis (by a, b, c, d, e).
+    Qed.
+
+    (5) $\abs{\abs{p - s} - \abs{q - t}} \leq \abs{(p - s) - (q - t)}$ (by AbsReverse).
+    (6) $0 \leq p - q$ and $0 \leq s - t$ (by 1, LessEqSub).
+    (7) $\abs{(p - q) - (s - t)} \leq (p - q) + (s - t)$ (by 6, AbsDifferenceNonnegative).
+    (8) $\abs{\abs{p - s} - \abs{q - t}} \leq (p - q) + (s - t)$ (by 4, 5, 7, LessEqTransitive).
+    (9) $0 \leq n$ (by NaturalNonnegative).
+
+    (10) $n * \abs{\abs{p - s} - \abs{q - t}} \leq n * ((p - q) + (s - t))$ (by 8, 9, LessEqMul).
+    (11) $n * ((p - q) + (s - t)) = (n * (p - q)) + (n * (s - t))$ (by Distributive).
+    (12) $n * (s - t) = t$ (by ReciprocalStepIdentity).
+    (13) $(n * (p - q)) + t \leq (n * (p - q)) + s$ (by 1, LessEqAdd, AddCommutative).
+    (14) $n * \abs{\abs{p - s} - \abs{q - t}} \leq (n * (p - q)) + s$ (by 10, 11, 12, 13, LessEqTransitive).
+    Hence the thesis (by 2, 3, 14).
+  \end{proof}
+
+  \begin{lemma}[BeyondAlgebra]
+    Assume $0 \leq x$.
+    Then $N * \abs{\abs{0 + ((-x) * (1/(N + 1)))}} \leq x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N + 1 \neq 0$ and $0 < N + 1$ (by SuccessorNonzero, NonzeroPositive).
+    (2) $N + 1$ is positive and $N + 1$ is nonzero and $1/(N + 1)$ is positive (by 1, ReciprocalPositive).
+    Take a real number $t$ such that $t = x * (1/(N + 1))$.
+    (3) $0 \leq t$ (by 2, LessEq, ProductNonnegative).
+    (4) $0 + ((-x) * (1/(N + 1))) = -t$ (by ZeroAdd, NegMul).
+    (5) $\abs{-t} = t$ (by 3, AbsNeg, AbsNonnegativeArgument).
+
+    (6) $\abs{t} = t$ (by 3, AbsNonnegativeArgument).
+    (7) $(N + 1) * t = x$ (by 2, MulReciprocalCancel).
+    (8) $(N + 1) * t = (N * t) + t$ (by DistributiveRight, OneMul).
+    (9) $(N * t) + 0 \leq (N * t) + t$ (by 3, LessEqAdd, AddCommutative).
+    (10) $N * t \leq x$ (by 7, 8, 9, AddZero).
+    Hence the thesis (by 4, 5, 6, 10).
+  \end{proof}
+
+  \begin{lemma}[RealFloorBeyond]
+    Assume $0 \leq x$.
+    Then $\flr{x} + 1 \neq 0$ and $0 \leq x * (1/(\flr{x} + 1))$ and $\flr{x * (1/(\flr{x} + 1))} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\flr{x}$ is a natural number and $x < \flr{x} + 1$ (by NatFloorProperty).
+    (2) $\flr{x} + 1$ is a natural number and $\flr{x} + 1 \neq 0$ and $0 < \flr{x} + 1$ (by 1, SuccessorNatural, SuccessorNonzero, NonzeroPositive).
+    (3) $\flr{x} + 1$ is positive and $\flr{x} + 1$ is nonzero and $1/(\flr{x} + 1)$ is positive (by 2, ReciprocalPositive).
+    Take a real number $t$ such that $t = x * (1/(\flr{x} + 1))$.
+    (4) $0 \leq t$ (by 3, LessEq, ProductNonnegative).
+    (5) $(\flr{x} + 1) * t = x$ (by 3, MulReciprocalCancel).
+
+    (6) $(\flr{x} + 1) * 1 = \flr{x} + 1$ (by MulOne).
+    (7) $(\flr{x} + 1) * t < (\flr{x} + 1) * 1$ (by 1, 5, 6).
+    (8) $t < 1$ (by 2, 7, LessCancel).
+    (9) $0$ is a natural number and $0 \leq t$ and $t < 0 + 1$ (by 4, 8, ZeroNatural, ZeroAdd).
+    (10) $\flr{t} = 0$ (by 9, NatFloorUnique).
+    Hence the thesis (by 2, 4, 10).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Real arithmetic for the key inequality}
+
+\noindent
+\emph{PartialSelbergAlgebra} combines the second form of Selberg's formula at $y$
+with Stirling's estimate $\abs{\log(\lfloor y \rfloor!) - (y \log(y) - y)} \leq \log(y) + 3$
+and $\log(y) \leq y - 1$: the partial sums of $a_n$ and of $2 \log(n)$ differ by at
+most $(C + 8) y$. \emph{WeightConstantAlgebra} collects the error terms of the
+key inequality into one constant times $x (\log(x) + 1)$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[SubSwapAlgebra]
+    Let $a,b,c$ be real numbers.
+    Then $(a - b) - c = (a - c) - b$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a - b) - c = a - (b + c)$ (by SubSub).
+    (2) $(a - c) - b = a - (c + b)$ (by SubSub).
+    (3) $b + c = c + b$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[LogFactorialGapAlgebra]
+    Let $L,l$ be real numbers.
+    Assume $\abs{L - ((y * l) - y)} \leq l + 3$ and $0 \leq y$.
+    Then $\abs{(y * l) - L} \leq (l + 3) + y$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,G$ such that $a = y * l$ and $G = (a - y) - L$.
+    (1) $G + y = a - L$.
+
+    Proof.
+    (a) $(a - y) - L = (a - L) - y$ (by SubSwapAlgebra).
+    (b) $((a - L) - y) + y = a - L$ (by SubAdd).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) $\abs{G} = \abs{L - (a - y)}$ (by NegSub, AbsNeg).
+    (3) $\abs{G + y} \leq \abs{G} + \abs{y}$ (by AbsAddBound).
+    (4) $\abs{y} = y$ (by AbsNonnegativeArgument).
+    (5) $\abs{G} + \abs{y} \leq (l + 3) + y$ (by 2, 4, LessEqAdd).
+    Hence the thesis (by 1, 3, 5, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[SmallLinearAlgebra]
+    Let $l$ be a real number.
+    Assume $l \leq y - 1$ and $1 \leq y$.
+    Then $2 * ((l + 3) + y) \leq ((2 * 2) * 2) * y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $l + 3 \leq (y - 1) + 3$ (by LessEqAdd).
+    (2) $(y - 1) + 3 = y + 2$.
+
+    Proof.
+    (a) $3 = 2 + 1$ (by Three).
+    (b) $(y - 1) + (2 + 1) = ((y - 1) + 1) + 2$ (by AddAssociative, AddCommutative).
+    (c) $(y - 1) + 1 = y$ (by SubAdd).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (3) $(l + 3) + y \leq (y + 2) + y$ (by 1, 2, LessEqAdd).
+    (4) $(y + 2) + y = (y + y) + 2$ (by AddAssociative, AddCommutative).
+    (5) $2 * 1 \leq 2 * y$ (by TwoPositive, LessEq, LessEqMul).
+    (6) $2 \leq 2 * y$ (by 5, MulOne).
+    (7) $y + y = 2 * y$ (by Double).
+
+    (8) $(y + y) + 2 \leq (2 * y) + (2 * y)$ (by 6, 7, LessEqAdd, AddCommutative).
+    (9) $(2 * y) + (2 * y) = (2 * 2) * y$ (by Double, MulAssociative).
+    (10) $(l + 3) + y \leq (2 * 2) * y$ (by 3, 4, 8, 9, LessEqTransitive).
+    (11) $2 * ((l + 3) + y) \leq 2 * ((2 * 2) * y)$ (by 10, TwoPositive, LessEq, LessEqMul).
+    (12) $2 * ((2 * 2) * y) = ((2 * 2) * 2) * y$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 11, 12).
+  \end{proof}
+
+  \begin{lemma}[PartialSelbergAlgebra]
+    Let $S,L,l,C$ be real numbers.
+    Assume $\abs{S - (2 * (y * l))} \leq C * y$ and $\abs{L - ((y * l) - y)} \leq l + 3$ and $l \leq y - 1$ and $1 \leq y$.
+    Then $\abs{S - (L + L)} \leq (C + ((2 * 2) * 2)) * y$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $a$ such that $a = y * l$.
+    (0) $0 \leq y$ (by ZeroLessOne, LessLessEq, LessEq).
+    (1) $(S - (2 * a)) + ((2 * a) - (L + L)) = S - (L + L)$ (by Telescope).
+    (2) $L + L = 2 * L$ (by Double).
+    (3) $(2 * a) - (2 * L) = 2 * (a - L)$ (by SubDistributive).
+    (4) $\abs{2 * (a - L)} = 2 * \abs{a - L}$ (by AbsMul, TwoPositive, LessEq, AbsNonnegativeArgument).
+    (5) $\abs{a - L} \leq (l + 3) + y$ (by 0, LogFactorialGapAlgebra).
+
+    (6) $2 * \abs{a - L} \leq 2 * ((l + 3) + y)$ (by 5, TwoPositive, LessEq, LessEqMul).
+    (7) $2 * ((l + 3) + y) \leq ((2 * 2) * 2) * y$ (by SmallLinearAlgebra).
+    (8) $\abs{(S - (2 * a)) + ((2 * a) - (L + L))} \leq \abs{S - (2 * a)} + \abs{(2 * a) - (L + L)}$ (by AbsAddBound).
+    (9) $\abs{(2 * a) - (L + L)} \leq ((2 * 2) * 2) * y$ (by 2, 3, 4, 6, 7, LessEqTransitive).
+    (10) $\abs{S - (2 * a)} + \abs{(2 * a) - (L + L)} \leq (C * y) + (((2 * 2) * 2) * y)$ (by 9, LessEqAddBoth).
+    (11) $(C * y) + (((2 * 2) * 2) * y) = (C + ((2 * 2) * 2)) * y$ (by DistributiveRight).
+    Hence the thesis (by 1, 8, 10, 11, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[FactorialUpperAlgebra]
+    Let $F,l$ be real numbers.
+    Assume $\abs{F - ((x * l) - x)} \leq l + 3$ and $l \leq x - 1$ and $1 \leq x$.
+    Then $F \leq x * (l + 2)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $a$ such that $a = x * l$.
+    (1) $F - (a - x) \leq l + 3$ (by AbsUpperBound, LessEqTransitive).
+    (2) $(F - (a - x)) + (a - x) \leq (l + 3) + (a - x)$ (by 1, LessEqAdd).
+    (3) $F \leq (l + 3) + (a - x)$ (by 2, SubAdd).
+    (4) $l + 3 \leq (x - 1) + 3$ (by LessEqAdd).
+    (5) $(x - 1) + 3 = x + 2$.
+
+    Proof.
+    (a) $3 = 2 + 1$ (by Three).
+    (b) $(x - 1) + (2 + 1) = ((x - 1) + 1) + 2$ (by AddAssociative, AddCommutative).
+    (c) $(x - 1) + 1 = x$ (by SubAdd).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (6) $(l + 3) + (a - x) \leq (x + 2) + (a - x)$ (by 4, 5, LessEqAdd).
+    (7) $(x + 2) + (a - x) = a + 2$.
+
+    Proof.
+    (a) $(x + 2) + (a - x) = (2 + x) + (a - x)$ (by AddCommutative).
+    (b) $(2 + x) + (a - x) = 2 + (x + (a - x))$ (by AddAssociative).
+    (c) $x + (a - x) = a$ (by AddSubCancel).
+    (d) $2 + a = a + 2$ (by AddCommutative).
+    Hence the thesis (by a, b, c, d).
+    Qed.
+
+    (8) $2 * 1 \leq 2 * x$ (by TwoPositive, LessEq, LessEqMul).
+    (9) $2 \leq x * 2$ (by 8, MulOne, MulCommutative).
+    (10) $a + 2 \leq a + (x * 2)$ (by 9, LessEqAdd, AddCommutative).
+    (11) $a + (x * 2) = x * (l + 2)$ (by Distributive).
+    Hence the thesis (by 3, 6, 7, 10, 11, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[HarmonicShiftAlgebra]
+    Let $H,g,l$ be real numbers.
+    Assume $H \leq g + 1$ and $g \leq l + 1$.
+    Then $H \leq l + 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g + 1 \leq (l + 1) + 1$ (by LessEqAdd).
+    (2) $(l + 1) + 1 = l + 2$ (by AddAssociative, Two).
+    Hence the thesis (by 1, 2, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[VariationTotalAlgebra]
+    Let $P,F,H,l$ be real numbers.
+    Assume $P \leq F + (x * H)$ and $F \leq x * (l + 2)$ and $H \leq l + 2$ and $0 \leq x$.
+    Then $P \leq (2 * x) * (l + 2)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * H \leq x * (l + 2)$ (by LessEqMul).
+    (2) $F + (x * H) \leq (x * (l + 2)) + (x * (l + 2))$ (by 1, LessEqAddBoth).
+    (3) $(x * (l + 2)) + (x * (l + 2)) = 2 * (x * (l + 2))$ (by Double).
+    (4) $2 * (x * (l + 2)) = (2 * x) * (l + 2)$ (by MulAssociative).
+    Hence the thesis (by 2, 3, 4, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[ConstantFacts]
+    $0 \leq 2$ and $0 \leq 3$ and $0 \leq 2 * 3$ and $0 \leq (2 * 2) * 2$ and $0 \leq 2 + 3$ and $1 \leq 2$ and $2 \leq 2 * 3$ and $2 \leq 2 + 3$ and $1 \leq 2 + 3$ and $1 \leq 2 * 3$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 1$ and $0 < 2$ and $1 < 2$ (by ZeroLessOne, TwoPositive).
+    (2) $0 \leq 1$ and $0 \leq 2$ and $1 \leq 2$ (by 1, LessEq).
+    (3) $3 = 2 + 1$ (by Three).
+    (4) $0 + 2 \leq 1 + 2$ (by 2, LessEqAdd).
+    (5) $2 \leq 3$ (by 3, 4, ZeroAdd, AddCommutative).
+    (6) $0 \leq 3$ and $1 \leq 3$ (by 2, 5, LessEqTransitive).
+    (7) $0 \leq 2 * 3$ and $0 \leq 2 * 2$ (by 2, 6, ProductNonnegative).
+
+    (8) $0 \leq (2 * 2) * 2$ (by 2, 7, ProductNonnegative).
+    (9) $0 \leq 2 + 3$ (by 2, 6, SumNonnegativeReals).
+    (10) $2 * 1 \leq 2 * 3$ (by 2, 6, LessEqMul).
+    (11) $2 \leq 2 * 3$ (by 10, MulOne).
+    (12) $2 + 0 \leq 2 + 3$ (by 6, LessEqAdd, AddCommutative).
+    (13) $2 \leq 2 + 3$ (by 12, AddZero).
+    (14) $1 \leq 2 + 3$ and $1 \leq 2 * 3$ (by 2, 11, 13, LessEqTransitive).
+    Hence the thesis (by 2, 6, 7, 8, 9, 11, 13, 14).
+  \end{proof}
+
+  \begin{lemma}[FirstErrorAlgebra]
+    Let $C,l$ be real numbers.
+    Assume $0 \leq C$ and $0 \leq l$ and $0 \leq x$.
+    Then $((C + (2 * 3)) * x) * (l + (l + (2 * 3))) \leq ((C + (2 * 3)) * (2 * 3)) * (x * (l + 1))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $c$ such that $c = 2 * 3$.
+    (1) $0 \leq c$ and $2 \leq c$ (by ConstantFacts).
+    (2) $l + (l + c) = (l + l) + c$ (by AddAssociative).
+    (3) $l + l = 2 * l$ (by Double).
+    (4) $2 * l \leq c * l$ (by 1, LessEqMulRight).
+    (5) $(l + l) + c \leq (c * l) + c$ (by 3, 4, LessEqAdd).
+
+    (6) $(c * l) + c = c * (l + 1)$ (by Distributive, MulOne).
+    (7) $l + (l + c) \leq c * (l + 1)$ (by 2, 5, 6).
+    (8) $0 \leq C + c$ (by 1, SumNonnegativeReals).
+    (9) $0 \leq (C + c) * x$ (by 8, ProductNonnegative).
+    (10) $((C + c) * x) * (l + (l + c)) \leq ((C + c) * x) * (c * (l + 1))$ (by 7, 9, LessEqMul).
+    (11) $((C + c) * x) * (c * (l + 1)) = ((C + c) * c) * (x * (l + 1))$ (by MulShuffle).
+    Hence the thesis (by 10, 11).
+  \end{proof}
+
+  \begin{lemma}[SecondErrorAlgebra]
+    Let $C,l$ be real numbers.
+    Assume $0 \leq C$ and $0 \leq l$ and $0 \leq x$.
+    Then $(C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x) \leq ((C + ((2 * 2) * 2)) * (2 + 3)) * (x * (l + 1))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,f$ such that $d = (2 * 2) * 2$ and $f = 2 + 3$.
+    (1) $0 \leq d$ and $0 \leq f$ and $2 \leq f$ (by ConstantFacts).
+    $x$ is a real number and $l + 2$ is a real number.
+    (2a) $2 * x = x * 2$ (by MulCommutative).
+    (2b) $(x * 2) * (l + 2) = x * (2 * (l + 2))$ (by MulAssociative).
+    (2) $(2 * x) * (l + 2) = x * (2 * (l + 2))$ (by 2a, 2b).
+    (3) $((2 * x) * (l + 2)) + x = x * ((2 * (l + 2)) + 1)$ (by 2, Distributive, MulOne).
+    (4) $(2 * (l + 2)) + 1 = (2 * l) + f$.
+
+    Proof.
+    (a) $2 * (l + 2) = (2 * l) + (2 * 2)$ (by Distributive).
+    (b) $2 * 2 = 2 + 2$ (by Double).
+    (c0) $2 * l$ is a real number and $2 + 2$ is a real number and $1$ is a real number.
+    (c) $((2 * l) + (2 + 2)) + 1 = (2 * l) + ((2 + 2) + 1)$ (by c0, AddAssociative).
+    (d) $(2 + 2) + 1 = 2 + (2 + 1)$ (by AddAssociative).
+    (e) $2 + 1 = 3$ (by Three).
+    Hence the thesis (by a, b, c, d, e).
+    Qed.
+
+    (5) $2 * l \leq f * l$ (by 1, LessEqMulRight).
+    (6) $(2 * l) + f \leq (f * l) + f$ (by 5, LessEqAdd).
+    (7) $(f * l) + f = f * (l + 1)$ (by Distributive, MulOne, MulCommutative).
+    (8) $x * ((2 * l) + f) \leq x * (f * (l + 1))$ (by 6, 7, LessEqMul).
+    (9) $0 \leq C + d$ (by 1, SumNonnegativeReals).
+
+    (10) $(C + d) * (x * ((2 * l) + f)) \leq (C + d) * (x * (f * (l + 1)))$ (by 8, 9, LessEqMul).
+    (11a) $x * (f * (l + 1)) = (x * f) * (l + 1)$ (by MulAssociative).
+    (11b) $x * f = f * x$ (by MulCommutative).
+    (11) $x * (f * (l + 1)) = f * (x * (l + 1))$ (by 11a, 11b, MulAssociative).
+    (12) $(C + d) * (f * (x * (l + 1))) = ((C + d) * f) * (x * (l + 1))$ (by MulAssociative).
+    Hence the thesis (by 3, 4, 10, 11, 12).
+  \end{proof}
+
+  \begin{lemma}[WeightConstantAlgebra]
+    Let $C,l$ be real numbers.
+    Assume $0 \leq C$ and $0 \leq l$ and $0 \leq x$.
+    Then $(((C + (2 * 3)) * x) * (l + (l + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x)) \leq (((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (l + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((C + (2 * 3)) * x) * (l + (l + (2 * 3))) \leq ((C + (2 * 3)) * (2 * 3)) * (x * (l + 1))$ (by FirstErrorAlgebra).
+    (2) $(C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x) \leq ((C + ((2 * 2) * 2)) * (2 + 3)) * (x * (l + 1))$ (by SecondErrorAlgebra).
+    (3) $(((C + (2 * 3)) * x) * (l + (l + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x)) \leq (((C + (2 * 3)) * (2 * 3)) * (x * (l + 1))) + (((C + ((2 * 2) * 2)) * (2 + 3)) * (x * (l + 1)))$ (by 1, 2, LessEqAddBoth).
+    (4) $(((C + (2 * 3)) * (2 * 3)) * (x * (l + 1))) + (((C + ((2 * 2) * 2)) * (2 + 3)) * (x * (l + 1))) = (((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (l + 1))$ (by DistributiveRight).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[WeightConstantPositive]
+    Let $C$ be a real number.
+    Assume $0 \leq C$.
+    Then $0 \leq ((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 2 * 3$ and $0 \leq (2 * 2) * 2$ and $0 \leq 2 + 3$ (by ConstantFacts).
+    (2) $0 \leq C + (2 * 3)$ and $0 \leq C + ((2 * 2) * 2)$ (by 1, SumNonnegativeReals).
+    (3) $0 \leq (C + (2 * 3)) * (2 * 3)$ and $0 \leq (C + ((2 * 2) * 2)) * (2 + 3)$ (by 1, 2, ProductNonnegative).
+    Hence the thesis (by 3, SumNonnegativeReals).
+  \end{proof}
+
+  \begin{lemma}[FinalSplitAlgebra]
+    Let $r,T,U,E,D$ be real numbers.
+    Assume $r \leq T + E$ and $\abs{T - U} \leq D$.
+    Then $r \leq U + (E + D)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $T - U \leq D$ (by AbsUpperBound, LessEqTransitive).
+    (2) $(T - U) + U \leq D + U$ (by 1, LessEqAdd).
+    (3) $T \leq D + U$ (by 2, SubAdd).
+    (4) $T + E \leq (D + U) + E$ (by 3, LessEqAdd).
+    (5) $(D + U) + E = U + (E + D)$ (by AddCommutative, AddAssociative).
+    Hence the thesis (by 4, 5, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[AddBoundRight]
+    Let $r,U,Y,B$ be real numbers.
+    Assume $r \leq U + Y$ and $Y \leq B$.
+    Then $r \leq U + B$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Y + U \leq B + U$ (by LessEqAdd).
+    (2) $U + Y \leq U + B$ (by 1, AddCommutative).
+    Hence the thesis (by 2, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[KeyErrorAlgebra]
+    Let $P,Q,C,l$ be real numbers.
+    Assume $P \leq (2 * x) * (l + 2)$ and $Q \leq x$ and $0 \leq C$ and $0 \leq l$ and $0 \leq x$.
+    Then $(((C + (2 * 3)) * x) * (l + (l + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (P + Q)) \leq (((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (l + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $P + Q \leq ((2 * x) * (l + 2)) + x$ (by LessEqAddBoth).
+    (2) $0 \leq (2 * 2) * 2$ (by ConstantFacts).
+    (3) $0 \leq C + ((2 * 2) * 2)$ (by 2, SumNonnegativeReals).
+    (4) $(C + ((2 * 2) * 2)) * (P + Q) \leq (C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x)$ (by 1, 3, LessEqMul).
+    (5) $(((C + (2 * 3)) * x) * (l + (l + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (P + Q)) \leq (((C + (2 * 3)) * x) * (l + (l + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x))$ (by 4, LessEqAdd, AddCommutative).
+    (6) $(((C + (2 * 3)) * x) * (l + (l + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (((2 * x) * (l + 2)) + x)) \leq (((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (l + 1))$ (by WeightConstantAlgebra).
+    Hence the thesis (by 5, 6, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[KeyAssemblyAlgebra]
+    Let $r,T,U,E,D,B$ be real numbers.
+    Assume $r \leq T + E$ and $\abs{T - U} \leq D$ and $E + D \leq B$.
+    Then $r \leq U + B$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r \leq U + (E + D)$ (by FinalSplitAlgebra).
+    Hence the thesis (by 1, AddBoundRight).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Real arithmetic for the averages}
+
+\noindent
+For the averages $\sum_{n \leq N} \rpsi{n}/(n (n+1))$ (file remainder-averages):
+Mertens' estimate $-4 \leq \sum_{n \leq N} \Lambda(n)/n - \log(N) \leq 6$, the harmonic
+sum $0 \leq H_N - \log(N) \leq 2$ and $\abs{\psi(N) - N} \leq 3N$ give the bound $9$
+(\emph{AverageBoundAlgebra}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[AbsSubTriangle]
+    $\abs{y - z} \leq \abs{y} + \abs{z}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{y + (-z)} \leq \abs{y} + \abs{-z}$ (by AbsAddBound).
+    (2) $\abs{-z} = \abs{z}$ (by AbsNeg).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[HarmonicGapAlgebra]
+    Let $H,l,g$ be real numbers.
+    Assume $N \neq 0$ and $0 \leq (H - l) - g$ and $N * ((H - l) - g) \leq 1$ and $0 \leq g$ and $g \leq 1$.
+    Then $0 \leq H - l$ and $H - l \leq 2$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $t = (H - l) - g$.
+    (1) $1 \leq N$ (by NonzeroPositive).
+    (2) $1 * t \leq N * t$ (by 1, LessEqMulRight).
+    (3) $t \leq 1$ (by 2, OneMul, LessEqTransitive).
+    (4) $H - l = t + g$ (by SubAdd).
+    (5) $0 \leq t + g$ (by SumNonnegativeReals).
+    (6) $t + g \leq 1 + 1$ (by 3, LessEqAddBoth).
+    (7) $1 + 1 = 2$ (by Two).
+    Hence the thesis (by 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[AverageMertensAlgebra]
+    Let $A,H,l$ be real numbers.
+    Assume $-(2 * 2) \leq A - l$ and $A - l \leq 2 * 3$ and $0 \leq H - l$ and $H - l \leq 2$.
+    Then $\abs{A - H} \leq 2 * 3$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $u,v$ such that $u = A - l$ and $v = H - l$.
+    (1) $A - H = u - v$.
+
+    Proof.
+    (a) $-v = l - H$ (by NegSub).
+    (b) $(A - l) + (l - H) = A - H$ (by Telescope).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) $-v \leq 0$ (by NegLessEq, NegZero).
+    (3) $u + (-v) \leq (2 * 3) + 0$ (by 2, LessEqAddBoth).
+    (4) $u - v \leq 2 * 3$ (by 3, AddZero).
+    (5) $-2 \leq -v$ (by NegLessEq).
+    (6) $(-(2 * 2)) + (-2) \leq u + (-v)$ (by 5, LessEqAddBoth).
+    (7) $(-(2 * 2)) + (-2) = -((2 * 2) + 2)$ (by NegAdd).
+    (8) $(2 * 2) + 2 = 2 * 3$.
+
+    Proof.
+    (a) $2 * 3 = 2 * (2 + 1)$ (by Three).
+    (b) $2 * (2 + 1) = (2 * 2) + (2 * 1)$ (by Distributive).
+    (c) $2 * 1 = 2$ (by MulOne).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (9) $-(2 * 3) \leq u - v$ (by 6, 7, 8).
+    (10) $-(u - v) \leq 2 * 3$ (by 9, NegLessEq, NegNeg).
+    (11) $\abs{u - v} \leq 2 * 3$ (by 4, 10, AbsLeastBound).
+    Hence the thesis (by 1, 11).
+  \end{proof}
+
+  \begin{lemma}[AverageShareAlgebra]
+    Let $D$ be a real number.
+    Assume $\abs{D} \leq 3 * N$.
+    Then $N + 1 \neq 0$ and $\abs{D * (1/(N + 1))} \leq 3$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N + 1 \neq 0$ and $0 < N + 1$ (by SuccessorNonzero, NonzeroPositive).
+    (2) $N + 1$ is positive and $N + 1$ is nonzero and $1/(N + 1)$ is positive (by 1, ReciprocalPositive).
+    Take a real number $t$ such that $t = 1/(N + 1)$.
+    (3) $0 \leq t$ (by 2, LessEq).
+    (4) $\abs{t} = t$ (by 3, AbsNonnegativeArgument).
+    (5) $\abs{D * t} = \abs{D} * t$ (by 4, AbsMul).
+    (6) $\abs{D} * t \leq (3 * N) * t$ (by 3, LessEqMulRight).
+    (7) $(N + 1) * t = 1$ (by 2, MulReciprocal).
+
+    (8) $(N + 1) * t = (N * t) + t$ (by DistributiveRight, OneMul).
+    (9) $(N * t) + 0 \leq (N * t) + t$ (by 3, LessEqAdd, AddCommutative).
+    (10) $N * t \leq 1$ (by 7, 8, 9, AddZero).
+    (11) $(3 * N) * t = 3 * (N * t)$ (by MulAssociative).
+    (12) $0 \leq 3$ (by ConstantFacts).
+    (13) $3 * (N * t) \leq 3 * 1$ (by 10, 12, LessEqMul).
+    (14) $3 * 1 = 3$ (by MulOne).
+    Hence the thesis (by 1, 5, 6, 11, 13, 14, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[AverageBoundAlgebra]
+    Let $A,H,l,D$ be real numbers.
+    Assume $-(2 * 2) \leq A - l$ and $A - l \leq 2 * 3$ and $0 \leq H - l$ and $H - l \leq 2$ and $\abs{D} \leq 3 * N$.
+    Then $N + 1 \neq 0$ and $\abs{(A - H) - (D * (1/(N + 1)))} \leq (2 * 3) + 3$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{A - H} \leq 2 * 3$ (by AverageMertensAlgebra).
+    (2) $N + 1 \neq 0$ and $\abs{D * (1/(N + 1))} \leq 3$ (by AverageShareAlgebra).
+    (3) $\abs{(A - H) - (D * (1/(N + 1)))} \leq \abs{A - H} + \abs{D * (1/(N + 1))}$ (by 2, AbsSubTriangle).
+    (4) $\abs{A - H} + \abs{D * (1/(N + 1))} \leq (2 * 3) + 3$ (by 1, 2, LessEqAddBoth).
+    Hence the thesis (by 2, 3, 4, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[IntervalAverageAlgebra]
+    Let $S,T$ be real numbers.
+    Assume $\abs{S} \leq (2 * 3) + 3$ and $\abs{T} \leq (2 * 3) + 3$.
+    Then $\abs{S - T} \leq ((2 * 3) + 3) + ((2 * 3) + 3)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{S - T} \leq \abs{S} + \abs{T}$ (by AbsSubTriangle).
+    (2) $\abs{S} + \abs{T} \leq ((2 * 3) + 3) + ((2 * 3) + 3)$ (by LessEqAddBoth).
+    Hence the thesis (by 1, 2, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[AverageZeroAlgebra]
+    $\abs{0} \leq (2 * 3) + 3$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 2 * 3$ and $0 \leq 3$ (by ConstantFacts).
+    (2) $0 \leq (2 * 3) + 3$ (by 1, SumNonnegativeReals).
+    Hence the thesis (by 2, AbsZero).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Termwise differences, Abel terms and variations}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{definition}[TermsScaledBy]
+    Let $a,c$ be real sequences.
+    $\tsc{c}{x}{a}$ iff for all natural numbers $i$ we have $c(i) = x * a(i)$.
+  \end{definition}
+
+  \begin{lemma}[UptoScaleAtom]
+    Let $a,c$ be real sequences.
+    Assume $\tsc{c}{x}{a}$.
+    Then $\sumup{c}{N} = x * \sumup{a}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ we have $c(i) = x * a(i)$ (by TermsScaledBy).
+    Hence the thesis (by 1, UptoScale).
+  \end{proof}
+
+  \begin{definition}[TermsDifferenceOf]
+    Let $a,b,c$ be real sequences.
+    $\tdf{c}{a}{b}$ iff for all natural numbers $i$ we have $c(i) = a(i) - b(i)$.
+  \end{definition}
+
+  \begin{lemma}[UptoSubAtom]
+    Let $a,b,c$ be real sequences.
+    Assume $\tdf{c}{a}{b}$.
+    Then $\sumup{c}{N} = \sumup{a}{N} - \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ we have $c(i) = a(i) - b(i)$ (by TermsDifferenceOf).
+    Hence the thesis (by 1, UptoSub).
+  \end{proof}
+
+  \begin{lemma}[PsubExists]
+    Let $a,b$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $n$ we have $c(n) = a(n) - b(n)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $a(n) - b(n) \in \mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    $a(n)$ is a real number and $b(n)$ is a real number (by RealSequence).
+    Hence the thesis.
+    Qed.
+
+    Define $c(n) = a(n) - b(n)$ for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[TermwiseRealDifference]
+    Let $a,b$ be real sequences.
+    $\psub{a}{b}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ we have $c(n) = a(n) - b(n)$.
+  \end{definition}
+
+  \begin{lemma}[PsubValues]
+    Let $a,b$ be real sequences.
+    Then $\psub{a}{b}$ is a real sequence and $\psub{a}{b}(n) = a(n) - b(n)$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    Take a real sequence $c$ such that for all natural numbers $i$ we have $c(i) = a(i) - b(i)$ (by PsubExists).
+    [prover vampire]
+    Hence the thesis (by TermwiseRealDifference).
+  \end{proof}
+
+  \begin{lemma}[UptoPsub]
+    Let $a,u$ be real sequences.
+    Then $\sumup{\psub{a}{u}}{N} = \sumup{a}{N} - \sumup{u}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\psub{a}{u}$ is a real sequence (by PsubValues).
+    (2) For all natural numbers $i$ we have $\psub{a}{u}(i) = a(i) - u(i)$ (by PsubValues).
+    Hence the thesis (by 1, 2, UptoSub).
+  \end{proof}
+
+  \begin{lemma}[UptoPadd]
+    Let $a,b$ be real sequences.
+    Then $\sumup{\padd{a}{b}}{N} = \sumup{a}{N} + \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\padd{a}{b}$ is a real sequence (by PaddValues).
+    (2) For all natural numbers $i$ we have $\padd{a}{b}(i) = a(i) + b(i)$ (by PaddValues).
+    Hence the thesis (by 1, 2, UptoAdd).
+  \end{proof}
+
+  \begin{lemma}[UptoDouble]
+    Let $a,b$ be real sequences.
+    Then $\sumup{\pmul{\padd{a}{a}}{b}}{N} = 2 * \sumup{\pmul{a}{b}}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $2$ is a real number (by Two).
+    (1) $\padd{a}{a}$ is a real sequence and $\pmul{\padd{a}{a}}{b}$ is a real sequence and $\pmul{a}{b}$ is a real sequence (by PaddValues, PmulValues).
+
+    (2) For all natural numbers $i$ we have $\pmul{\padd{a}{a}}{b}(i) = 2 * \pmul{a}{b}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\pmul{\padd{a}{a}}{b}(i) = \padd{a}{a}(i) * b(i)$ (by 1, PmulValues).
+    (b) $\padd{a}{a}(i) = a(i) + a(i)$ (by PaddValues).
+    (c) $a(i)$ is a real number and $b(i)$ is a real number (by RealSequence).
+
+    (d) $a(i) + a(i) = 2 * a(i)$ (by c, Double).
+    (e) $(2 * a(i)) * b(i) = 2 * (a(i) * b(i))$ (by c, MulAssociative).
+    (f) $\pmul{a}{b}(i) = a(i) * b(i)$ (by PmulValues).
+    Hence the thesis (by a, b, d, e, f).
+    Qed.
+
+    (3) $\tsc{\pmul{\padd{a}{a}}{b}}{2}{\pmul{a}{b}}$ (by 0, 1, 2, TermsScaledBy).
+    Hence the thesis (by 0, 1, 3, UptoScaleAtom).
+  \end{proof}
+
+  \begin{lemma}[AblExists]
+    Let $e,b$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $n$ we have $c(n) = \sumup{e}{n} * (b(n) - b(n + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $\sumup{e}{n} * (b(n) - b(n + 1)) \in \mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\sumup{e}{n}$ is a real number and $b(n)$ is a real number and $b(n + 1)$ is a real number (by UptoReal, RealSequence).
+    Hence the thesis.
+    Qed.
+
+    Define $c(n) = \sumup{e}{n} * (b(n) - b(n + 1))$ for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[AbelTerms]
+    Let $e,b$ be real sequences.
+    $\abl{e}{b}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ we have $c(n) = \sumup{e}{n} * (b(n) - b(n + 1))$.
+  \end{definition}
+
+  \begin{lemma}[AblValues]
+    Let $e,b$ be real sequences.
+    Then $\abl{e}{b}$ is a real sequence and $\abl{e}{b}(n) = \sumup{e}{n} * (b(n) - b(n + 1))$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    Take a real sequence $c$ such that for all natural numbers $i$ we have $c(i) = \sumup{e}{i} * (b(i) - b(i + 1))$ (by AblExists).
+    [prover vampire]
+    Hence the thesis (by AbelTerms).
+  \end{proof}
+
+  \begin{lemma}[PndExists]
+    Let $b$ be a real sequence.
+    Then there exists a real sequence $c$ such that for all natural numbers $n$ we have $c(n) = n * \abs{b(n) - b(n + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $n * \abs{b(n) - b(n + 1)} \in \mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $b(n)$ is a real number and $b(n + 1)$ is a real number (by RealSequence).
+    Hence the thesis.
+    Qed.
+
+    Define $c(n) = n * \abs{b(n) - b(n + 1)}$ for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[VariationTerms]
+    Let $b$ be a real sequence.
+    $\pnd{b}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ we have $c(n) = n * \abs{b(n) - b(n + 1)}$.
+  \end{definition}
+
+  \begin{lemma}[PndValues]
+    Let $b$ be a real sequence.
+    Then $\pnd{b}$ is a real sequence and $\pnd{b}(n) = n * \abs{b(n) - b(n + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    Take a real sequence $c$ such that for all natural numbers $i$ we have $c(i) = i * \abs{b(i) - b(i + 1)}$ (by PndExists).
+    [prover vampire]
+    Hence the thesis (by VariationTerms).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Abel's partial summation}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[AbelStepAlgebra]
+    Let $A,D,w,p,q$ be real numbers.
+    Then $(A + (D * p)) + (w * p) = (A + ((D + w) * (p - q))) + ((D + w) * q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((D + w) * (p - q)) + ((D + w) * q) = (D + w) * ((p - q) + q)$ (by Distributive).
+    (2) $(p - q) + q = p$ (by SubAdd).
+    (3) $(D + w) * p = (D * p) + (w * p)$ (by DistributiveRight).
+    (4) $(A + ((D + w) * (p - q))) + ((D + w) * q) = A + (((D + w) * (p - q)) + ((D + w) * q))$ (by AddAssociative).
+    (5) $(A + (D * p)) + (w * p) = A + ((D * p) + (w * p))$ (by AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[AbelIdentity]
+    Let $e,b$ be real sequences.
+    For all natural numbers $N$ we have $\sumup{\pmul{e}{b}}{N} = \sumup{\abl{e}{b}}{N} + (\sumup{e}{N} * b(N + 1))$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    (0) $\pmul{e}{b}$ is a real sequence and $\abl{e}{b}$ is a real sequence (by PmulValues, AblValues).
+
+    Case $N = 0$.
+    (1) $\sumup{\pmul{e}{b}}{0} = 0$ and $\sumup{\abl{e}{b}}{0} = 0$ and $\sumup{e}{0} = 0$ (by 0, UptoZero).
+    (2) $N + 1$ is a natural number and $b(N + 1)$ is a real number (by SuccessorNatural, RealSequence).
+    (3) $0 * b(N + 1) = 0$ and $0 + 0 = 0$ (by 2, MulZero, AddZero).
+    Hence the thesis (by 1, 3).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{\pmul{e}{b}}{m} = \sumup{\abl{e}{b}}{m} + (\sumup{e}{m} * b(m + 1))$.
+    (2) $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $A,D,w,p,q$ such that $A = \sumup{\abl{e}{b}}{m}$ and $D = \sumup{e}{m}$ and $w = e(m + 1)$ and $p = b(m + 1)$ and $q = b((m + 1) + 1)$ (by 0, 2, UptoReal, RealSequence).
+
+    (3) $\sumup{\pmul{e}{b}}{m + 1} = \sumup{\pmul{e}{b}}{m} + \pmul{e}{b}(m + 1)$ (by 0, UptoStep).
+    (4) $\pmul{e}{b}(m + 1) = w * p$ (by PmulValues).
+    (5) $\sumup{e}{m + 1} = D + w$ (by UptoStep).
+    (6) $\abl{e}{b}(m + 1) = (D + w) * (p - q)$ (by 5, AblValues).
+    (7) $\sumup{\abl{e}{b}}{m + 1} = A + ((D + w) * (p - q))$ (by 0, 6, UptoStep).
+    (8) $(A + (D * p)) + (w * p) = (A + ((D + w) * (p - q))) + ((D + w) * q)$ (by AbelStepAlgebra).
+    Hence the thesis (by 1, 3, 4, 5, 7, 8).
+    End.
+  \end{proof}
+
+  \begin{lemma}[AblOnesValues]
+    Let $b$ be a real sequence.
+    Then $\abl{\onev}{b}(n) = n * (b(n) - b(n + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\onev$ is a real sequence (by OneValues).
+    (2) For all natural numbers $i$ if $1 \leq i$ then $\onev(i) = 1$ (by OneValues).
+    (3) $\sumup{\onev}{n} = n * 1$ (by 1, 2, UptoConstant).
+    (4) $n * 1 = n$ (by MulOne).
+    (5) $\abl{\onev}{b}(n) = \sumup{\onev}{n} * (b(n) - b(n + 1))$ (by 1, AblValues).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[AbelOnes]
+    Let $b$ be a real sequence.
+    Then $\sumup{\abl{\onev}{b}}{N} + (N * b(N + 1)) = \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\onev$ is a real sequence and $\pmul{\onev}{b}$ is a real sequence and $\abl{\onev}{b}$ is a real sequence (by OneValues, PmulValues, AblValues).
+    (2) $\sumup{\pmul{\onev}{b}}{N} = \sumup{\abl{\onev}{b}}{N} + (\sumup{\onev}{N} * b(N + 1))$ (by 1, AbelIdentity).
+    (3) For all natural numbers $i$ if $1 \leq i$ then $\onev(i) = 1$ (by OneValues).
+    (4) $\sumup{\onev}{N} = N * 1$ and $N * 1 = N$ (by 1, 3, UptoConstant, MulOne).
+
+    (5) For all natural numbers $i$ we have $\pmul{\onev}{b}(i) = 1 * b(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\pmul{\onev}{b}(i) = \onev(i) * b(i)$ (by 1, PmulValues).
+    (b) $\onev(i) = 1$ (by OneValues).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (6) $\sumup{\pmul{\onev}{b}}{N} = 1 * \sumup{b}{N}$ (by 1, 5, UptoScale).
+    (7) $\sumup{b}{N}$ is a real number and $1 * \sumup{b}{N} = \sumup{b}{N}$ (by UptoReal, OneMul).
+    Hence the thesis (by 2, 4, 6, 7).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Bounds by partial summation}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[AbsScaledStep]
+    Let $A,B,S,T$ be real numbers.
+    Assume $\abs{A} \leq x * S$ and $\abs{B} \leq x * T$.
+    Then $\abs{A + B} \leq x * (S + T)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{A + B} \leq \abs{A} + \abs{B}$ (by AbsAddBound).
+    (2) $\abs{A} + \abs{B} \leq (x * S) + (x * T)$ (by LessEqAddBoth).
+    (3) $(x * S) + (x * T) = x * (S + T)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[UptoAbsScaled]
+    Let $a,c$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $\abs{a(i)} \leq x * c(i)$.
+    For all natural numbers $N$ we have $\abs{\sumup{a}{N}} \leq x * \sumup{c}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    (1) $\sumup{a}{0} = 0$ and $\sumup{c}{0} = 0$ (by UptoZero).
+    (2) $\abs{0} = 0$ and $x * 0 = 0$ (by AbsZero, MulZero).
+    Hence the thesis (by 1, 2, LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\abs{\sumup{a}{m}} \leq x * \sumup{c}{m}$.
+
+    (2) $1 \leq m + 1$ and $m + 1$ is a natural number (by NaturalNonnegative, LessEqAdd, ZeroAdd, SuccessorNatural).
+    (3) $\abs{a(m + 1)} \leq x * c(m + 1)$ (by 2).
+    Take real numbers $A,u,C,w$ such that $A = \sumup{a}{m}$ and $u = a(m + 1)$ and $C = \sumup{c}{m}$ and $w = c(m + 1)$ (by 2, UptoReal, RealSequence).
+    (4) $\sumup{a}{m + 1} = A + u$ and $\sumup{c}{m + 1} = C + w$ (by UptoStep).
+    (5) $\abs{A + u} \leq x * (C + w)$ (by 1, 3, AbsScaledStep).
+    Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+
+  \begin{definition}[PartialSumsClose]
+    Let $a,u$ be real sequences.
+    $\pcls{a}{u}{x}$ iff for all natural numbers $n$ if $1 \leq n$ then $\abs{\sumup{a}{n} - \sumup{u}{n}} \leq x * n$.
+  \end{definition}
+
+
+
+  \begin{lemma}[AbelTermBound]
+    Let $a,u,b$ be real sequences.
+    Assume $0 \leq x$ and $\pcls{a}{u}{x}$.
+    Assume $1 \leq i$.
+    Then $\abs{\abl{\psub{a}{u}}{b}(i)} \leq x * \pnd{b}(i)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\psub{a}{u}$ is a real sequence (by PsubValues).
+    (2) $\abl{\psub{a}{u}}{b}(i) = \sumup{\psub{a}{u}}{i} * (b(i) - b(i + 1))$ (by 1, AblValues).
+    (3) $\sumup{\psub{a}{u}}{i} = \sumup{a}{i} - \sumup{u}{i}$ (by UptoPsub).
+    (4) $\abs{\sumup{a}{i} - \sumup{u}{i}} \leq x * i$ (by PartialSumsClose).
+    (5) $i + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $D,w$ such that $D = \sumup{a}{i} - \sumup{u}{i}$ and $w = b(i) - b(i + 1)$ (by 5, UptoReal, RealSequence).
+
+    (6) $\abs{D * w} = \abs{D} * \abs{w}$ (by AbsMul).
+    (7) $0 \leq \abs{w}$ (by AbsNonnegative).
+    (8) $\abs{D} * \abs{w} \leq (x * i) * \abs{w}$ (by 4, 7, LessEqMulRight).
+    (9) $(x * i) * \abs{w} = x * (i * \abs{w})$ (by MulAssociative).
+    (10) $\pnd{b}(i) = i * \abs{w}$ (by PndValues).
+    Hence the thesis (by 2, 3, 6, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[AbelBoundary]
+    Let $a,u,b$ be real sequences.
+    Assume $0 \leq x$ and $\pcls{a}{u}{x}$.
+    Then $\abs{\sumup{\psub{a}{u}}{N} * b(N + 1)} \leq x * (N * \abs{b(N + 1)})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\psub{a}{u}$ is a real sequence (by PsubValues).
+    (2) $N + 1$ is a natural number (by SuccessorNatural).
+    Take a real number $q$ such that $q = b(N + 1)$ (by 2, RealSequence).
+
+    Case $N = 0$.
+    (3) $\sumup{\psub{a}{u}}{N} = 0$ (by 1, UptoZero).
+    (4) $0 * q = 0$ and $\abs{0} = 0$ and $0 * \abs{q} = 0$ and $x * 0 = 0$ (by MulZero, AbsZero).
+    Hence the thesis (by 3, 4, LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    (3) $1 \leq N$ (by NonzeroPositive).
+    (4) $\abs{\sumup{a}{N} - \sumup{u}{N}} \leq x * N$ (by 3, PartialSumsClose).
+    (5) $\sumup{\psub{a}{u}}{N} = \sumup{a}{N} - \sumup{u}{N}$ (by UptoPsub).
+    Take a real number $D$ such that $D = \sumup{a}{N} - \sumup{u}{N}$ (by UptoReal).
+
+    (6) $\abs{D * q} = \abs{D} * \abs{q}$ (by AbsMul).
+    (7) $0 \leq \abs{q}$ (by AbsNonnegative).
+    (8) $\abs{D} * \abs{q} \leq (x * N) * \abs{q}$ (by 4, 7, LessEqMulRight).
+    (9) $(x * N) * \abs{q} = x * (N * \abs{q})$ (by MulAssociative).
+    Hence the thesis (by 5, 6, 8, 9).
+    End.
+  \end{proof}
+
+  \begin{lemma}[AbelBound]
+    Let $a,u,b$ be real sequences.
+    Assume $0 \leq x$ and $\pcls{a}{u}{x}$.
+    Then $\abs{\sumup{\pmul{a}{b}}{N} - \sumup{\pmul{u}{b}}{N}} \leq x * (\sumup{\pnd{b}}{N} + (N * \abs{b(N + 1)}))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\psub{a}{u}$ is a real sequence and $\pmul{a}{b}$ is a real sequence and $\pmul{u}{b}$ is a real sequence (by PsubValues, PmulValues).
+    (2) $\pmul{\psub{a}{u}}{b}$ is a real sequence and $\abl{\psub{a}{u}}{b}$ is a real sequence and $\pnd{b}$ is a real sequence (by 1, PmulValues, AblValues, PndValues).
+
+    (3) For all natural numbers $i$ we have $\pmul{\psub{a}{u}}{b}(i) = \pmul{a}{b}(i) - \pmul{u}{b}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    (a) $\pmul{\psub{a}{u}}{b}(i) = \psub{a}{u}(i) * b(i)$ (by 1, PmulValues).
+    (b) $\psub{a}{u}(i) = a(i) - u(i)$ (by PsubValues).
+    (c) $a(i)$ is a real number and $u(i)$ is a real number and $b(i)$ is a real number (by RealSequence).
+    (d) $(a(i) - u(i)) * b(i) = (a(i) * b(i)) - (u(i) * b(i))$ (by c, SubDistributiveRight).
+    (e) $\pmul{a}{b}(i) = a(i) * b(i)$ and $\pmul{u}{b}(i) = u(i) * b(i)$ (by PmulValues).
+    Hence the thesis (by a, b, d, e).
+    Qed.
+
+    (3a) $\tdf{\pmul{\psub{a}{u}}{b}}{\pmul{a}{b}}{\pmul{u}{b}}$ (by 1, 2, 3, TermsDifferenceOf).
+    (4) $\sumup{\pmul{\psub{a}{u}}{b}}{N} = \sumup{\pmul{a}{b}}{N} - \sumup{\pmul{u}{b}}{N}$ (by 1, 2, 3a, UptoSubAtom).
+    (5) $\sumup{\pmul{\psub{a}{u}}{b}}{N} = \sumup{\abl{\psub{a}{u}}{b}}{N} + (\sumup{\psub{a}{u}}{N} * b(N + 1))$ (by 1, AbelIdentity).
+
+    (6) For all natural numbers $i$ if $1 \leq i$ then $\abs{\abl{\psub{a}{u}}{b}(i)} \leq x * \pnd{b}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    Hence the thesis (by AbelTermBound).
+    Qed.
+
+    (7) $\abs{\sumup{\abl{\psub{a}{u}}{b}}{N}} \leq x * \sumup{\pnd{b}}{N}$ (by 2, 6, UptoAbsScaled).
+    (8) $\abs{\sumup{\psub{a}{u}}{N} * b(N + 1)} \leq x * (N * \abs{b(N + 1)})$ (by AbelBoundary).
+    (9) $N + 1$ is a natural number (by SuccessorNatural).
+    (10) $\sumup{\abl{\psub{a}{u}}{b}}{N}$ is a real number and $\sumup{\psub{a}{u}}{N} * b(N + 1)$ is a real number and $\sumup{\pnd{b}}{N}$ is a real number and $N * \abs{b(N + 1)}$ is a real number (by 1, 2, 9, UptoReal, RealSequence).
+    (11) $\abs{\sumup{\abl{\psub{a}{u}}{b}}{N} + (\sumup{\psub{a}{u}}{N} * b(N + 1))} \leq x * (\sumup{\pnd{b}}{N} + (N * \abs{b(N + 1)}))$ (by 7, 8, 10, AbsScaledStep).
+    Hence the thesis (by 4, 5, 11).
+  \end{proof}
+\end{forthel}
+
+
+
+\end{document}

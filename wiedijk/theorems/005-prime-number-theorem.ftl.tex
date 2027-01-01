@@ -1,0 +1,177 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 5:\\ The Prime Number Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 5 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is
+
+\begin{plan}
+  The prime number theorem: the number $\pi(x)$ of primes up to $x$
+  satisfies $\pi(x) \sim x/\log(x)$.
+\end{plan}
+
+\noindent
+It is stated here for natural arguments, as a limit of a real sequence
+(the library has limits of sequences, not of functions):
+\emph{PrimeNumberTheorem} says that the sequence $\pntq$ with
+\[ \pntq(n) = \frac{\log(n)\, \pcount{n}}{n} \qquad (n \geq 1) \]
+has the limit $1$, where $\pcount{n}$ is the number of primes $p \leq n$
+(library file \texttt{chebyshev-functions}). This is exactly the form that
+J.~Avigad, K.~Donnelly, D.~Gray and P.~Raff verified in Isabelle in 2004.
+For real $x \geq 1$ the statement $\pi(x) \log(x)/x \to 1$ follows at once,
+since $\pi(x) = \pi(\lfloor x \rfloor)$ and
+$\log(x)/\log(\lfloor x \rfloor) \to 1$; it is not stated, because the
+library has no notion of a limit as $x \to \infty$.
+
+The same file states the two equivalent forms with Chebyshev's functions
+$\psi(n) = \sum_{k \leq n} \Lambda(k)$ and
+$\vartheta(n) = \sum_{p \leq n} \log(p)$: $\psi(n)/n \to 1$
+(\emph{ChebyshevPsiLimit}) and $\vartheta(n)/n \to 1$
+(\emph{ChebyshevThetaLimit}).
+
+\section*{Proof plan}
+
+The proof is Selberg's elementary proof in the form of Avigad et al.\
+(after H.~N.~Shapiro's textbook): no complex analysis, no integrals and
+no derivatives, only finite sums, the logarithm and real inequalities.
+The library files of the proof, in the order of the argument:
+\begin{sloppypar}
+\begin{itemize}
+\item Elementary estimates: \texttt{logarithm}, \texttt{floors},
+  \texttt{sums-from-one}, \texttt{harmonic-sums}, \texttt{log-factorials},
+  \texttt{log-sums} (Euler's constant, $\sum_{n \leq x} \log(n)$, sums of
+  $\log(n)/n$).
+\item Chebyshev's functions and sum identities: \texttt{hyperbola-sums},
+  \texttt{prime-power-sums}, \texttt{prime-exponents}, \texttt{mangoldt},
+  \texttt{chebyshev-functions} ($\vartheta(x) \leq \psi(x) \leq 4x$).
+\item The Moebius function and Mertens' estimate: \texttt{moebius},
+  \texttt{moebius-sums}, \texttt{tatuzawa-iseki}, \texttt{floor-weights},
+  \texttt{mertens} ($\sum_{n \leq x} \Lambda(n)/n = \log(x) + O(1)$).
+\item Selberg's symmetry formula (\texttt{selberg-inner},
+  \texttt{selberg-formula}, \texttt{short-intervals}):
+  \[ \sum_{n \leq x} \Lambda(n) \log(n) + \sum_{mn \leq x} \Lambda(m)\Lambda(n)
+     = 2x\log(x) + O(x). \]
+\item The remainder $R(x) = \psi(x) - x$: \texttt{remainder-identities},
+  \texttt{partial-summation}, \texttt{remainder-weights} (the key
+  inequality for $\abs{R(x)}\log(x)^2$), \texttt{remainder-averages}.
+\item The error term tends to zero: \texttt{remainder-small-values} (in
+  every interval $(M, QM]$ there is a point with a small remainder),
+  \texttt{block-sums}, \texttt{remainder-blocks},
+  \texttt{remainder-improvement} (a bound $\abs{R(y)} \leq ay$ improves to
+  $(a - c + e)y$) and \texttt{remainder-decay}: \emph{RemainderDecay}, for
+  every $e > 0$ there is $w$ with $\abs{\psi(y) - y} \leq ey$ for all
+  $y \geq w$.
+\item The three limits: \texttt{prime-count-growth}
+  ($\log(m + 1)(\pi(n) - m) \leq \psi(n)$ for $m \leq n$),
+  \texttt{pnt-algebra} and \texttt{pnt-limits}, which derive the limits
+  from the statement of \emph{RemainderDecay}.
+\end{itemize}
+\end{sloppypar}
+This file only connects the last two steps: the bound of
+\emph{RemainderDecay}, stated for the remainder $R$, is the hypothesis of
+the limit lemmas of \texttt{pnt-limits}, stated for $\psi$.
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/remainder-decay.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/pnt-limits.ftl.tex}]
+
+  [unfoldlow off]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{The decay of the remainder}
+
+\noindent
+$\rbd{e}{w}$ (\texttt{remainder-blocks}) says that $1 \leq w$ and
+$\abs{R(y)} \leq ey$ for all $y \geq w$; since $R(y) = \psi(y) - y$, this is
+$\pfrom{e}{w}$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[PsiCloseFromBound]
+    Let $e,w$ be real numbers.
+    Assume $\rbd{e}{w}$.
+    Then $\pfrom{e}{w}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 \leq w$ and for all real numbers $y$ if $w \leq y$ and $0 \leq y$ then $\abs{\rpsi{y}} \leq e * y$ (by RemainderBoundFrom).
+
+    (2) For all real numbers $y$ if $0 \leq y$ and $w \leq y$ then $\abs{\chpsi{y} - y} \leq e * y$.
+
+    Proof.
+    Let $y$ be a real number.
+    Assume $0 \leq y$ and $w \leq y$.
+    (2a) $\abs{\rpsi{y}} \leq e * y$ (by 1).
+    (2b) $\rpsi{y} = \chpsi{y} - y$ (by RpsiValues).
+    Hence the thesis (by 2a, 2b).
+    Qed.
+
+    Hence the thesis (by 1, 2, PsiCloseFrom).
+  \end{proof}
+
+  \begin{theorem}[PsiCloseEverywhere]
+    For every positive real number $e$ there exists a real number $w$ such that $\pfrom{e}{w}$.
+  \end{theorem}
+  \begin{proof}
+    Let $e$ be a positive real number.
+    Take a real number $w$ such that $\rbd{e}{w}$ (by RemainderDecay).
+    (1) $\pfrom{e}{w}$ (by PsiCloseFromBound).
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{The prime number theorem}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{theorem}[ChebyshevPsiLimit]
+    $\psiq$ is a real sequence and (for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $\psiq(n) = \chpsi{n} * (1/n)$) and $1$ is a limit of $\psiq$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\psiq$ is a real sequence and for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $\psiq(n) = \chpsi{n} * (1/n)$ (by PsiqValues).
+    (2) $1$ is a limit of $\psiq$ (by PsiCloseEverywhere, PsiLimitFrom).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[ChebyshevThetaLimit]
+    $\thetaq$ is a real sequence and (for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $\thetaq(n) = \chth{n} * (1/n)$) and $1$ is a limit of $\thetaq$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\thetaq$ is a real sequence and for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $\thetaq(n) = \chth{n} * (1/n)$ (by ThetaqValues).
+    (2) $1$ is a limit of $\thetaq$ (by PsiCloseEverywhere, ThetaLimitFrom).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[PrimeNumberTheorem]
+    $\pntq$ is a real sequence and (for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $\pntq(n) = (\logn{n} * \pcount{n}) * (1/n)$) and $1$ is a limit of $\pntq$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\pntq$ is a real sequence and for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $\pntq(n) = (\logn{n} * \pcount{n}) * (1/n)$ (by PntqValues).
+    (2) $1$ is a limit of $\pntq$ (by PsiCloseEverywhere, PiLimitFrom).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\end{document}

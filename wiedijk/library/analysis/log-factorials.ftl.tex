@@ -1,0 +1,445 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Logarithm of a Factorial}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The sum $\Sum{\lgs}{N} = \log(1) + \log(2) + \dots + \log(N) = \log(N!)$
+is compared with $\phit{t} = t\log(t) - t$, the function whose
+derivative is $\log(t)$. No derivatives are used: for $n \geq 1$,
+\[ \phit{n+1} - \phit{n} - \log(n+1) = n(\log(n+1) - \log(n)) - 1 \]
+lies between $-\frac1{n+1}$ and $0$ by the estimate
+$\frac1{n+1} \leq \log(n+1) - \log(n) \leq \frac1n$ of the file on
+harmonic sums. Summing up (by induction on $N$):
+\begin{itemize}
+\item \emph{LogFactorialBounds}: $\phit{N} + 1 \leq \log(N!) \leq
+  \phit{N} + H(N)$ for $N \geq 1$, with the harmonic sum
+  $H(N) = \sumup{\rcp}{N}$;
+\item \emph{LogFactorialReal}: for real $x \geq 1$,
+  $\abs{\log(\flr{x}!) - \phit{x}} \leq \log(x) + 3$.
+\end{itemize}
+The second form, $\log(\flr{x}!) = x\log(x) - x + O(1 + \log(x))$, is
+the starting point of the estimates of Chebyshev, Mertens and Selberg in
+the proof of the prime number theorem (Wiedijk \#5).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/harmonic-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{The function $t\log(t) - t$}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{definition}[TLogT]
+    Assume $0 < t$.
+    $\phit{t} = (t * \logn{t}) - t$.
+  \end{definition}
+
+  \begin{lemma}[PhiReal]
+    Assume $0 < t$.
+    Then $\logn{t}$ is a real number and $\phit{t}$ is a real number and $\phit{t} = (t * \logn{t}) - t$.
+  \end{lemma}
+  \begin{proof}
+    $\logn{t}$ is a real number (by LogProperty).
+    Hence the thesis (by TLogT).
+  \end{proof}
+
+  \begin{lemma}[SumShiftCancel]
+    Let $u,v,w$ be real numbers.
+    Then $(u + w) - (v + w) = u - v$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(v + w) = (-v) + (-w)$ (by NegAdd).
+    (2) $(u + w) + ((-v) + (-w)) = (u + (-v)) + (w + (-w))$ (by AddShuffle).
+    (3) $w + (-w) = 0$ (by AddNegative).
+    (4) $(u - v) + 0 = u - v$ (by AddZero).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[PhiAlgebra]
+    Let $a,b$ be real numbers.
+    Then $(((y + 1) * a) - (y + 1)) - (((y * b) - y) + a) = (y * (a - b)) - 1$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $P,Q$ such that $P = y * a$ and $Q = y * b$.
+    (1) $(y + 1) * a = (y * a) + (1 * a)$ (by DistributiveRight).
+    (2) $1 * a = a$ (by OneMul).
+    (3) $(y + 1) * a = P + a$ (by 1, 2).
+    (4) $((P + a) - (y + 1)) - ((Q - y) + a) = (P + a) - ((y + 1) + ((Q - y) + a))$ (by SubSub).
+    (5) $((y + 1) + (Q - y)) + a = (y + 1) + ((Q - y) + a)$ (by AddAssociative).
+
+    (6) $(y + 1) + (Q - y) = Q + ((y + 1) - y)$ (by AddSubSwap).
+    (7) $(y + 1) - y = 1$ (by AddSubLeft).
+    (8) $(y + 1) + ((Q - y) + a) = (Q + 1) + a$ (by 5, 6, 7).
+    (9) $(P + a) - ((Q + 1) + a) = P - (Q + 1)$ (by SumShiftCancel).
+    (10) $P - (Q + 1) = (P - Q) - 1$ (by SubSub).
+    (11) $y * (a - b) = P - Q$ (by SubDistributive).
+    Hence the thesis (by 3, 4, 8, 9, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[PhiStep]
+    Assume $n \neq 0$.
+    Then $0 < n$ and $0 < n + 1$ and $\phit{n + 1} = (\phit{n} + \logn{n + 1}) + ((n * (\logn{n + 1} - \logn{n})) - 1)$ and $-(1/(n + 1)) \leq (n * (\logn{n + 1} - \logn{n})) - 1$ and $(n * (\logn{n + 1} - \logn{n})) - 1 \leq 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < n$ and $0 < n + 1$ and $1/(n + 1) \leq \logn{n + 1} - \logn{n}$ and $\logn{n + 1} - \logn{n} \leq 1/n$ (by LogIncrement).
+    Take real numbers $a,b,p,q$ such that $a = \logn{n + 1}$ and $b = \logn{n}$ and $p = 1/n$ and $q = 1/(n + 1)$ (by 1, LogProperty, ReciprocalPositive).
+    Take a real number $D$ such that $D = (n * (a - b)) - 1$.
+    (2) $\phit{n + 1} = ((n + 1) * a) - (n + 1)$ and $\phit{n} = (n * b) - n$ (by 1, PhiReal).
+    (2a) $n$ is a real number.
+    (3a) $(((n + 1) * a) - (n + 1)) - (((n * b) - n) + a) = (n * (a - b)) - 1$ (by 2a, PhiAlgebra).
+    (3) $(((n + 1) * a) - (n + 1)) - (((n * b) - n) + a) = D$ (by 3a).
+    (4) $\phit{n + 1} = (\phit{n} + a) + D$.
+
+    Proof.
+    Take real numbers $U,V$ such that $U = ((n + 1) * a) - (n + 1)$ and $V = ((n * b) - n) + a$.
+    $U - V = D$ (by 3).
+    $U = (U - V) + V$ (by SubAdd).
+    $U = D + V$.
+    $U = V + D$ (by AddCommutative).
+    Hence the thesis (by 2).
+    Qed.
+
+    (5) $n * p = 1$ and $(n + 1) * q = 1$ (by 1, ReciprocalPositive, MulReciprocal).
+    (6) $0 \leq n$ (by 1, LessEq).
+    (7) $n * (a - b) \leq n * p$ (by 1, 6, LessEqMul).
+    (8) $n * q \leq n * (a - b)$ (by 1, 6, LessEqMul).
+    (9) $(n * q) + q = 1$.
+
+    Proof.
+    $(n + 1) * q = (n * q) + (1 * q)$ (by DistributiveRight).
+    $1 * q = q$ (by OneMul).
+    Hence the thesis (by 5).
+    Qed.
+
+    (10) $D \leq 0$.
+
+    Proof.
+    $(n * (a - b)) - 1 \leq (n * p) - 1$ (by 7, LessEqAdd).
+    $(n * p) - 1 = 0$ (by 5, SubSelf).
+    Hence the thesis.
+    Qed.
+
+    (11) $-q \leq D$.
+
+    Proof.
+    $(n * q) - 1 \leq (n * (a - b)) - 1$ (by 8, LessEqAdd).
+    $(n * q) - 1 = (n * q) - ((n * q) + q)$ (by 9).
+    $(n * q) - ((n * q) + q) = -q$ (by SubCancelLeft, AddSubLeft, NegSub, AddCommutative).
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 4, 10, 11).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Bounds for $\log(N!)$}
+
+\noindent
+By induction on $N \geq 1$: going from $n$ to $n+1$ adds $\log(n+1)$ to
+$\log(n!)$, $\log(n+1) + D$ with $-\frac1{n+1} \leq D \leq 0$ to $\phit{n}$
+and $\frac1{n+1}$ to $H(n)$.
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[LogFactorialStart]
+    $0 < 1$ and $\phit{1} = -1$ and $\Sum{\lgs}{1} = 0$ and $\sumup{\rcp}{1} = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 1$ (by ZeroLessOne).
+    (2) $\phit{1} = (1 * \logn{1}) - 1$ (by 1, PhiReal).
+    (3) $\logn{1} = 0$ (by LogOne).
+    $1 * 0 = 0$ (by MulZero).
+    $0 - 1 = -1$ (by ZeroAdd).
+    (4) $\phit{1} = -1$ (by 2, 3).
+
+    (5) $\Sum{\lgs}{1} = \lgs(0)$ (by LgsValues, SumOne).
+    (6) $\lgs(0) = 0$ (by LgsValues).
+    (7) $\sumup{\rcp}{1} = \rcp(1)$ (by RcpValues, UptoOne).
+    (8) $\rcp(1) = 1/1$ (by RcpValues, OneNatural, ZeroNotOne).
+    (9) $1/1 = 1$ (by OneReciprocal).
+    Hence the thesis (by 1, 4, 5, 6, 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[LogFactorialBounds]
+    For all natural numbers $M$ we have $0 < M + 1$ and $\phit{M + 1} + 1 \leq \Sum{\lgs}{M + 1}$ and $\Sum{\lgs}{M + 1} \leq \phit{M + 1} + \sumup{\rcp}{M + 1}$.
+  \end{lemma}
+  \begin{proof}[by induction on $M$]
+    Let $M$ be a natural number.
+    (0) $\lgs$ is a real sequence and $\rcp$ is a real sequence (by LgsValues, RcpValues).
+
+    Case $M = 0$.
+    (a) $0 < 1$ and $\phit{1} = -1$ and $\Sum{\lgs}{1} = 0$ and $\sumup{\rcp}{1} = 1$ (by LogFactorialStart).
+    (b) $-1 + 1 = 0$ (by AddCommutative, AddNegative).
+    $0 + 1 = 1$ (by ZeroAdd).
+    Hence $\phit{0 + 1} + 1 \leq \Sum{\lgs}{0 + 1}$ (by a, b, LessEqReflexive).
+    Hence $\Sum{\lgs}{0 + 1} \leq \phit{0 + 1} + \sumup{\rcp}{0 + 1}$ (by a, b, LessEqReflexive).
+    Hence the thesis (by a).
+    End.
+
+    Case $M \neq 0$.
+    Take a natural number $n$ such that $n = M - 1$ (by Predecessor).
+    Then $M = n + 1$ (by SubAdd).
+    Hence $n < M$ (by LessSuccessor).
+    Hence $n \prec M$ (by InductionOrder).
+    Take a natural number $m$ such that $m = n + 1$ (by SuccessorNatural).
+    (1) $m \neq 0$ (by SuccessorNonzero).
+    (2) $0 < m$ and $\phit{m} + 1 \leq \Sum{\lgs}{m}$ and $\Sum{\lgs}{m} \leq \phit{m} + \sumup{\rcp}{m}$.
+    (3) $0 < m + 1$ and $\phit{m + 1} = (\phit{m} + \logn{m + 1}) + ((m * (\logn{m + 1} - \logn{m})) - 1)$ and $-(1/(m + 1)) \leq (m * (\logn{m + 1} - \logn{m})) - 1$ and $(m * (\logn{m + 1} - \logn{m})) - 1 \leq 0$ (by 1, PhiStep).
+
+    (4) $\Sum{\lgs}{m + 1} = \Sum{\lgs}{m} + \lgs(m)$ (by 0, SumSuccessor).
+    (5) $\lgs(m) = \logn{m + 1}$ (by LgsValues).
+    (6) $\sumup{\rcp}{m + 1} = \sumup{\rcp}{m} + \rcp(m + 1)$ (by 0, UptoStep).
+    (7) $\rcp(m + 1) = 1/(m + 1)$ (by RcpValues, SuccessorNonzero, SuccessorNatural).
+    Take real numbers $S,F,H,a,D,q$ such that $S = \Sum{\lgs}{m}$ and $F = \phit{m}$ and $H = \sumup{\rcp}{m}$ and $a = \logn{m + 1}$ and $D = (m * (\logn{m + 1} - \logn{m})) - 1$ and $q = 1/(m + 1)$ (by 0, 2, 3, PhiReal, UptoReal, LogProperty, ReciprocalPositive).
+
+    (8) $\phit{m + 1} = (F + a) + D$ (by 3).
+    (9) $\Sum{\lgs}{m + 1} = S + a$ (by 4, 5).
+    (10) $\sumup{\rcp}{m + 1} = H + q$ (by 6, 7).
+    (11) $F + 1 \leq S$ and $S \leq F + H$ (by 2).
+    (12) $-q \leq D$ and $D \leq 0$ (by 3).
+
+    Take a real number $W$ such that $W = F + a$.
+
+    (13) $(W + D) + 1 \leq S + a$.
+
+    Proof.
+    (i) $D + W \leq 0 + W$ (by 12, LessEqAdd).
+    (ii) $0 + W = W$ (by ZeroAdd).
+    (iii) $D + W = W + D$ (by AddCommutative).
+    (iv) $W + D \leq W$ (by i, ii, iii).
+    (v) $(W + D) + 1 \leq W + 1$ (by iv, LessEqAdd).
+    (vi) $(F + a) + 1 = F + (a + 1)$ (by AddAssociative).
+
+    (vii) $a + 1 = 1 + a$ (by AddCommutative).
+    (viii) $F + (1 + a) = (F + 1) + a$ (by AddAssociative).
+    (ix) $W + 1 = (F + 1) + a$ (by vi, vii, viii).
+    (x) $(F + 1) + a \leq S + a$ (by 11, LessEqAdd).
+    (xi) $W + 1 \leq S + a$ (by ix, x).
+    Hence the thesis (by v, xi, LessEqTransitive).
+    Qed.
+
+    (14) $S + a \leq (W + D) + (H + q)$.
+
+    Proof.
+    (i) $S + a \leq (F + H) + a$ (by 11, LessEqAdd).
+    (ii) $(-q) + q \leq D + q$ (by 12, LessEqAdd).
+    (iii) $(-q) + q = q + (-q)$ (by AddCommutative).
+    (iv) $q + (-q) = 0$ (by AddNegative).
+    (v) $0 \leq D + q$ (by ii, iii, iv).
+    (vi) $(F + H) + a = F + (H + a)$ (by AddAssociative).
+    (vii) $H + a = a + H$ (by AddCommutative).
+    (viii) $F + (a + H) = W + H$ (by AddAssociative).
+
+    (ix) $(F + H) + a = W + H$ (by vi, vii, viii).
+    (x) $0 + (W + H) \leq (D + q) + (W + H)$ (by v, LessEqAdd).
+    (xi) $0 + (W + H) = W + H$ (by ZeroAdd).
+    (xii) $(D + q) + (W + H) = (W + H) + (D + q)$ (by AddCommutative).
+    (xiii) $W + H \leq (W + H) + (D + q)$ (by x, xi, xii).
+    (xiv) $(W + H) + (D + q) = (W + D) + (H + q)$ (by AddShuffle).
+    (xv) $(F + H) + a \leq (W + D) + (H + q)$ (by ix, xiii, xiv).
+    Hence the thesis (by i, xv, LessEqTransitive).
+    Qed.
+
+    $\phit{m + 1} = W + D$ (by 8).
+    $\phit{m + 1} + 1 \leq \Sum{\lgs}{m + 1}$ (by 9, 13).
+    $\Sum{\lgs}{m + 1} \leq \phit{m + 1} + \sumup{\rcp}{m + 1}$ (by 9, 10, 14).
+    Hence the thesis (by 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Real arguments}
+
+\noindent
+For real $x \geq 1$ and $N = \flr{x}$:
+$\phit{x} - \phit{N} = (x - N)\log(x) - (x - N) + N(\log(x) - \log(N))$
+lies between $-1$ and $\log(x) + 1$, since $0 \leq x - N < 1$ and
+$0 \leq N(\log(x) - \log(N)) < 1$. Together with
+$1 \leq \log(N!) - \phit{N} \leq H(N) \leq \log(N+1) + 1 \leq \log(x) + 2$
+this gives \emph{LogFactorialReal}.
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[PhiGapAlgebra]
+    Let $u,v,a,b$ be real numbers.
+    Then $((u * a) - u) - ((v * b) - v) = (((u - v) * a) - (u - v)) + (v * (a - b))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(u - v) * a = (u * a) - (v * a)$ (by SubDistributiveRight).
+    (2) $v * (a - b) = (v * a) - (v * b)$ (by SubDistributive).
+    Take real numbers $A,B,C$ such that $A = u * a$ and $B = v * a$ and $C = v * b$.
+    (3) $((A - B) - (u - v)) + (B - C) = (A - (u - v)) - C$.
+
+    Proof.
+    $(A - B) - (u - v) = (A - (u - v)) - B$ (by SubSub, AddCommutative).
+    $((A - (u - v)) - B) + (B - C) = (A - (u - v)) - C$ (by Telescope).
+    Qed.
+
+    (4) $(A - (u - v)) - C = (A - u) - (C - v)$.
+
+    Proof.
+    $A - (u - v) = (A - u) + v$ (by NegSub, AddSubSwap, AddCommutative, AddAssociative).
+    $((A - u) + v) - C = (A - u) - (C - v)$ (by SubSub, NegSub, AddCommutative, AddAssociative).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[LogUpperShift]
+    Assume $1 \leq x$.
+    Then $0 < x$ and $0 < \flr{x} + 1$ and $\logn{\flr{x} + 1} \leq \logn{x} + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq x$ and $1 \leq \flr{x}$ (by NatFloorAtLeastOne).
+    (2) $\flr{x} \leq x$ (by 1, NatFloorProperty).
+    (3) $0 < x$ (by 1, ZeroLessOne, LessLessEq, LessEqTransitive, LessEq).
+    (4) $0 < \flr{x} + 1$ (by 1, ZeroLessOne, LessLessEq, LessSuccessor, LessTransitive).
+    (5) $\flr{x} + 1 \leq x + x$ (by 1, 2, LessEqTransitive, LessEqAddBoth).
+
+    (6) $x + x = 2 * x$ (by Double).
+    (7) $0 < 2$ and $2$ is nonzero and $\logn{2} \leq 1$ (by LogTwo).
+    (8) $\logn{\flr{x} + 1} \leq \logn{2 * x}$ (by 4, 5, 6, LogMonotone).
+    (9) $\logn{2 * x} = \logn{2} + \logn{x}$ (by 3, 7, LogProduct).
+    (10) $\logn{2} + \logn{x} \leq 1 + \logn{x}$ (by 7, LogProperty, LessEqAdd).
+    Hence the thesis (by 3, 4, 8, 9, 10, AddCommutative, LessEqTransitive).
+  \end{proof}
+
+  \begin{theorem}[LogFactorialReal]
+    Assume $1 \leq x$.
+    Then $0 < x$ and $\abs{\Sum{\lgs}{\flr{x}} - \phit{x}} \leq \logn{x} + 3$.
+  \end{theorem}
+  \begin{proof}
+    (1) $0 \leq x$ and $1 \leq \flr{x}$ and $\flr{x} \neq 0$ and $0 < \flr{x}$ (by NatFloorAtLeastOne).
+    (2) $\flr{x}$ is a natural number and $\flr{x} \leq x$ and $x < \flr{x} + 1$ (by 1, NatFloorProperty).
+    (3) $0 < x$ and $0 \leq \logn{x} - \logn{\flr{x}}$ and $\flr{x} * (\logn{x} - \logn{\flr{x}}) < 1$ (by FloorLogGap).
+    (4) $0 < \flr{x} + 1$ and $\logn{\flr{x} + 1} \leq \logn{x} + 1$ (by LogUpperShift).
+    (5) $0 \leq \logn{x}$ (by LogNonnegative).
+    Take a natural number $M$ such that $M = \flr{x} - 1$ (by 1, 2, Predecessor).
+
+    (6) $\flr{x} = M + 1$ (by SubAdd).
+    (7) $\phit{M + 1} + 1 \leq \Sum{\lgs}{M + 1}$ and $\Sum{\lgs}{M + 1} \leq \phit{M + 1} + \sumup{\rcp}{M + 1}$ (by LogFactorialBounds).
+    (8) $\sumup{\rcp}{M + 1} \leq \logn{(M + 1) + 1} + 1$ (by HarmonicUpper).
+    Take real numbers $N,S,F,G,H,L,c,d$ such that $N = \flr{x}$ and $S = \Sum{\lgs}{N}$ and $F = \phit{N}$ and $G = \phit{x}$ and $H = \sumup{\rcp}{N}$ and $L = \logn{x}$ and $c = x - N$ and $d = N * (L - \logn{N})$ (by 1, 2, 3, LgsValues, RcpValues, UptoReal, PhiReal, LogProperty).
+    (9) $F + 1 \leq S$ and $S \leq F + H$ (by 6, 7).
+    (10) $H \leq L + 2$.
+
+    Proof.
+    $H \leq \logn{N + 1} + 1$ (by 6, 8).
+    $\logn{N + 1} + 1 \leq (L + 1) + 1$ (by 4, LessEqAdd).
+    $(L + 1) + 1 = L + 2$ (by AddAssociative, Two).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    (11) $G - F = ((c * L) - c) + d$.
+
+    Proof.
+    (i) $G = (x * L) - x$ and $F = (N * \logn{N}) - N$ (by 1, 3, PhiReal).
+    (ii) $((x * L) - x) - ((N * \logn{N}) - N) = (((x - N) * L) - (x - N)) + (N * (L - \logn{N}))$ (by PhiGapAlgebra).
+    Hence the thesis (by i, ii).
+    Qed.
+
+    (12) $0 \leq c$ and $c < 1$ and $0 \leq d$ and $d < 1$.
+
+    Proof.
+    $0 \leq c$ (by 2, LessEqSub).
+    $c < (N + 1) - N$ (by 2, LessAdd).
+    $(N + 1) - N = 1$ (by AddSubLeft).
+    $0 \leq d$ (by 1, 3, ProductNonnegative, LessEq).
+    Hence the thesis (by 3).
+    Qed.
+
+    (13) $0 \leq c * L$ and $c * L \leq L$.
+
+    Proof.
+    $0 \leq c * L$ (by 5, 12, ProductNonnegative).
+    $c * L \leq 1 * L$ (by 5, 12, LessEqMulRight, LessEq).
+    $1 * L = L$ (by OneMul).
+    Hence the thesis.
+    Qed.
+
+    (14) $-1 \leq G - F$ and $G - F \leq L + 1$.
+
+    Proof.
+    (a) $0 + (-c) \leq (c * L) + (-c)$ (by 13, LessEqAdd).
+    (b) $-c \leq (c * L) - c$ (by a, ZeroAdd).
+    (c) $-1 \leq -c$ (by 12, NegLessEq, LessEq).
+    (d) $-1 \leq (c * L) - c$ (by b, c, LessEqTransitive).
+    (e) $(-1) + 0 \leq ((c * L) - c) + d$ (by d, 12, LessEqAddBoth).
+    (f) $(c * L) - c \leq (c * L) - 0$ (by 12, SubAntitone).
+
+    (g) $(c * L) - 0 = c * L$ (by SubZero).
+    (h) $(c * L) - c \leq L$ (by f, g, 13, LessEqTransitive).
+    (i) $d \leq 1$ (by 12, LessEq).
+    (j) $((c * L) - c) + d \leq L + 1$ (by h, i, LessEqAddBoth).
+    (k) $(-1) + 0 = -1$ (by AddZero).
+    Hence the thesis (by 11, e, j, k).
+    Qed.
+
+    (15) $S - G \leq L + 3$.
+
+    Proof.
+    $S - G \leq (F + H) - G$ (by 9, LessEqAdd).
+    (i) $(F + H) - G = F + (H - G)$ (by AddAssociative).
+    (ii) $F + (H - G) = H + (F - G)$ (by AddSubSwap).
+    (iii) $-(G - F) = F - G$ (by NegSub).
+    (iv) $(F + H) - G = H - (G - F)$ (by i, ii, iii).
+
+    (v) $-(G - F) \leq -(-1)$ (by 14, NegLessEq).
+    (vi) $-(-1) = 1$ (by NegNeg).
+    (vii) $H + (-(G - F)) \leq (L + 2) + 1$ (by 10, v, vi, LessEqAddBoth).
+    $H - (G - F) \leq (L + 2) + 1$ (by vii).
+    $(L + 2) + 1 = L + 3$ (by AddAssociative, Three).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    (16) $-(S - G) \leq L + 3$.
+
+    Proof.
+    $-(S - G) = G - S$ (by NegSub).
+    $G - S \leq G - (F + 1)$ (by 9, SubAntitone).
+    $G - (F + 1) = (G - F) - 1$ (by SubSub).
+    $(G - F) - 1 \leq (L + 1) - 1$ (by 14, LessEqAdd).
+    $(L + 1) - 1 = L$ (by AddSub).
+    (i) $0 < 2$ (by TwoPositive).
+
+    (ii) $2 < 2 + 1$ (by LessSuccessor).
+    (iii) $2 + 1 = 3$ (by Three).
+    (iv) $0 < 3$ (by i, ii, iii, LessTransitive).
+    $0 \leq 3$ (by iv, LessEq).
+    $L \leq L + 3$ (by LessEqAdd, ZeroAdd, AddCommutative).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    $\abs{S - G} \leq L + 3$ (by 15, 16, AbsLeastBound).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+\end{document}

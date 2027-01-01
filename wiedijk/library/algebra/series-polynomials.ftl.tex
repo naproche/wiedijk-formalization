@@ -1,0 +1,553 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Polynomials over the Power Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+A polynomial $a_0 + a_1 Y + \dots + a_{n - 1} Y^{n - 1}$ whose coefficients
+are power series is given by the series family $a$ of its coefficients.
+This file defines the powers $\spw{F}{n}$ of a power series $F$ and the value
+\[ \sevl{a}{n}{F} = a(0) \boxplus a(1) \circledast F \boxplus \dots
+   \boxplus a(n - 1) \circledast F^{n - 1} \]
+of the polynomial at $F$, and proves the rules for these values: the first
+term can be split off; values at power series that agree below $k$ agree
+below $k$; the constant term of the value is the value of the complex
+polynomial of the constant terms; the substitution $t \mapsto t^m$ can be
+carried out in the coefficients and in the argument; and a factor of the
+argument can be moved to the coefficients.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/series-substitution.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Powers of a power series}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[ConstantFamilyExists]
+    Let $F$ be a complex sequence.
+    Then there exists a series family $f$ such that $f(c) = F$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (0) $F \in \CSq$ (by ComplexSequencesElements).
+    Define $f(c) = F$ for $c \in \mathbb{N}$.
+    (1) $f$ is a map such that $\dom(f) = \mathbb{N}$.
+    (2) For all natural numbers $c$ $f(c)$ is a complex sequence.
+    (3) $f$ is a series family (by 1, 2, SeriesFamily).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[ConstantFamily]
+    Let $F$ be a complex sequence.
+    $\cfm{F}$ is a series family $f$ such that $f(c) = F$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{definition}[SeriesPower]
+    Let $F$ be a complex sequence.
+    $\spw{F}{n} = \lprod{\cfm{F}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[PowerRules]
+    Let $F$ be a complex sequence.
+    Then $\spw{F}{n}$ is a complex sequence and $\spw{F}{0} = \ccon{\cone}$ and $\spw{F}{n + 1} = \cconv{\spw{F}{n}}{F}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cfm{F}$ is a series family and $\cfm{F}(n) = F$ (by ConstantFamily, ConstantFamilyExists).
+    (2) $\lprod{\cfm{F}}{n}$ is a complex sequence and $\lprod{\cfm{F}}{0} = \ccon{\cone}$ and $\lprod{\cfm{F}}{n + 1} = \cconv{\lprod{\cfm{F}}{n}}{\cfm{F}(n)}$ (by 1, LProductRules).
+    (3) $\spw{F}{n} = \lprod{\cfm{F}}{n}$ and $\spw{F}{0} = \lprod{\cfm{F}}{0}$ and $\spw{F}{n + 1} = \lprod{\cfm{F}}{n + 1}$ (by ZeroNatural, SuccessorNatural, SeriesPower).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[SeriesPowerProduct]
+    Let $F,G$ be complex sequences.
+    For all natural numbers $n$ ($\cconv{F}{G}$ is a complex sequence and $\spw{F}{n}$ is a complex sequence and $\spw{G}{n}$ is a complex sequence and $\spw{\cconv{F}{G}}{n} = \cconv{\spw{F}{n}}{\spw{G}{n}}$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\cconv{F}{G}$ is a complex sequence and $\spw{F}{n}$ is a complex sequence and $\spw{G}{n}$ is a complex sequence (by SeriesClosed, PowerRules).
+    Case $n = 0$.
+    (1) $\spw{\cconv{F}{G}}{0} = \ccon{\cone}$ and $\spw{F}{0} = \ccon{\cone}$ and $\spw{G}{0} = \ccon{\cone}$ (by 0, PowerRules).
+    $\cconv{\ccon{\cone}}{\ccon{\cone}} = \ccon{\cone}$ (by OneSeries, UnitConv).
+    Hence the thesis (by 0, 1).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+
+    (1) $n = j + 1$ (by SubAdd).
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\spw{F}{j}$ is a complex sequence and $\spw{G}{j}$ is a complex sequence and $\spw{\cconv{F}{G}}{j} = \cconv{\spw{F}{j}}{\spw{G}{j}}$.
+    (3) $\spw{\cconv{F}{G}}{j + 1} = \cconv{\spw{\cconv{F}{G}}{j}}{\cconv{F}{G}}$ (by 0, PowerRules).
+    (4) $\spw{F}{j + 1} = \cconv{\spw{F}{j}}{F}$ and $\spw{G}{j + 1} = \cconv{\spw{G}{j}}{G}$ (by PowerRules).
+    (5) $\cconv{\cconv{\spw{F}{j}}{\spw{G}{j}}}{\cconv{F}{G}} = \cconv{\cconv{\spw{F}{j}}{F}}{\cconv{\spw{G}{j}}{G}}$ (by 2, ProductMiddle).
+    Hence the thesis (by 0, 1, 2, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerAgree]
+    Let $F,G$ be complex sequences such that $F$ agrees with $G$ below $k$.
+    For all natural numbers $n$ ($\spw{F}{n}$ is a complex sequence and $\spw{G}{n}$ is a complex sequence and $\spw{F}{n}$ agrees with $\spw{G}{n}$ below $k$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\spw{F}{n}$ is a complex sequence and $\spw{G}{n}$ is a complex sequence (by PowerRules).
+    Case $n = 0$.
+    $\spw{F}{0} = \spw{G}{0}$ (by PowerRules).
+    Hence the thesis (by 0, AgreeReflexive).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\spw{F}{j}$ is a complex sequence and $\spw{G}{j}$ is a complex sequence and $\spw{F}{j}$ agrees with $\spw{G}{j}$ below $k$.
+    (3) $\cconv{\spw{F}{j}}{F}$ agrees with $\cconv{\spw{G}{j}}{G}$ below $k$ (by 2, ComplexCongruence).
+    (4) $\spw{F}{j + 1} = \cconv{\spw{F}{j}}{F}$ and $\spw{G}{j + 1} = \cconv{\spw{G}{j}}{G}$ (by PowerRules).
+    Hence the thesis (by 0, 1, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerAtZero]
+    Let $F$ be a complex sequence.
+    For all natural numbers $n$ ($\spw{F}{n}$ is a complex sequence and $F(0)$ is a complex number and $\spw{F}{n}(0) = \cpow{F(0)}{n}$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\spw{F}{n}$ is a complex sequence and $F(0)$ is a complex number (by PowerRules, ZeroNatural, ComplexTerm).
+    Case $n = 0$.
+    $\spw{F}{0} = \ccon{\cone}$ and $\ccon{\cone}(0) = \cone$ and $\cpow{F(0)}{0} = \cone$ (by 0, PowerRules, OneSeries, ComplexPowerRules).
+    Hence the thesis (by 0).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\spw{F}{j}$ is a complex sequence and $\spw{F}{j}(0) = \cpow{F(0)}{j}$.
+    (3) $\spw{F}{j + 1} = \cconv{\spw{F}{j}}{F}$ (by PowerRules).
+    (4) $\cconv{\spw{F}{j}}{F}(0) = \cmul{\spw{F}{j}(0)}{F(0)}$ (by 2, CConvAtZero).
+    (5) $\cpow{F(0)}{j + 1} = \cmul{\cpow{F(0)}{j}}{F(0)}$ (by 0, ComplexPowerRules).
+    Hence the thesis (by 0, 1, 2, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerSubstitution]
+    Let $F$ be a complex sequence. Assume $m \neq 0$.
+    For all natural numbers $n$ ($\spw{F}{n}$ is a complex sequence and $\sbst{F}{m}$ is a complex sequence and $\sbst{\spw{F}{n}}{m} = \spw{\sbst{F}{m}}{n}$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\spw{F}{n}$ is a complex sequence and $\sbst{F}{m}$ is a complex sequence (by PowerRules, SubstitutionAtZero).
+    Case $n = 0$.
+    $\spw{F}{0} = \ccon{\cone}$ and $\spw{\sbst{F}{m}}{0} = \ccon{\cone}$ (by 0, PowerRules).
+
+    $\sbst{\ccon{\cone}}{m} = \ccon{\cone}$ (by OneSeries, SubstitutionConstant).
+    Hence the thesis (by 0).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\spw{F}{j}$ is a complex sequence and $\sbst{\spw{F}{j}}{m} = \spw{\sbst{F}{m}}{j}$.
+    (3) $\spw{F}{j + 1} = \cconv{\spw{F}{j}}{F}$ and $\spw{\sbst{F}{m}}{j + 1} = \cconv{\spw{\sbst{F}{m}}{j}}{\sbst{F}{m}}$ (by 0, PowerRules).
+    (4) $\sbst{\cconv{\spw{F}{j}}{F}}{m} = \cconv{\sbst{\spw{F}{j}}{m}}{\sbst{F}{m}}$ (by 2, SubstitutionProduct).
+    Hence the thesis (by 0, 1, 2, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PowerMonomial]
+    For all natural numbers $n$ ($\smono{d}$ is a complex sequence and $d * n$ is a natural number and $\spw{\smono{d}}{n} = \smono{d * n}$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\smono{d}$ is a complex sequence and $d * n$ is a natural number (by MonomialFacts, ProductNatural).
+    Case $n = 0$.
+    $\spw{\smono{d}}{0} = \ccon{\cone}$ and $\smono{0} = \ccon{\cone}$ and $d * 0 = 0$ (by 0, PowerRules, MonomialZero, MulZero).
+    Hence the thesis (by 0).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1a) $d * (j + 1) = (d * j) + d$ (by Distributive, MulOne).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $d * j$ is a natural number and $\spw{\smono{d}}{j} = \smono{d * j}$.
+    (3) $\spw{\smono{d}}{j + 1} = \cconv{\spw{\smono{d}}{j}}{\smono{d}}$ (by 0, PowerRules).
+    (4) $\cconv{\smono{d * j}}{\smono{d}} = \smono{(d * j) + d}$ (by 2, MonomialProduct).
+    Hence the thesis (by 0, 1, 1a, 2, 3, 4).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Values}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[TermFamilyExists]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    Then there exists a series family $f$ such that $f(c) = \cconv{a(c)}{\spw{F}{c}}$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $c$ ($\cconv{a(c)}{\spw{F}{c}}$ is a complex sequence and $\cconv{a(c)}{\spw{F}{c}} \in \CSq$).
+    Proof.
+    Let $c$ be a natural number.
+    $a(c)$ is a complex sequence and $\spw{F}{c}$ is a complex sequence (by FamilyTerm, PowerRules).
+    $\cconv{a(c)}{\spw{F}{c}}$ is a complex sequence (by SeriesClosed).
+    Hence the thesis (by ComplexSequencesElements).
+    Qed.
+
+    Define $f(c) = \cconv{a(c)}{\spw{F}{c}}$ for $c \in \mathbb{N}$.
+    (1) $f$ is a map such that $\dom(f) = \mathbb{N}$.
+    (2) For all natural numbers $c$ $f(c)$ is a complex sequence (by 0).
+    (3) $f$ is a series family (by 1, 2, SeriesFamily).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[TermFamily]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    $\pfm{a}{F}$ is a series family $f$ such that $f(c) = \cconv{a(c)}{\spw{F}{c}}$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{definition}[SeriesValue]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    $\sevl{a}{n}{F} = \lsum{\pfm{a}{F}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[TermFamilyFacts]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    Then $\pfm{a}{F}$ is a series family and $a(k)$ is a complex sequence and $\spw{F}{k}$ is a complex sequence and $\pfm{a}{F}(k) = \cconv{a(k)}{\spw{F}{k}}$.
+  \end{lemma}
+  \begin{proof}
+    $a(k)$ is a complex sequence and $\spw{F}{k}$ is a complex sequence (by FamilyTerm, PowerRules).
+    Hence the thesis (by TermFamily, TermFamilyExists).
+  \end{proof}
+
+  \begin{lemma}[ValueRules]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    Then $\sevl{a}{n}{F}$ is a complex sequence and $\sevl{a}{0}{F} = \ccon{\czero}$ and $a(n)$ is a complex sequence and $\spw{F}{n}$ is a complex sequence and $\sevl{a}{n + 1}{F} = \cplus{\sevl{a}{n}{F}}{\cconv{a(n)}{\spw{F}{n}}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pfm{a}{F}$ is a series family and $a(n)$ is a complex sequence and $\spw{F}{n}$ is a complex sequence and $\pfm{a}{F}(n) = \cconv{a(n)}{\spw{F}{n}}$ (by TermFamilyFacts).
+    (2) $\lsum{\pfm{a}{F}}{n}$ is a complex sequence and $\lsum{\pfm{a}{F}}{0} = \ccon{\czero}$ and $\lsum{\pfm{a}{F}}{n + 1} = \cplus{\lsum{\pfm{a}{F}}{n}}{\pfm{a}{F}(n)}$ (by 1, LSumRules).
+    (3) $\sevl{a}{n}{F} = \lsum{\pfm{a}{F}}{n}$ and $\sevl{a}{0}{F} = \lsum{\pfm{a}{F}}{0}$ and $\sevl{a}{n + 1}{F} = \lsum{\pfm{a}{F}}{n + 1}$ (by ZeroNatural, SuccessorNatural, SeriesValue).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ShiftedFamilyExists]
+    Let $a$ be a series family.
+    Then there exists a series family $f$ such that $f(c) = a(c + 1)$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $c$ ($c + 1$ is a natural number and $a(c + 1)$ is a complex sequence and $a(c + 1) \in \CSq$) (by SuccessorNatural, FamilyTerm, ComplexSequencesElements).
+    Define $f(c) = a(c + 1)$ for $c \in \mathbb{N}$.
+    (1) $f$ is a map such that $\dom(f) = \mathbb{N}$.
+    (2) For all natural numbers $c$ $f(c)$ is a complex sequence (by 0).
+    (3) $f$ is a series family (by 1, 2, SeriesFamily).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[ShiftedFamily]
+    Let $a$ be a series family.
+    $\ssh{a}$ is a series family $f$ such that $f(c) = a(c + 1)$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[ShiftedFamilyFacts]
+    Let $a$ be a series family.
+    Then $\ssh{a}$ is a series family and $\ssh{a}(k)$ is a complex sequence and $k + 1$ is a natural number and $\ssh{a}(k) = a(k + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ssh{a}$ is a series family (by ShiftedFamily, ShiftedFamilyExists).
+    $\ssh{a}(k)$ is a complex sequence and $k + 1$ is a natural number (by 1, FamilyTerm, SuccessorNatural).
+    Hence the thesis (by 1, ShiftedFamily, ShiftedFamilyExists).
+  \end{proof}
+
+  \begin{theorem}[ValueSplit]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    For all natural numbers $n$ ($a(0)$ is a complex sequence and $\ssh{a}$ is a series family and $\sevl{\ssh{a}}{n}{F}$ is a complex sequence and $\cconv{F}{\sevl{\ssh{a}}{n}{F}}$ is a complex sequence and $\sevl{a}{n + 1}{F} = \cplus{a(0)}{\cconv{F}{\sevl{\ssh{a}}{n}{F}}}$).
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $a(0)$ is a complex sequence and $\ssh{a}$ is a series family (by ZeroNatural, FamilyTerm, ShiftedFamilyFacts).
+    (1) $\sevl{\ssh{a}}{n}{F}$ is a complex sequence and $\cconv{F}{\sevl{\ssh{a}}{n}{F}}$ is a complex sequence (by 0, ValueRules, SeriesClosed).
+    Case $n = 0$.
+    (2) $\sevl{a}{0 + 1}{F} = \cplus{\sevl{a}{0}{F}}{\cconv{a(0)}{\spw{F}{0}}}$ and $\sevl{a}{0}{F} = \ccon{\czero}$ (by ZeroNatural, ValueRules).
+    (3) $\cconv{a(0)}{\spw{F}{0}} = a(0)$ (by 0, PowerRules, UnitConv).
+    (4) $\cplus{\ccon{\czero}}{a(0)} = a(0)$ and $\cplus{a(0)}{\ccon{\czero}} = a(0)$ (by 0, ZeroConv).
+
+    (5) $\sevl{\ssh{a}}{0}{F} = \ccon{\czero}$ (by 0, ValueRules).
+    (6) $\cconv{F}{\ccon{\czero}} = \ccon{\czero}$ (by ZeroConvRight).
+    Hence the thesis (by 0, 1, 2, 3, 4, 5, 6).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (2) $n = j + 1$ (by SubAdd).
+    $j < n$ (by 2, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+
+    Take a complex sequence $V$ such that $V = \sevl{\ssh{a}}{j}{F}$ (by 0, ValueRules).
+    (3) $\cconv{F}{V}$ is a complex sequence and $\sevl{a}{j + 1}{F} = \cplus{a(0)}{\cconv{F}{V}}$.
+    (4) $\sevl{a}{n + 1}{F} = \cplus{\sevl{a}{n}{F}}{\cconv{a(n)}{\spw{F}{n}}}$ and $a(n)$ is a complex sequence (by ValueRules).
+    (5) $\ssh{a}(j) = a(n)$ (by 2, ShiftedFamilyFacts).
+    (6) $\sevl{\ssh{a}}{j + 1}{F} = \cplus{V}{\cconv{\ssh{a}(j)}{\spw{F}{j}}}$ (by 0, ValueRules).
+    (7) $\spw{F}{j}$ is a complex sequence and $\spw{F}{j + 1} = \cconv{\spw{F}{j}}{F}$ (by PowerRules).
+
+    Take a complex sequence $P$ such that $P = \spw{F}{j}$ (by 7).
+    Take a complex sequence $A$ such that $A = a(n)$ (by 4).
+    (8) $\cconv{A}{P}$ is a complex sequence (by SeriesClosed).
+    (9) $\cconv{A}{\cconv{P}{F}} = \cconv{F}{\cconv{A}{P}}$.
+    Proof.
+    $\cconv{P}{F} = \cconv{F}{P}$ (by ComplexCommutative).
+    $\cconv{A}{\cconv{F}{P}} = \cconv{F}{\cconv{A}{P}}$ (by SeriesProductSwap).
+    Hence the thesis.
+    Qed.
+
+    (10) $\cconv{F}{\cplus{V}{\cconv{A}{P}}} = \cplus{\cconv{F}{V}}{\cconv{F}{\cconv{A}{P}}}$ (by 8, SeriesDistributive).
+    (11) $\cconv{F}{\cconv{A}{P}}$ is a complex sequence (by 8, SeriesClosed).
+    (12) $\cplus{\cplus{a(0)}{\cconv{F}{V}}}{\cconv{F}{\cconv{A}{P}}} = \cplus{a(0)}{\cplus{\cconv{F}{V}}{\cconv{F}{\cconv{A}{P}}}}$ (by 0, 3, 11, CPlusLaws).
+    (13) $\sevl{a}{n + 1}{F} = \cplus{\cplus{a(0)}{\cconv{F}{V}}}{\cconv{F}{\cconv{A}{P}}}$ (by 2, 3, 4, 7, 9).
+    (14) $\sevl{\ssh{a}}{n}{F} = \cplus{V}{\cconv{A}{P}}$ (by 2, 5, 6).
+    Hence the thesis (by 0, 1, 10, 12, 13, 14).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ValueAgree]
+    Let $a$ be a series family. Let $F,G$ be complex sequences such that $F$ agrees with $G$ below $k$.
+    For all natural numbers $n$ ($\sevl{a}{n}{F}$ is a complex sequence and $\sevl{a}{n}{G}$ is a complex sequence and $\sevl{a}{n}{F}$ agrees with $\sevl{a}{n}{G}$ below $k$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\sevl{a}{n}{F}$ is a complex sequence and $\sevl{a}{n}{G}$ is a complex sequence (by ValueRules).
+    Case $n = 0$.
+    $\sevl{a}{0}{F} = \sevl{a}{0}{G}$ (by ValueRules).
+    Hence the thesis (by 0, AgreeReflexive).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\sevl{a}{j}{F}$ is a complex sequence and $\sevl{a}{j}{G}$ is a complex sequence and $\sevl{a}{j}{F}$ agrees with $\sevl{a}{j}{G}$ below $k$.
+    (3) $\spw{F}{j}$ is a complex sequence and $\spw{G}{j}$ is a complex sequence and $\spw{F}{j}$ agrees with $\spw{G}{j}$ below $k$ (by PowerAgree).
+    (4) $a(j)$ is a complex sequence and $\cconv{a(j)}{\spw{F}{j}}$ is a complex sequence and $\cconv{a(j)}{\spw{G}{j}}$ is a complex sequence (by 3, FamilyTerm, SeriesClosed).
+
+    (5) $\cconv{a(j)}{\spw{F}{j}}$ agrees with $\cconv{a(j)}{\spw{G}{j}}$ below $k$ (by 3, 4, AgreeProduct).
+    (6) $\cplus{\sevl{a}{j}{F}}{\cconv{a(j)}{\spw{F}{j}}}$ agrees with $\cplus{\sevl{a}{j}{G}}{\cconv{a(j)}{\spw{G}{j}}}$ below $k$ (by 2, 4, 5, CPlusCongruence).
+    (7) $\sevl{a}{j + 1}{F} = \cplus{\sevl{a}{j}{F}}{\cconv{a(j)}{\spw{F}{j}}}$ and $\sevl{a}{j + 1}{G} = \cplus{\sevl{a}{j}{G}}{\cconv{a(j)}{\spw{G}{j}}}$ (by ValueRules).
+    Hence the thesis (by 0, 1, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HeadsExist]
+    Let $a$ be a series family.
+    Then there exists a complex sequence $h$ such that $h(c) = a(c)(0)$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $c$ ($a(c)$ is a complex sequence and $a(c)(0) \in \mathbb{C}$) (by FamilyTerm, ZeroNatural, ComplexSequence).
+    Define $h(c) = a(c)(0)$ for $c \in \mathbb{N}$.
+    (1) $h$ is a map such that $\dom(h) = \mathbb{N}$.
+    (2) For all natural numbers $c$ $h(c) \in \mathbb{C}$ (by 0).
+    (3) $h$ is a complex sequence (by 1, 2, ComplexSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[Heads]
+    Let $a$ be a series family.
+    $\hds{a}$ is a complex sequence $h$ such that $h(c) = a(c)(0)$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[HeadsFacts]
+    Let $a$ be a series family.
+    Then $\hds{a}$ is a complex sequence and $a(k)$ is a complex sequence and $\hds{a}(k)$ is a complex number and $\hds{a}(k) = a(k)(0)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hds{a}$ is a complex sequence (by Heads, HeadsExist).
+    $a(k)$ is a complex sequence and $\hds{a}(k)$ is a complex number (by 1, FamilyTerm, ComplexTerm).
+    Hence the thesis (by 1, Heads, HeadsExist).
+  \end{proof}
+
+  \begin{lemma}[ValueAtZero]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    For all natural numbers $n$ ($\sevl{a}{n}{F}$ is a complex sequence and $\hds{a}$ is a complex sequence and $F(0)$ is a complex number and $\sevl{a}{n}{F}(0) = \cpsum{\hds{a}}{n}{F(0)}$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\sevl{a}{n}{F}$ is a complex sequence and $\hds{a}$ is a complex sequence and $F(0)$ is a complex number (by ValueRules, HeadsFacts, ZeroNatural, ComplexTerm).
+    Case $n = 0$.
+    $\sevl{a}{0}{F} = \ccon{\czero}$ and $\ccon{\czero}(0) = \czero$ and $\cpsum{\hds{a}}{0}{F(0)} = \czero$ (by 0, ValueRules, ZeroNatural, ZeroSeries, PowerSumRules).
+    Hence the thesis (by 0).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\sevl{a}{j}{F}$ is a complex sequence and $\sevl{a}{j}{F}(0) = \cpsum{\hds{a}}{j}{F(0)}$.
+    (3) $a(j)$ is a complex sequence and $\spw{F}{j}$ is a complex sequence and $\sevl{a}{j + 1}{F} = \cplus{\sevl{a}{j}{F}}{\cconv{a(j)}{\spw{F}{j}}}$ (by ValueRules).
+    (4) $\cconv{a(j)}{\spw{F}{j}}$ is a complex sequence and $\cconv{a(j)}{\spw{F}{j}}(0) = \cmul{a(j)(0)}{\spw{F}{j}(0)}$ (by 3, SeriesClosed, CConvAtZero).
+    (5) $\spw{F}{j}(0) = \cpow{F(0)}{j}$ and $\hds{a}(j) = a(j)(0)$ (by PowerAtZero, HeadsFacts).
+
+    (6) $\sevl{a}{j + 1}{F}(0) = \cadd{\sevl{a}{j}{F}(0)}{\cconv{a(j)}{\spw{F}{j}}(0)}$ (by 2, 3, 4, ZeroNatural, SeriesSumValue).
+    (7) $\cpsum{\hds{a}}{j + 1}{F(0)} = \cadd{\cpsum{\hds{a}}{j}{F(0)}}{\cmul{\hds{a}(j)}{\cpow{F(0)}{j}}}$ (by 0, PowerSumRules).
+    Hence the thesis (by 0, 1, 2, 4, 5, 6, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Substitutions in polynomials}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[FamilySubstitutionExists]
+    Let $a$ be a series family. Assume $m \neq 0$.
+    Then there exists a series family $f$ such that $f(c) = \sbst{a(c)}{m}$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $c$ ($a(c)$ is a complex sequence and $\sbst{a(c)}{m}$ is a complex sequence and $\sbst{a(c)}{m} \in \CSq$).
+    Proof.
+    Let $c$ be a natural number.
+    $a(c)$ is a complex sequence (by FamilyTerm).
+    $\sbst{a(c)}{m}$ is a complex sequence (by SubstitutionAtZero).
+    Hence the thesis (by ComplexSequencesElements).
+    Qed.
+
+    Define $f(c) = \sbst{a(c)}{m}$ for $c \in \mathbb{N}$.
+    (1) $f$ is a map such that $\dom(f) = \mathbb{N}$.
+    (2) For all natural numbers $c$ $f(c)$ is a complex sequence (by 0).
+    (3) $f$ is a series family (by 1, 2, SeriesFamily).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[FamilySubstitution]
+    Let $a$ be a series family. Assume $m \neq 0$.
+    $\fsbt{a}{m}$ is a series family $f$ such that $f(c) = \sbst{a(c)}{m}$ for all natural numbers $c$.
+  \end{definition}
+
+  \begin{lemma}[FamilySubstitutionFacts]
+    Let $a$ be a series family. Assume $m \neq 0$.
+    Then $\fsbt{a}{m}$ is a series family and $a(k)$ is a complex sequence and $\sbst{a(k)}{m}$ is a complex sequence and $\fsbt{a}{m}(k) = \sbst{a(k)}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(k)$ is a complex sequence (by FamilyTerm).
+    $\sbst{a(k)}{m}$ is a complex sequence (by 1, SubstitutionAtZero).
+    Hence the thesis (by 1, FamilySubstitution, FamilySubstitutionExists).
+  \end{proof}
+
+  \begin{theorem}[ValueSubstitution]
+    Let $a$ be a series family. Let $F$ be a complex sequence. Assume $m \neq 0$.
+    For all natural numbers $n$ ($\sevl{a}{n}{F}$ is a complex sequence and $\fsbt{a}{m}$ is a series family and $\sbst{F}{m}$ is a complex sequence and $\sbst{\sevl{a}{n}{F}}{m} = \sevl{\fsbt{a}{m}}{n}{\sbst{F}{m}}$).
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\sevl{a}{n}{F}$ is a complex sequence and $\fsbt{a}{m}$ is a series family and $\sbst{F}{m}$ is a complex sequence (by ValueRules, FamilySubstitutionFacts, SubstitutionAtZero).
+    Case $n = 0$.
+    $\sevl{a}{0}{F} = \ccon{\czero}$ and $\sevl{\fsbt{a}{m}}{0}{\sbst{F}{m}} = \ccon{\czero}$ (by 0, ValueRules).
+
+    $\sbst{\ccon{\czero}}{m} = \ccon{\czero}$ (by ConstantsComplex, SubstitutionConstant).
+    Hence the thesis (by 0).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\sevl{a}{j}{F}$ is a complex sequence and $\sbst{\sevl{a}{j}{F}}{m} = \sevl{\fsbt{a}{m}}{j}{\sbst{F}{m}}$.
+    (3) $a(j)$ is a complex sequence and $\spw{F}{j}$ is a complex sequence and $\sevl{a}{j + 1}{F} = \cplus{\sevl{a}{j}{F}}{\cconv{a(j)}{\spw{F}{j}}}$ (by ValueRules).
+    (4) $\cconv{a(j)}{\spw{F}{j}}$ is a complex sequence and $\sbst{\cconv{a(j)}{\spw{F}{j}}}{m} = \cconv{\sbst{a(j)}{m}}{\sbst{\spw{F}{j}}{m}}$ (by 3, SubstitutionProduct).
+    (5) $\sbst{\cplus{\sevl{a}{j}{F}}{\cconv{a(j)}{\spw{F}{j}}}}{m} = \cplus{\sbst{\sevl{a}{j}{F}}{m}}{\sbst{\cconv{a(j)}{\spw{F}{j}}}{m}}$ (by 2, 4, SubstitutionSum).
+
+    (6) $\sbst{\spw{F}{j}}{m} = \spw{\sbst{F}{m}}{j}$ and $\fsbt{a}{m}(j) = \sbst{a(j)}{m}$ (by PowerSubstitution, FamilySubstitutionFacts).
+    (7) $\sevl{\fsbt{a}{m}}{j + 1}{\sbst{F}{m}} = \cplus{\sevl{\fsbt{a}{m}}{j}{\sbst{F}{m}}}{\cconv{\fsbt{a}{m}(j)}{\spw{\sbst{F}{m}}{j}}}$ (by 0, ValueRules).
+    Hence the thesis (by 0, 1, 2, 3, 4, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{definition}[RescalesFamily]
+    Let $a,b$ be series families. Let $E,W$ be complex sequences.
+    $b$ rescales $a$ by $W$ and $E$ below $n$ iff for all natural numbers $i$ if $i < n$ then $\cconv{a(i)}{\spw{W}{i}} = \cconv{E}{b(i)}$.
+  \end{definition}
+
+  \begin{theorem}[ValueRescaled]
+    Let $a,b$ be series families. Let $E,W,F$ be complex sequences.
+    Assume that $b$ rescales $a$ by $W$ and $E$ below $n$.
+    Then $\cconv{W}{F}$ is a complex sequence and $\sevl{b}{n}{F}$ is a complex sequence and $\sevl{a}{n}{\cconv{W}{F}} = \cconv{E}{\sevl{b}{n}{F}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cconv{W}{F}$ is a complex sequence and $\sevl{b}{n}{F}$ is a complex sequence (by SeriesClosed, ValueRules).
+    (1) $\pfm{a}{\cconv{W}{F}}$ is a series family and $\pfm{b}{F}$ is a series family (by 0, TermFamilyFacts).
+    (2) $\pfm{a}{\cconv{W}{F}}(i) = \cconv{E}{\pfm{b}{F}(i)}$ for all natural numbers $i$ such that $i < n$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    (3) $a(i)$ is a complex sequence and $\pfm{a}{\cconv{W}{F}}(i) = \cconv{a(i)}{\spw{\cconv{W}{F}}{i}}$ (by 0, TermFamilyFacts).
+    (4) $b(i)$ is a complex sequence and $\pfm{b}{F}(i) = \cconv{b(i)}{\spw{F}{i}}$ (by TermFamilyFacts).
+    (5) $\spw{W}{i}$ is a complex sequence and $\spw{F}{i}$ is a complex sequence and $\spw{\cconv{W}{F}}{i} = \cconv{\spw{W}{i}}{\spw{F}{i}}$ (by SeriesPowerProduct).
+
+    (6) $\cconv{a(i)}{\cconv{\spw{W}{i}}{\spw{F}{i}}} = \cconv{\cconv{a(i)}{\spw{W}{i}}}{\spw{F}{i}}$ (by 3, 5, ComplexAssociative).
+    (7) $\cconv{a(i)}{\spw{W}{i}} = \cconv{E}{b(i)}$ (by RescalesFamily).
+    (8) $\cconv{\cconv{E}{b(i)}}{\spw{F}{i}} = \cconv{E}{\cconv{b(i)}{\spw{F}{i}}}$ (by 4, 5, ComplexAssociative).
+    Hence the thesis (by 3, 4, 5, 6, 7, 8).
+    Qed.
+    (9) $\pfm{a}{\cconv{W}{F}}$ spreads $E$ over $\pfm{b}{F}$ below $n$ (by 1, 2, Spreads).
+    (10) $\lsum{\pfm{a}{\cconv{W}{F}}}{n} = \cconv{E}{\lsum{\pfm{b}{F}}{n}}$ (by 1, 9, SumLadderConv).
+    Hence the thesis (by 0, 10, SeriesValue).
+  \end{proof}
+
+  \begin{definition}[EndsAt]
+    Let $a$ be a series family.
+    $a$ ends at $n$ iff $a(i) = \ccon{\czero}$ for all natural numbers $i$ such that $n \leq i$.
+  \end{definition}
+
+  \begin{lemma}[FamilyEndValue]
+    Let $a$ be a series family such that $a$ ends at $n$. Assume $n \leq k$.
+    Then $a(k) = \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by EndsAt).
+  \end{proof}
+
+  \begin{lemma}[ValueLonger]
+    Let $a$ be a series family such that $a$ ends at $n$. Let $F$ be a complex sequence.
+    Then $n + 1$ is a natural number and $\sevl{a}{n + 1}{F} = \sevl{a}{n}{F}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $a(n) = \ccon{\czero}$ (by LessEqReflexive, FamilyEndValue).
+    (2) $\sevl{a}{n}{F}$ is a complex sequence and $\spw{F}{n}$ is a complex sequence and $\sevl{a}{n + 1}{F} = \cplus{\sevl{a}{n}{F}}{\cconv{a(n)}{\spw{F}{n}}}$ (by ValueRules).
+    (3) $\cconv{\ccon{\czero}}{\spw{F}{n}} = \ccon{\czero}$ (by 2, ZeroConv).
+    (4) $\cplus{\sevl{a}{n}{F}}{\ccon{\czero}} = \sevl{a}{n}{F}$ (by 2, ZeroConv).
+    Hence the thesis (by 0, 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+\end{document}

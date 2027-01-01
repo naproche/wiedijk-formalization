@@ -1,0 +1,467 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 48:\\ Dirichlet's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 48 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is
+
+\begin{plan}
+  Dirichlet's theorem: if $\gcd(a,q) = 1$, there are infinitely many
+  primes $p \equiv a \pmod q$.
+\end{plan}
+
+\noindent
+It is stated in two forms. \emph{DirichletTheorem}: for $q \geq 1$ and
+$\gcd(a,q) = 1$, every $N$ has a prime $p > N$ with $p \equiv a \pmod q$
+(congruence as equal remainders). \emph{DirichletDensity}: for $q > 1$
+there is a constant $C$ with
+\[ \Bigl|\, \sum_{p \leq x,\ p \equiv a} \frac{\log p}{p} - \frac{1}{\varphi(q)}
+\log x \,\Bigr| \leq C \qquad (x \geq 1), \]
+which is the quantitative statement of Dirichlet's theorem in Apostol's
+\emph{Introduction to Analytic Number Theory}, Theorem 7.3.
+
+\section*{Proof plan}
+
+The proof is the elementary one (Apostol, chapters 6 and 7), with
+characters built from scratch and no complex analysis:
+\begin{sloppypar}
+\begin{itemize}
+\item Characters: \texttt{fractional-parts}, \texttt{turns},
+  \texttt{closed-units}, \texttt{phase-maps} (every unit $u \neq 1$ is
+  separated by a character), \texttt{characters}, \texttt{enumerated-sums},
+  \texttt{complex-sums}, \texttt{character-sums}, \texttt{orthogonality}
+  (the orthogonality relations and $|\widehat{G}| = \varphi(q)$).
+\item $L(1,\chi)$: \texttt{sum-tails}, \texttt{l-values}.
+\item One character at a time, with $S_\chi(x) = \sum_{n \leq x} \chi(n)
+  \Lambda(n)/n$: \texttt{character-mertens} ($S_\chi$ is bounded if $L(1,\chi)
+  \neq 0$), \texttt{character-zeros} ($S_\chi(x) = -\log x + O(1)$ if
+  $L(1,\chi) = 0$), \texttt{principal-character}, \texttt{prime-power-tails}.
+\item Real characters: \texttt{divisor-character-sums},
+  \texttt{root-sums}, \texttt{real-characters}, \texttt{real-nonvanishing}
+  ($L(1,\chi) \neq 0$).
+\item All characters: \texttt{character-totals},
+  \texttt{residue-mertens} ($L(1,\chi) \neq 0$ for all $\chi \neq \chi_0$
+  and $\varphi(q) \sum_{n \leq x, n \equiv a} \Lambda(n)/n = \log x + O(1)$).
+\end{itemize}
+\end{sloppypar}
+This file removes the higher prime powers and derives the two statements.
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/residue-mertens.ftl.tex}]
+
+  [read \path{wiedijk/theorems/011-infinitude-of-primes.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Primes in a residue class}
+
+\begin{forthel}
+  Let $a,q,k,m,n,N$ denote natural numbers.
+  Let $x$ denote a real number.
+
+  \begin{definition}[PrimeWeightsProperty]
+    Assume $1 < q$.
+    Let $r$ be a real sequence.
+    $\pwtp{r}{a}{q}$ iff $\dom(r) = \mathbb{N}$ and for all natural numbers $n$ (if $\rem{n}{q} = \rem{a}{q}$ then $r(n) = \wov{\plog}(n)$) and (if $\rem{n}{q} \neq \rem{a}{q}$ then $r(n) = 0$).
+  \end{definition}
+
+  \begin{lemma}[PrimeWeightsExist]
+    Assume $1 < q$.
+    Then there exists a real sequence $r$ such that $\pwtp{r}{a}{q}$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $\plog$ is a real sequence (by PrimeIndicatorValues).
+    $\wov{\plog}$ is a real sequence (by WovValues).
+    (1) For all natural numbers $n$ $\wov{\plog}(n)$ is a real number (by RealSequence).
+    Define \[ r(n) = \begin{cases} \wov{\plog}(n) & : \rem{n}{q} = \rem{a}{q} \\ 0 & : \rem{n}{q} \neq \rem{a}{q} \end{cases} \] for $n$ in $\mathbb{N}$.
+    $r$ is a map and $\dom(r) = \mathbb{N}$.
+
+    (2) For all natural numbers $n$ $r(n)$ is a real number and (if $\rem{n}{q} = \rem{a}{q}$ then $r(n) = \wov{\plog}(n)$) and (if $\rem{n}{q} \neq \rem{a}{q}$ then $r(n) = 0$).
+
+    Proof.
+    Let $n$ be a natural number.
+    $n \in \mathbb{N}$.
+    If $\rem{n}{q} = \rem{a}{q}$ then $r(n) = \wov{\plog}(n)$.
+    If $\rem{n}{q} \neq \rem{a}{q}$ then $r(n) = 0$.
+    If $\rem{n}{q} = \rem{a}{q}$ then $r(n)$ is a real number (by 1).
+    If $\rem{n}{q} \neq \rem{a}{q}$ then $r(n)$ is a real number.
+    Qed.
+
+    For all natural numbers $n$ we have $n \in \dom(r)$ and $r(n)$ is a real number (by 2).
+    $r$ is a real sequence (by RealSequence).
+    For all natural numbers $n$ (if $\rem{n}{q} = \rem{a}{q}$ then $r(n) = \wov{\plog}(n)$) and (if $\rem{n}{q} \neq \rem{a}{q}$ then $r(n) = 0$) (by 2).
+    Hence $\pwtp{r}{a}{q}$ (by PrimeWeightsProperty).
+  \end{proof}
+
+  \begin{definition}[PrimeWeights]
+    Assume $1 < q$.
+    $\pwt{a}{q}$ is a real sequence $r$ such that $\dom(r) = \mathbb{N}$ and for all natural numbers $n$ (if $\rem{n}{q} = \rem{a}{q}$ then $r(n) = \wov{\plog}(n)$) and (if $\rem{n}{q} \neq \rem{a}{q}$ then $r(n) = 0$).
+  \end{definition}
+
+  \begin{lemma}[PrimeWeightValues]
+    Assume $1 < q$.
+    Then $\pwt{a}{q}$ is a real sequence and $0 \leq \pwt{a}{q}(n)$ and $\rem{a}{q}$ is a natural number and $\pwt{a}{q}(n) \leq \rwt{\rem{a}{q}}{q}(n)$ and $\rwt{\rem{a}{q}}{q}(n) - \pwt{a}{q}(n) \leq \wov{\mang}(n) - \wov{\plog}(n)$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $\rem{a}{q}$ is a natural number (by RemProperty).
+    $\pwt{a}{q}$ is a real sequence (by PrimeWeights).
+    $\rwt{\rem{a}{q}}{q}$ is a real sequence (by ResidueWeightValues).
+    $\mang$ is a real sequence and $\plog$ is a real sequence (by MangoldtValues, PrimeIndicatorValues).
+    $\wov{\mang}(n)$ is a real number and $\wov{\plog}(n)$ is a real number (by WovValues, RealSequence).
+    (1) $0 \leq \wov{\plog}(n)$ and $\wov{\plog}(n) \leq \wov{\mang}(n)$.
+
+    Proof.
+    Case $n = 0$.
+    $\wov{\plog}(0) = 0$ and $\wov{\mang}(0) = 0$ (by WovValues).
+    Hence the thesis (by LessEqReflexive).
+    End.
+    Case $n \neq 0$.
+    $1 \leq n$ (by NonzeroPositive).
+    $\wov{\plog}(n) \leq \wov{\mang}(n)$ (by WovBelow).
+
+    $\plog(n)$ is a real number (by RealSequence).
+    $0 \leq \plog(n)$ (by PrimeIndicatorBounds).
+    $\wov{\plog}(n) = \plog(n) * (1/n)$ (by WovValues).
+    $0 < n$ (by NonzeroPositive).
+    $n$ is nonzero and $1/n$ is positive (by ReciprocalPositive).
+    $0 \leq 1/n$ (by LessEq).
+    $0 \leq \plog(n) * (1/n)$ (by ProductNonnegative).
+    End.
+    Qed.
+
+    (2) $0 \leq \wov{\mang}(n) - \wov{\plog}(n)$ (by 1, LessEqSub).
+
+    $\pwt{a}{q}(n)$ is a real number and $\rwt{\rem{a}{q}}{q}(n)$ is a real number (by RealSequence).
+
+    Case $\rem{n}{q} = \rem{a}{q}$.
+    $\pwt{a}{q}(n) = \wov{\plog}(n)$ (by PrimeWeights).
+    $\rwt{\rem{a}{q}}{q}(n) = \wov{\mang}(n)$ (by ResidueWeightValues).
+    $\wov{\mang}(n) - \wov{\plog}(n) \leq \wov{\mang}(n) - \wov{\plog}(n)$ (by LessEqReflexive).
+    End.
+
+    Case $\rem{n}{q} \neq \rem{a}{q}$.
+    $\pwt{a}{q}(n) = 0$ (by PrimeWeights).
+    $\rwt{\rem{a}{q}}{q}(n) = 0$ (by ResidueWeightValues).
+    $0 - 0 = 0$ (by SubZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HigherPowersInClass]
+    Assume $1 < q$.
+    Then $\rem{a}{q}$ is a natural number and $0 \leq \sumup{\rwt{\rem{a}{q}}{q}}{N} - \sumup{\pwt{a}{q}}{N}$ and $\sumup{\rwt{\rem{a}{q}}{q}}{N} - \sumup{\pwt{a}{q}}{N} \leq ((2 * 2) * ((2 * 2) * 2)) + 2$.
+  \end{lemma}
+  \begin{proof}
+    $\rem{a}{q}$ is a natural number and $\pwt{a}{q}$ is a real sequence (by PrimeWeightValues).
+    $\rwt{\rem{a}{q}}{q}$ is a real sequence (by ResidueWeightValues).
+    $\mang$ is a real sequence and $\plog$ is a real sequence (by MangoldtValues, PrimeIndicatorValues).
+    $\wov{\mang}$ is a real sequence and $\wov{\plog}$ is a real sequence (by WovValues).
+    (h1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\pwt{a}{q}(i) \leq \rwt{\rem{a}{q}}{q}(i)$ (by PrimeWeightValues).
+    $\pwt{a}{q}$ stays below $\rwt{\rem{a}{q}}{q}$ up to $N$ (by h1, StaysBelow).
+    $\sumup{\pwt{a}{q}}{N} \leq \sumup{\rwt{\rem{a}{q}}{q}}{N}$ (by UptoStaysBelow).
+    $\psub{\rwt{\rem{a}{q}}{q}}{\pwt{a}{q}}$ is a real sequence and $\psub{\wov{\mang}}{\wov{\plog}}$ is a real sequence (by PsubValues).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\psub{\rwt{\rem{a}{q}}{q}}{\pwt{a}{q}}(i) \leq \psub{\wov{\mang}}{\wov{\plog}}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    $\psub{\rwt{\rem{a}{q}}{q}}{\pwt{a}{q}}(i) = \rwt{\rem{a}{q}}{q}(i) - \pwt{a}{q}(i)$ (by PsubValues).
+    $\psub{\wov{\mang}}{\wov{\plog}}(i) = \wov{\mang}(i) - \wov{\plog}(i)$ (by PsubValues).
+    $\rwt{\rem{a}{q}}{q}(i) - \pwt{a}{q}(i) \leq \wov{\mang}(i) - \wov{\plog}(i)$ (by PrimeWeightValues).
+    Qed.
+
+    $\psub{\rwt{\rem{a}{q}}{q}}{\pwt{a}{q}}$ stays below $\psub{\wov{\mang}}{\wov{\plog}}$ up to $N$ (by 1, StaysBelow).
+    $\sumup{\psub{\rwt{\rem{a}{q}}{q}}{\pwt{a}{q}}}{N} \leq \sumup{\psub{\wov{\mang}}{\wov{\plog}}}{N}$ (by UptoStaysBelow).
+    $\sumup{\psub{\rwt{\rem{a}{q}}{q}}{\pwt{a}{q}}}{N} = \sumup{\rwt{\rem{a}{q}}{q}}{N} - \sumup{\pwt{a}{q}}{N}$ (by UptoPsub).
+    $\sumup{\psub{\wov{\mang}}{\wov{\plog}}}{N} = \sumup{\wov{\mang}}{N} - \sumup{\wov{\plog}}{N}$ (by UptoPsub).
+    $\sumup{\wov{\mang}}{N} - \sumup{\wov{\plog}}{N} \leq ((2 * 2) * ((2 * 2) * 2)) + 2$ (by PrimePowerTail).
+
+    $\sumup{\rwt{\rem{a}{q}}{q}}{N}$ is a real number and $\sumup{\pwt{a}{q}}{N}$ is a real number (by UptoReal).
+    $\sumup{\wov{\mang}}{N}$ is a real number and $\sumup{\wov{\plog}}{N}$ is a real number (by UptoReal).
+    $0 \leq \sumup{\rwt{\rem{a}{q}}{q}}{N} - \sumup{\pwt{a}{q}}{N}$ (by LessEqSub).
+    $\sumup{\rwt{\rem{a}{q}}{q}}{N} - \sumup{\pwt{a}{q}}{N} \leq \sumup{\wov{\mang}}{N} - \sumup{\wov{\plog}}{N}$.
+    $\sumup{\rwt{\rem{a}{q}}{q}}{N} - \sumup{\pwt{a}{q}}{N} \leq ((2 * 2) * ((2 * 2) * 2)) + 2$ (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[CoprimeResidueUnit]
+    Assume $1 < q$ and $\gcd(a,q) = 1$.
+    Then $\rem{a}{q} \in \Units{q}$.
+  \end{lemma}
+  \begin{proof}
+    $a$ is invertible modulo $q$ (by CoprimeInvertible).
+    Hence the thesis (by RemInvertible).
+  \end{proof}
+\end{forthel}
+
+
+\section{The density form}
+
+\begin{forthel}
+  Let $a,q,k,m,n,N$ denote natural numbers.
+  Let $x$ denote a real number.
+
+  \begin{definition}[DensityData]
+    Let $P,R,l,f,C,K$ be real numbers.
+    $\dsd{P}{R}{l}{f}{C}{K}$ iff $0 < f$ and $\abs{(f * R) - l} \leq C$ and $0 \leq R - P$ and $R - P \leq K$.
+  \end{definition}
+
+  \begin{lemma}[DensityAlgebra]
+    Let $P,R,l,f,C,K$ be real numbers.
+    Assume $\dsd{P}{R}{l}{f}{C}{K}$.
+    Then $f$ is nonzero and $\abs{P - ((1/f) * l)} \leq K + (C * (1/f))$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    $0 < f$ and $\abs{(f * R) - l} \leq C$ and $0 \leq R - P$ and $R - P \leq K$ (by DensityData).
+    [prover vampire]
+    $f$ is nonzero and $1/f$ is positive (by ReciprocalPositive).
+    $0 \leq 1/f$ (by LessEq).
+
+    $f * R$ is a real number and $(1/f) * l$ is a real number.
+    $((f * R) - l) * (1/f) = ((f * R) * (1/f)) - (l * (1/f))$ (by SubDistributiveRight).
+    $(f * R) * (1/f) = (R * f) * (1/f)$ (by MulCommutative).
+    $(R * f) * (1/f) = R * (f * (1/f))$ (by MulAssociative).
+    $f * (1/f) = 1$ (by MulReciprocal).
+
+    $R * 1 = R$ (by MulOne).
+    $l * (1/f) = (1/f) * l$ (by MulCommutative).
+    $((f * R) - l) * (1/f) = R - ((1/f) * l)$.
+    $(f * R) - l$ is a real number.
+    $\abs{((f * R) - l) * (1/f)} = \abs{(f * R) - l} * \abs{1/f}$ (by AbsMul).
+    $\abs{1/f} = 1/f$ (by AbsNonnegativeArgument).
+    $\abs{(f * R) - l}$ is a real number.
+
+    $\abs{(f * R) - l} * (1/f) \leq C * (1/f)$ (by LessEqMulRight).
+    $\abs{R - ((1/f) * l)} \leq C * (1/f)$.
+    $R - P$ is a real number.
+    $\abs{R - P} = R - P$ (by AbsNonnegativeArgument).
+    $\abs{P - R} = \abs{R - P}$ (by AbsSymmetric).
+    $\abs{P - R} \leq K$.
+    $P - R$ is a real number and $R - ((1/f) * l)$ is a real number.
+
+    [prover eprover]
+    $(P - R) + (R - ((1/f) * l)) = P - ((1/f) * l)$ (by Telescope).
+    $\abs{(P - R) + (R - ((1/f) * l))} \leq \abs{P - R} + \abs{R - ((1/f) * l)}$ (by TriangleInequality).
+    [prover vampire]
+    $\abs{P - R}$ is a real number and $\abs{R - ((1/f) * l)}$ is a real number and $C * (1/f)$ is a real number.
+
+    [prover eprover]
+    $\abs{P - R} + \abs{R - ((1/f) * l)} \leq K + (C * (1/f))$ (by LessEqAddBoth).
+    [prover vampire]
+    $\abs{P - ((1/f) * l)} \leq \abs{P - R} + \abs{R - ((1/f) * l)}$.
+    $\abs{P - ((1/f) * l)}$ is a real number and $K + (C * (1/f))$ is a real number.
+    [prover eprover]
+    Hence $\abs{P - ((1/f) * l)} \leq K + (C * (1/f))$ (by LessEqTransitive).
+    [prover vampire]
+  \end{proof}
+
+  \begin{theorem}[DirichletDensity]
+    Assume $1 < q$ and $\gcd(a,q) = 1$.
+    Then there exists a real number $C$ such that for all real numbers $x$ if $1 \leq x$ then $0 \leq x$ and $\abs{\sumup{\pwt{a}{q}}{\flr{x}} - ((1/\totient{q}) * \logn{x})} \leq C$.
+  \end{theorem}
+  \begin{proof}
+    $\rem{a}{q} \in \Units{q}$ (by CoprimeResidueUnit).
+    Take a real number $D$ such that $\rmb{\rem{a}{q}}{q}{D}$ (by ResidueMertens).
+    (dm) For all real numbers $x$ if $1 \leq x$ then $0 \leq x$ and $\abs{(\totient{q} * \sumup{\rwt{\rem{a}{q}}{q}}{\flr{x}}) - \logn{x}} \leq D$ (by MertensBound).
+    $\totient{q}$ is a natural number and $\totient{q} \neq 0$ (by TotientPositive).
+    $0 < \totient{q}$ (by NonzeroPositive).
+    $\totient{q}$ is nonzero (by ReciprocalPositive).
+    $\rem{a}{q}$ is a natural number and $\pwt{a}{q}$ is a real sequence (by PrimeWeightValues).
+    $\rwt{\rem{a}{q}}{q}$ is a real sequence (by ResidueWeightValues).
+    Take a real number $C$ such that $C = (((2 * 2) * ((2 * 2) * 2)) + 2) + (D * (1/\totient{q}))$.
+
+    Let us show that for all real numbers $x$ if $1 \leq x$ then $0 \leq x$ and $\abs{\sumup{\pwt{a}{q}}{\flr{x}} - ((1/\totient{q}) * \logn{x})} \leq C$.
+    Let $x$ be a real number.
+    Assume $1 \leq x$.
+    (d0) $0 \leq x$ and $\abs{(\totient{q} * \sumup{\rwt{\rem{a}{q}}{q}}{\flr{x}}) - \logn{x}} \leq D$ (by dm).
+    $\flr{x}$ is a natural number (by NatFloorProperty).
+
+    [prover eprover]
+    (d4) $0 \leq \sumup{\rwt{\rem{a}{q}}{q}}{\flr{x}} - \sumup{\pwt{a}{q}}{\flr{x}}$ and $\sumup{\rwt{\rem{a}{q}}{q}}{\flr{x}} - \sumup{\pwt{a}{q}}{\flr{x}} \leq ((2 * 2) * ((2 * 2) * 2)) + 2$ (by HigherPowersInClass).
+    [prover vampire]
+    $0 < x$ (by ZeroLessOne, LessLessEq).
+    $\logn{x}$ is a real number (by LogProperty).
+    $\sumup{\rwt{\rem{a}{q}}{q}}{\flr{x}}$ is a real number and $\sumup{\pwt{a}{q}}{\flr{x}}$ is a real number (by UptoReal).
+
+    $((2 * 2) * ((2 * 2) * 2)) + 2$ is a real number.
+    (d1) $0 < \totient{q}$.
+    (d6) $\dsd{\sumup{\pwt{a}{q}}{\flr{x}}}{\sumup{\rwt{\rem{a}{q}}{q}}{\flr{x}}}{\logn{x}}{\totient{q}}{D}{((2 * 2) * ((2 * 2) * 2)) + 2}$ (by d0, d1, d4, DensityData).
+    [prover eprover]
+    (d5) $\totient{q}$ is nonzero and $\abs{\sumup{\pwt{a}{q}}{\flr{x}} - ((1/\totient{q}) * \logn{x})} \leq (((2 * 2) * ((2 * 2) * 2)) + 2) + (D * (1/\totient{q}))$ (by d6, DensityAlgebra).
+    [prover vampire]
+    $\abs{\sumup{\pwt{a}{q}}{\flr{x}} - ((1/\totient{q}) * \logn{x})} \leq (((2 * 2) * ((2 * 2) * 2)) + 2) + (D * (1/\totient{q}))$ (by d5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Infinitely many primes in the class}
+
+\begin{forthel}
+  Let $a,q,k,m,n,N$ denote natural numbers.
+  Let $x$ denote a real number.
+
+  \begin{definition}[NoPrimeAbove]
+    Assume $1 < q$.
+    $\npa{a}{q}{N}$ iff for all prime numbers $p$ if $N < p$ then $\rem{p}{q} \neq \rem{a}{q}$.
+  \end{definition}
+
+  \begin{lemma}[NoLargePrimeFlat]
+    Assume $1 < q$.
+    Assume $\npa{a}{q}{N}$.
+    Then $\sumup{\pwt{a}{q}}{n} \leq \sumup{\pwt{a}{q}}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $\pwt{a}{q}$ is a real sequence (by PrimeWeightValues).
+    (0) For all natural numbers $i$ if $1 \leq i$ then $0 \leq \pwt{a}{q}(i)$ (by PrimeWeightValues).
+    $\pwt{a}{q}$ is nonnegative from one (by 0, NonnegativeFromOne).
+    $\plog$ is a real sequence (by PrimeIndicatorValues).
+
+    (1) For all natural numbers $i$ if $N < i$ then $\pwt{a}{q}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $N < i$.
+    Case $\rem{i}{q} \neq \rem{a}{q}$.
+    Hence the thesis (by PrimeWeights).
+    End.
+
+    Case $\rem{i}{q} = \rem{a}{q}$.
+    $i$ is not prime.
+    Proof.
+    Assume the contrary.
+    Then $i$ is a prime number.
+    Hence $\rem{i}{q} \neq \rem{a}{q}$ (by NoPrimeAbove).
+
+    Contradiction.
+    Qed.
+    $\plog(i) = 0$ (by PrimeIndicatorValues).
+    $0 \leq N$ (by NaturalNonnegative).
+    $0 < i$ (by LessEqLess).
+    $i \neq 0$ (by LessIrreflexive).
+
+    $\wov{\plog}(i) = \plog(i) * (1/i)$ (by WovValues).
+    $i$ is nonzero (by ReciprocalPositive).
+    $0 * (1/i) = 0$ (by MulZero).
+    $\wov{\plog}(i) = 0$.
+    $\pwt{a}{q}(i) = \wov{\plog}(i)$ (by PrimeWeights).
+    End.
+    Qed.
+
+    $\sumup{\pwt{a}{q}}{N}$ is a real number (by UptoReal).
+
+    Case $n \leq N$.
+    Hence the thesis (by UptoMonotoneAt).
+    End.
+
+    Case $N < n$.
+    $N \leq n$ (by LessEq).
+    Take a natural number $k$ such that $k = n - N$ (by DifferenceNatural).
+    $N + (n - N) = n$ (by AddSubCancel).
+    $n = N + k$.
+    $\pwt{a}{q}$ is zero beyond $N$ (by 1, ZeroBeyond).
+    $\sumup{\pwt{a}{q}}{N + k} = \sumup{\pwt{a}{q}}{N}$ (by FlatTail).
+    $\sumup{\pwt{a}{q}}{N} \leq \sumup{\pwt{a}{q}}{N}$ (by LessEqReflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DirichletContradiction]
+    Let $S,A,C,l,f$ be real numbers.
+    Assume $0 < f$ and $\abs{S - ((1/f) * l)} \leq C$ and $S \leq A$.
+    Then $l \leq f * (A + C)$.
+  \end{lemma}
+  \begin{proof}
+    $f$ is nonzero and $1/f$ is positive (by ReciprocalPositive).
+    $(1/f) * l$ is a real number and $S - ((1/f) * l)$ is a real number.
+    $-(S - ((1/f) * l)) \leq \abs{S - ((1/f) * l)}$ (by AbsUpperBound).
+    $-(S - ((1/f) * l)) = ((1/f) * l) - S$ (by NegSub).
+    $\abs{S - ((1/f) * l)}$ is a real number and $((1/f) * l) - S$ is a real number.
+    $((1/f) * l) - S \leq C$ (by LessEqTransitive).
+    $(1/f) * l \leq S + C$ (by SubBoundAbove).
+    $S + C \leq A + C$ (by LessEqAdd).
+
+    $S + C$ is a real number and $A + C$ is a real number.
+    $(1/f) * l \leq A + C$ (by LessEqTransitive).
+    $0 \leq f$ (by LessEq).
+    $f * ((1/f) * l) \leq f * (A + C)$ (by LessEqMul).
+    $f * ((1/f) * l) = (f * (1/f)) * l$ (by MulAssociative).
+    $f * (1/f) = 1$ (by MulReciprocal).
+    $1 * l = l$ (by OneMul).
+    $f * ((1/f) * l) = l$.
+  \end{proof}
+
+  \begin{theorem}[DirichletTheorem]
+    Assume $1 \leq q$ and $\gcd(a,q) = 1$.
+    Then there exists a prime number $p$ such that $N < p$ and $\rem{p}{q} = \rem{a}{q}$.
+  \end{theorem}
+  \begin{proof}
+    Case $q = 1$.
+    Take a prime number $p$ such that $N < p$ (by PrimeAbove).
+    $p$ is a natural number (by PrimeFacts).
+    $1 \neq 0$ (by ZeroNotOne).
+    $\rem{p}{1}$ is a natural number and $\rem{p}{1} < 1$ (by RemProperty, OneNatural).
+
+    $\rem{a}{1}$ is a natural number and $\rem{a}{1} < 1$ (by RemProperty, OneNatural).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\rem{p}{1} \leq 0$ and $\rem{a}{1} \leq 0$ (by LessSuccessorLessEq).
+    $0 \leq \rem{p}{1}$ and $0 \leq \rem{a}{1}$ (by NaturalNonnegative).
+    $\rem{p}{1} = 0$ and $\rem{a}{1} = 0$ (by LessEqAntisymmetric).
+    End.
+
+    Case $q \neq 1$.
+    $1 < q$ (by LessEq).
+    Assume the contrary.
+    (np) For all prime numbers $p$ if $N < p$ then $\rem{p}{q} \neq \rem{a}{q}$.
+    $\npa{a}{q}{N}$ (by np, NoPrimeAbove).
+    [prover eprover]
+    Take a real number $C$ such that for all real numbers $x$ if $1 \leq x$ then $0 \leq x$ and $\abs{\sumup{\pwt{a}{q}}{\flr{x}} - ((1/\totient{q}) * \logn{x})} \leq C$ (by DirichletDensity).
+
+    [prover vampire]
+    $\pwt{a}{q}$ is a real sequence (by PrimeWeightValues).
+    $\sumup{\pwt{a}{q}}{N}$ is a real number (by UptoReal).
+    Take a real number $A$ such that $A = \sumup{\pwt{a}{q}}{N}$.
+    $\totient{q}$ is a natural number and $\totient{q} \neq 0$ (by TotientPositive).
+    $0 < \totient{q}$ (by NonzeroPositive).
+    Take a real number $B$ such that $B = \totient{q} * (A + C)$.
+
+    Take a natural number $n$ such that $0 < n$ and $B < \logn{n}$ (by LogUnbounded).
+    $n \neq 0$ (by LessIrreflexive).
+    $1 \leq n$ (by NonzeroPositive).
+    $0 \leq n$ and $\flr{n} = n$ (by NatFloorOfNatural).
+    $\abs{\sumup{\pwt{a}{q}}{\flr{n}} - ((1/\totient{q}) * \logn{n})} \leq C$.
+    $\abs{\sumup{\pwt{a}{q}}{n} - ((1/\totient{q}) * \logn{n})} \leq C$.
+    $\sumup{\pwt{a}{q}}{n} \leq \sumup{\pwt{a}{q}}{N}$ (by NoLargePrimeFlat).
+
+    $\sumup{\pwt{a}{q}}{n} \leq A$.
+    $\sumup{\pwt{a}{q}}{n}$ is a real number (by UptoReal).
+    $\logn{n}$ is a real number (by LogProperty).
+    $\logn{n} \leq \totient{q} * (A + C)$ (by DirichletContradiction).
+    $\logn{n} \leq B$.
+    $\logn{n} < \logn{n}$ (by LessEqLess).
+    Contradiction (by LessIrreflexive).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

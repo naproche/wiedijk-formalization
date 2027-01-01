@@ -1,0 +1,736 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Finite Sums of Complex Numbers}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For a complex sequence $z$ let $\cre{z}$ and $\cim{z}$ be the real
+sequences of the real and the imaginary parts and $\cmd{z}$ the sequence
+of the moduli. The sum $z(1) + \dots + z(N)$ is the complex number
+\[ \csup{z}{N} = \Big(\sum_{n = 1}^{N} \cre{z}(n),\ \sum_{n = 1}^{N}
+\cim{z}(n)\Big), \]
+built from the sums $\sumup{a}{N}$ of the library file on sums from one.
+The file proves the recursion $\csup{z}{N + 1} = \csup{z}{N} + z(N + 1)$,
+linearity, invariance under changes of the terms outside $1, \dots, N$,
+and the triangle inequality $\cabs{\csup{z}{N}} \leq \sum_{n = 1}^{N}
+\cabs{z(n)}$. These sums carry the character sums of Dirichlet's theorem
+(Wiedijk \#48).
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-from-one.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/complex-modulus.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/complex-polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Linear combinations of sums of real numbers}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{lemma}[LinearStepAlgebra]
+    Let $A,B,u,v$ be real numbers.
+    Then $((x * A) + (y * B)) + ((x * u) + (y * v)) = (x * (A + u)) + (y * (B + v))$.
+  \end{lemma}
+  \begin{proof}
+    $x * (A + u) = (x * A) + (x * u)$ (by Distributive).
+    $y * (B + v) = (y * B) + (y * v)$ (by Distributive).
+    $((x * A) + (y * B)) + ((x * u) + (y * v)) = ((x * A) + (x * u)) + ((y * B) + (y * v))$ (by AddShuffle).
+  \end{proof}
+
+  \begin{definition}[TermsLinear]
+    Let $a,b,c$ be real sequences.
+    $\tln{a}{x}{b}{y}{c}$ iff for all natural numbers $i$ if $1 \leq i$ then $a(i) = (x * b(i)) + (y * c(i))$.
+  \end{definition}
+
+  \begin{lemma}[UptoLinearAtom]
+    Let $a,b,c$ be real sequences.
+    Assume $\tln{a}{x}{b}{y}{c}$.
+    For all natural numbers $N$ we have $\sumup{a}{N} = (x * \sumup{b}{N}) + (y * \sumup{c}{N})$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    For all natural numbers $i$ if $1 \leq i$ then $a(i) = (x * b(i)) + (y * c(i))$ (by TermsLinear).
+    $\sumup{b}{N}$ is a real number and $\sumup{c}{N}$ is a real number (by UptoReal).
+
+    Case $N = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ and $\sumup{c}{0} = 0$ (by UptoZero).
+    $x * 0 = 0$ and $y * 0 = 0$ (by MulZero).
+    $0 + 0 = 0$ (by AddZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+    Hence $\sumup{a}{l} = (x * \sumup{b}{l}) + (y * \sumup{c}{l})$.
+    $\sumup{b}{l}$ is a real number and $\sumup{c}{l}$ is a real number (by UptoReal).
+    $\sumup{a}{l + 1} = \sumup{a}{l} + a(l + 1)$ (by UptoStep).
+
+    $\sumup{b}{l + 1} = \sumup{b}{l} + b(l + 1)$ (by UptoStep).
+    $\sumup{c}{l + 1} = \sumup{c}{l} + c(l + 1)$ (by UptoStep).
+    $1 \leq l + 1$ (by NonzeroPositive, SuccessorNonzero).
+    $a(l + 1) = (x * b(l + 1)) + (y * c(l + 1))$.
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $b(l + 1)$ is a real number and $c(l + 1)$ is a real number (by RealSequence).
+    $((x * \sumup{b}{l}) + (y * \sumup{c}{l})) + ((x * b(l + 1)) + (y * c(l + 1))) = (x * (\sumup{b}{l} + b(l + 1))) + (y * (\sumup{c}{l} + c(l + 1)))$ (by LinearStepAlgebra).
+    Hence $\sumup{a}{l + 1} = (x * \sumup{b}{l + 1}) + (y * \sumup{c}{l + 1})$.
+    End.
+  \end{proof}
+
+  \begin{definition}[TermsSingle]
+    Let $a$ be a real sequence.
+    Let $j$ be a natural number.
+    $\tsg{a}{j}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $a(i) = 0$.
+  \end{definition}
+
+  \begin{lemma}[UptoAbsBelowAux]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\abs{a(i)} \leq b(i)$.
+    For all natural numbers $M$ if $M \leq N$ then $\abs{\sumup{a}{M}} \leq \sumup{b}{M}$.
+  \end{lemma}
+  \begin{proof}[by induction on $M$]
+    Let $M$ be a natural number.
+    Assume $M \leq N$.
+
+    Case $M = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ (by UptoZero).
+    Hence the thesis (by AbsZero, LessEqReflexive).
+    End.
+
+    Case $M \neq 0$.
+    Take a natural number $m$ such that $m = M - 1$ (by Predecessor).
+    Then $M = m + 1$ (by SubAdd).
+    Hence $m < M$ (by LessSuccessor).
+    Hence $m \prec M$ (by InductionOrder).
+    $m \leq N$ (by LessLessEq, LessEqTransitive).
+
+    (1) $\abs{\sumup{a}{m}} \leq \sumup{b}{m}$.
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $\abs{a(m + 1)} \leq b(m + 1)$ (by 2, SuccessorNatural).
+    Take real numbers $S,u,T,v$ such that $S = \sumup{a}{m}$ and $u = a(m + 1)$ and $T = \sumup{b}{m}$ and $v = b(m + 1)$ (by UptoReal, RealSequence, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = S + u$ and $\sumup{b}{m + 1} = T + v$ (by UptoStep).
+    (5) $S + u \leq T + v$.
+
+    Proof.
+    $S \leq \abs{S}$ and $u \leq \abs{u}$ (by AbsUpperBound).
+    $S \leq T$ and $u \leq v$ (by 1, 3, LessEqTransitive).
+    Hence the thesis (by LessEqAddBoth).
+    Qed.
+
+    (6) $-(S + u) \leq T + v$.
+
+    Proof.
+    $-S \leq \abs{S}$ and $-u \leq \abs{u}$ (by AbsUpperBound).
+    $-S \leq T$ and $-u \leq v$ (by 1, 3, LessEqTransitive).
+    $(-S) + (-u) \leq T + v$ (by LessEqAddBoth).
+    Hence the thesis (by NegAdd).
+    Qed.
+
+    $\abs{S + u} \leq T + v$ (by 5, 6, AbsLeastBound).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoAbsBelow]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\abs{a(i)} \leq b(i)$.
+    Then $\abs{\sumup{a}{N}} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    Hence the thesis (by UptoAbsBelowAux).
+  \end{proof}
+
+  \begin{definition}[AbsBelowUpTo]
+    Let $a,b$ be real sequences.
+    $a$ is absolutely below $b$ up to $N$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\abs{a(i)} \leq b(i)$.
+  \end{definition}
+
+  \begin{definition}[SplitsInto]
+    Let $a,b,c$ be real sequences.
+    $c$ splits into $a$ and $b$ iff for all natural numbers $i$ we have $c(i) = a(i) + b(i)$.
+  \end{definition}
+
+  \begin{lemma}[UptoAddAt]
+    Let $a,b,c$ be real sequences.
+    Assume $c$ splits into $a$ and $b$.
+    Then $\sumup{c}{N} = \sumup{a}{N} + \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ we have $c(i) = a(i) + b(i)$ (by SplitsInto).
+    Hence the thesis (by UptoAdd).
+  \end{proof}
+
+  \begin{definition}[NonnegativeFromOne]
+    Let $a$ be a real sequence.
+    $a$ is nonnegative from one iff for all natural numbers $i$ if $1 \leq i$ then $0 \leq a(i)$.
+  \end{definition}
+
+  \begin{lemma}[UptoMonotoneAt]
+    Let $a$ be a real sequence.
+    Assume $a$ is nonnegative from one.
+    Let $M$ be a natural number such that $N \leq M$.
+    Then $\sumup{a}{N} \leq \sumup{a}{M}$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ if $1 \leq i$ then $0 \leq a(i)$ (by NonnegativeFromOne).
+    Hence the thesis (by UptoMonotone).
+  \end{proof}
+
+  \begin{lemma}[UptoAbsBelowAt]
+    Let $a,b$ be real sequences.
+    Assume $a$ is absolutely below $b$ up to $N$.
+    Then $\abs{\sumup{a}{N}} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\abs{a(i)} \leq b(i)$ (by AbsBelowUpTo).
+    Hence the thesis (by UptoAbsBelow).
+  \end{proof}
+
+  \begin{lemma}[UptoSingle]
+    Let $a$ be a real sequence.
+    Let $j$ be a natural number such that $1 \leq j$.
+    Assume $\tsg{a}{j}{N}$.
+    For all natural numbers $M$ if $M \leq N$ then (if $j \leq M$ then $\sumup{a}{M} = a(j)$) and (if $M < j$ then $\sumup{a}{M} = 0$).
+  \end{lemma}
+  \begin{proof}[by induction on $M$]
+    Let $M$ be a natural number.
+    Assume $M \leq N$.
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $a(i) = 0$ (by TermsSingle).
+
+    Case $M = 0$.
+    $0 < j$ (by ZeroLessOne, LessLessEq).
+    $\sumup{a}{0} = 0$ (by UptoZero).
+    If $j \leq 0$ then $j < j$ (by LessEqLess).
+    Hence the thesis (by LessIrreflexive).
+    End.
+
+    Case $M \neq 0$.
+    Take a natural number $l$ such that $l = M - 1$ (by Predecessor).
+    Then $M = l + 1$ (by SubAdd).
+    Hence $l < M$ (by LessSuccessor).
+    Hence $l \prec M$ (by InductionOrder).
+
+    $l \leq N$ (by LessEq, LessLessEq, LessEqTransitive).
+    Hence (if $j \leq l$ then $\sumup{a}{l} = a(j)$) and (if $l < j$ then $\sumup{a}{l} = 0$).
+    $\sumup{a}{l + 1} = \sumup{a}{l} + a(l + 1)$ (by UptoStep).
+    $a(j)$ is a real number.
+    $1 \leq l + 1$ (by NonzeroPositive, SuccessorNonzero).
+
+    (1) If $l + 1 < j$ then $\sumup{a}{l + 1} = 0$.
+
+    Proof.
+    Assume $l + 1 < j$.
+    $l < j$ (by LessSuccessor, LessTransitive).
+    $l + 1 \neq j$ (by LessIrreflexive).
+    $a(l + 1) = 0$.
+    $0 + 0 = 0$ (by AddZero).
+    Qed.
+
+    (2) If $l + 1 = j$ then $\sumup{a}{l + 1} = a(j)$.
+
+    Proof.
+    Assume $l + 1 = j$.
+    $l < j$ (by LessSuccessor).
+    $0 + a(j) = a(j)$ (by ZeroAdd).
+    Qed.
+
+    (3) If $j < l + 1$ then $\sumup{a}{l + 1} = a(j)$.
+
+    Proof.
+    Assume $j < l + 1$.
+    $j \leq l$ (by LessSuccessorLessEq).
+    $l + 1 \neq j$ (by LessIrreflexive).
+    $a(l + 1) = 0$.
+    $a(j) + 0 = a(j)$ (by AddZero).
+    Qed.
+
+    (4) If $j \leq l + 1$ then $\sumup{a}{l + 1} = a(j)$ (by 2, 3, LessEq).
+
+    Hence the thesis (by 1, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoSingleAt]
+    Let $a$ be a real sequence.
+    Let $j$ be a natural number such that $1 \leq j$ and $j \leq N$.
+    Assume $\tsg{a}{j}{N}$.
+    Then $\sumup{a}{N} = a(j)$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    (If $j \leq N$ then $\sumup{a}{N} = a(j)$) and (if $N < j$ then $\sumup{a}{N} = 0$) (by UptoSingle).
+  \end{proof}
+
+  \begin{lemma}[UptoConstantBelow]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = x$.
+    Then $\sumup{a}{N} = N * x$.
+  \end{lemma}
+  \begin{proof}
+    Define $b(i) = x$ for $i$ in $\mathbb{N}$.
+    $b$ is a real sequence.
+    $\sumup{b}{N} = N * x$ (by UptoConstant).
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i)$ and $b(i) \leq a(i)$ (by LessEqReflexive).
+    $\sumup{a}{N} \leq \sumup{b}{N}$ and $\sumup{b}{N} \leq \sumup{a}{N}$ (by UptoCompareBelow).
+    Hence the thesis (by LessEqAntisymmetric, UptoReal).
+  \end{proof}
+
+  \begin{definition}[TermsConstant]
+    Let $a$ be a real sequence.
+    $\tcb{a}{x}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = x$.
+  \end{definition}
+
+  \begin{lemma}[UptoConstantAt]
+    Let $a$ be a real sequence.
+    Assume $\tcb{a}{x}{N}$.
+    Then $\sumup{a}{N} = N * x$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = x$ (by TermsConstant).
+    Hence the thesis (by UptoConstantBelow).
+  \end{proof}
+\end{forthel}
+
+
+\section{Parts of a complex sequence}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{lemma}[PartSequencesExist]
+    Let $z$ be a complex sequence.
+    Then there exist real sequences $a,b,c$ such that for all natural numbers $i$ we have $a(i) = \repart{z(i)}$ and $b(i) = \impart{z(i)}$ and $c(i) = \cabs{z(i)}$.
+  \end{lemma}
+  \begin{proof}
+    Define $a(i) = \repart{z(i)}$ for $i$ in $\mathbb{N}$.
+    Define $b(i) = \impart{z(i)}$ for $i$ in $\mathbb{N}$.
+    Define $c(i) = \cabs{z(i)}$ for $i$ in $\mathbb{N}$.
+    For all natural numbers $i$ $z(i)$ is a complex number and $\repart{z(i)}$ is a real number and $\impart{z(i)}$ is a real number and $\cabs{z(i)}$ is a real number (by Coefficient, ComplexForm, ModulusReal).
+    Hence $a$ is a real sequence and $b$ is a real sequence and $c$ is a real sequence.
+  \end{proof}
+
+  \begin{definition}[RealPartSequence]
+    Let $z$ be a complex sequence.
+    $\cre{z}$ is a real sequence $a$ such that $\dom(a) = \mathbb{N}$ and for all natural numbers $i$ we have $a(i) = \repart{z(i)}$.
+  \end{definition}
+
+  \begin{definition}[ImaginaryPartSequence]
+    Let $z$ be a complex sequence.
+    $\cim{z}$ is a real sequence $b$ such that $\dom(b) = \mathbb{N}$ and for all natural numbers $i$ we have $b(i) = \impart{z(i)}$.
+  \end{definition}
+
+  \begin{definition}[ModulusSequence]
+    Let $z$ be a complex sequence.
+    $\cmd{z}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $i$ we have $c(i) = \cabs{z(i)}$.
+  \end{definition}
+
+  \begin{lemma}[PartValues]
+    Let $z$ be a complex sequence.
+    Then $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence and $\cmd{z}$ is a real sequence and $z(n)$ is a complex number and $\cre{z}(n) = \repart{z(n)}$ and $\cim{z}(n) = \impart{z(n)}$ and $\cmd{z}(n) = \cabs{z(n)}$ and $z(n) = (\cre{z}(n),\cim{z}(n))$ and $0 \leq \cmd{z}(n)$.
+  \end{lemma}
+  \begin{proof}
+    $z(n)$ is a complex number (by Coefficient).
+    $\cre{z}(n) = \repart{z(n)}$ (by RealPartSequence).
+    $\cim{z}(n) = \impart{z(n)}$ (by ImaginaryPartSequence).
+    $\cmd{z}(n) = \cabs{z(n)}$ (by ModulusSequence).
+    $z(n) = (\repart{z(n)},\impart{z(n)})$ (by ComplexForm).
+    $0 \leq \cabs{z(n)}$ (by ModulusReal).
+  \end{proof}
+
+  \begin{lemma}[ComplexSequenceFromParts]
+    Let $a,b$ be real sequences.
+    Then there exists a complex sequence $z$ such that for all natural numbers $i$ we have $z(i) = (a(i),b(i))$.
+  \end{lemma}
+  \begin{proof}
+    Define $z(i) = (a(i),b(i))$ for $i$ in $\mathbb{N}$.
+    For all natural numbers $i$ we have $(a(i),b(i)) \in \mathbb{C}$ (by ComplexIntro).
+    Hence $z$ is a complex sequence (by ComplexSequence).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums of complex sequences}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+  Let $k,n,N$ denote natural numbers.
+
+  \begin{definition}[ComplexUpto]
+    Let $z$ be a complex sequence.
+    $\csup{z}{N} = (\sumup{\cre{z}}{N},\sumup{\cim{z}}{N})$.
+  \end{definition}
+
+  \begin{lemma}[CsupFacts]
+    Let $z$ be a complex sequence.
+    Then $\csup{z}{N}$ is a complex number and $\repart{\csup{z}{N}} = \sumup{\cre{z}}{N}$ and $\impart{\csup{z}{N}} = \sumup{\cim{z}}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\sumup{\cre{z}}{N}$ is a real number and $\sumup{\cim{z}}{N}$ is a real number (by UptoReal).
+    $\csup{z}{N} = (\sumup{\cre{z}}{N},\sumup{\cim{z}}{N})$ (by ComplexUpto).
+    Hence the thesis (by PartsOfPair).
+  \end{proof}
+
+  \begin{lemma}[CsupZero]
+    Let $z$ be a complex sequence.
+    Then $\csup{z}{0} = \czero$.
+  \end{lemma}
+  \begin{proof}
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\sumup{\cre{z}}{0} = 0$ and $\sumup{\cim{z}}{0} = 0$ (by UptoZero).
+    $\czero = (0,0)$ (by ComplexConstants).
+    Hence the thesis (by ComplexUpto).
+  \end{proof}
+
+  \begin{lemma}[CsupStep]
+    Let $z$ be a complex sequence.
+    Then $\csup{z}{N + 1} = \cadd{\csup{z}{N}}{z(N + 1)}$.
+  \end{lemma}
+  \begin{proof}
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\sumup{\cre{z}}{N + 1} = \sumup{\cre{z}}{N} + \cre{z}(N + 1)$ (by UptoStep).
+    $\sumup{\cim{z}}{N + 1} = \sumup{\cim{z}}{N} + \cim{z}(N + 1)$ (by UptoStep).
+    $N + 1$ is a natural number (by SuccessorNatural).
+    $z(N + 1) = (\cre{z}(N + 1),\cim{z}(N + 1))$ (by PartValues).
+    $\sumup{\cre{z}}{N}$ is a real number and $\sumup{\cim{z}}{N}$ is a real number (by UptoReal).
+    $\cadd{(\sumup{\cre{z}}{N},\sumup{\cim{z}}{N})}{(\cre{z}(N + 1),\cim{z}(N + 1))} = (\sumup{\cre{z}}{N} + \cre{z}(N + 1),\sumup{\cim{z}}{N} + \cim{z}(N + 1))$ (by SumOfPairs).
+    Hence the thesis (by ComplexUpto).
+  \end{proof}
+
+  \begin{lemma}[CsupOne]
+    Let $z$ be a complex sequence.
+    Then $\csup{z}{1} = z(1)$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\csup{z}{0 + 1} = \cadd{\csup{z}{0}}{z(0 + 1)}$ (by CsupStep, ZeroNatural).
+    $\csup{z}{0} = \czero$ (by CsupZero).
+    $z(1)$ is a complex number (by Coefficient, OneNatural).
+    $\cadd{\czero}{z(1)} = z(1)$ (by ComplexZeroLaws).
+  \end{proof}
+
+  \begin{definition}[SumsMatch]
+    Let $z,w$ be complex sequences.
+    $z$ agrees with $w$ up to $N$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $z(i) = w(i)$.
+  \end{definition}
+
+  \begin{lemma}[CsupMatch]
+    Let $z,w$ be complex sequences.
+    Assume that $z$ agrees with $w$ up to $N$.
+    Then $\csup{z}{N} = \csup{w}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\cre{w}$ is a real sequence and $\cim{w}$ is a real sequence (by PartValues).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cre{z}(i) \leq \cre{w}(i)$ and $\cre{w}(i) \leq \cre{z}(i)$ and $\cim{z}(i) \leq \cim{w}(i)$ and $\cim{w}(i) \leq \cim{z}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    $z(i) = w(i)$ (by SumsMatch).
+    $\cre{z}(i) = \repart{z(i)}$ and $\cre{w}(i) = \repart{w(i)}$ (by PartValues).
+    $\cim{z}(i) = \impart{z(i)}$ and $\cim{w}(i) = \impart{w(i)}$ (by PartValues).
+    $\repart{z(i)}$ is a real number and $\impart{z(i)}$ is a real number (by PartValues, ComplexForm).
+    Hence the thesis (by LessEqReflexive).
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cre{z}(i) \leq \cre{w}(i)$ (by 1).
+    (3) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cre{w}(i) \leq \cre{z}(i)$ (by 1).
+    (4) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cim{z}(i) \leq \cim{w}(i)$ (by 1).
+    (5) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cim{w}(i) \leq \cim{z}(i)$ (by 1).
+    $\sumup{\cre{z}}{N} \leq \sumup{\cre{w}}{N}$ (by 2, UptoCompareBelow).
+
+    $\sumup{\cre{w}}{N} \leq \sumup{\cre{z}}{N}$ (by 3, UptoCompareBelow).
+    $\sumup{\cim{z}}{N} \leq \sumup{\cim{w}}{N}$ (by 4, UptoCompareBelow).
+    $\sumup{\cim{w}}{N} \leq \sumup{\cim{z}}{N}$ (by 5, UptoCompareBelow).
+    $\sumup{\cre{z}}{N} = \sumup{\cre{w}}{N}$ and $\sumup{\cim{z}}{N} = \sumup{\cim{w}}{N}$ (by LessEqAntisymmetric, UptoReal).
+    Hence the thesis (by ComplexUpto).
+  \end{proof}
+
+  \begin{definition}[SumOfSequences]
+    Let $z,w,v$ be complex sequences.
+    $z$ adds $w$ and $v$ iff for all natural numbers $i$ if $1 \leq i$ then $z(i) = \cadd{w(i)}{v(i)}$.
+  \end{definition}
+
+  \begin{lemma}[CsupAdd]
+    Let $z,w,v$ be complex sequences.
+    Assume that $z$ adds $w$ and $v$.
+    Then $\csup{z}{N} = \cadd{\csup{w}{N}}{\csup{v}{N}}$.
+  \end{lemma}
+  \begin{proof}
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\cre{w}$ is a real sequence and $\cim{w}$ is a real sequence (by PartValues).
+    $\cre{v}$ is a real sequence and $\cim{v}$ is a real sequence (by PartValues).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ then $\cre{z}(i) = (1 * \cre{w}(i)) + (1 * \cre{v}(i))$ and $\cim{z}(i) = (1 * \cim{w}(i)) + (1 * \cim{v}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $z(i) = \cadd{w(i)}{v(i)}$ (by SumOfSequences).
+    $w(i) = (\cre{w}(i),\cim{w}(i))$ and $v(i) = (\cre{v}(i),\cim{v}(i))$ (by PartValues).
+
+    $\cadd{(\cre{w}(i),\cim{w}(i))}{(\cre{v}(i),\cim{v}(i))} = (\cre{w}(i) + \cre{v}(i),\cim{w}(i) + \cim{v}(i))$ (by SumOfPairs).
+    $z(i) = (\cre{z}(i),\cim{z}(i))$ (by PartValues).
+    $\cre{z}(i) = \cre{w}(i) + \cre{v}(i)$ and $\cim{z}(i) = \cim{w}(i) + \cim{v}(i)$ (by PairEquality).
+    $1 * \cre{w}(i) = \cre{w}(i)$ and $1 * \cre{v}(i) = \cre{v}(i)$ and $1 * \cim{w}(i) = \cim{w}(i)$ and $1 * \cim{v}(i) = \cim{v}(i)$ (by OneMul).
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ then $\cre{z}(i) = (1 * \cre{w}(i)) + (1 * \cre{v}(i))$ (by 1).
+
+    (3) For all natural numbers $i$ if $1 \leq i$ then $\cim{z}(i) = (1 * \cim{w}(i)) + (1 * \cim{v}(i))$ (by 1).
+
+    $\tln{\cre{z}}{1}{\cre{w}}{1}{\cre{v}}$ (by 2, TermsLinear).
+    $\tln{\cim{z}}{1}{\cim{w}}{1}{\cim{v}}$ (by 3, TermsLinear).
+    $\sumup{\cre{z}}{N} = (1 * \sumup{\cre{w}}{N}) + (1 * \sumup{\cre{v}}{N})$ (by UptoLinearAtom).
+    $\sumup{\cim{z}}{N} = (1 * \sumup{\cim{w}}{N}) + (1 * \sumup{\cim{v}}{N})$ (by UptoLinearAtom).
+    $\sumup{\cre{w}}{N}$ is a real number and $\sumup{\cre{v}}{N}$ is a real number (by UptoReal).
+
+    $\sumup{\cim{w}}{N}$ is a real number and $\sumup{\cim{v}}{N}$ is a real number (by UptoReal).
+    $1 * \sumup{\cre{w}}{N} = \sumup{\cre{w}}{N}$ and $1 * \sumup{\cre{v}}{N} = \sumup{\cre{v}}{N}$ (by OneMul).
+    $1 * \sumup{\cim{w}}{N} = \sumup{\cim{w}}{N}$ and $1 * \sumup{\cim{v}}{N} = \sumup{\cim{v}}{N}$ (by OneMul).
+    $\cadd{(\sumup{\cre{w}}{N},\sumup{\cim{w}}{N})}{(\sumup{\cre{v}}{N},\sumup{\cim{v}}{N})} = (\sumup{\cre{w}}{N} + \sumup{\cre{v}}{N},\sumup{\cim{w}}{N} + \sumup{\cim{v}}{N})$ (by SumOfPairs).
+    $\csup{w}{N} = (\sumup{\cre{w}}{N},\sumup{\cim{w}}{N})$ and $\csup{v}{N} = (\sumup{\cre{v}}{N},\sumup{\cim{v}}{N})$ (by ComplexUpto).
+    Hence the thesis (by ComplexUpto).
+  \end{proof}
+
+  \begin{definition}[ScaledSequence]
+    Let $z,w$ be complex sequences.
+    Let $c$ be a complex number.
+    $z$ scales $w$ by $c$ iff for all natural numbers $i$ if $1 \leq i$ then $z(i) = \cmul{c}{w(i)}$.
+  \end{definition}
+
+  \begin{lemma}[CsupScale]
+    Let $z,w$ be complex sequences.
+    Let $c$ be a complex number.
+    Assume that $z$ scales $w$ by $c$.
+    Then $\csup{z}{N} = \cmul{c}{\csup{w}{N}}$.
+  \end{lemma}
+  \begin{proof}
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\cre{w}$ is a real sequence and $\cim{w}$ is a real sequence (by PartValues).
+    $\repart{c}$ is a real number and $\impart{c}$ is a real number and $c = (\repart{c},\impart{c})$ (by ComplexForm).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ then $\cre{z}(i) = (\repart{c} * \cre{w}(i)) - (\impart{c} * \cim{w}(i))$ and $\cim{z}(i) = (\repart{c} * \cim{w}(i)) + (\impart{c} * \cre{w}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $z(i) = \cmul{c}{w(i)}$ (by ScaledSequence).
+    $w(i) = (\cre{w}(i),\cim{w}(i))$ (by PartValues).
+    $\cmul{(\repart{c},\impart{c})}{(\cre{w}(i),\cim{w}(i))} = ((\repart{c} * \cre{w}(i)) - (\impart{c} * \cim{w}(i)),(\repart{c} * \cim{w}(i)) + (\impart{c} * \cre{w}(i)))$ (by ProductOfPairs, PartValues).
+    $z(i) = \cmul{(\repart{c},\impart{c})}{(\cre{w}(i),\cim{w}(i))}$.
+
+    $z(i) = (\cre{z}(i),\cim{z}(i))$ (by PartValues).
+    $\cre{z}(i)$ is a real number and $\cim{z}(i)$ is a real number (by RealSequence).
+    $\cre{w}(i)$ is a real number and $\cim{w}(i)$ is a real number (by RealSequence).
+    $(\repart{c} * \cre{w}(i)) - (\impart{c} * \cim{w}(i))$ is a real number and $(\repart{c} * \cim{w}(i)) + (\impart{c} * \cre{w}(i))$ is a real number.
+    $(\cre{z}(i),\cim{z}(i)) = ((\repart{c} * \cre{w}(i)) - (\impart{c} * \cim{w}(i)),(\repart{c} * \cim{w}(i)) + (\impart{c} * \cre{w}(i)))$.
+    Hence the thesis (by PairEquality).
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ then $\cre{z}(i) = (\repart{c} * \cre{w}(i)) + ((-\impart{c}) * \cim{w}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $\cre{z}(i) = (\repart{c} * \cre{w}(i)) - (\impart{c} * \cim{w}(i))$ (by 1).
+    $(-\impart{c}) * \cim{w}(i) = -(\impart{c} * \cim{w}(i))$ (by NegMul).
+    Qed.
+
+    (3) For all natural numbers $i$ if $1 \leq i$ then $\cim{z}(i) = (\repart{c} * \cim{w}(i)) + (\impart{c} * \cre{w}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    Hence the thesis (by 1).
+    Qed.
+
+    $-\impart{c}$ is a real number.
+    (2a) $\tln{\cre{z}}{\repart{c}}{\cre{w}}{-\impart{c}}{\cim{w}}$ (by 2, TermsLinear).
+    (3a) $\tln{\cim{z}}{\repart{c}}{\cim{w}}{\impart{c}}{\cre{w}}$ (by 3, TermsLinear).
+    $\sumup{\cre{z}}{N} = (\repart{c} * \sumup{\cre{w}}{N}) + ((-\impart{c}) * \sumup{\cim{w}}{N})$ (by 2a, UptoLinearAtom).
+    $\sumup{\cim{z}}{N} = (\repart{c} * \sumup{\cim{w}}{N}) + (\impart{c} * \sumup{\cre{w}}{N})$ (by 3a, UptoLinearAtom).
+
+    $\sumup{\cre{w}}{N}$ is a real number and $\sumup{\cim{w}}{N}$ is a real number (by UptoReal, PartValues).
+    $(-\impart{c}) * \sumup{\cim{w}}{N} = -(\impart{c} * \sumup{\cim{w}}{N})$ (by NegMul).
+    $\cmul{(\repart{c},\impart{c})}{(\sumup{\cre{w}}{N},\sumup{\cim{w}}{N})} = ((\repart{c} * \sumup{\cre{w}}{N}) - (\impart{c} * \sumup{\cim{w}}{N}),(\repart{c} * \sumup{\cim{w}}{N}) + (\impart{c} * \sumup{\cre{w}}{N}))$ (by ProductOfPairs).
+    $\csup{w}{N} = (\sumup{\cre{w}}{N},\sumup{\cim{w}}{N})$ (by ComplexUpto).
+    Hence the thesis (by ComplexUpto).
+  \end{proof}
+
+  \begin{definition}[ComplexTermsSingle]
+    Let $z$ be a complex sequence.
+    Let $j$ be a natural number.
+    $\csg{z}{j}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $z(i) = \czero$.
+  \end{definition}
+
+  \begin{lemma}[CsupSingle]
+    Let $z$ be a complex sequence.
+    Let $j$ be a natural number such that $1 \leq j$ and $j \leq N$.
+    Assume $\csg{z}{j}{N}$.
+    Then $\csup{z}{N} = z(j)$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $z(i) = \czero$ (by ComplexTermsSingle).
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\czero = (0,0)$ (by ComplexConstants).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $\cre{z}(i) = 0$ and $\cim{z}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$ and $i \neq j$.
+    $z(i) = (0,0)$.
+    $z(i) = (\cre{z}(i),\cim{z}(i))$ (by PartValues).
+    Hence the thesis (by PairEquality).
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $\cre{z}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$ and $i \neq j$.
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ and $i \neq j$ then $\cim{z}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$ and $i \neq j$.
+    Hence the thesis (by 1).
+    Qed.
+
+    $N \leq N$ (by LessEqReflexive).
+    $\tsg{\cre{z}}{j}{N}$ (by 2, TermsSingle).
+    $\tsg{\cim{z}}{j}{N}$ (by 3, TermsSingle).
+    $\sumup{\cre{z}}{N} = \cre{z}(j)$ (by UptoSingleAt).
+    $\sumup{\cim{z}}{N} = \cim{z}(j)$ (by UptoSingleAt).
+    $z(j) = (\cre{z}(j),\cim{z}(j))$ (by PartValues).
+    $\csup{z}{N} = (\sumup{\cre{z}}{N},\sumup{\cim{z}}{N})$ (by ComplexUpto).
+  \end{proof}
+
+  \begin{definition}[ComplexConstantUpto]
+    Let $z$ be a complex sequence. Let $w$ be a complex number.
+    $\ccst{z}{w}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $z(i) = w$.
+  \end{definition}
+
+  \begin{lemma}[CsupConstant]
+    Let $z$ be a complex sequence.
+    Let $w$ be a complex number.
+    Assume $\ccst{z}{w}{N}$.
+    Then $\csup{z}{N} = (N * \repart{w},N * \impart{w})$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $z(i) = w$ (by ComplexConstantUpto).
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+    $\repart{w}$ is a real number and $\impart{w}$ is a real number (by ComplexForm).
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cre{z}(i) = \repart{w}$ and $\cim{z}(i) = \impart{w}$ (by 0, PartValues).
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cre{z}(i) = \repart{w}$ (by 1).
+    (3) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cim{z}(i) = \impart{w}$ (by 1).
+
+    $\tcb{\cre{z}}{\repart{w}}{N}$ (by 2, TermsConstant).
+    $\tcb{\cim{z}}{\impart{w}}{N}$ (by 3, TermsConstant).
+    $\sumup{\cre{z}}{N} = N * \repart{w}$ (by UptoConstantAt).
+    $\sumup{\cim{z}}{N} = N * \impart{w}$ (by UptoConstantAt).
+    Hence the thesis (by ComplexUpto).
+  \end{proof}
+
+  \begin{lemma}[CsupModulus]
+    Let $z$ be a complex sequence.
+    For all natural numbers $N$ we have $\cabs{\csup{z}{N}} \leq \sumup{\cmd{z}}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    $\cmd{z}$ is a real sequence (by PartValues).
+
+    Case $N = 0$.
+    $\csup{z}{0} = \czero$ (by CsupZero).
+    $\cabs{\czero} = 0$ (by ModulusOfConstants).
+    $\sumup{\cmd{z}}{0} = 0$ (by UptoZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+    Hence $\cabs{\csup{z}{l}} \leq \sumup{\cmd{z}}{l}$.
+
+    $\csup{z}{l}$ is a complex number (by CsupFacts).
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $z(l + 1)$ is a complex number and $\cmd{z}(l + 1) = \cabs{z(l + 1)}$ (by PartValues).
+    $\csup{z}{l + 1} = \cadd{\csup{z}{l}}{z(l + 1)}$ (by CsupStep).
+    $\cabs{\cadd{\csup{z}{l}}{z(l + 1)}} \leq \cabs{\csup{z}{l}} + \cabs{z(l + 1)}$ (by ModulusTriangle).
+
+    $\sumup{\cmd{z}}{l + 1} = \sumup{\cmd{z}}{l} + \cmd{z}(l + 1)$ (by UptoStep).
+    $\cabs{\csup{z}{l}}$ is a real number and $\cabs{z(l + 1)}$ is a real number (by ModulusReal).
+    $\sumup{\cmd{z}}{l}$ is a real number (by UptoReal).
+    $\cabs{\csup{z}{l}} + \cabs{z(l + 1)} \leq \sumup{\cmd{z}}{l} + \cabs{z(l + 1)}$ (by LessEqAdd).
+    $\cadd{\csup{z}{l}}{z(l + 1)}$ is a complex number (by ComplexClosed).
+
+    $\cabs{\cadd{\csup{z}{l}}{z(l + 1)}}$ is a real number (by ModulusReal).
+    $\cabs{\csup{z}{l}} + \cabs{z(l + 1)}$ is a real number and $\sumup{\cmd{z}}{l} + \cabs{z(l + 1)}$ is a real number.
+    $\cabs{\cadd{\csup{z}{l}}{z(l + 1)}} \leq \sumup{\cmd{z}}{l} + \cabs{z(l + 1)}$ (by LessEqTransitive).
+    $\sumup{\cmd{z}}{l + 1} = \sumup{\cmd{z}}{l} + \cabs{z(l + 1)}$.
+    Hence $\cabs{\csup{z}{l + 1}} \leq \sumup{\cmd{z}}{l + 1}$.
+    End.
+  \end{proof}
+
+  \begin{lemma}[CsupBound]
+    Let $z$ be a complex sequence.
+    Let $b$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cabs{z(i)} \leq b(i)$.
+    Then $\cabs{\csup{z}{N}} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $\cmd{z}$ is a real sequence (by PartValues).
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cmd{z}(i) \leq b(i)$ (by PartValues).
+    Hence $\sumup{\cmd{z}}{N} \leq \sumup{b}{N}$ (by UptoCompareBelow).
+    $\cabs{\csup{z}{N}} \leq \sumup{\cmd{z}}{N}$ (by CsupModulus).
+    $\csup{z}{N}$ is a complex number (by CsupFacts).
+    $\cabs{\csup{z}{N}}$ is a real number (by ModulusReal).
+    $\sumup{\cmd{z}}{N}$ is a real number and $\sumup{b}{N}$ is a real number (by UptoReal).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+
+  \begin{definition}[ModuliBounded]
+    Let $z$ be a complex sequence.
+    Let $b$ be a real sequence.
+    $\cmb{z}{b}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cabs{z(i)} \leq b(i)$.
+  \end{definition}
+
+  \begin{lemma}[CsupBoundAt]
+    Let $z$ be a complex sequence.
+    Let $b$ be a real sequence.
+    Assume $\cmb{z}{b}{N}$.
+    Then $\cabs{\csup{z}{N}} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cabs{z(i)} \leq b(i)$ (by ModuliBounded).
+    Hence the thesis (by CsupBound).
+  \end{proof}
+\end{forthel}
+\end{document}

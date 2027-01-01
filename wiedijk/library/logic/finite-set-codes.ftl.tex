@@ -1,0 +1,363 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Codes of Finite Sets of Numbers}
+\author{Logic}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Every finite set of natural numbers can be coded by three natural numbers $a,b,m$ in such
+a way that membership is expressed by addition, multiplication and quantifiers over
+natural numbers only. This is the key to the arithmetization of syntax. G\"odel used the
+Chinese remainder theorem for this purpose (his $\beta$-function). We use divisibility
+instead, as in Shoenfield's textbook: if $b$ is a common multiple of $1, \dots, m$, then
+the numbers
+\[ \cdv{b}{x} = 1 + (x+1) \cdot b \qquad (x \leq m) \]
+are ``independent'' as divisors, and the product of the numbers $\cdv{b}{x}$ for
+$x \in D$ codes the subset $D$ of $\{0, \dots, m\}$: a number $x \leq m$ belongs to $D$
+iff $\cdv{b}{x}$ divides this product. No prime numbers and no greatest common divisors
+are needed.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/divisibility.ftl.tex}]
+  [read \path{wiedijk/library/logic/number-sequences.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Independent divisors}
+
+\begin{forthel}
+  Let $a,b,c,d,e$ denote natural numbers.
+  Let $k,m,n,u,w,x,y$ denote natural numbers.
+
+  \begin{definition}[CodeDivisor]
+    $\cdv{b}{x} = ((x + 1) * b) + 1$.
+  \end{definition}
+
+  \begin{lemma}[CodeDivisorNatural]
+    $\cdv{b}{x}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    $x + 1$ is a natural number (by SuccessorNatural).
+    $(x + 1) * b$ is a natural number (by ProductNatural).
+    $((x + 1) * b) + 1$ is a natural number (by SuccessorNatural).
+    Hence the thesis (by CodeDivisor).
+  \end{proof}
+
+  \begin{lemma}[DivisorCancels]
+    Let $u = (k * b) + 1$. Assume $d \divides b$ and $u \divides a * d$.
+    Then $u \divides a$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $e$ such that $b = d * e$ (by Divides).
+    (0) $k * b$ is a natural number and $a * d$ is a natural number and $a * b$ is a natural number and
+    $(a * b) * k$ is a natural number (by ProductNatural).
+    (1) $u \divides (a * d) * e$ (by 0, DividesProduct).
+    (2) $(a * d) * e = a * b$ (by MulAssociative).
+    (3) $u \divides (a * b) * k$ (by 0, 1, 2, DividesProduct).
+
+    (4) $a * u = (a * (k * b)) + (a * 1)$ (by 0, Distributive).
+    (5) $a * (k * b) = (a * b) * k$ (by MulAssociative, MulCommutative).
+    (6) $a * u = ((a * b) * k) + a$ (by 4, 5, MulOne).
+    (7) $u \divides a * u$ (by DividesMultiple).
+    (8) $u \divides ((a * b) * k) + a$ (by 6, 7).
+    Hence the thesis (by 0, 3, 8, DividesSummand).
+  \end{proof}
+
+  \begin{lemma}[DivisorIdentity]
+    Assume $n = m + d$.
+    Then $n * ((m * b) + 1) = (m * ((n * b) + 1)) + d$.
+  \end{lemma}
+  \begin{proof}
+    $n$ is a natural number (by SumNatural).
+    (00) $m * b$ is a natural number and $n * b$ is a natural number (by ProductNatural).
+    (0) $n * (m * b)$ is a natural number (by 00, ProductNatural).
+    (1) $n * ((m * b) + 1) = (n * (m * b)) + n$ (by 00, Distributive, MulOne).
+    (2) $m * ((n * b) + 1) = (m * (n * b)) + m$ (by 00, Distributive, MulOne).
+    (3) $n * (m * b) = m * (n * b)$ (by MulAssociative, MulCommutative).
+    (4) $(n * (m * b)) + (m + d) = ((n * (m * b)) + m) + d$ (by 0, AddAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DivisorsIndependentUp]
+    Let $b$ be a joint multiple up to $m$. Assume $x < y$ and $y \leq m$.
+    (If $\cdv{b}{x} \divides a * \cdv{b}{y}$ then $\cdv{b}{x} \divides a$) and
+    (if $\cdv{b}{y} \divides a * \cdv{b}{x}$ then $\cdv{b}{y} \divides a$).
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k = x + 1$ (by SuccessorNatural).
+    Take a natural number $n$ such that $n = y + 1$ (by SuccessorNatural).
+    Take a natural number $u$ such that $u = \cdv{b}{x}$ (by CodeDivisorNatural).
+    Take a natural number $w$ such that $w = \cdv{b}{y}$ (by CodeDivisorNatural).
+    Take a natural number $d$ such that $d = y - x$ (by LessEq, DifferenceNatural).
+    (0) $b$ is a natural number and $u = (k * b) + 1$ and $w = (n * b) + 1$ (by CodeDivisor, JointMultiple).
+
+    (1) $y = x + d$ (by SubAdd, AddCommutative).
+    (2) $n = k + d$ (by 1, AddAssociative, AddCommutative).
+
+    (3) $d \divides b$.
+
+    Proof.
+    $0 < d$ (by LessSub).
+    Hence $d \neq 0$ (by LessIrreflexive).
+    Hence $1 \leq d$ (by NonzeroPositive).
+    $0 \leq x$ (by NaturalNonnegative).
+
+    $0 + d \leq x + d$ (by LessEqAdd).
+    Hence $d \leq y$ (by 1, ZeroAdd).
+    Hence $d \leq m$ (by LessEqTransitive).
+    Hence the thesis (by JointMultiple).
+    Qed.
+
+    (4) $n * u = (k * w) + d$ (by 0, 2, DivisorIdentity).
+    (5) $n * u$ is a natural number and $k * w$ is a natural number and $a * w$ is a natural number and $a * u$ is a natural number (by ProductNatural).
+    (6) $a * (n * u) = (a * (k * w)) + (a * d)$ (by 4, 5, Distributive).
+    (7) $a * (n * u) = (a * u) * n$ (by MulAssociative, MulCommutative).
+    (8) $a * (k * w) = (a * w) * k$ (by MulAssociative, MulCommutative).
+    (9) $(a * u) * n = ((a * w) * k) + (a * d)$ (by 6, 7, 8).
+    (10) $(a * w) * k$ is a natural number and $(a * u) * n$ is a natural number and $a * d$ is a natural number (by 5, ProductNatural).
+
+    (11) If $u \divides a * w$ then $u \divides a$.
+
+    Proof.
+    Assume $u \divides a * w$.
+    (a) $u \divides (a * w) * k$ (by 5, DividesProduct).
+    $u \divides a * u$ (by DividesMultiple).
+    (b) $u \divides (a * u) * n$ (by 5, DividesProduct).
+    (c) $u \divides ((a * w) * k) + (a * d)$ (by 9, b).
+    Hence $u \divides a * d$ (by 10, a, DividesSummand).
+    Hence the thesis (by 0, 3, DivisorCancels).
+    Qed.
+
+    (12) If $w \divides a * u$ then $w \divides a$.
+
+    Proof.
+    Assume $w \divides a * u$.
+    (a) $w \divides (a * u) * n$ (by 5, DividesProduct).
+    $w \divides a * w$ (by DividesMultiple).
+    (b) $w \divides (a * w) * k$ (by 5, DividesProduct).
+    (c) $w \divides ((a * w) * k) + (a * d)$ (by 9, a).
+    Hence $w \divides a * d$ (by 10, b, DividesSummand).
+    Hence the thesis (by 0, 3, DivisorCancels).
+    Qed.
+
+    Hence the thesis (by 11, 12).
+  \end{proof}
+
+  \begin{lemma}[DivisorsIndependent]
+    Let $b$ be a joint multiple up to $m$. Assume $x \leq m$ and $y \leq m$ and $x \neq y$.
+    If $\cdv{b}{x} \divides a * \cdv{b}{y}$ then $\cdv{b}{x} \divides a$.
+  \end{lemma}
+  \begin{proof}
+    $x < y$ or $y < x$ (by LessTotal).
+    Hence the thesis (by DivisorsIndependentUp).
+  \end{proof}
+\end{forthel}
+
+
+\section{Every finite sequence has a code}
+
+\begin{forthel}
+  Let $a,b,c,d,e$ denote natural numbers.
+  Let $i,j,k,m,n,x,y$ denote natural numbers.
+
+  \begin{definition}[CodedMember]
+    $\mcd{a}{b}{m}{x}$ iff $x \leq m$ and $\cdv{b}{x} \divides a$.
+  \end{definition}
+
+  \begin{definition}[ListedBelow]
+    Let $f$ be a number sequence.
+    $x$ is listed by $f$ below $k$ iff there exists a natural number $l$ such that $l < k$ and $x = f(l)$.
+  \end{definition}
+
+  \begin{definition}[CodesFiniteSet]
+    Let $f$ be a number sequence.
+    $\cod{a}{b}{m}{f}{k}$ iff for all natural numbers $z$
+    ($\mcd{a}{b}{m}{z}$ iff $z$ is listed by $f$ below $k$).
+  \end{definition}
+
+  \begin{definition}[BoundedBelow]
+    Let $f$ be a number sequence.
+    $\bdb{f}{k}{m}$ iff for all natural numbers $l$ if $l < k$ then $f(l) \leq m$.
+  \end{definition}
+
+  \begin{lemma}[BoundExists]
+    Let $f$ be a number sequence.
+    For all natural numbers $k$ there exists a natural number $l$ such that $\bdb{f}{k}{l}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    For all natural numbers $l$ it is wrong that $l < 0$ (by NaturalNonnegative, NotLessEq).
+    Hence $\bdb{f}{0}{0}$ (by BoundedBelow, ZeroNatural).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    (1) $k = i + 1$ (by SubAdd).
+    $i \prec k$ (by 1, LessSuccessor, InductionOrder).
+    Take a natural number $m$ such that $\bdb{f}{i}{m}$.
+    Take a natural number $n$ such that $n = f(i)$ (by NumberSequenceValue).
+    (2) $m + n$ is a natural number (by SumNatural).
+
+    (3) $m \leq m + n$ and $n \leq m + n$.
+
+    Proof.
+    $0 \leq m$ and $0 \leq n$ (by NaturalNonnegative).
+    $0 + m \leq n + m$ and $0 + n \leq m + n$ (by LessEqAdd).
+    Hence the thesis (by ZeroAdd, AddCommutative).
+    Qed.
+
+    (4) For all natural numbers $l$ if $l < k$ then $f(l) \leq m + n$.
+
+    Proof.
+    Let $l$ be a natural number. Assume $l < k$.
+    $l \leq i$ (by 1, LessSuccessorLessEq).
+    Case $l = i$.
+    Hence the thesis (by 3).
+    End.
+
+    Case $l < i$.
+    $f(l)$ is a natural number and $f(l) \leq m$ (by NumberSequenceValue, BoundedBelow).
+    Hence the thesis (by 2, 3, LessEqTransitive).
+    End.
+    $l < i$ or $l = i$ (by LessEq).
+    Qed.
+
+    Hence $\bdb{f}{k}{m + n}$ (by 2, 4, BoundedBelow).
+    Hence the thesis (by 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CodeOfEmptyList]
+    Let $f$ be a number sequence. Let $b$ be a joint multiple up to $m$.
+    Then $\cod{1}{b}{m}{f}{0}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $1$ is a natural number and $0$ is a natural number (by OneNatural, ZeroNatural).
+    (1) For all natural numbers $l$ it is wrong that $l < 0$ (by NaturalNonnegative, NotLessEq).
+    (2) For all natural numbers $z$ it is wrong that $z$ is listed by $f$ below $0$ (by 0, 1, ListedBelow).
+
+    (3) For all natural numbers $z$ it is wrong that $\mcd{1}{b}{m}{z}$.
+
+    Proof.
+    Let $z$ be a natural number.
+    Assume $\mcd{1}{b}{m}{z}$.
+    $\cdv{b}{z} \divides 1$ (by 0, CodedMember).
+    Hence $\cdv{b}{z} = 1$ (by CodeDivisorNatural, DividesOne).
+    (a) $z + 1$ is a natural number and $z + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+
+    (b) $b \neq 0$ (by JointMultiple).
+    (c) $(z + 1) * b$ is a natural number and $(z + 1) * b \neq 0$ (by a, b, ProductNatural, ProductNonzero).
+    $((z + 1) * b) + 1 = 0 + 1$ (by CodeDivisor, ZeroAdd).
+    Hence $(z + 1) * b = 0$ (by 0, c, SuccessorInjective).
+    Contradiction (by c).
+    Qed.
+
+    Hence the thesis (by 0, 2, 3, CodesFiniteSet).
+  \end{proof}
+
+  \begin{lemma}[CodeOfLongerList]
+    Let $f$ be a number sequence. Let $b$ be a joint multiple up to $m$.
+    Assume $\cod{a}{b}{m}{f}{k}$ and $f(k) \leq m$.
+    Then $\cod{a * \cdv{b}{f(k)}}{b}{m}{f}{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = f(k)$ (by NumberSequenceValue).
+    Take a natural number $w$ such that $w = \cdv{b}{n}$ (by CodeDivisorNatural).
+    (0) $a * w$ is a natural number and $k + 1$ is a natural number (by ProductNatural, SuccessorNatural).
+
+    (1) For all natural numbers $z$ if $\mcd{a * w}{b}{m}{z}$ then $z$ is listed by $f$ below $k + 1$.
+
+    Proof.
+    Let $z$ be a natural number. Assume $\mcd{a * w}{b}{m}{z}$.
+    (a) $z \leq m$ and $\cdv{b}{z} \divides a * w$ (by 0, CodedMember).
+    Case $z = n$.
+    $k < k + 1$ (by LessSuccessor).
+    Hence the thesis (by 0, ListedBelow).
+    End.
+    Case $z \neq n$.
+
+    $\cdv{b}{z} \divides a$ (by a, DivisorsIndependent).
+    Hence $\mcd{a}{b}{m}{z}$ (by a, CodedMember).
+    Hence $z$ is listed by $f$ below $k$ (by CodesFiniteSet).
+    Take a natural number $l$ such that $l < k$ and $z = f(l)$ (by ListedBelow).
+    $l < k + 1$ (by LessSuccessor, LessTransitive).
+    Hence the thesis (by 0, ListedBelow).
+    End.
+    Qed.
+
+    (2) For all natural numbers $z$ if $z$ is listed by $f$ below $k + 1$ then $\mcd{a * w}{b}{m}{z}$.
+
+    Proof.
+    Let $z$ be a natural number. Assume $z$ is listed by $f$ below $k + 1$.
+    Take a natural number $l$ such that $l < k + 1$ and $z = f(l)$ (by 0, ListedBelow).
+    $l \leq k$ (by LessSuccessorLessEq).
+    Case $l = k$.
+    Then $z = n$.
+    $w \divides a * w$ (by DividesMultiple).
+    Hence the thesis (by 0, CodedMember).
+    End.
+
+    Case $l < k$.
+    $z$ is listed by $f$ below $k$ (by ListedBelow).
+    Hence $\mcd{a}{b}{m}{z}$ (by CodesFiniteSet).
+    Hence $z \leq m$ and $\cdv{b}{z} \divides a$ (by CodedMember).
+    Hence $\cdv{b}{z} \divides a * w$ (by CodeDivisorNatural, DividesProduct).
+    Hence the thesis (by 0, CodedMember).
+    End.
+    $l < k$ or $l = k$ (by LessEq).
+    Qed.
+
+    Hence $\cod{a * w}{b}{m}{f}{k + 1}$ (by 0, 1, 2, CodesFiniteSet).
+  \end{proof}
+
+  \begin{lemma}[CodeWithBound]
+    Let $f$ be a number sequence. Let $b$ be a joint multiple up to $m$.
+    For all natural numbers $k$ if $\bdb{f}{k}{m}$ then there exists a natural number $z$ such that $\cod{z}{b}{m}{f}{k}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number. Assume $\bdb{f}{k}{m}$.
+
+    Case $k = 0$.
+    Hence the thesis (by CodeOfEmptyList, OneNatural).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    (1) $k = i + 1$ (by SubAdd).
+    (2) $i < k$ (by 1, LessSuccessor).
+    $i \prec k$ (by 2, InductionOrder).
+    $\bdb{f}{i}{m}$ (by 2, BoundedBelow, LessTransitive).
+
+    Take a natural number $a$ such that $\cod{a}{b}{m}{f}{i}$.
+    $f(i) \leq m$ (by 2, BoundedBelow).
+    (3) $\cod{a * \cdv{b}{f(i)}}{b}{m}{f}{k}$ (by 1, CodeOfLongerList).
+    $f(i)$ is a natural number (by NumberSequenceValue).
+    $a * \cdv{b}{f(i)}$ is a natural number (by CodeDivisorNatural, ProductNatural).
+    Hence the thesis (by 3).
+    End.
+  \end{proof}
+
+  \begin{theorem}[FiniteSetCode]
+    Let $f$ be a number sequence.
+    There exist natural numbers $p,q,r$ such that $\cod{p}{q}{r}{f}{k}$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $m$ such that $\bdb{f}{k}{m}$ (by BoundExists).
+    Take a natural number $b$ such that $b$ is a joint multiple up to $m$ (by JointMultipleExists).
+
+    Take a natural number $a$ such that $\cod{a}{b}{m}{f}{k}$ (by CodeWithBound).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+\end{document}

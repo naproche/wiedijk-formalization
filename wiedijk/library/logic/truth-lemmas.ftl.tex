@@ -1,0 +1,527 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Rules for Truth, and Numerals}
+\author{Logic}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file collects the rules for satisfaction that are used later. Whether an assignment
+satisfies a formula does not depend on the values of variables that are not free in it.
+The connective $\wedge$ and the quantifier $\exists$ are introduced as abbreviations.
+
+The statement ``$\varphi$ holds for $v_i = t$'' is usually written by substituting the
+term $t$ for the free occurrences of $v_i$ in $\varphi$. We avoid substitution and use the
+formula
+\[ \fsb{\varphi}{i}{t} \;:=\; \forall v_i\,(v_i = t \rightarrow \varphi) \]
+instead, where $v_i$ must not occur in $t$. This device goes back to Tarski; it is also used
+in Smullyan's book on G\"odel's incompleteness theorems. Finally, the \emph{numeral}
+$\num{n}$ of $n$ is the term $S \cdots S0$ with $n$ symbols $S$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/logic/satisfaction.ftl.tex}]
+  [read \path{wiedijk/library/basis/recursion.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Variables that are not free}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+
+  \begin{definition}[Indifferent]
+    $\varphi$ is indifferent to $i$ iff for all assignments $s$ and all natural numbers $z$
+    ($\upd{s}{i}{z} \models \varphi$ iff $s \models \varphi$).
+  \end{definition}
+
+  \begin{lemma}[IndifferentForall]
+    If $j \neq i$ and $\varphi$ is indifferent to $i$ then $\fall{j}{\varphi}$ is indifferent to $i$.
+  \end{lemma}
+  \begin{proof}
+    Assume $j \neq i$ and $\varphi$ is indifferent to $i$.
+    $\fall{j}{\varphi}$ is a formula (by FormulasAreFormulas).
+
+    For all assignments $s$ and all natural numbers $z$
+    ($\upd{s}{i}{z} \models \fall{j}{\varphi}$ iff $s \models \fall{j}{\varphi}$).
+
+    Proof.
+    Let $s$ be an assignment and $z$ be a natural number.
+    Take an assignment $s'$ such that $s' = \upd{s}{i}{z}$ (by UpdateAt).
+
+    (1) For all natural numbers $y$ ($\upd{s'}{j}{y} \models \varphi$ iff $\upd{s}{j}{y} \models \varphi$).
+
+    Proof.
+    Let $y$ be a natural number.
+    (a) $\upd{s'}{j}{y} = \upd{\upd{s}{j}{y}}{i}{z}$ (by UpdateSwap).
+    (b) $\upd{s}{j}{y}$ is an assignment (by UpdateAt).
+    (c) $\upd{\upd{s}{j}{y}}{i}{z} \models \varphi$ iff $\upd{s}{j}{y} \models \varphi$ (by b, Indifferent).
+    Hence the thesis (by a, c).
+    Qed.
+
+    (2) $s' \models \fall{j}{\varphi}$ iff for all natural numbers $y$ we have $\upd{s'}{j}{y} \models \varphi$ (by SatisfiesForall).
+    (3) $s \models \fall{j}{\varphi}$ iff for all natural numbers $y$ we have $\upd{s}{j}{y} \models \varphi$ (by SatisfiesForall).
+    Hence the thesis (by 1, 2, 3).
+    Qed.
+
+    Hence the thesis (by Indifferent).
+  \end{proof}
+
+  \begin{lemma}[IndifferentForallSame]
+    $\fall{i}{\varphi}$ is indifferent to $i$.
+  \end{lemma}
+  \begin{proof}
+    $\fall{i}{\varphi}$ is a formula (by FormulasAreFormulas).
+
+    For all assignments $s$ and all natural numbers $z$
+    ($\upd{s}{i}{z} \models \fall{i}{\varphi}$ iff $s \models \fall{i}{\varphi}$).
+
+    Proof.
+    Let $s$ be an assignment and $z$ be a natural number.
+    Take an assignment $s'$ such that $s' = \upd{s}{i}{z}$ (by UpdateAt).
+    (1) For all natural numbers $y$ we have $\upd{s'}{i}{y} = \upd{s}{i}{y}$ (by UpdateTwice).
+    (2) $s' \models \fall{i}{\varphi}$ iff for all natural numbers $y$ we have $\upd{s'}{i}{y} \models \varphi$ (by SatisfiesForall).
+    (3) $s \models \fall{i}{\varphi}$ iff for all natural numbers $y$ we have $\upd{s}{i}{y} \models \varphi$ (by SatisfiesForall).
+    Hence the thesis (by 1, 2, 3).
+    Qed.
+
+    Hence the thesis (by Indifferent).
+  \end{proof}
+
+  \begin{lemma}[IndifferentOthers]
+    (If $\varphi$ is indifferent to $i$ then $\fneg{\varphi}$ is indifferent to $i$) and
+    (if $\varphi$ is indifferent to $i$ and $\psi$ is indifferent to $i$ then $\fimp{\varphi}{\psi}$ is indifferent to $i$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\fneg{\varphi}$ is a formula and $\fimp{\varphi}{\psi}$ is a formula (by FormulasAreFormulas).
+    (00) For all assignments $s$ and all natural numbers $z$ $\upd{s}{i}{z}$ is an assignment (by UpdateAt).
+
+    (1) If $\varphi$ is indifferent to $i$ then $\fneg{\varphi}$ is indifferent to $i$.
+
+    Proof.
+    Assume $\varphi$ is indifferent to $i$.
+    For all assignments $s$ and all natural numbers $z$
+    ($\upd{s}{i}{z} \models \fneg{\varphi}$ iff $s \models \fneg{\varphi}$) (by 00, Indifferent, SatisfiesNegation).
+    Hence the thesis (by 0, Indifferent).
+    Qed.
+
+    (2) If $\varphi$ is indifferent to $i$ and $\psi$ is indifferent to $i$ then $\fimp{\varphi}{\psi}$ is indifferent to $i$.
+
+    Proof.
+    Assume $\varphi$ is indifferent to $i$ and $\psi$ is indifferent to $i$.
+    For all assignments $s$ and all natural numbers $z$
+    ($\upd{s}{i}{z} \models \fimp{\varphi}{\psi}$ iff $s \models \fimp{\varphi}{\psi}$) (by 00, Indifferent, SatisfiesImplication).
+    Hence the thesis (by 0, Indifferent).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[IndifferentEquation]
+    Assume that it is wrong that $\occ{i}{t}$.
+    Assume that it is wrong that $\occ{i}{u}$.
+    Then $\feq{t}{u}$ is indifferent to $i$.
+  \end{lemma}
+  \begin{proof}
+    $\feq{t}{u}$ is a formula (by FormulasAreFormulas).
+    For all assignments $s$ and all natural numbers $z$
+    ($\upd{s}{i}{z} \models \feq{t}{u}$ iff $s \models \feq{t}{u}$) (by UpdateAt, SatisfiesEquation, ValueIrrelevance).
+    Hence the thesis (by Indifferent).
+  \end{proof}
+
+  \begin{theorem}[NotFreeIndifferent]
+    For all formulas $\varphi$ if it is wrong that $\fre{i}{\varphi}$ then $\varphi$ is indifferent to $i$.
+  \end{theorem}
+  \begin{proof}[by induction on $\varphi$]
+    Let $\varphi$ be a formula. Assume that it is wrong that $\fre{i}{\varphi}$.
+    $\varphi$ is equational or (there exists a formula $x$ such that $\varphi = \fneg{x}$) or
+    $\varphi$ is implicational or $\varphi$ is universal (by FormulaCases).
+
+    Case $\varphi$ is equational.
+    Take terms $x,y$ such that $\varphi = \feq{x}{y}$ (by FormulaKinds).
+    It is wrong that $\occ{i}{x}$ (by FreeEquation).
+    It is wrong that $\occ{i}{y}$ (by FreeEquation).
+    Hence the thesis (by IndifferentEquation).
+    End.
+
+    Case there exists a formula $x$ such that $\varphi = \fneg{x}$.
+    Take a formula $x$ such that $\varphi = \fneg{x}$.
+    $x \prec \varphi$ (by SubformulasSmaller, InductionOrder).
+    It is wrong that $\fre{i}{x}$ (by FreeNegation).
+    Hence $x$ is indifferent to $i$.
+    Hence the thesis (by IndifferentOthers).
+    End.
+
+    Case $\varphi$ is implicational.
+    Take formulas $x,y$ such that $\varphi = \fimp{x}{y}$ (by ImplicationKind).
+    $x \prec \varphi$ and $y \prec \varphi$ (by SubformulasSmaller, InductionOrder).
+    It is wrong that $\fre{i}{x}$ (by FreeImplication).
+    It is wrong that $\fre{i}{y}$ (by FreeImplication).
+    Hence $x$ is indifferent to $i$ and $y$ is indifferent to $i$.
+    Hence the thesis (by IndifferentOthers).
+    End.
+
+    Case $\varphi$ is universal.
+    Take natural numbers $l,x$ such that $\varphi = \fall{l}{x}$ (by ForallKind).
+    Case $l = i$.
+    Hence the thesis (by IndifferentForallSame).
+    End.
+    Case $l \neq i$.
+
+    $x \prec \varphi$ (by SubformulasSmaller, InductionOrder).
+    It is wrong that $\fre{i}{x}$ (by FreeForall).
+    Hence $x$ is indifferent to $i$.
+    Hence the thesis (by IndifferentForall).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Conjunction and existential quantifier}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+
+  \begin{definition}[FormulaAnd]
+    $\fand{\varphi}{\psi} = \fneg{\fimp{\varphi}{\fneg{\psi}}}$.
+  \end{definition}
+
+  \begin{definition}[FormulaExists]
+    $\fex{i}{\varphi} = \fneg{\fall{i}{\fneg{\varphi}}}$.
+  \end{definition}
+
+  \begin{lemma}[AbbreviationsAreFormulas]
+    $\fand{\varphi}{\psi}$ is a formula and $\fex{i}{\varphi}$ is a formula.
+  \end{lemma}
+  \begin{proof}
+    $\fneg{\psi}$ is a formula and $\fneg{\varphi}$ is a formula (by FormulasAreFormulas).
+    $\fimp{\varphi}{\fneg{\psi}}$ is a formula and $\fall{i}{\fneg{\varphi}}$ is a formula (by FormulasAreFormulas).
+    Hence the thesis (by FormulasAreFormulas, FormulaAnd, FormulaExists).
+  \end{proof}
+
+  \begin{theorem}[SatisfiesAnd]
+    Let $s$ be an assignment.
+    $s \models \fand{\varphi}{\psi}$ iff $s \models \varphi$ and $s \models \psi$.
+  \end{theorem}
+  \begin{proof}
+    $\fneg{\psi}$ is a formula (by FormulasAreFormulas).
+    $\fimp{\varphi}{\fneg{\psi}}$ is a formula (by FormulasAreFormulas).
+    (1) $s \models \fneg{\psi}$ iff it is wrong that $s \models \psi$ (by SatisfiesNegation).
+    (2) $s \models \fimp{\varphi}{\fneg{\psi}}$ iff (if $s \models \varphi$ then $s \models \fneg{\psi}$) (by SatisfiesImplication).
+    (3) $s \models \fneg{\fimp{\varphi}{\fneg{\psi}}}$ iff it is wrong that $s \models \fimp{\varphi}{\fneg{\psi}}$ (by SatisfiesNegation).
+    Hence the thesis (by 1, 2, 3, FormulaAnd).
+  \end{proof}
+
+  \begin{theorem}[SatisfiesExists]
+    Let $s$ be an assignment.
+    $s \models \fex{i}{\varphi}$ iff there exists a natural number $z$ such that $\upd{s}{i}{z} \models \varphi$.
+  \end{theorem}
+  \begin{proof}
+    $\fneg{\varphi}$ is a formula (by FormulasAreFormulas).
+    $\fall{i}{\fneg{\varphi}}$ is a formula (by FormulasAreFormulas).
+    (1) For all natural numbers $z$ ($\upd{s}{i}{z} \models \fneg{\varphi}$ iff it is wrong that $\upd{s}{i}{z} \models \varphi$) (by UpdateAt, SatisfiesNegation).
+    (2) $s \models \fall{i}{\fneg{\varphi}}$ iff for all natural numbers $z$ we have $\upd{s}{i}{z} \models \fneg{\varphi}$ (by SatisfiesForall).
+    (3) $s \models \fneg{\fall{i}{\fneg{\varphi}}}$ iff it is wrong that $s \models \fall{i}{\fneg{\varphi}}$ (by SatisfiesNegation).
+    Hence the thesis (by 1, 2, 3, FormulaExists).
+  \end{proof}
+\end{forthel}
+
+
+\section{Instances without substitution}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+
+  \begin{definition}[Instance]
+    $\fsb{\varphi}{i}{t} = \fall{i}{\fimp{\feq{\tvr{i}}{t}}{\varphi}}$.
+  \end{definition}
+
+  \begin{lemma}[InstanceIsFormula]
+    $\fsb{\varphi}{i}{t}$ is a formula.
+  \end{lemma}
+  \begin{proof}
+    $\tvr{i}$ is a term (by TermsAreTerms).
+    $\feq{\tvr{i}}{t}$ is a formula (by FormulasAreFormulas).
+    $\fimp{\feq{\tvr{i}}{t}}{\varphi}$ is a formula (by FormulasAreFormulas).
+    Hence the thesis (by FormulasAreFormulas, Instance).
+  \end{proof}
+
+  \begin{theorem}[SatisfiesInstance]
+    Let $s$ be an assignment. Assume that it is wrong that $\occ{i}{t}$.
+    $s \models \fsb{\varphi}{i}{t}$ iff $\upd{s}{i}{\val{t}{s}} \models \varphi$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $n$ such that $n = \val{t}{s}$ (by ValueNatural).
+    (0) $\tvr{i}$ is a term (by TermsAreTerms).
+    Take a formula $\theta$ such that $\theta = \feq{\tvr{i}}{t}$ (by 0, FormulasAreFormulas).
+    (00) $\fimp{\theta}{\varphi}$ is a formula (by FormulasAreFormulas).
+
+    (1) For all natural numbers $z$ ($\upd{s}{i}{z} \models \theta$ iff $z = n$).
+
+    Proof.
+    Let $z$ be a natural number.
+    Take an assignment $s'$ such that $s' = \upd{s}{i}{z}$ (by UpdateAt).
+    $\val{\tvr{i}}{s'} = s'(i)$ (by ValueVariable).
+    $s'(i) = z$ (by UpdateAt).
+    $\val{t}{s'} = n$ (by ValueIrrelevance).
+    $s' \models \theta$ iff $\val{\tvr{i}}{s'} = \val{t}{s'}$ (by 0, SatisfiesEquation).
+    Qed.
+
+    (2) For all natural numbers $z$ ($\upd{s}{i}{z} \models \fimp{\theta}{\varphi}$ iff
+    (if $\upd{s}{i}{z} \models \theta$ then $\upd{s}{i}{z} \models \varphi$)) (by UpdateAt, SatisfiesImplication).
+    (3) $s \models \fall{i}{\fimp{\theta}{\varphi}}$ iff for all natural numbers $z$ we have $\upd{s}{i}{z} \models \fimp{\theta}{\varphi}$ (by 00, SatisfiesForall).
+    (4) $s \models \fall{i}{\fimp{\theta}{\varphi}}$ iff $\upd{s}{i}{n} \models \varphi$ (by 1, 2, 3).
+    Hence the thesis (by 4, Instance).
+  \end{proof}
+
+  \begin{lemma}[InstanceAt]
+    Let $s$ be an assignment. Assume that it is wrong that $\occ{i}{t}$.
+    Assume $\val{t}{s} = m$.
+    Then $s \models \fsb{\varphi}{i}{t}$ iff $\upd{s}{i}{m} \models \varphi$.
+  \end{lemma}
+  \begin{proof}
+    $s \models \fsb{\varphi}{i}{t}$ iff $\upd{s}{i}{\val{t}{s}} \models \varphi$ (by SatisfiesInstance).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[InstanceAtZero]
+    Let $s$ be an assignment.
+    $s \models \fsb{\varphi}{i}{\tzr}$ iff $\upd{s}{i}{0} \models \varphi$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\tzr$ is a term and $0$ is a natural number (by TermsAreTerms, ZeroNatural).
+    (1) It is wrong that $\occ{i}{\tzr}$ (by OccursZero).
+    (2) $\val{\tzr}{s} = 0$ (by ValueZero).
+    Hence the thesis (by 0, 1, 2, InstanceAt).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Under the assignment $\upd{s}{j}{n}$ the formula $\fsb{\varphi}{i}{t}$ says that $\varphi$
+holds if $v_i$ has the value of $t$; the value of $v_j$ does not matter for $\varphi$ if $v_j$
+is not free in $\varphi$. We collect the hypotheses of this lemma in one notion.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+
+  \begin{definition}[ShiftData]
+    Let $s$ be an assignment.
+    $\isd{\varphi}{t}{s}{i}{j}{n}{m}$ iff $j \neq i$ and $\val{t}{\upd{s}{j}{n}} = m$ and
+    ($\varphi$ is indifferent to $j$ and it is wrong that $\occ{i}{t}$).
+  \end{definition}
+
+  \begin{lemma}[InstanceShift]
+    Let $s$ be an assignment. Assume $\isd{\varphi}{t}{s}{i}{j}{n}{m}$.
+    Then $\upd{s}{j}{n} \models \fsb{\varphi}{i}{t}$ iff $\upd{s}{i}{m} \models \varphi$.
+  \end{lemma}
+  \begin{proof}
+    Take an assignment $s'$ such that $s' = \upd{s}{j}{n}$ (by UpdateAt).
+    (0) $\upd{s}{i}{m}$ is an assignment (by UpdateAt).
+    (00) $j \neq i$ and $\val{t}{s'} = m$ and $\varphi$ is indifferent to $j$ (by ShiftData).
+    (000) It is wrong that $\occ{i}{t}$ (by ShiftData).
+
+    (1) $s' \models \fsb{\varphi}{i}{t}$ iff $\upd{s'}{i}{m} \models \varphi$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by 00, 000, InstanceAt).
+    [prover vampire]
+    Qed.
+
+    (2) $\upd{s'}{i}{m} = \upd{\upd{s}{i}{m}}{j}{n}$ (by 00, UpdateSwap).
+    (3) $\upd{\upd{s}{i}{m}}{j}{n} \models \varphi$ iff $\upd{s}{i}{m} \models \varphi$ (by 0, 00, Indifferent).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{Numerals}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+
+  \begin{lemma}[NumeralSequenceExists]
+    There exists a number sequence $f$ such that $f(0) = \tzr$ and
+    for all natural numbers $l$ we have $f(l + 1) = \tsu{f(l)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mathbb{N}$ is a set and $\tzr \in \mathbb{N}$ (by NaturalsSet, TermsAreTerms, NaturalNumber).
+
+    (1) For all objects $l,y$ such that $(l,y) \in \mathbb{N} \times \mathbb{N}$ $y$ is a natural number.
+
+    Proof.
+    Let $l,y$ be objects such that $(l,y) \in \mathbb{N} \times \mathbb{N}$.
+    $y \in \mathbb{N}$ (by ProductComponents).
+    Hence the thesis (by NaturalNumber, NaturalsSet).
+    Qed.
+
+    Define $h(l,y) = \tsu{y}$ for $(l,y)$ in $\mathbb{N} \times \mathbb{N}$.
+
+    (2) For all natural numbers $l,y$ we have $(l,y) \in \dom(h)$ and $h(l,y) = \tsu{y}$.
+
+    Proof.
+    Let $l,y$ be natural numbers.
+    $l \in \mathbb{N}$ and $y \in \mathbb{N}$ (by NaturalNumber).
+    $(l,y) \in \mathbb{N} \times \mathbb{N}$ (by ProductElements).
+    Qed.
+
+    (3) $h$ is a step map on $\mathbb{N}$.
+
+    Proof.
+
+    For all $l \in \mathbb{N}$ and all $y \in \mathbb{N}$ we have $(l,y) \in \dom(h)$ and $h(l,y) \in \mathbb{N}$.
+
+    Proof.
+    Let $l \in \mathbb{N}$. Let $y \in \mathbb{N}$.
+    $l$ is a natural number and $y$ is a natural number (by NaturalNumber, NaturalsSet).
+    $(l,y) \in \dom(h)$ and $h(l,y) = \tsu{y}$ (by 2).
+    $\tsu{y}$ is a natural number (by TermsAreTerms).
+    Hence the thesis (by NaturalNumber).
+    Qed.
+
+    Hence the thesis (by StepMap).
+    Qed.
+
+    Take a recursion $f$ from $\tzr$ via $h$ in $\mathbb{N}$ (by 0, 3, RecursionExistence).
+    (4) $\dom(f) = \mathbb{N}$ and $f(0) = \tzr$ and for all $l \in \mathbb{N}$ we have
+    $f(l) \in \mathbb{N}$ and $f(l + 1) = h(l,f(l))$ (by 0, 3, Recursion).
+    (5) $f$ is a number sequence (by 4, NumberSequence).
+
+    (6) For all natural numbers $l$ we have $f(l + 1) = \tsu{f(l)}$.
+
+    Proof.
+    Let $l$ be a natural number.
+    $l \in \mathbb{N}$ (by NaturalNumber).
+    $f(l)$ is a natural number (by 5, NumberSequenceValue).
+    $f(l + 1) = h(l,f(l))$ (by 4).
+    Hence the thesis (by 2).
+    Qed.
+
+    Hence the thesis (by 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[NumeralSequenceUnique]
+    Let $f,g$ be number sequences.
+    Assume $f(0) = \tzr$ and for all natural numbers $l$ we have $f(l + 1) = \tsu{f(l)}$.
+    Assume $g(0) = \tzr$ and for all natural numbers $l$ we have $g(l + 1) = \tsu{g(l)}$.
+    Then $f = g$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $l$ we have $f(l) = g(l)$.
+
+    Proof by induction on $l$.
+    Let $l$ be a natural number.
+    Case $l = 0$. Trivial.
+    Case $l \neq 0$.
+    Take a natural number $m$ such that $m = l - 1$ (by Predecessor).
+
+    $l = m + 1$ (by SubAdd).
+    $m \prec l$ (by LessSuccessor, InductionOrder).
+    Hence $f(m) = g(m)$.
+    Hence the thesis.
+    End.
+    Qed.
+
+    Hence the thesis (by 1, NumberSequencesEqual).
+  \end{proof}
+
+  \begin{definition}[NumeralSequence]
+    $\nms$ is a number sequence $f$ such that $f(0) = \tzr$ and
+    for all natural numbers $l$ we have $f(l + 1) = \tsu{f(l)}$.
+  \end{definition}
+
+  \begin{definition}[Numeral]
+    $\num{n} = \nms(n)$.
+  \end{definition}
+
+  \begin{lemma}[NumeralSequenceFacts]
+    $\nms$ is a number sequence and $\nms(0) = \tzr$ and
+    for all natural numbers $l$ we have $\nms(l + 1) = \tsu{\nms(l)}$.
+  \end{lemma}
+  \begin{proof}
+    Take a number sequence $f$ such that $f(0) = \tzr$ and
+    for all natural numbers $l$ we have $f(l + 1) = \tsu{f(l)}$ (by NumeralSequenceExists).
+    Then $f = \nms$ (by NumeralSequence).
+  \end{proof}
+
+  \begin{lemma}[NumeralFacts]
+    $\num{n}$ is a term and $\num{0} = \tzr$ and $\num{n + 1} = \tsu{\num{n}}$.
+  \end{lemma}
+  \begin{proof}
+    $\nms(n)$ is a natural number (by NumeralSequenceFacts, NumberSequenceValue).
+    $n + 1$ is a natural number and $0$ is a natural number (by SuccessorNatural, ZeroNatural).
+    Hence the thesis (by NumeralSequenceFacts, Numeral).
+  \end{proof}
+
+  \begin{theorem}[NumeralValue]
+    Let $s$ be an assignment.
+    For all natural numbers $n$ we have $\val{\num{n}}{s} = n$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    Hence the thesis (by NumeralFacts, ValueZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+
+    (1) $n = m + 1$ (by SubAdd).
+    $m \prec n$ (by 1, LessSuccessor, InductionOrder).
+    Hence $\val{\num{m}}{s} = m$.
+    $\num{m}$ is a term and $\num{n} = \tsu{\num{m}}$ (by 1, NumeralFacts).
+    Hence $\val{\num{n}}{s} = m + 1$ (by ValueSuccessor).
+    Hence the thesis (by 1).
+    End.
+  \end{proof}
+
+  \begin{theorem}[NumeralClosed]
+    For all natural numbers $n$ it is wrong that $\occ{i}{\num{n}}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    Hence the thesis (by NumeralFacts, OccursZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+
+    (1) $n = m + 1$ (by SubAdd).
+    $m \prec n$ (by 1, LessSuccessor, InductionOrder).
+    It is wrong that $\occ{i}{\num{m}}$.
+    $\num{m}$ is a term and $\num{n} = \tsu{\num{m}}$ (by 1, NumeralFacts).
+    Hence the thesis (by OccursSuccessor).
+    End.
+  \end{proof}
+
+  \begin{corollary}[InstanceAtNumeral]
+    Let $s$ be an assignment.
+    $s \models \fsb{\varphi}{i}{\num{n}}$ iff $\upd{s}{i}{n} \models \varphi$.
+  \end{corollary}
+  \begin{proof}
+    Take a term $t$ such that $t = \num{n}$ (by NumeralFacts).
+    (1) It is wrong that $\occ{i}{t}$ (by NumeralClosed).
+    (2) $\val{t}{s} = n$ (by NumeralValue).
+    (3) $s \models \fsb{\varphi}{i}{t}$ iff $\upd{s}{i}{n} \models \varphi$ (by 1, 2, InstanceAt).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+\end{document}

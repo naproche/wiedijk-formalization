@@ -1,0 +1,218 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 21a:\\ Green's Theorem for Regions Cut into Cells}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Theorem 21 proves Green's theorem for an \emph{elementary} region, one
+that lies between two graphs over the $x$-axis and between two graphs over
+the $y$-axis. Most regions met in practice (an annulus, an L-shaped
+region, a polygon) are not elementary, but they can be cut into elementary
+cells. The usual argument then adds up Green's theorem for the cells: the
+boundary arcs inside the region are run through twice, once in each
+direction, and their line integrals cancel. This file formalizes that
+argument.
+
+\begin{plan}
+  Let the cells $D_0, \dots, D_{n-1}$ lie in the domain $\Omega$ of $P,Q$
+  and their partial derivatives $p = \partial P/\partial y$ and
+  $q = \partial Q/\partial x$. Let the boundary path of $D_i$ be cut into
+  pieces, and let the pieces be divided into \emph{outer} pieces and pairs
+  of pieces that run along the same arc in opposite directions. Then
+  \[ \sum_{i<n} \iint_{D_i} (q - p) \;=\; \sum_{k \text{ outer}}
+     \int_{\text{piece } k} (P\,dx + Q\,dy) . \]
+\end{plan}
+
+
+\section*{The statement}
+
+The pieces are numbered $0, \dots, M - 1$ and their parameter intervals are
+$[E(k), E(k+1)]$ for one real sequence $E$. The pieces of the cell $D_i$
+are those with $B(i) \leq k < B(i+1)$, where $B(0) = 0$ and $B(n) = M$, and
+the boundary path $(u_i, v_i)$ of $D_i$, with velocities $(U_i, V_i)$, is
+parametrized on $[E(B(i)), E(B(i+1))]$. (Translating the parameter of each
+path makes the parameter intervals of the cells consecutive; this is a
+convention of the statement, not a restriction.) The region of the piece
+$k$ is $\rho(k)$. A piece $\kappa$ \emph{runs back} along a piece $k$
+($\rnb{\kappa}{k}{u}{v}{U}{V}{E}{\rho}$) if there are a decreasing
+continuously differentiable change of parameter $\varphi$ from
+$[E(\kappa), E(\kappa+1)]$ onto $[E(k), E(k+1)]$ and its derivative $\Phi$
+with $u_{\rho(\kappa)} = u_{\rho(k)} \circ \varphi$,
+$v_{\rho(\kappa)} = v_{\rho(k)} \circ \varphi$ and
+$U_{\rho(\kappa)} = (U_{\rho(k)} \circ \varphi)\,\Phi$,
+$V_{\rho(\kappa)} = (V_{\rho(k)} \circ \varphi)\,\Phi$ on
+$[E(\kappa), E(\kappa+1)]$ (the chain rule for $u_{\rho(k)} \circ \varphi$).
+
+A cell $\gcl{D}{u}{v}{U}{V}{s}{t}$ is an elementary region with a boundary
+path as in theorem 21. The predicates \emph{GreenCell} and \emph{RunsBack}
+are defined in the library file \emph{path-chains}, which also proves the
+bookkeeping: the sums of the pieces of the cells telescope, and the pieces
+that run back along each other cancel (\emph{CellSums}). The library file
+\emph{cell-sums} restates this with the hypotheses bundled into one
+predicate $\cdec{\Omega}{P}{Q}{D}{u}{v}{U}{V}{m}{E}{A}{B}{\rho}{n}{M}{O}{X}{S}{\iota}$
+(\emph{CellDecompositionSums}); the bundled form is the one the provers can
+apply in this file, which reads the measure library. This file adds
+Green's theorem for each cell (\emph{GreenOnCell}): the maps on $\Omega$
+are restricted to the cell, and the bundled form \emph{GreenCellForm} of
+theorem 21 is applied. As there, $\gfd{P}{Q}{p}{q}{G}{\Omega}$
+collects the hypotheses on the maps: domain $\Omega$, joint continuity,
+$\vdr{p}{P}$, $\hdr{q}{Q}$ and $\pdf{G}{q}{p}$. The double integral over $D_i$ is the Lebesgue
+integral of the extension $F_i$ by zero of the restriction of
+$G = q - p$ to $D_i$, and $A(k)$ is the line integral along the piece $k$,
+the integral over $[E(k), E(k+1)]$ of the Green integrand $m_{\rho(k)}$ of
+the path of the cell of $k$.
+
+The theorem does not say that the sum of the double integrals over the
+cells is the double integral over their union. For cells that overlap
+only in boundary arcs this is the additivity of the Lebesgue integral over
+sets whose intersections have measure $0$; it is not formalized here.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/021-greens-theorem.ftl.tex}]
+  [read \path{wiedijk/library/analysis/cell-sums.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 20] [checktime 20]
+\end{forthel}
+
+
+\section*{Cells}
+
+\begin{forthel}
+  Let $s,t$ denote real numbers.
+
+  [prover vampire] [timelimit 30] [checktime 25]
+  \begin{lemma}[GreenOnCell]
+    Let $\Omega$ be a class. Let $P,Q,p,q,G$ be planar maps such that $\gfd{P}{Q}{p}{q}{G}{\Omega}$.
+    Let $D$ be a class such that $D \subseteq \Omega$.
+    Let $u,v,U,V,m$ be real maps such that $\gcl{D}{u}{v}{U}{V}{s}{t}$ and $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$.
+    Let $f$ be a map such that $\zx{f}{\prs{G}{D}}$.
+    Then $\gtc{m}{f}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover] [timelimit 20] [checktime 20]
+    (00) $\dom(P) = \Omega$ and $\dom(Q) = \Omega$ and $\dom(p) = \Omega$ and $\dom(q) = \Omega$ and $\dom(G) = \Omega$ and $P$ is jointly continuous and $Q$ is jointly continuous and $p$ is jointly continuous and $q$ is jointly continuous and $\vdr{p}{P}$ and $\hdr{q}{Q}$ and $\pdf{G}{q}{p}$ (by GreenFieldData).
+    [prover vampire] [timelimit 30] [checktime 25]
+    (0) $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$ (by GreenCell).
+    (1t) $\prs{P}{D}$ is a planar map and $\prs{Q}{D}$ is a planar map and $\prs{p}{D}$ is a planar map and $\prs{q}{D}$ is a planar map and $\prs{G}{D}$ is a planar map (by PlanarRestrictionValue).
+
+    Take planar maps $\Pi,\Theta,\sigma,\tau,\Gamma$ such that $\Pi = \prs{P}{D}$ and $\Theta = \prs{Q}{D}$ and $\sigma = \prs{p}{D}$ and $\tau = \prs{q}{D}$ and $\Gamma = \prs{G}{D}$ (by 1t).
+    (1a) $\dom(\Pi) = D$ and $\dom(\Theta) = D$ and $\dom(\sigma) = D$ and $\dom(\tau) = D$ and $\dom(\Gamma) = D$ (by PlanarRestrictionValue).
+    [prover eprover] [timelimit 20] [checktime 20]
+    (1b) For all real numbers $x,y$ if $(x,y) \in D$ then ($\Pi(x,y) = P(x,y)$ and $\Theta(x,y) = Q(x,y)$) (by 1a, PlanarRestrictionValue).
+    (1c) For all real numbers $x,y$ if $(x,y) \in D$ then ($\sigma(x,y) = p(x,y)$ and $\tau(x,y) = q(x,y)$ and $\Gamma(x,y) = G(x,y)$) (by 1a, PlanarRestrictionValue).
+    [prover vampire] [timelimit 30] [checktime 25]
+
+    (2) $\Pi$ is jointly continuous and $\Theta$ is jointly continuous and $\sigma$ is jointly continuous and $\tau$ is jointly continuous (by RestrictionJointlyContinuous).
+    (3) $\vdr{\sigma}{\Pi}$ and $\hdr{\tau}{\Theta}$ (by RestrictionVerticalDerivative, RestrictionHorizontalDerivative).
+    [prover eprover] [timelimit 20] [checktime 20]
+    (4a) For all real numbers $x,y$ if $(x,y) \in \Omega$ then $G(x,y) = q(x,y) - p(x,y)$ (by PlanarDifference).
+    (4) $\pdf{\Gamma}{\tau}{\sigma}$ (by 1a, 1c, 4a, Subclass, PlanarDifference).
+    (4f) $\gfd{\Pi}{\Theta}{\sigma}{\tau}{\Gamma}{D}$ (by 1a, 2, 3, 4, GreenFieldData).
+
+    (5a) $\dom(m) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(v)$ and $w \in \dom(U)$ and $w \in \dom(V)$ and $(u(w),v(w)) \in \dom(P)$ and $(u(w),v(w)) \in \dom(Q)$ and $m(w) = (P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$) (by GreenIntegrand).
+    (5b) For all $w \in \Icc{s}{t}$ $(u(w),v(w)) \in D$ (by 0, PathInside).
+    (5) $\gin{m}{\Pi}{\Theta}{u}{v}{U}{V}{s}{t}$ (by 1a, 1b, 5a, 5b, GreenIntegrand).
+    (5c) $\zx{f}{\Gamma}$ (by ZeroExtension).
+    [prover vampire] [timelimit 30] [checktime 25]
+    Hence the thesis (by 4f, 5, 5c, GreenCellForm).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $i,j,k,n,M$ denote natural numbers.
+
+  [prover eprover] [timelimit 20] [checktime 30]
+  \begin{theorem}[GreenForCells]
+    Let $\Omega$ be a class. Let $P,Q,p,q,G$ be planar maps.
+    Assume $\dom(P) = \Omega$ and $\dom(Q) = \Omega$ and $\dom(p) = \Omega$ and $\dom(q) = \Omega$ and $\dom(G) = \Omega$.
+    Assume that $P$ is jointly continuous and $Q$ is jointly continuous and $p$ is jointly continuous and $q$ is jointly continuous.
+    Assume $\vdr{p}{P}$ and $\hdr{q}{Q}$.
+    Assume $\pdf{G}{q}{p}$.
+    Let $D$ be a sequence of classes. Let $u,v,U,V,m$ be sequences of real maps. Let $F$ be a map.
+    Let $E,A,I,B,\rho$ be real sequences.
+    Assume that $\rho(j)$ is a natural number for all natural numbers $j$.
+    Assume that $B(0) = 0$ and $B(n) = M$ and for all natural numbers $i$ if $i \leq n$ then $B(i)$ is a natural number.
+    Assume that for all natural numbers $i$ if $i < n$ then ($i + 1 \leq n$ and $B(i) < B(i+1)$ and $D(i) \subseteq \Omega$ and $\gcl{D(i)}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\gin{m(i)}{P}{Q}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\pcs{A}{m(i)}{E}{B(i)}{B(i+1)}$).
+    Assume that for all natural numbers $i$ if $i < n$ then ($i \in \dom(F)$ and $F(i)$ is a signed map and $\zx{F(i)}{\prs{G}{D(i)}}$ and $I(i) = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{F(i)}{\mathbb{R} \times \mathbb{R}}$).
+    Assume that for all natural numbers $k$ if $k < M$ then ($\rho(k) < n$ and $\rho(k) + 1 \leq n$ and $B(\rho(k)) \leq k$ and $k < B(\rho(k)+1)$).
+    Let $O,X,S$ be classes such that $O \subseteq \nlt{M}$ and $X \subseteq \nlt{M}$ and $S \subseteq \nlt{M}$.
+    Assume that $O$ is disjoint from $X$ and $O \cup X$ is disjoint from $S$ and $(O \cup X) \cup S = \nlt{M}$.
+    Let $\iota$ be a bijection between $X$ and $S$.
+    Assume that for all $k \in X$ ($k$ is a natural number and $\iota(k)$ is a natural number and $\rnb{\iota(k)}{k}{u}{v}{U}{V}{E}{\rho}$).
+    Then $O$ is a finite set and $A$ weighs $O$ and $\Sum{I}{n} = \ssum{O}{A}$.
+  \end{theorem}
+  \begin{proof}
+    [prover eprover] [timelimit 20] [checktime 30]
+    (0) $\gfd{P}{Q}{p}{q}{G}{\Omega}$ (by GreenFieldData).
+
+    (1) For all natural numbers $i$ if $i < n$ then ($i + 1 \leq n$ and $I(i) = \Sum{A}{B(i+1)} - \Sum{A}{B(i)}$).
+
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    (a0) $D(i)$ is a class and $u(i)$ is a real map and $v(i)$ is a real map and $U(i)$ is a real map and $V(i)$ is a real map and $m(i)$ is a real map (by ClassSequence, RealMapSequence).
+    (a00) $i + 1 \leq n$ and $i \leq n$ (by a0).
+    (a01) $B(i)$ is a natural number and $B(i+1)$ is a natural number and $E(B(i))$ is a real number and $E(B(i+1))$ is a real number (by a00, RealSequence).
+    (a) $i + 1 \leq n$ and $B(i) < B(i+1)$ and $D(i) \subseteq \Omega$ and $\gcl{D(i)}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\gin{m(i)}{P}{Q}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\pcs{A}{m(i)}{E}{B(i)}{B(i+1)}$ (by ClassSequence).
+
+    (b) $\zx{F(i)}{\prs{G}{D(i)}}$ and $I(i) = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{F(i)}{\mathbb{R} \times \mathbb{R}}$ (by RealSequence).
+    (b2) $F(i)$ is a map (by b).
+
+    [prover vampire] [timelimit 30] [checktime 25]
+    (c1) $\gtc{m(i)}{F(i)}{E(B(i))}{E(B(i+1))}$ (by 0, a0, a01, a, b, b2, GreenOnCell).
+    [prover eprover] [timelimit 20] [checktime 30]
+    (c) $\Int{m(i)}{E(B(i))}{E(B(i+1))} = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{F(i)}{\mathbb{R} \times \mathbb{R}}$ (by c1, GreenCellTotal).
+    [prover vampire] [timelimit 30] [checktime 25]
+    (e) $\Int{m(i)}{E(B(i))}{E(B(i+1))} = \Sum{A}{B(i+1)} - \Sum{A}{B(i)}$ (by a, PieceSumTotal).
+    [prover eprover] [timelimit 20] [checktime 30]
+    Hence the thesis (by a, b, c, e).
+    Qed.
+
+    [prover eprover] [timelimit 20] [checktime 30]
+    (1t) $\tld{I}{A}{B}{n}$ (by 1, TelescopeData).
+
+    [prover vampire] [timelimit 40] [checktime 25]
+    (cd) $\cdec{\Omega}{P}{Q}{D}{u}{v}{U}{V}{m}{E}{A}{B}{\rho}{n}{M}{O}{X}{S}{\iota}$ (by CellDecomposition).
+
+    [prover vampire] [timelimit 30] [checktime 25]
+    Hence the thesis (by 1t, cd, CellDecompositionSums).
+  \end{proof}
+\end{forthel}
+
+\noindent
+An example: the annulus $1 \leq x^2 + y^2 \leq 4$ is the union of four
+elementary cells (its intersections with the four quadrants). Each cell has
+a boundary path of four pieces: two arcs of the circles and two segments on
+the axes. The eight segments form four pairs of pieces running back along
+each other, and the eight arcs are the outer pieces; the theorem says that
+the sum of the double integrals over the cells is the sum of the line
+integrals along the outer circle (counterclockwise) and the inner circle
+(clockwise).
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item T. M. Apostol: \emph{Calculus}, Vol.~II, 2nd ed., Section 11.24
+  (Green's theorem for multiply connected regions).
+\item M. Abdulaziz, L. C. Paulson: An Isabelle/HOL formalisation of Green's
+  theorem, \emph{J.~Automated Reasoning} 63 (2019) (regions divisible into
+  elementary regions, by one-chains).
+\end{itemize}
+
+\end{document}

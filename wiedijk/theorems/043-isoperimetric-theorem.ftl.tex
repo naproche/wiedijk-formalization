@@ -1,0 +1,463 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 43:\\ The Isoperimetric Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 43 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the isoperimetric theorem: among
+all closed curves of a given length the circle encloses the largest area.
+
+\begin{plan}
+  Let $(u,v) \colon [s,t] \to \mathbb{R}^2$ be a closed continuously
+  differentiable curve with length $L$ and area
+  $A = \frac{1}{2} \int_s^t (u v' - v u')$. Then
+  \[ 4 \pi \abs{A} \leq L^2 , \]
+  and for $L > 0$ equality holds if and only if the curve runs once around a
+  circle; its radius is then $L / (2\pi)$.
+\end{plan}
+
+
+\section*{The statement}
+
+The curve is given by real maps $u, v$ on $\Icc{s}{t}$ with continuous
+derivative maps $U, V$ (library file \emph{boundary-paths}), and it is
+closed: $\ccl{u}{v}{s}{t}$. Its speed is a continuous map $w$ with
+$\spd{w}{U}{V}{s}{t}$, and its length is $L = \int_s^t w$. The area is given
+by Leibniz's sector formula: the area integrand is $\carea{m}{u}{v}{U}{V}{s}{t}$
+and $A + A = \int_s^t m$. It is a signed area: positive if the curve runs
+around counterclockwise. For a simple closed curve around a region it is the
+area of the region (theorem \#43a).
+
+Neither injectivity nor regularity is assumed: $U$ and $V$ may vanish
+together, so the curve may stop, and piecewise smooth curves such as
+polygons are included through parametrizations that stop at the corners.
+The curve runs once around the circle with centre $(p,q)$ and radius $r$,
+written $\crun{u}{v}{p}{q}{r}{s}{t}$, if $u = p + r \cos\varphi$ and
+$v = q + r \sin\varphi$ on $\Icc{s}{t}$ for an angle map $\varphi$ with a
+continuous derivative map $\Phi$ of constant sign and
+$\abs{\varphi(t) - \varphi(s)} = 2 \pi$ (library file \emph{circle-runs}).
+
+\emph{IsoperimetricTheorem} at the end states the theorem with these
+hypotheses. In the lemmas before it the data $(u,v;U,V)$, $w$, $m$ are
+collected in one predicate $\crv{u}{v}{U}{V}{w}{m}{s}{t}$ (\emph{CurveData},
+library file \emph{curve-areas}), and $\cro{u}{v}{s}{t}$ says that the curve
+runs once around some circle (\emph{CircleRunSome}). Each theorem of the
+library is applied through one predicate that contains all its variables
+(\emph{SpeedRotation}, \emph{SimilarAreaData}, \emph{NormalArea},
+\emph{RunBackData}, \emph{CircleCurveData}); the provers apply a theorem in
+a large context much more easily in this form.
+
+
+\section*{Proof plan}
+
+The proof is Lax's (1995), carried out for arbitrary parametrizations: all
+integrals stay in the parameter $x \in \Icc{s}{t}$, with the speed $w$ as
+weight, so no reparametrization by arc length is needed.
+
+\begin{enumerate}
+\item \emph{Normal form} (library file \emph{isoperimetric-normal}). If the
+  length is $2\pi$, the curve starts at the origin and the point $a$ that
+  halves the length lies on the $x$-axis, then
+  $\abs{\int_s^t m} \leq 2 \pi$: integration by parts gives
+  $\int_s^t m = -2 \int_s^t v U$, and on each half Lax's lemma
+  (\emph{half-arcs}) bounds $\int vU$ by $\pi/2$; it rests on the weighted
+  Wirtinger inequality (\emph{wirtinger-weights}). In the case of equality
+  the curve runs once around a circle.
+\item \emph{Reduction.} Let $a$ halve the length ($\sigma(a) = L/2$, by the
+  intermediate value theorem). Translate the start point to the origin,
+  rotate the chord from $(u(s),v(s))$ to $(u(a),v(a))$ onto the $x$-axis and
+  scale by $k = 2\pi / L$. This similarity multiplies the speed by $k$, the
+  length by $k$ and the integral of $m$ by $k^2$ (\emph{curve-areas}), so the
+  inequality for the normal form gives $2\pi \abs{\int m} \leq L^2$.
+\item \emph{Equality.} If $2\pi \abs{\int m} = L^2$, the normal form is a
+  circle run, and so is the original curve, the image under the inverse
+  similarity (\emph{CircleRunBack}). Conversely, a circle run of radius
+  $r$ has length $2\pi r$ and $\abs{\int m} = 2 \pi r^2$
+  (\emph{CircleEquality}).
+\item A curve of length $0$ is constant on $\Icc{s}{t}$ ($w = 0$), so
+  $m = 0$ and $A = 0$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/isoperimetric-normal.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 30]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section*{Arithmetic of the reduction}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{lemma}[ScaleFactor]
+    Let $L$ be a real number such that $0 < L$.
+    Let $k$ be a real number such that $k = (\pi + \pi) * (1/L)$.
+    Then $0 < k$ and $0 \leq k$ and $k * L = \pi + \pi$.
+  \end{lemma}
+  \begin{proof}
+    (1) $L$ is nonzero and $1/L$ is positive (by ReciprocalPositive).
+    (2) $0 < \pi$ and $\pi < \pi + \pi$ (by PiPositive, AddLess).
+    (3) $\pi + \pi$ is positive (by 2, LessTransitive).
+    (4) $k$ is positive (by 1, 3, PositiveProduct).
+    (5) $k * L = (\pi + \pi) * ((1/L) * L)$ (by MulAssociative).
+    (6) $(1/L) * L = 1$ (by 1, MulReciprocal, MulCommutative).
+    Hence the thesis (by 4, 5, 6, MulOne, LessEq).
+  \end{proof}
+
+  \begin{lemma}[HalfScale]
+    Let $k,L,H$ be real numbers such that $H = L * (1/2)$ and $k * L = \pi + \pi$.
+    Then $k * H = \pi$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k * H = (k * L) * (1/2)$ (by MulAssociative).
+    (2) $(\pi + \pi) * (1/2) = (\pi * (1/2)) + (\pi * (1/2))$ (by DistributiveRight).
+    (3) $(\pi * (1/2)) + (\pi * (1/2)) = \pi$ (by PiPositive, Half).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+
+
+
+
+
+
+  \begin{lemma}[AbsDouble]
+    Let $A$ be a real number.
+    Then $\abs{A + A} = \abs{A} + \abs{A}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $A + A = 2 * A$ (by Double).
+    (2) $\abs{2 * A} = \abs{2} * \abs{A}$ (by AbsMul).
+    (3) $0 \leq 2$ and $2$ is a real number (by Two, One, Sum, ZeroLessOne, AddLess, LessTransitive, LessEq).
+    (4) $\abs{2} = 2$ (by 3, AbsNonnegativeArgument).
+    Hence the thesis (by 1, 2, 4, Double).
+  \end{proof}
+
+  \begin{lemma}[FourPi]
+    Let $X$ be a real number.
+    Then $(\pi + \pi) * (X + X) = ((\pi + \pi) + (\pi + \pi)) * X$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(\pi + \pi) * (X + X) = ((\pi + \pi) * X) + ((\pi + \pi) * X)$ (by PiPositive, Sum, Distributive).
+    Hence the thesis (by 1, DistributiveRight).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Curves of length zero}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{lemma}[ZeroLengthArea]
+    Let $u,v,U,V,w,m$ be real maps such that $\crv{u}{v}{U}{V}{w}{m}{s}{t}$.
+    Assume $\Int{w}{s}{t} = 0$.
+    Then $\Int{m}{s}{t} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cpath{u}{v}{U}{V}{s}{t}$ and $\ccl{u}{v}{s}{t}$ and $s \leq t$ and $w$ is continuous and $\spd{w}{U}{V}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(w)$ and $m$ is continuous and $\carea{m}{u}{v}{U}{V}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(m)$ (by CurveData).
+    (1) $s \leq t$ and $\dom(u) = \Icc{s}{t}$ and $\dom(v) = \Icc{s}{t}$ (by PathUse).
+    (2) $\Icc{s}{t} \subseteq \dom(w)$ and for all $x \in \Icc{s}{t}$ $0 \leq w(x)$ (by CurveSpeed).
+    (3) $\dom(m) = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(U)$ and $x \in \dom(V)$ and $m(x) = (u(x) * V(x)) - (v(x) * U(x))$) (by AreaIntegrand).
+
+    (4) $s \in \Icc{s}{t}$ (by 1, IntervalEndpoints).
+    Case $s = t$.
+      (5) $s \in \dom(m)$ (by 3, 4).
+      Hence the thesis (by 5, IntegralPoint).
+    End.
+
+    Case $s \neq t$.
+      (6) $s < t$ (by 1, LessEq).
+      (7) $0$ is a real number and $\Icc{s}{t} \subseteq \dom(m)$ (by 3, Zero, SubclassReflexive).
+      Take a scaling $N$ of $m$ by $0$ such that $\dom(N) = \Icc{s}{t}$ (by 7, ScalingExists).
+      (8) $N$ is a real map and $\Icc{s}{t} \subseteq \dom(N)$ (by Scaling, SubclassReflexive).
+      (9) $N$ is continuous and $\Int{N}{s}{t} = 0 * \Int{m}{s}{t}$ (by 1, 7, 8, IntegralScaling).
+      (10) For all $x \in \Icc{s}{t}$ ($x \in \dom(m)$ and $x \in \dom(N)$ and $m(x) = N(x)$).
+
+      Proof.
+      Let $x \in \Icc{s}{t}$.
+      (a) $x \in \dom(w)$ and $x \in \dom(U)$ and $x \in \dom(V)$ and $x \in \dom(m)$ and $x \in \dom(N)$ (by 2, 3, 7, 8, Subclass).
+      (b) $w(x) = 0$ (by 2, 6, IntegralVanishes).
+      (c) $U(x) = 0$ and $V(x) = 0$ (by a, b, SpeedZero).
+
+      (d) $u(x)$ is a real number and $v(x)$ is a real number (by 1, 3, RealMapValue).
+      (e) $m(x) = (u(x) * V(x)) - (v(x) * U(x))$ and $N(x) = 0 * m(x)$ (by 3, a, Scaling).
+      (f) $(u(x) * 0) - (v(x) * 0) = 0$ (by d, MulZero, SubSelf).
+      Hence the thesis (by a, c, e, f, MulZero).
+      Qed.
+
+      (11) $\aon{m}{N}{s}{t}$ (by 10, AgreeOn).
+      (12) $\Int{m}{s}{t} = \Int{N}{s}{t}$ (by 1, 7, 8, 9, 11, AgreeingIntegrals).
+      (13) $\Int{m}{s}{t}$ is a real number (by 1, 7, IntegralReal).
+      Hence the thesis (by 9, 12, 13, MulZero).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{The reduction to the normal form}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{theorem}[IsoperimetricScaled]
+    Let $u,v,U,V,w,m$ be real maps such that $\crv{u}{v}{U}{V}{w}{m}{s}{t}$.
+    Assume $0 < \Int{w}{s}{t}$.
+    Then $(\pi + \pi) * \abs{\Int{m}{s}{t}} \leq \Int{w}{s}{t} * \Int{w}{s}{t}$ and (if $(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$ then $\cro{u}{v}{s}{t}$).
+  \end{theorem}
+  \begin{proof}
+    (0) $\cpath{u}{v}{U}{V}{s}{t}$ and $\ccl{u}{v}{s}{t}$ and $s \leq t$ and $w$ is continuous and $\spd{w}{U}{V}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(w)$ and $m$ is continuous and $\carea{m}{u}{v}{U}{V}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(m)$ (by CurveData).
+    (1) $s \leq t$ and $\dom(u) = \Icc{s}{t}$ and $\dom(v) = \Icc{s}{t}$ and $\Icc{s}{t} \subseteq \dom(U)$ and $\Icc{s}{t} \subseteq \dom(V)$ (by 0, PathUse).
+    (2) $\Icc{s}{t} \subseteq \dom(w)$ and for all $x \in \Icc{s}{t}$ $0 \leq w(x)$ (by 0, CurveSpeed).
+    (3) $\Icc{s}{t} \subseteq \dom(u)$ and $\Icc{s}{t} \subseteq \dom(v)$ and $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ (by 1, SubclassReflexive, IntervalEndpoints).
+    [timelimit 5]
+    (3a) $\wsp{w}{s}{t}$ (by 1, 2, SpeedOn).
+    [timelimit 30]
+
+    [prover eprover]
+    Take a real map $\sigma$ such that $\arl{\sigma}{w}{s}{t}$ (by 3a, ArcLengthExists).
+    [prover vampire]
+    (4) $\sigma(t) = \Int{w}{s}{t}$ and $\sigma(t)$ is a real number and $\Icc{s}{t} \subseteq \dom(\sigma)$ (by 3, ArcLengthRange, ArcLengthFacts).
+    Take a real number $L$ such that $L = \Int{w}{s}{t}$ (by 4).
+    (4a) $0 < L$.
+    Take a real number $H$ such that $H = L * (1/2)$.
+
+    (5) $0 < H$ and $H < L$ (by 4a, HalfPositive, HalfLess).
+    (6) $0 \leq H$ and $H \leq \sigma(t)$ (by 4, 5, LessEq).
+    Take $a \in \Icc{s}{t}$ such that $\sigma(a) = H$ (by 6, ArcLengthLevel).
+    (7) $a$ is a real number and $u(s)$ is a real number and $v(s)$ is a real number and $u(a)$ is a real number and $v(a)$ is a real number (by 1, 3, IntervalBounds, RealMapValue).
+    Take real numbers $c,d$ such that $(c * c) + (d * d) = 1$ and $((-d) * (u(a) - u(s))) + (c * (v(a) - v(s))) = 0$ (by 7, Negative, Sum, ChordDirection).
+    Take a real number $k$ such that $k = (\pi + \pi) * (1/L)$.
+
+    (8) $0 < k$ and $0 \leq k$ and $k * L = \pi + \pi$ (by 4a, ScaleFactor).
+    Take real numbers $\alpha,\beta$ such that $\alpha = k * c$ and $\beta = k * d$.
+    Take real numbers $g,h$ such that $g = -((\alpha * u(s)) + (\beta * v(s)))$ and $h = (\beta * u(s)) - (\alpha * v(s))$.
+    (9) $0$ is a real number and $-\beta$ is a real number (by Zero, Negative).
+    Take a real map $u'$ such that $\afp{u'}{u}{v}{\alpha}{\beta}{g}{s}{t}$ (by 3, AffinePairExists).
+
+    Take a real map $v'$ such that $\afp{v'}{u}{v}{-\beta}{\alpha}{h}{s}{t}$ (by 3, 9, AffinePairExists).
+    Take a real map $U'$ such that $\afp{U'}{U}{V}{\alpha}{\beta}{0}{s}{t}$ (by 1, 9, AffinePairExists).
+    Take a real map $V'$ such that $\afp{V'}{U}{V}{-\beta}{\alpha}{0}{s}{t}$ (by 1, 9, AffinePairExists).
+    [timelimit 5]
+    (9a) $\smd{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{s}{t}$ (by 8, SimilarData).
+    [timelimit 30]
+
+    [prover eprover]
+    (10) $\cpath{u'}{v'}{U'}{V'}{s}{t}$ and $\ccl{u'}{v'}{s}{t}$ (by 9a, SimilarDataCurve).
+    [prover vampire]
+    Take a scaling $w'$ of $w$ by $k$ such that $\dom(w') = \Icc{s}{t}$ (by 2, ScalingExists).
+    (12) $w'$ is a real map and $w'$ is continuous and $\Icc{s}{t} \subseteq \dom(w')$ and for all $x \in \Icc{s}{t}$ $w'(x) = k * w(x)$ (by ScalingContinuous, SubclassReflexive, Scaling, Subclass).
+
+    (13a) $((k * c) * (k * c)) + ((k * d) * (k * d)) = k * k$ (by UnitScale).
+    (13b) $k * k = (\alpha * \alpha) + (\beta * \beta)$ (by 13a).
+    [timelimit 10]
+    (13c) $\srd{U'}{V'}{U}{V}{\alpha}{\beta}{w}{k}{w'}{s}{t}$ (by 0, 8, 12, 13b, SpeedRotation).
+    [timelimit 30]
+
+    [prover eprover]
+    (14) $\spd{w'}{U'}{V'}{s}{t}$ (by 13c, SimilarSpeed).
+    [prover vampire]
+    [prover eprover]
+    Take a real map $m'$ such that $m'$ is continuous and $\carea{m'}{u'}{v'}{U'}{V'}{s}{t}$ (by 10, CurveAreaExists).
+    [prover vampire]
+
+    [timelimit 10]
+    (14a) $\sar{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{m}{m'}{s}{t}$ (by 0, 9a, SimilarAreaData).
+    [timelimit 30]
+    [prover eprover]
+    (15) $\Int{m'}{s}{t} = (k * k) * \Int{m}{s}{t}$ (by 14a, SimilarDataArea).
+
+    [prover vampire]
+    Take a real map $\sigma'$ such that $\afp{\sigma'}{\sigma}{\sigma}{k}{0}{0}{s}{t}$ (by 4, 9, AffinePairExists).
+    [timelimit 5]
+    (15a) $\asd{\sigma'}{w'}{\sigma}{w}{k}{s}{t}$ (by 8, 12, ArcScaleData).
+    [timelimit 30]
+    [prover eprover]
+
+    (16) $\arl{\sigma'}{w'}{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(\sigma)$ and $x \in \dom(\sigma')$ and $\sigma'(x) = k * \sigma(x)$) (by 15a, ArcLengthScale).
+    [prover vampire]
+    (17) $\sigma'(t) = \pi + \pi$ and $\sigma'(a) = \pi$ (by 3, 4, 8, 16, HalfScale).
+    (18) $\dom(u') = \Icc{s}{t}$ and $\dom(v') = \Icc{s}{t}$ and $u'(s) = ((\alpha * u(s)) + (\beta * v(s))) + g$ and $v'(s) = (((-\beta) * u(s)) + (\alpha * v(s))) + h$ and $v'(a) = (((-\beta) * u(a)) + (\alpha * v(a))) + h$ (by 3, 9, AffinePairFacts).
+
+    (19) $u'(s) = 0$ and $v'(s) = 0$ (by 7, 18, StartValues).
+    (20) $v'(a) = 0$ (by 7, 18, ChordValue).
+    [timelimit 5]
+    (21) $\isn{u'}{v'}{U'}{V'}{w'}{\sigma'}{a}{s}{t}$ (by 3, 10, 12, 14, 16, 17, 18, 19, 20, IsoperimetricNormal).
+    [timelimit 30]
+    [prover eprover]
+    (22) $\Int{m'}{s}{t}$ is a real number and $-(\pi + \pi) \leq \Int{m'}{s}{t}$ and $\Int{m'}{s}{t} \leq \pi + \pi$ (by 1, 21, NormalBound).
+    [prover vampire]
+
+    (23) $\Int{m}{s}{t}$ is a real number (by 1, IntegralReal, AreaIntegrand, SubclassReflexive).
+    (24) $\Int{m'}{s}{t} = (k * k) * \Int{m}{s}{t}$ (by 15).
+    (25) $\abs{\Int{m'}{s}{t}} \leq \pi + \pi$ (by 22, NegLessEq, NegNeg, AbsLeastBound).
+    (26) $0 \leq k * k$ and $\abs{k * k} = k * k$ (by SquareNonnegative, AbsNonnegativeArgument).
+    (27) $\abs{\Int{m'}{s}{t}} = (k * k) * \abs{\Int{m}{s}{t}}$ (by 23, 24, 26, AbsMul).
+    (28) $\abs{\Int{m}{s}{t}}$ is a real number (by 23, AbsNonnegative).
+    (29) $(\pi + \pi) * \abs{\Int{m}{s}{t}} \leq L * L$ (by 8, 25, 27, 28, ScaleBack).
+    (30) If $(\pi + \pi) * \abs{\Int{m}{s}{t}} = L * L$ then $\cro{u}{v}{s}{t}$.
+
+    Proof.
+    Assume $(\pi + \pi) * \abs{\Int{m}{s}{t}} = L * L$.
+    (a) $(k * k) * \abs{\Int{m}{s}{t}} = \pi + \pi$ (by 8, 28, ScaleBackEqual).
+    (b) $\Int{m'}{s}{t} = \pi + \pi$ or $\Int{m'}{s}{t} = -(\pi + \pi)$ (by 22, 27, a, AbsCases).
+    (b2) $\Icc{s}{t} \subseteq \dom(m')$ (by AreaIntegrand, SubclassReflexive).
+    [timelimit 10]
+    (b3) $\isa{u'}{v'}{U'}{V'}{w'}{\sigma'}{a}{m'}{s}{t}$ (by 1, 21, b, b2, NormalArea).
+    [timelimit 30]
+    [prover eprover]
+
+    (d) $\cro{u'}{v'}{s}{t}$ (by b3, NormalEquality).
+    [prover vampire]
+    (c) $s \in \dom(u)$ and $s \in \dom(v)$ (by 1, 3).
+    [timelimit 10]
+    (e) $\rbk{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{s}{t}$ (by 9a, c, d, RunBackData).
+
+    [timelimit 30]
+    [prover eprover]
+    Hence the thesis (by e, CircleRunBack).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by 29, 30).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem for the collected data}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{theorem}[IsoperimetricCurve]
+    Let $u,v,U,V,w,m$ be real maps such that $\crv{u}{v}{U}{V}{w}{m}{s}{t}$.
+    Then $(\pi + \pi) * \abs{\Int{m}{s}{t}} \leq \Int{w}{s}{t} * \Int{w}{s}{t}$ and (if $0 < \Int{w}{s}{t}$ then ($(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$ iff $\cro{u}{v}{s}{t}$)).
+  \end{theorem}
+  \begin{proof}
+    (0) $s \leq t$ and $\spd{w}{U}{V}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(w)$ (by CurveData).
+    (1) For all $x \in \Icc{s}{t}$ $0 \leq w(x)$ (by 0, CurveSpeed).
+    (2) $0 \leq \Int{w}{s}{t}$ (by 0, 1, IntegralNonnegative).
+    (3) $(\pi + \pi) * \abs{\Int{m}{s}{t}} \leq \Int{w}{s}{t} * \Int{w}{s}{t}$.
+
+    Proof.
+    Case $\Int{w}{s}{t} = 0$.
+      [prover eprover]
+      (a) $\Int{m}{s}{t} = 0$ (by ZeroLengthArea).
+      [prover vampire]
+      (b) $(\pi + \pi) * \abs{0} = 0$ and $0 * 0 = 0$ (by AbsZero, MulZero).
+      Hence the thesis (by a, b, LessEqReflexive).
+    End.
+
+    Case $\Int{w}{s}{t} \neq 0$.
+      (c) $0 < \Int{w}{s}{t}$ (by 2, LessEq).
+      [prover eprover]
+      Hence the thesis (by c, IsoperimetricScaled).
+      [prover vampire]
+    End.
+    Qed.
+
+    (4) If $\cro{u}{v}{s}{t}$ then $(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$.
+
+    Proof.
+    Assume $\cro{u}{v}{s}{t}$.
+    Take real numbers $p,q,r$ such that $\crun{u}{v}{p}{q}{r}{s}{t}$ (by CircleRunSome).
+    [timelimit 10]
+    (a) $\ccv{u}{v}{U}{V}{w}{m}{p}{q}{r}{s}{t}$ (by CircleCurveData).
+
+    [timelimit 30]
+    [prover eprover]
+    Hence the thesis (by a, CircleEquality).
+    [prover vampire]
+    Qed.
+
+    (5) If $0 < \Int{w}{s}{t}$ and $(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$ then $\cro{u}{v}{s}{t}$.
+
+    Proof.
+    Assume $0 < \Int{w}{s}{t}$ and $(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$.
+    [prover eprover]
+    Hence the thesis (by IsoperimetricScaled).
+    [prover vampire]
+    Qed.
+
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{theorem}[IsoperimetricTheorem]
+    Let $u,v,U,V$ be real maps such that $\cpath{u}{v}{U}{V}{s}{t}$ and $\ccl{u}{v}{s}{t}$.
+    Let $w$ be a real map such that $w$ is continuous and $\spd{w}{U}{V}{s}{t}$.
+    Let $m$ be a real map such that $m$ is continuous and $\carea{m}{u}{v}{U}{V}{s}{t}$.
+    Let $L,A$ be real numbers such that $L = \Int{w}{s}{t}$ and $A + A = \Int{m}{s}{t}$.
+    Then $((\pi + \pi) + (\pi + \pi)) * \abs{A} \leq L * L$ and (if $0 < L$ then ($((\pi + \pi) + (\pi + \pi)) * \abs{A} = L * L$ iff there exist real numbers $p,q,r$ such that $\crun{u}{v}{p}{q}{r}{s}{t}$) and (for all real numbers $p,q,r$ if $\crun{u}{v}{p}{q}{r}{s}{t}$ then $(\pi + \pi) * r = L$)).
+  \end{theorem}
+  \begin{proof}
+    (0) $\crv{u}{v}{U}{V}{w}{m}{s}{t}$ (by CurveDataFold).
+    [prover eprover]
+    (1) $(\pi + \pi) * \abs{\Int{m}{s}{t}} \leq \Int{w}{s}{t} * \Int{w}{s}{t}$ and (if $0 < \Int{w}{s}{t}$ then ($(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$ iff $\cro{u}{v}{s}{t}$)) (by 0, IsoperimetricCurve).
+    [prover vampire]
+    (2) $(\pi + \pi) * \abs{A + A} = ((\pi + \pi) + (\pi + \pi)) * \abs{A}$ (by AbsDouble, AbsNonnegative, FourPi).
+    (3) For all real numbers $p,q,r$ if $\crun{u}{v}{p}{q}{r}{s}{t}$ then $(\pi + \pi) * r = L$.
+
+    Proof.
+    Let $p,q,r$ be real numbers. Assume $\crun{u}{v}{p}{q}{r}{s}{t}$.
+    [timelimit 10]
+    (a) $\ccv{u}{v}{U}{V}{w}{m}{p}{q}{r}{s}{t}$ (by 0, CircleCurveData).
+    [timelimit 30]
+
+    [prover eprover]
+    (b) $\Int{w}{s}{t} = (\pi + \pi) * r$ (by a, CircleEquality).
+    [prover vampire]
+    Hence the thesis (by b).
+    Qed.
+
+    (4) If $0 < L$ then ($((\pi + \pi) + (\pi + \pi)) * \abs{A} = L * L$ iff there exist real numbers $p,q,r$ such that $\crun{u}{v}{p}{q}{r}{s}{t}$).
+
+    Proof.
+    Assume $0 < L$.
+    (a) $((\pi + \pi) + (\pi + \pi)) * \abs{A} = L * L$ iff $\cro{u}{v}{s}{t}$ (by 1, 2).
+    (b) $\cro{u}{v}{s}{t}$ iff there exist real numbers $p,q,r$ such that $\crun{u}{v}{p}{q}{r}{s}{t}$ (by CircleRunSome).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (5) $((\pi + \pi) + (\pi + \pi)) * \abs{A} \leq L * L$ (by 1, 2).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item P. D. Lax: A short path to the shortest path, \emph{Amer. Math. Monthly}
+  102 (1995), 158--159.
+\item G. H. Hardy, J. E. Littlewood, G. P\'olya: \emph{Inequalities}, 2nd ed.,
+  Cambridge 1952, Section 7.7 (Wirtinger's inequality).
+\item A. Hurwitz: Sur quelques applications g\'eom\'etriques des s\'eries de
+  Fourier, \emph{Ann. Sci. \'Ec. Norm. Sup.} 19 (1902), 357--408 (the Fourier
+  proof, not used here).
+\end{itemize}
+
+\end{document}

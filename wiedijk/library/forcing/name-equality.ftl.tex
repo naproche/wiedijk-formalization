@@ -1,0 +1,208 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Forced Equality}
+\author{Forcing}
+\date{}
+\longterms
+
+\begin{document}
+\maketitle
+
+\noindent
+When does a condition $p$ force two names to be equal? The usual definition is a recursion on names: $p$ forces $x = y$ if everything that some $q \zleqc p$ puts into $x$ is equal, under some stronger condition, to something that this condition puts into $y$,
+and conversely. We replace the recursion by a greatest fixed point. A \emph{matching} is a relation between names, for every condition, that satisfies the recursive clause in one direction; forced equality is the union of all matchings. The recursive clause is then a theorem,
+\emph{EqualityClause}, and each law of equality is proved by writing down a suitable matching.
+
+\begin{forthel}
+  [read \path{wiedijk/library/forcing/names.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+
+  [synonym matching/-s]
+\end{forthel}
+
+
+\section{Putting names into names}
+
+A condition $q$ \emph{puts} the name $z$ into the name $x$, in symbols $\zput{q}{z}{x}$, if $q \zleqc r$ for some pair $(z,r)$ of $x$.
+
+\begin{forthel}
+  Let $x,y,z,w,v,u$ denote names.
+  Let $p,q,r,s,t$ denote conditions.
+  Let $E,F$ denote classes.
+
+  \begin{definition}[Puts]
+    $\zput{q}{z}{x}$ iff there exists a condition $r$ such that $(z,r) \in x$ and $q \zleqc r$.
+  \end{definition}
+
+  \begin{lemma}[PutsStronger]
+    Assume $\zput{q}{z}{x}$ and $p \zleqc q$. Then $\zput{p}{z}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a condition $r$ such that $(z,r) \in x$ and $q \zleqc r$ (by Puts).
+    $p \zleqc r$ (by LeqTransitive).
+    Hence the thesis (by Puts).
+  \end{proof}
+
+  \begin{lemma}[PutsMember]
+    Assume $(z,r) \in x$. Then $\zput{r}{z}{x}$ (by Puts, LeqReflexive).
+  \end{lemma}
+\end{forthel}
+
+
+\section{Matchings}
+
+A matching is a class $E$ of triples $((x,y),p)$. It is symmetric, and if $((x,y),p)$ belongs to it, then every name $z$ that some $q \zleqc p$ puts into $x$ is related under some $t \zleqc q$ to a name $w$ that $t$ puts into $y$.
+
+\begin{forthel}
+  Let $x,y,z,w,v,u$ denote names.
+  Let $p,q,r,s,t$ denote conditions.
+  Let $E,F$ denote classes.
+
+  \begin{definition}[Related]
+    $\zrel{E}{x}{y}{p}$ iff $((x,y),p) \in E$.
+  \end{definition}
+
+  \begin{definition}[Hit]
+    $\zhit{E}{z}{y}{q}$ iff there exist $w$ and $t$ such that $t \zleqc q$ and $\zput{t}{w}{y}$ and $\zrel{E}{z}{w}{t}$.
+  \end{definition}
+
+  \begin{definition}[LeftMatched]
+    $\zlma{E}{x}{y}{p}$ iff for all names $z$ and all conditions $q$ if $q \zleqc p$ and $\zput{q}{z}{x}$ then $\zhit{E}{z}{y}{q}$.
+  \end{definition}
+
+  \begin{definition}[Matching]
+    A matching is a class $E$ such that for all names $x$ and all names $y$ and all conditions $p$
+    if $\zrel{E}{x}{y}{p}$ then $\zrel{E}{y}{x}{p}$ and $\zlma{E}{x}{y}{p}$.
+  \end{definition}
+
+  \begin{definition}[ForcedEqual]
+    $\zfeq{p}{x}{y}$ iff there exists a matching $E$ such that $\zrel{E}{x}{y}{p}$.
+  \end{definition}
+
+  \begin{definition}[ForcedEqualityClass]
+    $\zEqn = \{ ((x,y),p) \mid x \text{ is a name} \text{ and } y \text{ is a name} \text{ and } p \text{ is a condition} \text{ and } \zfeq{p}{x}{y} \}$.
+  \end{definition}
+
+  \begin{lemma}[TripleEqual]
+    Let $a,b,c,d,e,f$ be objects. Assume $((a,b),c) = ((d,e),f)$. Then $a = d$ and $b = e$ and $c = f$.
+  \end{lemma}
+  \begin{proof}
+    $(a,b) = (d,e)$ and $c = f$ (by OrderedPair).
+    Hence the thesis (by OrderedPair).
+  \end{proof}
+
+  \begin{lemma}[EqualityClassMember]
+    $\zrel{\zEqn}{x}{y}{p}$ iff $\zfeq{p}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    If $\zfeq{p}{x}{y}$ then $\zrel{\zEqn}{x}{y}{p}$ (by ForcedEqualityClass, Related).
+
+    If $\zrel{\zEqn}{x}{y}{p}$ then $\zfeq{p}{x}{y}$.
+
+    Proof.
+    Assume $\zrel{\zEqn}{x}{y}{p}$.
+    $((x,y),p) \in \zEqn$ (by Related).
+    Take a name $u$ and a name $v$ and a condition $t$ such that $((x,y),p) = ((u,v),t)$ and $\zfeq{t}{u}{v}$ (by ForcedEqualityClass).
+    $(x,y) = (u,v)$ and $p = t$ (by OrderedPair).
+    $x = u$ and $y = v$ (by OrderedPair).
+    Hence the thesis (by OrderedPair).
+    Qed.
+  \end{proof}
+
+  \begin{definition}[RelatedMore]
+    $\zrmo{E}{F}$ iff for all names $x$ and all names $y$ and all conditions $p$ if $\zrel{E}{x}{y}{p}$ then $\zrel{F}{x}{y}{p}$.
+  \end{definition}
+
+  \begin{lemma}[HitMonotone]
+    Assume $\zrmo{E}{F}$ and $\zhit{E}{z}{y}{q}$. Then $\zhit{F}{z}{y}{q}$.
+  \end{lemma}
+  \begin{proof}
+    Take a name $w$ and a condition $t$ such that $t \zleqc q$ and $\zput{t}{w}{y}$ and $\zrel{E}{z}{w}{t}$ (by Hit).
+    $\zrel{F}{z}{w}{t}$ (by RelatedMore).
+    Hence the thesis (by Hit).
+  \end{proof}
+
+  \begin{lemma}[LeftMatchedMonotone]
+    Assume $\zrmo{E}{F}$ and $\zlma{E}{x}{y}{p}$. Then $\zlma{F}{x}{y}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all names $z$ and all conditions $q$ if $q \zleqc p$ and $\zput{q}{z}{x}$ then $\zhit{F}{z}{y}{q}$ (by LeftMatched, HitMonotone).
+    Hence the thesis (by 1, LeftMatched).
+  \end{proof}
+
+  \begin{lemma}[EqualitySymmetric]
+    Assume $\zfeq{p}{x}{y}$. Then $\zfeq{p}{y}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a matching $E$ such that $\zrel{E}{x}{y}{p}$ (by ForcedEqual).
+    $\zrel{E}{y}{x}{p}$ (by Matching).
+    Hence the thesis (by ForcedEqual).
+  \end{proof}
+
+  \begin{lemma}[EqualityLeft]
+    Assume $\zfeq{p}{x}{y}$. Then $\zlma{\zEqn}{x}{y}{p}$.
+  \end{lemma}
+  \begin{proof}
+    Take a matching $E$ such that $\zrel{E}{x}{y}{p}$ (by ForcedEqual).
+    $\zlma{E}{x}{y}{p}$ (by Matching).
+    (1) For all names $u$ and all names $v$ and all conditions $t$ if $\zrel{E}{u}{v}{t}$ then $\zrel{\zEqn}{u}{v}{t}$
+    (by ForcedEqual, EqualityClassMember).
+    $\zrmo{E}{\zEqn}$ (by 1, RelatedMore).
+    Hence the thesis (by LeftMatchedMonotone).
+  \end{proof}
+
+  \begin{lemma}[EqualityMatching]
+    $\zEqn$ is a matching.
+  \end{lemma}
+  \begin{proof}
+    (1) For all names $x$ and all names $y$ and all conditions $p$ if $\zrel{\zEqn}{x}{y}{p}$ then $\zrel{\zEqn}{y}{x}{p}$ and $\zlma{\zEqn}{x}{y}{p}$
+    (by EqualityClassMember, EqualitySymmetric, EqualityLeft).
+    Hence the thesis (by 1, Matching).
+  \end{proof}
+\end{forthel}
+
+
+\section{The recursive clause}
+
+\begin{forthel}
+  Let $x,y,z,w,v,u$ denote names.
+  Let $p,q,r,s,t$ denote conditions.
+  Let $E,F$ denote classes.
+
+  \begin{theorem}[EqualityClause]
+    Assume $\zlma{\zEqn}{x}{y}{p}$ and $\zlma{\zEqn}{y}{x}{p}$. Then $\zfeq{p}{x}{y}$.
+  \end{theorem}
+  \begin{proof}
+    Define $F = \{ ((u,v),t) \mid u \text{ is a name} \text{ and } v \text{ is a name} \text{ and } t \text{ is a condition} \text{ and }
+    \zlma{\zEqn}{u}{v}{t} \text{ and } \zlma{\zEqn}{v}{u}{t} \}$.
+    (1) For all names $u$ and all names $v$ and all conditions $t$ if $\zlma{\zEqn}{u}{v}{t}$ and $\zlma{\zEqn}{v}{u}{t}$ then $\zrel{F}{u}{v}{t}$
+    (by Related).
+
+    (2) For all names $u$ and all names $v$ and all conditions $t$ if $\zrel{F}{u}{v}{t}$ then $\zlma{\zEqn}{u}{v}{t}$ and $\zlma{\zEqn}{v}{u}{t}$.
+
+    Proof.
+    Let $u$ be a name. Let $v$ be a name. Let $t$ be a condition. Assume $\zrel{F}{u}{v}{t}$.
+    $((u,v),t) \in F$ (by Related).
+    Take a name $a$ and a name $b$ and a condition $c$ such that $((u,v),t) = ((a,b),c)$ and
+    $\zlma{\zEqn}{a}{b}{c}$ and $\zlma{\zEqn}{b}{a}{c}$ (by Related).
+    $(u,v) = (a,b)$ and $t = c$ (by OrderedPair).
+    $u = a$ and $v = b$ (by OrderedPair).
+    Hence the thesis (by OrderedPair).
+    Qed.
+
+    (3) For all names $u$ and all names $v$ and all conditions $t$ if $\zrel{\zEqn}{u}{v}{t}$ then $\zrel{F}{u}{v}{t}$
+    (by 1, EqualityLeft, EqualitySymmetric, EqualityClassMember).
+    (4) $\zrmo{\zEqn}{F}$ (by 3, RelatedMore).
+    (5) For all names $u$ and all names $v$ and all conditions $t$ if $\zrel{F}{u}{v}{t}$ then $\zrel{F}{v}{u}{t}$ and $\zlma{F}{u}{v}{t}$
+    (by 1, 2, 4, LeftMatchedMonotone).
+    $F$ is a matching (by 5, Matching).
+    $\zrel{F}{x}{y}{p}$ (by 1).
+    Hence the thesis (by ForcedEqual).
+  \end{proof}
+\end{forthel}
+\end{document}

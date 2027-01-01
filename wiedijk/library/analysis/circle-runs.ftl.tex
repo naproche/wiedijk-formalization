@@ -1,0 +1,758 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Curves Running Once Around a Circle}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A curve $(u,v)$ on $\Icc{s}{t}$ \emph{runs once around the circle} with centre
+$(p,q)$ and radius $r > 0$, $\crun{u}{v}{p}{q}{r}{s}{t}$, if
+\[ u = p + r \cos \varphi , \qquad v = q + r \sin \varphi \qquad
+   \text{on } \Icc{s}{t} \]
+for a map $\varphi$ with a continuous derivative map $\Phi$ such that
+$\kappa \Phi \geq 0$ and $\varphi(t) - \varphi(s) = 2 \pi \kappa$, where
+$\kappa = \pm 1$ is the direction ($\cang{u}{v}{\varphi}{\Phi}{\kappa}{p}{q}{r}{s}{t}$).
+The curve may stop ($\Phi = 0$ on intervals), but it never turns back.
+
+For such a curve with derivative maps $U, V$ we get $U = -r \Phi \sin\varphi$
+and $V = r \Phi \cos\varphi$, also at the end points of $\Icc{s}{t}$
+(\emph{CircleDerivatives}); the speed is $w = \kappa r \Phi$, the length is
+$\int_s^t w = 2 \pi r$ (\emph{CircleLength}), and the area integrand
+$u V - v U = r^2 \Phi + r \Phi (p \cos\varphi + q \sin\varphi)$ has the
+integral $2 \pi \kappa r^2$ (\emph{CircleArea}). So
+\[ 2 \pi \, \Bigl| \int_s^t (u V - v U) \Bigr| = L^2 \]
+with the length $L$ (\emph{CircleEquality}): the curve satisfies the
+isoperimetric inequality with equality (stated with the hypotheses collected
+in $\ccv{u}{v}{U}{V}{w}{m}{p}{q}{r}{s}{t}$, that is $\crv{u}{v}{U}{V}{w}{m}{s}{t}$
+from \emph{curve-areas} and $\crun{u}{v}{p}{q}{r}{s}{t}$). We write
+$\cro{u}{v}{s}{t}$ if $(u,v)$ runs once around some circle on $\Icc{s}{t}$
+(\emph{CircleRunSome}).
+
+Further, a curve that is similar to a circle run is a circle run
+(\emph{CircleRunSimilar}, with the angle of a unit vector from
+\emph{UnitAngle}; the hypotheses are collected in \emph{CircleSimilarData}).
+If the image of a closed curve under a similarity runs once around a circle,
+then so does the curve itself (\emph{CircleRunBack}, with the inverse
+similarity; the hypotheses are collected in \emph{RunBackData}); and a curve of the form $u = \rho - \rho\cos\sigma$,
+$v = \pm\rho \sin\sigma$ with an arc length $\sigma$ from $0$ to $2\pi$ runs
+once around the circle with centre $(\rho, 0)$ (\emph{CircleFromSine}; the
+hypotheses are collected in $\cfs{u}{v}{\sigma}{w}{c}{\rho}{s}{t}$).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/curve-areas.ftl.tex}]
+  [read \path{wiedijk/library/analysis/arc-functions.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 30]
+
+  [checktime 10]
+\end{forthel}
+
+\section{Signs, square roots and angles}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{lemma}[UnitSign]
+    Let $e$ be a real number such that $e * e = 1$.
+    Then $e = 1$ or $e = -1$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $(e - 1) * (e + 1) = (e * e) - (1 * 1)$ (by DifferenceOfTwoSquares).
+    (2) $(e - 1) * (e + 1) = 0$ (by 1, OneMul, SubSelf).
+    (3) $e - 1 \neq 0$ (by SubZeroEqual).
+    (4) $e + 1 \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    (a) $e = (e + 1) - 1$ (by AddSub).
+    (b) $e = 0 - 1$ (by a).
+    (c) $0 - 1 = -1$ (by ZeroAdd).
+    Contradiction (by b, c).
+    Qed.
+
+    (5) $(e - 1) * (e + 1) = (e - 1) * 0$ (by 2, MulZero).
+    (6) $e + 1 = 0$ (by 3, 5, MulCancel).
+    Contradiction (by 4, 6).
+  \end{proof}
+
+  \begin{lemma}[NonnegativeSquareEqual]
+    Assume $0 \leq x$ and $0 \leq y$ and $x * x = y * y$.
+    Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sqroot{x * x} = \abs{x}$ and $\sqroot{y * y} = \abs{y}$ (by SquareRootOfSquare).
+    (2) $\abs{x} = x$ and $\abs{y} = y$ (by AbsNonnegativeArgument).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[UnitBounds]
+    Let $c,d$ be real numbers such that $(c * c) + (d * d) = 1$.
+    Then $-1 \leq c$ and $c \leq 1$ and $1 - (c * c) = d * d$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq d * d$ (by SquareNonnegative).
+    (2) $c * c \leq (c * c) + (d * d)$ (by 1, SumBound).
+    (3) $\abs{c} \leq 1$ (by 2, SquareAtMostOne).
+    (4) $c \leq \abs{c}$ and $-c \leq \abs{c}$ (by AbsUpperBound).
+    (5) $c \leq 1$ and $-c \leq 1$ (by 3, 4, LessEqTransitive).
+    (6) $-1 \leq c$ (by 5, NegLessEq, NegNeg).
+    (7) $((c * c) + (d * d)) - (c * c) = d * d$ (by AddSubLeft).
+    Hence the thesis (by 5, 6, 7).
+  \end{proof}
+
+  \begin{theorem}[UnitAngle]
+    Let $c,d$ be real numbers such that $(c * c) + (d * d) = 1$.
+    Then there exists a real number $\theta$ such that $\cos(\theta) = c$ and $\sin(\theta) = d$.
+  \end{theorem}
+  \begin{proof}
+    (1) $-1 \leq c$ and $c \leq 1$ and $1 - (c * c) = d * d$ (by UnitBounds).
+    (2) $\acos{c}$ is a real number and $\cos(\acos{c}) = c$ (by 1, ArccosProperty).
+    (3) $0 \leq \sin(\acos{c})$ and $\sin(\acos{c}) * \sin(\acos{c}) = d * d$ (by 1, SinOfArccos).
+    (4) $\sin(\acos{c})$ is a real number (by 2, SinValue).
+    Case $0 \leq d$.
+      (5) $\sin(\acos{c}) = d$ (by 3, 4, NonnegativeSquareEqual).
+      Hence the thesis (by 2, 5).
+    End.
+
+    Case $d < 0$.
+      (6) $0 \leq -d$ (by NegLess, NegZero, LessEq).
+      (7) $(-d) * (-d) = d * d$ (by MulNegNeg).
+      (8) $\sin(\acos{c}) = -d$ (by 3, 4, 6, 7, NonnegativeSquareEqual).
+      (9) $\cos(-\acos{c}) = \cos(\acos{c})$ and $\sin(-\acos{c}) = -\sin(\acos{c})$ (by 2, NegativeArguments).
+      (10) $-\acos{c}$ is a real number (by 2, Negative).
+      (11) $\cos(-\acos{c}) = c$ and $\sin(-\acos{c}) = d$ (by 2, 8, 9, NegNeg).
+      Hence the thesis (by 10, 11).
+    End.
+  \end{proof}
+
+  \begin{lemma}[AngleDifference]
+    $\cos(x - y) = (\cos(x) * \cos(y)) + (\sin(x) * \sin(y))$ and $\sin(x - y) = (\sin(x) * \cos(y)) - (\cos(x) * \sin(y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-y$ is a real number (by Negative).
+    (2) $\sin(x + (-y)) = (\sin(x) * \cos(-y)) + (\cos(x) * \sin(-y))$ and $\cos(x + (-y)) = (\cos(x) * \cos(-y)) - (\sin(x) * \sin(-y))$ (by 1, AdditionTheorems).
+    (3) $\cos(-y) = \cos(y)$ and $\sin(-y) = -\sin(y)$ (by NegativeArguments).
+    (4) $\sin(x)$ is a real number and $\cos(x)$ is a real number and $\sin(y)$ is a real number (by SinValue, CosValue).
+    (5) $\cos(x) * (-\sin(y)) = -(\cos(x) * \sin(y))$ and $\sin(x) * (-\sin(y)) = -(\sin(x) * \sin(y))$ (by 4, MulNegative).
+    (6) $(\cos(x) * \cos(y)) - (-(\sin(x) * \sin(y))) = (\cos(x) * \cos(y)) + (\sin(x) * \sin(y))$ (by NegNeg).
+    Hence the thesis (by 2, 3, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[SignedTrig]
+    Let $e$ be a real number such that $e * e = 1$.
+    Then $\cos(e * y) = \cos(y)$ and $\sin(e * y) = e * \sin(y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e = 1$ or $e = -1$ (by UnitSign).
+    (2) $\sin(y)$ is a real number (by SinValue).
+    Case $e = 1$.
+      (3) $1 * y = y$ and $1 * \sin(y) = \sin(y)$ (by 2, OneMul).
+      Hence the thesis (by 3).
+    End.
+
+    Case $e = -1$.
+      (4) $(-1) * y = -y$ and $(-1) * \sin(y) = -\sin(y)$ (by 2, NegMul, OneMul).
+      (5) $\cos(-y) = \cos(y)$ and $\sin(-y) = -\sin(y)$ (by NegativeArguments).
+      Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{Circle runs}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+  \begin{definition}[CircleAngle]
+    Let $u,v,f,F$ be real maps. Let $e,p,q,r$ be real numbers.
+    $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$ iff $0 < r$ and $e * e = 1$ and $\cdr{F}{f}{s}{t}$ and $s \in \dom(f)$ and $t \in \dom(f)$ and $f(t) - f(s) = e * (\pi + \pi)$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(f)$ and $x \in \dom(F)$ and $0 \leq e * F(x)$ and $u(x) = p + (r * \cos(f(x)))$ and $v(x) = q + (r * \sin(f(x)))$).
+  \end{definition}
+
+  \begin{definition}[CircleRun]
+    Let $u,v$ be real maps. Let $p,q,r$ be real numbers.
+    $\crun{u}{v}{p}{q}{r}{s}{t}$ iff there exist real maps $f,F$ such that there exists a real number $e$ such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+  \end{definition}
+
+  \begin{definition}[CircleRunSome]
+    Let $u,v$ be real maps.
+    $\cro{u}{v}{s}{t}$ iff there exist real numbers $p,q,r$ such that $\crun{u}{v}{p}{q}{r}{s}{t}$.
+  \end{definition}
+
+  \begin{lemma}[CircleRunFacts]
+    Let $u,v,f,F$ be real maps. Let $e,p,q,r$ be real numbers such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    Then $s < t$ and $s \leq t$ and $0 < r$ and $e * e = 1$ and ($e = 1$ or $e = -1$) and $F$ is continuous and $\cdr{F}{f}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(f)$ and $\Icc{s}{t} \subseteq \dom(F)$ and $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ and $s \in \dom(f)$ and $t \in \dom(f)$ and $f(s)$ is a real number and $f(t)$ is a real number and $f(t) - f(s) = e * (\pi + \pi)$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(f)$ and $x \in \dom(F)$ and $f(x)$ is a real number and $F(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$ and $0 \leq e * F(x)$ and $u(x) = p + (r * \cos(f(x)))$ and $v(x) = q + (r * \sin(f(x)))$).
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < r$ and $e * e = 1$ and $\cdr{F}{f}{s}{t}$ and $s \in \dom(f)$ and $t \in \dom(f)$ and $f(t) - f(s) = e * (\pi + \pi)$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(f)$ and $x \in \dom(F)$ and $0 \leq e * F(x)$ and $u(x) = p + (r * \cos(f(x)))$ and $v(x) = q + (r * \sin(f(x)))$) (by CircleAngle).
+    (2) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(f)$ and $\Icc{s}{t} \subseteq \dom(F)$ and $F$ is continuous and for all $x \in \Icc{s}{t}$ $F(x)$ is a derivative of $f$ at $x$ (by 1, ContinuouslyDifferentiable).
+    (3) $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ (by 2, IntervalEndpoints).
+
+    (4) $e = 1$ or $e = -1$ (by 1, UnitSign).
+    (5) $f(s)$ is a real number and $f(t)$ is a real number and for all $x \in \Icc{s}{t}$ ($f(x)$ is a real number and $F(x)$ is a real number) (by 1, RealMapValue).
+    (6) $s \neq t$.
+
+    Proof.
+    Assume the contrary.
+    (a) $f(t) - f(s) = 0$ (by 5, SubSelf).
+    (b) $e * (\pi + \pi) = 0$ (by 1, a).
+    (c) $0 < \pi$ and $\pi < \pi + \pi$ (by PiPositive, AddLess).
+
+    (d) $\pi + \pi \neq 0$ (by c, LessTransitive, LessIrreflexive).
+    (e) $(\pi + \pi) * e = (\pi + \pi) * 0$ (by b, PiPositive, Sum, MulCommutative, MulZero).
+    (f) $e = 0$ (by d, e, MulCancel).
+    (g) $0 * 0 = 0$ and $0 < 1$ (by MulZero, ZeroLessOne).
+    Contradiction (by 1, f, g, LessIrreflexive).
+    Qed.
+
+    (7) $s < t$ (by 2, 6, LessEq).
+    Hence the thesis (by 1, 2, 3, 4, 5, 7).
+  \end{proof}
+
+
+  \begin{lemma}[CircleEndValues]
+    Let $u,v,f,F$ be real maps. Let $e,p,q,r$ be real numbers such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    Then $s \in \dom(f)$ and $t \in \dom(f)$ and $\sin(f(t)) = \sin(f(s))$ and $\cos(f(t)) = \cos(f(s))$.
+  \end{lemma}
+  \begin{proof}
+    (1) ($e = 1$ or $e = -1$) and $s \in \dom(f)$ and $t \in \dom(f)$ and $f(s)$ is a real number and $f(t)$ is a real number and $f(t) - f(s) = e * (\pi + \pi)$ (by CircleRunFacts).
+    (2) $\pi + \pi$ is a real number (by PiPositive, Sum).
+    Case $e = 1$.
+      (3) $f(t) = f(s) + (\pi + \pi)$ (by 1, 2, EndAngleAlgebra).
+      Hence the thesis (by 1, 3, Periodicity).
+    End.
+
+    Case $e = -1$.
+      (4) $f(s) = f(t) + (\pi + \pi)$ (by 1, 2, EndAngleAlgebra).
+      Hence the thesis (by 1, 4, Periodicity).
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{Derivatives and speed of a circle run}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+
+
+  \begin{definition}[DerivativePair]
+    Let $f$ be a real map. Let $c,d,D$ be real numbers.
+    $\dpr{f}{c}{d}{D}{s}{t}$ iff $s < t$ and $\Icc{s}{t} \subseteq \dom(f)$ and $c \in \dom(f)$ and $c \in \Icc{s}{t}$ and $d$ is a derivative of $f$ at $c$ and $D$ is a derivative of $f$ at $c$.
+  \end{definition}
+
+  \begin{lemma}[DerivativePairEqual]
+    Let $f$ be a real map. Let $c,d,D$ be real numbers such that $\dpr{f}{c}{d}{D}{s}{t}$.
+    Then $d = D$.
+  \end{lemma}
+  \begin{proof}
+    (0) $s < t$ and $\Icc{s}{t} \subseteq \dom(f)$ and $c \in \dom(f)$ and $c \in \Icc{s}{t}$ and $d$ is a derivative of $f$ at $c$ and $D$ is a derivative of $f$ at $c$ (by DerivativePair).
+    [prover eprover]
+    Hence the thesis (by 0, EndDerivativeUnique).
+    [prover vampire]
+  \end{proof}
+
+  \begin{theorem}[CircleDerivatives]
+    Let $u,v,U,V$ be real maps such that $\cpath{u}{v}{U}{V}{s}{t}$.
+    Let $f,F$ be real maps. Let $e,p,q,r$ be real numbers such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    Then for all $x \in \Icc{s}{t}$ ($x \in \dom(U)$ and $x \in \dom(V)$ and $U(x) = -((r * F(x)) * \sin(f(x)))$ and $V(x) = (r * F(x)) * \cos(f(x))$).
+  \end{theorem}
+  \begin{proof}
+    (1) $s < t$ and $\Icc{s}{t} \subseteq \dom(f)$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(f)$ and $x \in \dom(F)$ and $f(x)$ is a real number and $F(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$ and $u(x) = p + (r * \cos(f(x)))$ and $v(x) = q + (r * \sin(f(x)))$) (by CircleRunFacts).
+    (2) $\dom(u) = \Icc{s}{t}$ and $\dom(v) = \Icc{s}{t}$ and $\cdr{U}{u}{s}{t}$ and $\cdr{V}{v}{s}{t}$ (by Path).
+    (3) $\Icc{s}{t} \subseteq \dom(U)$ and $\Icc{s}{t} \subseteq \dom(V)$ and for all $x \in \Icc{s}{t}$ ($U(x)$ is a derivative of $u$ at $x$ and $V(x)$ is a derivative of $v$ at $x$) (by 2, ContinuouslyDifferentiable).
+    (4) $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ and $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by CosValue, SinValue).
+
+    (5) For all $y \in \Icc{s}{t}$ ($f(y) \in \dom(\cos)$ and $f(y) \in \dom(\sin)$) (by 1, 4).
+    Take a composition $C$ of $\cos$ after $f$ such that $\dom(C) = \Icc{s}{t}$ (by 1, 4, CompositionOnReals).
+    Take a composition $S$ of $\sin$ after $f$ such that $\dom(S) = \Icc{s}{t}$ (by 1, 4, CompositionOnReals).
+    (6) $\Icc{s}{t} \subseteq \dom(C)$ and $\Icc{s}{t} \subseteq \dom(S)$ (by SubclassReflexive).
+
+    (7) $0$ is a real number (by Zero).
+    Take a real map $g$ such that $\afp{g}{C}{S}{r}{0}{p}{s}{t}$ (by 6, 7, AffinePairExists).
+    Take a real map $h$ such that $\afp{h}{C}{S}{0}{r}{q}{s}{t}$ (by 6, 7, AffinePairExists).
+    (8) $\dom(g) = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(g)$ and $g(x) = ((r * C(x)) + (0 * S(x))) + p$ and $C(x)$ is a real number and $S(x)$ is a real number) (by 7, AffinePairFacts).
+
+    (9) $\dom(h) = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(h)$ and $h(x) = ((0 * C(x)) + (r * S(x))) + q$) (by 7, AffinePairFacts).
+    (10) $\Icc{s}{t} \subseteq \dom(g)$ and $\Icc{s}{t} \subseteq \dom(h)$ and $\dom(g) \subseteq \dom(u)$ and $\dom(h) \subseteq \dom(v)$ (by 2, 8, 9, SubclassReflexive).
+    (11) For all $x \in \Icc{s}{t}$ ($C(x) = \cos(f(x))$ and $S(x) = \sin(f(x))$) (by 6, Composition, Subclass).
+    (12) For all $x \in \dom(g)$ $g(x) = u(x)$.
+
+    Proof.
+    Let $x \in \dom(g)$.
+    (a) $x \in \Icc{s}{t}$ (by 8).
+    (b) $g(x) = ((r * C(x)) + (0 * S(x))) + p$ and $C(x)$ is a real number and $S(x)$ is a real number (by 8, a).
+    (c) $((r * C(x)) + (0 * S(x))) + p = p + (r * C(x))$ (by b, CircleValueAlgebra).
+    (d) $u(x) = p + (r * \cos(f(x)))$ and $C(x) = \cos(f(x))$ (by 1, 11, a).
+    Hence the thesis (by b, c, d).
+    Qed.
+
+    (13) For all $x \in \dom(h)$ $h(x) = v(x)$.
+
+    Proof.
+    Let $x \in \dom(h)$.
+    (a) $x \in \Icc{s}{t}$ (by 9).
+    (b) $h(x) = ((0 * C(x)) + (r * S(x))) + q$ and $C(x)$ is a real number and $S(x)$ is a real number (by 8, 9, a).
+    (c) $((0 * C(x)) + (r * S(x))) + q = q + (r * S(x))$ (by b, CircleValueAlgebra).
+    (d) $v(x) = q + (r * \sin(f(x)))$ and $S(x) = \sin(f(x))$ (by 1, 11, a).
+    Hence the thesis (by b, c, d).
+    Qed.
+
+    Let us show that for all $x \in \Icc{s}{t}$ ($x \in \dom(U)$ and $x \in \dom(V)$ and $U(x) = -((r * F(x)) * \sin(f(x)))$ and $V(x) = (r * F(x)) * \cos(f(x))$).
+      Let $x \in \Icc{s}{t}$.
+      (14) $x \in \dom(g)$ and $x \in \dom(h)$ and $x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(C)$ and $x \in \dom(S)$ and $x \in \dom(f)$ and $x \in \dom(F)$ and $x \in \dom(U)$ and $x \in \dom(V)$ and $f(x) \in \dom(\cos)$ and $f(x) \in \dom(\sin)$ (by 1, 2, 3, 5, 6, 10, Subclass).
+      (15) $f(x)$ is a real number and $F(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$ (by 1).
+
+      (16) $-\sin(f(x))$ is a derivative of $\cos$ at $f(x)$ and $\cos(f(x))$ is a derivative of $\sin$ at $f(x)$ (by 15, CosDerivative, SinDerivative).
+      (17) $(-\sin(f(x))) * F(x)$ is a derivative of $C$ at $x$ (by 14, 15, 16, ChainRule).
+      (18) $\cos(f(x)) * F(x)$ is a derivative of $S$ at $x$ (by 14, 15, 16, ChainRule).
+
+      (19) $(r * ((-\sin(f(x))) * F(x))) + (0 * (\cos(f(x)) * F(x)))$ is a derivative of $g$ at $x$ (by 7, 17, 18, AffineDerivative).
+      (20) $(0 * ((-\sin(f(x))) * F(x))) + (r * (\cos(f(x)) * F(x)))$ is a derivative of $h$ at $x$ (by 7, 17, 18, AffineDerivative).
+      (25) $\sin(f(x))$ is a real number and $\cos(f(x))$ is a real number (by 15, SinValue, CosValue).
+      (25a) $(r * ((-\sin(f(x))) * F(x))) + (0 * (\cos(f(x)) * F(x))) = -((r * F(x)) * \sin(f(x)))$ and $(0 * ((-\sin(f(x))) * F(x))) + (r * (\cos(f(x)) * F(x))) = (r * F(x)) * \cos(f(x))$ (by 15, 25, CircleDerivativeAlgebra).
+
+      (19b) $-((r * F(x)) * \sin(f(x)))$ is a derivative of $g$ at $x$ and $(r * F(x)) * \cos(f(x))$ is a derivative of $h$ at $x$ (by 19, 20, 25a).
+      (21) $U(x)$ is a derivative of $g$ at $x$ (by 3, 10, 12, 14, RestrictionDerivative).
+      (22) $V(x)$ is a derivative of $h$ at $x$ (by 3, 10, 13, 14, RestrictionDerivative).
+      [timelimit 10]
+      (25b) $\dpr{g}{x}{U(x)}{-((r * F(x)) * \sin(f(x)))}{s}{t}$ and $\dpr{h}{x}{V(x)}{(r * F(x)) * \cos(f(x))}{s}{t}$ (by 1, 10, 14, 19b, 21, 22, DerivativePair).
+      [timelimit 30]
+
+      [prover eprover]
+      (26) $U(x) = -((r * F(x)) * \sin(f(x)))$ (by 25b, DerivativePairEqual).
+      (27) $V(x) = (r * F(x)) * \cos(f(x))$ (by 25b, DerivativePairEqual).
+      [prover vampire]
+      Hence the thesis (by 14, 26, 27).
+    End.
+  \end{proof}
+
+
+  \begin{theorem}[CircleLength]
+    Let $u,v,U,V$ be real maps such that $\cpath{u}{v}{U}{V}{s}{t}$.
+    Let $f,F$ be real maps. Let $e,p,q,r$ be real numbers such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    Let $w$ be a real map such that $w$ is continuous and $\spd{w}{U}{V}{s}{t}$.
+    Then $\Int{w}{s}{t} = (\pi + \pi) * r$.
+  \end{theorem}
+  \begin{proof}
+    (1) $s \leq t$ and $e * e = 1$ and $F$ is continuous and $\Icc{s}{t} \subseteq \dom(f)$ and $\Icc{s}{t} \subseteq \dom(F)$ and $f(t) - f(s) = e * (\pi + \pi)$ and for all $x \in \Icc{s}{t}$ ($F(x)$ is a derivative of $f$ at $x$ and $F(x)$ is a real number) (by CircleRunFacts).
+    (1a) $0 < r$ and for all $x \in \Icc{s}{t}$ ($f(x)$ is a real number and $0 \leq e * F(x)$) (by CircleRunFacts).
+    (1c) For all $x \in \Icc{s}{t}$ ($((-((r * F(x)) * \sin(f(x)))) * (-((r * F(x)) * \sin(f(x))))) + (((r * F(x)) * \cos(f(x))) * ((r * F(x)) * \cos(f(x)))) = (r * F(x)) * (r * F(x))$ and $((e * r) * F(x)) * ((e * r) * F(x)) = (r * F(x)) * (r * F(x))$ and $F(x)$ is a real number and $r * F(x)$ is a real number).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (b) $\sin(f(x))$ is a real number and $\cos(f(x))$ is a real number and $(\sin(f(x)) * \sin(f(x))) + (\cos(f(x)) * \cos(f(x))) = 1$ (by 1a, SinValue, CosValue, Pythagoras).
+    (c) $F(x)$ is a real number and $r * F(x)$ is a real number (by 1, Product).
+    (d1) $((-((r * F(x)) * \sin(f(x)))) * (-((r * F(x)) * \sin(f(x))))) + (((r * F(x)) * \cos(f(x))) * ((r * F(x)) * \cos(f(x)))) = (r * F(x)) * (r * F(x))$ (by b, c, CircleSpeedAlgebra).
+    (d2) $((e * r) * F(x)) * ((e * r) * F(x)) = (r * F(x)) * (r * F(x))$ (by 1, c, CircleSignAlgebra).
+    Hence the thesis (by c, d1, d2).
+    Qed.
+
+    (1b) For all $x \in \Icc{s}{t}$ ($U(x) = -((r * F(x)) * \sin(f(x)))$ and $V(x) = (r * F(x)) * \cos(f(x))$) (by CircleDerivatives).
+    (2) For all $x \in \Icc{s}{t}$ ($x \in \dom(w)$ and $w(x) = (e * r) * F(x)$).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $x \in \dom(w)$ and $w(x)$ is a real number and $0 \leq w(x)$ and $w(x) * w(x) = (U(x) * U(x)) + (V(x) * V(x))$ (by SpeedFacts).
+    (c) $F(x)$ is a real number and $r * F(x)$ is a real number and $((e * r) * F(x)) * ((e * r) * F(x)) = (r * F(x)) * (r * F(x))$ (by 1c).
+    (d) $(U(x) * U(x)) + (V(x) * V(x)) = (r * F(x)) * (r * F(x))$ (by 1b, 1c).
+
+    (e) $(e * r) * F(x) = r * (e * F(x))$ (by c, MulAssociative, MulCommutative).
+    (f) $0 \leq r$ (by 1a, LessEq).
+    (g) $0 \leq (e * r) * F(x)$ (by 1a, e, f, ProductNonnegative).
+    (h) $w(x) = (e * r) * F(x)$ (by a, d, g, NonnegativeSquareEqual).
+    Hence the thesis (by a, h).
+    Qed.
+
+    (3) $e * r$ is a real number (by Product).
+    Take a scaling $N$ of $F$ by $e * r$ such that $\dom(N) = \Icc{s}{t}$ (by 1, 3, ScalingExists).
+
+    (4) $N$ is a real map and $\Icc{s}{t} \subseteq \dom(N)$ (by Scaling, SubclassReflexive).
+    (5) $N$ is continuous and $\Int{N}{s}{t} = (e * r) * \Int{F}{s}{t}$ (by 1, 3, 4, IntegralScaling).
+    (6) $s \in \dom(f)$ and $t \in \dom(f)$ and $\Int{F}{s}{t} = f(t) - f(s)$ (by 1, CdrIntegral).
+    (7) $\Icc{s}{t} \subseteq \dom(w)$ (by CurveSpeed).
+    (8) For all $x \in \Icc{s}{t}$ ($x \in \dom(w)$ and $x \in \dom(N)$ and $w(x) = N(x)$).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $x \in \dom(w)$ and $x \in \dom(N)$ (by 4, 7, Subclass).
+    (b) $N(x) = (e * r) * F(x)$ (by a, Scaling).
+    Hence the thesis (by 2, a, b).
+    Qed.
+
+    (8a) $\aon{w}{N}{s}{t}$ (by 8, AgreeOn).
+    (9) $\Int{w}{s}{t} = \Int{N}{s}{t}$ (by 1, 4, 5, 7, 8a, AgreeingIntegrals).
+    (10) $\pi + \pi$ is a real number (by PiPositive, Sum).
+    (11) $(e * r) * (e * (\pi + \pi)) = (\pi + \pi) * r$ (by 1, 10, CircleLengthAlgebra).
+    Hence the thesis (by 1, 5, 6, 9, 11).
+  \end{proof}
+\end{forthel}
+
+\section{The area of a circle run}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+
+  \begin{theorem}[CircleAreaIntegrand]
+    Let $u,v,U,V$ be real maps such that $\cpath{u}{v}{U}{V}{s}{t}$.
+    Let $f,F$ be real maps. Let $e,p,q,r$ be real numbers such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    Let $m$ be a real map such that $\carea{m}{u}{v}{U}{V}{s}{t}$.
+    Then for all $x \in \Icc{s}{t}$ ($x \in \dom(m)$ and $m(x) = ((r * r) * F(x)) + ((r * F(x)) * ((p * \cos(f(x))) + (q * \sin(f(x)))))$).
+  \end{theorem}
+  \begin{proof}
+    (1) For all $x \in \Icc{s}{t}$ ($f(x)$ is a real number and $F(x)$ is a real number and $u(x) = p + (r * \cos(f(x)))$ and $v(x) = q + (r * \sin(f(x)))$) (by CircleRunFacts).
+    (2) For all $x \in \Icc{s}{t}$ ($U(x) = -((r * F(x)) * \sin(f(x)))$ and $V(x) = (r * F(x)) * \cos(f(x))$) (by CircleDerivatives).
+    (3) $\dom(m) = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($m(x) = (u(x) * V(x)) - (v(x) * U(x))$) (by AreaIntegrand).
+    Let us show that for all $x \in \Icc{s}{t}$ ($x \in \dom(m)$ and $m(x) = ((r * r) * F(x)) + ((r * F(x)) * ((p * \cos(f(x))) + (q * \sin(f(x)))))$).
+      Let $x \in \Icc{s}{t}$.
+
+      (4) $\sin(f(x))$ is a real number and $\cos(f(x))$ is a real number and $(\sin(f(x)) * \sin(f(x))) + (\cos(f(x)) * \cos(f(x))) = 1$ (by 1, SinValue, CosValue, Pythagoras).
+      (5) $m(x) = ((p + (r * \cos(f(x)))) * ((r * F(x)) * \cos(f(x)))) - ((q + (r * \sin(f(x)))) * (-((r * F(x)) * \sin(f(x)))))$ (by 1, 2, 3).
+      (6) $m(x) = ((r * r) * F(x)) + ((r * F(x)) * ((p * \cos(f(x))) + (q * \sin(f(x)))))$ (by 1, 4, 5, CircleAreaAlgebra).
+      Hence the thesis (by 3, 6).
+    End.
+  \end{proof}
+
+
+
+  \begin{theorem}[CircleArea]
+    Let $u,v,U,V$ be real maps such that $\cpath{u}{v}{U}{V}{s}{t}$.
+    Let $f,F$ be real maps. Let $e,p,q,r$ be real numbers such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    Let $m$ be a real map such that $m$ is continuous and $\carea{m}{u}{v}{U}{V}{s}{t}$.
+    Then $\Int{m}{s}{t} = e * ((\pi + \pi) * (r * r))$.
+  \end{theorem}
+  \begin{proof}
+    (1) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(f)$ and $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ and $f(s)$ is a real number and $f(t)$ is a real number and $f(t) - f(s) = e * (\pi + \pi)$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(f)$ and $f(x)$ is a real number and $F(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$) (by CircleRunFacts).
+    (2) For all $x \in \Icc{s}{t}$ ($x \in \dom(m)$ and $m(x) = ((r * r) * F(x)) + ((r * F(x)) * ((p * \cos(f(x))) + (q * \sin(f(x)))))$) (by CircleAreaIntegrand).
+    (3) $\sin(f(t)) = \sin(f(s))$ and $\cos(f(t)) = \cos(f(s))$ (by CircleEndValues).
+
+    (4) $\cos$ is a real map and $\dom(\cos) = \mathbb{R}$ and $\sin$ is a real map and $\dom(\sin) = \mathbb{R}$ (by CosValue, SinValue).
+    (5) For all $y \in \Icc{s}{t}$ ($f(y) \in \dom(\cos)$ and $f(y) \in \dom(\sin)$) (by 1, 4).
+    Take a composition $C$ of $\cos$ after $f$ such that $\dom(C) = \Icc{s}{t}$ (by 1, 4, CompositionOnReals).
+    Take a composition $S$ of $\sin$ after $f$ such that $\dom(S) = \Icc{s}{t}$ (by 1, 4, CompositionOnReals).
+
+    (6) $\Icc{s}{t} \subseteq \dom(C)$ and $\Icc{s}{t} \subseteq \dom(S)$ (by SubclassReflexive).
+    (7) $1$ is a real number and $0$ is a real number and $r * r$ is a real number and $r * p$ is a real number and $-(r * q)$ is a real number (by One, Zero, Product, Negative).
+    Take a real map $A$ such that $\afp{A}{f}{S}{r * r}{r * p}{0}{s}{t}$ (by 1, 6, 7, AffinePairExists).
+    (8) $\Icc{s}{t} \subseteq \dom(A)$ (by 7, AffinePairFacts, SubclassReflexive).
+    Take a real map $T$ such that $\afp{T}{A}{C}{1}{-(r * q)}{0}{s}{t}$ (by 6, 7, 8, AffinePairExists).
+    (9) $\Icc{s}{t} \subseteq \dom(T)$ (by 7, AffinePairFacts, SubclassReflexive).
+    (10) For all $x \in \Icc{s}{t}$ $m(x)$ is a derivative of $T$ at $x$.
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $x \in \dom(C)$ and $x \in \dom(S)$ and $x \in \dom(f)$ and $f(x) \in \dom(\cos)$ and $f(x) \in \dom(\sin)$ (by 1, 5, 6, Subclass).
+    (b) $f(x)$ is a real number and $F(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$ (by 1).
+    (c) $-\sin(f(x))$ is a derivative of $\cos$ at $f(x)$ and $\cos(f(x))$ is a derivative of $\sin$ at $f(x)$ (by b, CosDerivative, SinDerivative).
+    (d) $(-\sin(f(x))) * F(x)$ is a derivative of $C$ at $x$ and $\cos(f(x)) * F(x)$ is a derivative of $S$ at $x$ (by a, b, c, ChainRule).
+
+    (e) $((r * r) * F(x)) + ((r * p) * (\cos(f(x)) * F(x)))$ is a derivative of $A$ at $x$ (by 7, b, d, AffineDerivative).
+    (f) $(1 * (((r * r) * F(x)) + ((r * p) * (\cos(f(x)) * F(x))))) + ((-(r * q)) * ((-\sin(f(x))) * F(x)))$ is a derivative of $T$ at $x$ (by 7, d, e, AffineDerivative).
+    (g) $\sin(f(x))$ is a real number and $\cos(f(x))$ is a real number (by b, SinValue, CosValue).
+    (h) $(1 * (((r * r) * F(x)) + ((r * p) * (\cos(f(x)) * F(x))))) + ((-(r * q)) * ((-\sin(f(x))) * F(x))) = ((r * r) * F(x)) + ((r * F(x)) * ((p * \cos(f(x))) + (q * \sin(f(x)))))$ (by b, g, CirclePrimitiveAlgebra).
+    Hence the thesis (by 2, f, h).
+    Qed.
+
+    (11) $\Icc{s}{t} \subseteq \dom(m)$ (by AreaIntegrand, SubclassReflexive).
+    [timelimit 10]
+    (11a) $\cdr{m}{T}{s}{t}$ (by 1, 9, 10, 11, ContinuouslyDifferentiable).
+    [timelimit 30]
+    [prover eprover]
+    (12) $\Int{m}{s}{t} = T(t) - T(s)$ (by 11a, CdrIntegral).
+    [prover vampire]
+    (15) $C(t) = \cos(f(t))$ and $C(s) = \cos(f(s))$ and $S(t) = \sin(f(t))$ and $S(s) = \sin(f(s))$ (by 1, 6, Composition, Subclass).
+
+    (12a) $C(s)$ is a real number and $S(s)$ is a real number (by 1, 15, CosValue, SinValue).
+    [prover eprover]
+    (12b) $(((1 * ((((r * r) * f(t)) + ((r * p) * S(s))) + 0)) + ((-(r * q)) * C(s))) + 0) - (((1 * ((((r * r) * f(s)) + ((r * p) * S(s))) + 0)) + ((-(r * q)) * C(s))) + 0) = (r * r) * (f(t) - f(s))$ (by 1, 7, 12a, CircleEndAlgebra).
+    [prover vampire]
+    (13) $T(t) = ((1 * A(t)) + ((-(r * q)) * C(t))) + 0$ and $T(s) = ((1 * A(s)) + ((-(r * q)) * C(s))) + 0$ (by 1, 7, AffinePairFacts).
+    (14) $A(t) = (((r * r) * f(t)) + ((r * p) * S(t))) + 0$ and $A(s) = (((r * r) * f(s)) + ((r * p) * S(s))) + 0$ (by 1, 7, AffinePairFacts).
+
+    (16) $C(t) = C(s)$ and $S(t) = S(s)$ (by 1, 3, 15).
+    [prover eprover]
+    (17) $T(t) - T(s) = (r * r) * (f(t) - f(s))$ (by 12b, 13, 14, 16).
+    [prover vampire]
+    (18) $(r * r) * (e * (\pi + \pi)) = e * ((\pi + \pi) * (r * r))$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 1, 12, 17, 18).
+  \end{proof}
+
+
+  \begin{definition}[CircleCurveData]
+    Let $u,v,U,V,w,m$ be real maps. Let $p,q,r$ be real numbers.
+    $\ccv{u}{v}{U}{V}{w}{m}{p}{q}{r}{s}{t}$ iff $\crv{u}{v}{U}{V}{w}{m}{s}{t}$ and $\crun{u}{v}{p}{q}{r}{s}{t}$.
+  \end{definition}
+
+  \begin{theorem}[CircleEquality]
+    Let $u,v,U,V,w,m$ be real maps. Let $p,q,r$ be real numbers such that $\ccv{u}{v}{U}{V}{w}{m}{p}{q}{r}{s}{t}$.
+    Then $\Int{w}{s}{t} = (\pi + \pi) * r$ and $(\pi + \pi) * \abs{\Int{m}{s}{t}} = \Int{w}{s}{t} * \Int{w}{s}{t}$.
+  \end{theorem}
+  \begin{proof}
+    (00) $\crv{u}{v}{U}{V}{w}{m}{s}{t}$ and $\crun{u}{v}{p}{q}{r}{s}{t}$ (by CircleCurveData).
+    (0) $\cpath{u}{v}{U}{V}{s}{t}$ and $w$ is continuous and $\spd{w}{U}{V}{s}{t}$ and $m$ is continuous and $\carea{m}{u}{v}{U}{V}{s}{t}$ (by 00, CurveData).
+    Take real maps $f,F$ such that there exists a real number $e$ such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$ (by 00, CircleRun).
+    Take a real number $e$ such that $\cang{u}{v}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    (1) $0 < r$ and ($e = 1$ or $e = -1$) (by CircleRunFacts).
+    (2) $\Int{w}{s}{t} = (\pi + \pi) * r$ (by CircleLength).
+    (3) $\Int{m}{s}{t} = e * ((\pi + \pi) * (r * r))$ (by CircleArea).
+
+    (4) $0 < \pi$ and $\pi < \pi + \pi$ and $\pi + \pi$ is a real number (by PiPositive, AddLess, Sum).
+    (5) $0 \leq \pi + \pi$ and $0 \leq r * r$ (by 4, LessTransitive, LessEq, SquareNonnegative).
+    (6) $0 \leq (\pi + \pi) * (r * r)$ (by 5, ProductNonnegative).
+    (7) $\abs{\Int{m}{s}{t}} = (\pi + \pi) * (r * r)$ (by 1, 3, 6, UnitAbs).
+    (8) $(\pi + \pi) * ((\pi + \pi) * (r * r)) = ((\pi + \pi) * r) * ((\pi + \pi) * r)$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 2, 7, 8).
+  \end{proof}
+
+\end{forthel}
+
+\section{Similar curves}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+
+
+  \begin{definition}[CircleSimilarData]
+    Let $u,v,u',v'$ be real maps. Let $k,c,d,g,h,p,q,r$ be real numbers.
+    $\csd{u}{v}{u'}{v'}{k}{c}{d}{g}{h}{p}{q}{r}{s}{t}$ iff $0 < k$ and $(c * c) + (d * d) = 1$ and $\afp{u}{u'}{v'}{k * c}{k * d}{g}{s}{t}$ and $\afp{v}{u'}{v'}{-(k * d)}{k * c}{h}{s}{t}$ and $\crun{u'}{v'}{p}{q}{r}{s}{t}$.
+  \end{definition}
+
+  \begin{theorem}[CircleRunSimilar]
+    Let $u,v,u',v'$ be real maps. Let $k,c,d,g,h,p,q,r$ be real numbers such that $\csd{u}{v}{u'}{v'}{k}{c}{d}{g}{h}{p}{q}{r}{s}{t}$.
+    Then $\crun{u}{v}{(((k * c) * p) + ((k * d) * q)) + g}{(((-(k * d)) * p) + ((k * c) * q)) + h}{k * r}{s}{t}$.
+  \end{theorem}
+  \begin{proof}
+    (00) $0 < k$ and $(c * c) + (d * d) = 1$ and $\afp{u}{u'}{v'}{k * c}{k * d}{g}{s}{t}$ and $\afp{v}{u'}{v'}{-(k * d)}{k * c}{h}{s}{t}$ and $\crun{u'}{v'}{p}{q}{r}{s}{t}$ (by CircleSimilarData).
+    (0) $k * c$ is a real number and $k * d$ is a real number and $-(k * d)$ is a real number (by Product, Negative).
+    Take real maps $f,F$ such that there exists a real number $e$ such that $\cang{u'}{v'}{f}{F}{e}{p}{q}{r}{s}{t}$ (by 00, CircleRun).
+
+    Take a real number $e$ such that $\cang{u'}{v'}{f}{F}{e}{p}{q}{r}{s}{t}$.
+    (1) $s \leq t$ and $0 < r$ and $e * e = 1$ and $F$ is continuous and $\Icc{s}{t} \subseteq \dom(f)$ and $\Icc{s}{t} \subseteq \dom(F)$ and $s \in \Icc{s}{t}$ and $t \in \Icc{s}{t}$ and $f(t) - f(s) = e * (\pi + \pi)$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(f)$ and $x \in \dom(F)$ and $f(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$ and $0 \leq e * F(x)$ and $u'(x) = p + (r * \cos(f(x)))$ and $v'(x) = q + (r * \sin(f(x)))$) (by CircleRunFacts).
+    Take a real number $\theta$ such that $\cos(\theta) = c$ and $\sin(\theta) = d$ (by UnitAngle).
+
+    (2) $1$ is a real number and $0$ is a real number and $-\theta$ is a real number (by One, Zero, Negative).
+    Take a real map $f'$ such that $\afp{f'}{f}{f}{1}{0}{-\theta}{s}{t}$ (by 1, 2, AffinePairExists).
+    (3) $\dom(f') = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(f')$ and $f'(x) = ((1 * f(x)) + (0 * f(x))) + (-\theta)$) (by 2, AffinePairFacts).
+    (4) For all $x \in \Icc{s}{t}$ ($f'(x) = f(x) - \theta$ and $F(x)$ is a derivative of $f'$ at $x$).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $f(x)$ is a real number and $F(x)$ is a derivative of $f$ at $x$ and $F(x)$ is a real number (by 1, Derivative).
+    (b) $((1 * f(x)) + (0 * f(x))) + (-\theta) = f(x) - \theta$ and $(1 * F(x)) + (0 * F(x)) = F(x)$ (by a, ArcLengthShiftAlgebra).
+    (c) $(1 * F(x)) + (0 * F(x))$ is a derivative of $f'$ at $x$ (by 2, a, AffineDerivative).
+
+    [prover eprover]
+    (d) $f'(x) = f(x) - \theta$ (by 3, b).
+    Hence the thesis (by b, c, d).
+    [prover vampire]
+    Qed.
+
+    (5) $\Icc{s}{t} \subseteq \dom(f')$ (by 3, SubclassReflexive).
+    (6) $\cdr{F}{f'}{s}{t}$ (by 1, 4, 5, ContinuouslyDifferentiable).
+    (7) $s \in \dom(f')$ and $t \in \dom(f')$ and $f'(t) - f'(s) = e * (\pi + \pi)$.
+
+    Proof.
+    (a) $f'(t) = f(t) - \theta$ and $f'(s) = f(s) - \theta$ (by 1, 4).
+    (b) $(f(t) - \theta) - (f(s) - \theta) = f(t) - f(s)$ (by SubSubRight).
+    Hence the thesis (by 1, 3, a, b).
+    Qed.
+
+    (8) $\dom(u) = \Icc{s}{t}$ and $\dom(v) = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $u(x) = (((k * c) * u'(x)) + ((k * d) * v'(x))) + g$ and $v(x) = (((-(k * d)) * u'(x)) + ((k * c) * v'(x))) + h$) (by 0, AffinePairFacts).
+    (9) $0 < k * r$ (by 1, PositiveProduct).
+    Let us show that for all $x \in \Icc{s}{t}$ ($u(x) = ((((k * c) * p) + ((k * d) * q)) + g) + ((k * r) * \cos(f'(x)))$ and $v(x) = ((((-(k * d)) * p) + ((k * c) * q)) + h) + ((k * r) * \sin(f'(x)))$).
+      Let $x \in \Icc{s}{t}$.
+      (10a) $f(x)$ is a real number (by 1).
+
+      (12) $\cos(f(x))$ is a real number and $\sin(f(x))$ is a real number (by 10a, CosValue, SinValue).
+      (14) $(((k * c) * (p + (r * \cos(f(x))))) + ((k * d) * (q + (r * \sin(f(x)))))) + g = ((((k * c) * p) + ((k * d) * q)) + g) + ((k * r) * ((\cos(f(x)) * c) + (\sin(f(x)) * d)))$ (by 12, SimilarCircleAlgebraA).
+      (15) $(((-(k * d)) * (p + (r * \cos(f(x))))) + ((k * c) * (q + (r * \sin(f(x)))))) + h = ((((-(k * d)) * p) + ((k * c) * q)) + h) + ((k * r) * ((\sin(f(x)) * c) - (\cos(f(x)) * d)))$ (by 12, SimilarCircleAlgebraB).
+      (10) $f'(x) = f(x) - \theta$ (by 1, 4).
+      (11) $\cos(f'(x)) = (\cos(f(x)) * c) + (\sin(f(x)) * d)$ and $\sin(f'(x)) = (\sin(f(x)) * c) - (\cos(f(x)) * d)$ (by 10, 10a, AngleDifference).
+
+      [prover eprover]
+      (13) $u(x) = (((k * c) * (p + (r * \cos(f(x))))) + ((k * d) * (q + (r * \sin(f(x)))))) + g$ and $v(x) = (((-(k * d)) * (p + (r * \cos(f(x))))) + ((k * c) * (q + (r * \sin(f(x)))))) + h$ (by 1, 8).
+      [prover vampire]
+      Hence the thesis (by 11, 13, 14, 15).
+    End.
+
+    Take real numbers $M,N$ such that $M = (((k * c) * p) + ((k * d) * q)) + g$ and $N = (((-(k * d)) * p) + ((k * c) * q)) + h$.
+    (16) For all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(f')$ and $x \in \dom(F)$ and $0 \leq e * F(x)$) (by 1, 3, 8).
+    (17) $\cang{u}{v}{f'}{F}{e}{M}{N}{k * r}{s}{t}$ (by 1, 6, 7, 9, 16, CircleAngle).
+    Hence the thesis (by 17, CircleRun).
+  \end{proof}
+
+
+
+  \begin{definition}[RunBackData]
+    Let $u',v',U',V',u,v,U,V$ be real maps. Let $k,c,d,g,h$ be real numbers.
+    $\rbk{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{s}{t}$ iff $\smd{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{s}{t}$ and $s \in \dom(u)$ and $s \in \dom(v)$ and $g = -(((k * c) * u(s)) + ((k * d) * v(s)))$ and $h = ((k * d) * u(s)) - ((k * c) * v(s))$ and $\cro{u'}{v'}{s}{t}$.
+  \end{definition}
+
+  \begin{theorem}[CircleRunBack]
+    Let $u',v',U',V',u,v,U,V$ be real maps. Let $k,c,d,g,h$ be real numbers such that $\rbk{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{s}{t}$.
+    Then $\cro{u}{v}{s}{t}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\smd{u'}{v'}{U'}{V'}{u}{v}{U}{V}{k}{c}{d}{g}{h}{s}{t}$ and $s \in \dom(u)$ and $s \in \dom(v)$ and $g = -(((k * c) * u(s)) + ((k * d) * v(s)))$ and $h = ((k * d) * u(s)) - ((k * c) * v(s))$ and $\cro{u'}{v'}{s}{t}$ (by RunBackData).
+    Take real numbers $p,q,r$ such that $\crun{u'}{v'}{p}{q}{r}{s}{t}$ (by 0, CircleRunSome).
+    (1) $\cpath{u}{v}{U}{V}{s}{t}$ and $0 < k$ and $(c * c) + (d * d) = 1$ and $\afp{u'}{u}{v}{k * c}{k * d}{g}{s}{t}$ and $\afp{v'}{u}{v}{-(k * d)}{k * c}{h}{s}{t}$ (by 0, SimilarData).
+    (2) $k * c$ is a real number and $k * d$ is a real number and $-(k * d)$ is a real number (by Product, Negative).
+    (3) $\dom(u) = \Icc{s}{t}$ and $\dom(v) = \Icc{s}{t}$ (by 1, PathUse).
+
+    (4) $u(s)$ is a real number and $v(s)$ is a real number (by RealMapValue).
+    Take a real number $k'$ such that $k' = 1/k$.
+    (5) $k$ is nonzero and $k'$ is positive and $k * k' = 1$ (by 1, ReciprocalPositive, MulReciprocal).
+
+    (6) $\dom(u') = \Icc{s}{t}$ and $\dom(v') = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $u(x)$ is a real number and $v(x)$ is a real number and $u'(x) = (((k * c) * u(x)) + ((k * d) * v(x))) + g$ and $v'(x) = (((-(k * d)) * u(x)) + ((k * c) * v(x))) + h$) (by 1, 2, AffinePairFacts).
+    (7) $\Icc{s}{t} \subseteq \dom(u')$ and $\Icc{s}{t} \subseteq \dom(v')$ (by 6, SubclassReflexive).
+    (8) For all $x \in \Icc{s}{t}$ ($u(x) = (((k' * c) * u'(x)) + ((k' * (-d)) * v'(x))) + u(s)$ and $v(x) = (((-(k' * (-d))) * u'(x)) + ((k' * c) * v'(x))) + v(s)$).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $u(x)$ is a real number and $v(x)$ is a real number and $u'(x) = (((k * c) * u(x)) + ((k * d) * v(x))) + g$ and $v'(x) = (((-(k * d)) * u(x)) + ((k * c) * v(x))) + h$ (by 6).
+    (c) $u(x) - u(s)$ is a real number and $v(x) - v(s)$ is a real number (by 4, a, Negative, Sum).
+    (d0) $((k' * c) * (((k * c) * (u(x) - u(s))) + ((k * d) * (v(x) - v(s))))) + ((k' * (-d)) * (((-(k * d)) * (u(x) - u(s))) + ((k * c) * (v(x) - v(s))))) = u(x) - u(s)$ and $((-(k' * (-d))) * (((k * c) * (u(x) - u(s))) + ((k * d) * (v(x) - v(s))))) + ((k' * c) * (((-(k * d)) * (u(x) - u(s))) + ((k * c) * (v(x) - v(s))))) = v(x) - v(s)$ (by 1, 5, c, InverseAlgebraB).
+
+    (b) $u'(x) = ((k * c) * (u(x) - u(s))) + ((k * d) * (v(x) - v(s)))$ and $v'(x) = ((-(k * d)) * (u(x) - u(s))) + ((k * c) * (v(x) - v(s)))$ (by 4, a, InverseAlgebraA).
+    (d) $((k' * c) * u'(x)) + ((k' * (-d)) * v'(x)) = u(x) - u(s)$ and $((-(k' * (-d))) * u'(x)) + ((k' * c) * v'(x)) = v(x) - v(s)$ (by b, d0).
+    (e) $(u(x) - u(s)) + u(s) = u(x)$ and $(v(x) - v(s)) + v(s) = v(x)$ (by 4, SubAdd).
+    Hence the thesis (by d, e).
+    Qed.
+
+    (9) $-(k' * (-d))$ is a real number and $k' * c$ is a real number and $k' * (-d)$ is a real number and $-d$ is a real number (by Negative, Product).
+    (10) $\afp{u}{u'}{v'}{k' * c}{k' * (-d)}{u(s)}{s}{t}$ and $\afp{v}{u'}{v'}{-(k' * (-d))}{k' * c}{v(s)}{s}{t}$ (by 3, 7, 8, 9, AffinePair).
+    (11) $0 < k'$ and $(c * c) + ((-d) * (-d)) = 1$ (by 1, 5, MulNegNeg).
+    [timelimit 10]
+    (12) $\csd{u}{v}{u'}{v'}{k'}{c}{-d}{u(s)}{v(s)}{p}{q}{r}{s}{t}$ (by 4, 9, 10, 11, CircleSimilarData).
+
+    [timelimit 30]
+    [prover eprover]
+    (13) $\crun{u}{v}{(((k' * c) * p) + ((k' * (-d)) * q)) + u(s)}{(((-(k' * (-d))) * p) + ((k' * c) * q)) + v(s)}{k' * r}{s}{t}$ (by 12, CircleRunSimilar).
+    [prover vampire]
+    (14) $(((k' * c) * p) + ((k' * (-d)) * q)) + u(s)$ is a real number and $(((-(k' * (-d))) * p) + ((k' * c) * q)) + v(s)$ is a real number and $k' * r$ is a real number (by 4, 9, Product, Sum).
+    Hence the thesis (by 13, 14, CircleRunSome).
+  \end{proof}
+\end{forthel}
+
+\section{Circles from sine forms}
+
+\begin{forthel}
+  Let $s,t,x,y,z$ denote real numbers.
+
+
+
+  \begin{definition}[CircleSineData]
+    Let $u,v,\sigma,w$ be real maps. Let $c,a$ be real numbers.
+    $\cfs{u}{v}{\sigma}{w}{c}{a}{s}{t}$ iff $\arl{\sigma}{w}{s}{t}$ and $t \in \dom(\sigma)$ and $\sigma(t) = \pi + \pi$ and $c * c = 1$ and $a \neq 0$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(\sigma)$ and $u(x) = a - (a * \cos(\sigma(x)))$ and $v(x) = (c * a) * \sin(\sigma(x))$).
+  \end{definition}
+
+  \begin{theorem}[CircleFromSineSigned]
+    Let $u,v,\sigma,w$ be real maps. Let $c,p$ be real numbers such that $\cfs{u}{v}{\sigma}{w}{c}{p}{s}{t}$.
+    Let $d,m$ be real numbers such that $d * d = 1$ and $0 < d * p$ and $\cos(m) = -d$ and $\sin(m) = 0$.
+    Then $\crun{u}{v}{p}{0}{d * p}{s}{t}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\arl{\sigma}{w}{s}{t}$ and $t \in \dom(\sigma)$ and $\sigma(t) = \pi + \pi$ and $c * c = 1$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(\sigma)$ and $u(x) = p - (p * \cos(\sigma(x)))$ and $v(x) = (c * p) * \sin(\sigma(x))$) (by CircleSineData).
+    (1) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(\sigma)$ and $\Icc{s}{t} \subseteq \dom(w)$ and $w$ is continuous and $s \in \Icc{s}{t}$ and $\sigma(s) = 0$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(\sigma)$ and $x \in \dom(w)$ and $\sigma(x)$ is a real number and $0 \leq w(x)$ and $w(x)$ is a real number and $w(x)$ is a derivative of $\sigma$ at $x$) (by ArcLengthFacts).
+
+    (2) $t \in \Icc{s}{t}$ (by 1, IntervalEndpoints).
+    (3) $-c$ is a real number and $(-c) * (-c) = 1$ and $0$ is a real number (by Negative, MulNegNeg, Zero).
+    Take a scaling $F$ of $w$ by $-c$ such that $\dom(F) = \Icc{s}{t}$ (by 1, 3, ScalingExists).
+
+    (4) $F$ is continuous and $\Icc{s}{t} \subseteq \dom(F)$ (by 1, ScalingContinuous, SubclassReflexive).
+    Take a real map $f$ such that $\afp{f}{\sigma}{\sigma}{-c}{0}{m}{s}{t}$ (by 1, 3, AffinePairExists).
+    (5) $\dom(f) = \Icc{s}{t}$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(f)$ and $f(x) = (((-c) * \sigma(x)) + (0 * \sigma(x))) + m$) (by 3, AffinePairFacts).
+    (6) For all $x \in \Icc{s}{t}$ ($x \in \dom(F)$ and $F(x) = (-c) * w(x)$ and $F(x)$ is a derivative of $f$ at $x$ and $f(x) = ((-c) * \sigma(x)) + m$ and $0 \leq (-c) * F(x)$).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $x \in \dom(F)$ and $F(x) = (-c) * w(x)$ (by 4, Subclass, Scaling).
+    (b) $w(x)$ is a real number and $\sigma(x)$ is a real number and $w(x)$ is a derivative of $\sigma$ at $x$ and $0 \leq w(x)$ (by 1).
+    [timelimit 10]
+
+    (b2) $\apd{f}{\sigma}{\sigma}{-c}{0}{m}{x}{w(x)}{w(x)}{s}{t}$ (by 3, b, AffinePointData).
+    [timelimit 30]
+    [prover eprover]
+    (c) $((-c) * w(x)) + (0 * w(x))$ is a derivative of $f$ at $x$ (by b2, AffineDerivativeAt).
+    [prover vampire]
+
+    (d) $((-c) * w(x)) + (0 * w(x)) = (-c) * w(x)$ (by 3, b, ArcLengthScaleAlgebra).
+    (e) $(((-c) * \sigma(x)) + (0 * \sigma(x))) + m = ((-c) * \sigma(x)) + m$ (by b, FromSineAngleAlgebra).
+    (f) $(-c) * ((-c) * w(x)) = ((-c) * (-c)) * w(x)$ (by MulAssociative).
+    (g) $0 \leq (-c) * F(x)$ (by 3, a, b, f, OneMul).
+    Hence the thesis (by 5, a, c, d, e, g).
+    Qed.
+
+    (7) $\cdr{F}{f}{s}{t}$ (by 1, 4, 5, 6, SubclassReflexive, ContinuouslyDifferentiable).
+    (8) $s \in \dom(f)$ and $t \in \dom(f)$ and $f(t) - f(s) = (-c) * (\pi + \pi)$.
+
+    Proof.
+    (a) $f(t) = ((-c) * (\pi + \pi)) + m$ and $f(s) = ((-c) * 0) + m$ (by 1, 2, 6).
+    (b) $\pi + \pi$ is a real number (by PiPositive, Sum).
+    (c) $(((-c) * (\pi + \pi)) + m) - (((-c) * 0) + m) = (-c) * (\pi + \pi)$ (by b, FromSineAngleAlgebra).
+    Hence the thesis (by 1, 2, 5, a, c).
+    Qed.
+
+    (9) For all $x \in \Icc{s}{t}$ ($u(x) = p + ((d * p) * \cos(f(x)))$ and $v(x) = 0 + ((d * p) * \sin(f(x)))$).
+
+    Proof.
+    Let $x \in \Icc{s}{t}$.
+    (a) $\sigma(x)$ is a real number and $(-c) * \sigma(x)$ is a real number (by 1, 3, Product).
+    (e) $\cos(\sigma(x))$ is a real number and $\sin(\sigma(x))$ is a real number (by a, CosValue, SinValue).
+
+    (h) $p + ((d * p) * ((-d) * \cos(\sigma(x)))) = p - (p * \cos(\sigma(x)))$ and $0 + ((d * p) * ((d * c) * \sin(\sigma(x)))) = (c * p) * \sin(\sigma(x))$ (by e, FromSineAlgebra).
+    (h2) $(\cos(\sigma(x)) * (-d)) - (((-c) * \sin(\sigma(x))) * 0) = (-d) * \cos(\sigma(x))$ and $(((-c) * \sin(\sigma(x))) * (-d)) + (\cos(\sigma(x)) * 0) = (d * c) * \sin(\sigma(x))$ (by e, SineFormTrigAlgebra).
+
+    (b) $f(x) = ((-c) * \sigma(x)) + m$ (by 1, 6).
+    (c) $\cos(((-c) * \sigma(x)) + m) = (\cos((-c) * \sigma(x)) * \cos(m)) - (\sin((-c) * \sigma(x)) * \sin(m))$ and $\sin(((-c) * \sigma(x)) + m) = (\sin((-c) * \sigma(x)) * \cos(m)) + (\cos((-c) * \sigma(x)) * \sin(m))$ (by a, AdditionTheorems).
+    (d) $\cos((-c) * \sigma(x)) = \cos(\sigma(x))$ and $\sin((-c) * \sigma(x)) = (-c) * \sin(\sigma(x))$ (by 3, a, SignedTrig).
+
+    [prover eprover]
+    (f) $\cos(f(x)) = (-d) * \cos(\sigma(x))$ and $\sin(f(x)) = (d * c) * \sin(\sigma(x))$ (by b, c, d, h2).
+    [prover vampire]
+    (g) $u(x) = p - (p * \cos(\sigma(x)))$ and $v(x) = (c * p) * \sin(\sigma(x))$ (by Subclass).
+    Hence the thesis (by f, g, h).
+    Qed.
+
+    (10) For all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(f)$ and $x \in \dom(F)$ and $0 \leq (-c) * F(x)$) (by 5, 6, Subclass).
+    (11) $\cang{u}{v}{f}{F}{-c}{p}{0}{d * p}{s}{t}$ (by 3, 7, 8, 9, 10, CircleAngle).
+    Hence the thesis (by 11, CircleRun).
+  \end{proof}
+
+  \begin{theorem}[CircleFromSine]
+    Let $u,v,\sigma,w$ be real maps. Let $c,a$ be real numbers such that $\cfs{u}{v}{\sigma}{w}{c}{a}{s}{t}$.
+    Then $\cro{u}{v}{s}{t}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\arl{\sigma}{w}{s}{t}$ and $t \in \dom(\sigma)$ and $\sigma(t) = \pi + \pi$ and $c * c = 1$ and $a \neq 0$ and for all $x \in \Icc{s}{t}$ ($x \in \dom(u)$ and $x \in \dom(v)$ and $x \in \dom(\sigma)$ and $u(x) = a - (a * \cos(\sigma(x)))$ and $v(x) = (c * a) * \sin(\sigma(x))$) (by CircleSineData).
+    (1) $a < 0$ or $0 < a$ (by LessEqTotal, LessEq).
+    Case $0 < a$.
+      (2) $1 * 1 = 1$ and $0 < 1 * a$ and $\cos(\pi) = -1$ and $\sin(\pi) = 0$ and $\pi$ is a real number (by OneMul, ValuesAtPi, PiPositive).
+      (3) $\crun{u}{v}{a}{0}{1 * a}{s}{t}$ (by 2, CircleFromSineSigned).
+      (3a) $0$ is a real number and $1 * a$ is a real number (by Zero, One, Product).
+      Hence the thesis (by 3, 3a, CircleRunSome).
+    End.
+
+    Case $a < 0$.
+      (4) $(-1) * (-1) = 1$ and $(-1) * a = -a$ (by MulNegNeg, OneMul, NegMul).
+      (5) $0 < -a$ (by NegLess, NegZero).
+      (6) $\cos(0) = 1$ and $\sin(0) = 0$ and $-(-1) = 1$ (by ValuesAtZero, NegNeg).
+      (7) $\crun{u}{v}{a}{0}{(-1) * a}{s}{t}$ (by 4, 5, 6, Zero, One, Negative, CircleFromSineSigned).
+      (7a) $0$ is a real number and $(-1) * a$ is a real number (by Zero, One, Negative, Product).
+      Hence the thesis (by 7, 7a, CircleRunSome).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

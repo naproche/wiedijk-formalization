@@ -1,0 +1,583 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Sums over Grids of Points}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A \emph{plane function} is a map $F$ that assigns a real number $F(x,y)$
+to every point $(x,y)$ of the plane. Its \emph{grid sum} over the grid of
+the $N \cdot M$ points $(c + i, d + j)$, $i < N$, $j < M$, is
+\[ \gsum{F}{c}{d}{N}{M} = \sum_{j<M} \lrsum{F}{c}{d + j}{N}, \qquad
+   \lrsum{F}{c}{y}{N} = \sum_{i<N} F(c + i, y) , \]
+a sum of \emph{row sums}. The file shows that grid sums are linear, that
+they vanish for functions that vanish on the grid, and that the grid sum
+of a function that vanishes at all grid points but one is its value at
+that point. It also adds two facts on finite sums: linear combinations of
+sequences, and sums of constant terms.
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/winding-numbers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Two facts on finite sums}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,x,y$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[SequenceMix]
+    Let $f,g,h$ be real sequences.
+    $\seqmix{h}{f}{g}{a}{b}$ iff for all natural numbers $i$ we have $h(i) = (a * f(i)) + (b * g(i))$.
+  \end{definition}
+
+  \begin{definition}[ConstantBelow]
+    Let $f$ be a real sequence.
+    $\constbelow{f}{e}{n}$ iff for all natural numbers $i$ such that $i < n$ we have $f(i) = e$.
+  \end{definition}
+
+  \begin{lemma}[SumCombination]
+    Let $f,g,h$ be real sequences.
+    Assume $\seqmix{h}{f}{g}{a}{b}$.
+    Then $\Sum{h}{n} = (a * \Sum{f}{n}) + (b * \Sum{g}{n})$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ we have $h(i) = (a * f(i)) + (b * g(i))$ (by SequenceMix).
+    (1) For all $i \in \mathbb{N}$ $f(i)$ and $g(i)$ are real numbers (by RealSequence).
+    Define $p(i) = a * f(i)$ for $i \in \mathbb{N}$.
+    Define $q(i) = b * g(i)$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \dom(p)$ and $p(i) = a * f(i)$ and $p(i)$ is a real number (by 1, 2).
+
+    (4) For all natural numbers $i$ $i \in \dom(q)$ and $q(i) = b * g(i)$ and $q(i)$ is a real number (by 1, 2).
+    (5) $p$ is a real sequence and $q$ is a real sequence (by 3, 4, RealSequence).
+    (6) For all natural numbers $i$ we have $h(i) = p(i) + q(i)$ (by 0, 3, 4).
+    (7) $\Sum{h}{n} = \Sum{p}{n} + \Sum{q}{n}$ (by 5, 6, SumAdd).
+    (8) $\Sum{p}{n} = a * \Sum{f}{n}$ (by 3, 5, SumScale).
+    (9) $\Sum{q}{n} = b * \Sum{g}{n}$ (by 4, 5, SumScale).
+    Hence the thesis (by 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[SumConstant]
+    Let $f$ be a real sequence.
+    For all natural numbers $n$ if $\constbelow{f}{e}{n}$ then $\Sum{f}{n} = n * e$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Assume $\constbelow{f}{e}{n}$.
+    (0) For all natural numbers $i$ such that $i < n$ we have $f(i) = e$ (by ConstantBelow).
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    $0 * e = 0$ (by MulZero).
+    Hence the thesis.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (1) $n = m + 1$ (by SubAdd).
+    (2) $m < n$ (by 1, LessSuccessor).
+    (3) $m \prec n$ (by 2, InductionOrder).
+
+    (4) $\constbelow{f}{e}{m}$.
+    Proof.
+    For all natural numbers $i$ such that $i < m$ we have $f(i) = e$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < m$.
+
+    $i < n$ (by 2, LessTransitive).
+    Hence the thesis (by 0).
+    Qed.
+    Hence the thesis (by ConstantBelow).
+    Qed.
+
+    (5) $\Sum{f}{m} = m * e$ (by 3, 4).
+    (6) $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    (7) $f(m) = e$ (by 0, 2).
+    (8) $(m * e) + e = (m + 1) * e$ (by DistributiveRight, OneMul).
+    Hence the thesis (by 1, 5, 6, 7, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Plane functions and grid sums}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,x,y$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[PlaneFunction]
+    A plane function is a map $F$ such that for all real numbers $x,y$ we have $(x,y) \in \dom(F)$ and $F(x,y)$ is a real number.
+  \end{definition}
+
+  \begin{lemma}[PlaneValue]
+    Let $F$ be a plane function.
+    Then $(x,y) \in \dom(F)$ and $F(x,y)$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PlaneFunction).
+  \end{proof}
+
+  \begin{definition}[PlaneBlend]
+    Let $F,G,H$ be plane functions.
+    $\pblend{H}{F}{G}{a}{b}$ iff for all real numbers $x,y$ we have $H(x,y) = (a * F(x,y)) + (b * G(x,y))$.
+  \end{definition}
+
+  \begin{lemma}[PlaneCombinationExists]
+    Let $F$ be a plane function. Let $G$ be a plane function.
+    Then there exists a plane function $H$ such that $\pblend{H}{F}{G}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all objects $\xi,\eta$ if $(\xi,\eta) \in \mathbb{R} \times \mathbb{R}$ then $\xi$ and $\eta$ are real numbers and $(\xi,\eta) \in \dom(F)$ and $(\xi,\eta) \in \dom(G)$ and $F(\xi,\eta)$ and $G(\xi,\eta)$ are real numbers.
+    Proof.
+    Let $\xi,\eta$ be objects. Assume $(\xi,\eta) \in \mathbb{R} \times \mathbb{R}$.
+    Then $\xi \in \mathbb{R}$ and $\eta \in \mathbb{R}$ (by ProductComponents).
+    Hence $\xi$ and $\eta$ are real numbers (by Reals).
+    Hence the thesis (by PlaneFunction).
+    Qed.
+
+    Define $H(x,y) = (a * F(x,y)) + (b * G(x,y))$ for $(x,y)$ in $\mathbb{R} \times \mathbb{R}$.
+    (2) For all real numbers $x,y$ we have $x \in \mathbb{R}$ and $y \in \mathbb{R}$ and $(x,y) \in \mathbb{R} \times \mathbb{R}$ (by Reals, ProductElements).
+    (3) For all real numbers $x,y$ we have $(x,y) \in \dom(H)$ and $H(x,y) = (a * F(x,y)) + (b * G(x,y))$ (by 2).
+    (4) For all real numbers $x,y$ $H(x,y)$ is a real number (by 1, 2, 3).
+    (5) $H$ is a plane function (by 3, 4, PlaneFunction).
+    Hence the thesis (by 3, 5, PlaneBlend).
+  \end{proof}
+
+  \begin{lemma}[GridRowExists]
+    Let $F$ be a plane function.
+    Then there exists a real sequence $f$ such that for all natural numbers $i$ we have $f(i) = F(c + i, y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $c + i$ is a real number and $(c + i, y) \in \dom(F)$ and $F(c + i, y)$ is a real number (by PlaneValue).
+    Define $f(i) = F(c + i, y)$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \dom(f)$ and $f(i)$ is a real number (by 1, 2).
+    (4) $f$ is a real sequence (by 3, RealSequence).
+    (5) For all natural numbers $i$ we have $f(i) = F(c + i, y)$ (by 2).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[GridRow]
+    Let $F$ be a plane function.
+    $\lrow{F}{c}{y}$ is a real sequence $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $i$ we have $f(i) = F(c + i, y)$.
+  \end{definition}
+
+  \begin{definition}[RowSum]
+    Let $F$ be a plane function.
+    $\lrsum{F}{c}{y}{n} = \Sum{\lrow{F}{c}{y}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[RowSumReal]
+    Let $F$ be a plane function.
+    Then $\lrsum{F}{c}{y}{n}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $\lrow{F}{c}{y}$ is a real sequence (by GridRow).
+    Hence the thesis (by RowSum, Sum).
+  \end{proof}
+
+  \begin{lemma}[GridColumnExists]
+    Let $F$ be a plane function.
+    Then there exists a real sequence $g$ such that for all natural numbers $j$ we have $g(j) = \lrsum{F}{c}{d + j}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $j \in \mathbb{N}$ $d + j$ is a real number and $\lrsum{F}{c}{d + j}{n}$ is a real number (by RowSumReal).
+    Define $g(j) = \lrsum{F}{c}{d + j}{n}$ for $j \in \mathbb{N}$.
+    (2) For all natural numbers $j$ $j \in \mathbb{N}$.
+    (3) For all natural numbers $j$ $j \in \dom(g)$ and $g(j)$ is a real number (by 1, 2).
+    (4) $g$ is a real sequence (by 3, RealSequence).
+    (5) For all natural numbers $j$ we have $g(j) = \lrsum{F}{c}{d + j}{n}$ (by 2).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[GridColumn]
+    Let $F$ be a plane function.
+    $\lcol{F}{c}{d}{n}$ is a real sequence $g$ such that $\dom(g) = \mathbb{N}$ and for all natural numbers $j$ we have $g(j) = \lrsum{F}{c}{d + j}{n}$.
+  \end{definition}
+
+  \begin{definition}[GridSum]
+    Let $F$ be a plane function.
+    $\gsum{F}{c}{d}{n}{m} = \Sum{\lcol{F}{c}{d}{n}}{m}$.
+  \end{definition}
+
+  \begin{lemma}[GridSumReal]
+    Let $F$ be a plane function.
+    Then $\gsum{F}{c}{d}{n}{m}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $\lcol{F}{c}{d}{n}$ is a real sequence (by GridColumn).
+    Hence the thesis (by GridSum, Sum).
+  \end{proof}
+\end{forthel}
+
+
+\section{Linearity}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,x,y$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[RowCombination]
+    Let $F$ be a plane function. Let $G$ be a plane function. Let $H$ be a plane function.
+    Assume $\pblend{H}{F}{G}{a}{b}$.
+    Then $\lrsum{H}{c}{y}{n} = (a * \lrsum{F}{c}{y}{n}) + (b * \lrsum{G}{c}{y}{n})$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all real numbers $\xi,\eta$ we have $H(\xi,\eta) = (a * F(\xi,\eta)) + (b * G(\xi,\eta))$ (by PlaneBlend).
+    (1) $\lrow{H}{c}{y}$, $\lrow{F}{c}{y}$ and $\lrow{G}{c}{y}$ are real sequences (by GridRow).
+    (2) For all natural numbers $i$ we have $\lrow{H}{c}{y}(i) = (a * \lrow{F}{c}{y}(i)) + (b * \lrow{G}{c}{y}(i))$.
+    Proof.
+    Let $i$ be a natural number.
+    $c + i$ is a real number.
+
+    $\lrow{H}{c}{y}(i) = H(c + i, y)$ and $\lrow{F}{c}{y}(i) = F(c + i, y)$ and $\lrow{G}{c}{y}(i) = G(c + i, y)$ (by GridRow).
+    Hence the thesis (by 0).
+    Qed.
+    (2a) $\seqmix{\lrow{H}{c}{y}}{\lrow{F}{c}{y}}{\lrow{G}{c}{y}}{a}{b}$ (by 1, 2, SequenceMix).
+    (3) $\Sum{\lrow{H}{c}{y}}{n} = (a * \Sum{\lrow{F}{c}{y}}{n}) + (b * \Sum{\lrow{G}{c}{y}}{n})$ (by 1, 2a, SumCombination).
+    Hence the thesis (by 3, RowSum).
+  \end{proof}
+
+  \begin{lemma}[GridCombination]
+    Let $F$ be a plane function. Let $G$ be a plane function. Let $H$ be a plane function.
+    Assume $\pblend{H}{F}{G}{a}{b}$.
+    Then $\gsum{H}{c}{d}{n}{m} = (a * \gsum{F}{c}{d}{n}{m}) + (b * \gsum{G}{c}{d}{n}{m})$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\lcol{H}{c}{d}{n}$, $\lcol{F}{c}{d}{n}$ and $\lcol{G}{c}{d}{n}$ are real sequences (by GridColumn).
+    (2) For all natural numbers $j$ we have $\lcol{H}{c}{d}{n}(j) = (a * \lcol{F}{c}{d}{n}(j)) + (b * \lcol{G}{c}{d}{n}(j))$.
+    Proof.
+    Let $j$ be a natural number.
+    $d + j$ is a real number.
+    $\lcol{H}{c}{d}{n}(j) = \lrsum{H}{c}{d + j}{n}$ and $\lcol{F}{c}{d}{n}(j) = \lrsum{F}{c}{d + j}{n}$ and $\lcol{G}{c}{d}{n}(j) = \lrsum{G}{c}{d + j}{n}$ (by GridColumn).
+
+    $\lrsum{H}{c}{d + j}{n} = (a * \lrsum{F}{c}{d + j}{n}) + (b * \lrsum{G}{c}{d + j}{n})$ (by RowCombination).
+    Hence the thesis.
+    Qed.
+    (2a) $\seqmix{\lcol{H}{c}{d}{n}}{\lcol{F}{c}{d}{n}}{\lcol{G}{c}{d}{n}}{a}{b}$ (by 1, 2, SequenceMix).
+    (3) $\Sum{\lcol{H}{c}{d}{n}}{m} = (a * \Sum{\lcol{F}{c}{d}{n}}{m}) + (b * \Sum{\lcol{G}{c}{d}{n}}{m})$ (by 1, 2a, SumCombination).
+    Hence the thesis (by 3, GridSum).
+  \end{proof}
+
+  \begin{definition}[GridAgreement]
+    Let $F,G$ be plane functions.
+    $\gridagree{F}{G}{c}{d}{n}{m}$ iff for all natural numbers $i,j$ if $i < n$ and $j < m$ then $F(c + i, d + j) = G(c + i, d + j)$.
+  \end{definition}
+
+  \begin{lemma}[GridAgree]
+    Let $F$ be a plane function. Let $G$ be a plane function.
+    Assume $\gridagree{F}{G}{c}{d}{n}{m}$.
+    Then $\gsum{F}{c}{d}{n}{m} = \gsum{G}{c}{d}{n}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i,j$ if $i < n$ and $j < m$ then $F(c + i, d + j) = G(c + i, d + j)$ (by GridAgreement).
+    (1) $\lcol{F}{c}{d}{n}$ and $\lcol{G}{c}{d}{n}$ are real sequences (by GridColumn).
+    (2) $\lcol{F}{c}{d}{n}$ agrees with $\lcol{G}{c}{d}{n}$ below $m$.
+    Proof.
+    Let $j$ be a natural number. Assume $j < m$.
+
+    $d + j$ is a real number.
+    (2a) $\lrow{F}{c}{d + j}$ and $\lrow{G}{c}{d + j}$ are real sequences (by GridRow).
+    (2b) $\lrow{F}{c}{d + j}$ agrees with $\lrow{G}{c}{d + j}$ below $n$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+
+    $c + i$ is a real number.
+    $\lrow{F}{c}{d + j}(i) = F(c + i, d + j)$ and $\lrow{G}{c}{d + j}(i) = G(c + i, d + j)$ (by GridRow).
+    Hence the thesis (by 0).
+    Qed.
+    (2c) $\lrsum{F}{c}{d + j}{n} = \lrsum{G}{c}{d + j}{n}$ (by 2a, 2b, SumAgree, RowSum).
+
+    $\lcol{F}{c}{d}{n}(j) = \lrsum{F}{c}{d + j}{n}$ and $\lcol{G}{c}{d}{n}(j) = \lrsum{G}{c}{d + j}{n}$ (by GridColumn).
+    Hence the thesis (by 2c).
+    Qed.
+    (3) $\Sum{\lcol{F}{c}{d}{n}}{m} = \Sum{\lcol{G}{c}{d}{n}}{m}$ (by 1, 2, SumAgree).
+    Hence the thesis (by 3, GridSum).
+  \end{proof}
+\end{forthel}
+
+
+\section{Functions that vanish at most grid points}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,x,y$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[RowVanishing]
+    Let $F$ be a plane function.
+    $\rowzero{F}{c}{y}{n}$ iff for all natural numbers $i$ if $i < n$ then $F(c + i, y) = 0$.
+  \end{definition}
+
+  \begin{definition}[GridVanishing]
+    Let $F$ be a plane function.
+    $\gridzero{F}{c}{d}{n}{m}$ iff for all natural numbers $i,j$ if $i < n$ and $j < m$ then $F(c + i, d + j) = 0$.
+  \end{definition}
+
+  \begin{definition}[RowVanishingExcept]
+    Let $F$ be a plane function.
+    $\rowonly{F}{c}{y}{n}{k}$ iff for all natural numbers $i$ if $i < n$ and $i \neq k$ then $F(c + i, y) = 0$.
+  \end{definition}
+
+  \begin{definition}[GridVanishingExcept]
+    Let $F$ be a plane function.
+    $\gridonly{F}{c}{d}{n}{m}{k}{l}$ iff for all natural numbers $i,j$ if $i < n$ and $j < m$ and ($i \neq k$ or $j \neq l$) then $F(c + i, d + j) = 0$.
+  \end{definition}
+
+  \begin{lemma}[RowZero]
+    Let $F$ be a plane function.
+    Assume $\rowzero{F}{c}{y}{n}$.
+    Then $\lrsum{F}{c}{y}{n} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ if $i < n$ then $F(c + i, y) = 0$ (by RowVanishing).
+    (1) $\lrow{F}{c}{y}$ is a real sequence (by GridRow).
+    (2) $\lrow{F}{c}{y}$ vanishes below $n$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+
+    $c + i$ is a real number.
+    $\lrow{F}{c}{y}(i) = F(c + i, y)$ (by GridRow).
+    Hence the thesis (by 0).
+    Qed.
+    Hence the thesis (by 1, 2, SumZeroTerms, RowSum).
+  \end{proof}
+
+  \begin{lemma}[GridZero]
+    Let $F$ be a plane function.
+    Assume $\gridzero{F}{c}{d}{n}{m}$.
+    Then $\gsum{F}{c}{d}{n}{m} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i,j$ if $i < n$ and $j < m$ then $F(c + i, d + j) = 0$ (by GridVanishing).
+    (1) $\lcol{F}{c}{d}{n}$ is a real sequence (by GridColumn).
+    (2) $\lcol{F}{c}{d}{n}$ vanishes below $m$.
+    Proof.
+    Let $j$ be a natural number. Assume $j < m$.
+    $d + j$ is a real number.
+    (2a) $\rowzero{F}{c}{d + j}{n}$.
+    Proof.
+
+    For all natural numbers $i$ if $i < n$ then $F(c + i, d + j) = 0$ (by 0).
+    Hence the thesis (by RowVanishing).
+    Qed.
+    $\lrsum{F}{c}{d + j}{n} = 0$ (by 2a, RowZero).
+    $\lcol{F}{c}{d}{n}(j) = \lrsum{F}{c}{d + j}{n}$ (by GridColumn).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, 2, SumZeroTerms, GridSum).
+  \end{proof}
+
+  \begin{lemma}[RowPoint]
+    Let $F$ be a plane function.
+    Assume $k < n$.
+    Assume $\rowonly{F}{c}{y}{n}{k}$.
+    Then $\lrsum{F}{c}{y}{n} = F(c + k, y)$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ if $i < n$ and $i \neq k$ then $F(c + i, y) = 0$ (by RowVanishingExcept).
+    (1) $\lrow{F}{c}{y}$ is a real sequence (by GridRow).
+    (2) $\lrow{F}{c}{y}$ vanishes below $n$ except at $k$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$ and $i \neq k$.
+    $c + i$ is a real number.
+
+    $\lrow{F}{c}{y}(i) = F(c + i, y)$ (by GridRow).
+    Hence the thesis (by 0).
+    Qed.
+    (3) $\lrsum{F}{c}{y}{n} = \lrow{F}{c}{y}(k)$ (by 1, 2, SumOneTerm, RowSum).
+    $c + k$ is a real number.
+    Hence the thesis (by 3, GridRow).
+  \end{proof}
+
+  \begin{lemma}[GridSinglePoint]
+    Let $F$ be a plane function.
+    Assume $k < n$ and $l < m$.
+    Assume $\gridonly{F}{c}{d}{n}{m}{k}{l}$.
+    Then $\gsum{F}{c}{d}{n}{m} = F(c + k, d + l)$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i,j$ if $i < n$ and $j < m$ and ($i \neq k$ or $j \neq l$) then $F(c + i, d + j) = 0$ (by GridVanishingExcept).
+    (1) $\lcol{F}{c}{d}{n}$ is a real sequence (by GridColumn).
+    (2) $\lcol{F}{c}{d}{n}$ vanishes below $m$ except at $l$.
+    Proof.
+    Let $j$ be a natural number. Assume $j < m$ and $j \neq l$.
+    $d + j$ is a real number.
+
+    (2a) $\rowzero{F}{c}{d + j}{n}$.
+    Proof.
+    For all natural numbers $i$ if $i < n$ then $F(c + i, d + j) = 0$ (by 0).
+    Hence the thesis (by RowVanishing).
+    Qed.
+    $\lrsum{F}{c}{d + j}{n} = 0$ (by 2a, RowZero).
+
+    $\lcol{F}{c}{d}{n}(j) = \lrsum{F}{c}{d + j}{n}$ (by GridColumn).
+    Hence the thesis.
+    Qed.
+    (3) $\gsum{F}{c}{d}{n}{m} = \lcol{F}{c}{d}{n}(l)$ (by 1, 2, SumOneTerm, GridSum).
+    $d + l$ is a real number.
+    (4) $\rowonly{F}{c}{d + l}{n}{k}$.
+
+    Proof.
+    For all natural numbers $i$ if $i < n$ and $i \neq k$ then $F(c + i, d + l) = 0$ (by 0).
+    Hence the thesis (by RowVanishingExcept).
+    Qed.
+    (5) $\lrsum{F}{c}{d + l}{n} = F(c + k, d + l)$ (by 4, RowPoint).
+    $\lcol{F}{c}{d}{n}(l) = \lrsum{F}{c}{d + l}{n}$ (by GridColumn).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{Splitting and reversing}
+
+\noindent
+A sum does not change if the order of its terms is reversed
+(\emph{SumReverse}: if $g(i) = f(j)$ whenever $i + j + 1 = n$, then
+$\sum_{i<n} f(i) = \sum_{i<n} g(i)$). Row sums and grid sums split into the
+sums over consecutive pieces of the row, and of the grid.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,x,y$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[ReversedBelow]
+    Let $f,g$ be real sequences.
+    $\revbelow{g}{f}{n}$ iff for all natural numbers $i,j$ such that $(i + j) + 1 = n$ we have $g(i) = f(j)$.
+  \end{definition}
+
+  \begin{lemma}[SumReverse]
+    For all natural numbers $n$ for all real sequences $f,g$ if $\revbelow{g}{f}{n}$ then $\Sum{f}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Let $f,g$ be real sequences.
+    Assume $\revbelow{g}{f}{n}$.
+    (0) For all natural numbers $i,j$ such that $(i + j) + 1 = n$ we have $g(i) = f(j)$ (by ReversedBelow).
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    Hence the thesis.
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (1) $n = m + 1$ (by SubAdd).
+    (2) $m < n$ (by 1, LessSuccessor).
+    (3) $m \prec n$ (by 2, InductionOrder).
+    Take a real sequence $h$ such that $h$ trails $f$ by $1$ (by OneNatural, TrailExists).
+    (4) $\revbelow{g}{h}{m}$.
+
+    Proof.
+    For all natural numbers $i,j$ such that $(i + j) + 1 = m$ we have $g(i) = h(j)$.
+    Proof.
+    Let $i,j$ be natural numbers. Assume $(i + j) + 1 = m$.
+    $j + 1$ is a natural number (by SuccessorNatural).
+    $(i + (j + 1)) + 1 = n$ (by 1, AddAssociative).
+    $g(i) = f(j + 1)$ (by 0).
+
+    $h(j) = f(1 + j)$ (by Trails).
+    Hence the thesis (by AddCommutative).
+    Qed.
+    Hence the thesis (by ReversedBelow).
+    Qed.
+    (5) $\Sum{h}{m} = \Sum{g}{m}$ (by 3, 4).
+    (6) $\Sum{f}{1 + m} = \Sum{f}{1} + \Sum{h}{m}$ (by OneNatural, SumTrailSplit).
+    (7) $\Sum{f}{1} = f(0)$ (by SumOne).
+    (8) $g(m) = f(0)$.
+
+    Proof.
+    $(m + 0) + 1 = n$ (by 1, AddZero).
+    Hence the thesis (by 0, ZeroNatural).
+    Qed.
+    (9) $\Sum{g}{m + 1} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+
+    (10) $1 + m = m + 1$ (by AddCommutative).
+    (11) $f(0)$ is a real number and $\Sum{g}{m}$ is a real number (by ZeroNatural, RealSequence, Sum).
+    (12) $f(0) + \Sum{g}{m} = \Sum{g}{m} + f(0)$ (by 11, AddCommutative).
+    Hence the thesis (by 1, 5, 6, 7, 8, 9, 10, 12).
+    End.
+  \end{proof}
+
+  \begin{lemma}[RowSplit]
+    Let $F$ be a plane function.
+    Then $\lrsum{F}{c}{y}{m + n} = \lrsum{F}{c}{y}{m} + \lrsum{F}{c + m}{y}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\lrow{F}{c}{y}$ and $\lrow{F}{c + m}{y}$ are real sequences (by GridRow).
+    Take a real sequence $h$ such that $h$ trails $\lrow{F}{c}{y}$ by $m$ (by 1, TrailExists).
+    (2) $\Sum{\lrow{F}{c}{y}}{m + n} = \Sum{\lrow{F}{c}{y}}{m} + \Sum{h}{n}$ (by 1, SumTrailSplit).
+    (3) $h$ agrees with $\lrow{F}{c + m}{y}$ below $n$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    $m + i$ is a natural number (by SumNatural).
+
+    $h(i) = \lrow{F}{c}{y}(m + i)$ (by Trails).
+    $\lrow{F}{c}{y}(m + i) = F(c + (m + i), y)$ (by GridRow).
+    $c + (m + i) = (c + m) + i$ (by AddAssociative).
+    $\lrow{F}{c + m}{y}(i) = F((c + m) + i, y)$ (by GridRow).
+    Hence the thesis.
+    Qed.
+    (4) $\Sum{h}{n} = \Sum{\lrow{F}{c + m}{y}}{n}$ (by 1, 3, SumAgree).
+    Hence the thesis (by 2, 4, RowSum).
+  \end{proof}
+
+  \begin{lemma}[GridSplitRows]
+    Let $F$ be a plane function.
+    Then $\gsum{F}{c}{d}{n}{m + k} = \gsum{F}{c}{d}{n}{m} + \gsum{F}{c}{d + m}{n}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\lcol{F}{c}{d}{n}$ and $\lcol{F}{c}{d + m}{n}$ are real sequences (by GridColumn).
+    Take a real sequence $h$ such that $h$ trails $\lcol{F}{c}{d}{n}$ by $m$ (by 1, TrailExists).
+    (2) $\Sum{\lcol{F}{c}{d}{n}}{m + k} = \Sum{\lcol{F}{c}{d}{n}}{m} + \Sum{h}{k}$ (by 1, SumTrailSplit).
+    (3) $h$ agrees with $\lcol{F}{c}{d + m}{n}$ below $k$.
+    Proof.
+    Let $j$ be a natural number. Assume $j < k$.
+    $m + j$ is a natural number (by SumNatural).
+
+    $h(j) = \lcol{F}{c}{d}{n}(m + j)$ (by Trails).
+    $\lcol{F}{c}{d}{n}(m + j) = \lrsum{F}{c}{d + (m + j)}{n}$ (by GridColumn).
+    $d + (m + j) = (d + m) + j$ (by AddAssociative).
+    $\lcol{F}{c}{d + m}{n}(j) = \lrsum{F}{c}{(d + m) + j}{n}$ (by GridColumn).
+    Hence the thesis.
+    Qed.
+    (4) $\Sum{h}{k} = \Sum{\lcol{F}{c}{d + m}{n}}{k}$ (by 1, 3, SumAgree).
+    Hence the thesis (by 2, 4, GridSum).
+  \end{proof}
+
+  \begin{lemma}[RowWindow]
+    Let $F$ be a plane function.
+    Assume $\rowzero{F}{c}{y}{m}$ and $\rowzero{F}{(c + m) + n}{y}{k}$.
+    Then $\lrsum{F}{c}{y}{m + (n + k)} = \lrsum{F}{c + m}{y}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + k$ is a natural number (by SumNatural).
+    (1) $\lrsum{F}{c}{y}{m + (n + k)} = \lrsum{F}{c}{y}{m} + \lrsum{F}{c + m}{y}{n + k}$ (by 0, RowSplit).
+    (2) $\lrsum{F}{c + m}{y}{n + k} = \lrsum{F}{c + m}{y}{n} + \lrsum{F}{(c + m) + n}{y}{k}$ (by RowSplit).
+    (3) $\lrsum{F}{c}{y}{m} = 0$ (by RowZero).
+    (5) $\lrsum{F}{(c + m) + n}{y}{k} = 0$ (by RowZero).
+
+    (6) $\lrsum{F}{c + m}{y}{n}$ is a real number (by RowSumReal).
+    Hence the thesis (by 1, 2, 3, 5, 6, ZeroAdd, AddZero).
+  \end{proof}
+\end{forthel}
+\end{document}

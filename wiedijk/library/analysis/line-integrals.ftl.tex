@@ -1,0 +1,450 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Integrals of Continuous Maps over the Line}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file relates Lebesgue integrals over the whole real line to the
+integrals $\Int{g}{a}{b}$ of continuous maps over bounded intervals (library
+file \emph{integral}, defined by antiderivatives). A \emph{line map} is a
+real map defined on all of $\mathbb{R}$ (library file \emph{borel-sets}).
+
+First, Borel sets are Lebesgue measurable, since the open rays are open
+sets; so continuous line maps are Borel measurable over the Lebesgue sets.
+The map $\icrop{g}{c}{d}$ agrees with $g$ on $[c,d]$ and vanishes outside;
+by the library file \emph{line-transfer} it is integrable with integral
+$\Int{g}{c}{d}$. Three facts follow.
+\begin{itemize}
+\item If $k \geq 0$ is a continuous line map and $\Int{k}{-n}{n} \leq B$ for
+  all natural numbers $n$, then $k$ is integrable and its integral is at
+  most $B$. The maps $\icrop{k}{-n}{n}$ increase to $k$, and the theorem of
+  monotone convergence applies.
+\item A continuous line map $g$ with $\abs{g} \leq h$ for an integrable $h$
+  is integrable.
+\item For such $g$ the integral over $\mathbb{R}$ is the limit of the
+  integrals $\Int{g}{-n}{n}$, by the theorem of dominated convergence.
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/interval-crops.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/borel-sets.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/line-transfer.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/dominated-convergence.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/lebesgue-line.ftl.tex}]
+
+
+  [prover vampire]
+
+  [timelimit 30]
+
+  [checktime 25]
+\end{forthel}
+
+
+\section{Borel sets are Lebesgue sets}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $s,t,x,y$ denote real numbers.
+  Let $i,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[OpenRayOpen]
+    $\oray{a}$ is open.
+  \end{lemma}
+  \begin{proof}
+    (1) $\oray{a} \subseteq \mathbb{R}$ (by OpenRayElement).
+
+    (2) For all real numbers $x$ if $x \in \oray{a}$ then $\oray{a}$ surrounds $x$.
+
+    Proof.
+    Let $x$ be a real number. Assume $x \in \oray{a}$.
+    (a) $a < x$ (by OpenRayElement).
+    (b) $x < x + 1$ (by LessSuccessor).
+    (c) $x \in \Ioo{a}{x + 1}$ (by a, b, IooElement).
+
+    (d) $\Ioo{a}{x + 1} \subseteq \oray{a}$.
+
+    Proof.
+    Let $u \in \Ioo{a}{x + 1}$.
+    (d1) $u$ is a real number and $a < u$ (by IooReal).
+    Hence the thesis (by d1, OpenRayElement).
+    Qed.
+
+    Hence the thesis (by c, d, Surrounds).
+    Qed.
+
+    Hence the thesis (by 1, 2, OpenSet).
+  \end{proof}
+
+  \begin{theorem}[BorelLebesgue]
+    $\Bor \subseteq \Leb$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\mathbb{R}$ is a set (by RealsSet).
+    (1) $\Leb$ is a sigma algebra on $\mathbb{R}$ (by LebesgueIsMeasure).
+
+    (2) $\rays \subseteq \Leb$.
+
+    Proof.
+    Let $E \in \rays$.
+    Take a real number $a$ such that $E = \oray{a}$ (by OpenRays).
+    (a) $\oray{a}$ is open (by OpenRayOpen).
+    Hence the thesis (by a, OpenSetsMeasurable).
+    Qed.
+
+    (3) $\sgen{\rays}{\mathbb{R}} \subseteq \Leb$ (by 0, 1, 2, GeneratedLeast).
+    Hence the thesis (by 3, BorelSets).
+  \end{proof}
+
+  \begin{theorem}[BorelMapLebesgue]
+    Let $\phi$ be a Borel map.
+    Then $\phi$ is a signed map on $\mathbb{R}$ and $\phi$ is Borel measurable over $\Leb$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\phi$ is a signed map on $\mathbb{R}$ (by LineMapSigned).
+    (2) For all real numbers $t$ $\rlev{\phi}{t} \in \Leb$ (by BorelMap, BorelLebesgue).
+    Hence the thesis (by 1, 2, BorelMeasurable).
+  \end{proof}
+
+  \begin{theorem}[ContinuousLebesgue]
+    Let $\phi$ be a line map such that $\phi$ is continuous.
+    Then $\phi$ is a signed map on $\mathbb{R}$ and $\phi$ is Borel measurable over $\Leb$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\phi$ is a Borel map (by ContinuousBorelMap).
+    Hence the thesis (by 1, BorelMapLebesgue).
+  \end{proof}
+\end{forthel}
+
+
+\section{Cropping to an interval}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $s,t,x,y$ denote real numbers.
+  Let $i,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[IntervalCropFacts]
+    Let $g$ be a line map. Let $c,d$ be real numbers.
+    Then $\icrop{g}{c}{d}$ is a signed map on $\mathbb{R}$ and $\lxt{\icrop{g}{c}{d}}{g}{c}{d}$ and for all real numbers $x$ ($\icrop{g}{c}{d}(x)$ is a real number and (if $x \in \Icc{c}{d}$ then $\icrop{g}{c}{d}(x) = g(x)$) and (if $x \notin \Icc{c}{d}$ then $\icrop{g}{c}{d}(x) = 0$)).
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(g) = \mathbb{R}$ and for all real numbers $x$ $g(x)$ is a real number (by RealMapOnLine, RealMap).
+    (1) $\dom(\icrop{g}{c}{d}) = \mathbb{R}$ and for all real numbers $x$ ((if $x \in \Icc{c}{d}$ then $\icrop{g}{c}{d}(x) = g(x)$) and (if $x \notin \Icc{c}{d}$ then $\icrop{g}{c}{d}(x) = 0$)) (by IntervalCrop).
+    (2) For all real numbers $x$ $\icrop{g}{c}{d}(x)$ is a real number (by 0, 1).
+    (3) $\icrop{g}{c}{d}$ is a signed map on $\mathbb{R}$ (by 1, 2, SignedMap, SignedMapOn).
+    (4) $\Icc{c}{d} \subseteq \dom(g)$ (by 0, ClosedInterval).
+    (5) $\lxt{\icrop{g}{c}{d}}{g}{c}{d}$ (by 1, 3, 4, LineExtension).
+    Hence the thesis (by 1, 2, 3, 5).
+  \end{proof}
+
+  \begin{theorem}[IntervalCropIntegral]
+    Let $g$ be a line map such that $g$ is continuous. Let $c,d$ be real numbers such that $c \leq d$.
+    Then $\icrop{g}{c}{d}$ is a signed map on $\mathbb{R}$ and $\icrop{g}{c}{d}$ is integrable under $\lam$ and $\icrop{g}{c}{d}$ is Borel measurable over $\Leb$ and $\sint{\lam}{\icrop{g}{c}{d}}{\mathbb{R}} = \Int{g}{c}{d}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (1) $\icrop{g}{c}{d}$ is a signed map on $\mathbb{R}$ and $\lxt{\icrop{g}{c}{d}}{g}{c}{d}$ (by IntervalCropFacts).
+    (2) $\icrop{g}{c}{d}$ is integrable under $\lam$ and $\sint{\lam}{\icrop{g}{c}{d}}{\mathbb{R}} = \Int{g}{c}{d}$ (by 1, LineTransfer).
+    (3) $\icrop{g}{c}{d}$ is Borel measurable over $\Leb$ (by 1, 2, LebesgueIntegrableBorel).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{Nonnegative maps with bounded integrals}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $s,t,x,y$ denote real numbers.
+  Let $i,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LineCropTrainFacts]
+    Let $g$ be a line map such that $g$ is continuous and $g$ is nonnegative.
+    Then $\lctrain{g}$ is a train and $\lctrain{g}$ runs over $\Leb$ and $\lctrain{g}$ lives on $\mathbb{R}$ and for all natural numbers $n$ ($\lctrain{g}(n) = \icrop{g}{-n}{n}$ and $\icrop{g}{-n}{n}$ is an extended map and $\lint{\lam}{\icrop{g}{-n}{n}} = \Int{g}{-n}{n}$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (1) For all natural numbers $n$ $\lctrain{g}(n) = \icrop{g}{-n}{n}$ and $n \in \dom(\lctrain{g})$ (by LineCropTrain).
+
+    (2) For all natural numbers $n$ ($\icrop{g}{-n}{n}$ is an extended map and $\icrop{g}{-n}{n}$ is measurable over $\Leb$ and $\dom(\icrop{g}{-n}{n}) = \mathbb{R}$ and $\lint{\lam}{\icrop{g}{-n}{n}} = \Int{g}{-n}{n}$).
+
+    Proof.
+    Let $n$ be a natural number.
+    (a) $-n$ is a real number and $-n \leq n$ (by SymmetricInterval).
+    (b) $\icrop{g}{-n}{n}$ is a signed map on $\mathbb{R}$ and $\icrop{g}{-n}{n}$ is integrable under $\lam$ and $\icrop{g}{-n}{n}$ is Borel measurable over $\Leb$ and $\sint{\lam}{\icrop{g}{-n}{n}}{\mathbb{R}} = \Int{g}{-n}{n}$ (by a, IntervalCropIntegral).
+    (c) For all real numbers $x$ (if $x \in \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(x) = g(x)$) and (if $x \notin \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(x) = 0$) (by IntervalCropFacts).
+    (d) $\icrop{g}{-n}{n}$ has nonnegative values.
+
+    Proof.
+    Let $x \in \dom(\icrop{g}{-n}{n})$.
+    (d1) $x$ is a real number (by b, SignedMapOn).
+    (d2) $0 \leq g(x)$ (by d1, NonnegativeLine).
+    Hence $0 \leq \icrop{g}{-n}{n}(x)$ (by c, d1, d2).
+    Qed.
+
+    (e) $\icrop{g}{-n}{n}$ is an extended map and $\icrop{g}{-n}{n}$ is measurable over $\Leb$ (by b, d, LebesgueNonnegativeMeasurable).
+    (e2) $\lint{\lam}{\icrop{g}{-n}{n}}$ is a real number and $\sint{\lam}{\icrop{g}{-n}{n}}{\mathbb{R}} = \lint{\lam}{\icrop{g}{-n}{n}}$ (by b, d, LebesgueNonnegativeReal).
+    (f) $\dom(\icrop{g}{-n}{n}) = \mathbb{R}$ (by b, SignedMapOn).
+    Hence the thesis (by b, e, e2, f).
+    Qed.
+
+    (3) $\lctrain{g}$ is a train (by 1, 2, Train).
+    (4) $\lctrain{g}$ runs over $\Leb$ (by 1, 2, 3, RunsOver).
+    (5) $\lctrain{g}$ lives on $\mathbb{R}$ (by 1, 2, 3, LivesOn).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{definition}[SymmetricIntegralsBelow]
+    Let $g$ be a line map such that $g$ is continuous. Let $B$ be a real number.
+    $g$ has symmetric integrals below $B$ iff for all natural numbers $n$ $\Int{g}{-n}{n} \leq B$.
+  \end{definition}
+
+  \begin{theorem}[BoundedIntegrable]
+    Let $g$ be a line map such that $g$ is continuous and $g$ is nonnegative.
+    Let $B$ be a real number such that $g$ has symmetric integrals below $B$.
+    Then $g$ is a signed map on $\mathbb{R}$ and $g$ is integrable under $\lam$ and $\sint{\lam}{g}{\mathbb{R}} \leq B$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (1) $g$ is a signed map on $\mathbb{R}$ and $g$ is Borel measurable over $\Leb$ (by ContinuousLebesgue).
+    (2) $g$ has nonnegative values (by 1, NonnegativeLine, NonnegativeValues, SignedMapOn).
+    (3) $g$ is an extended map and $g$ is measurable over $\Leb$ (by 1, 2, LebesgueNonnegativeMeasurable).
+    (4) $\lctrain{g}$ is a train and $\lctrain{g}$ runs over $\Leb$ and $\lctrain{g}$ lives on $\mathbb{R}$ and for all natural numbers $n$ ($\lctrain{g}(n) = \icrop{g}{-n}{n}$ and $\icrop{g}{-n}{n}$ is an extended map and $\lint{\lam}{\icrop{g}{-n}{n}} = \Int{g}{-n}{n}$) (by LineCropTrainFacts).
+    (5) $\dom(g) = \mathbb{R}$ (by RealMapOnLine).
+
+    (6) $\lctrain{g}$ increases on $\mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number. Let $x \in \mathbb{R}$.
+    (a) $-n$ is a real number and $-n \leq n$ and $-(n + 1) \leq -n$ and $n \leq n + 1$ (by SymmetricInterval).
+    (b) For all real numbers $y$ ((if $y \in \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(y) = g(y)$) and (if $y \notin \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(y) = 0$)) (by IntervalCropFacts).
+    (c) For all real numbers $y$ ((if $y \in \Icc{-(n + 1)}{n + 1}$ then $\icrop{g}{-(n + 1)}{n + 1}(y) = g(y)$) and (if $y \notin \Icc{-(n + 1)}{n + 1}$ then $\icrop{g}{-(n + 1)}{n + 1}(y) = 0$)) (by IntervalCropFacts).
+    (d) $0 \leq g(x)$ and $g(x)$ is a real number (by NonnegativeLine, RealMap, 5).
+    (e) If $x \in \Icc{-n}{n}$ then $x \in \Icc{-(n + 1)}{n + 1}$ (by a, ClosedInterval, LessEqTransitive).
+
+    (f) $\icrop{g}{-n}{n}(x) \leq \icrop{g}{-(n + 1)}{n + 1}(x)$ (by b, c, d, e).
+    (g) $0 \leq \icrop{g}{-n}{n}(x)$ (by b, d).
+    (h) $\icrop{g}{-n}{n}(x)$ is a real number and $\icrop{g}{-(n + 1)}{n + 1}(x)$ is a real number (by IntervalCropFacts).
+    (i) $0 \leq \icrop{g}{-(n + 1)}{n + 1}(x)$ (by f, g, LessEqTransitive).
+    (j) $\icrop{g}{-n}{n}(x) \eleq \icrop{g}{-(n + 1)}{n + 1}(x)$ (by f, g, h, i, ExtendedRealOrder).
+    (k) $\lctrain{g}(n) = \icrop{g}{-n}{n}$ and $\lctrain{g}(n + 1) = \icrop{g}{-(n + 1)}{n + 1}$ (by 4).
+    Hence $\lctrain{g}(n)(x) \eleq \lctrain{g}(n + 1)(x)$ (by j, k).
+    Qed.
+
+    (7) $g$ envelops $\lctrain{g}$.
+
+    Proof.
+    Let $x \in \dom(g)$.
+    (a) $x$ is a real number and $0 \leq g(x)$ and $g(x)$ is an extended number (by 5, NonnegativeLine, RealMap, ExtendedIntro).
+
+    (b) $g(x)$ caps $\lctrain{g}$ at $x$ on $g$.
+
+    Proof.
+    Let $n$ be a natural number.
+    (b1) For all real numbers $y$ ((if $y \in \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(y) = g(y)$) and (if $y \notin \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(y) = 0$)) (by IntervalCropFacts).
+    (b2) $\icrop{g}{-n}{n}(x) \leq g(x)$ and $0 \leq \icrop{g}{-n}{n}(x)$ (by a, b1).
+    Hence $\lctrain{g}(n)(x) \eleq g(x)$ (by 4, a, b2, ExtendedRealOrder).
+    Qed.
+
+    (c) For all extended numbers $b$ if $b$ caps $\lctrain{g}$ at $x$ on $g$ then $g(x) \eleq b$.
+
+    Proof.
+    Let $b$ be an extended number. Assume $b$ caps $\lctrain{g}$ at $x$ on $g$.
+    Take a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $x \in \Icc{-n}{n}$ (by a, EventuallyInside).
+    (c1) $x \in \Icc{-N}{N}$ (by LessEqReflexive).
+    (c2) $\icrop{g}{-N}{N}(x) = g(x)$ (by a, c1, IntervalCropFacts).
+    (c3) $\lctrain{g}(N)(x) \eleq b$ (by UpperEnvelope).
+    Hence $g(x) \eleq b$ (by 4, c2, c3).
+    Qed.
+
+    Hence the thesis (by b, c, UpperEnvelope).
+    Qed.
+
+    (8) $\lint{\lam}{g} = \esup{\ints{\lam}{\lctrain{g}}}$ (by 3, 4, 5, 6, 7, LebesgueMonotone).
+    (9) $0 \leq B$.
+
+    Proof.
+    (a) $\Int{g}{-0}{0} \leq B$ (by SymmetricIntegralsBelow).
+    (b) $0 \leq \Int{g}{-0}{0}$.
+
+    Proof.
+    (b1) $-0 = 0$ (by NegZero).
+    (b2) $0 \leq 0$ (by LessEqReflexive).
+    (b4) $0 \leq \Int{g}{0}{0}$ (by b2, LineIntegralNonnegative).
+    Hence the thesis (by b1, b4).
+    Qed.
+
+    Hence the thesis (by a, b, LessEqTransitive).
+    Qed.
+
+    (10) $B$ is an extended number (by 9, ExtendedIntro).
+
+    (11) For all $u \in \ints{\lam}{\lctrain{g}}$ $u \eleq B$.
+
+    Proof.
+    Let $u \in \ints{\lam}{\lctrain{g}}$.
+    Take a natural number $n$ such that $u = \lint{\lam}{\lctrain{g}(n)}$ (by Integrals).
+    (a) $u = \Int{g}{-n}{n}$ (by 4).
+    (b) $\Int{g}{-n}{n} \leq B$ (by SymmetricIntegralsBelow).
+    (c) $0 \leq \Int{g}{-n}{n}$.
+
+    Proof.
+    (c1) $-n$ is a real number and $-n \leq n$ (by SymmetricInterval).
+    Hence the thesis (by c1, LineIntegralNonnegative).
+    Qed.
+
+    Hence $u \eleq B$ (by 9, a, b, c, ExtendedRealOrder).
+    Qed.
+
+    (12) $\lint{\lam}{g} \eleq B$ (by 8, 10, 11, SupremumLeast).
+    (13) $\lint{\lam}{g}$ is a real number and $\lint{\lam}{g} \leq B$ and $\lint{\lam}{g} \neq \oo$ (by 9, 12, ExtendedBelowReal, InfinityNotReal).
+    (14) $g$ is integrable under $\lam$ and $\sint{\lam}{g}{\mathbb{R}} = \lint{\lam}{g}$ (by 1, 2, 13, LebesgueNonnegativeIntegrable).
+    Hence the thesis (by 1, 13, 14).
+  \end{proof}
+\end{forthel}
+
+
+\section{Dominated maps}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $s,t,x,y$ denote real numbers.
+  Let $i,k,m,n$ denote natural numbers.
+
+  \begin{definition}[BoundedByLine]
+    Let $g$ be a line map. Let $h$ be a signed map.
+    $g$ is bounded by $h$ iff $\dom(h) = \mathbb{R}$ and for all real numbers $x$ $\abs{g(x)} \leq h(x)$.
+  \end{definition}
+
+  \begin{theorem}[DominatedLine]
+    Let $g$ be a line map such that $g$ is continuous. Let $h$ be a signed map on $\mathbb{R}$ such that $h$ is integrable under $\lam$ and $g$ is bounded by $h$.
+    Then $g$ is a signed map on $\mathbb{R}$ and $g$ is integrable under $\lam$ and $-\sint{\lam}{h}{\mathbb{R}} \leq \sint{\lam}{g}{\mathbb{R}}$ and $\sint{\lam}{g}{\mathbb{R}} \leq \sint{\lam}{h}{\mathbb{R}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (1) $g$ is a signed map on $\mathbb{R}$ and $g$ is Borel measurable over $\Leb$ (by ContinuousLebesgue).
+    (2) $\dom(g) = \mathbb{R}$ and $\dom(h) = \mathbb{R}$ (by RealMapOnLine, SignedMapOn).
+    (3) $g$ lies within $h$ (by 2, BoundedByLine, SignedBound).
+    Hence the thesis (by 1, 3, LebesgueDominated).
+  \end{proof}
+\end{forthel}
+
+
+\section{Integrals as limits of integrals over intervals}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $s,t,x,y$ denote real numbers.
+  Let $i,k,m,n$ denote natural numbers.
+
+  \begin{theorem}[IntervalLimit]
+    Let $g$ be a line map such that $g$ is continuous. Let $h$ be a signed map on $\mathbb{R}$ such that $h$ is integrable under $\lam$ and $g$ is bounded by $h$.
+    Then $g$ is integrable under $\lam$ and $\iseqn{g}$ is a real sequence and $\sint{\lam}{g}{\mathbb{R}}$ is a limit of $\iseqn{g}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\Leb$ is a sigma algebra on $\mathbb{R}$ and $\lam$ is a measure on $\Leb$ (by LebesgueIsMeasure).
+    (1) $g$ is a signed map on $\mathbb{R}$ and $g$ is integrable under $\lam$ (by DominatedLine).
+    (2) $\lctrain{g}$ is a signed train on $\mathbb{R}$ and $\lctrain{g}$ is termwise Borel measurable over $\Leb$ and for all natural numbers $n$ ($\lctrain{g}(n) = \icrop{g}{-n}{n}$ and $\icrop{g}{-n}{n}$ is integrable under $\lam$ and $\sint{\lam}{\icrop{g}{-n}{n}}{\mathbb{R}} = \Int{g}{-n}{n}$).
+
+    Proof.
+    (s1) For all natural numbers $n$ $\lctrain{g}(n) = \icrop{g}{-n}{n}$ and $n \in \dom(\lctrain{g})$ (by LineCropTrain).
+
+    (s2) For all natural numbers $n$ ($\icrop{g}{-n}{n}$ is a signed map on $\mathbb{R}$ and $\icrop{g}{-n}{n}$ is integrable under $\lam$ and $\icrop{g}{-n}{n}$ is Borel measurable over $\Leb$ and $\sint{\lam}{\icrop{g}{-n}{n}}{\mathbb{R}} = \Int{g}{-n}{n}$).
+
+    Proof.
+    Let $n$ be a natural number.
+    (i) $-n$ is a real number and $-n \leq n$ (by SymmetricInterval).
+    Hence the thesis (by i, IntervalCropIntegral).
+    Qed.
+
+    (s3) $\lctrain{g}$ is a signed train (by s1, s2, SignedMapOn, SignedTrain).
+    (s4) $\lctrain{g}$ is a signed train on $\mathbb{R}$ (by s1, s2, s3, SignedMapOn, SignedTrainOn).
+    (s5) $\lctrain{g}$ is termwise Borel measurable over $\Leb$ (by s1, s2, TermwiseBorel).
+    Hence the thesis (by s1, s2, s4, s5).
+    Qed.
+    (2a) $\dom(g) = \mathbb{R}$ and $\dom(h) = \mathbb{R}$ (by RealMapOnLine, SignedMapOn).
+
+    (3) $\lctrain{g}$ converges pointwise to $g$ on $\mathbb{R}$.
+
+    Proof.
+    Let $x \in \mathbb{R}$.
+    (a) For all positive real numbers $e$ there exists a natural number $N$ such that $N$ pins $\lctrain{g}$ to $g$ at $x$ on $\mathbb{R}$ within $e$.
+
+    Proof.
+    Let $e$ be a positive real number.
+    Take a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $x \in \Icc{-n}{n}$ (by EventuallyInside).
+
+    (a1) For all natural numbers $k$ if $N \leq k$ then $\abs{\lctrain{g}(k)(x) - g(x)} < e$.
+
+    Proof.
+    Let $k$ be a natural number. Assume $N \leq k$.
+    (a2) $x \in \Icc{-k}{k}$.
+    (a3) $\icrop{g}{-k}{k}(x) = g(x)$ and $g(x)$ is a real number (by a2, IntervalCropFacts, RealMap, 2a).
+    (a4) $\lctrain{g}(k)(x) - g(x) = 0$ (by 2, a3, SubSelf).
+    (a5) $\abs{0} = 0$ (by AbsZero).
+    Hence the thesis (by a4, a5).
+    Qed.
+
+    (a1b) $N$ pins $\lctrain{g}$ to $g$ at $x$ on $\mathbb{R}$ within $e$ (by 1, 2, a1, Pins).
+    Hence the thesis (by a1b).
+    Qed.
+
+    Hence the thesis (by a, ConvergesAt).
+    Qed.
+
+    (4) $h$ governs $\lctrain{g}$ on $\mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    (a) For all real numbers $y$ ($\icrop{g}{-n}{n}(y)$ is a real number and (if $y \in \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(y) = g(y)$) and (if $y \notin \Icc{-n}{n}$ then $\icrop{g}{-n}{n}(y) = 0$)) (by IntervalCropFacts).
+    (b) $\dom(\icrop{g}{-n}{n}) = \mathbb{R}$ (by 2, SignedMapOn).
+
+    (c) For all $y \in \dom(\icrop{g}{-n}{n})$ $\abs{\icrop{g}{-n}{n}(y)} \leq h(y)$.
+
+    Proof.
+    Let $y \in \dom(\icrop{g}{-n}{n})$.
+    (c1) $y$ is a real number (by b).
+    (c2) $\abs{g(y)} \leq h(y)$ (by c1, BoundedByLine).
+    (c3) $0 \leq \abs{g(y)}$ (by AbsNonnegative).
+
+    Case $y \in \Icc{-n}{n}$. Hence the thesis (by a, c2).
+    End.
+    Case $y \notin \Icc{-n}{n}$.
+    (c4) $\abs{\icrop{g}{-n}{n}(y)} = 0$ (by a, AbsZero).
+    Hence the thesis (by c2, c3, c4, LessEqTransitive).
+    End.
+    Qed.
+
+    (d) $\icrop{g}{-n}{n}$ lies within $h$ (by 2a, b, c, SignedBound).
+    Hence $\lctrain{g}(n)$ lies within $h$ (by 2, d).
+    Qed.
+
+    (5) $\sints{\lam}{\lctrain{g}}{\mathbb{R}}$ is a real sequence and $\sint{\lam}{g}{\mathbb{R}}$ is a limit of $\sints{\lam}{\lctrain{g}}{\mathbb{R}}$ (by 1, 2, 3, 4, LebesgueDominatedLimit).
+
+    (6) $\sints{\lam}{\lctrain{g}}{\mathbb{R}} = \iseqn{g}$.
+
+    Proof.
+    (a) $\dom(\sints{\lam}{\lctrain{g}}{\mathbb{R}}) = \mathbb{N}$ and for all natural numbers $n$ $\sints{\lam}{\lctrain{g}}{\mathbb{R}}(n) = \sint{\lam}{\lctrain{g}(n)}{\mathbb{R}}$ (by IntegralSequenceSigned).
+    (b) $\dom(\iseqn{g}) = \mathbb{N}$ and for all natural numbers $n$ $\iseqn{g}(n) = \Int{g}{-n}{n}$ (by IntervalSequence).
+    (c) For all natural numbers $n$ $\sints{\lam}{\lctrain{g}}{\mathbb{R}}(n) = \iseqn{g}(n)$ (by 2, a, b).
+    Hence the thesis (by a, b, c, NaturalMapsEqual).
+    Qed.
+
+    Hence the thesis (by 1, 5, 6).
+  \end{proof}
+\end{forthel}
+
+\end{document}

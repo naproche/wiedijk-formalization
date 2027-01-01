@@ -1,0 +1,658 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Arithmetic for Taylor Bounds and Gaussian Smoothing}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Small facts of real arithmetic for the files \emph{test-maps},
+\emph{gauss-smoothing}, \emph{gauss-heat} and the Lindeberg files of the
+central limit theorem (theorem~47). As in \emph{clt-arithmetic}, they are
+kept apart because the provers find them much more quickly in a small
+context.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/clt-arithmetic.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Taylor algebra}
+
+\noindent
+For $\alpha = H/2$ and $\beta = G - H y$ the quadratic
+$q(u) = \alpha u^2 + \beta u$ satisfies
+$q(y + a) - q(y) = a G + \frac{a^2}{2} H$ and
+$q'(\xi) = \alpha \cdot 2\xi + \beta = G + H (\xi - y)$.
+
+\begin{forthel}
+  Let $a,b,c,d,h,p$ denote real numbers.
+  Let $q,r,s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[SquareOfShift]
+    $(y + a) * (y + a) = (y * y) + (((y + y) * a) + (a * a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(y + a) * (y + a) = (y * (y + a)) + (a * (y + a))$ (by DistributiveRight).
+    (2) $y * (y + a) = (y * y) + (y * a)$ (by Distributive).
+    (3) $a * (y + a) = (a * y) + (a * a)$ (by Distributive).
+    (4) $(y + y) * a = (y * a) + (y * a)$ (by DistributiveRight).
+    (5) $a * y = y * a$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5, AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[AdditiveCancellation]
+    Let $P,Q,R,S,T$ be real numbers.
+    Then $((P + (Q + R)) + ((S + (T - Q)) + 0)) - (P + S) = T + R$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(S + (T - Q)) + 0 = S + (T - Q)$ (by AddZero).
+    (2) $(P + (Q + R)) + (S + (T - Q)) = (P + S) + ((Q + R) + (T - Q))$ (by AddShuffle).
+    (3) $(Q + R) + (T - Q) = T + R$.
+
+    Proof.
+    (a) $(Q + R) + (T - Q) = (R + Q) + (T - Q)$ (by AddCommutative).
+    (b) $(R + Q) + (T - Q) = R + (Q + (T - Q))$ (by AddAssociative).
+    (c) $Q + (T - Q) = T$ (by AddSubCancel).
+    Hence the thesis (by a, b, c, AddCommutative).
+    Qed.
+
+    (4) $((P + S) + (T + R)) - (P + S) = T + R$ (by AddSubLeft).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[TaylorQuadraticDifference]
+    Let $G,H,\alpha,\beta$ be real numbers such that $\alpha = H * (1/2)$ and $\beta = G - (H * y)$.
+    Then $((\alpha * ((y + a) * (y + a))) + ((\beta * (y + a)) + 0)) - ((\alpha * (y * y)) + ((\beta * y) + 0)) = (a * G) + (((a * a) * (1/2)) * H)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $2$ is nonzero and $(1/2) * 2 = 1$ (by HalfValues, MulReciprocal, MulCommutative).
+    (1) $(y + a) * (y + a) = (y * y) + (((y + y) * a) + (a * a))$ (by SquareOfShift).
+    (2) $\alpha * ((y + a) * (y + a)) = (\alpha * (y * y)) + ((\alpha * ((y + y) * a)) + (\alpha * (a * a)))$ (by 1, Distributive).
+    (3) $\alpha * ((y + y) * a) = (H * y) * a$.
+
+    Proof.
+    (a) $y + y = 2 * y$ (by Two, DistributiveRight, OneMul).
+    (b) $\alpha * ((2 * y) * a) = ((H * (1/2)) * 2) * (y * a)$ (by MulAssociative).
+    (c) $(H * (1/2)) * 2 = H$ (by 0, MulAssociative, MulOne).
+    Hence the thesis (by a, b, c, MulAssociative).
+    Qed.
+
+    (4) $\beta * (y + a) = (\beta * y) + (\beta * a)$ (by Distributive).
+    (5) $\beta * a = (G * a) - ((H * y) * a)$ (by DistributiveRight, MulAssociative, NegMul).
+    (6) $\alpha * (a * a) = ((a * a) * (1/2)) * H$ (by MulCommutative, MulAssociative).
+    (7) $a * G = G * a$ (by MulCommutative).
+    (8) $(\alpha * ((y + a) * (y + a))) + ((\beta * (y + a)) + 0) = ((\alpha * (y * y)) + (((H * y) * a) + (((a * a) * (1/2)) * H))) + (((\beta * y) + ((G * a) - ((H * y) * a))) + 0)$ (by 2, 3, 4, 5, 6).
+    (9) $(\alpha * (y * y)) + ((\beta * y) + 0) = (\alpha * (y * y)) + (\beta * y)$ (by AddZero).
+    Take real numbers $P,Q,R$ such that $P = \alpha * (y * y)$ and $Q = (H * y) * a$ and $R = ((a * a) * (1/2)) * H$.
+
+    Take real numbers $S,T$ such that $S = \beta * y$ and $T = G * a$.
+    [prover vampire]
+    (10a) $((P + (Q + R)) + ((S + (T - Q)) + 0)) - (P + S) = T + R$ (by AdditiveCancellation).
+    [prover eprover]
+    (10) $(((\alpha * (y * y)) + (((H * y) * a) + (((a * a) * (1/2)) * H))) + (((\beta * y) + ((G * a) - ((H * y) * a))) + 0)) - ((\alpha * (y * y)) + (\beta * y)) = (G * a) + (((a * a) * (1/2)) * H)$ (by 10a).
+    (11) $((\alpha * ((y + a) * (y + a))) + ((\beta * (y + a)) + 0)) - ((\alpha * (y * y)) + ((\beta * y) + 0)) = (G * a) + (((a * a) * (1/2)) * H)$ (by 8, 9, 10).
+    Hence the thesis (by 7, 11).
+  \end{proof}
+
+  \begin{lemma}[TaylorSlope]
+    Let $G,H,\alpha,\beta$ be real numbers such that $\alpha = H * (1/2)$ and $\beta = G - (H * y)$.
+    Then $(\alpha * (c + c)) + \beta = G + (H * (c - y))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $2$ is nonzero and $(1/2) * 2 = 1$ (by HalfValues, MulReciprocal, MulCommutative).
+    (1) $c + c = 2 * c$ (by Two, DistributiveRight, OneMul).
+    (2) $\alpha * (2 * c) = ((H * (1/2)) * 2) * c$ (by MulAssociative).
+    (3) $(H * (1/2)) * 2 = H$ (by 0, MulAssociative, MulOne).
+    (4) $H * (c - y) = (H * c) - (H * y)$ (by SubDistributive).
+    Hence the thesis (by 1, 2, 3, 4, AddCommutative, AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SlopeError]
+    Let $g,G,H$ be real numbers.
+    Then $g - (G + (H * t)) = (g - G) - (H * t)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by NegAdd, AddAssociative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bounds}
+
+\begin{forthel}
+  Let $a,b,c,d,h,p$ denote real numbers.
+  Let $q,r,s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[AbsSquareProduct]
+    $\abs{x} * \abs{x} = x * x$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq x$.
+    Hence the thesis (by AbsNonnegativeArgument).
+    End.
+    Case $x < 0$.
+    (1) $\abs{x} = -x$ (by AbsNegativeArgument, LessEq).
+    Hence the thesis (by 1, MulNegNeg).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquareMonotoneReal]
+    Assume $0 \leq x$ and $x \leq y$.
+    Then $x * x \leq y * y$.
+  \end{lemma}
+  \begin{proof}
+    Case $x = y$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+    Case $x < y$.
+    Hence the thesis (by SquareIncreasing, LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[AbsDifferenceAtMost]
+    $\abs{x - y} \leq \abs{x} + \abs{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \leq \abs{x}$ and $-x \leq \abs{x}$ and $y \leq \abs{y}$ and $-y \leq \abs{y}$ (by AbsUpperBound).
+    (2) $x - y \leq \abs{x} + \abs{y}$ (by 1, LessEqAddBoth).
+    (3) $-(x - y) = (-x) + y$ (by NegAdd, NegNeg).
+    (4) $-(x - y) \leq \abs{x} + \abs{y}$ (by 1, 3, LessEqAddBoth).
+    Hence the thesis (by 2, 4, AbsLeastBound).
+  \end{proof}
+
+  \begin{lemma}[SlopeProductBound]
+    Let $D,G,M$ be real numbers. Assume $D = d * a$ and $\abs{d - G} \leq M * s$ and $s \leq \abs{a}$ and $0 \leq M$.
+    Then $\abs{D - (a * G)} \leq M * (a * a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D - (a * G) = (d - G) * a$ (by MulCommutative, DistributiveRight, NegMul).
+    (2) $\abs{(d - G) * a} = \abs{d - G} * \abs{a}$ (by AbsMul).
+    (3) $0 \leq \abs{a}$ (by AbsNonnegative).
+    (4) $\abs{d - G} * \abs{a} \leq (M * s) * \abs{a}$ (by 3, LessEqMulRight).
+    (5) $M * s \leq M * \abs{a}$ (by LessEqMul).
+    (6) $(M * s) * \abs{a} \leq (M * \abs{a}) * \abs{a}$ (by 3, 5, LessEqMulRight).
+    (7) $(M * \abs{a}) * \abs{a} = M * (a * a)$ (by MulAssociative, AbsSquareProduct).
+    Hence the thesis (by 1, 2, 4, 6, 7, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[CubicRemainderBound]
+    Let $E,P,M$ be real numbers. Assume $E = P * a$ and $\abs{P} \leq M * (t * t)$ and $\abs{t} \leq \abs{a}$ and $0 \leq M$.
+    Then $\abs{E} \leq M * (\abs{a} * (a * a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{E} = \abs{P} * \abs{a}$ (by AbsMul).
+    (2) $0 \leq \abs{a}$ and $0 \leq \abs{t}$ (by AbsNonnegative).
+    (3) $t * t = \abs{t} * \abs{t}$ and $a * a = \abs{a} * \abs{a}$ (by AbsSquareProduct).
+    (4) $\abs{t} * \abs{t} \leq \abs{a} * \abs{a}$ (by 2, SquareMonotoneReal).
+    (5) $M * (t * t) \leq M * (a * a)$ (by 3, 4, LessEqMul).
+    (6) $\abs{P} * \abs{a} \leq (M * (a * a)) * \abs{a}$ (by 2, 5, LessEqTransitive, LessEqMulRight).
+    (7) $(M * (a * a)) * \abs{a} = M * (\abs{a} * (a * a))$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 1, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[QuadraticRemainderBound]
+    Let $E,P,Q,H,M$ be real numbers. Assume $E = P * a$ and $P = Q - (H * t)$ and $\abs{Q} \leq M * \abs{t}$ and $\abs{H} \leq M$ and $\abs{t} \leq \abs{a}$ and $0 \leq M$.
+    Then $\abs{E} \leq (2 * M) * (a * a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{E} = \abs{P} * \abs{a}$ (by AbsMul).
+    (2) $\abs{H * t} = \abs{H} * \abs{t}$ (by AbsMul).
+    (3) $0 \leq \abs{a}$ and $0 \leq \abs{t}$ (by AbsNonnegative).
+    (4) $\abs{H} * \abs{t} \leq M * \abs{t}$ (by 3, LessEqMulRight).
+    (5) $\abs{P} \leq \abs{Q} + \abs{H * t}$ (by AbsDifferenceAtMost).
+    (6) $\abs{P} \leq (M * \abs{t}) + (M * \abs{t})$ (by 2, 4, 5, LessEqAddBoth, LessEqTransitive).
+
+    (7) $(M * \abs{t}) + (M * \abs{t}) = (2 * M) * \abs{t}$ (by Two, DistributiveRight, OneMul, MulCommutative, MulAssociative).
+    (8) $0 \leq 2 * M$ (by TwoPositive, ProductNonnegative, LessEq).
+    (9) $(2 * M) * \abs{t} \leq (2 * M) * \abs{a}$ (by 8, LessEqMul).
+    (10) $\abs{P} * \abs{a} \leq ((2 * M) * \abs{a}) * \abs{a}$ (by 3, 6, 7, 9, LessEqTransitive, LessEqMulRight).
+    (11) $((2 * M) * \abs{a}) * \abs{a} = (2 * M) * (a * a)$ (by MulAssociative, AbsSquareProduct).
+    Hence the thesis (by 1, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[BetweenDistance]
+    Assume ($u \leq c$ and $c \leq v$) or ($v \leq c$ and $c \leq u$).
+    Then $\abs{c - u} \leq \abs{v - u}$.
+  \end{lemma}
+  \begin{proof}
+    Case $u \leq c$ and $c \leq v$.
+    (1) $0 \leq c - u$ and $c - u \leq v - u$ (by LessEqSub, LessEqAdd).
+    (2) $0 \leq v - u$ (by 1, LessEqTransitive).
+    (3) $\abs{c - u} = c - u$ and $\abs{v - u} = v - u$ (by 1, 2, AbsNonnegativeArgument).
+    Hence the thesis (by 1, 3).
+    End.
+
+    Case $v \leq c$ and $c \leq u$.
+    (1) $0 \leq u - c$ and $u - c \leq u - v$ (by LessEqSub, NegLessEq, LessEqAdd, AddCommutative).
+    (2) $0 \leq u - v$ (by 1, LessEqTransitive).
+    (3) $\abs{c - u} = \abs{u - c}$ and $\abs{v - u} = \abs{u - v}$ (by NegSub, AbsNeg).
+    (4) $\abs{u - c} = u - c$ and $\abs{u - v} = u - v$ (by 1, 2, AbsNonnegativeArgument).
+    Hence the thesis (by 1, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SwapOfDifference]
+    Let $A,B,d$ be real numbers. Assume $A - B = d * (u - v)$.
+    Then $B - A = d * (v - u)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $B - A = -(A - B)$ (by NegSub).
+    (2) $-(d * (u - v)) = d * (-(u - v))$ (by MulNegative).
+    (3) $-(u - v) = v - u$ (by NegSub).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[LipschitzRadius]
+    Let $M,e$ be real numbers. Assume $0 \leq M$ and $0 < e$.
+    Then $M + 1$ is nonzero and $e * (1/(M + 1))$ is a positive real number and for all real numbers $t$ if $\abs{t} < e * (1/(M + 1))$ then $M * \abs{t} < e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < M + 1$ (by LessSuccessor, LessEqLess, ZeroAdd, LessEqAdd).
+    (2) $M + 1$ is positive and $M + 1$ is nonzero and $1/(M + 1)$ is positive (by 1, ReciprocalPositive).
+    (3) $e * (1/(M + 1))$ is positive (by 2, PositiveProduct).
+
+    (4) For all real numbers $t$ if $\abs{t} < e * (1/(M + 1))$ then $M * \abs{t} < e$.
+
+    Proof.
+    Let $t$ be a real number. Assume $\abs{t} < e * (1/(M + 1))$.
+    (a) $0 \leq \abs{t}$ (by AbsNonnegative).
+    (b) $(M + 1) * \abs{t} < (M + 1) * (e * (1/(M + 1)))$ (by 2, LessMul).
+    (c) $(M + 1) * (e * (1/(M + 1))) = e$ (by 2, MulReciprocalCancel).
+    (d) $M * \abs{t} \leq (M + 1) * \abs{t}$ (by a, LessSuccessor, LessEq, LessEqMulRight).
+    Hence the thesis (by b, c, d, LessEqLess).
+    Qed.
+
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[LipschitzProduct]
+    Let $g,M$ be real numbers. Assume $\abs{g} \leq M$.
+    Then $\abs{g * t} \leq M * \abs{t}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{g * t} = \abs{g} * \abs{t}$ (by AbsMul).
+    (2) $0 \leq \abs{t}$ (by AbsNonnegative).
+    Hence the thesis (by 1, 2, LessEqMulRight).
+  \end{proof}
+
+  \begin{lemma}[DifferenceOfTwoDifferences]
+    Let $A,B,C,D,K,L$ be real numbers. Assume $C - D = K + L$.
+    Then $(A - C) - (B - D) = ((A - B) - K) - L$.
+  \end{lemma}
+  \begin{proof}
+    (1a) $(A - C) - (B - D) = (A + (-C)) + ((-B) + D)$ (by NegAdd, NegNeg).
+    (1b) $(A + (-C)) + ((-B) + D) = (A + (-B)) + ((-C) + D)$ (by AddShuffle).
+    (1c) $(A - B) - (C - D) = (A + (-B)) + ((-C) + D)$ (by NegAdd, NegNeg).
+    (1) $(A - C) - (B - D) = (A - B) - (C - D)$ (by 1a, 1b, 1c).
+    (2) $(A - B) - (K + L) = ((A - B) - K) - L$ (by SubSub).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Smoothing algebra}
+
+\begin{forthel}
+  Let $a,b,c,d,h,p$ denote real numbers.
+  Let $q,r,s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[AffineLineValue]
+    $(0 * (z * z)) + ((s * z) + x) = x + (s * z)$ and $(0 * (z + z)) + s = s$ and $(0 * (z * z)) + ((1 * z) + 0) = z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 * (z * z) = 0$ and $0 * (z + z) = 0$ (by MulZero).
+    (2) $1 * z = z$ (by OneMul).
+    Hence the thesis (by 1, 2, ZeroAdd, AddZero, AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[ShiftIncrement]
+    $(x + (s * z)) + (u - x) = u + (s * z)$ and $(x + (s * z)) + ((u - s) * z) = x + (u * z)$ and $x + (0 * z) = x$ and $x - (0 * y) = x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + (s * z)) + (u - x) = (s * z) + (x + (u - x))$ (by AddCommutative, AddAssociative).
+    (2) $x + (u - x) = u$ (by AddSubCancel).
+    (3) $(u - s) * z = (u * z) - (s * z)$ (by SubDistributiveRight).
+    (4) $(s * z) + ((u * z) - (s * z)) = u * z$ (by AddSubCancel).
+    (5) $0 * z = 0$ and $0 * y = 0$ (by MulZero).
+    (6) $-0 = 0$ (by NegZero).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, AddCommutative, AddAssociative, AddZero).
+  \end{proof}
+
+  \begin{lemma}[GaussFactorThree]
+    Let $P,Q,R,g$ be real numbers.
+    Then $((P * g) - (Q * g)) - (t * (R * g)) = ((P - Q) - (t * R)) * g$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(P * g) - (Q * g) = (P - Q) * g$ (by SubDistributiveRight).
+    (2) $t * (R * g) = (t * R) * g$ (by MulAssociative).
+    (3) $((P - Q) * g) - ((t * R) * g) = ((P - Q) - (t * R)) * g$ (by SubDistributiveRight).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[GaussWeightAbs]
+    Let $X,K,g$ be real numbers. Assume $0 < g$ and $\abs{X} \leq K$.
+    Then $\abs{X * g} \leq K * g$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{X * g} = \abs{X} * \abs{g}$ (by AbsMul).
+    (2) $\abs{g} = g$ (by LessEq, AbsNonnegativeArgument).
+    (3) $0 \leq g$ (by LessEq).
+    Hence the thesis (by 1, 2, 3, LessEqMulRight).
+  \end{proof}
+
+  \begin{lemma}[CombinationScale]
+    Let $A,B,C$ be real numbers. Assume $c$ is nonzero.
+    Then $((A * (1/c)) - (B * (1/c))) - (t * (C * (1/c))) = ((A - B) - (t * C)) * (1/c)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by GaussFactorThree).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalScale]
+    Let $A,K$ be real numbers. Assume $0 < c$ and $\abs{A} \leq K * c$.
+    Then $c$ is nonzero and $\abs{A * (1/c)} \leq K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $c$ is positive and $c$ is nonzero and $1/c$ is positive (by ReciprocalPositive).
+    (2) $0 < 1/c$ and $0 \leq 1/c$ (by 1, LessEq).
+    (3) $\abs{A * (1/c)} = \abs{A} * (1/c)$ (by 2, AbsMul, LessEq, AbsNonnegativeArgument).
+    (4) $\abs{A} * (1/c) \leq (K * c) * (1/c)$ (by 2, LessEqMulRight).
+    (5) $(K * c) * (1/c) = K$ (by 1, MulAssociative, MulReciprocal, MulOne).
+    Hence the thesis (by 1, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[DerivativeRadius]
+    Let $M,e$ be real numbers. Assume $0 \leq M$ and $0 < e$.
+    Then $e * (1/(M + 1))$ is a positive real number and for all real numbers $t$ if $\abs{t} < e * (1/(M + 1))$ then $M * (t * t) \leq e * \abs{t}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e * (1/(M + 1))$ is a positive real number and for all real numbers $t$ if $\abs{t} < e * (1/(M + 1))$ then $M * \abs{t} < e$ (by LipschitzRadius).
+
+    (2) For all real numbers $t$ if $\abs{t} < e * (1/(M + 1))$ then $M * (t * t) \leq e * \abs{t}$.
+
+    Proof.
+    Let $t$ be a real number. Assume $\abs{t} < e * (1/(M + 1))$.
+    (a) $M * \abs{t} < e$ (by 1).
+    (b) $0 \leq \abs{t}$ (by AbsNonnegative).
+    (c) $(M * \abs{t}) * \abs{t} \leq e * \abs{t}$ (by a, b, LessEq, LessEqMulRight).
+    (d) $(M * \abs{t}) * \abs{t} = M * (t * t)$ (by MulAssociative, AbsSquareProduct).
+    Hence the thesis (by c, d).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ScaledSquareWeight]
+    Let $M$ be a real number.
+    Then $M * ((t * z) * (t * z)) = (M * (t * t)) * (z * z)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(t * z) * (t * z) = (t * t) * (z * z)$ (by MulShuffle).
+    Hence the thesis (by 1, MulAssociative).
+  \end{proof}
+
+  \begin{lemma}[ShiftedSumDifference]
+    $(x + w) - (y + w) = x - y$ and $(1 * (z * z)) + ((0 * z) + 0) = z * z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + w) - (y + w) = (x + w) + ((-y) + (-w))$ (by NegAdd).
+    (2) $(x + w) + ((-y) + (-w)) = (x + (-y)) + (w + (-w))$ (by AddShuffle).
+    (3) $w + (-w) = 0$ (by AddNegative).
+    (4) $1 * (z * z) = z * z$ and $0 * z = 0$ (by OneMul, MulZero).
+    Hence the thesis (by 1, 2, 3, 4, AddZero).
+  \end{proof}
+
+  \begin{lemma}[LinearWeightBound]
+    Let $F,K$ be real numbers. Assume $\abs{F} \leq K$ and $0 \leq K$.
+    Then $\abs{z * F} \leq K * ((z * z) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{z * F} = \abs{z} * \abs{F}$ (by AbsMul).
+    (2) $0 \leq \abs{z}$ (by AbsNonnegative).
+    (3) $\abs{z} * \abs{F} \leq \abs{z} * K$ (by 2, LessEqMul).
+    (4) $\abs{z} \leq (z * z) + 1$ (by AbsBelowSquarePlusOne).
+    (5) $\abs{z} * K \leq ((z * z) + 1) * K$ (by 4, LessEqMulRight).
+    Hence the thesis (by 1, 3, 5, MulCommutative, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[WeightsBelow]
+    Let $g$ be a real number. Assume $0 < g$.
+    Then $g \leq ((z * z) + 1) * g$ and $(z * z) * g \leq ((z * z) + 1) * g$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 \leq (z * z) + 1$ (by SquarePlusOne).
+    (2) $z * z \leq (z * z) + 1$ (by LessSuccessor, LessEq).
+    (3) $1 * g \leq ((z * z) + 1) * g$ (by 1, WeightedOrder).
+    (4) $(z * z) * g \leq ((z * z) + 1) * g$ (by 2, WeightedOrder).
+    Hence the thesis (by 3, 4, OneMul).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Heat algebra}
+
+\begin{forthel}
+  Let $a,b,c,d,h,p$ denote real numbers.
+  Let $q,r,s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[SteinAlgebra]
+    Let $H,G,F$ be real numbers.
+    Then $((H * s) * G) + (F * (-(c * G))) = (s * (H * G)) - ((c * F) * G)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(H * s) * G = s * (H * G)$ (by MulCommutative, MulAssociative).
+    (2) $F * (-(c * G)) = -(F * (c * G))$ (by MulNegative).
+    (3) $F * (c * G) = (c * F) * G$ (by MulCommutative, MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ScaleDifference]
+    $(x + (b * z)) - (x + (a * z)) = (b - a) * z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x + (b * z) = (b * z) + x$ and $x + (a * z) = (a * z) + x$ (by AddCommutative).
+    (2) $((b * z) + x) - ((a * z) + x) = (b * z) - (a * z)$ (by ShiftedSumDifference).
+    (3) $(b * z) - (a * z) = (b - a) * z$ (by SubDistributiveRight).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[WideBound]
+    Let $X,M$ be real numbers. Assume $0 \leq M$ and $\abs{X} \leq M * \abs{d * z}$.
+    Then $\abs{X} \leq (M * \abs{d}) * ((z * z) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{d * z} = \abs{d} * \abs{z}$ (by AbsMul).
+    (2) $M * (\abs{d} * \abs{z}) = (M * \abs{d}) * \abs{z}$ (by MulAssociative).
+    (3) $0 \leq \abs{d}$ and $0 \leq M * \abs{d}$ (by AbsNonnegative, ProductNonnegative).
+    (4) $\abs{z} \leq (z * z) + 1$ (by AbsBelowSquarePlusOne).
+    (5) $(M * \abs{d}) * \abs{z} \leq (M * \abs{d}) * ((z * z) + 1)$ (by 3, 4, LessEqMul).
+    Hence the thesis (by 1, 2, 5, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[GaussValueStep]
+    Let $g$ be a real number. Assume $1 \leq x$ and $0 < g$.
+    Then $g \leq (x + x) * g$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq x$ (by ZeroLessOne, LessLessEq, LessEq).
+    (2) $x \leq x + x$ (by 1, LessEqAdd, ZeroAdd, AddCommutative).
+    (3) $1 \leq x + x$ (by 2, LessEqTransitive).
+    (4) $1 * g \leq (x + x) * g$ (by 3, WeightedOrder).
+    Hence the thesis (by 4, OneMul).
+  \end{proof}
+
+  \begin{lemma}[AbsSumAtMost]
+    $\abs{x + y} \leq \abs{x} + \abs{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \leq \abs{x}$ and $-x \leq \abs{x}$ and $y \leq \abs{y}$ and $-y \leq \abs{y}$ (by AbsUpperBound).
+    (2) $x + y \leq \abs{x} + \abs{y}$ (by 1, LessEqAddBoth).
+    (3) $-(x + y) = (-x) + (-y)$ (by NegAdd).
+    (4) $-(x + y) \leq \abs{x} + \abs{y}$ (by 1, 3, LessEqAddBoth).
+    Hence the thesis (by 2, 4, AbsLeastBound).
+  \end{proof}
+
+  \begin{lemma}[DifferenceOfSquaresProduct]
+    $(b * b) - (a * a) = (b - a) * (a + b)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(b - a) * (a + b) = (b * (a + b)) - (a * (a + b))$ (by SubDistributiveRight).
+    (2) $b * (a + b) = (b * a) + (b * b)$ and $a * (a + b) = (a * a) + (a * b)$ (by Distributive).
+    (3) $b * a = a * b$ (by MulCommutative).
+    (4) $((a * b) + (b * b)) - ((a * a) + (a * b)) = (b * b) - (a * a)$ (by AddCommutative, ShiftedSumDifference).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[MidpointForm]
+    Assume $d = b - a$.
+    Then $(a + b) * (1/2) = a + (d * (1/2))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $2$ is nonzero and $(1/2) * 2 = 1$ (by HalfValues, MulReciprocal, MulCommutative).
+    (1) $b = a + d$ (by AddSubCancel).
+    (2) $(a + (a + d)) * (1/2) = ((a + a) * (1/2)) + (d * (1/2))$ (by AddAssociative, DistributiveRight).
+    (3) $a + a = 2 * a$ (by Double).
+    (4) $(2 * a) * (1/2) = a$ (by 0, MulCommutative, MulAssociative, MulOne).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[SplitProductDifference]
+    Let $P,Q,m$ be real numbers.
+    Then $(q * P) - (m * Q) = (q * (P - Q)) + ((q - m) * Q)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $q * (P - Q) = (q * P) - (q * Q)$ (by SubDistributive).
+    (2) $(q - m) * Q = (q * Q) - (m * Q)$ (by SubDistributiveRight).
+    (3) $((q * P) - (q * Q)) + ((q * Q) - (m * Q)) = (q * P) - (m * Q)$ (by Telescope).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[HeatPointBound]
+    Assume $0 \leq a$ and $a \leq b$ and $b \leq 1$ and $\abs{q - a} \leq \abs{b - a}$.
+    Then $0 \leq b - a$ and $\abs{b - a} = b - a$ and $\abs{q} \leq 1$ and $\abs{q - ((a + b) * (1/2))} \leq (b - a) + (b - a)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = b - a$.
+    (1) $0 \leq d$ and $\abs{d} = d$ (by LessEqSub, AbsNonnegativeArgument).
+    (2) $\abs{q - a} \leq d$ (by 1).
+    (3) $a - (a - q) = q$ (by SubSubCancel).
+    (4) $\abs{a - q} = \abs{q - a}$ (by NegSub, AbsNeg).
+
+    (5) $\abs{q} \leq \abs{a} + \abs{a - q}$ (by 3, AbsDifferenceAtMost).
+    (6) $\abs{a} = a$ (by AbsNonnegativeArgument).
+    (7) $a + d = b$ (by AddSubCancel).
+    (8a) $\abs{a - q} + a \leq d + a$ (by 2, 4, LessEqAdd).
+    (8b) $a + \abs{a - q} \leq a + d$ (by 8a, AddCommutative).
+    (8c) $\abs{q} \leq a + d$ (by 5, 6, 8b, LessEqTransitive).
+
+    (8) $\abs{q} \leq b$ (by 7, 8c).
+    (9) $(a + b) * (1/2) = a + (d * (1/2))$ (by MidpointForm).
+    (10) $q - (a + (d * (1/2))) = (q - a) - (d * (1/2))$ (by SubSub).
+    (11) $\abs{(q - a) - (d * (1/2))} \leq \abs{q - a} + \abs{d * (1/2)}$ (by AbsDifferenceAtMost).
+    (12a) $1$ is positive and $1 \leq 2$ (by ZeroLessOne, TwoPositive, LessEq).
+
+    (12b) $1/2 \leq 1/1$ (by 12a, ReciprocalAntitone).
+    (12c) $1$ is nonzero and $1/1 = 1$ (by 12a, ReciprocalPositive, MulReciprocal, OneMul).
+    (12) $0 < 1/2$ and $1/2 \leq 1$ (by 12b, 12c, HalfValues).
+    (13) $0 \leq d * (1/2)$ and $\abs{d * (1/2)} = d * (1/2)$ and $d * (1/2) \leq d$ (by 1, 12, LessEq, ProductNonnegative, AbsNonnegativeArgument, LessEqMul, MulOne).
+    (14) $\abs{q - a} + \abs{d * (1/2)} \leq d + d$ (by 2, 13, LessEqAddBoth).
+    Hence the thesis (by 1, 8, 9, 10, 11, 14, LessEqTransitive).
+  \end{proof}
+
+  \begin{theorem}[HeatArithmetic]
+    Let $P,Q,M,D$ be real numbers. Assume $0 \leq a$ and $a \leq b$ and $b \leq 1$ and $\abs{q - a} \leq \abs{b - a}$ and $\abs{P - Q} \leq (M + M) * \abs{q - a}$ and $\abs{Q} \leq M$ and $0 \leq M$.
+    Assume $D = ((q * P) * (b - a)) - ((((b * b) - (a * a)) * (1/2)) * Q)$.
+    Then $\abs{D} \leq ((2 * 2) * M) * ((b - a) * (b - a))$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $d$ such that $d = b - a$.
+    Take a real number $m$ such that $m = (a + b) * (1/2)$.
+    (1) $0 \leq d$ and $\abs{b - a} = d$ and $\abs{q} \leq 1$ and $\abs{q - m} \leq d + d$ (by HeatPointBound).
+    (2) $(((b * b) - (a * a)) * (1/2)) * Q = d * (m * Q)$ (by DifferenceOfSquaresProduct, MulAssociative).
+    (3) $(q * P) * (b - a) = d * (q * P)$ (by MulCommutative).
+
+    (4) $D = d * ((q * P) - (m * Q))$ (by 2, 3, SubDistributive).
+    (5) $(q * P) - (m * Q) = (q * (P - Q)) + ((q - m) * Q)$ (by SplitProductDifference).
+    (6) $0 \leq M + M$ (by SumNonnegativeReals).
+    (7) $\abs{P - Q} \leq (M + M) * d$ (by 1, 6, LessEqMul, LessEqTransitive).
+    (8) $\abs{q * (P - Q)} \leq (M + M) * d$.
+
+    Proof.
+    (a) $\abs{q * (P - Q)} = \abs{q} * \abs{P - Q}$ (by AbsMul).
+    (b) $0 \leq \abs{P - Q}$ (by AbsNonnegative).
+    (c) $\abs{q} * \abs{P - Q} \leq 1 * \abs{P - Q}$ (by 1, b, LessEqMulRight).
+    Hence the thesis (by 7, a, c, OneMul, LessEqTransitive).
+    Qed.
+
+    (9) $\abs{(q - m) * Q} \leq (d + d) * M$.
+
+    Proof.
+    (a) $\abs{(q - m) * Q} = \abs{q - m} * \abs{Q}$ (by AbsMul).
+    (b) $0 \leq \abs{Q}$ and $0 \leq \abs{q - m}$ (by AbsNonnegative).
+    (c) $\abs{q - m} * \abs{Q} \leq (d + d) * \abs{Q}$ (by 1, b, LessEqMulRight).
+    (d) $0 \leq d + d$ (by 1, SumNonnegativeReals).
+    (e) $(d + d) * \abs{Q} \leq (d + d) * M$ (by d, LessEqMul).
+    Hence the thesis (by a, c, e, LessEqTransitive).
+    Qed.
+
+    (10a) $\abs{(q * (P - Q)) + ((q - m) * Q)} \leq \abs{q * (P - Q)} + \abs{(q - m) * Q}$ (by AbsSumAtMost).
+    (10b) $\abs{q * (P - Q)} + \abs{(q - m) * Q} \leq ((M + M) * d) + ((d + d) * M)$ (by 8, 9, LessEqAddBoth).
+    (10) $\abs{(q * (P - Q)) + ((q - m) * Q)} \leq ((M + M) * d) + ((d + d) * M)$ (by 10a, 10b, LessEqTransitive).
+    (11) $((M + M) * d) + ((d + d) * M) = ((2 * 2) * M) * d$.
+
+    Proof.
+    (a) $(M + M) * d = (2 * M) * d$ and $(d + d) * M = (2 * d) * M$ (by Double).
+    (b) $(2 * d) * M = (2 * M) * d$ (by MulAssociative, MulCommutative).
+    (c) $((2 * M) * d) + ((2 * M) * d) = (2 * (2 * M)) * d$ (by Double, DistributiveRight).
+    Hence the thesis (by a, b, c, MulAssociative).
+    Qed.
+
+    (12) $\abs{D} = d * \abs{(q * P) - (m * Q)}$ (by 1, 4, AbsMul, AbsNonnegativeArgument).
+    (13) $d * \abs{(q * P) - (m * Q)} \leq d * (((2 * 2) * M) * d)$ (by 1, 5, 10, 11, LessEqMul).
+    (14) $d * (((2 * 2) * M) * d) = ((2 * 2) * M) * (d * d)$ (by MulCommutative, MulAssociative).
+    Hence the thesis (by 12, 13, 14).
+  \end{proof}
+
+  \begin{lemma}[AbsDiffBound]
+    Let $x,y,K$ be real numbers such that $\abs{x} \leq K$ and $\abs{y} \leq K$.
+    Then $\abs{x - y} \leq K + K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{x - y} \leq \abs{x} + \abs{y}$ (by AbsDifferenceAtMost).
+    (2) $\abs{x} + \abs{y} \leq K + K$ (by LessEqAddBoth).
+    Hence the thesis (by 1, 2, LessEqTransitive).
+  \end{proof}
+
+  \begin{definition}[HeatData]
+    Let $a,b,q,P,Q,M,D$ be real numbers.
+    $\hdat{a}{b}{q}{P}{Q}{M}{D}$ iff $0 \leq a$ and $a \leq b$ and $b \leq 1$ and $\abs{q - a} \leq \abs{b - a}$ and $\abs{P - Q} \leq (M + M) * \abs{q - a}$ and $\abs{Q} \leq M$ and $0 \leq M$ and $D = ((q * P) * (b - a)) - ((((b * b) - (a * a)) * (1/2)) * Q)$.
+  \end{definition}
+
+  \begin{lemma}[HeatArithmeticData]
+    Let $a,b,q,P,Q,M,D$ be real numbers such that $\hdat{a}{b}{q}{P}{Q}{M}{D}$.
+    Then $\abs{D} \leq ((2 * 2) * M) * ((b - a) * (b - a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq a$ and $a \leq b$ and $b \leq 1$ and $\abs{q - a} \leq \abs{b - a}$ and $\abs{P - Q} \leq (M + M) * \abs{q - a}$ and $\abs{Q} \leq M$ and $0 \leq M$ and $D = ((q * P) * (b - a)) - ((((b * b) - (a * a)) * (1/2)) * Q)$ (by HeatData).
+    Hence the thesis (by 1, HeatArithmetic).
+  \end{proof}
+\end{forthel}
+
+\end{document}

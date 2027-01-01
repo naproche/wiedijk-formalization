@@ -1,0 +1,440 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Countable Unions and Cantor's Theorem}
+\author{Set theory}
+\date{}
+\longterms
+
+\begin{document}
+\maketitle
+
+\noindent
+The two facts on sizes on which the whole proof of theorem 24 rests: a countable union of countable sets is countable, and no set covers
+its power set (Cantor). Both are proved here for covers. We also need the special form that $\mathcal{P}(\mathbb{N}) \times \mathbb{N}$
+does not cover $\mathcal{P}(\mathcal{P}(\mathbb{N}))$, and that every countable set of reals misses a real with a prescribed first half.
+
+\begin{forthel}
+  [read \path{wiedijk/library/set-theory/covers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Unions of pieces}
+
+Let $L$ be divided into pieces, one for every element $k$ of $K$. The pieces are given by a class $G$ of pairs $(k,b)$; they may overlap. If
+$N$ covers every piece, then $K \times N$ covers $L$. The proof uses the axiom of choice: for every $k$ we choose a cover of the piece of $k$.
+
+\begin{forthel}
+  Let $x,y,z,a,b,c,d,e$ denote objects.
+  Let $A,B,C,G,R,S,T$ denote classes.
+
+  \begin{definition}[PieceOfCover]
+    Let $k$ be an object. $\zpie{G}{k}{B} = \{ b \mid b \in B \text{ and } (k,b) \in G \}$.
+  \end{definition}
+
+  \begin{definition}[PiecesExhaust]
+    $\zpex{G}{A}{B}$ iff for all $b \in B$ there exists $a \in A$ such that $(a,b) \in G$.
+  \end{definition}
+
+  \begin{definition}[PiecesCovered]
+    $\zpcv{G}{A}{B}{C}$ iff for all $a \in A$ $C$ covers $\zpie{G}{a}{B}$.
+  \end{definition}
+
+  \begin{theorem}[PieceCover]
+    Let $K,N,L$ be sets. Assume $\zpex{G}{K}{L}$ and $\zpcv{G}{K}{L}{N}$. Then $K \times N$ covers $L$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $k \in K$ there exists a set $R$ such that $\zcov{R}{N}{\zpie{G}{k}{L}}$.
+
+    Proof.
+    Let $k \in K$.
+    $\zpie{G}{k}{L}$ is a set (by PieceOfCover, Subclass, Separation).
+    $N$ covers $\zpie{G}{k}{L}$ (by PiecesCovered).
+    Hence the thesis (by CoverSet).
+    Qed.
+
+    Define $s(k) =$ choose a set $R$ such that $\zcov{R}{N}{\zpie{G}{k}{L}}$ in $R$ for $k$ in $K$.
+    (2) For all $k \in K$ $s(k)$ is a set and $\zcov{s(k)}{N}{\zpie{G}{k}{L}}$.
+    Define $T = \{ ((k,n),l) \mid k \in K \text{ and } n \in N \text{ and } l \in L \text{ and } (n,l) \in s(k) \}$.
+
+    (3) For all objects $x,y$ if $(x,y) \in T$ then there exist $k \in K$ and $n \in N$ such that $x = (k,n)$ and $(n,y) \in s(k)$.
+
+    Proof.
+    Let $x,y$ be objects. Assume $(x,y) \in T$.
+    Take $k \in K$ and $n \in N$ and $l \in L$ such that $(x,y) = ((k,n),l)$ and $(n,l) \in s(k)$.
+    $x = (k,n)$ and $y = l$ (by OrderedPair).
+    Qed.
+
+    (4) $T$ is single valued.
+
+    Proof.
+
+    For all objects $x,y,z$ if $(x,y) \in T$ and $(x,z) \in T$ then $y = z$.
+
+    Proof.
+    Let $x,y,z$ be objects. Assume $(x,y) \in T$ and $(x,z) \in T$.
+    Take $k \in K$ and $n \in N$ such that $x = (k,n)$ and $(n,y) \in s(k)$ (by 3).
+    Take $k' \in K$ and $n' \in N$ such that $x = (k',n')$ and $(n',z) \in s(k')$ (by 3).
+    $k = k'$ and $n = n'$ (by OrderedPair).
+    $s(k)$ is single valued (by 2, CoverRelation).
+    Hence the thesis (by SingleValued).
+    Qed.
+
+    Hence the thesis (by SingleValued).
+    Qed.
+
+    (5) For all $l \in L$ there exists $x \in K \times N$ such that $(x,l) \in T$.
+
+    Proof.
+    Let $l \in L$.
+    Take $k \in K$ such that $(k,l) \in G$ (by PiecesExhaust).
+    $l \in \zpie{G}{k}{L}$ (by PieceOfCover).
+    Take $n \in N$ such that $(n,l) \in s(k)$ (by 2, CoverRelation).
+    $(k,n) \in K \times N$ and $((k,n),l) \in T$ (by Product).
+    Qed.
+
+    $\zcov{T}{K \times N}{L}$ (by 4, 5, CoverRelation).
+    Hence the thesis (by CoversClass).
+  \end{proof}
+\end{forthel}
+
+
+\section{Countable sets}
+
+Cantor's pairing function shows that $\mathbb{N}$ covers $\mathbb{N} \times \mathbb{N}$.
+
+\begin{forthel}
+  Let $x,y,z,a,b,c,d,e$ denote objects.
+  Let $A,B,C,G,R,S,T$ denote classes.
+
+  \begin{lemma}[CountableSquare]
+    $\mathbb{N}$ covers $\mathbb{N} \times \mathbb{N}$.
+  \end{lemma}
+  \begin{proof}
+    Define $R = \{ (\zpno{m}{n},(m,n)) \mid m \in \mathbb{N} \text{ and } n \in \mathbb{N} \}$.
+
+    (1) For all objects $x,y$ if $(x,y) \in R$ then there exist $m \in \mathbb{N}$ and $n \in \mathbb{N}$ such that $x = \zpno{m}{n}$ and $y = (m,n)$.
+
+    Proof.
+    Let $x,y$ be objects. Assume $(x,y) \in R$.
+    Take $m \in \mathbb{N}$ and $n \in \mathbb{N}$ such that $(x,y) = (\zpno{m}{n},(m,n))$.
+    $x = \zpno{m}{n}$ and $y = (m,n)$ (by OrderedPair).
+    Qed.
+
+    (2) $R$ is single valued.
+
+    Proof.
+
+    For all objects $x,y,z$ if $(x,y) \in R$ and $(x,z) \in R$ then $y = z$.
+
+    Proof.
+    Let $x,y,z$ be objects. Assume $(x,y) \in R$ and $(x,z) \in R$.
+    Take $m \in \mathbb{N}$ and $n \in \mathbb{N}$ such that $x = \zpno{m}{n}$ and $y = (m,n)$ (by 1).
+    Take $i \in \mathbb{N}$ and $j \in \mathbb{N}$ such that $x = \zpno{i}{j}$ and $z = (i,j)$ (by 1).
+    $m = i$ and $n = j$ (by PairNumberInjective).
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by SingleValued).
+    Qed.
+
+    (3) For all $y \in \mathbb{N} \times \mathbb{N}$ there exists $x \in \mathbb{N}$ such that $(x,y) \in R$ (by Product).
+    $\zcov{R}{\mathbb{N}}{\mathbb{N} \times \mathbb{N}}$ (by 2, 3, CoverRelation).
+    Hence the thesis (by CoversClass).
+  \end{proof}
+
+  \begin{lemma}[CountableProduct]
+    Let $K$ be a class. Assume $\mathbb{N}$ covers $K$. Then $\mathbb{N}$ covers $K \times \mathbb{N}$.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{N} \times \mathbb{N}$ covers $K \times \mathbb{N}$ (by CoverProduct).
+    Hence the thesis (by CountableSquare, CoverTransitive).
+  \end{proof}
+
+  \begin{theorem}[CountableUnion]
+    Let $K,L$ be sets. Assume $\mathbb{N}$ covers $K$. Assume $\zpex{G}{K}{L}$ and $\zpcv{G}{K}{L}{\mathbb{N}}$. Then $\mathbb{N}$ covers $L$.
+  \end{theorem}
+  \begin{proof}
+    $K \times \mathbb{N}$ covers $L$ (by PieceCover, NumbersSet).
+    $\mathbb{N}$ covers $K \times \mathbb{N}$ (by CountableProduct).
+    Hence the thesis (by CoverTransitive).
+  \end{proof}
+\end{forthel}
+
+
+\section{Cantor's theorem}
+
+If $R$ covers $\mathcal{P}(X)$ by $X$, then the set of all $x \in X$ that do not belong to their partner has no partner.
+
+\begin{forthel}
+  Let $x,y,z,a,b,c,d,e$ denote objects.
+  Let $A,B,C,G,R,S,T$ denote classes.
+
+  \begin{theorem}[CantorCover]
+    Let $X$ be a set. It is wrong that $X$ covers $\Pow{X}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    Take a class $R$ such that $\zcov{R}{X}{\Pow{X}}$ (by CoversClass).
+    Define $D = \{ x \mid x \in X \text{ and there exists } y \in \Pow{X} \text{ such that } (x,y) \in R \text{ and } x \notin y \}$.
+    $D \subseteq X$ (by Subclass).
+    $D \in \Pow{X}$ (by Separation, PowerClass).
+    Take $a \in X$ such that $(a,D) \in R$ (by CoverRelation).
+
+    (1) $a \notin D$.
+
+    Proof.
+    Assume the contrary.
+    Take $y \in \Pow{X}$ such that $(a,y) \in R$ and $a \notin y$.
+    $y = D$ (by CoverRelation, SingleValued).
+    Contradiction.
+    Qed.
+
+    $a \in D$.
+    Contradiction (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Reals}
+
+Subsets of $\mathbb{N}$ are called \emph{reals}, as usual in set theory. Two reals $x$ and $y$ can be joined to one real
+$z = \{ \langle 0,n \rangle \mid n \in x \} \cup \{ \langle 1,n \rangle \mid n \in y \}$, from which both can be read off as the halves $z_0$ and $z_1$.
+Hence $\mathcal{P}(\mathbb{N})$ covers $\mathcal{P}(\mathbb{N}) \times \mathbb{N}$, and by Cantor's theorem $\mathcal{P}(\mathbb{N}) \times \mathbb{N}$
+is too small to cover $\mathcal{P}(\mathcal{P}(\mathbb{N}))$.
+
+\begin{forthel}
+  Let $x,y,z,a,b,c,d,e$ denote objects.
+  Let $A,B,C,G,R,S,T$ denote classes.
+
+  \begin{definition}[FirstHalf]
+    Let $z \in \Pow{\mathbb{N}}$. $\zhfa{z} = \{ n \mid n \in \mathbb{N} \text{ and } \zpno{\zzer}{n} \in z \}$.
+  \end{definition}
+
+  \begin{definition}[SecondHalf]
+    Let $z \in \Pow{\mathbb{N}}$. $\zhfb{z} = \{ n \mid n \in \mathbb{N} \text{ and } \zpno{\zsuc{\zzer}}{n} \in z \}$.
+  \end{definition}
+
+  \begin{lemma}[PartsReal]
+    Let $z \in \Pow{\mathbb{N}}$. $\zhfa{z} \in \Pow{\mathbb{N}}$ and $\zhfb{z} \in \Pow{\mathbb{N}}$.
+  \end{lemma}
+  \begin{proof}
+    $\zhfa{z} \subseteq \mathbb{N}$ and $\zhfb{z} \subseteq \mathbb{N}$ (by FirstHalf, SecondHalf, Subclass).
+    Hence the thesis (by NumbersSet, Separation, PowerClass).
+  \end{proof}
+
+  \begin{lemma}[JoinOfReals]
+    Let $x \in \Pow{\mathbb{N}}$ and $y \in \Pow{\mathbb{N}}$. There exists $z \in \Pow{\mathbb{N}}$ such that $\zhfa{z} = x$ and $\zhfb{z} = y$.
+  \end{lemma}
+  \begin{proof}
+    Define $z = \{ c \mid c \in \mathbb{N} \text{ and there exists } n \in \mathbb{N} \text{ such that }
+    ((c = \zpno{\zzer}{n} \text{ and } n \in x) \text{ or } (c = \zpno{\zsuc{\zzer}}{n} \text{ and } n \in y)) \}$.
+    $z \subseteq \mathbb{N}$ (by Subclass).
+    $z \in \Pow{\mathbb{N}}$ (by NumbersSet, Separation, PowerClass).
+    $x \subseteq \mathbb{N}$ and $y \subseteq \mathbb{N}$ (by PowerClass).
+    $\zzer \zles \zsuc{\zzer}$ (by BelowNextNumber).
+
+    (1) $\zzer \neq \zsuc{\zzer}$ (by NumberLessDifferent).
+    (2) For all $n \in \mathbb{N}$ $(\zpno{\zzer}{n} \in z$ iff $n \in x)$ (by 1, PairNumberInjective).
+    (3) For all $n \in \mathbb{N}$ $(\zpno{\zsuc{\zzer}}{n} \in z$ iff $n \in y)$ (by 1, PairNumberInjective).
+    $\zhfa{z} \subseteq x$ and $x \subseteq \zhfa{z}$ (by 2, FirstHalf, Subclass).
+    $\zhfb{z} \subseteq y$ and $y \subseteq \zhfb{z}$ (by 3, SecondHalf, Subclass).
+    $\zhfa{z} = x$ and $\zhfb{z} = y$ (by Extensionality).
+  \end{proof}
+
+  \begin{lemma}[RealsCoverPairs]
+    $\Pow{\mathbb{N}}$ covers $\Pow{\mathbb{N}} \times \mathbb{N}$.
+  \end{lemma}
+  \begin{proof}
+    Define $R = \{ (z,(x,n)) \mid z \in \Pow{\mathbb{N}} \text{ and } x \in \Pow{\mathbb{N}} \text{ and } n \in \mathbb{N} \text{ and } \zhfa{z} = x \text{ and } \zhfb{z} = \sing{n} \}$.
+
+    (1) For all objects $z,w$ if $(z,w) \in R$ then $z \in \Pow{\mathbb{N}}$ and there exists $n \in \mathbb{N}$ such that $w = (\zhfa{z},n)$ and $\zhfb{z} = \sing{n}$.
+
+    Proof.
+    Let $z,w$ be objects. Assume $(z,w) \in R$.
+    Take $v \in \Pow{\mathbb{N}}$ and $x \in \Pow{\mathbb{N}}$ and $n \in \mathbb{N}$ such that $(z,w) = (v,(x,n))$ and $\zhfa{v} = x$ and $\zhfb{v} = \sing{n}$.
+    $z = v$ and $w = (x,n)$ (by OrderedPair).
+    Qed.
+
+    (2) $R$ is single valued.
+
+    Proof.
+
+    For all objects $x,y,z$ if $(x,y) \in R$ and $(x,z) \in R$ then $y = z$.
+
+    Proof.
+    Let $x,y,z$ be objects. Assume $(x,y) \in R$ and $(x,z) \in R$.
+    $x \in \Pow{\mathbb{N}}$ (by 1).
+    Take $m \in \mathbb{N}$ such that $y = (\zhfa{x},m)$ and $\zhfb{x} = \sing{m}$ (by 1).
+    Take $n \in \mathbb{N}$ such that $z = (\zhfa{x},n)$ and $\zhfb{x} = \sing{n}$ (by 1).
+    $m = n$ (by Singleton).
+    Qed.
+
+    Hence the thesis (by SingleValued).
+    Qed.
+
+    (3) For all $y \in \Pow{\mathbb{N}} \times \mathbb{N}$ there exists $z \in \Pow{\mathbb{N}}$ such that $(z,y) \in R$.
+
+    Proof.
+    Let $y \in \Pow{\mathbb{N}} \times \mathbb{N}$.
+    Take $x \in \Pow{\mathbb{N}}$ and $n \in \mathbb{N}$ such that $y = (x,n)$ (by Product).
+    $\sing{n} \subseteq \mathbb{N}$ (by Singleton, Subclass).
+    $\sing{n} \in \Pow{\mathbb{N}}$ (by SingletonSet, PowerClass).
+    Take $z \in \Pow{\mathbb{N}}$ such that $\zhfa{z} = x$ and $\zhfb{z} = \sing{n}$ (by JoinOfReals).
+    $(z,(x,n)) \in R$ (by PowerClass).
+    Hence the thesis (by PowerClass).
+    Qed.
+
+    $\zcov{R}{\Pow{\mathbb{N}}}{\Pow{\mathbb{N}} \times \mathbb{N}}$ (by 2, 3, CoverRelation).
+    Hence the thesis (by CoversClass).
+  \end{proof}
+
+  \begin{lemma}[RealsTooSmall]
+    It is wrong that $\Pow{\mathbb{N}} \times \mathbb{N}$ covers $\Pow{\Pow{\mathbb{N}}}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $\Pow{\mathbb{N}}$ covers $\Pow{\Pow{\mathbb{N}}}$ (by RealsCoverPairs, CoverTransitive).
+    $\Pow{\mathbb{N}}$ is a set (by NumbersSet, PowerSet).
+    Contradiction (by CantorCover).
+  \end{proof}
+
+  \begin{lemma}[NumbersTooSmall]
+    It is wrong that $\mathbb{N} \times \mathbb{N}$ covers $\Pow{\mathbb{N}}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $\mathbb{N}$ covers $\Pow{\mathbb{N}}$ (by CountableSquare, CoverTransitive).
+    Contradiction (by CantorCover, NumbersSet).
+  \end{proof}
+\end{forthel}
+
+If $A$ is countable and $x$ is a real, then there are more reals $z$ with the first half $x$ than elements of $A$, so one of them lies outside $A$.
+
+\begin{forthel}
+  \begin{lemma}[FreshReal]
+    Let $x \in \Pow{\mathbb{N}}$. Assume $\mathbb{N}$ covers $A$. Then there exists $z \in \Pow{\mathbb{N}}$ such that $z \notin A$ and $\zhfa{z} = x$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Define $R = \{ (z,y) \mid z \in \Pow{\mathbb{N}} \text{ and } y \in \Pow{\mathbb{N}} \text{ and } \zhfb{z} = y \}$.
+
+    (1) For all objects $z,y$ if $(z,y) \in R$ then $z \in \Pow{\mathbb{N}}$ and $y = \zhfb{z}$.
+
+    Proof.
+    Let $z,y$ be objects. Assume $(z,y) \in R$.
+    Take $v \in \Pow{\mathbb{N}}$ and $w \in \Pow{\mathbb{N}}$ such that $(z,y) = (v,w)$ and $\zhfb{v} = w$.
+    $z = v$ and $y = w$ (by OrderedPair).
+    Qed.
+
+    (2) $R$ is single valued (by 1, SingleValued).
+
+    (3) For all $y \in \Pow{\mathbb{N}}$ there exists $z \in A$ such that $(z,y) \in R$.
+
+    Proof.
+    Let $y \in \Pow{\mathbb{N}}$.
+    Take $z \in \Pow{\mathbb{N}}$ such that $\zhfa{z} = x$ and $\zhfb{z} = y$ (by JoinOfReals).
+    $z \in A$.
+    $(z,y) \in R$.
+    Qed.
+
+    $\zcov{R}{A}{\Pow{\mathbb{N}}}$ (by 2, 3, CoverRelation).
+    $A$ covers $\Pow{\mathbb{N}}$ (by CoversClass).
+    $\mathbb{N}$ covers $\Pow{\mathbb{N}}$ (by CoverTransitive).
+    Contradiction (by CantorCover, NumbersSet).
+  \end{proof}
+\end{forthel}
+
+
+\section{Adding one element}
+
+\begin{forthel}
+  Let $x,y,z,a,b,c,d,e$ denote objects.
+  Let $A,B,C,G,R,S,T$ denote classes.
+
+  Let $m,n$ denote elements of $\mathbb{N}$.
+  Let $u$ denote an object.
+
+  \begin{lemma}[SuccessorDifferent]
+    $\zzer \neq \zsuc{n}$ and if $\zsuc{m} = \zsuc{n}$ then $m = n$.
+  \end{lemma}
+  \begin{proof}
+    $n \zles \zsuc{n}$ and $m \zles \zsuc{m}$ (by BelowNextNumber).
+    $\zzer \neq \zsuc{n}$ (by NumberNotBelowZero).
+
+    If $\zsuc{m} = \zsuc{n}$ then $m = n$.
+
+    Proof.
+    Assume $\zsuc{m} = \zsuc{n}$.
+    $m \zles n$ or $m = n$ (by BelowNextNumber).
+    $n \zles m$ or $n = m$ (by BelowNextNumber).
+    Hence the thesis (by NumberLessTransitive, NumberLessDifferent).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[CoverInsert]
+    Assume $\mathbb{N}$ covers $B$. Then $\mathbb{N}$ covers $B \cup \sing{u}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $R$ such that $\zcov{R}{\mathbb{N}}{B}$ (by CoversClass).
+    Define $T = \{ (n,x) \mid n \in \mathbb{N} \text{ and } x \text{ is an object} \text{ and } ((n = \zzer \text{ and } x = u) \text{ or there exists } m \in \mathbb{N} \text{ such that }
+    (n = \zsuc{m} \text{ and } (m,x) \in R)) \}$.
+
+    (1) For all objects $y,x$ if $(y,x) \in T$ then ($y = \zzer$ and $x = u$) or there exists $m \in \mathbb{N}$ such that $y = \zsuc{m}$ and $(m,x) \in R$.
+
+    Proof.
+    Let $y,x$ be objects. Assume $(y,x) \in T$.
+    Take $n \in \mathbb{N}$ and an object $z$ such that $(y,x) = (n,z)$ and (($n = \zzer$ and $z = u$) or there exists $m \in \mathbb{N}$ such that
+    ($n = \zsuc{m}$ and $(m,z) \in R$)).
+    $y = n$ and $x = z$ (by OrderedPair).
+    Hence the thesis.
+    Qed.
+
+    (2) $T$ is single valued.
+
+    Proof.
+
+    For all objects $a,b,c$ if $(a,b) \in T$ and $(a,c) \in T$ then $b = c$.
+
+    Proof.
+    Let $a,b,c$ be objects. Assume $(a,b) \in T$ and $(a,c) \in T$.
+
+    Case $a = \zzer$. Hence the thesis (by 1, SuccessorDifferent). End.
+
+    Case $a \neq \zzer$.
+    Take $m \in \mathbb{N}$ such that $a = \zsuc{m}$ and $(m,b) \in R$ (by 1).
+    Take $n \in \mathbb{N}$ such that $a = \zsuc{n}$ and $(n,c) \in R$ (by 1).
+    $m = n$ (by SuccessorDifferent).
+    Hence the thesis (by CoverRelation, SingleValued).
+    End.
+    Qed.
+
+    Hence the thesis (by SingleValued).
+    Qed.
+
+    (3) For all $x \in B \cup \sing{u}$ there exists $n \in \mathbb{N}$ such that $(n,x) \in T$.
+
+    Proof.
+    Let $x \in B \cup \sing{u}$.
+
+    Case $x \in B$.
+    Take $m \in \mathbb{N}$ such that $(m,x) \in R$ (by CoverRelation).
+    $(\zsuc{m},x) \in T$.
+    End.
+
+    Case $x \notin B$.
+    $x = u$ (by Union, Singleton).
+    $(\zzer,x) \in T$.
+    End.
+    Qed.
+
+    $\zcov{T}{\mathbb{N}}{B \cup \sing{u}}$ (by 2, 3, CoverRelation).
+    Hence the thesis (by CoversClass).
+  \end{proof}
+\end{forthel}
+\end{document}

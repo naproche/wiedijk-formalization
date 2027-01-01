@@ -1,0 +1,325 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Theorem 92 (Part 1): Lebesgue Measure Is an Area Content}
+\author{Wiedijk's 100 Theorems}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Pick's theorem (file \texttt{092-picks-theorem}) is about the Lebesgue
+measure $\lam \otimes \lam$ of the interior of a lattice polygon. The
+geometric library proves the area of the interior for every \emph{area
+content} (file \texttt{jordan-statement}): a nonnegative real valued map
+$\mu$ on a class of sets of points that is closed under unions and
+differences, additive on disjoint sets, vanishes on segments and gives
+every triangle whose vertices do not lie on a line the area
+$\abs{D}/2$, where $D$ is the determinant of the vertices. This file
+shows that the plane Lebesgue measure, restricted to the measurable sets
+of finite measure, is an area content (\emph{LebesgueContent}).
+
+The triangles of the area content are given by the signs of three
+determinants; by barycentric coordinates they are the closed triangles of
+the measure library (convex combinations of the vertices), whose measure
+is $\abs{D}/2$ by Theorem 57 (\emph{ProperTriangleArea}). A segment that is
+not vertical is the degenerate triangle with the vertices $A$, $B$, $B$,
+whose measure is $0$ (\emph{TriangleArea} of Theorem 57); a vertical
+segment is a rectangle $[u,u] \times [v,z]$ of measure $0$.
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/057b-area-of-a-triangle.ftl.tex}]
+
+  [read \path{wiedijk/library/geometry/triangle-points.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/finite-plane-measure.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 15]
+\end{forthel}
+
+
+\section{Triangles and segments as sets of points}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[CtriWeights]
+    $(x,y) \in \ctri{(u,v)}{(w,z)}{(p,q)}$ iff $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $(u,v)$, $(w,z)$ and $(p,q)$ are points (by PointIntro).
+    (1) If $(x,y) \in \ctri{(u,v)}{(w,z)}{(p,q)}$ then $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$.
+    Proof.
+    Assume $(x,y) \in \ctri{(u,v)}{(w,z)}{(p,q)}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $(x,y)$ is a convex combination of $(u,v)$ and $(w,z)$ and $(p,q)$ by $\alpha$ and $\beta$ and $\gamma$ (by 0, ClosedTriangle).
+    (a1) $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $(x,y) = (((\alpha * u) + (\beta * w)) + (\gamma * p), ((\alpha * v) + (\beta * z)) + (\gamma * q))$ (by 0, ConvexCombination).
+
+    (a2) $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$ (by a1, PointEquality).
+    Hence the thesis (by a1, a2, ConvexWeights).
+    Qed.
+    (2) If $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ then $(x,y) \in \ctri{(u,v)}{(w,z)}{(p,q)}$.
+    Proof.
+    Assume $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$.
+
+    Take real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$ (by ConvexWeights).
+    (b1) $(x,y)$ is a point (by PointIntro).
+    (b2) For all real numbers $e,f,e',f',s,t$ if $(u,v) = (e,f)$ and $(w,z) = (e',f')$ and $(p,q) = (s,t)$ then $(x,y) = (((\alpha * e) + (\beta * e')) + (\gamma * s), ((\alpha * f) + (\beta * f')) + (\gamma * t))$.
+    Proof.
+    Let $e,f,e',f',s,t$ be real numbers. Assume $(u,v) = (e,f)$ and $(w,z) = (e',f')$ and $(p,q) = (s,t)$.
+
+    (c1) $e = u$ and $f = v$ and $e' = w$ and $f' = z$ and $s = p$ and $t = q$ (by PointEquality).
+    Hence the thesis (by c1).
+    Qed.
+    (b3) $(x,y)$ is a convex combination of $(u,v)$ and $(w,z)$ and $(p,q)$ by $\alpha$ and $\beta$ and $\gamma$ (by 0, b1, b2, ConvexCombination).
+    Hence the thesis (by 0, b3, ClosedTriangle).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[TriangleMemberIff]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Then $(x,y) \in \ctri{(u,v)}{(w,z)}{(p,q)}$ iff $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x,y) \in \ctri{(u,v)}{(w,z)}{(p,q)}$ iff $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ (by CtriWeights).
+    (2) $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ iff $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$ (by ConvexWeightsIff).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[TriangleSetEqual]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Then $\triset{u}{v}{w}{z}{p}{q} = \ctri{(u,v)}{(w,z)}{(p,q)}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $(u,v)$, $(w,z)$ and $(p,q)$ are points (by PointIntro).
+    (1) $\triset{u}{v}{w}{z}{p}{q} \subseteq \ctri{(u,v)}{(w,z)}{(p,q)}$.
+    Proof.
+    Let $o \in \triset{u}{v}{w}{z}{p}{q}$.
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\sctri{u}{v}{w}{z}{p}{q}{\xi}{\eta}$ (by TriangleSetMember).
+    Hence $o \in \ctri{(u,v)}{(w,z)}{(p,q)}$ (by TriangleMemberIff).
+    Qed.
+    (2) $\ctri{(u,v)}{(w,z)}{(p,q)} \subseteq \triset{u}{v}{w}{z}{p}{q}$.
+    Proof.
+
+    Let $o \in \ctri{(u,v)}{(w,z)}{(p,q)}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $o$ is a convex combination of $(u,v)$ and $(w,z)$ and $(p,q)$ by $\alpha$ and $\beta$ and $\gamma$ (by 0, ClosedTriangle).
+    (2a) $o$ is a point (by 0, ConvexCombination).
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ (by 2a, PointCoordinates).
+    (2b) $\sctri{u}{v}{w}{z}{p}{q}{\xi}{\eta}$ (by TriangleMemberIff).
+    Hence $o \in \triset{u}{v}{w}{z}{p}{q}$ (by 2b, TriangleSetIntro).
+    Qed.
+    (3) $\triset{u}{v}{w}{z}{p}{q}$ and $\ctri{(u,v)}{(w,z)}{(p,q)}$ are classes (by TriangleSet, ClosedTriangle).
+    Hence the thesis (by 1, 2, 3, Extensionality).
+  \end{proof}
+
+  \begin{theorem}[SegmentSetEqual]
+    $\segset{u}{v}{w}{z} = \ctri{(u,v)}{(w,z)}{(w,z)}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $(u,v)$ and $(w,z)$ are points (by PointIntro).
+    (1) $\segset{u}{v}{w}{z} \subseteq \ctri{(u,v)}{(w,z)}{(w,z)}$.
+    Proof.
+    Let $o \in \segset{u}{v}{w}{z}$.
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\onseg{u}{v}{w}{z}{\xi}{\eta}$ (by SegmentSetMember).
+
+    (1a) $\cvxw{u}{v}{w}{z}{w}{z}{\xi}{\eta}$ (by SegmentConvexWeights).
+    Hence $o \in \ctri{(u,v)}{(w,z)}{(w,z)}$ (by 1a, CtriWeights).
+    Qed.
+    (2) $\ctri{(u,v)}{(w,z)}{(w,z)} \subseteq \segset{u}{v}{w}{z}$.
+    Proof.
+
+    Let $o \in \ctri{(u,v)}{(w,z)}{(w,z)}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $o$ is a convex combination of $(u,v)$ and $(w,z)$ and $(w,z)$ by $\alpha$ and $\beta$ and $\gamma$ (by 0, ClosedTriangle).
+    (2a) $o$ is a point (by 0, ConvexCombination).
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ (by 2a, PointCoordinates).
+    (2a1) $\cvxw{u}{v}{w}{z}{w}{z}{\xi}{\eta}$ (by CtriWeights).
+
+    (2b) $\onseg{u}{v}{w}{z}{\xi}{\eta}$ (by 2a1, SegmentConvexWeights).
+    Hence $o \in \segset{u}{v}{w}{z}$ (by 2b, SegmentSetIntro).
+    Qed.
+    (3) $\segset{u}{v}{w}{z}$ and $\ctri{(u,v)}{(w,z)}{(w,z)}$ are classes (by SegmentSet, ClosedTriangle).
+    Hence the thesis (by 1, 2, 3, Extensionality).
+  \end{proof}
+
+  \begin{theorem}[VerticalSegmentSet]
+    Assume $v \leq z$.
+    Then $\segset{u}{v}{u}{z} = \Icc{u}{u} \times \Icc{v}{z}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $u \leq u$ (by LessEqReflexive).
+    (1) $\segset{u}{v}{u}{z} \subseteq \Icc{u}{u} \times \Icc{v}{z}$.
+    Proof.
+    Let $o \in \segset{u}{v}{u}{z}$.
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\onseg{u}{v}{u}{z}{\xi}{\eta}$ (by SegmentSetMember).
+
+    (1a) $\xi = u$ and $v \leq \eta$ and $\eta \leq z$ (by VerticalSegmentBounds).
+    (1b) $v \leq \eta$ and $\eta \leq z$ (by 1a).
+    (1c) $\xi \in \Icc{u}{u}$ and $\eta \in \Icc{v}{z}$ (by 0, 1a, 1b, IntervalElement).
+    Hence $o \in \Icc{u}{u} \times \Icc{v}{z}$ (by 1c, ProductElements).
+    Qed.
+    (2) $\Icc{u}{u} \times \Icc{v}{z} \subseteq \segset{u}{v}{u}{z}$.
+
+    Proof.
+    Let $o \in \Icc{u}{u} \times \Icc{v}{z}$.
+    Take objects $\xi,\eta$ such that $\xi \in \Icc{u}{u}$ and $\eta \in \Icc{v}{z}$ and $o = (\xi,\eta)$ (by Product).
+    (2a) $\xi$ is a real number and $u \leq \xi$ and $\xi \leq u$ (by IntervalBounds).
+    (2b) $\eta$ is a real number and $v \leq \eta$ and $\eta \leq z$ (by IntervalBounds).
+
+    (2c) $\xi = u$ (by 2a, LessEqAntisymmetric).
+    (2d) $\onseg{u}{v}{u}{z}{u}{\eta}$ (by 2b, VerticalSegmentPoint).
+    Hence $o \in \segset{u}{v}{u}{z}$ (by 2c, 2d, SegmentSetIntro).
+    Qed.
+    (3) $\segset{u}{v}{u}{z}$ and $\Icc{u}{u} \times \Icc{v}{z}$ are classes (by SegmentSet, Product).
+    Hence the thesis (by 1, 2, 3, Extensionality).
+  \end{proof}
+\end{forthel}
+
+
+\section{Measures of triangles and segments}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[CrossIsDet]
+    $\crs{(u,v)}{(w,z)}{(p,q)} = \dt{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(u,v)$, $(w,z)$ and $(p,q)$ are points (by PointIntro).
+    (2) $\crs{(u,v)}{(w,z)}{(p,q)} = ((u - p) * (z - q)) - ((v - q) * (w - p))$ (by 1, DeterminantFormula).
+    Hence the thesis (by 2, AngleDeterminant).
+  \end{proof}
+
+  \begin{theorem}[TriangleSetMeasure]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Then $\triset{u}{v}{w}{z}{p}{q} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\triset{u}{v}{w}{z}{p}{q}) = \abs{\dt{u}{v}{w}{z}{p}{q}} * (1/2)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $(u,v)$, $(w,z)$ and $(p,q)$ are points (by PointIntro).
+    (2) $\crs{(u,v)}{(w,z)}{(p,q)} = \dt{u}{v}{w}{z}{p}{q}$ (by CrossIsDet).
+    (3) $\ctri{(u,v)}{(w,z)}{(p,q)} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ctri{(u,v)}{(w,z)}{(p,q)}) = \abs{\crs{(u,v)}{(w,z)}{(p,q)}} * (1/2)$ (by 1, 2, ProperTriangleArea).
+    (4) $\triset{u}{v}{w}{z}{p}{q} = \ctri{(u,v)}{(w,z)}{(p,q)}$ (by TriangleSetEqual).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{theorem}[SegmentSetMeasure]
+    $\segset{u}{v}{w}{z} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\segset{u}{v}{w}{z}) = 0$.
+  \end{theorem}
+  \begin{proof}
+    (0r) For all real numbers $a',b',c',d'$ if $a' \leq b'$ and $c' \leq d'$ then $\Icc{a'}{b'} \times \Icc{c'}{d'} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\Icc{a'}{b'} \times \Icc{c'}{d'}) = (b' - a') * (d' - c')$ (by PlaneRectangle).
+    Case $u \neq w$.
+    (1) $(u,v)$ and $(w,z)$ are points (by PointIntro).
+    (2) $\btri{(u,v)}{(w,z)}{(w,z)}$ (by TriangleBanded).
+    (3) $\ctri{(u,v)}{(w,z)}{(w,z)} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ctri{(u,v)}{(w,z)}{(w,z)}) = \abs{\crs{(u,v)}{(w,z)}{(w,z)}} * (1/2)$ (by 1, 2, TriangleArea).
+    (4) $\crs{(u,v)}{(w,z)}{(w,z)} = 0$.
+    Proof.
+
+    $\crs{(u,v)}{(w,z)}{(w,z)} = \dt{u}{v}{w}{z}{w}{z}$ (by CrossIsDet).
+    Hence the thesis (by DetAtEnd).
+    Qed.
+    (5) $\abs{0} * (1/2) = 0$ (by AbsZero, MulZero).
+    (6) $\segset{u}{v}{w}{z} = \ctri{(u,v)}{(w,z)}{(w,z)}$ (by SegmentSetEqual).
+    Hence the thesis (by 3, 4, 5, 6).
+    End.
+    Case $u = w$ and $v \leq z$.
+    (0) $v \leq z$.
+
+    [prover eprover]
+    (1) $\segset{u}{v}{u}{z} = \Icc{u}{u} \times \Icc{v}{z}$ (by 0, VerticalSegmentSet).
+    [prover vampire]
+    (2) $u \leq u$ (by LessEqReflexive).
+    [prover eprover]
+    (3) $\Icc{u}{u} \times \Icc{v}{z} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\Icc{u}{u} \times \Icc{v}{z}) = (u - u) * (z - v)$ (by 0, 2, 0r).
+
+    [prover vampire]
+    (4) $(u - u) * (z - v) = 0$ (by SubSelf, MulZero).
+    Hence the thesis (by 1, 3, 4).
+    End.
+    Case $u = w$ and $z < v$.
+    (0) $z \leq v$ (by LessEq).
+
+    (1) $\segset{u}{v}{w}{z} = \segset{u}{z}{u}{v}$ (by SegmentSetSwap).
+    [prover eprover]
+    (2) $\segset{u}{z}{u}{v} = \Icc{u}{u} \times \Icc{z}{v}$ (by 0, VerticalSegmentSet).
+    [prover vampire]
+    (3) $u \leq u$ (by LessEqReflexive).
+    [prover eprover]
+
+    (4) $\Icc{u}{u} \times \Icc{z}{v} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\Icc{u}{u} \times \Icc{z}{v}) = (u - u) * (v - z)$ (by 0, 3, 0r).
+    [prover vampire]
+    (5) $(u - u) * (v - z) = 0$ (by SubSelf, MulZero).
+    Hence the thesis (by 1, 2, 4, 5).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{The area content}
+
+\noindent
+The plane Lebesgue measure takes values in $[0,\infty]$. Its restriction
+$\lebc$ to the class $\lfin$ of the measurable sets of finite measure is
+a real valued map, closed under unions and differences and additive (file
+\texttt{finite-plane-measure}); it is an area content.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  [prover eprover]
+
+  \begin{theorem}[LebesgueAreaContent]
+    $\lebc$ is an area content.
+  \end{theorem}
+  \begin{proof}
+    (1) $\lebc$ is a map (by LebesgueContent).
+    (2) For all $E \in \dom(\lebc)$ $E$ is a class and $\lebc(E)$ is a real number and $0 \leq \lebc(E)$ (by LebesgueContentValue).
+    (3) For all $E,F \in \dom(\lebc)$ $E \cup F \in \dom(\lebc)$ and $E \setminus F \in \dom(\lebc)$ (by ContentClosed).
+    (4) For all $E,F \in \dom(\lebc)$ if $E$ is disjoint from $F$ then $\lebc(E \cup F) = \lebc(E) + \lebc(F)$ (by ContentAdditive).
+    (5) For all real numbers $u,v,w,z$ $\segset{u}{v}{w}{z} \in \dom(\lebc)$ and $\lebc(\segset{u}{v}{w}{z}) = 0$.
+    Proof.
+    Let $u,v,w,z$ be real numbers.
+
+    (5a) $\segset{u}{v}{w}{z} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\segset{u}{v}{w}{z}) = 0$ (by SegmentSetMeasure).
+    Hence the thesis (by 5a, ContentIntro).
+    Qed.
+    (6) For all real numbers $u,v,w,z,p,q$ if $\dt{u}{v}{w}{z}{p}{q} \neq 0$ then $\triset{u}{v}{w}{z}{p}{q} \in \dom(\lebc)$ and $2 * \lebc(\triset{u}{v}{w}{z}{p}{q}) = \abs{\dt{u}{v}{w}{z}{p}{q}}$.
+
+    Proof.
+    Let $u,v,w,z,p,q$ be real numbers. Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$ (by AngleDeterminantReal).
+    (6a) $\triset{u}{v}{w}{z}{p}{q} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\triset{u}{v}{w}{z}{p}{q}) = \abs{D} * (1/2)$ (by TriangleSetMeasure).
+
+    (6b) $\abs{D} * (1/2)$ is a real number.
+    (6c) $\triset{u}{v}{w}{z}{p}{q} \in \dom(\lebc)$ and $\lebc(\triset{u}{v}{w}{z}{p}{q}) = \abs{D} * (1/2)$ (by 6a, 6b, ContentIntro).
+    (6d) $2 * (\abs{D} * (1/2)) = \abs{D}$.
+    Proof.
+    $2 * (1/2) = 1$ (by TwoPositive, LessIrreflexive, MulReciprocal).
+
+    $2 * (\abs{D} * (1/2)) = \abs{D} * (2 * (1/2))$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by MulOne).
+    Qed.
+    Hence the thesis (by 6c, 6d).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, AreaContent).
+  \end{proof}
+\end{forthel}
+\end{document}

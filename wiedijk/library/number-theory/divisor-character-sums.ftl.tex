@@ -1,0 +1,548 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Divisor sums of sign sequences}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A \emph{sign sequence} is a completely multiplicative real sequence $c$
+with $c(1) = 1$ and values in $\{1,-1,0\}$; a real Dirichlet character
+is one. Let
+\[ g(n) = (c * 1)(n) = \sum_{d \mid n} c(d). \]
+If $p$ is a prime and $n = p^t R$ with $t \geq 1$ and $p \nmid R$, the
+divisors of $n$ not divisible by $p$ are those of $R$, and the others are
+$p e$ with $e \mid n/p$, so
+\[ g(n) = g(R) + c(p) \, g(n/p). \]
+Along the powers $G(s) = g(p^s R)$ this reads $G(s+1) = g(R) + c(p) G(s)$:
+for $c(p) = 1$ the values grow, for $c(p) = 0$ they are constant, and
+for $c(p) = -1$ they alternate between $g(R)$ and $0$. By strong
+induction:
+\begin{itemize}
+\item \emph{DivisorSumNonnegative.} $g(n) \geq 0$ for all $n$.
+\item \emph{DivisorSumSquares.} $g(k^2) \geq 1$ for all $k \geq 1$.
+\end{itemize}
+These are the positivity facts behind the nonvanishing of $L(1,\chi)$ for
+real characters in Dirichlet's theorem (Wiedijk \#48).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/moebius.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/parity.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Sign sequences}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,s,t,u$ denote natural numbers.
+  Let $N,R$ denote natural numbers.
+
+  \begin{definition}[SignSequence]
+    A ternary multiplier is a real sequence $c$ such that $c(1) = 1$ and (for all natural numbers $i,j$ we have $c(i * j) = c(i) * c(j)$) and (for all natural numbers $i$ we have $c(i) = 1$ or $c(i) = -1$ or $c(i) = 0$).
+  \end{definition}
+
+  \begin{lemma}[DividesScaled]
+    Let $p$ be a natural number such that $p \neq 0$.
+    Then ($p * e$ divides $p * m$ iff $e$ divides $m$).
+  \end{lemma}
+  \begin{proof}
+    $p$ is nonzero (by NonzeroPositive, ReciprocalPositive).
+
+    (1) If $e$ divides $m$ then $p * e$ divides $p * m$.
+
+    Proof.
+    Assume that $e$ divides $m$.
+    Take a natural number $l$ such that $m = e * l$ (by Divides).
+    $p * m = (p * e) * l$ (by MulAssociative).
+    $p * e$ is a natural number (by ProductNatural).
+    Hence the thesis (by Divides).
+    Qed.
+
+    (2) If $p * e$ divides $p * m$ then $e$ divides $m$.
+
+    Proof.
+    Assume that $p * e$ divides $p * m$.
+    $p * e$ is a natural number and $p * m$ is a natural number (by ProductNatural).
+    Take a natural number $l$ such that $p * m = (p * e) * l$ (by Divides).
+    $(p * e) * l = p * (e * l)$ (by MulAssociative).
+    $m = e * l$ (by MulCancel).
+    Hence the thesis (by Divides).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[DivisorSplitTerm]
+    Let $a$ be a real sequence.
+    Let $p$ be a prime number.
+    Assume $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Then $\dvs{a}{n}(d) = \dvs{a}{R}(d) + \mpt{\dvs{a}{n}}{p}(d)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dvs{a}{n}$ is a real sequence (by DvsValues).
+    (2) $p$ is a natural number and $p$ does not divide $R$ (by PrimeFacts, Peels).
+    (3) $\dvs{a}{n}(d)$ is a real number (by 1, RealSequence).
+
+    Case $p$ divides $d$.
+    (4) $\mpt{\dvs{a}{n}}{p}(d) = \dvs{a}{n}(d)$ (by 1, 2, MptValues).
+    (5) $d$ does not divide $R$ (by 2, DividesTransitive).
+    (6) $\dvs{a}{R}(d) = 0$ (by 5, DvsValues).
+    Hence the thesis (by 3, 4, 6, ZeroAdd).
+    End.
+
+    Case $p$ does not divide $d$.
+    (4) $\mpt{\dvs{a}{n}}{p}(d) = 0$ (by 1, 2, MptValues).
+    (5) $d$ divides $n$ iff $d$ divides $R$ (by PeeledCoprime).
+    (6) $\dvs{a}{n}(d) = \dvs{a}{R}(d)$ (by 5, DvsValues).
+    Hence the thesis (by 3, 4, 6, AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DivisorDilationTerm]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a natural number such that $p \neq 0$.
+    Assume $m \neq 0$.
+    Then $\wdil{\onev}{\dvs{c}{p * m}}{p}(e) = c(p) * \dvs{c}{m}(e)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $\dvs{c}{p * m}$ is a real sequence and $\dvs{c}{m}$ is a real sequence (by DvsValues).
+    (2) $p * e$ is a natural number and $p * m$ is a natural number (by ProductNatural).
+    (3) $\wdil{\onev}{\dvs{c}{p * m}}{p}(e) = \onev(e) * \dvs{c}{p * m}(p * e)$ (by 0, 1, WdilValues).
+    (4) $\onev(e) = 1$ (by OneValues).
+    (5) $\dvs{c}{p * m}(p * e)$ is a real number and $c(p)$ is a real number (by 1, 2, RealSequence).
+    (6) $\wdil{\onev}{\dvs{c}{p * m}}{p}(e) = \dvs{c}{p * m}(p * e)$ (by 3, 4, 5, OneMul).
+
+    Case $e$ divides $m$.
+    $p * e$ divides $p * m$ (by DividesScaled).
+    $\dvs{c}{p * m}(p * e) = c(p * e)$ (by DvsValues).
+    $c(p * e) = c(p) * c(e)$ (by SignSequence).
+    $\dvs{c}{m}(e) = c(e)$ (by DvsValues).
+    Hence the thesis (by 6).
+    End.
+
+    Case $e$ does not divide $m$.
+    $p * e$ does not divide $p * m$ (by DividesScaled).
+    $\dvs{c}{p * m}(p * e) = 0$ (by DvsValues).
+    $\dvs{c}{m}(e) = 0$ (by DvsValues).
+    $c(p) * 0 = 0$ (by MulZero).
+    Hence the thesis (by 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FloorOfMultiple]
+    Let $p$ be a natural number such that $p \neq 0$.
+    Then $0 \leq (p * m) * (1/p)$ and $\flr{(p * m) * (1/p)} = m$.
+  \end{lemma}
+  \begin{proof}
+    $p$ is nonzero (by NonzeroPositive, ReciprocalPositive).
+    $(p * m) * (1/p) = m$ (by MulAssociative, MulCommutative, MulReciprocal, MulOne).
+    $0 \leq m$ (by NaturalNonnegative).
+    Hence the thesis (by NatFloorOfNatural).
+  \end{proof}
+
+  \begin{theorem}[DivisorRecurrence]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $m \neq 0$ and $R$ peels $p * m$ at $p$ by $t$ and $1 \leq t$.
+    Then $\dconv{c}{\onev}(p * m) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(m))$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $p$ is a natural number and $p \neq 0$ (by PrimeFacts).
+    (1a) For all natural numbers $i$ we have $\wdil{\onev}{\dvs{c}{p * m}}{p}(i) = c(p) * \dvs{c}{m}(i)$ (by 1, DivisorDilationTerm).
+    Take a natural number $n$ such that $n = p * m$ (by ProductNatural).
+    (2) $n \neq 0$ (by 1, ProductNonzero).
+    (3) $\dvs{c}{n}$ is a real sequence and $\dvs{c}{R}$ is a real sequence and $\dvs{c}{m}$ is a real sequence (by DvsValues).
+    (4) $\mpt{\dvs{c}{n}}{p}$ is a real sequence (by 3, MptValues).
+    (5) $R \neq 0$ and $R \leq n$ (by 2, PeelBounds).
+
+    (6) For all natural numbers $i$ we have $\dvs{c}{n}(i) = \dvs{c}{R}(i) + \mpt{\dvs{c}{n}}{p}(i)$ (by 2, DivisorSplitTerm).
+    (7) $\sumup{\dvs{c}{n}}{n} = \sumup{\dvs{c}{R}}{n} + \sumup{\mpt{\dvs{c}{n}}{p}}{n}$ (by 3, 4, 6, UptoAdd).
+    (8) $\sumup{\dvs{c}{R}}{n} = \sumup{\dvs{c}{R}}{R}$ (by 5, DivisorSumExtend).
+    (9) $\sumup{\mpt{\dvs{c}{n}}{p}}{n} = \sumup{\wdil{\onev}{\dvs{c}{n}}{p}}{\flr{n * (1/p)}}$ (by 1, 3, MultiplesSum).
+    (10) $\flr{n * (1/p)} = m$ (by 1, FloorOfMultiple).
+
+    (11) $\wdil{\onev}{\dvs{c}{n}}{p}$ is a real sequence (by 0, 3, WdilValues).
+    (12) For all natural numbers $i$ we have $\wdil{\onev}{\dvs{c}{n}}{p}(i) = c(p) * \dvs{c}{m}(i)$ (by 1a).
+    (13) $\sumup{\wdil{\onev}{\dvs{c}{n}}{p}}{m} = c(p) * \sumup{\dvs{c}{m}}{m}$ (by 3, 11, 12, UptoScale).
+    (14) $\dconv{c}{\onev}(n) = \sumup{\dvs{c}{n}}{n}$ and $\dconv{c}{\onev}(R) = \sumup{\dvs{c}{R}}{R}$ and $\dconv{c}{\onev}(m) = \sumup{\dvs{c}{m}}{m}$ (by ConvWithOne).
+    Hence the thesis (by 7, 8, 9, 10, 13, 14).
+  \end{proof}
+\end{forthel}
+
+
+\section{Along the powers of a prime}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,s,t,u$ denote natural numbers.
+  Let $N,R$ denote natural numbers.
+
+  \begin{lemma}[PowerPeel]
+    Let $p$ be a prime number.
+    Assume $R \neq 0$ and $p$ does not divide $R$.
+    Then $p^{s} * R$ is a natural number and $p^{s} * R \neq 0$ and $R$ peels $p^{s} * R$ at $p$ by $s$ and $p^{s + 1} * R = p * (p^{s} * R)$.
+  \end{lemma}
+  \begin{proof}
+    $p^{s}$ is a natural number and $p^{s} \neq 0$ and $p^{s + 1} = p^{s} * p$ (by PowerFacts).
+    $p^{s} * R$ is a natural number (by ProductNatural).
+    $p^{s} * R \neq 0$ (by ProductNonzero).
+    $R$ peels $p^{s} * R$ at $p$ by $s$ (by Peels).
+    $(p^{s} * p) * R = p * (p^{s} * R)$ (by MulAssociative, MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[PowerPeelNext]
+    Let $p$ be a prime number.
+    Assume $R \neq 0$ and $p$ does not divide $R$.
+    Then $R$ peels $p * (p^{s} * R)$ at $p$ by $s + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $R$ peels $p^{s + 1} * R$ at $p$ by $s + 1$ (by PowerPeel).
+    (2) $p^{s + 1} * R = p * (p^{s} * R)$ (by PowerPeel).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[PowerRecurrence]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $R \neq 0$ and $p$ does not divide $R$.
+    Then $\dconv{c}{\onev}(p^{s + 1} * R) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(p^{s} * R))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p^{s} * R$ is a natural number and $p^{s} * R \neq 0$ (by PowerPeel).
+    (2) $R$ peels $p * (p^{s} * R)$ at $p$ by $s + 1$ (by PowerPeelNext).
+    (3) $1 \leq s + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3a) $s + 1$ is a natural number.
+    (4) $\dconv{c}{\onev}(p * (p^{s} * R)) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(p^{s} * R))$ (by 1, 2, 3, 3a, DivisorRecurrence).
+    (5) $p^{s + 1} * R = p * (p^{s} * R)$ (by PowerPeel).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[PowerTrack]
+    Let $c$ be a real sequence.
+    Let $p$ be a natural number.
+    $c$ tracks $R$ at $p$ iff $R \neq 0$ and $p$ does not divide $R$ and $0 \leq \dconv{c}{\onev}(R)$.
+  \end{definition}
+
+  \begin{lemma}[TrackGrowing]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $c(p) = 1$ and $c$ tracks $R$ at $p$.
+    For all natural numbers $s$ we have $\dconv{c}{\onev}(R) \leq \dconv{c}{\onev}(p^{s} * R)$.
+  \end{lemma}
+  \begin{proof}[by induction on $s$]
+    Let $s$ be a natural number.
+    $R \neq 0$ and $p$ does not divide $R$ and $0 \leq \dconv{c}{\onev}(R)$ (by PowerTrack).
+    $\dconv{c}{\onev}$ is a real sequence (by ConvValues, OneValues).
+    Case $s = 0$.
+    $p^{0} = 1$ (by PowerZero).
+
+    $1 * R = R$ (by OneMul).
+    Hence the thesis (by LessEqReflexive).
+    End.
+    Case $s \neq 0$.
+    Take a natural number $u$ such that $u = s - 1$ (by Predecessor).
+
+    Then $s = u + 1$ (by SubAdd).
+    Hence $u < s$ (by LessSuccessor).
+    Hence $u \prec s$ (by InductionOrder).
+    $\dconv{c}{\onev}(R) \leq \dconv{c}{\onev}(p^{u} * R)$.
+    $p^{u} * R$ is a natural number (by PowerPeel).
+
+    $\dconv{c}{\onev}(p^{u + 1} * R) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(p^{u} * R))$ (by PowerRecurrence).
+    Hence $\dconv{c}{\onev}(p^{u + 1} * R) = \dconv{c}{\onev}(R) + (1 * \dconv{c}{\onev}(p^{u} * R))$.
+    $1 * \dconv{c}{\onev}(p^{u} * R) = \dconv{c}{\onev}(p^{u} * R)$ (by OneMul).
+    $0 \leq \dconv{c}{\onev}(p^{u} * R)$ (by LessEqTransitive).
+    $\dconv{c}{\onev}(R) + 0 \leq \dconv{c}{\onev}(R) + \dconv{c}{\onev}(p^{u} * R)$ (by LessEqAddBoth, LessEqReflexive).
+    Hence the thesis (by AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TrackConstant]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $c(p) = 0$ and $c$ tracks $R$ at $p$.
+    Then $\dconv{c}{\onev}(p^{s} * R) = \dconv{c}{\onev}(R)$.
+  \end{lemma}
+  \begin{proof}
+    $R \neq 0$ and $p$ does not divide $R$ (by PowerTrack).
+    $\dconv{c}{\onev}$ is a real sequence (by ConvValues, OneValues).
+    Case $s = 0$.
+    $p^{0} = 1$ (by PowerZero).
+    $1 * R = R$ (by OneMul).
+    End.
+    Case $s \neq 0$.
+
+    Take a natural number $u$ such that $u = s - 1$ (by Predecessor).
+    Then $s = u + 1$ (by SubAdd).
+    $p^{u} * R$ is a natural number (by PowerPeel).
+    $\dconv{c}{\onev}(p^{u + 1} * R) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(p^{u} * R))$ (by PowerRecurrence).
+    Hence $\dconv{c}{\onev}(p^{u + 1} * R) = \dconv{c}{\onev}(R) + (0 * \dconv{c}{\onev}(p^{u} * R))$.
+    $0 * \dconv{c}{\onev}(p^{u} * R) = 0$ (by MulZero).
+    Hence the thesis (by AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TrackAlternating]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $c(p) = -1$ and $c$ tracks $R$ at $p$.
+    For all natural numbers $u$ we have $\dconv{c}{\onev}(p^{2 * u} * R) = \dconv{c}{\onev}(R)$ and $\dconv{c}{\onev}(p^{(2 * u) + 1} * R) = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $u$]
+    Let $u$ be a natural number.
+    $R \neq 0$ and $p$ does not divide $R$ (by PowerTrack).
+    $\dconv{c}{\onev}$ is a real sequence (by ConvValues, OneValues).
+    $\dconv{c}{\onev}(R)$ is a real number (by RealSequence).
+    $2 * u$ is a natural number (by TwoNatural, ProductNatural).
+    $p^{2 * u} * R$ is a natural number (by PowerPeel).
+
+    (1) $\dconv{c}{\onev}(p^{2 * u} * R) = \dconv{c}{\onev}(R)$.
+
+    Proof.
+    Case $u = 0$.
+    $2 * 0 = 0$ (by MulZero).
+    $p^{0} = 1$ (by PowerZero).
+
+    $1 * R = R$ (by OneMul).
+    End.
+    Case $u \neq 0$.
+    Take a natural number $v$ such that $v = u - 1$ (by Predecessor).
+    Then $u = v + 1$ (by SubAdd).
+    Hence $v < u$ (by LessSuccessor).
+    Hence $v \prec u$ (by InductionOrder).
+
+    $\dconv{c}{\onev}(p^{(2 * v) + 1} * R) = 0$.
+    $2 * v$ is a natural number (by TwoNatural, ProductNatural).
+    $2 * u = ((2 * v) + 1) + 1$ (by Distributive, MulOne, Two, AddAssociative).
+    $(2 * v) + 1$ is a natural number (by SuccessorNatural).
+    $p^{(2 * v) + 1} * R$ is a natural number (by PowerPeel).
+
+    $\dconv{c}{\onev}(p^{((2 * v) + 1) + 1} * R) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(p^{(2 * v) + 1} * R))$ (by PowerRecurrence).
+    Hence $\dconv{c}{\onev}(p^{((2 * v) + 1) + 1} * R) = \dconv{c}{\onev}(R) + ((-1) * 0)$.
+    $(-1) * 0 = 0$ (by MulZero).
+    Hence the thesis (by AddZero).
+    End.
+    Qed.
+
+    $\dconv{c}{\onev}(p^{(2 * u) + 1} * R) = \dconv{c}{\onev}(R) + (c(p) * \dconv{c}{\onev}(p^{2 * u} * R))$ (by PowerRecurrence).
+    Hence $\dconv{c}{\onev}(p^{(2 * u) + 1} * R) = \dconv{c}{\onev}(R) + ((-1) * \dconv{c}{\onev}(R))$ (by 1).
+    $(-1) * \dconv{c}{\onev}(R) = -\dconv{c}{\onev}(R)$ (by NegMul, OneMul).
+    $\dconv{c}{\onev}(R) + (-\dconv{c}{\onev}(R)) = 0$ (by SubSelf).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[SignCases]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Then $c(n) = 1$ or $c(n) = -1$ or $c(n) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SignSequence).
+  \end{proof}
+
+  \begin{theorem}[TrackNonnegative]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $c$ tracks $R$ at $p$.
+    Then $0 \leq \dconv{c}{\onev}(p^{s} * R)$.
+  \end{theorem}
+  \begin{proof}
+    $R \neq 0$ and $p$ does not divide $R$ and $0 \leq \dconv{c}{\onev}(R)$ (by PowerTrack).
+    $p$ is a natural number (by PrimeFacts).
+    $p^{s}$ is a natural number (by PowerFacts).
+    $p^{s} * R$ is a natural number (by ProductNatural).
+    $\dconv{c}{\onev}$ is a real sequence (by ConvValues, OneValues).
+    $\dconv{c}{\onev}(R)$ is a real number and $\dconv{c}{\onev}(p^{s} * R)$ is a real number (by RealSequence).
+
+    $c(p) = 1$ or $c(p) = -1$ or $c(p) = 0$ (by SignCases).
+    Case $c(p) = 1$.
+    $c$ tracks $R$ at $p$.
+    For all natural numbers $s'$ we have $\dconv{c}{\onev}(R) \leq \dconv{c}{\onev}(p^{s'} * R)$ (by TrackGrowing).
+    $\dconv{c}{\onev}(R) \leq \dconv{c}{\onev}(p^{s} * R)$.
+    Hence the thesis (by LessEqTransitive).
+    End.
+
+    Case $c(p) = 0$.
+    Hence the thesis (by TrackConstant).
+    End.
+    Case $c(p) = -1$.
+    Take a natural number $u$ such that $s = 2 * u$ or $s = (2 * u) + 1$ (by EvenOrOdd).
+
+    Case $s = 2 * u$.
+    Hence the thesis (by TrackAlternating).
+    End.
+    Case $s = (2 * u) + 1$.
+    $\dconv{c}{\onev}(p^{(2 * u) + 1} * R) = 0$ (by TrackAlternating).
+    Hence the thesis (by LessEqReflexive).
+    End.
+    End.
+  \end{proof}
+
+  \begin{theorem}[TrackEven]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Let $p$ be a prime number.
+    Assume $c$ tracks $R$ at $p$.
+    Then $\dconv{c}{\onev}(R) \leq \dconv{c}{\onev}(p^{2 * u} * R)$.
+  \end{theorem}
+  \begin{proof}
+    $R \neq 0$ and $p$ does not divide $R$ and $0 \leq \dconv{c}{\onev}(R)$ (by PowerTrack).
+    $p$ is a natural number (by PrimeFacts).
+    $2 * u$ is a natural number (by TwoNatural, ProductNatural).
+    $\dconv{c}{\onev}$ is a real sequence (by ConvValues, OneValues).
+    $c(p) = 1$ or $c(p) = -1$ or $c(p) = 0$ (by SignCases).
+    Case $c(p) = 1$.
+    Hence the thesis (by TrackGrowing).
+    End.
+
+    Case $c(p) = 0$.
+    $\dconv{c}{\onev}(p^{2 * u} * R) = \dconv{c}{\onev}(R)$ (by TrackConstant).
+    Hence the thesis (by LessEqReflexive, RealSequence).
+    End.
+    Case $c(p) = -1$.
+    $\dconv{c}{\onev}(p^{2 * u} * R) = \dconv{c}{\onev}(R)$ (by TrackAlternating).
+    Hence the thesis (by LessEqReflexive, RealSequence).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Positivity}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,s,t,u$ denote natural numbers.
+  Let $N,R$ denote natural numbers.
+
+  \begin{lemma}[DivisorSumOne]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    Then $\dconv{c}{\onev}(1) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $\dconv{c}{\onev}(1) = \sumup{\dvs{c}{1}}{1}$ (by ConvWithOne, OneNatural).
+    $\dvs{c}{1}$ is a real sequence (by DvsValues).
+    $\sumup{\dvs{c}{1}}{1} = \dvs{c}{1}(1)$ (by UptoOne).
+    $1$ divides $1$ (by DividesReflexive, OneNatural).
+    $\dvs{c}{1}(1) = c(1)$ (by DvsValues, OneNatural).
+    $c(1) = 1$ (by SignSequence).
+  \end{proof}
+
+  \begin{lemma}[PeelOfDivisor]
+    Let $p$ be a prime number.
+    Assume $n \neq 0$ and $p$ divides $n$.
+    Then there exist natural numbers $i,j$ such that $1 \leq i$ and $j \neq 0$ and $j < n$ and $p$ does not divide $j$ and $n = p^{i} * j$.
+  \end{lemma}
+  \begin{proof}
+    Take natural numbers $t,R$ such that $R$ peels $n$ at $p$ by $t$ (by PrimePowerSplit).
+    $n = p^{t} * R$ and $p$ does not divide $R$ (by Peels).
+    $p^{t}$ is a natural number and $p^{t} \neq 0$ (by PowerFacts).
+
+    (1) $1 \leq t$.
+
+    Proof.
+    Assume the contrary.
+    Then $t = 0$ (by NaturalNonnegative, NonzeroPositive).
+    Hence $p^{t} = 1$ (by PowerZero).
+    Hence $n = R$ (by OneMul).
+    Contradiction.
+    Qed.
+
+    $R \neq 0$ and $R \leq n$ (by 1, PeelBounds).
+    $R \neq n$.
+    Proof.
+    Assume the contrary.
+    Then $p$ divides $R$.
+    Contradiction.
+    Qed.
+    Hence $R < n$ (by LessEq).
+  \end{proof}
+
+  \begin{theorem}[DivisorSumNonnegative]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    For all natural numbers $n$ we have $0 \leq \dconv{c}{\onev}(n)$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    $\dconv{c}{\onev}$ is a real sequence and $\dconv{c}{\onev}(0) = 0$ (by ConvValues, OneValues).
+    Case $n = 0$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+    Case $n = 1$.
+    $\dconv{c}{\onev}(1) = 1$ (by DivisorSumOne).
+    Hence the thesis (by ZeroLessOne, LessEq).
+    End.
+
+    Case $n \neq 0$ and $n \neq 1$.
+    $1 < n$ (by NonzeroPositive, LessEq).
+    Take a prime number $p$ such that $p$ divides $n$ (by PrimeDivisor).
+    [prover eprover]
+    Take natural numbers $t,R$ such that $1 \leq t$ and $R \neq 0$ and $R < n$ and $p$ does not divide $R$ and $n = p^{t} * R$ (by PeelOfDivisor).
+
+    [prover vampire]
+    $R \prec n$ (by InductionOrder).
+    $0 \leq \dconv{c}{\onev}(R)$.
+    Hence $c$ tracks $R$ at $p$ (by PowerTrack, PrimeFacts).
+    Hence the thesis (by TrackNonnegative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquarePeel]
+    Let $p$ be a prime number.
+    Assume $R \neq 0$ and $p$ does not divide $R$.
+    Then $R * R \neq 0$ and $p$ does not divide $R * R$ and $(p^{t} * R) * (p^{t} * R) = p^{2 * t} * (R * R)$.
+  \end{lemma}
+  \begin{proof}
+    $R * R \neq 0$ (by ProductNonzero).
+    $p$ does not divide $R * R$ (by EuclidsLemma).
+    $p$ is a natural number (by PrimeFacts).
+    $p^{t}$ is a natural number (by PowerFacts).
+    $2 * t = t + t$ (by Double).
+    $p^{t + t} = p^{t} * p^{t}$ (by PowerOfSum).
+    $(p^{t} * R) * (p^{t} * R) = (p^{t} * p^{t}) * (R * R)$ (by MulAssociative, MulCommutative).
+  \end{proof}
+
+  \begin{theorem}[DivisorSumSquares]
+    Let $c$ be a real sequence such that $c$ is a ternary multiplier.
+    For all natural numbers $k$ if $k \neq 0$ then $1 \leq \dconv{c}{\onev}(k * k)$.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    Assume $k \neq 0$.
+    $\dconv{c}{\onev}$ is a real sequence (by ConvValues, OneValues).
+    Case $k = 1$.
+    $1 * 1 = 1$ (by MulOne).
+    $\dconv{c}{\onev}(1) = 1$ (by DivisorSumOne).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $k \neq 1$.
+    $1 < k$ (by NonzeroPositive, LessEq).
+    Take a prime number $p$ such that $p$ divides $k$ (by PrimeDivisor).
+    [prover eprover]
+    Take natural numbers $t,R$ such that $1 \leq t$ and $R \neq 0$ and $R < k$ and $p$ does not divide $R$ and $k = p^{t} * R$ (by PeelOfDivisor).
+    [prover vampire]
+    $R \prec k$ (by InductionOrder).
+    $1 \leq \dconv{c}{\onev}(R * R)$.
+
+    $R * R \neq 0$ and $p$ does not divide $R * R$ and $(p^{t} * R) * (p^{t} * R) = p^{2 * t} * (R * R)$ (by SquarePeel).
+    $R * R$ is a natural number (by ProductNatural).
+    $0 \leq \dconv{c}{\onev}(R * R)$ (by DivisorSumNonnegative).
+    Hence $c$ tracks $R * R$ at $p$ (by PowerTrack, PrimeFacts).
+    $\dconv{c}{\onev}(R * R) \leq \dconv{c}{\onev}(p^{2 * t} * (R * R))$ (by TrackEven).
+    $k * k = p^{2 * t} * (R * R)$.
+    $k * k$ is a natural number (by ProductNatural).
+
+    $\dconv{c}{\onev}(R * R)$ is a real number and $\dconv{c}{\onev}(k * k)$ is a real number (by RealSequence).
+    $\dconv{c}{\onev}(R * R) \leq \dconv{c}{\onev}(k * k)$.
+    Hence the thesis (by LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,933 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Kuhn Simplices}
+\author{Combinatorics}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The cells of the grid $\{0, \dots, p\}^n$ are cut into the simplices of
+Kuhn's triangulation. A \emph{rank map} is an injective map $r$ of
+$\idx{n}$ into itself; it says in which order the coordinates of a cell $z$
+are raised. The simplex $(z, r)$ has the $n+1$ vertices
+\[ \kvx{n}{z}{r}{k}(l) = z(l) + \kst{r(l)}{k} \qquad (0 \leq k \leq n), \]
+where $\kst{u}{k}$ is $1$ for $u < k$ and $0$ otherwise. So
+$\kvx{n}{z}{r}{0} = z$, every vertex is a corner of the cell $z$, and the
+vertex $k+1$ is the vertex $k$ with the coordinate $l$ of rank $r(l) = k$
+raised by one.
+
+A Kuhn labelling $L$ (library file \texttt{kuhn-labellings}) gives every
+grid point $w$ the \emph{label} $\klab{n}{L}{w}$: the least $l < n$ with
+$(w, l) \in L$, and $n$ if there is none. A simplex is \emph{complete} if
+its $n+1$ vertices have $n+1$ different labels. Then every label
+$0, \dots, n$ occurs (\emph{CompleteLabels}), and the cell of the simplex
+is straddled by $L$ in every direction: the vertex with the label $l < n$
+lies in $L$ along $l$, the vertex with the label $n$ in no direction
+(\emph{CompleteStraddled}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/index-counting.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/kuhn-labellings.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Rank maps and vertices}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{lemma}[StepExists]
+    Let $u$ be a natural number.
+    Then there exists a natural number $d$ such that ($u < k$ and $d = 1$) or ($k \leq u$ and $d = 0$).
+  \end{lemma}
+  \begin{proof}
+    Case $u < k$.
+    Hence the thesis (by OneNatural).
+    End.
+    Case $k \leq u$.
+    Hence the thesis (by ZeroNatural).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[Step]
+    Let $u$ be a natural number.
+    $\kst{u}{k}$ is a natural number $d$ such that ($u < k$ and $d = 1$) or ($k \leq u$ and $d = 0$).
+  \end{definition}
+
+  \begin{lemma}[StepFacts]
+    Let $u$ be a natural number.
+    Then $\kst{u}{k}$ is a natural number and (if $u < k$ then $\kst{u}{k} = 1$) and (if $k \leq u$ then $\kst{u}{k} = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) ($u < k$ and $\kst{u}{k} = 1$) or ($k \leq u$ and $\kst{u}{k} = 0$) (by Step).
+    Hence the thesis (by 1, Step, NotLessEq).
+  \end{proof}
+
+  \begin{definition}[RankMaps]
+    $\krk{n} = \Inj{\idx{n}}{\idx{n}}$.
+  \end{definition}
+
+  \begin{lemma}[RankFacts]
+    Let $r \in \krk{n}$.
+    Then $r$ is a map and $\dom(r) = \idx{n}$ and $\injon{r}{n}$ and $\mapsin{r}{n}{n}$ and for all $l \in \idx{n}$ ($r(l) \in \idx{n}$ and $r(l)$ is a natural number and $r(l) < n$).
+  \end{lemma}
+  \begin{proof}
+    (1) $r \in \Maps{\idx{n}}{\idx{n}}$ and $r$ is a function and $\dom(r) = \idx{n}$ and $r$ is injective (by RankMaps, InjectionsElim).
+    (2) For all $l \in \idx{n}$ $r(l) \in \idx{n}$ (by 1, MapsElim, MapFromTo).
+    (3) For all $l \in \idx{n}$ ($r(l)$ is a natural number and $r(l) < n$) (by 2, IndexSetFacts).
+    (4) $\injon{r}{n}$ (by 1, Injective, InjectiveOnIndices).
+    (5) $\mapsin{r}{n}{n}$ (by 1, 2, MapsIndicesInto).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[RankPreimage]
+    Let $r \in \krk{n}$. Let $c \in \idx{n}$.
+    Then $\kinv{r}{n}{c} \in \idx{n}$ and $r(\kinv{r}{n}{c}) = c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r$ is a map and $\injon{r}{n}$ and $\mapsin{r}{n}{n}$ (by RankFacts).
+    Hence the thesis (by 1, PreimageFacts).
+  \end{proof}
+
+  \begin{lemma}[VertexExists]
+    Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    Then there exists $w \in \Rn{n}$ such that for all $l \in \idx{n}$ we have $w(l) = z(l) + \kst{r(l)}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ ($z(l)$ is a real number and $r(l)$ is a natural number and $\kst{r(l)}{k}$ is a natural number) (by TupleFacts, RankFacts, StepFacts).
+    Define $w(l) = z(l) + \kst{r(l)}{k}$ for $l \in \idx{n}$.
+    (2) $w$ is a map and $\dom(w) = \idx{n}$.
+    (3) For all $l \in \idx{n}$ $w(l)$ is a real number (by 1).
+    (4) $w \in \Rn{n}$ (by 2, 3, TupleIntro).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{definition}[KuhnVertex]
+    Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    $\kvx{n}{z}{r}{k}$ is an element $w$ of $\Rn{n}$ such that for all $l \in \idx{n}$ we have $w(l) = z(l) + \kst{r(l)}{k}$.
+  \end{definition}
+
+  \begin{lemma}[VertexFacts]
+    Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    Then $\kvx{n}{z}{r}{k} \in \Rn{n}$ and for all $l \in \idx{n}$ ($\kvx{n}{z}{r}{k}(l) = z(l) + \kst{r(l)}{k}$ and (if $r(l) < k$ then $\kvx{n}{z}{r}{k}(l) = z(l) + 1$) and (if $k \leq r(l)$ then $\kvx{n}{z}{r}{k}(l) = z(l)$)).
+  \end{lemma}
+  \begin{proof}
+    (1) $\kvx{n}{z}{r}{k} \in \Rn{n}$ and for all $l \in \idx{n}$ $\kvx{n}{z}{r}{k}(l) = z(l) + \kst{r(l)}{k}$ (by KuhnVertex).
+    (2) For all $l \in \idx{n}$ ($r(l)$ is a natural number and $z(l)$ is a real number) (by RankFacts, TupleFacts).
+    Hence the thesis (by 1, 2, StepFacts, AddZero).
+  \end{proof}
+
+  \begin{lemma}[VertexCorner]
+    Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    Then $\kvx{n}{z}{r}{k} \in \kcor{n}{z}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\kvx{n}{z}{r}{k} \in \Rn{n}$ (by VertexFacts).
+    (2) For all $l \in \idx{n}$ ($\kvx{n}{z}{r}{k}(l) = z(l)$ or $\kvx{n}{z}{r}{k}(l) = z(l) + 1$) (by VertexFacts, RankFacts, LessEqTotal).
+    Hence the thesis (by 1, 2, CornerIntro).
+  \end{proof}
+
+  \begin{lemma}[VertexGridPoint]
+    Let $z \in \kcells{n}{p}$. Let $r \in \krk{n}$.
+    Then $z \in \Rn{n}$ and $\kvx{n}{z}{r}{k} \in \kgrid{n}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $z \in \Rn{n}$ (by GridCells).
+    (2) $\kvx{n}{z}{r}{k} \in \kcor{n}{z}$ (by 1, VertexCorner).
+    Hence the thesis (by 1, 2, CornerGridPoint).
+  \end{proof}
+\end{forthel}
+
+
+\section{Labels}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{lemma}[LabelExists]
+    Let $L$ be a class. Let $w$ be an object.
+    Then there exists a natural number $c$ such that $c \leq n$ and ($c = n$ or $(w,c) \in L$) and for all natural numbers $i$ if $i < c$ then $(w,i) \notin L$.
+  \end{lemma}
+  \begin{proof}
+    Define $X = \{i \in \mathbb{N} \mid i \leq n$ and ($i = n$ or $(w,i) \in L$)$\}$.
+    (1) $X$ is a subclass of $\mathbb{N}$.
+    (2) $n \in X$ (by NaturalNumber, LessEqReflexive).
+    (3) $X$ is nonempty (by 2).
+    Take a least element $c$ of $X$ (by 1, 3, LeastElementPrinciple).
+    (4) $c \in X$ and for all $m \in X$ we have $c \leq m$ (by 1, LeastElement).
+    (5) $c$ is a natural number and $c \leq n$ and ($c = n$ or $(w,c) \in L$) (by 4, NaturalNumber).
+
+    (6) For all natural numbers $i$ if $i < c$ then $(w,i) \notin L$.
+
+    Proof.
+    Let $i$ be a natural number. Assume that $i < c$.
+    Assume the contrary.
+    (a) $i \leq n$ (by 5, LessLessEq, LessEq).
+    (b) $i \in X$ (by a, NaturalNumber).
+    (c) $c \leq i$ (by 4, b).
+    Hence a contradiction (by c, NotLessEq).
+    Qed.
+
+    Hence the thesis (by 5, 6).
+  \end{proof}
+
+  \begin{definition}[Label]
+    Let $L$ be a class. Let $w$ be an object.
+    $\klab{n}{L}{w}$ is a natural number $c$ such that $c \leq n$ and ($c = n$ or $(w,c) \in L$) and for all natural numbers $i$ if $i < c$ then $(w,i) \notin L$.
+  \end{definition}
+
+  \begin{lemma}[LabelFacts]
+    Let $L$ be a class. Let $w$ be an object.
+    Then $\klab{n}{L}{w}$ is a natural number and $\klab{n}{L}{w} \leq n$ and $\klab{n}{L}{w} \in \idx{n + 1}$ and (if $\klab{n}{L}{w} < n$ then $(w,\klab{n}{L}{w}) \in L$) and for all natural numbers $i$ if $i < \klab{n}{L}{w}$ then $(w,i) \notin L$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\klab{n}{L}{w}$ is a natural number and $\klab{n}{L}{w} \leq n$ and ($\klab{n}{L}{w} = n$ or $(w,\klab{n}{L}{w}) \in L$) and for all natural numbers $i$ if $i < \klab{n}{L}{w}$ then $(w,i) \notin L$ (by Label).
+    (2) $n < n + 1$ and $n + 1$ is a natural number (by LessSuccessor, SuccessorNatural).
+    (3) $\klab{n}{L}{w} \in \idx{n + 1}$ (by 1, 2, LessEqLess, IndexSetFacts).
+    Hence the thesis (by 1, 3, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[LabelAtMost]
+    Let $L$ be a class. Let $w$ be an object. Let $l \in \idx{n}$. Assume that $(w,l) \in L$.
+    Then $\klab{n}{L}{w} \leq l$.
+  \end{lemma}
+  \begin{proof}
+    (1) $l$ is a natural number (by IndexSetFacts).
+    Assume the contrary.
+    (2) $l < \klab{n}{L}{w}$ (by 1, LabelFacts, LessEqTotal).
+    Hence a contradiction (by 1, 2, LabelFacts).
+  \end{proof}
+
+  \begin{lemma}[LabelOther]
+    Let $L$ be a class. Let $w$ be an object. Let $l \in \idx{n}$. Assume that $(w,l) \notin L$.
+    Then $\klab{n}{L}{w} \neq l$.
+  \end{lemma}
+  \begin{proof}
+    (1) $l < n$ (by IndexSetFacts).
+    Hence the thesis (by 1, LabelFacts).
+  \end{proof}
+
+  \begin{lemma}[LabelTop]
+    Let $L$ be a class. Let $w$ be an object. Assume that $\klab{n}{L}{w} = n$.
+    Then for all $l \in \idx{n}$ we have $(w,l) \notin L$.
+  \end{lemma}
+  \begin{proof}
+    Let $l \in \idx{n}$.
+    (1) $l$ is a natural number and $l < n$ (by IndexSetFacts).
+    Hence the thesis (by 1, LabelFacts).
+  \end{proof}
+\end{forthel}
+
+\section{Complete simplices and door facets}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{definition}[CompleteSimplex]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    $\kcp{n}{L}{z}{r}$ iff for all $j,j' \in \idx{n + 1}$ if $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $j = j'$.
+  \end{definition}
+
+  \begin{definition}[DoorFacet]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    $\kdf{n}{L}{z}{r}{k}$ iff (for all $i \in \idx{n}$ we have $\klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i}}} < n$) and for all $i,i' \in \idx{n}$ if $\klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i}}} = \klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i'}}}$ then $i = i'$.
+  \end{definition}
+
+  \begin{definition}[LabelMap]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Let $g$ be a map.
+    $\klm{n}{L}{z}{r}{g}$ iff $\dom(g) = \idx{n + 1}$ and for all $j \in \idx{n + 1}$ we have $g(j) = \klab{n}{L}{\kvx{n}{z}{r}{j}}$.
+  \end{definition}
+
+  \begin{lemma}[LabelMapExists]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    Then there exists a map $g$ such that $\klm{n}{L}{z}{r}{g}$.
+  \end{lemma}
+  \begin{proof}
+    Define $g(j) = \klab{n}{L}{\kvx{n}{z}{r}{j}}$ for $j \in \idx{n + 1}$.
+    (1) $\klm{n}{L}{z}{r}{g}$ (by LabelMap).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[LabelMapFacts]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Let $g$ be a map. Assume that $\klm{n}{L}{z}{r}{g}$.
+    Then $\mapsin{g}{n + 1}{n + 1}$ and for all $j \in \idx{n + 1}$ we have $g(j) = \klab{n}{L}{\kvx{n}{z}{r}{j}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dom(g) = \idx{n + 1}$ and for all $j \in \idx{n + 1}$ we have $g(j) = \klab{n}{L}{\kvx{n}{z}{r}{j}}$ (by LabelMap).
+    (2) For all $j \in \idx{n + 1}$ we have $g(j) \in \idx{n + 1}$ (by 1, LabelFacts).
+    (3) $\mapsin{g}{n + 1}{n + 1}$ (by 1, 2, MapsIndicesInto).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+
+  \begin{lemma}[CompleteLabelMap]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Let $g$ be a map. Assume that $\klm{n}{L}{z}{r}{g}$ and $\kcp{n}{L}{z}{r}$.
+    Then $\injon{g}{n + 1}$ and $\mapsin{g}{n + 1}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mapsin{g}{n + 1}{n + 1}$ and $\dom(g) = \idx{n + 1}$ and for all $j \in \idx{n + 1}$ we have $g(j) = \klab{n}{L}{\kvx{n}{z}{r}{j}}$ (by LabelMapFacts, LabelMap).
+    (2) $\injon{g}{n + 1}$ (by 1, CompleteSimplex, InjectiveOnIndices).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[CompleteLabels]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Let $g$ be a map. Assume that $\klm{n}{L}{z}{r}{g}$ and $\injon{g}{n + 1}$ and $\mapsin{g}{n + 1}{n + 1}$. Let $c \in \idx{n + 1}$.
+    Then $\kinv{g}{n + 1}{c} \in \idx{n + 1}$ and $\klab{n}{L}{\kvx{n}{z}{r}{\kinv{g}{n + 1}{c}}} = c$.
+  \end{theorem}
+  \begin{proof}
+    (1) For all $j \in \idx{n + 1}$ we have $g(j) = \klab{n}{L}{\kvx{n}{z}{r}{j}}$ (by LabelMapFacts).
+    (3) $n + 1$ is a natural number (by SuccessorNatural).
+    (4) $\kinv{g}{n + 1}{c} \in \idx{n + 1}$ and $g(\kinv{g}{n + 1}{c}) = c$ (by 3, PreimageFacts).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{theorem}[CompleteStraddled]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $\kcp{n}{L}{z}{r}$.
+    Then $L$ straddles $z$ in dimension $n$.
+  \end{theorem}
+  \begin{proof}
+    Take a map $g$ such that $\klm{n}{L}{z}{r}{g}$ (by LabelMapExists).
+    (0a) $\injon{g}{n + 1}$ and $\mapsin{g}{n + 1}{n + 1}$ (by CompleteLabelMap).
+    (0) $n \in \idx{n + 1}$ (by IndexSuccessor).
+    (1) $\kinv{g}{n + 1}{n} \in \idx{n + 1}$ and $\klab{n}{L}{\kvx{n}{z}{r}{\kinv{g}{n + 1}{n}}} = n$ (by 0, 0a, CompleteLabels).
+    (2) $\kvx{n}{z}{r}{\kinv{g}{n + 1}{n}} \in \kcor{n}{z}$ and for all $l \in \idx{n}$ we have $(\kvx{n}{z}{r}{\kinv{g}{n + 1}{n}},l) \notin L$ (by 1, VertexCorner, LabelTop).
+
+    (3) For all $l \in \idx{n}$ $L$ straddles $z$ along $l$ in dimension $n$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $l \in \idx{n + 1}$ and $l < n$ (by IndexSuccessor, IndexSetFacts).
+    (b) $\kinv{g}{n + 1}{l} \in \idx{n + 1}$ and $\klab{n}{L}{\kvx{n}{z}{r}{\kinv{g}{n + 1}{l}}} = l$ (by a, 0a, CompleteLabels).
+    (c) $\kvx{n}{z}{r}{\kinv{g}{n + 1}{l}} \in \kcor{n}{z}$ and $(\kvx{n}{z}{r}{\kinv{g}{n + 1}{l}},l) \in L$ (by a, b, VertexCorner, LabelFacts).
+    (d) $(\kvx{n}{z}{r}{\kinv{g}{n + 1}{n}},l) \notin L$ (by 2).
+    Hence the thesis (by c, d, 2, StraddlesAlong).
+    Qed.
+
+    Hence the thesis (by 3, Straddles).
+  \end{proof}
+
+  \begin{lemma}[FacetIndex]
+    Let $j \in \idx{n + 1}$. Assume that $j \neq k$ and $k \leq n$.
+    Then there exists $i \in \idx{n}$ such that $\kskip{k}{i} = j$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SkipOnto).
+  \end{proof}
+
+  \begin{lemma}[DoorLabels]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $k \leq n$ and $\kdf{n}{L}{z}{r}{k}$. Let $j,j' \in \idx{n + 1}$. Assume that $j \neq k$ and $j' \neq k$.
+    Then $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $j = j'$).
+  \end{lemma}
+  \begin{proof}
+    Take $i \in \idx{n}$ such that $\kskip{k}{i} = j$ (by FacetIndex).
+    Take $i' \in \idx{n}$ such that $\kskip{k}{i'} = j'$ (by FacetIndex).
+    (1) $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ (by DoorFacet).
+    (2) If $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $i = i'$ (by DoorFacet).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[DoorCondition]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$.
+    $\kdc{n}{L}{z}{r}{k}$ iff for all $j,j' \in \idx{n + 1}$ if $j \neq k$ and $j' \neq k$ then $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $j = j'$).
+  \end{definition}
+
+  \begin{lemma}[DoorIntro]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $k \leq n$ and $\kdc{n}{L}{z}{r}{k}$.
+    Then $\kdf{n}{L}{z}{r}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $j,j' \in \idx{n + 1}$ if $j \neq k$ and $j' \neq k$ then $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $j = j'$) (by DoorCondition).
+    (1) For all $i \in \idx{n}$ we have $\kskip{k}{i} \in \idx{n + 1}$ and $\kskip{k}{i} \neq k$ (by SkipRange, SkipFacts).
+    (2) For all $i \in \idx{n}$ we have $\klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i}}} < n$ (by 0, 1).
+    (3) For all $i,i' \in \idx{n}$ if $\klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i}}} = \klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i'}}}$ then $i = i'$.
+
+    Proof.
+    Let $i,i' \in \idx{n}$. Assume that $\klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i}}} = \klab{n}{L}{\kvx{n}{z}{r}{\kskip{k}{i'}}}$.
+    (a) $\kskip{k}{i}, \kskip{k}{i'} \in \idx{n + 1}$ and $\kskip{k}{i} \neq k$ and $\kskip{k}{i'} \neq k$ (by 1).
+    (b) $\kskip{k}{i} = \kskip{k}{i'}$ (by 0, a).
+    Hence the thesis (by b, IndexSetFacts, SkipInjective).
+    Qed.
+    Hence the thesis (by 2, 3, DoorFacet).
+  \end{proof}
+
+  \begin{theorem}[CompleteDoorTop]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $\kcp{n}{L}{z}{r}$ and $k \leq n$.
+    Then $\kdf{n}{L}{z}{r}{k}$ iff $\klab{n}{L}{\kvx{n}{z}{r}{k}} = n$.
+  \end{theorem}
+  \begin{proof}
+    (0) $k \in \idx{n + 1}$ (by LessEqLess, LessSuccessor, SuccessorNatural, IndexSetFacts).
+    Take a map $g$ such that $\klm{n}{L}{z}{r}{g}$ (by LabelMapExists).
+    (0c) $\injon{g}{n + 1}$ and $\mapsin{g}{n + 1}{n + 1}$ (by CompleteLabelMap).
+    (0a) $n \in \idx{n + 1}$ (by IndexSuccessor).
+    Take a natural number $t$ such that $t = \kinv{g}{n + 1}{n}$ (by 0a, 0c, CompleteLabels, IndexSetFacts).
+    (0b) $t \in \idx{n + 1}$ and $\klab{n}{L}{\kvx{n}{z}{r}{t}} = n$ (by 0a, 0c, CompleteLabels).
+
+    (1) If $\kdf{n}{L}{z}{r}{k}$ then $\klab{n}{L}{\kvx{n}{z}{r}{k}} = n$.
+
+    Proof.
+    Assume that $\kdf{n}{L}{z}{r}{k}$.
+    (a) $t = k$.
+
+    Proof.
+    Assume the contrary.
+    (a1) $\klab{n}{L}{\kvx{n}{z}{r}{t}} < n$ (by DoorLabels).
+    Hence a contradiction (by a1, LessIrreflexive).
+    Qed.
+
+    Hence the thesis (by a).
+    Qed.
+
+    (2) If $\klab{n}{L}{\kvx{n}{z}{r}{k}} = n$ then $\kdf{n}{L}{z}{r}{k}$.
+
+    Proof.
+    Assume that $\klab{n}{L}{\kvx{n}{z}{r}{k}} = n$.
+    Let us show that for all $j,j' \in \idx{n + 1}$ if $j \neq k$ and $j' \neq k$ then $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $j = j'$).
+    Let $j,j' \in \idx{n + 1}$. Assume that $j \neq k$ and $j' \neq k$.
+    (a) $\klab{n}{L}{\kvx{n}{z}{r}{j}} \neq n$ (by 0, CompleteSimplex).
+
+    (b) $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ (by a, LabelFacts, LessEq).
+    Hence $\klab{n}{L}{\kvx{n}{z}{r}{j}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{j'}}$ then $j = j'$) (by b, CompleteSimplex).
+    End.
+    (c) $\kdc{n}{L}{z}{r}{k}$ (by DoorCondition).
+    Hence the thesis (by c, DoorIntro).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{The second door of a simplex}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{theorem}[TwinExists]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $k \leq n$ and $\kdf{n}{L}{z}{r}{k}$ and it is wrong that $\kcp{n}{L}{z}{r}$.
+    Then there exists $j \in \idx{n + 1}$ such that $j \neq k$ and $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{k}}$.
+  \end{theorem}
+  \begin{proof}
+    Take $s,s' \in \idx{n + 1}$ such that $\klab{n}{L}{\kvx{n}{z}{r}{s}} = \klab{n}{L}{\kvx{n}{z}{r}{s'}}$ and $s \neq s'$ (by CompleteSimplex).
+    Case $s = k$.
+    Hence the thesis.
+    End.
+
+    Case $s' = k$.
+    Hence the thesis.
+    End.
+    Case $s \neq k$ and $s' \neq k$.
+    Hence a contradiction (by DoorLabels).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TwinUnique]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $k \leq n$ and $\kdf{n}{L}{z}{r}{k}$. Let $j,j' \in \idx{n + 1}$. Assume that $j \neq k$ and $j' \neq k$ and $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{k}}$ and $\klab{n}{L}{\kvx{n}{z}{r}{j'}} = \klab{n}{L}{\kvx{n}{z}{r}{k}}$.
+    Then $j = j'$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by DoorLabels).
+  \end{proof}
+
+  \begin{theorem}[TwinDoor]
+    Let $L$ be a class. Let $z \in \Rn{n}$. Let $r \in \krk{n}$. Assume that $k \leq n$ and $\kdf{n}{L}{z}{r}{k}$. Let $j \in \idx{n + 1}$. Assume that $j \neq k$ and $\klab{n}{L}{\kvx{n}{z}{r}{j}} = \klab{n}{L}{\kvx{n}{z}{r}{k}}$.
+    Then $j \leq n$ and $\kdf{n}{L}{z}{r}{j}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $j \leq n$ and $k \in \idx{n + 1}$ (by IndexSetFacts, LessSuccessorLessEq, LessEqLess, LessSuccessor, SuccessorNatural).
+    (1) $\klab{n}{L}{\kvx{n}{z}{r}{k}} < n$ (by DoorLabels).
+    Let us show that for all $s,s' \in \idx{n + 1}$ if $s \neq j$ and $s' \neq j$ then $\klab{n}{L}{\kvx{n}{z}{r}{s}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{s}} = \klab{n}{L}{\kvx{n}{z}{r}{s'}}$ then $s = s'$).
+    Let $s,s' \in \idx{n + 1}$. Assume that $s \neq j$ and $s' \neq j$.
+    (2) $\klab{n}{L}{\kvx{n}{z}{r}{s}} < n$.
+
+    Proof.
+    Case $s = k$.
+    Hence the thesis (by 1).
+    End.
+    Case $s \neq k$.
+    Hence the thesis (by DoorLabels).
+    End.
+    Qed.
+
+    (3) If $\klab{n}{L}{\kvx{n}{z}{r}{s}} = \klab{n}{L}{\kvx{n}{z}{r}{s'}}$ then $s = s'$.
+
+    Proof.
+    Assume that $\klab{n}{L}{\kvx{n}{z}{r}{s}} = \klab{n}{L}{\kvx{n}{z}{r}{s'}}$.
+    Case $s = k$ and $s' = k$.
+    Hence the thesis.
+    End.
+    Case $s \neq k$ and $s' \neq k$.
+    Hence the thesis (by DoorLabels).
+    End.
+
+    Case $s = k$ and $s' \neq k$.
+    (a) $s' = j$ (by TwinUnique).
+    Hence a contradiction.
+    End.
+    Case $s \neq k$ and $s' = k$.
+    (a) $s = j$ (by TwinUnique).
+    Hence a contradiction.
+    End.
+    Qed.
+
+    Hence $\klab{n}{L}{\kvx{n}{z}{r}{s}} < n$ and (if $\klab{n}{L}{\kvx{n}{z}{r}{s}} = \klab{n}{L}{\kvx{n}{z}{r}{s'}}$ then $s = s'$) (by 2, 3).
+    End.
+    (4) $\kdc{n}{L}{z}{r}{j}$ (by DoorCondition).
+    Hence the thesis (by 0, 4, DoorIntro).
+  \end{proof}
+\end{forthel}
+
+\section{Swapping two ranks}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{lemma}[SwapValueExists]
+    Let $u$ be a natural number.
+    Then there exists a natural number $d$ such that ($u = k$ and $d = k + 1$) or ($u = k + 1$ and $d = k$) or ($u \neq k$ and $u \neq k + 1$ and $d = u$).
+  \end{lemma}
+  \begin{proof}
+    (1) $k + 1$ is a natural number (by SuccessorNatural).
+    Case $u = k$.
+    Hence the thesis (by 1).
+    End.
+
+    Case $u = k + 1$.
+    Hence the thesis.
+    End.
+    Case $u \neq k$ and $u \neq k + 1$.
+    Hence the thesis.
+    End.
+  \end{proof}
+
+  \begin{definition}[SwapValue]
+    Let $u$ be a natural number.
+    $\ksw{u}{k}$ is a natural number $d$ such that ($u = k$ and $d = k + 1$) or ($u = k + 1$ and $d = k$) or ($u \neq k$ and $u \neq k + 1$ and $d = u$).
+  \end{definition}
+
+  \begin{lemma}[SwapValueFacts]
+    Let $u$ be a natural number.
+    Then $\ksw{u}{k}$ is a natural number and (if $u = k$ then $\ksw{u}{k} = k + 1$) and (if $u = k + 1$ then $\ksw{u}{k} = k$) and (if $u \neq k$ and $u \neq k + 1$ then $\ksw{u}{k} = u$).
+  \end{lemma}
+  \begin{proof}
+    (1) $k \neq k + 1$ (by LessSuccessor, LessIrreflexive).
+    Hence the thesis (by 1, SwapValue).
+  \end{proof}
+
+  \begin{lemma}[SwapValueTwice]
+    Let $u$ be a natural number.
+    Then $\ksw{\ksw{u}{k}}{k} = u$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k \neq k + 1$ and $k + 1$ is a natural number (by LessSuccessor, LessIrreflexive, SuccessorNatural).
+    Case $u = k$.
+    Hence the thesis (by 1, SwapValueFacts).
+    End.
+
+    Case $u = k + 1$.
+    Hence the thesis (by 1, SwapValueFacts).
+    End.
+    Case $u \neq k$ and $u \neq k + 1$.
+    Hence the thesis (by SwapValueFacts).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SwapValueStep]
+    Let $u$ be a natural number. Assume that $j \neq k + 1$.
+    Then $\kst{\ksw{u}{k}}{j} = \kst{u}{j}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k < k + 1$ and $k + 1$ is a natural number (by LessSuccessor, SuccessorNatural).
+    Case $u = k$.
+    (a) $\ksw{u}{k} = k + 1$ (by SwapValueFacts).
+    Case $j \leq k$.
+    (b) $k + 1 \geq j$ and $k \geq j$ (by 0, LessEqLess, LessEq).
+    Hence the thesis (by a, b, StepFacts).
+    End.
+
+    Case $k < j$.
+    (b) $k + 1 \leq j$ (by Discrete).
+    (c) $k + 1 < j$ (by b, LessEq).
+    Hence the thesis (by a, c, StepFacts).
+    End.
+    Hence the thesis (by LessEqTotal).
+    End.
+    Case $u = k + 1$.
+
+    (a) $\ksw{u}{k} = k$ (by SwapValueFacts).
+    Case $j \leq k$.
+    (b) $k + 1 \geq j$ (by 0, LessEqLess, LessEq).
+    Hence the thesis (by a, b, StepFacts).
+    End.
+    Case $k < j$.
+    (b) $k + 1 \leq j$ (by Discrete).
+
+    (c) $k + 1 < j$ (by b, LessEq).
+    Hence the thesis (by 0, a, c, StepFacts, LessTransitive).
+    End.
+    Hence the thesis (by LessEqTotal).
+    End.
+    Case $u \neq k$ and $u \neq k + 1$.
+    Hence the thesis (by SwapValueFacts).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SwapRankExists]
+    Let $r \in \krk{n}$. Assume that $k + 1 < n$.
+    Then there exists $r' \in \krk{n}$ such that for all $l \in \idx{n}$ we have $r'(l) = \ksw{r(l)}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k < k + 1$ and $k < n$ and $k + 1$ is a natural number (by LessSuccessor, LessTransitive, SuccessorNatural).
+    Define $r'(l) = \ksw{r(l)}{k}$ for $l \in \idx{n}$.
+    (1) $r'$ is a map and $\dom(r') = \idx{n}$.
+    (2) For all $l \in \idx{n}$ we have $r'(l) \in \idx{n}$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $r(l)$ is a natural number and $r(l) < n$ (by RankFacts).
+    Case $r(l) = k$.
+    Hence the thesis (by 0, a, SwapValueFacts, IndexSetFacts).
+    End.
+
+    Case $r(l) = k + 1$.
+    Hence the thesis (by 0, a, SwapValueFacts, IndexSetFacts).
+    End.
+    Case $r(l) \neq k$ and $r(l) \neq k + 1$.
+    Hence the thesis (by a, SwapValueFacts, IndexSetFacts).
+    End.
+    Qed.
+
+    (3a) For all $l,l' \in \idx{n}$ if $r'(l) = r'(l')$ then $l = l'$.
+
+    Proof.
+    Let $l,l' \in \idx{n}$. Assume that $r'(l) = r'(l')$.
+    (a) $r(l)$ and $r(l')$ are natural numbers (by RankFacts).
+    (b) $\ksw{\ksw{r(l)}{k}}{k} = \ksw{\ksw{r(l')}{k}}{k}$.
+    (c) $r(l) = r(l')$ (by a, b, SwapValueTwice).
+    Hence the thesis (by c, RankFacts, InjectiveOnIndices).
+    Qed.
+
+    (3) $r'$ is injective (by 1, 3a, Injective).
+    (4) $\idx{n}$ is a set (by IndexSetFacts).
+    (5) $r' : \idx{n} \rightarrow \idx{n}$ (by 1, 2, MapFromTo).
+    (6) $r' \in \Maps{\idx{n}}{\idx{n}}$ (by 4, 5, MapsIntro).
+    (7) $r' \in \krk{n}$ (by 3, 6, Injections, RankMaps).
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{theorem}[SwapVertices]
+    Let $z \in \Rn{n}$. Let $r,r' \in \krk{n}$. Assume that for all $l \in \idx{n}$ we have $r'(l) = \ksw{r(l)}{k}$. Assume that $j \neq k + 1$.
+    Then $\kvx{n}{z}{r'}{j} = \kvx{n}{z}{r}{j}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\kvx{n}{z}{r'}{j} \in \Rn{n}$ and $\kvx{n}{z}{r}{j} \in \Rn{n}$ (by VertexFacts).
+    (2) For all $l \in \idx{n}$ we have $\kvx{n}{z}{r'}{j}(l) = \kvx{n}{z}{r}{j}(l)$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $r(l)$ is a natural number (by RankFacts).
+    (b) $\kst{r'(l)}{j} = \kst{r(l)}{j}$ (by a, SwapValueStep).
+    Hence the thesis (by b, VertexFacts).
+    Qed.
+
+    Hence the thesis (by 1, 2, TupleEqual).
+  \end{proof}
+
+  \begin{lemma}[SwapDiffers]
+    Let $r,r' \in \krk{n}$. Assume that $k + 1 < n$ and for all $l \in \idx{n}$ we have $r'(l) = \ksw{r(l)}{k}$.
+    Then $r' \neq r$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k < k + 1$ and $k < n$ (by LessSuccessor, LessTransitive).
+    (1) $k \in \idx{n}$ (by 0, IndexSetFacts).
+    (1a) $\kinv{r}{n}{k} \in \idx{n}$ and $r(\kinv{r}{n}{k}) = k$ (by 1, RankPreimage).
+    (2) $r'(\kinv{r}{n}{k}) = k + 1$ (by 1a, SwapValueFacts).
+    Assume the contrary.
+    Hence a contradiction (by 0, 1a, 2, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[SwapBack]
+    Let $r,r' \in \krk{n}$. Assume that for all $l \in \idx{n}$ we have $r'(l) = \ksw{r(l)}{k}$.
+    Then for all $l \in \idx{n}$ we have $r(l) = \ksw{r'(l)}{k}$.
+  \end{lemma}
+  \begin{proof}
+    Let $l \in \idx{n}$.
+    (1) $r(l)$ is a natural number (by RankFacts).
+    Hence the thesis (by 1, SwapValueTwice).
+  \end{proof}
+\end{forthel}
+
+\section{Rotating the ranks}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{lemma}[DeltaExists]
+    There exists a natural number $d$ such that ($l = c$ and $d = 1$) or ($l \neq c$ and $d = 0$).
+  \end{lemma}
+  \begin{proof}
+    Case $l = c$.
+    Hence the thesis (by OneNatural).
+    End.
+    Case $l \neq c$.
+    Hence the thesis (by ZeroNatural).
+    End.
+  \end{proof}
+
+  \begin{definition}[Delta]
+    $\kdl{l}{c}$ is a natural number $d$ such that ($l = c$ and $d = 1$) or ($l \neq c$ and $d = 0$).
+  \end{definition}
+
+  \begin{lemma}[KuhnDeltaFacts]
+    $\kdl{l}{c}$ is a natural number and (if $l = c$ then $\kdl{l}{c} = 1$) and (if $l \neq c$ then $\kdl{l}{c} = 0$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Delta).
+  \end{proof}
+
+  \begin{lemma}[DownValueExists]
+    Let $u$ be a natural number.
+    Then there exists a natural number $d$ such that ($u = 0$ and $d = m$) or ($u \neq 0$ and $d + 1 = u$).
+  \end{lemma}
+  \begin{proof}
+    Case $u = 0$.
+    Hence the thesis.
+    End.
+    Case $u \neq 0$.
+    Take a natural number $d$ such that $d = u - 1$ (by Predecessor).
+    (1) $d + 1 = u$ (by SubAdd).
+    Hence the thesis (by 1).
+    End.
+  \end{proof}
+
+  \begin{definition}[DownValue]
+    Let $u$ be a natural number.
+    $\kdv{u}{m}$ is a natural number $d$ such that ($u = 0$ and $d = m$) or ($u \neq 0$ and $d + 1 = u$).
+  \end{definition}
+
+  \begin{lemma}[DownValueFacts]
+    Let $u$ be a natural number.
+    Then $\kdv{u}{m}$ is a natural number and (if $u = 0$ then $\kdv{u}{m} = m$) and (if $u \neq 0$ then $\kdv{u}{m} + 1 = u$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by DownValue).
+  \end{proof}
+
+  \begin{lemma}[UpValueExists]
+    Let $u$ be a natural number.
+    Then there exists a natural number $d$ such that ($u = m$ and $d = 0$) or ($u \neq m$ and $d = u + 1$).
+  \end{lemma}
+  \begin{proof}
+    Case $u = m$.
+    Hence the thesis (by ZeroNatural).
+    End.
+    Case $u \neq m$.
+    Hence the thesis (by SuccessorNatural).
+    End.
+  \end{proof}
+
+  \begin{definition}[UpValue]
+    Let $u$ be a natural number.
+    $\kuv{u}{m}$ is a natural number $d$ such that ($u = m$ and $d = 0$) or ($u \neq m$ and $d = u + 1$).
+  \end{definition}
+
+  \begin{lemma}[UpValueFacts]
+    Let $u$ be a natural number.
+    Then $\kuv{u}{m}$ is a natural number and (if $u = m$ then $\kuv{u}{m} = 0$) and (if $u \neq m$ then $\kuv{u}{m} = u + 1$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by UpValue).
+  \end{proof}
+
+  \begin{lemma}[DownUpValues]
+    Let $u$ be a natural number. Assume that $u \leq m$.
+    Then $\kuv{\kdv{u}{m}}{m} = u$ and $\kdv{\kuv{u}{m}}{m} = u$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\kuv{\kdv{u}{m}}{m} = u$.
+
+    Proof.
+    Case $u = 0$.
+    Hence the thesis (by DownValueFacts, UpValueFacts).
+    End.
+    Case $u \neq 0$.
+
+    (a) $\kdv{u}{m}$ is a natural number and $\kdv{u}{m} + 1 = u$ (by DownValueFacts).
+    (b) $\kdv{u}{m} < u$ (by a, LessSuccessor).
+    (c) $\kdv{u}{m} \neq m$ (by b, LessLessEq, LessIrreflexive).
+    Hence the thesis (by a, c, UpValueFacts).
+    End.
+    Qed.
+
+    (2) $\kdv{\kuv{u}{m}}{m} = u$.
+
+    Proof.
+    Case $u = m$.
+    Hence the thesis (by DownValueFacts, UpValueFacts, ZeroNatural).
+    End.
+    Case $u \neq m$.
+
+    (a) $\kuv{u}{m} = u + 1$ and $u + 1 \neq 0$ (by UpValueFacts, SuccessorNatural, NaturalNonnegative, LessSuccessor, LessEqLess, LessIrreflexive).
+    (b) $\kdv{u + 1}{m} + 1 = u + 1$ (by a, SuccessorNatural, DownValueFacts).
+    (c) $\kdv{u + 1}{m} = u$ (by b, SuccessorNatural, DownValueFacts, AddCancel).
+    Hence the thesis (by a, c).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[DownValueRange]
+    Let $u$ be a natural number. Assume that $u \leq m$.
+    Then $\kdv{u}{m} \leq m$ and $\kuv{u}{m} \leq m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\kdv{u}{m} \leq m$.
+
+    Proof.
+    Case $u = 0$.
+    Hence the thesis (by DownValueFacts, LessEqReflexive).
+    End.
+    Case $u \neq 0$.
+
+    (a) $\kdv{u}{m}$ is a natural number and $\kdv{u}{m} + 1 = u$ (by DownValueFacts).
+    (b) $\kdv{u}{m} < u$ (by a, LessSuccessor).
+    Hence the thesis (by b, LessLessEq, LessEq).
+    End.
+    Qed.
+
+    (2) $\kuv{u}{m} \leq m$.
+
+    Proof.
+    Case $u = m$.
+    Hence the thesis (by UpValueFacts, NaturalNonnegative).
+    End.
+    Case $u \neq m$.
+
+    (a) $u < m$ (by LessEq).
+    (b) $u + 1 \leq m$ (by a, Discrete).
+    Hence the thesis (by b, UpValueFacts).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $c,i,j,k,l,m,n,p$ denote natural numbers.
+
+  \begin{lemma}[StepShift]
+    Let $u$ be a natural number.
+    Then $\kst{u + 1}{j + 1} = \kst{u}{j}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $u + 1$ and $j + 1$ are natural numbers (by SuccessorNatural).
+    Case $u < j$.
+    (a) $u + 1 < j + 1$ (by LessAdd).
+    Hence the thesis (by 0, a, StepFacts).
+    End.
+
+    Case $j \leq u$.
+    (a) $j + 1 \leq u + 1$ (by LessEqAdd).
+    Hence the thesis (by 0, a, StepFacts).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[RotateDownExists]
+    Let $r \in \krk{m + 1}$.
+    Then there exists $r' \in \krk{m + 1}$ such that for all $l \in \idx{m + 1}$ we have $r'(l) = \kdv{r(l)}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number (by SuccessorNatural).
+    (1) For all $l \in \idx{m + 1}$ ($r(l)$ is a natural number and $r(l) \leq m$) (by 0, RankFacts, LessSuccessorLessEq).
+    Define $r'(l) = \kdv{r(l)}{m}$ for $l \in \idx{m + 1}$.
+    (2) $r'$ is a map and $\dom(r') = \idx{m + 1}$.
+    (3) For all $l \in \idx{m + 1}$ we have $r'(l) \in \idx{m + 1}$.
+
+    Proof.
+    Let $l \in \idx{m + 1}$.
+    (a) $\kdv{r(l)}{m}$ is a natural number and $\kdv{r(l)}{m} \leq m$ (by 1, DownValueFacts, DownValueRange).
+    (b) $\kdv{r(l)}{m} < m + 1$ (by a, LessSuccessor, LessEqLess).
+    Hence the thesis (by 0, a, b, IndexSetFacts).
+    Qed.
+
+    (4a) For all $l,l' \in \idx{m + 1}$ if $r'(l) = r'(l')$ then $l = l'$.
+
+    Proof.
+    Let $l,l' \in \idx{m + 1}$. Assume that $r'(l) = r'(l')$.
+    (a) $\kuv{\kdv{r(l)}{m}}{m} = r(l)$ and $\kuv{\kdv{r(l')}{m}}{m} = r(l')$ (by 1, DownUpValues).
+    (b) $r(l) = r(l')$ (by a).
+    Hence the thesis (by 0, b, RankFacts, InjectiveOnIndices).
+    Qed.
+
+    (4) $r'$ is injective (by 2, 4a, Injective).
+    (5) $\idx{m + 1}$ is a set (by IndexSetFacts).
+    (6) $r' : \idx{m + 1} \rightarrow \idx{m + 1}$ (by 2, 3, MapFromTo).
+    (7) $r' \in \Maps{\idx{m + 1}}{\idx{m + 1}}$ (by 5, 6, MapsIntro).
+    (8) $r' \in \krk{m + 1}$ (by 4, 7, Injections, RankMaps).
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{lemma}[RotateUpExists]
+    Let $r \in \krk{m + 1}$.
+    Then there exists $r' \in \krk{m + 1}$ such that for all $l \in \idx{m + 1}$ we have $r'(l) = \kuv{r(l)}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number (by SuccessorNatural).
+    (1) For all $l \in \idx{m + 1}$ ($r(l)$ is a natural number and $r(l) \leq m$) (by 0, RankFacts, LessSuccessorLessEq).
+    Define $r'(l) = \kuv{r(l)}{m}$ for $l \in \idx{m + 1}$.
+    (2) $r'$ is a map and $\dom(r') = \idx{m + 1}$.
+    (3) For all $l \in \idx{m + 1}$ we have $r'(l) \in \idx{m + 1}$.
+
+    Proof.
+    Let $l \in \idx{m + 1}$.
+    (a) $\kuv{r(l)}{m}$ is a natural number and $\kuv{r(l)}{m} \leq m$ (by 1, UpValueFacts, DownValueRange).
+    (b) $\kuv{r(l)}{m} < m + 1$ (by a, LessSuccessor, LessEqLess).
+    Hence the thesis (by 0, a, b, IndexSetFacts).
+    Qed.
+
+    (4a) For all $l,l' \in \idx{m + 1}$ if $r'(l) = r'(l')$ then $l = l'$.
+
+    Proof.
+    Let $l,l' \in \idx{m + 1}$. Assume that $r'(l) = r'(l')$.
+    (a) $\kdv{\kuv{r(l)}{m}}{m} = r(l)$ and $\kdv{\kuv{r(l')}{m}}{m} = r(l')$ (by 1, DownUpValues).
+    (b) $r(l) = r(l')$ (by a).
+    Hence the thesis (by 0, b, RankFacts, InjectiveOnIndices).
+    Qed.
+
+    (4) $r'$ is injective (by 2, 4a, Injective).
+    (5) $\idx{m + 1}$ is a set (by IndexSetFacts).
+    (6) $r' : \idx{m + 1} \rightarrow \idx{m + 1}$ (by 2, 3, MapFromTo).
+    (7) $r' \in \Maps{\idx{m + 1}}{\idx{m + 1}}$ (by 5, 6, MapsIntro).
+    (8) $r' \in \krk{m + 1}$ (by 4, 7, Injections, RankMaps).
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{lemma}[CellShiftExists]
+    Let $z \in \Rn{n}$. Let $t$ be a real number.
+    Then there exists $w \in \Rn{n}$ such that for all $l \in \idx{n}$ we have $w(l) = z(l) + (t * \kdl{l}{c})$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ ($z(l)$ is a real number and $\kdl{l}{c}$ is a natural number) (by TupleFacts, IndexSetFacts, KuhnDeltaFacts).
+    Define $w(l) = z(l) + (t * \kdl{l}{c})$ for $l \in \idx{n}$.
+    (2) $w$ is a map and $\dom(w) = \idx{n}$.
+    (3) For all $l \in \idx{n}$ $w(l)$ is a real number (by 1).
+    (4) $w \in \Rn{n}$ (by 2, 3, TupleIntro).
+    Hence the thesis (by 4).
+  \end{proof}
+
+\end{forthel}
+
+\end{document}

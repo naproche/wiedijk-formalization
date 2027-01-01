@@ -1,0 +1,675 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Bolzano--Weierstrass Theorem in $\mathbb{R}^n$}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file proves the Bolzano--Weierstrass theorem for sequences of
+tuples: every bounded sequence in $\Rn{n}$ has a convergent subsequence
+(\emph{BolzanoWeierstrassTuples}), and so it has a cluster point
+(\emph{ClusterPointExists}). It also defines closed classes and
+continuous maps in $\Rn{n}$. Distances are measured by the squared
+Euclidean distance $\ipd{n}{x}{y}{x}{y}$ of the library file
+\texttt{tuple-sums}.
+
+A subsequence is given by an \emph{index map} $\sigma$, a map from
+$\mathbb{N}$ to $\mathbb{N}$ with $k \leq \sigma(k)$ for all $k$. It need
+not be increasing; $k \leq \sigma(k)$ is all that is used, and it is kept
+under composition.
+
+For a bounded real sequence $a$ let $\lambda$ be the supremum of the
+numbers $t$ that are exceeded by infinitely many terms,
+$t \leq a(m)$ for arbitrarily large $m$ (an upper limit). For every
+$e > 0$ and every $M$ there is an $m \geq M$ with
+$\lambda - e < a(m) < \lambda + e$ (\emph{ClusterValue}), so the map
+$\sigma$ that chooses such an $m \geq k$ for $e = 1/(k+1)$ gives a
+subsequence with limit $\lambda$ (\emph{BolzanoWeierstrassLine}). In
+dimension $n + 1$ the first $n$ coordinates converge along a subsequence
+by induction, the last coordinate converges along a further subsequence,
+and the composed subsequence does both (\emph{SubconvergentStep}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/tuple-sums.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/convergence.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Index maps}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+
+  \begin{definition}[IndexMap]
+    An index map is a map $\sigma$ such that $\dom(\sigma) = \mathbb{N}$ and for all natural numbers $k$ ($\sigma(k)$ is a natural number and $k \leq \sigma(k)$).
+  \end{definition}
+
+  \begin{lemma}[IdentityIndexMap]
+    There exists an index map $\iota$ such that for all natural numbers $k$ we have $\iota(k) = k$.
+  \end{lemma}
+  \begin{proof}
+    Define $\iota(k) = k$ for $k \in \mathbb{N}$.
+    (1) $\dom(\iota) = \mathbb{N}$.
+    (2) For all natural numbers $k$ ($\iota(k) = k$ and $\iota(k)$ is a natural number and $k \leq \iota(k)$) (by NaturalNumber, LessEqReflexive).
+    (3) $\iota$ is an index map (by 1, 2, IndexMap).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[IndexComposition]
+    Let $\sigma,\tau$ be index maps.
+    Then there exists an index map $\rho$ such that for all natural numbers $k$ ($\sigma(k)$ is a natural number and $\rho(k) = \tau(\sigma(k))$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ ($\sigma(k)$ is a natural number and $\sigma(k) \in \dom(\tau)$ and $k \leq \sigma(k)$) (by IndexMap, NaturalNumber).
+    Define $\rho(k) = \tau(\sigma(k))$ for $k \in \mathbb{N}$.
+    (2) $\dom(\rho) = \mathbb{N}$.
+
+    (3) For all natural numbers $k$ ($\rho(k) = \tau(\sigma(k))$ and $\rho(k)$ is a natural number and $k \leq \rho(k)$).
+
+    Proof.
+    Let $k$ be a natural number.
+    (a) $\rho(k) = \tau(\sigma(k))$ (by NaturalNumber).
+    (b) $\sigma(k)$ is a natural number and $k \leq \sigma(k)$ (by 1).
+    (c) $\tau(\sigma(k))$ is a natural number and $\sigma(k) \leq \tau(\sigma(k))$ (by b, IndexMap).
+    (d) $k \leq \tau(\sigma(k))$ (by b, c, LessEqTransitive).
+    Hence the thesis (by a, c, d).
+    Qed.
+
+    (4) $\rho$ is an index map (by 2, 3, IndexMap).
+    Hence the thesis (by 1, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{A cluster value of a bounded real sequence}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $r,t,u$ denote real numbers.
+
+  \begin{definition}[RealWithin]
+    Let $a$ be a real sequence. Let $B$ be a real number.
+    $\rbnd{a}{B}$ iff for all natural numbers $m$ ($-B \leq a(m)$ and $a(m) \leq B$).
+  \end{definition}
+
+  \begin{definition}[FrequentValues]
+    Let $a$ be a real sequence.
+    $\frq{a} = \{t \mid t$ is a real number and for all natural numbers $M$ there exists a natural number $m$ such that $M \leq m$ and $t \leq a(m) \}$.
+  \end{definition}
+
+  \begin{lemma}[FrequentSupremum]
+    Let $a$ be a real sequence. Let $B$ be a real number. Assume that $\rbnd{a}{B}$.
+    Then $\frq{a}$ is a subclass of $\mathbb{R}$ and there exists a supremum of $\frq{a}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\frq{a}$ is a subclass of $\mathbb{R}$ (by FrequentValues, Reals).
+    (2) $-B \in \frq{a}$.
+
+    Proof.
+    (a) For all natural numbers $M$ there exists a natural number $m$ such that $M \leq m$ and $-B \leq a(m)$ (by RealWithin, LessEqReflexive).
+    Hence the thesis (by a, FrequentValues).
+    Qed.
+
+    (3) $\frq{a}$ is nonempty (by 2).
+    (4) $B$ is an upper bound of $\frq{a}$.
+
+    Proof.
+    Let us show that for all $t \in \frq{a}$ we have $t \leq B$.
+    Let $t \in \frq{a}$.
+    (a) $t$ is a real number and there exists a natural number $m$ such that $0 \leq m$ and $t \leq a(m)$ (by ZeroNatural, FrequentValues).
+    Take a natural number $m$ such that $t \leq a(m)$ (by a).
+
+    (b) $a(m) \leq B$ (by RealWithin).
+    Hence $t \leq B$ (by a, b, LessEqTransitive).
+    End.
+    Hence the thesis (by 1, UpperBound).
+    Qed.
+
+    (5) $\frq{a}$ has an upper bound (by 4).
+    Hence the thesis (by 1, 3, 5, Completeness).
+  \end{proof}
+
+  \begin{lemma}[ClusterValue]
+    Let $a$ be a real sequence. Let $\lambda$ be a supremum of $\frq{a}$. Let $e$ be a positive real number. Let $M$ be a natural number.
+    Then there exists a natural number $m$ such that $M \leq m$ and $\lambda - e < a(m)$ and $a(m) < \lambda + e$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\frq{a}$ is a subclass of $\mathbb{R}$ (by FrequentValues, Reals).
+    Take a real number $h$ such that $h = e * (1/2)$.
+    (1) $0 < h$ and $h + h = e$ (by HalfPositive, Half).
+    (2) $h < e$ (by 1, LessAdd, ZeroAdd).
+    (3) $\lambda < \lambda + h$ (by 1, LessAdd, ZeroAdd, AddCommutative).
+    (4) $\lambda + h \notin \frq{a}$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\lambda$ is an upper bound of $\frq{a}$ (by 0, Supremum).
+    (b) $\lambda + h \leq \lambda$ (by a, UpperBound).
+    Hence a contradiction (by 3, b, NotLessEq).
+    Qed.
+
+    (5) There exists a natural number $M'$ such that for all natural numbers $m$ if $M' \leq m$ then $a(m) < \lambda + h$.
+
+    Proof.
+    Assume the contrary.
+    (a) For all natural numbers $M'$ there exists a natural number $m$ such that $M' \leq m$ and $\lambda + h \leq a(m)$ (by LessEqTotal, NotLessEq).
+    (b) $\lambda + h \in \frq{a}$ (by a, FrequentValues).
+    Hence a contradiction (by 4, b).
+    Qed.
+
+    Take a natural number $M'$ such that for all natural numbers $m$ if $M' \leq m$ then $a(m) < \lambda + h$ (by 5).
+    (6) $\lambda - e < \lambda$ (by SubPositive).
+    Take $t \in \frq{a}$ such that $\lambda - e < t$ (by 0, 6, SupremumApproximation).
+    (7) $M + M'$ is a natural number and $M \leq M + M'$ and $M' \leq M + M'$ (by SumNatural, LessEqSum).
+    (8) There exists a natural number $m$ such that $M + M' \leq m$ and $t \leq a(m)$ (by 7, FrequentValues).
+    Take a natural number $m$ such that $M + M' \leq m$ and $t \leq a(m)$ (by 8).
+
+    (9) $M \leq m$ and $M' \leq m$ (by 7, LessEqTransitive).
+    (10) $\lambda - e < a(m)$ (by 6, LessLessEq).
+    (11) $a(m) < \lambda + h$ (by 9).
+    (12) $\lambda + h < \lambda + e$ (by 2, LessAdd, AddCommutative).
+    (13) $a(m) < \lambda + e$ (by 11, 12, LessTransitive).
+    Hence the thesis (by 9, 10, 13).
+  \end{proof}
+
+  \begin{definition}[RealConverges]
+    Let $a$ be a real sequence. Let $\sigma$ be an index map. Let $L$ be a real number.
+    $\rconv{a}{\sigma}{L}$ iff for every positive real number $e$ there exists a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $(a(\sigma(k)) - L) * (a(\sigma(k)) - L) < e$.
+  \end{definition}
+
+  \begin{lemma}[AddLessCancel]
+    Let $x,y,z$ be real numbers. Assume that $x + z < y + z$.
+    Then $x < y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + z) + (-z) < (y + z) + (-z)$ (by LessAdd).
+    Hence the thesis (by 1, AddNegativeBack).
+  \end{proof}
+
+  \begin{lemma}[BandDifference]
+    Let $y,\lambda$ be real numbers. Assume that $\lambda - r < y$ and $y < \lambda + r$.
+    Then $-r < y - \lambda$ and $y - \lambda < r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(y - \lambda) + \lambda = y$ (by SubAdd).
+    (2) $\lambda - r = (-r) + \lambda$ (by AddCommutative).
+    (3) $(-r) + \lambda < (y - \lambda) + \lambda$ (by 1, 2).
+    (4) $-r < y - \lambda$ (by 3, AddLessCancel).
+    (5) $(y - \lambda) + \lambda < r + \lambda$ (by 1, AddCommutative).
+    (6) $y - \lambda < r$ (by 5, AddLessCancel).
+    Hence the thesis (by 4, 6).
+  \end{proof}
+
+  \begin{lemma}[SmallSquare]
+    Let $x$ be a real number. Assume that $-r < x$ and $x < r$ and $r \leq 1$.
+    Then $x * x < r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * x < r * r$.
+
+    Proof.
+    Case $0 \leq x$.
+    Hence the thesis (by SquareIncreasing).
+    End.
+    Case $x < 0$.
+
+    (a) $0 \leq -x$ (by NegLess, NegZero, LessEq).
+    (b) $-x < r$ (by NegLess, NegNeg).
+    (c) $(-x) * (-x) < r * r$ (by a, b, SquareIncreasing).
+    Hence the thesis (by c, MulNegNeg).
+    End.
+    Qed.
+
+    (2) $0 \leq r$.
+
+    Proof.
+    Case $0 \leq x$.
+    Hence the thesis (by LessEqLess, LessEq).
+    End.
+    Case $x < 0$.
+
+    (a) $-r < 0$ (by LessTransitive).
+    (b) $0 < r$ (by a, NegLess, NegNeg, NegZero).
+    Hence the thesis (by b, LessEq).
+    End.
+    Qed.
+
+    (3) $r * r \leq r * 1$ (by 2, LessEqMul).
+    Hence the thesis (by 1, 3, MulOne, LessLessEq).
+  \end{proof}
+
+  \begin{theorem}[BolzanoWeierstrassLine]
+    Let $a$ be a real sequence. Let $B$ be a real number. Assume that $\rbnd{a}{B}$.
+    Then there exists an index map $\sigma$ such that there exists a real number $L$ such that $\rconv{a}{\sigma}{L}$.
+  \end{theorem}
+  \begin{proof}
+    Take a supremum $\lambda$ of $\frq{a}$ (by FrequentSupremum).
+    (1) For all natural numbers $k$ there exists a natural number $m$ such that $k \leq m$ and $\lambda - (1/(k + 1)) < a(m)$ and $a(m) < \lambda + (1/(k + 1))$.
+
+    Proof.
+    Let $k$ be a natural number.
+    (a) $k + 1$ is positive (by SuccessorNatural, NaturalNonnegative, LessSuccessor, LessEqLess).
+    (b) $1/(k + 1)$ is positive (by a, ReciprocalPositive).
+    Hence the thesis (by b, ClusterValue).
+    Qed.
+
+    Define $\kappa(k) =$ choose a natural number $m$ such that $k \leq m$ and $\lambda - (1/(k + 1)) < a(m)$ and $a(m) < \lambda + (1/(k + 1))$ in $m$ for $k \in \mathbb{N}$.
+    (2) $\dom(\kappa) = \mathbb{N}$.
+    (3) For all natural numbers $k$ ($\kappa(k)$ is a natural number and $k \leq \kappa(k)$ and $\lambda - (1/(k + 1)) < a(\kappa(k))$ and $a(\kappa(k)) < \lambda + (1/(k + 1))$) (by 1, NaturalNumber).
+    (4) $\kappa$ is an index map (by 2, 3, IndexMap).
+
+    (5) $\rconv{a}{\kappa}{\lambda}$.
+
+    Proof.
+    Let us show that for every positive real number $e$ there exists a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $(a(\kappa(k)) - \lambda) * (a(\kappa(k)) - \lambda) < e$.
+    Let $e$ be a positive real number.
+    Take a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $1 * (1/(k + 1)) < e$ (by ReciprocalsSmall).
+    Let $k$ be a natural number. Assume that $K \leq k$.
+    (a) $1 * (1/(k + 1)) < e$.
+    (b) $k + 1$ is positive and $1 \leq k + 1$ (by SuccessorNatural, NaturalNonnegative, LessSuccessor, LessEqLess, LessEqAdd, ZeroAdd, LessEq).
+    (c) $1/(k + 1) \leq 1/1$ (by b, ZeroLessOne, ReciprocalAntitone).
+
+    (d) $1/1 = 1$ (by MulReciprocal, MulOne, OneMul, ZeroNotOne).
+    (e0) $a(\kappa(k))$ is a real number and $\lambda - (1/(k + 1)) < a(\kappa(k))$ and $a(\kappa(k)) < \lambda + (1/(k + 1))$ (by 3, RealSequence).
+    (e) $-(1/(k + 1)) < a(\kappa(k)) - \lambda$ and $a(\kappa(k)) - \lambda < 1/(k + 1)$ (by e0, BandDifference).
+    (f) $(a(\kappa(k)) - \lambda) * (a(\kappa(k)) - \lambda) < 1/(k + 1)$ (by c, d, e, SmallSquare).
+    Hence $(a(\kappa(k)) - \lambda) * (a(\kappa(k)) - \lambda) < e$ (by a, f, OneMul, LessTransitive).
+    End.
+    Hence the thesis (by 4, RealConverges).
+    Qed.
+
+    (6) $\kappa$ is an index map and $\lambda$ is a real number and $\rconv{a}{\kappa}{\lambda}$ (by 4, 5).
+    Hence the thesis (by 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sequences of tuples}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $r,t,u$ denote real numbers.
+
+  \begin{definition}[TupleSequence]
+    A tuple sequence in dimension $n$ is a map $s$ such that $\dom(s) = \mathbb{N}$ and for all natural numbers $m$ $s(m) \in \Rn{n}$.
+  \end{definition}
+
+  \begin{definition}[TupleWithin]
+    Let $s$ be a tuple sequence in dimension $n$. Let $B$ be a real number.
+    $\tbnd{n}{s}{B}$ iff for all natural numbers $m$ and all $l \in \idx{n}$ ($-B \leq s(m)(l)$ and $s(m)(l) \leq B$).
+  \end{definition}
+
+  \begin{definition}[TupleConverges]
+    Let $s$ be a tuple sequence in dimension $n$. Let $\sigma$ be an index map. Let $x \in \Rn{n}$.
+    $\tconv{n}{s}{\sigma}{x}$ iff for every positive real number $e$ there exists a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $\ipd{n}{s(\sigma(k))}{x}{s(\sigma(k))}{x} < e$.
+  \end{definition}
+
+  \begin{definition}[Subconvergent]
+    Let $s$ be a tuple sequence in dimension $n$.
+    $\tsubc{n}{s}$ iff there exists an index map $\sigma$ such that there exists $x \in \Rn{n}$ such that $\tconv{n}{s}{\sigma}{x}$.
+  \end{definition}
+
+  \begin{lemma}[SubconvergentZero]
+    Let $s$ be a tuple sequence in dimension $0$.
+    Then $\tsubc{0}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Take an index map $\iota$ such that for all natural numbers $k$ we have $\iota(k) = k$ (by IdentityIndexMap).
+    (1) $s(0) \in \Rn{0}$ (by ZeroNatural, TupleSequence).
+
+    (2) $\tconv{0}{s}{\iota}{s(0)}$.
+
+    Proof.
+    Let us show that for every positive real number $e$ there exists a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $\ipd{0}{s(\iota(k))}{s(0)}{s(\iota(k))}{s(0)} < e$.
+    Let $e$ be a positive real number.
+    Let us show that for all natural numbers $k$ if $0 \leq k$ then $\ipd{0}{s(\iota(k))}{s(0)}{s(\iota(k))}{s(0)} < e$.
+    Let $k$ be a natural number.
+    (a) $s(\iota(k)) \in \Rn{0}$ (by TupleSequence).
+
+    (b) $\ipd{0}{s(\iota(k))}{s(0)}{s(\iota(k))}{s(0)} = 0$ (by 1, a, DistanceInZero).
+    Hence $\ipd{0}{s(\iota(k))}{s(0)}{s(\iota(k))}{s(0)} < e$ (by b).
+    End.
+    Hence the thesis (by ZeroNatural).
+    End.
+    Hence the thesis (by 1, ZeroNatural, TupleConverges).
+    Qed.
+
+    (3) $\iota$ is an index map and $s(0) \in \Rn{0}$ and $\tconv{0}{s}{\iota}{s(0)}$ (by 1, 2).
+    Hence the thesis (by 3, ZeroNatural, Subconvergent).
+  \end{proof}
+
+  \begin{lemma}[CutSequenceExists]
+    Let $s$ be a tuple sequence in dimension $n + 1$.
+    Then there exists a map $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $m$ $c(m) = \tcut{n}{s(m)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + 1$ is a natural number (by SuccessorNatural).
+    (2) For all natural numbers $m$ $s(m) \in \Rn{n + 1}$ (by 1, TupleSequence).
+    Define $c(m) = \tcut{n}{s(m)}$ for $m \in \mathbb{N}$.
+    (3) $\dom(c) = \mathbb{N}$.
+    (4) For all natural numbers $m$ $c(m) = \tcut{n}{s(m)}$ (by NaturalNumber).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{definition}[CutSequence]
+    Let $s$ be a tuple sequence in dimension $n + 1$.
+    $\tcs{n}{s}$ is a map $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $m$ $c(m) = \tcut{n}{s(m)}$.
+  \end{definition}
+
+  \begin{lemma}[CutSequenceFacts]
+    Let $s$ be a tuple sequence in dimension $n + 1$. Let $B$ be a real number. Assume that $\tbnd{n + 1}{s}{B}$.
+    Then $\tcs{n}{s}$ is a tuple sequence in dimension $n$ and $\tbnd{n}{\tcs{n}{s}}{B}$ and for all natural numbers $m$ ($s(m) \in \Rn{n + 1}$ and $\tcs{n}{s}(m) = \tcut{n}{s(m)}$).
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $\tcs{n}{s}$ is a map and $\dom(\tcs{n}{s}) = \mathbb{N}$ and for all natural numbers $m$ $\tcs{n}{s}(m) = \tcut{n}{s(m)}$ (by CutSequence).
+    (2) For all natural numbers $m$ ($s(m) \in \Rn{n + 1}$ and $\tcut{n}{s(m)} \in \Rn{n}$ and for all $l \in \idx{n}$ $\tcut{n}{s(m)}(l) = s(m)(l)$) (by 0, TupleSequence, TupleCutFacts).
+    (3) $\tcs{n}{s}$ is a tuple sequence in dimension $n$ (by 1, 2, TupleSequence).
+    (4) $\idx{n} \subseteq \idx{n + 1}$ (by IndexSuccessor).
+
+    (5) $\tbnd{n}{\tcs{n}{s}}{B}$.
+
+    Proof.
+    Let us show that for all natural numbers $m$ and all $l \in \idx{n}$ ($-B \leq \tcs{n}{s}(m)(l)$ and $\tcs{n}{s}(m)(l) \leq B$).
+    Let $m$ be a natural number. Let $l \in \idx{n}$.
+    (a) $\tcs{n}{s}(m)(l) = s(m)(l)$ (by 1, 2).
+    (b) $l \in \idx{n + 1}$ (by 4).
+
+    (c) $-B \leq s(m)(l)$ and $s(m)(l) \leq B$ (by 0, b, TupleWithin).
+    Hence the thesis (by a, c).
+    End.
+    Hence the thesis (by 3, TupleWithin).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 5).
+  \end{proof}
+
+  \begin{lemma}[LastValuesExist]
+    Let $s$ be a tuple sequence in dimension $n + 1$. Let $\tau$ be an index map.
+    Then there exists a map $b$ such that $\dom(b) = \mathbb{N}$ and for all natural numbers $k$ $b(k) = s(\tau(k))(n)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + 1$ is a natural number (by SuccessorNatural).
+    (2) For all natural numbers $k$ ($\tau(k)$ is a natural number and $s(\tau(k)) \in \Rn{n + 1}$ and $n \in \dom(s(\tau(k)))$) (by 1, IndexMap, TupleSequence, LongTupleFacts).
+    Define $b(k) = s(\tau(k))(n)$ for $k \in \mathbb{N}$.
+    (3) $\dom(b) = \mathbb{N}$.
+    (4) For all natural numbers $k$ $b(k) = s(\tau(k))(n)$ (by NaturalNumber).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{definition}[LastValues]
+    Let $s$ be a tuple sequence in dimension $n + 1$. Let $\tau$ be an index map.
+    $\tlv{n}{s}{\tau}$ is a map $b$ such that $\dom(b) = \mathbb{N}$ and for all natural numbers $k$ $b(k) = s(\tau(k))(n)$.
+  \end{definition}
+
+  \begin{lemma}[LastValuesFacts]
+    Let $s$ be a tuple sequence in dimension $n + 1$. Let $\tau$ be an index map. Let $B$ be a real number. Assume that $\tbnd{n + 1}{s}{B}$.
+    Then $\tlv{n}{s}{\tau}$ is a real sequence and $\rbnd{\tlv{n}{s}{\tau}}{B}$ and for all natural numbers $k$ ($\tau(k)$ is a natural number and $\tlv{n}{s}{\tau}(k) = s(\tau(k))(n)$).
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $n \in \idx{n + 1}$ (by SuccessorNatural, IndexSuccessor).
+    (1) $\tlv{n}{s}{\tau}$ is a map and $\dom(\tlv{n}{s}{\tau}) = \mathbb{N}$ and for all natural numbers $k$ $\tlv{n}{s}{\tau}(k) = s(\tau(k))(n)$ (by LastValues).
+    (2) For all natural numbers $k$ ($\tau(k)$ is a natural number and $s(\tau(k)) \in \Rn{n + 1}$ and $s(\tau(k))(n)$ is a real number and $-B \leq s(\tau(k))(n)$ and $s(\tau(k))(n) \leq B$) (by 0, IndexMap, TupleSequence, LongTupleFacts, TupleWithin).
+
+    (3) For every natural number $k$ we have $k \in \dom(\tlv{n}{s}{\tau})$ and $\tlv{n}{s}{\tau}(k)$ is a real number (by 1, 2, NaturalNumber).
+    (4) $\tlv{n}{s}{\tau}$ is a real sequence (by 1, 3, RealSequence).
+    (5) $\rbnd{\tlv{n}{s}{\tau}}{B}$ (by 1, 2, 4, RealWithin).
+    Hence the thesis (by 1, 2, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SubconvergentStep]
+    Let $s$ be a tuple sequence in dimension $n + 1$. Let $B$ be a real number. Assume that $\tbnd{n + 1}{s}{B}$. Assume that $\tsubc{n}{\tcs{n}{s}}$.
+    Then $\tsubc{n + 1}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number (by SuccessorNatural).
+    (1) $\tcs{n}{s}$ is a tuple sequence in dimension $n$ and for all natural numbers $m$ ($s(m) \in \Rn{n + 1}$ and $\tcs{n}{s}(m) = \tcut{n}{s(m)}$) (by CutSequenceFacts).
+    Take an index map $\tau$ such that there exists $x' \in \Rn{n}$ such that $\tconv{n}{\tcs{n}{s}}{\tau}{x'}$ (by 1, Subconvergent).
+    Take $x' \in \Rn{n}$ such that $\tconv{n}{\tcs{n}{s}}{\tau}{x'}$.
+    (2) $\tlv{n}{s}{\tau}$ is a real sequence and $\rbnd{\tlv{n}{s}{\tau}}{B}$ and for all natural numbers $k$ ($\tau(k)$ is a natural number and $\tlv{n}{s}{\tau}(k) = s(\tau(k))(n)$) (by LastValuesFacts).
+
+    Take an index map $\sigma$ such that there exists a real number $L$ such that $\rconv{\tlv{n}{s}{\tau}}{\sigma}{L}$ (by 2, BolzanoWeierstrassLine).
+    Take a real number $L$ such that $\rconv{\tlv{n}{s}{\tau}}{\sigma}{L}$.
+    Take an index map $\rho$ such that for all natural numbers $k$ ($\sigma(k)$ is a natural number and $\rho(k) = \tau(\sigma(k))$) (by IndexComposition).
+    Take an object $x$ such that $x = \tapd{n}{x'}{L}$.
+    (3) $x \in \Rn{n + 1}$ and $\tcut{n}{x} = x'$ and $x(n) = L$ (by TupleAppendFacts, CutOfAppend).
+
+    (4) $\tconv{n + 1}{s}{\rho}{x}$.
+
+    Proof.
+    Let us show that for every positive real number $e$ there exists a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $\ipd{n + 1}{s(\rho(k))}{x}{s(\rho(k))}{x} < e$.
+    Let $e$ be a positive real number.
+    Take a real number $h$ such that $h = e * (1/2)$.
+
+    (a) $h$ is positive and $h + h = e$ (by HalfPositive, Half).
+    Take a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $\ipd{n}{\tcs{n}{s}(\tau(k))}{x'}{\tcs{n}{s}(\tau(k))}{x'} < h$ (by a, TupleConverges).
+    Take a natural number $J$ such that for all natural numbers $k$ if $J \leq k$ then $(\tlv{n}{s}{\tau}(\sigma(k)) - L) * (\tlv{n}{s}{\tau}(\sigma(k)) - L) < h$ (by a, RealConverges).
+    (b) $K + J$ is a natural number and $K \leq K + J$ and $J \leq K + J$ (by SumNatural, LessEqSum).
+    (v) For all natural numbers $k$ if $K + J \leq k$ then $\ipd{n + 1}{s(\rho(k))}{x}{s(\rho(k))}{x} < e$.
+
+    Proof.
+    Let $k$ be a natural number. Assume that $K + J \leq k$.
+    (c) $K \leq k$ and $J \leq k$ (by b, LessEqTransitive).
+    (d) $\sigma(k)$ is a natural number and $k \leq \sigma(k)$ and $\rho(k) = \tau(\sigma(k))$ (by IndexMap).
+    (e) $K \leq \sigma(k)$ (by c, d, LessEqTransitive).
+    (f) $\ipd{n}{\tcs{n}{s}(\tau(\sigma(k)))}{x'}{\tcs{n}{s}(\tau(\sigma(k)))}{x'} < h$ (by d, e).
+    (g) $(\tlv{n}{s}{\tau}(\sigma(k)) - L) * (\tlv{n}{s}{\tau}(\sigma(k)) - L) < h$ (by c).
+    (h) $\tau(\sigma(k))$ is a natural number and $\rho(k)$ is a natural number (by d, IndexMap).
+    (i) $s(\rho(k)) \in \Rn{n + 1}$ (by 1, h).
+
+    (j) $\tcs{n}{s}(\tau(\sigma(k))) = \tcut{n}{s(\rho(k))}$ (by 1, d, h).
+    (l) $\tlv{n}{s}{\tau}(\sigma(k)) = s(\rho(k))(n)$ (by 2, d).
+    (o) $\ipd{n + 1}{s(\rho(k))}{x}{s(\rho(k))}{x} = \ipd{n}{\tcut{n}{s(\rho(k))}}{\tcut{n}{x}}{\tcut{n}{s(\rho(k))}}{\tcut{n}{x}} + ((s(\rho(k))(n) - x(n)) * (s(\rho(k))(n) - x(n)))$ (by 3, i, DistanceSplit).
+    (q) $\ipd{n + 1}{s(\rho(k))}{x}{s(\rho(k))}{x} = \ipd{n}{\tcs{n}{s}(\tau(\sigma(k)))}{x'}{\tcs{n}{s}(\tau(\sigma(k)))}{x'} + ((\tlv{n}{s}{\tau}(\sigma(k)) - L) * (\tlv{n}{s}{\tau}(\sigma(k)) - L))$ (by 3, j, l, o).
+
+    (t) $\tcs{n}{s}(\tau(\sigma(k))) \in \Rn{n}$ and $\tlv{n}{s}{\tau}(\sigma(k))$ is a real number (by 1, 2, d, h, j, i, l, TupleCutFacts, LongTupleFacts).
+    Take real numbers $A,C$ such that $A = \ipd{n}{\tcs{n}{s}(\tau(\sigma(k)))}{x'}{\tcs{n}{s}(\tau(\sigma(k)))}{x'}$ and $C = (\tlv{n}{s}{\tau}(\sigma(k)) - L) * (\tlv{n}{s}{\tau}(\sigma(k)) - L)$ (by t, ScalarFacts).
+    (u) $A + C < h + h$ (by f, g, LessAdd, AddCommutative, LessTransitive).
+    Hence $\ipd{n + 1}{s(\rho(k))}{x}{s(\rho(k))}{x} < e$ (by a, q, u).
+    Qed.
+
+    Hence the thesis (by b, v).
+    End.
+    Hence the thesis (by 0, 3, TupleConverges).
+    Qed.
+
+    Hence the thesis (by 0, 3, 4, Subconvergent).
+  \end{proof}
+
+  \begin{theorem}[BolzanoWeierstrassTuples]
+    For all natural numbers $n$ and all maps $s$ and all real numbers $B$ if $s$ is a tuple sequence in dimension $n$ and $\tbnd{n}{s}{B}$ then $\tsubc{n}{s}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Let $s$ be a map. Let $B$ be a real number. Assume that $s$ is a tuple sequence in dimension $n$ and $\tbnd{n}{s}{B}$.
+    Case $n = 0$.
+    Hence the thesis (by SubconvergentZero).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    (1) $n = k + 1$ (by SubAdd).
+
+    (2) $k < n$ (by 1, LessSuccessor).
+    (3) $k \prec n$ (by 2, InductionOrder).
+    (3a) $s$ is a tuple sequence in dimension $k + 1$ and $\tbnd{k + 1}{s}{B}$ (by 1).
+    (4) $\tcs{k}{s}$ is a tuple sequence in dimension $k$ and $\tbnd{k}{\tcs{k}{s}}{B}$ (by 3a, CutSequenceFacts).
+    (5) $\tsubc{k}{\tcs{k}{s}}$ (by 3, 4).
+    Hence the thesis (by 1, 5, SubconvergentStep).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Cluster points and closed classes}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $r,t,u$ denote real numbers.
+
+  \begin{definition}[ClusterPoint]
+    Let $s$ be a tuple sequence in dimension $n$.
+    A cluster point of $s$ in dimension $n$ is an element $x$ of $\Rn{n}$ such that for every positive real number $e$ and every natural number $M$ there exists a natural number $m$ such that $M \leq m$ and $\ipd{n}{s(m)}{x}{s(m)}{x} < e$.
+  \end{definition}
+
+  \begin{theorem}[ClusterPointExists]
+    Let $s$ be a tuple sequence in dimension $n$. Let $B$ be a real number. Assume that $\tbnd{n}{s}{B}$.
+    Then there exists a cluster point of $s$ in dimension $n$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\tsubc{n}{s}$ (by BolzanoWeierstrassTuples).
+    Take an index map $\sigma$ such that there exists $x \in \Rn{n}$ such that $\tconv{n}{s}{\sigma}{x}$ (by 1, Subconvergent).
+    Take $x \in \Rn{n}$ such that $\tconv{n}{s}{\sigma}{x}$.
+
+    (2) For every positive real number $e$ and every natural number $M$ there exists a natural number $m$ such that $M \leq m$ and $\ipd{n}{s(m)}{x}{s(m)}{x} < e$.
+
+    Proof.
+    Let $e$ be a positive real number. Let $M$ be a natural number.
+    Take a natural number $K$ such that for all natural numbers $k$ if $K \leq k$ then $\ipd{n}{s(\sigma(k))}{x}{s(\sigma(k))}{x} < e$ (by TupleConverges).
+    (a) $K + M$ is a natural number and $K \leq K + M$ and $M \leq K + M$ (by SumNatural, LessEqSum).
+    (b) $\sigma(K + M)$ is a natural number and $K + M \leq \sigma(K + M)$ (by a, IndexMap).
+    (c) $M \leq \sigma(K + M)$ (by a, b, LessEqTransitive).
+    (d) $\ipd{n}{s(\sigma(K + M))}{x}{s(\sigma(K + M))}{x} < e$ (by a).
+    Hence the thesis (by b, c, d).
+    Qed.
+
+    Hence the thesis (by 2, ClusterPoint).
+  \end{proof}
+
+  \begin{definition}[ClosedClass]
+    Let $K$ be a class.
+    $\tclosed{n}{K}$ iff $K \subseteq \Rn{n}$ and for all $x \in \Rn{n}$ if $x \notin K$ then there exists a positive real number $r$ such that for all $y \in K$ we have $r \leq \ipd{n}{y}{x}{y}{x}$.
+  \end{definition}
+
+  \begin{definition}[ClassWithin]
+    Let $K$ be a class. Let $B$ be a real number.
+    $\kbnd{n}{K}{B}$ iff $K \subseteq \Rn{n}$ and for all $y \in K$ and all $l \in \idx{n}$ ($-B \leq y(l)$ and $y(l) \leq B$).
+  \end{definition}
+
+  \begin{lemma}[ClusterInClosed]
+    Let $K$ be a class. Assume that $\tclosed{n}{K}$. Let $s$ be a tuple sequence in dimension $n$. Assume that for all natural numbers $m$ we have $s(m) \in K$. Let $x$ be a cluster point of $s$ in dimension $n$.
+    Then $x \in K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \in \Rn{n}$ (by ClusterPoint).
+    Assume the contrary.
+    Take a positive real number $r$ such that for all $y \in K$ we have $r \leq \ipd{n}{y}{x}{y}{x}$ (by 1, ClosedClass).
+    Take a natural number $m$ such that $0 \leq m$ and $\ipd{n}{s(m)}{x}{s(m)}{x} < r$ (by ZeroNatural, ClusterPoint).
+    (2) $r \leq \ipd{n}{s(m)}{x}{s(m)}{x}$.
+    Hence a contradiction (by 2, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[SequenceWithin]
+    Let $K$ be a class. Let $B$ be a real number. Assume that $\kbnd{n}{K}{B}$. Let $s$ be a tuple sequence in dimension $n$. Assume that for all natural numbers $m$ we have $s(m) \in K$.
+    Then $\tbnd{n}{s}{B}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ClassWithin, TupleWithin).
+  \end{proof}
+
+  \begin{lemma}[SquareBelowSquare]
+    Let $x$ be a real number. Let $e$ be a positive real number. Assume that $x * x < e * e$.
+    Then $-e < x$ and $x < e$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < e$ and $0 \leq e$ (by LessEq).
+    (1) $x < e$.
+
+    Proof.
+    Assume the contrary.
+    (a) $e \leq x$ (by LessEqTotal, NotLessEq).
+    (b) $0 \leq x$ (by 0, a, LessEqTransitive).
+    (c) $e * e \leq e * x$ (by 0, a, LessEqMul).
+    (d) $e * x \leq x * x$ (by a, b, LessEqMul, MulCommutative).
+    (e) $e * e \leq x * x$ (by c, d, LessEqTransitive).
+    Hence a contradiction (by e, NotLessEq).
+    Qed.
+
+    (2) $-e < x$.
+
+    Proof.
+    Assume the contrary.
+    (a) $x \leq -e$ (by LessEqTotal, NotLessEq).
+    (b) $e \leq -x$ (by a, NegLessEq, NegNeg).
+    (c) $0 \leq -x$ (by 0, b, LessEqTransitive).
+
+    (d) $e * e \leq e * (-x)$ (by 0, b, LessEqMul).
+    (f) $e * (-x) \leq (-x) * (-x)$ (by b, c, LessEqMul, MulCommutative).
+    (g) $(-x) * (-x) = x * x$ (by MulNegNeg).
+    (h) $e * e \leq x * x$ (by d, f, g, LessEqTransitive).
+    Hence a contradiction (by h, NotLessEq).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalAtMostOne]
+    Let $m$ be a natural number.
+    Then $m + 1$ is positive and $m + 1$ is nonzero and $1/(m + 1)$ is positive and $1/(m + 1) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq m$ and $m + 1$ is a natural number (by NaturalNonnegative, SuccessorNatural).
+    (2) $1 \leq m + 1$ (by 1, LessEqAdd, ZeroAdd, AddCommutative).
+    (3) $m + 1$ is positive (by 2, ZeroLessOne, LessLessEq).
+    (4) $m + 1$ is nonzero and $1/(m + 1)$ is positive (by 3, ReciprocalPositive).
+    (5) $1/(m + 1) \leq 1/1$ (by 2, ZeroLessOne, ReciprocalAntitone).
+    (6) $1/1 = 1$ (by ZeroNotOne, MulReciprocal, OneMul).
+    Hence the thesis (by 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[SumOfPositives]
+    Let $x,y$ be real numbers. Assume that $0 < x$ and $0 < y$.
+    Then $0 < x + y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 + y < x + y$ (by LessAdd).
+    (2) $0 < 0 + y$ (by ZeroAdd).
+    Hence the thesis (by 1, 2, LessTransitive).
+  \end{proof}
+
+  \begin{lemma}[NearlyBelow]
+    Let $u,v$ be real numbers. Assume that for every positive real number $e$ we have $u < v + e$.
+    Then $u \leq v$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (1) $v < u$ (by LessEqTotal, NotLessEq).
+    Take a real number $e$ such that $e = (u - v) * (1/2)$.
+    (2) $0 < u - v$ (by 1, LessSub).
+    (3) $e$ is positive and $e + e = u - v$ (by 2, HalfPositive, Half).
+    (4) $u < v + e$ (by 3).
+    (5) $v + e < v + (e + e)$ (by 3, LessAdd, AddCommutative, ZeroAdd).
+    (6) $v + (e + e) = u$ (by 3, AddSubSwap, SubAdd, AddCommutative).
+    Hence a contradiction (by 4, 5, 6, LessTransitive, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[PositiveUnderBoth]
+    Let $d,c$ be positive real numbers.
+    Then there exists a positive real number $\theta$ such that $\theta \leq d$ and $\theta \leq c$.
+  \end{lemma}
+  \begin{proof}
+    Case $d \leq c$.
+    Hence the thesis (by LessEqReflexive).
+    End.
+    Case $c < d$.
+    Hence the thesis (by LessEq, LessEqReflexive).
+    End.
+  \end{proof}
+
+  \begin{definition}[ContinuousOnClass]
+    Let $f$ be a map. Let $K$ be a class.
+    $\tcont{n}{f}{K}$ iff $K \subseteq \Rn{n}$ and $K \subseteq \dom(f)$ and (for all $x \in K$ we have $f(x) \in \Rn{n}$) and for all $x \in K$ and all positive real numbers $e$ there exists a positive real number $d$ such that for all $y \in K$ if $\ipd{n}{y}{x}{y}{x} < d$ then $\ipd{n}{f(y)}{f(x)}{f(y)}{f(x)} < e$.
+  \end{definition}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,738 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Abelian Steps: Radicals and Roots of Unity}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $K \subseteq L$ be complex subfields. We say that $L/K$ is \emph{abelian}
+if every element of $L$ that is fixed by all symmetries of $L$ over $K$ lies in
+$K$, and if the symmetries of $L$ over $K$ commute with each other. This is what the
+insolvability proof needs from Galois theory. The file proves it in two cases:
+\begin{itemize}
+\item $L = \aradj{K}{a}$ with $a^n \in K$, where $K$ contains all complex
+numbers $c$ with $c^n = 1$ (\emph{RadicalStep});
+\item $L = \aradj{K}{\zeta}$ with $\zeta^n = 1$, where every $c$ with $c^n = 1$ is a
+power of $\zeta$ (\emph{UnityStep}).
+\end{itemize}
+
+The elements fixed by all symmetries are treated in \emph{FixedElement}. Let $g$
+be the minimal polynomial of $a$ over $K$, of degree $d$. It divides
+$x^n - a^n$. So it is free of squares, and all its roots lie in $L$. An element $x$ of $L$
+is $r(a)$ for a polynomial $r$ over $K$ of degree less than $d$. If $b$ is a root of $g$,
+then some symmetry takes $a$ to $b$, and it takes $x = r(a)$ to $r(b)$. If $x$ is
+fixed, then $r - x$ vanishes at all roots of $g$. Its degree is less than $d$, so
+$r - x = 0$, and $x = r(0)$ lies in $K$.
+
+The symmetries commute because they commute at the generator: in the first case
+$s(a) = c\,a$ and $t(a) = c'a$ with $c, c' \in K$; in the second case
+$s(\zeta) = \zeta^i$ and $t(\zeta) = \zeta^j$, and both $s(t(\zeta))$ and
+$t(s(\zeta))$ are $\zeta^{ij}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/field-symmetries.ftl.tex}]
+  [read \path{wiedijk/library/algebra/polynomial-roots.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15] [checktime 10]
+
+  [synonym commute/-s]
+\end{forthel}
+
+
+\section{The polynomial $x^n - c$}
+
+\begin{forthel}
+  Let $d,e,i,j,k,l,m,n$ denote natural numbers.
+  Let $a,b,c,x,y,z$ denote complex numbers.
+  Let $g,p,q,r,t,u$ denote complex functions.
+  Let $K,L$ denote complex subfields.
+
+  \begin{lemma}[PowerFunctionMonic]
+    For all natural numbers $m$ there exists a complex function $p$ such that $\armon{p}{m}{K}$
+    and $p(z) = \cpow{z}{m}$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{m \in \mathbb{N} \mid \text{there exists a complex function } p \text{ such that } \armon{p}{m}{K}
+      \text{ and } p(z) = \cpow{z}{m} \text{ for all complex numbers } z\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $0$ is a natural number (by ZeroNatural).
+    $\cone$ is a complex number (by ConstantsComplex).
+    Take a complex function $p$ such that $p(z) = \cone$ for all complex numbers $z$ (by ConstantFunctionExists).
+    $\armon{p}{0}{K}$ (by MonicConstant).
+    $p(z) = \cpow{z}{0}$ for all complex numbers $z$ (by ComplexPowerRules).
+    Qed.
+
+    (2) For all $m \in A$ we have $m + 1 \in A$.
+
+    Proof.
+    Let $m \in A$.
+    $m$ is a natural number and $m + 1$ is a natural number (by SuccessorNatural).
+    Take a complex function $p$ such that $\armon{p}{m}{K}$ and $p(z) = \cpow{z}{m}$ for all complex numbers $z$.
+    $\czero$ is a complex number and $\czero \in K$ (by ConstantsComplex, FieldConstants).
+    Take a complex function $q$ such that $\arhn{q}{p}{\czero}$ (by HornerFunctionExists).
+    $\armon{q}{m + 1}{K}$ (by MonicHorner).
+
+    Let us show that $q(z) = \cpow{z}{m + 1}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $\cpow{z}{m}$ is a complex number (by ComplexPowerRules).
+    $q(z) = \cadd{\cmul{z}{p(z)}}{\czero}$ (by HornerStepOf).
+    $\cmul{z}{\cpow{z}{m}} = \cmul{\cpow{z}{m}}{z}$ (by ComplexProductCommutative).
+    $\cpow{z}{m + 1} = \cmul{\cpow{z}{m}}{z}$ and $\cpow{z}{m + 1}$ is a complex number (by ComplexPowerRules).
+    $\cadd{\cpow{z}{m + 1}}{\czero} = \cpow{z}{m + 1}$ (by ComplexNeutral).
+    End.
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+    Let $m$ be a natural number.
+    Then $m \in A$.
+  \end{proof}
+
+  \begin{definition}[RadicalPolynomialOf]
+    $\arrp{u}{a}{n}{K}$ iff $\armon{u}{n}{K}$ and $\arpo{u}{K}$ and $\cpow{a}{n}$ is a complex number
+    and $u(z) = \csub{\cpow{z}{n}}{\cpow{a}{n}}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{definition}[HasRadicalPolynomial]
+    $\arhp{a}{n}{K}$ iff there exists a complex function $u$ such that $\arrp{u}{a}{n}{K}$.
+  \end{definition}
+
+  \begin{lemma}[RadicalPolynomialExists]
+    Let $a$ be a complex number such that $\cpow{a}{n} \in K$.
+    Assume $n \neq 0$.
+    Then $\arhp{a}{n}{K}$.
+  \end{lemma}
+  \begin{proof}
+    $\cpow{a}{n}$ is a complex number (by ComplexPowerRules).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    $m + 1 = n$ (by SubAdd).
+    Take a complex function $p$ such that $\armon{p}{m}{K}$ and $p(z) = \cpow{z}{m}$ for all complex numbers $z$ (by PowerFunctionMonic).
+    $\cneg{\cpow{a}{n}}$ is a complex number (by NegativeComplex).
+
+    $\cneg{\cpow{a}{n}} \in K$ (by FieldNegative).
+    Take a complex function $u$ such that $\arhn{u}{p}{\cneg{\cpow{a}{n}}}$ (by HornerFunctionExists).
+    $\armon{u}{m + 1}{K}$ (by MonicHorner).
+    Hence $\armon{u}{n}{K}$.
+    $n + 1$ is a natural number and $\arpol{u}{n + 1}{K}$ (by SuccessorNatural, MonicPolynomial).
+    Hence $\arpo{u}{K}$ (by RingElement).
+
+    Let us show that $u(z) = \csub{\cpow{z}{n}}{\cpow{a}{n}}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $\cpow{z}{m}$ is a complex number and $\cpow{z}{m + 1}$ is a complex number (by ComplexPowerRules).
+    $u(z) = \cadd{\cmul{z}{p(z)}}{\cneg{\cpow{a}{n}}}$ (by HornerStepOf).
+    $\cmul{z}{\cpow{z}{m}} = \cmul{\cpow{z}{m}}{z}$ (by ComplexProductCommutative).
+    $\cpow{z}{m + 1} = \cmul{\cpow{z}{m}}{z}$ (by ComplexPowerRules).
+    $\csub{\cpow{z}{m + 1}}{\cpow{a}{n}} = \cadd{\cpow{z}{m + 1}}{\cneg{\cpow{a}{n}}}$ (by DifferenceAsSum).
+    End.
+
+    Hence $\arrp{u}{a}{n}{K}$ (by RadicalPolynomialOf).
+    Hence the thesis (by HasRadicalPolynomial).
+  \end{proof}
+
+  \begin{lemma}[RadicalPolynomialFacts]
+    Assume $\arrp{u}{a}{n}{K}$.
+    Then $\armon{u}{n}{K}$ and $\arpo{u}{K}$ and $u(a) = \czero$.
+  \end{lemma}
+  \begin{proof}
+    $\armon{u}{n}{K}$ and $\arpo{u}{K}$ (by RadicalPolynomialOf).
+    $\cpow{a}{n}$ is a complex number and $u(a) = \csub{\cpow{a}{n}}{\cpow{a}{n}}$ (by RadicalPolynomialOf).
+    $\csub{\cpow{a}{n}}{\cpow{a}{n}} = \czero$ (by DifferenceComplex).
+  \end{proof}
+
+  \begin{lemma}[RadicalAlgebraic]
+    Let $a$ be a complex number such that $\cpow{a}{n} \in K$.
+    Assume $n \neq 0$.
+    Then $a$ is algebraic over $K$.
+  \end{lemma}
+  \begin{proof}
+    $\arhp{a}{n}{K}$ (by RadicalPolynomialExists).
+    Take a complex function $u$ such that $\arrp{u}{a}{n}{K}$ (by HasRadicalPolynomial).
+    $\armon{u}{n}{K}$ and $u(a) = \czero$ (by RadicalPolynomialFacts).
+    Hence the thesis (by AlgebraicOver).
+  \end{proof}
+
+  \begin{lemma}[MinimalDividesRadical]
+    Let $a$ be a complex number such that $\cpow{a}{n} \in K$.
+    Assume $n \neq 0$ and $\armin{g}{d}{a}{K}$.
+    Then $\ardr{g}{a}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $\arhp{a}{n}{K}$ (by RadicalPolynomialExists).
+    Take a complex function $u$ such that $\arrp{u}{a}{n}{K}$ (by HasRadicalPolynomial).
+    $\arpo{u}{K}$ and $u(a) = \czero$ (by RadicalPolynomialFacts).
+    Take a complex function $r$ such that $\arrem{r}{u}{g}{d}{K}$ (by PolynomialRemainderExists).
+    $g(a) = \czero$ (by MinimalFacts).
+
+    $r(a) = u(a)$ (by RemainderValue).
+    Hence $r(a) = \czero$.
+    $d \leq d$ (by LessEqReflexive).
+    $\arpol{r}{d}{K}$ (by RemainderOf).
+    For all complex numbers $z$ we have $r(z) = \czero$ (by SmallPolynomialZero).
+    Take a complex function $t$ such that $\arpo{t}{K}$ and $\ardv{u}{g}{t}{r}$ (by RemainderOf).
+    $\mathbb{C}$ is a complex subfield and $\arpo{t}{\mathbb{C}}$ (by PolynomialOverComplex).
+
+    Let us show that $\csub{\cpow{z}{n}}{\cpow{a}{n}} = \cmul{g(z)}{t(z)}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $g(z)$ is a complex number and $t(z)$ is a complex number (by FunctionValue).
+    $\cmul{g(z)}{t(z)}$ is a complex number (by ComplexClosed).
+    $u(z) = \cadd{\cmul{g(z)}{t(z)}}{r(z)}$ (by DivisionIdentity).
+    $\cadd{\cmul{g(z)}{t(z)}}{\czero} = \cmul{g(z)}{t(z)}$ (by ComplexNeutral).
+    $u(z) = \csub{\cpow{z}{n}}{\cpow{a}{n}}$ (by RadicalPolynomialOf).
+    End.
+
+    Hence the thesis (by DividesRadical).
+  \end{proof}
+
+  \begin{lemma}[DivisorRootPower]
+    Assume $\ardr{g}{a}{n}$ and $g(b) = \czero$.
+    Then $\cpow{b}{n}$ is a complex number and $\cpow{a}{n}$ is a complex number and $\cpow{b}{n} = \cpow{a}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $\cpow{b}{n}$ is a complex number and $\cpow{a}{n}$ is a complex number (by ComplexPowerRules).
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    Take a complex function $t$ such that $\arpo{t}{\mathbb{C}}$
+    and $\csub{\cpow{z}{n}}{\cpow{a}{n}} = \cmul{g(z)}{t(z)}$ for all complex numbers $z$ (by DividesRadical).
+    $t(b)$ is a complex number (by FunctionValue).
+    $\cmul{\czero}{t(b)} = \czero$ (by ComplexZeroLaws).
+    Hence $\csub{\cpow{b}{n}}{\cpow{a}{n}} = \czero$.
+    Hence the thesis (by ComplexDifferenceZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{Elements fixed by all symmetries}
+
+\begin{forthel}
+  Let $d,e,i,j,k,l,m,n$ denote natural numbers.
+  Let $a,b,c,x,y,z$ denote complex numbers.
+  Let $g,p,q,r,t,u$ denote complex functions.
+  Let $K,L$ denote complex subfields.
+
+  \begin{definition}[FixedBySymmetries]
+    $\arfx{x}{L}{K}$ iff $\arap{s}{x} = x$ for all symmetries $s$ of $L$ over $K$.
+  \end{definition}
+
+  \begin{definition}[RootsWithin]
+    $\arrw{a}{n}{L}$ iff for all complex numbers $b$ if $\cpow{b}{n} = \cpow{a}{n}$ then $b \in L$.
+  \end{definition}
+
+  \begin{definition}[ConjugateOver]
+    $\arcn{b}{a}{K}$ iff there exists a natural number $d$ such that there exists a complex function $g$
+    such that $\armin{g}{d}{a}{K}$ and $g(b) = \czero$.
+  \end{definition}
+
+  \begin{lemma}[ConjugateSymmetryExists]
+    Assume that $L$ is generated by $a$ over $K$.
+    Let $b$ be a complex number such that $b \in L$.
+    Assume $\arcn{b}{a}{K}$.
+    Then $\arsr{a}{b}{L}{K}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $d$ such that there exists a complex function $g$
+    such that $\armin{g}{d}{a}{K}$ and $g(b) = \czero$ (by ConjugateOver).
+    Take a complex function $g$ such that $\armin{g}{d}{a}{K}$ and $g(b) = \czero$.
+    Hence the thesis (by RootSymmetry).
+  \end{proof}
+
+  \begin{lemma}[FixedAtConjugate]
+    Assume that $L$ is generated by $a$ over $K$.
+    Let $b$ be a complex number such that $b \in L$.
+    Assume $\arcn{b}{a}{K}$.
+    Assume $\arpo{r}{K}$ and $\arfx{r(a)}{L}{K}$.
+    Then $r(b) = r(a)$.
+  \end{lemma}
+  \begin{proof}
+    $r(a)$ is a complex number (by FunctionValue).
+    $\arsr{a}{b}{L}{K}$ (by ConjugateSymmetryExists).
+    Take a symmetry $s$ of $L$ over $K$ such that $\arap{s}{a} = b$ (by SymmetryReaches).
+    $\arap{s}{r(a)} = r(a)$ (by FixedBySymmetries).
+    $K \subseteq L$ and $a \in L$ (by GeneratedBy).
+    $\arap{s}{r(a)} = r(\arap{s}{a})$ (by SymmetryPolynomial).
+  \end{proof}
+
+  \begin{definition}[ConstantOnRoots]
+    $\arst{r}{x}{g}$ iff for all complex numbers $b$ if $g(b) = \czero$ then $r(b) = x$.
+  \end{definition}
+
+  \begin{lemma}[FixedAtRoots]
+    Assume that $L$ is generated by $a$ over $K$ and $\arrw{a}{n}{L}$.
+    Assume $\armin{g}{d}{a}{K}$ and $\ardr{g}{a}{n}$.
+    Assume $\arpo{r}{K}$ and $\arfx{r(a)}{L}{K}$.
+    Then $\arst{r}{r(a)}{g}$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that for all complex numbers $b$ if $g(b) = \czero$ then $r(b) = r(a)$.
+
+    Let $b$ be a complex number.
+    Assume $g(b) = \czero$.
+    $\arcn{b}{a}{K}$ (by ConjugateOver).
+    $\cpow{b}{n} = \cpow{a}{n}$ (by DivisorRootPower).
+    Hence $b \in L$ (by RootsWithin).
+    Hence the thesis (by FixedAtConjugate).
+    End.
+
+    Hence the thesis (by ConstantOnRoots).
+  \end{proof}
+
+  \begin{definition}[ShiftedBy]
+    $\arsh{q}{r}{x}$ iff $q(z) = \csub{r(z)}{x}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{lemma}[ShiftedPolynomial]
+    Assume $d \neq 0$ and $\arpol{r}{d}{K}$.
+    Then $\mathbb{C}$ is a complex subfield and there exists a complex function $q$ such that $\arpol{q}{d}{\mathbb{C}}$ and $\arsh{q}{r}{x}$.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    $\arpol{r}{d}{\mathbb{C}}$ (by PolynomialOverComplex).
+    $\cneg{x}$ is a complex number (by NegativeComplex).
+    $\cneg{x} \in \mathbb{C}$ (by ComplexNumber).
+    Take a complex function $c'$ such that $c'(z) = \cneg{x}$ for all complex numbers $z$ (by ConstantFunctionExists).
+    [prover eprover]
+    $1$ is a natural number and $\arpol{c'}{1}{\mathbb{C}}$ (by ConstantPolynomialOver).
+
+    [prover vampire]
+    Take a natural number $k$ such that $k = d - 1$ (by Predecessor).
+    $\arpol{c'}{1 + k}{\mathbb{C}}$ (by PolynomialRaiseBy).
+    $1 + k = d$ (by SubAdd, AddCommutative).
+    Hence $\arpol{c'}{d}{\mathbb{C}}$.
+    Take a complex function $q$ such that $\arsm{q}{r}{c'}$ (by SumFunctionExists).
+    $\arpol{q}{d}{\mathbb{C}}$ (by PolynomialSum).
+
+    Let us show that $q(z) = \csub{r(z)}{x}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $r(z)$ is a complex number (by FunctionValue).
+    $q(z) = \cadd{r(z)}{c'(z)}$ (by PointwiseSumOf).
+    Hence the thesis (by DifferenceAsSum).
+    End.
+
+    Hence $\arsh{q}{r}{x}$ (by ShiftedBy).
+  \end{proof}
+
+  \begin{lemma}[ConstantOnRootsConstant]
+    Assume that $\arhr{k}$ for all natural numbers $k$.
+    Assume $d \neq 0$ and $\armon{g}{d}{K}$ and $g$ is free of squares.
+    Assume $\arpol{r}{d}{K}$ and $\arst{r}{x}{g}$.
+    Then $x \in K$.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    Take a complex function $q$ such that $\arpol{q}{d}{\mathbb{C}}$ and $\arsh{q}{r}{x}$ (by ShiftedPolynomial).
+    $\armon{g}{d}{\mathbb{C}}$ (by PolynomialOverComplex).
+
+    (1) $\arvr{q}{g}$.
+
+    Proof.
+    Let us show that for all complex numbers $b$ if $g(b) = \czero$ then $q(b) = \czero$.
+
+    Let $b$ be a complex number.
+    Assume $g(b) = \czero$.
+    $r(b) = x$ (by ConstantOnRoots).
+    $q(b) = \csub{r(b)}{x}$ (by ShiftedBy).
+    $\csub{x}{x} = \czero$ (by DifferenceComplex).
+    End.
+
+    Hence the thesis (by VanishesAtRoots).
+    Qed.
+
+    $\czero$ is a complex number (by ConstantsComplex).
+    $q(\czero) = \czero$ (by VanishingPolynomial, 1).
+    $q(\czero) = \csub{r(\czero)}{x}$ (by ShiftedBy).
+    $r(\czero)$ is a complex number (by FunctionValue).
+    Hence $r(\czero) = x$ (by ComplexDifferenceZero).
+    $\czero \in K$ (by FieldConstants).
+    $K \subseteq K$ (by SubclassReflexive).
+    $\arpo{r}{K}$ (by RingElement).
+    $r(\czero) \in K$ (by PolynomialValueField).
+  \end{proof}
+
+  \begin{lemma}[FixedValue]
+    Assume that $\arhr{k}$ for all natural numbers $k$.
+    Assume that $L$ is generated by $a$ over $K$ and $\arrw{a}{n}{L}$.
+    Assume $\armin{g}{d}{a}{K}$ and $\ardr{g}{a}{n}$ and $n \neq 0$ and $a \neq \czero$.
+    Assume $\arpol{r}{d}{K}$ and $\arfx{r(a)}{L}{K}$.
+    Then $r(a) \in K$.
+  \end{lemma}
+  \begin{proof}
+    $\armon{g}{d}{K}$ and $d \neq 0$ (by MinimalFacts).
+    $g$ is free of squares (by RadicalSquarefree).
+    $\arpo{r}{K}$ (by RingElement).
+    $\arst{r}{r(a)}{g}$ (by FixedAtRoots).
+    $r(a)$ is a complex number (by FunctionValue).
+    Hence the thesis (by ConstantOnRootsConstant).
+  \end{proof}
+
+  \begin{theorem}[FixedElement]
+    Assume that $\arhr{k}$ for all natural numbers $k$.
+    Assume that $L$ is generated by $a$ over $K$ and $\arrw{a}{n}{L}$.
+    Assume $n \neq 0$ and $a \neq \czero$ and $\cpow{a}{n} \in K$.
+    Let $x$ be a complex number such that $x \in L$ and $\arfx{x}{L}{K}$.
+    Then $x \in K$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is algebraic over $K$ (by RadicalAlgebraic).
+    Take a natural number $d$ such that there exists a complex function $g$ such that $\armin{g}{d}{a}{K}$ (by MinimalPolynomialExists).
+    Take a complex function $g$ such that $\armin{g}{d}{a}{K}$.
+    $\ardr{g}{a}{n}$ (by MinimalDividesRadical).
+    Take a complex function $p$ such that $\arpo{p}{K}$ and $p(a) = x$ (by GeneratedWitness).
+    Take a complex function $r$ such that $\arrem{r}{p}{g}{d}{K}$ (by PolynomialRemainderExists).
+    $\arpol{r}{d}{K}$ (by RemainderOf).
+
+    (1) If $\arfx{r(a)}{L}{K}$ then $r(a) \in K$ (by FixedValue).
+
+    $g(a) = \czero$ (by MinimalFacts).
+    $r(a) = p(a)$ (by RemainderValue).
+    Hence $r(a) = x$.
+    Hence the thesis (by 1).
+  \end{proof}
+\end{forthel}
+
+
+\section{Abelian steps}
+
+\begin{forthel}
+  Let $d,e,i,j,k,l,m,n$ denote natural numbers.
+  Let $a,b,c,x,y,z$ denote complex numbers.
+  Let $g,p,q,r,t,u$ denote complex functions.
+  Let $K,L$ denote complex subfields.
+
+  \begin{definition}[FixedInside]
+    $L$ is fixed over $K$ iff for all complex numbers $x$ if $x \in L$ and $\arfx{x}{L}{K}$ then $x \in K$.
+  \end{definition}
+
+  \begin{definition}[CommutesOver]
+    $L$ commutes over $K$ iff for all symmetries $s,t$ of $L$ over $K$ and all complex numbers $x$
+    if $x \in L$ then $\arap{s}{\arap{t}{x}} = \arap{t}{\arap{s}{x}}$.
+  \end{definition}
+
+  \begin{definition}[AbelianStep]
+    $\arab{L}{K}$ iff $K \subseteq L$ and $L$ is fixed over $K$ and $L$ commutes over $K$.
+  \end{definition}
+
+  \begin{definition}[ContainsUnity]
+    $\aruc{n}{K}$ iff for all complex numbers $c$ if $\cpow{c}{n} = \cone$ then $c \in K$.
+  \end{definition}
+
+  \begin{definition}[GeneratesUnity]
+    $\arug{a}{n}$ iff $\cpow{a}{n} = \cone$
+    and for all complex numbers $c$ if $\cpow{c}{n} = \cone$ then there exists a natural number $j$ such that $c = \cpow{a}{j}$.
+  \end{definition}
+
+  \begin{definition}[UnityMultiple]
+    $\arum{b}{a}{n}$ iff there exists a complex number $c$ such that $\cpow{c}{n} = \cone$ and $b = \cmul{c}{a}$.
+  \end{definition}
+
+  \begin{definition}[FieldMultiple]
+    $\armk{b}{a}{K}$ iff there exists a complex number $c$ such that $c \in K$ and $b = \cmul{c}{a}$.
+  \end{definition}
+
+  \begin{lemma}[UnityFieldMultiple]
+    Assume $\arum{b}{a}{n}$ and $\aruc{n}{K}$.
+    Then $\armk{b}{a}{K}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $c$ such that $\cpow{c}{n} = \cone$ and $b = \cmul{c}{a}$ (by UnityMultiple).
+    $c \in K$ (by ContainsUnity).
+    Hence the thesis (by FieldMultiple).
+  \end{proof}
+
+  \begin{lemma}[SameRadicalFactor]
+    Assume $a \neq \czero$ and $\cpow{b}{n} = \cpow{a}{n}$.
+    Then $\arum{b}{a}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $r$ such that $\cmul{a}{r} = \cone$ (by ComplexReciprocalExists).
+    Take a complex number $c$ such that $c = \cmul{b}{r}$ (by ComplexClosed).
+
+    (1) $b = \cmul{c}{a}$.
+
+    Proof.
+    $\cmul{\cmul{b}{r}}{a} = \cmul{b}{\cmul{r}{a}}$ (by ComplexProductAssociative).
+    $\cmul{r}{a} = \cmul{a}{r}$ (by ComplexProductCommutative).
+    $\cmul{b}{\cone} = b$ (by ComplexNeutral).
+    Qed.
+
+    (2) $\cpow{c}{n} = \cone$.
+
+    Proof.
+    $\cpow{c}{n}$ is a complex number and $\cpow{a}{n}$ is a complex number and $\cone$ is a complex number (by ComplexPowerRules, ConstantsComplex).
+    $\cpow{\cmul{c}{a}}{n} = \cmul{\cpow{c}{n}}{\cpow{a}{n}}$ (by ComplexPowerProduct).
+    $\cmul{\cpow{a}{n}}{\cpow{c}{n}} = \cmul{\cpow{c}{n}}{\cpow{a}{n}}$ (by ComplexProductCommutative).
+    $\cmul{\cpow{a}{n}}{\cone} = \cpow{a}{n}$ (by ComplexNeutral).
+    Hence $\cmul{\cpow{a}{n}}{\cpow{c}{n}} = \cmul{\cpow{a}{n}}{\cone}$ (by 1).
+    $\cpow{a}{n} \neq \czero$ (by ComplexPowerNonzero).
+    Hence the thesis (by ComplexCancel).
+    Qed.
+
+    Hence the thesis (by UnityMultiple, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[RadicalSymmetryValue]
+    Let $K,L$ be complex subfields such that $K \subseteq L$.
+    Let $s$ be a symmetry of $L$ over $K$.
+    Let $a$ be a complex number such that $a \in L$ and $a \neq \czero$ and $\cpow{a}{n} \in K$.
+    Assume $\aruc{n}{K}$.
+    Then $\armk{\arap{s}{a}}{a}{K}$.
+  \end{lemma}
+  \begin{proof}
+    $\arap{s}{a}$ is a complex number (by SymmetryValue).
+    $\cpow{a}{n}$ is a complex number (by ComplexPowerRules).
+    $\arap{s}{\cpow{a}{n}} = \cpow{\arap{s}{a}}{n}$ (by SymmetryPower).
+    $\arap{s}{\cpow{a}{n}} = \cpow{a}{n}$ (by SymmetryFixes).
+    Hence $\cpow{\arap{s}{a}}{n} = \cpow{a}{n}$.
+    $\arum{\arap{s}{a}}{a}{n}$ (by SameRadicalFactor).
+    Hence the thesis (by UnityFieldMultiple).
+  \end{proof}
+
+  \begin{lemma}[ScaledSymmetryValue]
+    Let $K,L$ be complex subfields such that $K \subseteq L$.
+    Let $s$ be a symmetry of $L$ over $K$.
+    Let $a,c$ be complex numbers such that $a \in L$ and $c \in K$.
+    Then $\cmul{c}{a} \in L$ and $\arap{s}{\cmul{c}{a}} = \cmul{c}{\arap{s}{a}}$.
+  \end{lemma}
+  \begin{proof}
+    $c \in L$ and $\arap{s}{c} = c$ (by SymmetryFixes).
+    Hence the thesis (by SymmetryProduct).
+  \end{proof}
+
+  \begin{theorem}[RadicalCommutes]
+    Assume that $L$ is generated by $a$ over $K$.
+    Assume $a \neq \czero$ and $\cpow{a}{n} \in K$ and $\aruc{n}{K}$.
+    Then $L$ commutes over $K$.
+  \end{theorem}
+  \begin{proof}
+    $K \subseteq L$ and $a \in L$ (by GeneratedBy).
+
+    Let us show that for all symmetries $s,t$ of $L$ over $K$ and all complex numbers $x$
+    if $x \in L$ then $\arap{s}{\arap{t}{x}} = \arap{t}{\arap{s}{x}}$.
+
+    Let $s,t$ be symmetries of $L$ over $K$.
+    Let $x$ be a complex number.
+    Assume $x \in L$.
+    $\arap{s}{a}$ is a complex number and $\arap{t}{a}$ is a complex number (by SymmetryValue).
+    $\armk{\arap{s}{a}}{a}{K}$ and $\armk{\arap{t}{a}}{a}{K}$ (by RadicalSymmetryValue).
+    Take a complex number $c$ such that $c \in K$ and $\arap{s}{a} = \cmul{c}{a}$ (by FieldMultiple).
+    Take a complex number $e$ such that $e \in K$ and $\arap{t}{a} = \cmul{e}{a}$ (by FieldMultiple).
+
+    (1) $\arap{s}{\arap{t}{a}} = \arap{t}{\arap{s}{a}}$.
+
+    Proof.
+    $\arap{s}{\cmul{e}{a}} = \cmul{e}{\arap{s}{a}}$ (by ScaledSymmetryValue).
+    $\arap{t}{\cmul{c}{a}} = \cmul{c}{\arap{t}{a}}$ (by ScaledSymmetryValue).
+    $\cmul{\cmul{e}{c}}{a} = \cmul{e}{\cmul{c}{a}}$ and $\cmul{\cmul{c}{e}}{a} = \cmul{c}{\cmul{e}{a}}$ (by ComplexProductAssociative).
+    $\cmul{e}{c} = \cmul{c}{e}$ (by ComplexProductCommutative).
+    Qed.
+
+    $\arcm{s}{t}{a}$ (by CommuteAt, 1).
+    $\arcm{s}{t}{x}$ (by SymmetriesCommute).
+    Hence the thesis (by CommuteAt).
+    End.
+
+    Hence the thesis (by CommutesOver).
+  \end{proof}
+
+  \begin{lemma}[OneComplexPower]
+    $\cone$ is a complex number and for all natural numbers $n$ we have $\cpow{\cone}{n} = \cone$.
+  \end{lemma}
+  \begin{proof}
+    $\cone$ is a complex number (by ConstantsComplex).
+    Define $A = \{n \in \mathbb{N} \mid \cpow{\cone}{n} = \cone\}$.
+
+    (1) $0 \in A$ (by ZeroNatural, ComplexPowerRules).
+
+    (2) For all $n \in A$ we have $n + 1 \in A$.
+
+    Proof.
+    Let $n \in A$.
+    $n$ is a natural number and $n + 1$ is a natural number (by SuccessorNatural).
+    $\cpow{\cone}{n + 1} = \cmul{\cpow{\cone}{n}}{\cone}$ (by ComplexPowerRules).
+    $\cmul{\cone}{\cone} = \cone$ (by ComplexNeutral).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[PowersCommute]
+    $\cpow{a}{i}$ is a complex number and for all natural numbers $j$ ($\cpow{a}{j}$ is a complex number and $\cpow{\cpow{a}{i}}{j} = \cpow{\cpow{a}{j}}{i}$).
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $j$ $\cpow{a}{j}$ is a complex number (by ComplexPowerRules).
+    Define $A = \{j \in \mathbb{N} \mid \cpow{\cpow{a}{i}}{j} = \cpow{\cpow{a}{j}}{i}\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $0$ is a natural number (by ZeroNatural).
+    $\cpow{\cpow{a}{i}}{0} = \cone$ and $\cpow{a}{0} = \cone$ (by ComplexPowerRules).
+    $\cpow{\cone}{i} = \cone$ (by OneComplexPower).
+    Qed.
+
+    (2) For all $j \in A$ we have $j + 1 \in A$.
+
+    Proof.
+    Let $j \in A$.
+    $j$ is a natural number and $j + 1$ is a natural number (by SuccessorNatural).
+    $\cpow{\cpow{a}{i}}{j} = \cpow{\cpow{a}{j}}{i}$.
+    $\cpow{\cpow{a}{i}}{j + 1} = \cmul{\cpow{\cpow{a}{i}}{j}}{\cpow{a}{i}}$ (by ComplexPowerRules).
+    $\cpow{a}{j + 1} = \cmul{\cpow{a}{j}}{a}$ (by ComplexPowerRules).
+    $\cpow{\cmul{\cpow{a}{j}}{a}}{i} = \cmul{\cpow{\cpow{a}{j}}{i}}{\cpow{a}{i}}$ (by ComplexPowerProduct).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+  \end{proof}
+
+  \begin{theorem}[UnityCommutes]
+    Assume that $L$ is generated by $a$ over $K$.
+    Assume $\arug{a}{n}$.
+    Then $L$ commutes over $K$.
+  \end{theorem}
+  \begin{proof}
+    $K \subseteq L$ and $a \in L$ (by GeneratedBy).
+
+    (1) For all symmetries $s$ of $L$ over $K$ there exists a natural number $j$ such that $\arap{s}{a} = \cpow{a}{j}$.
+
+    Proof.
+    Let $s$ be a symmetry of $L$ over $K$.
+    $\arap{s}{a}$ is a complex number (by SymmetryValue).
+    $\arap{s}{\cpow{a}{n}} = \cpow{\arap{s}{a}}{n}$ (by SymmetryPower).
+    $\cpow{a}{n} = \cone$ (by GeneratesUnity).
+    $\arap{s}{\cone} = \cone$ (by SymmetryConstants).
+    Hence $\cpow{\arap{s}{a}}{n} = \cone$.
+    Hence the thesis (by GeneratesUnity).
+    Qed.
+
+    Let us show that for all symmetries $s,t$ of $L$ over $K$ and all complex numbers $x$
+    if $x \in L$ then $\arap{s}{\arap{t}{x}} = \arap{t}{\arap{s}{x}}$.
+
+    Let $s,t$ be symmetries of $L$ over $K$.
+    Let $x$ be a complex number.
+    Assume $x \in L$.
+    Take a natural number $i$ such that $\arap{s}{a} = \cpow{a}{i}$ (by 1).
+    Take a natural number $j$ such that $\arap{t}{a} = \cpow{a}{j}$ (by 1).
+
+    (2) $\arap{s}{\arap{t}{a}} = \arap{t}{\arap{s}{a}}$.
+
+    Proof.
+    $\arap{s}{\cpow{a}{j}} = \cpow{\arap{s}{a}}{j}$ (by SymmetryPower).
+    $\arap{t}{\cpow{a}{i}} = \cpow{\arap{t}{a}}{i}$ (by SymmetryPower).
+    $\cpow{\cpow{a}{i}}{j} = \cpow{\cpow{a}{j}}{i}$ (by PowersCommute).
+    Qed.
+
+    $\arcm{s}{t}{a}$ (by CommuteAt, 2).
+    $\arcm{s}{t}{x}$ (by SymmetriesCommute).
+    Hence the thesis (by CommuteAt).
+    End.
+
+    Hence the thesis (by CommutesOver).
+  \end{proof}
+
+  \begin{theorem}[RadicalStep]
+    Assume that $\arhr{k}$ for all natural numbers $k$.
+    Let $a$ be a complex number such that $a \neq \czero$ and $\cpow{a}{n} \in K$.
+    Assume $n \neq 0$ and $\aruc{n}{K}$.
+    Then $\aradj{K}{a}$ is a complex subfield and $\arab{\aradj{K}{a}}{K}$.
+  \end{theorem}
+  \begin{proof}
+    $a$ is algebraic over $K$ (by RadicalAlgebraic).
+    $\aradj{K}{a}$ is a complex subfield and $\aradj{K}{a}$ is generated by $a$ over $K$ (by AdjunctionGenerated).
+    Take a complex subfield $L$ such that $L = \aradj{K}{a}$.
+    $L$ is generated by $a$ over $K$.
+    $K \subseteq L$ and $a \in L$ (by GeneratedBy).
+
+    (1) $\arrw{a}{n}{L}$.
+
+    Proof.
+    Let us show that for all complex numbers $b$ if $\cpow{b}{n} = \cpow{a}{n}$ then $b \in L$.
+
+    Let $b$ be a complex number.
+    Assume $\cpow{b}{n} = \cpow{a}{n}$.
+    $\arum{b}{a}{n}$ (by SameRadicalFactor).
+    $\armk{b}{a}{K}$ (by UnityFieldMultiple).
+    Take a complex number $c$ such that $c \in K$ and $b = \cmul{c}{a}$ (by FieldMultiple).
+    $c \in L$ (by Subclass).
+    Hence the thesis (by FieldProduct).
+    End.
+
+    Hence the thesis (by RootsWithin).
+    Qed.
+
+    For all complex numbers $x$ if $x \in L$ and $\arfx{x}{L}{K}$ then $x \in K$ (by FixedElement, 1).
+    Hence $L$ is fixed over $K$ (by FixedInside).
+    $L$ commutes over $K$ (by RadicalCommutes).
+    Hence $\arab{L}{K}$ (by AbelianStep).
+  \end{proof}
+
+  \begin{theorem}[UnityStep]
+    Assume that $\arhr{k}$ for all natural numbers $k$.
+    Assume $n \neq 0$ and $\arug{a}{n}$.
+    Then $\aradj{K}{a}$ is a complex subfield and $\arab{\aradj{K}{a}}{K}$ and $\aruc{n}{\aradj{K}{a}}$.
+  \end{theorem}
+  \begin{proof}
+    $\cone$ is a complex number and $\cone \in K$ (by ConstantsComplex, FieldConstants).
+    $\cpow{a}{n} = \cone$ (by GeneratesUnity).
+    Hence $\cpow{a}{n} \in K$.
+    $a$ is algebraic over $K$ (by RadicalAlgebraic).
+    $\aradj{K}{a}$ is a complex subfield and $\aradj{K}{a}$ is generated by $a$ over $K$ (by AdjunctionGenerated).
+    Take a complex subfield $L$ such that $L = \aradj{K}{a}$.
+    $L$ is generated by $a$ over $K$.
+    $K \subseteq L$ and $a \in L$ (by GeneratedBy).
+
+    (1) $\aruc{n}{L}$.
+
+    Proof.
+    Let us show that for all complex numbers $c$ if $\cpow{c}{n} = \cone$ then $c \in L$.
+
+    Let $c$ be a complex number.
+    Assume $\cpow{c}{n} = \cone$.
+    Take a natural number $j$ such that $c = \cpow{a}{j}$ (by GeneratesUnity).
+    Hence the thesis (by FieldPower).
+    End.
+
+    Hence the thesis (by ContainsUnity).
+    Qed.
+
+    (2) $\arrw{a}{n}{L}$.
+
+    Proof.
+    For all complex numbers $b$ if $\cpow{b}{n} = \cpow{a}{n}$ then $b \in L$ (by 1, ContainsUnity).
+    Hence the thesis (by RootsWithin).
+    Qed.
+
+    (3) $a \neq \czero$.
+
+    Proof by contradiction.
+    Assume $a = \czero$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    $m + 1 = n$ (by SubAdd).
+    $\cpow{a}{m}$ is a complex number and $\cpow{a}{m + 1} = \cmul{\cpow{a}{m}}{a}$ (by ComplexPowerRules).
+    $\cmul{\cpow{a}{m}}{\czero} = \czero$ (by ComplexZeroLaws).
+    Hence $\cone = \czero$.
+    Contradiction (by ComplexOneNotZero).
+    Qed.
+
+    For all complex numbers $x$ if $x \in L$ and $\arfx{x}{L}{K}$ then $x \in K$ (by FixedElement, 2, 3).
+    Hence $L$ is fixed over $K$ (by FixedInside).
+    $L$ commutes over $K$ (by UnityCommutes).
+    Hence $\arab{L}{K}$ (by AbelianStep).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,911 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Dirichlet Characters}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $q > 1$. The \emph{characters} modulo $q$ are given by their phases:
+$\chars{q}$ is the class of the phase maps modulo $q$ with domain
+$\Units{q}$ (library file on phase maps). For $e \in \chars{q}$ the
+Dirichlet character $\chr{e}{q}$ is the complex sequence
+\[ \chr{e}{q}(n) = \begin{cases} \tcis{e(\rem{n}{q})} & \text{if }
+\rem{n}{q} \in \Units{q}, \\ 0 & \text{otherwise.} \end{cases} \]
+It is completely multiplicative, periodic with period $q$, and its values
+have modulus at most $1$.
+
+The phases form a group under pointwise addition modulo $1$:
+\[ \phs{e}{f}{q}(x) = \frc{e(x) + f(x)}, \qquad \phn{e}{q}(x) =
+\frc{1 - e(x)}, \]
+with the neutral element $\zph{q}$ (the phase $0$ everywhere). The
+characters multiply accordingly, $\chr{\phs{e}{f}{q}}{q} =
+\chr{e}{q} \cdot \chr{f}{q}$, and $\chr{\phn{e}{q}}{q}$ is the complex
+conjugate of $\chr{e}{q}$. The translation $e \mapsto \phs{e}{f}{q}$ is a
+bijection of $\chars{q}$. Finally $\chars{q}$ is finite: every phase is
+one of $0, 1/\totient{q}, \dots, (\totient{q} - 1)/\totient{q}$, so the
+phase maps are among the finitely many maps from $\Units{q}$ to these
+values. A character is \emph{real} if $\phs{e}{e}{q} = \zph{q}$; then
+all its values are $1$, $-1$ or $0$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/phase-maps.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/turns.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/counting-maps.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/complex-polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Residues}
+
+\begin{forthel}
+  Let $q,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[RemShift]
+    Assume $q \neq 0$.
+    Then $\rem{n + q}{q} = \rem{n}{q}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $r$ such that $r = \rem{n}{q}$ (by RemProperty).
+    $r < q$ and $n$ has remainder $r$ modulo $q$ (by RemProperty).
+    Take a natural number $c$ such that $n = (q * c) + r$ (by Remainder).
+    $q * (c + 1) = (q * c) + q$ (by Distributive, MulOne).
+
+    $((q * c) + q) + r = ((q * c) + r) + q$ (by AddRightSwap).
+    Hence $n + q = (q * (c + 1)) + r$.
+    $c + 1$ is a natural number (by SuccessorNatural).
+    $n + q$ is a natural number (by SumNatural).
+    Hence $n + q$ has remainder $r$ modulo $q$ (by Remainder).
+    Hence the thesis (by RemUnique).
+  \end{proof}
+
+  \begin{lemma}[RemUnitFactor]
+    Assume $1 < q$.
+    Assume $\rem{m * n}{q} \in \Units{q}$.
+    Then $\rem{m}{q} \in \Units{q}$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $m * n$ is a natural number (by ProductNatural).
+    $\rem{m * n}{q}$ is invertible modulo $q$ (by UnitProperty).
+    Take a natural number $k$ such that $\rem{m * n}{q} * k$ has remainder $1$ modulo $q$ (by Invertible).
+    Take a natural number $r$ such that $r = \rem{m}{q}$ (by RemProperty).
+    $r < q$ (by RemProperty).
+    $n * k$ is a natural number (by ProductNatural).
+    $\rem{m * n}{q} = \rem{r * n}{q}$ (by RemMulLeft).
+    $r * n$ is a natural number (by ProductNatural).
+
+    $\rem{\rem{r * n}{q} * k}{q} = \rem{(r * n) * k}{q}$ (by RemMulLeft).
+    $(r * n) * k = r * (n * k)$ (by MulAssociative).
+    $\rem{m * n}{q} * k$ is a natural number (by ProductNatural, RemProperty).
+    $\rem{\rem{m * n}{q} * k}{q} = 1$ (by RemOne).
+    Hence $\rem{r * (n * k)}{q} = 1$.
+    $r * (n * k)$ is a natural number (by ProductNatural).
+    Hence $r * (n * k)$ has remainder $1$ modulo $q$ (by RemOne).
+    Hence $r$ is invertible modulo $q$ (by Invertible).
+    Hence the thesis (by UnitIntro).
+  \end{proof}
+
+  \begin{lemma}[RemUnitProduct]
+    Assume $1 < q$.
+    Assume $\rem{m}{q} \in \Units{q}$ and $\rem{n}{q} \in \Units{q}$.
+    Then $\rem{m * n}{q} \in \Units{q}$ and $\rem{m * n}{q} = \rem{\rem{m}{q} * \rem{n}{q}}{q}$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $\rem{\rem{m}{q} * \rem{n}{q}}{q} = \rem{m * n}{q}$ (by RemProductBoth).
+    $\rem{\rem{m}{q} * \rem{n}{q}}{q} \in \Units{q}$ (by UnitMul).
+  \end{proof}
+\end{forthel}
+
+
+\section{The class of characters}
+
+\begin{forthel}
+  Let $q,k,m,n$ denote natural numbers.
+
+  \begin{definition}[Characters]
+    $\chars{q} = \{e \mid e$ is a phase map modulo $q$ such that $\dom(e) = \Units{q} \}$.
+  \end{definition}
+
+  \begin{lemma}[CharacterFacts]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $e$ is a phase map modulo $q$ and $\dom(e) = \Units{q}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Characters).
+  \end{proof}
+
+  \begin{lemma}[CharacterValues]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Let $x \in \Units{q}$.
+    Then $e(x)$ is a real number and $0 \leq e(x)$ and $e(x) < 1$.
+  \end{lemma}
+  \begin{proof}
+    $e$ is a phase map modulo $q$ and $\dom(e) = \Units{q}$ (by Characters).
+    Hence the thesis (by PhaseFacts).
+  \end{proof}
+
+  \begin{lemma}[CharacterIntro]
+    Let $e$ be a phase map modulo $q$ such that $\dom(e) = \Units{q}$.
+    Then $e \in \chars{q}$.
+  \end{lemma}
+  \begin{proof}
+    $\Units{q}$ is a set (by Units, NaturalsSet, Separation).
+    Hence $e$ is a function (by FunctionExistence).
+    Hence the thesis (by Characters).
+  \end{proof}
+
+  \begin{lemma}[UnitsClosed]
+    Assume $1 < q$.
+    Then $\Units{q}$ is closed modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    $\Units{q} \subseteq \Units{q}$ (by SubclassReflexive).
+    $1 \in \Units{q}$ (by OneUnit).
+    For all $x,y \in \Units{q}$ we have $\rem{x * y}{q} \in \Units{q}$ (by UnitMul).
+    Hence the thesis (by ClosedUnits).
+  \end{proof}
+
+  \begin{definition}[PointwisePhaseMap]
+    Let $e$ be a map.
+    $e$ is pointwise phased modulo $q$ iff $\dom(e) = \Units{q}$ and for all $x \in \Units{q}$ we have $e(x) \in \mathbb{R}$ and $0 \leq e(x)$ and $e(x) < 1$.
+  \end{definition}
+
+  \begin{lemma}[CharacterCriterion]
+    Assume $1 < q$.
+    Let $e$ be a map such that $e$ is pointwise phased modulo $q$.
+    Assume that for all $x,y \in \Units{q}$ we have $\rem{x * y}{q} \in \dom(e)$ and $0 \leq e(x) + e(y)$ and $e(\rem{x * y}{q}) = \frc{e(x) + e(y)}$.
+    Then $e \in \chars{q}$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(e) = \Units{q}$ (by PointwisePhaseMap).
+    $\Units{q}$ is closed modulo $q$ (by UnitsClosed).
+    For all $x \in \dom(e)$ we have $e(x) \in \mathbb{R}$ and $0 \leq e(x)$ and $e(x) < 1$ (by PointwisePhaseMap).
+    For all $x,y \in \dom(e)$ we have $0 \leq e(x) + e(y)$ (by LessEqAddBoth, AddZero).
+    Hence $e$ is a phase map modulo $q$ (by PhaseMap).
+    Hence the thesis (by CharacterIntro).
+  \end{proof}
+\end{forthel}
+
+
+\section{Addition and negation of phases}
+
+\begin{forthel}
+  Let $q,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[ZeroPhaseExists]
+    Assume $1 < q$.
+    Then there exists $z \in \chars{q}$ such that for all $x \in \Units{q}$ we have $z(x) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Define $z(x) = 0$ for $x$ in $\Units{q}$.
+    $0 \leq 0$ (by LessEqReflexive).
+    $0 < 1$ (by ZeroLessOne).
+    Hence $z$ is pointwise phased modulo $q$ (by PointwisePhaseMap).
+    $\frc{0 + 0} = 0$ (by AddZero, FrcNatural, ZeroNatural).
+    $0 + 0 = 0$ (by AddZero).
+
+    For all $x,y \in \Units{q}$ we have $\rem{x * y}{q} \in \dom(z)$ and $0 \leq z(x) + z(y)$ and $z(\rem{x * y}{q}) = \frc{z(x) + z(y)}$ (by UnitMul).
+    $\dom(z) = \Units{q}$.
+    $\Units{q}$ is closed modulo $q$ (by UnitsClosed).
+    For all $x \in \dom(z)$ we have $z(x) \in \mathbb{R}$ and $0 \leq z(x)$ and $z(x) < 1$.
+    Hence $z$ is a phase map modulo $q$ (by PhaseMap).
+    Hence $z \in \chars{q}$ (by CharacterIntro).
+  \end{proof}
+
+  \begin{definition}[ZeroPhase]
+    Assume $1 < q$.
+    $\zph{q}$ is an element $z$ of $\chars{q}$ such that for all $x \in \Units{q}$ we have $z(x) = 0$.
+  \end{definition}
+
+  \begin{lemma}[ZeroPhaseFacts]
+    Assume $1 < q$.
+    Then $\zph{q} \in \chars{q}$ and for all $x \in \Units{q}$ we have $\zph{q}(x) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ZeroPhase).
+  \end{proof}
+
+  \begin{lemma}[PhaseSumExists]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    Then there exists $g \in \chars{q}$ such that for all $x \in \Units{q}$ we have $0 \leq e(x) + f(x)$ and $g(x) = \frc{e(x) + f(x)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \Units{q}$ $e(x)$ is a real number and $f(x)$ is a real number and $0 \leq e(x) + f(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $e(x)$ is a real number and $0 \leq e(x)$ (by CharacterFacts, CharacterValues).
+    $f(x)$ is a real number and $0 \leq f(x)$ (by CharacterFacts, CharacterValues).
+    Hence the thesis (by LessEqAddBoth, AddZero).
+    Qed.
+
+    $\dom(e) = \Units{q}$ and $\dom(f) = \Units{q}$ (by CharacterFacts).
+    For all $x \in \Units{q}$ we have $0 \leq e(x) + f(x)$ and $\frc{e(x) + f(x)}$ is a real number (by 1, FrcFacts).
+    Define $g(x) = \frc{e(x) + f(x)}$ for $x$ in $\Units{q}$.
+
+    (2) $g$ is pointwise phased modulo $q$.
+
+    Proof.
+    For all $x \in \Units{q}$ we have $g(x) \in \mathbb{R}$ and $0 \leq g(x)$ and $g(x) < 1$ (by 1, FrcFacts).
+    Hence the thesis (by PointwisePhaseMap).
+    Qed.
+
+    (3) For all $x,y \in \Units{q}$ we have $\rem{x * y}{q} \in \Units{q}$ (by UnitMul).
+
+    (4) For all $x,y \in \Units{q}$ we have $0 \leq g(x) + g(y)$ (by 2, PointwisePhaseMap, LessEqAddBoth, AddZero).
+
+    Let us show that for all $x,y \in \Units{q}$ we have $g(\rem{x * y}{q}) = \frc{g(x) + g(y)}$.
+    Let $x,y \in \Units{q}$.
+    $\rem{x * y}{q} \in \Units{q}$ (by UnitMul).
+    $e(x)$ is a real number and $e(y)$ is a real number and $f(x)$ is a real number and $f(y)$ is a real number (by 1).
+    $0 \leq e(x)$ and $0 \leq e(y)$ and $0 \leq f(x)$ and $0 \leq f(y)$ (by CharacterFacts, CharacterValues).
+    $e(\rem{x * y}{q}) = \frc{e(x) + e(y)}$ and $f(\rem{x * y}{q}) = \frc{f(x) + f(y)}$ (by CharacterFacts, CharacterValues, PhaseProduct).
+    $g(\rem{x * y}{q}) = \frc{\frc{e(x) + e(y)} + \frc{f(x) + f(y)}}$.
+
+    $0 \leq e(x) + e(y)$ and $0 \leq f(x) + f(y)$ (by SumNonnegativeReals).
+    $0 \leq e(x) + f(x)$ and $0 \leq e(y) + f(y)$ (by SumNonnegativeReals).
+    $\frc{\frc{e(x) + e(y)} + \frc{f(x) + f(y)}} = \frc{(e(x) + e(y)) + (f(x) + f(y))}$ (by FrcAddBoth).
+    $g(x) = \frc{e(x) + f(x)}$ and $g(y) = \frc{e(y) + f(y)}$.
+    $\frc{\frc{e(x) + f(x)} + \frc{e(y) + f(y)}} = \frc{(e(x) + f(x)) + (e(y) + f(y))}$ (by FrcAddBoth).
+    $(e(x) + e(y)) + (f(x) + f(y)) = (e(x) + f(x)) + (e(y) + f(y))$ (by AddShuffle).
+    End.
+
+    $\dom(g) = \Units{q}$.
+    $\Units{q}$ is closed modulo $q$ (by UnitsClosed).
+    For all $x \in \dom(g)$ we have $g(x) \in \mathbb{R}$ and $0 \leq g(x)$ and $g(x) < 1$ (by 2, PointwisePhaseMap).
+    For all $x,y \in \dom(g)$ we have $0 \leq g(x) + g(y)$ and $g(\rem{x * y}{q}) = \frc{g(x) + g(y)}$ (by 4).
+    Hence $g$ is a phase map modulo $q$ (by PhaseMap).
+    Hence $g \in \chars{q}$ (by CharacterIntro).
+  \end{proof}
+
+  \begin{definition}[PhaseSum]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    $\phs{e}{f}{q}$ is an element $g$ of $\chars{q}$ such that for all $x \in \Units{q}$ we have $0 \leq e(x) + f(x)$ and $g(x) = \frc{e(x) + f(x)}$.
+  \end{definition}
+
+  \begin{lemma}[PhaseSumFacts]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    Then $\phs{e}{f}{q} \in \chars{q}$ and for all $x \in \Units{q}$ we have $0 \leq e(x) + f(x)$ and $\phs{e}{f}{q}(x) = \frc{e(x) + f(x)}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PhaseSum).
+  \end{proof}
+
+  \begin{lemma}[NegationFrc]
+    Let $s,t$ be real numbers.
+    Assume $0 \leq s$ and $s < 1$ and $0 \leq t$ and $t < 1$.
+    Then $0 \leq 1 - s$ and $0 \leq 1 - t$ and $0 \leq s + t$ and $0 \leq 1 - \frc{s + t}$ and $\frc{1 - \frc{s + t}} = \frc{\frc{1 - s} + \frc{1 - t}}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 1 - s$ and $0 \leq 1 - t$ (by LessEqSub, LessEq).
+    $0 \leq s + t$ (by LessEqAddBoth, AddZero).
+    $\flr{s + t}$ is a natural number and $\frc{s + t}$ is a real number and $\frc{s + t} < 1$ and $s + t = \frc{s + t} + \flr{s + t}$ (by FrcFacts).
+    $0 \leq 1 - \frc{s + t}$ (by LessEqSub, LessEq).
+    $\frc{\frc{1 - s} + \frc{1 - t}} = \frc{(1 - s) + (1 - t)}$ (by FrcAddBoth).
+    $s + t < 1 + t$ (by LessAdd).
+    $1 + t < 1 + 1$ (by LessAdd, AddCommutative).
+
+    $s + t < 1 + 1$ (by LessTransitive).
+    $(1 - s) + (1 - t) = (1 + 1) + ((-s) + (-t))$ (by AddShuffle).
+    $-(s + t) = (-s) + (-t)$ (by NegAdd).
+    Hence $(1 - s) + (1 - t) = (1 + 1) - (s + t)$.
+    Take a natural number $r$ such that $r = \flr{s + t}$.
+    $r \leq s + t$ (by NatFloorProperty).
+    Hence $r < 1 + 1$ (by LessEqLess).
+    Hence $r \leq 1$ (by LessSuccessorLessEq, OneNatural).
+
+    Case $r = 0$.
+    $s + t = \frc{s + t}$ (by AddZero).
+    $(1 + 1) - \frc{s + t} = 1 + (1 - \frc{s + t})$ (by AddAssociative).
+    $1 + (1 - \frc{s + t}) = (1 - \frc{s + t}) + 1$ (by AddCommutative).
+    Hence $(1 - s) + (1 - t) = (1 - \frc{s + t}) + 1$.
+    $1$ is a natural number (by OneNatural).
+    $\frc{(1 - \frc{s + t}) + 1} = \frc{1 - \frc{s + t}}$ (by FrcShift).
+    End.
+
+    Case $r \neq 0$.
+    $1 \leq r$ (by NonzeroPositive).
+    Hence $r = 1$ (by LessEqAntisymmetric).
+    $s + t = \frc{s + t} + 1$.
+    $\frc{s + t} + 1 = 1 + \frc{s + t}$ (by AddCommutative).
+    $((1 + 1) - 1) - \frc{s + t} = (1 + 1) - (1 + \frc{s + t})$ (by SubSub).
+    $(1 + 1) - 1 = 1$ (by AddSub).
+    Hence $(1 - s) + (1 - t) = 1 - \frc{s + t}$.
+    End.
+  \end{proof}
+
+  \begin{lemma}[PhaseNegationExists]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then there exists $g \in \chars{q}$ such that for all $x \in \Units{q}$ we have $0 \leq 1 - e(x)$ and $g(x) = \frc{1 - e(x)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \Units{q}$ $e(x)$ is a real number and $0 \leq 1 - e(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $e(x)$ is a real number and $e(x) < 1$ (by CharacterFacts, CharacterValues).
+    Hence the thesis (by LessEqSub, LessEq).
+    Qed.
+
+    $\dom(e) = \Units{q}$ (by CharacterFacts).
+    For all $x \in \Units{q}$ we have $0 \leq 1 - e(x)$ and $\frc{1 - e(x)}$ is a real number (by 1, FrcFacts).
+    Define $g(x) = \frc{1 - e(x)}$ for $x$ in $\Units{q}$.
+
+    (2) $g$ is pointwise phased modulo $q$.
+
+    Proof.
+    For all $x \in \Units{q}$ we have $g(x) \in \mathbb{R}$ and $0 \leq g(x)$ and $g(x) < 1$ (by 1, FrcFacts).
+    Hence the thesis (by PointwisePhaseMap).
+    Qed.
+
+    (3) For all $x,y \in \Units{q}$ we have $\rem{x * y}{q} \in \Units{q}$ (by UnitMul).
+
+    (4) For all $x,y \in \Units{q}$ we have $0 \leq g(x) + g(y)$ (by 2, PointwisePhaseMap, LessEqAddBoth, AddZero).
+
+    Let us show that for all $x,y \in \Units{q}$ we have $g(\rem{x * y}{q}) = \frc{g(x) + g(y)}$.
+    Let $x,y \in \Units{q}$.
+    $\rem{x * y}{q} \in \Units{q}$ (by UnitMul).
+    Take real numbers $s,t$ such that $s = e(x)$ and $t = e(y)$ (by 1).
+    $0 \leq s$ and $s < 1$ and $0 \leq t$ and $t < 1$ (by CharacterFacts, CharacterValues).
+
+    $e(\rem{x * y}{q}) = \frc{s + t}$ (by CharacterFacts, CharacterValues, PhaseProduct).
+    $g(\rem{x * y}{q}) = \frc{1 - \frc{s + t}}$.
+    $g(x) = \frc{1 - s}$ and $g(y) = \frc{1 - t}$.
+    Hence the thesis (by NegationFrc).
+    End.
+
+    $\dom(g) = \Units{q}$.
+    $\Units{q}$ is closed modulo $q$ (by UnitsClosed).
+    For all $x \in \dom(g)$ we have $g(x) \in \mathbb{R}$ and $0 \leq g(x)$ and $g(x) < 1$ (by 2, PointwisePhaseMap).
+    For all $x,y \in \dom(g)$ we have $0 \leq g(x) + g(y)$ and $g(\rem{x * y}{q}) = \frc{g(x) + g(y)}$ (by 4).
+    Hence $g$ is a phase map modulo $q$ (by PhaseMap).
+    Hence $g \in \chars{q}$ (by CharacterIntro).
+  \end{proof}
+
+  \begin{definition}[PhaseNegation]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    $\phn{e}{q}$ is an element $g$ of $\chars{q}$ such that for all $x \in \Units{q}$ we have $0 \leq 1 - e(x)$ and $g(x) = \frc{1 - e(x)}$.
+  \end{definition}
+
+  \begin{lemma}[PhaseNegationFacts]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\phn{e}{q} \in \chars{q}$ and for all $x \in \Units{q}$ we have $0 \leq 1 - e(x)$ and $\phn{e}{q}(x) = \frc{1 - e(x)}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PhaseNegation).
+  \end{proof}
+
+  \begin{definition}[AgreeOnUnits]
+    Let $e,f$ be maps.
+    $\cag{e}{f}{q}$ iff $\dom(e) = \Units{q}$ and $\dom(f) = \Units{q}$ and for all $x \in \Units{q}$ we have $e(x) = f(x)$.
+  \end{definition}
+
+  \begin{lemma}[CharacterEquality]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    Assume $\cag{e}{f}{q}$.
+    Then $e = f$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(e) = \Units{q}$ and $\dom(f) = \Units{q}$ and for all $x \in \Units{q}$ we have $e(x) = f(x)$ (by AgreeOnUnits).
+    $\dom(e) = \Units{q}$ and $\dom(f) = \Units{q}$ (by CharacterFacts, CharacterValues).
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[CancelFrc]
+    Let $a,b$ be real numbers.
+    Assume $0 \leq a$ and $a < 1$ and $0 \leq b$ and $b < 1$.
+    Then $0 \leq a + b$ and $0 \leq 1 - b$ and $0 \leq \frc{a + b} + \frc{1 - b}$ and $\frc{\frc{a + b} + \frc{1 - b}} = a$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq a + b$ (by LessEqAddBoth, AddZero).
+    $0 \leq 1 - b$ (by LessEqSub, LessEq).
+    $0 \leq \frc{a + b}$ and $0 \leq \frc{1 - b}$ (by FrcFacts).
+    $0 \leq \frc{a + b} + \frc{1 - b}$ (by LessEqAddBoth, AddZero).
+    $\frc{\frc{a + b} + \frc{1 - b}} = \frc{(a + b) + (1 - b)}$ (by FrcAddBoth).
+    $(a + b) + (1 - b) = a + (b + (1 - b))$ (by AddAssociative).
+
+    $b + (1 - b) = 1 + (b - b)$ (by AddSubSwap).
+    $b - b = 0$ (by SubSelf).
+    $1 + 0 = 1$ (by AddZero).
+    Hence $(a + b) + (1 - b) = a + 1$.
+    $1$ is a natural number (by OneNatural).
+    $\frc{a + 1} = \frc{a}$ (by FrcShift).
+    $\frc{a} = a$ (by FrcSmall).
+  \end{proof}
+
+  \begin{lemma}[PhaseCancel]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    Then $\phs{e}{f}{q} \in \chars{q}$ and $\phn{f}{q} \in \chars{q}$ and $\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q} = e$.
+  \end{lemma}
+  \begin{proof}
+    $\phs{e}{f}{q} \in \chars{q}$ (by PhaseSumFacts).
+    $\phn{f}{q} \in \chars{q}$ (by PhaseNegationFacts).
+    $\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q} \in \chars{q}$ (by PhaseSumFacts).
+
+    (9) For all $x \in \Units{q}$ we have $\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q}(x) = e(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    Take real numbers $a,b$ such that $a = e(x)$ and $b = f(x)$ (by CharacterFacts, CharacterValues).
+    $0 \leq a$ and $a < 1$ and $0 \leq b$ and $b < 1$ (by CharacterFacts, CharacterValues).
+    $\phs{e}{f}{q}(x) = \frc{a + b}$ (by PhaseSumFacts).
+    $\phn{f}{q}(x) = \frc{1 - b}$ (by PhaseNegationFacts).
+    $\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q}(x) = \frc{\phs{e}{f}{q}(x) + \phn{f}{q}(x)}$ (by PhaseSumFacts).
+    $\frc{\frc{a + b} + \frc{1 - b}} = a$ (by CancelFrc).
+    Qed.
+
+    $\dom(\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q}) = \Units{q}$ and $\dom(e) = \Units{q}$ (by CharacterFacts).
+    $\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q}$ is a map and $e$ is a map (by CharacterFacts, PhaseMap).
+    $\cag{\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q}}{e}{q}$ (by 9, AgreeOnUnits).
+    Hence the thesis (by CharacterEquality).
+  \end{proof}
+
+  \begin{lemma}[CancelFrcBack]
+    Let $a,b$ be real numbers.
+    Assume $0 \leq a$ and $a < 1$ and $0 \leq b$ and $b < 1$.
+    Then $0 \leq 1 - b$ and $0 \leq a + \frc{1 - b}$ and $\frc{\frc{a + \frc{1 - b}} + b} = a$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 1 - b$ (by LessEqSub, LessEq).
+    $0 \leq \frc{1 - b}$ (by FrcFacts).
+    $0 \leq a + \frc{1 - b}$ (by LessEqAddBoth, AddZero).
+    $0 \leq a + b$ (by LessEqAddBoth, AddZero).
+    $\frc{\frc{a + \frc{1 - b}} + b} = \frc{(a + \frc{1 - b}) + b}$ (by FrcSum).
+    $(a + \frc{1 - b}) + b = \frc{1 - b} + (a + b)$ (by AddAssociative, AddCommutative).
+
+    $\frc{\frc{1 - b} + (a + b)} = \frc{(1 - b) + (a + b)}$ (by FrcSum).
+    $(1 - b) + (a + b) = a + ((1 - b) + b)$ (by AddAssociative, AddCommutative).
+    $(1 - b) + b = 1$ (by SubAdd).
+    $1$ is a natural number (by OneNatural).
+    $\frc{a + 1} = \frc{a}$ (by FrcShift).
+    $\frc{a} = a$ (by FrcSmall).
+  \end{proof}
+
+  \begin{lemma}[PhaseCancelBack]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    Then $\phn{f}{q} \in \chars{q}$ and $\phs{e}{\phn{f}{q}}{q} \in \chars{q}$ and $\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q} = e$.
+  \end{lemma}
+  \begin{proof}
+    $\phn{f}{q} \in \chars{q}$ (by PhaseNegationFacts).
+    $\phs{e}{\phn{f}{q}}{q} \in \chars{q}$ (by PhaseSumFacts).
+    $\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q} \in \chars{q}$ (by PhaseSumFacts).
+
+    (9) For all $x \in \Units{q}$ we have $\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q}(x) = e(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    Take real numbers $a,b$ such that $a = e(x)$ and $b = f(x)$ (by CharacterFacts, CharacterValues).
+    $0 \leq a$ and $a < 1$ and $0 \leq b$ and $b < 1$ (by CharacterFacts, CharacterValues).
+    $\phn{f}{q}(x) = \frc{1 - b}$ (by PhaseNegationFacts).
+    $\phs{e}{\phn{f}{q}}{q}(x) = \frc{a + \frc{1 - b}}$ (by PhaseSumFacts).
+    $\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q}(x) = \frc{\phs{e}{\phn{f}{q}}{q}(x) + b}$ (by PhaseSumFacts).
+    $\frc{\frc{a + \frc{1 - b}} + b} = a$ (by CancelFrcBack).
+    Qed.
+
+    $\dom(\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q}) = \Units{q}$ and $\dom(e) = \Units{q}$ (by CharacterFacts).
+    $\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q}$ is a map and $e$ is a map (by CharacterFacts, PhaseMap).
+    $\cag{\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q}}{e}{q}$ (by 9, AgreeOnUnits).
+    Hence the thesis (by CharacterEquality).
+  \end{proof}
+
+  \begin{lemma}[PhaseSumZero]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\phs{e}{\zph{q}}{q} = e$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\phs{e}{\zph{q}}{q} \in \chars{q}$ (by PhaseSumFacts).
+
+    (9) For all $x \in \Units{q}$ we have $\phs{e}{\zph{q}}{q}(x) = e(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $e(x)$ is a real number and $0 \leq e(x)$ and $e(x) < 1$ (by CharacterFacts, CharacterValues).
+    $\zph{q}(x) = 0$ (by ZeroPhaseFacts).
+    $\phs{e}{\zph{q}}{q}(x) = \frc{e(x) + 0}$ (by PhaseSumFacts).
+    $e(x) + 0 = e(x)$ (by AddZero).
+    $\frc{e(x)} = e(x)$ (by FrcSmall).
+    Qed.
+
+    $\dom(\phs{e}{\zph{q}}{q}) = \Units{q}$ and $\dom(e) = \Units{q}$ (by CharacterFacts).
+    $\phs{e}{\zph{q}}{q}$ is a map and $e$ is a map (by CharacterFacts, PhaseMap).
+    $\cag{\phs{e}{\zph{q}}{q}}{e}{q}$ (by 9, AgreeOnUnits).
+    Hence the thesis (by CharacterEquality).
+  \end{proof}
+
+  \begin{definition}[TranslationMap]
+    Assume $1 < q$.
+    Let $f \in \chars{q}$.
+    Let $\tau$ be a map.
+    $\trm{\tau}{f}{q}$ iff $\dom(\tau) = \chars{q}$ and for all $e \in \chars{q}$ we have $\tau(e) = \phs{e}{f}{q}$.
+  \end{definition}
+
+  \begin{lemma}[TranslationBijection]
+    Assume $1 < q$.
+    Let $f \in \chars{q}$.
+    Let $\tau$ be a map such that $\trm{\tau}{f}{q}$.
+    Then $\tau$ is a bijection between $\chars{q}$ and $\chars{q}$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(\tau) = \chars{q}$ and for all $e \in \chars{q}$ we have $\tau(e) = \phs{e}{f}{q}$ (by TranslationMap).
+
+    (1) $\tau : \chars{q} \rightarrow \chars{q}$.
+
+    Proof.
+    For all $e \in \chars{q}$ we have $\tau(e) \in \chars{q}$ (by PhaseSumFacts).
+    Hence the thesis (by MapFromTo).
+    Qed.
+
+    (2) $\tau$ is injective.
+
+    Proof.
+    Let $e,e' \in \dom(\tau)$.
+    Assume $\tau(e) = \tau(e')$.
+    Then $\phs{e}{f}{q} = \phs{e'}{f}{q}$.
+    $\phs{\phs{e}{f}{q}}{\phn{f}{q}}{q} = e$ (by PhaseCancel).
+    $\phs{\phs{e'}{f}{q}}{\phn{f}{q}}{q} = e'$ (by PhaseCancel).
+    Hence $e = e'$.
+    Qed.
+
+    (3) $\tau$ is surjective onto $\chars{q}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $\phn{f}{q} \in \chars{q}$ (by PhaseNegationFacts).
+    Take $e' \in \chars{q}$ such that $e' = \phs{e}{\phn{f}{q}}{q}$ (by PhaseSumFacts).
+    $\phs{\phs{e}{\phn{f}{q}}{q}}{f}{q} = e$ (by PhaseCancelBack).
+    $\tau(e') = \phs{e'}{f}{q}$.
+    $e' \in \dom(\tau)$.
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, Bijection).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of characters is finite}
+
+\begin{forthel}
+  Let $q,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[PhaseValueClass]
+    Assume $1 < q$.
+    Then there exists a finite class $F$ such that for every phase map $e$ modulo $q$ and every $x \in \dom(e)$ we have $e(x) \in F$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\totient{q}$ is a natural number and $\totient{q} \neq 0$ (by TotientPositive).
+    Take a natural number $p$ such that $p = \totient{q}$.
+    $0 < p$ (by NonzeroPositive).
+    Hence $p$ is positive.
+    Hence $p$ is nonzero and $1/p$ is positive (by ReciprocalPositive).
+    Define $v(j) = (j - 1) * (1/p)$ for $j$ in $\Seq{1}{p}$.
+
+    (1) $v$ is injective.
+
+    Proof.
+    Let $i,j \in \dom(v)$.
+    Assume $v(i) = v(j)$.
+    $i$ is a natural number and $j$ is a natural number (by Segment).
+    $(i - 1) * (1/p) = (j - 1) * (1/p)$.
+    $((i - 1) * (1/p)) * p = (i - 1) * ((1/p) * p)$ (by MulAssociative).
+
+    $((j - 1) * (1/p)) * p = (j - 1) * ((1/p) * p)$ (by MulAssociative).
+    $(1/p) * p = 1$ (by MulCommutative, MulReciprocal).
+    $(i - 1) * 1 = i - 1$ and $(j - 1) * 1 = j - 1$ (by MulOne).
+    Hence $i - 1 = j - 1$.
+    Hence $i = j$ (by SubAdd).
+    Qed.
+
+    $\Seq{1}{p}$ is finite (by CardinalityCount, EquinumerousReflexive).
+    $\Seq{1}{p} \subseteq \dom(v)$ (by SubclassReflexive).
+    $v[\Seq{1}{p}]$ is finite (by 1, InjectiveImage).
+
+    Let us show that for every phase map $e$ modulo $q$ and every $x \in \dom(e)$ we have $e(x) \in v[\Seq{1}{p}]$.
+    Let $e$ be a phase map modulo $q$.
+    Let $x \in \dom(e)$.
+    $p * e(x)$ is a natural number and $p * e(x) < p$ (by PhaseValues).
+    Take a natural number $t$ such that $t = p * e(x)$.
+    $t + 1$ is a natural number (by SuccessorNatural).
+    $1 \leq t + 1$ (by NonzeroPositive, SuccessorNonzero).
+
+    $t + 1 \leq p$ (by Discrete).
+    Hence $t + 1 \in \Seq{1}{p}$ (by Segment).
+    $v(t + 1) = ((t + 1) - 1) * (1/p)$.
+    $(t + 1) - 1 = t$ (by AddSub).
+    $e(x)$ is a real number (by PhaseFacts).
+    $t * (1/p) = e(x)$ (by MulCommutative, MulAssociative, MulReciprocal, MulOne).
+    Hence the thesis (by ImageElement).
+    End.
+  \end{proof}
+
+  \begin{theorem}[CharactersFinite]
+    Assume $1 < q$.
+    Then $\chars{q}$ is finite.
+  \end{theorem}
+  \begin{proof}
+    Take a finite class $F$ such that for every phase map $e$ modulo $q$ and every $x \in \dom(e)$ we have $e(x) \in F$ (by PhaseValueClass).
+    $\Units{q}$ is a set (by Units, NaturalsSet, Separation).
+    $\Units{q}$ is finite and $\card{\Units{q}} = \totient{q}$ (by TotientNatural).
+    $\Maps{\Units{q}}{F}$ is finite (by NumberOfMaps).
+
+    Let us show that $\chars{q} \subseteq \Maps{\Units{q}}{F}$.
+    Let $e \in \chars{q}$.
+    $e$ is a phase map modulo $q$ and $\dom(e) = \Units{q}$ (by CharacterFacts, CharacterValues).
+    $e : \Units{q} \rightarrow F$ (by MapFromTo).
+    Hence the thesis (by MapsIntro).
+    End.
+
+    Hence the thesis (by SubclassFinite).
+  \end{proof}
+\end{forthel}
+
+
+\section{The character of a phase map}
+
+\begin{forthel}
+  Let $q,k,m,n$ denote natural numbers.
+
+  \begin{lemma}[CharacterSequenceExists]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then there exists a complex sequence $z$ such that for all natural numbers $i$ (if $\rem{i}{q} \in \Units{q}$ then $z(i) = \tcis{e(\rem{i}{q})}$) and (if $\rem{i}{q} \notin \Units{q}$ then $z(i) = \czero$).
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $e$ is a phase map modulo $q$ and $\dom(e) = \Units{q}$ (by CharacterFacts).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+
+    (1) For all natural numbers $i$ if $\rem{i}{q} \in \Units{q}$ then $e(\rem{i}{q})$ is a real number and $\tcis{e(\rem{i}{q})}$ is a complex number and $\tcis{e(\rem{i}{q})} \in \mathbb{C}$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $\rem{i}{q} \in \Units{q}$.
+    $e(\rem{i}{q})$ is a real number (by CharacterValues).
+    $\tcis{e(\rem{i}{q})}$ is a complex number (by TcisFacts).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define \[ z(i) = \begin{cases} \tcis{e(\rem{i}{q})} & : \rem{i}{q} \in \Units{q} \\ \czero & : \rem{i}{q} \notin \Units{q} \end{cases} \] for $i$ in $\mathbb{N}$.
+    $z$ is a map and $\dom(z) = \mathbb{N}$.
+
+    (2) For all natural numbers $i$ we have $z(i) \in \mathbb{C}$ and (if $\rem{i}{q} \in \Units{q}$ then $z(i) = \tcis{e(\rem{i}{q})}$) and (if $\rem{i}{q} \notin \Units{q}$ then $z(i) = \czero$).
+
+    Proof.
+    Let $i$ be a natural number.
+    $i \in \mathbb{N}$.
+    If $\rem{i}{q} \in \Units{q}$ then $z(i) = \tcis{e(\rem{i}{q})}$.
+    If $\rem{i}{q} \notin \Units{q}$ then $z(i) = \czero$.
+    If $\rem{i}{q} \in \Units{q}$ then $z(i) \in \mathbb{C}$ (by 1).
+    If $\rem{i}{q} \notin \Units{q}$ then $z(i) \in \mathbb{C}$.
+    Qed.
+
+    For all natural numbers $i$ we have $z(i) \in \mathbb{C}$ (by 2).
+    $z$ is a complex sequence (by ComplexSequence).
+    For all natural numbers $i$ (if $\rem{i}{q} \in \Units{q}$ then $z(i) = \tcis{e(\rem{i}{q})}$) and (if $\rem{i}{q} \notin \Units{q}$ then $z(i) = \czero$) (by 2).
+  \end{proof}
+
+  \begin{definition}[CharacterSequence]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    $\chr{e}{q}$ is a complex sequence $z$ such that for all natural numbers $i$ (if $\rem{i}{q} \in \Units{q}$ then $z(i) = \tcis{e(\rem{i}{q})}$) and (if $\rem{i}{q} \notin \Units{q}$ then $z(i) = \czero$).
+  \end{definition}
+
+  \begin{lemma}[ChrValues]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\chr{e}{q}$ is a complex sequence and $\chr{e}{q}(n)$ is a complex number and $q \neq 0$ and (if $\rem{n}{q} \in \Units{q}$ then $e(\rem{n}{q})$ is a real number and $0 \leq e(\rem{n}{q})$ and $e(\rem{n}{q}) < 1$ and $\chr{e}{q}(n) = \tcis{e(\rem{n}{q})}$) and (if $\rem{n}{q} \notin \Units{q}$ then $\chr{e}{q}(n) = \czero$).
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $\chr{e}{q}$ is a complex sequence (by CharacterSequence).
+    $\chr{e}{q}(n)$ is a complex number (by Coefficient).
+    If $\rem{n}{q} \in \Units{q}$ then $e(\rem{n}{q})$ is a real number and $0 \leq e(\rem{n}{q})$ and $e(\rem{n}{q}) < 1$ (by CharacterFacts, CharacterValues).
+    Hence the thesis (by CharacterSequence).
+  \end{proof}
+
+  \begin{lemma}[ChrAtUnit]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Let $u \in \Units{q}$.
+    Then $\rem{u}{q} = u$ and $\chr{e}{q}(u) = \tcis{e(u)}$.
+  \end{lemma}
+  \begin{proof}
+    $u$ is a natural number and $\rem{u}{q} = u$ (by UnitFacts).
+    Hence the thesis (by ChrValues).
+  \end{proof}
+
+  \begin{lemma}[ChrModulus]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\cabs{\chr{e}{q}(n)} \leq 1$ and $0 \leq \cabs{\chr{e}{q}(n)}$ and (if $\rem{n}{q} \in \Units{q}$ then $\cabs{\chr{e}{q}(n)} = 1$) and (if $\rem{n}{q} \notin \Units{q}$ then $\cabs{\chr{e}{q}(n)} = 0$).
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $\chr{e}{q}(n)$ is a complex number (by ChrValues).
+    $0 \leq \cabs{\chr{e}{q}(n)}$ (by ModulusReal).
+
+    Case $\rem{n}{q} \in \Units{q}$.
+    $e(\rem{n}{q})$ is a real number and $\chr{e}{q}(n) = \tcis{e(\rem{n}{q})}$ (by ChrValues).
+    $\cabs{\tcis{e(\rem{n}{q})}} = 1$ (by TcisModulus).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $\rem{n}{q} \notin \Units{q}$.
+    $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\cabs{\czero} = 0$ (by ModulusOfConstants).
+    End.
+  \end{proof}
+
+  \begin{theorem}[ChrMultiplicative]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\chr{e}{q}(m * n) = \cmul{\chr{e}{q}(m)}{\chr{e}{q}(n)}$.
+  \end{theorem}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $m * n$ is a natural number (by ProductNatural).
+    $\chr{e}{q}(m)$ is a complex number and $\chr{e}{q}(n)$ is a complex number (by ChrValues).
+
+    Case $\rem{m}{q} \in \Units{q}$ and $\rem{n}{q} \in \Units{q}$.
+    $\rem{m * n}{q} \in \Units{q}$ and $\rem{m * n}{q} = \rem{\rem{m}{q} * \rem{n}{q}}{q}$ (by RemUnitProduct).
+    Take real numbers $a,b$ such that $a = e(\rem{m}{q})$ and $b = e(\rem{n}{q})$ (by ChrValues).
+    $0 \leq a$ and $0 \leq b$ (by ChrValues).
+    $e(\rem{\rem{m}{q} * \rem{n}{q}}{q}) = \frc{a + b}$ (by CharacterFacts, CharacterValues, PhaseProduct).
+
+    $\chr{e}{q}(m * n) = \tcis{\frc{a + b}}$ (by ChrValues).
+    $0 \leq a + b$ (by LessEqAddBoth, AddZero).
+    $\tcis{\frc{a + b}} = \tcis{a + b}$ (by TcisFrc).
+    $\cmul{\tcis{a}}{\tcis{b}} = \tcis{a + b}$ (by TcisSum).
+    $\chr{e}{q}(m) = \tcis{a}$ and $\chr{e}{q}(n) = \tcis{b}$ (by ChrValues).
+    End.
+
+    Case $\rem{m}{q} \notin \Units{q}$.
+    $\rem{m * n}{q} \notin \Units{q}$ (by RemUnitFactor).
+    $\chr{e}{q}(m * n) = \czero$ and $\chr{e}{q}(m) = \czero$ (by ChrValues).
+    $\cmul{\czero}{\chr{e}{q}(n)} = \czero$ (by ComplexZeroLaws).
+    End.
+
+    Case $\rem{n}{q} \notin \Units{q}$.
+    $n * m = m * n$ (by MulCommutative).
+    $\rem{n * m}{q} \notin \Units{q}$ (by RemUnitFactor).
+    $\chr{e}{q}(m * n) = \czero$ and $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\cmul{\chr{e}{q}(m)}{\czero} = \czero$ (by ComplexZeroLaws).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ChrPeriodic]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\chr{e}{q}(n + q) = \chr{e}{q}(n)$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $n + q$ is a natural number (by SumNatural).
+    $\rem{n + q}{q} = \rem{n}{q}$ (by RemShift).
+    Hence the thesis (by CharacterSequence).
+  \end{proof}
+
+  \begin{lemma}[ChrPrincipal]
+    Assume $1 < q$.
+    Assume $\rem{n}{q} \in \Units{q}$.
+    Then $\zph{q} \in \chars{q}$ and $\chr{\zph{q}}{q}(n) = \cone$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ and $\zph{q}(\rem{n}{q}) = 0$ (by ZeroPhaseFacts).
+    $\chr{\zph{q}}{q}(n) = \tcis{\zph{q}(\rem{n}{q})}$ (by ChrValues).
+    $\tcis{0} = \cone$ (by TcisZero).
+  \end{proof}
+
+  \begin{lemma}[ChrPhaseSum]
+    Assume $1 < q$.
+    Let $e,f \in \chars{q}$.
+    Then $\phs{e}{f}{q} \in \chars{q}$ and $\chr{\phs{e}{f}{q}}{q}(n) = \cmul{\chr{e}{q}(n)}{\chr{f}{q}(n)}$.
+  \end{lemma}
+  \begin{proof}
+    $\phs{e}{f}{q} \in \chars{q}$ (by PhaseSumFacts).
+
+    Case $\rem{n}{q} \in \Units{q}$.
+    Take real numbers $a,b$ such that $a = e(\rem{n}{q})$ and $b = f(\rem{n}{q})$ (by ChrValues).
+    $0 \leq a + b$ and $\phs{e}{f}{q}(\rem{n}{q}) = \frc{a + b}$ (by PhaseSumFacts).
+    $\chr{\phs{e}{f}{q}}{q}(n) = \tcis{\frc{a + b}}$ (by ChrValues).
+    $\tcis{\frc{a + b}} = \tcis{a + b}$ (by TcisFrc).
+    $\cmul{\tcis{a}}{\tcis{b}} = \tcis{a + b}$ (by TcisSum).
+    $\chr{e}{q}(n) = \tcis{a}$ and $\chr{f}{q}(n) = \tcis{b}$ (by ChrValues).
+    End.
+
+    Case $\rem{n}{q} \notin \Units{q}$.
+    $\chr{\phs{e}{f}{q}}{q}(n) = \czero$ and $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\chr{f}{q}(n)$ is a complex number (by ChrValues).
+    $\cmul{\czero}{\chr{f}{q}(n)} = \czero$ (by ComplexZeroLaws).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ChrConjugate]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\phn{e}{q} \in \chars{q}$ and $\repart{\chr{\phn{e}{q}}{q}(n)} = \repart{\chr{e}{q}(n)}$ and $\impart{\chr{\phn{e}{q}}{q}(n)} = -\impart{\chr{e}{q}(n)}$.
+  \end{lemma}
+  \begin{proof}
+    $\phn{e}{q} \in \chars{q}$ (by PhaseNegationFacts).
+
+    Case $\rem{n}{q} \in \Units{q}$.
+    Take a real number $t$ such that $t = e(\rem{n}{q})$ (by ChrValues).
+    $0 \leq 1 - t$ and $\phn{e}{q}(\rem{n}{q}) = \frc{1 - t}$ (by PhaseNegationFacts).
+    $\chr{\phn{e}{q}}{q}(n) = \tcis{\frc{1 - t}}$ (by ChrValues).
+    $\tcis{\frc{1 - t}} = \tcis{1 - t}$ (by TcisFrc).
+    $\chr{e}{q}(n) = \tcis{t}$ (by ChrValues).
+    Hence the thesis (by TcisConjugate).
+    End.
+
+    Case $\rem{n}{q} \notin \Units{q}$.
+    $\chr{\phn{e}{q}}{q}(n) = \czero$ and $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\czero = (0,0)$ (by ComplexConstants).
+    $\repart{(0,0)} = 0$ and $\impart{(0,0)} = 0$ (by PartsOfPair).
+    $0 + (-0) = 0$ (by AddNegative).
+    $0 + (-0) = -0$ (by ZeroAdd).
+    End.
+  \end{proof}
+
+  \begin{definition}[RealCharacter]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    $e$ is selfconjugate modulo $q$ iff $\phs{e}{e}{q} = \zph{q}$.
+  \end{definition}
+
+  \begin{lemma}[ChrRealValues]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume that $e$ is selfconjugate modulo $q$.
+    Then $\impart{\chr{e}{q}(n)} = 0$ and ($\chr{e}{q}(n) = \cone$ or $\chr{e}{q}(n) = (-1,0)$ or $\chr{e}{q}(n) = \czero$).
+  \end{lemma}
+  \begin{proof}
+    Case $\rem{n}{q} \in \Units{q}$.
+    Take a real number $t$ such that $t = e(\rem{n}{q})$ (by ChrValues).
+    $0 \leq t$ and $t < 1$ (by ChrValues).
+    $\phs{e}{e}{q} = \zph{q}$ (by RealCharacter).
+    $0 \leq t + t$ and $\phs{e}{e}{q}(\rem{n}{q}) = \frc{t + t}$ (by PhaseSumFacts).
+
+    $\zph{q}(\rem{n}{q}) = 0$ (by ZeroPhaseFacts).
+    Hence $\frc{t + t} = 0$.
+    $\chr{e}{q}(n) = \tcis{t}$ (by ChrValues).
+    Hence the thesis (by TcisRealCases).
+    End.
+
+    Case $\rem{n}{q} \notin \Units{q}$.
+    $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\czero = (0,0)$ (by ComplexConstants).
+    $\impart{(0,0)} = 0$ (by PartsOfPair).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

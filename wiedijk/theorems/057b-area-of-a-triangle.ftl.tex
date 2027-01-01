@@ -1,0 +1,165 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 57, second part:\\ The Measure of a Triangle}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 57 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Heron's formula:
+
+\begin{plan}
+  The area $F$ of a triangle with sides $a$, $b$, $c$ is
+  \[ F = \sqrt{s \cdot (s - a) \cdot (s - b) \cdot (s - c)}, \qquad
+     s = \frac{a + b + c}{2}. \]
+\end{plan}
+
+\noindent
+The first file of \#57 (\texttt{057-herons-formula}) proves the formula
+for the number $F = \frac{1}{2} \abs{\crs{A}{B}{C}}$, the usual coordinate
+formula for the area, where $\crs{A}{B}{C}$ is the determinant of the
+vectors from $C$ to $A$ and to $B$. This file shows that this number is
+the area of the triangle in the sense of measure theory. The closed
+triangle $\ctri{A}{B}{C}$ is the set of the convex combinations
+$\alpha A + \beta B + \gamma C$ ($\alpha, \beta, \gamma \geq 0$,
+$\alpha + \beta + \gamma = 1$), and the area of a set of the plane
+$\mathbb{R} \times \mathbb{R}$ is its measure under the plane Lebesgue
+measure $\lam \otimes \lam$ of the library. A triangle is \emph{proper}
+if its vertices do not lie on a line, that is,
+$\crs{A}{B}{C} \neq 0$. The theorems:
+\begin{itemize}
+\item \emph{TriangleArea}: if the vertices do not all have the same
+  abscissa (the triangle is then \emph{banded}, $\btri{A}{B}{C}$, see
+  below), in particular for every proper triangle
+  (\emph{ProperTriangleArea}), $\ctri{A}{B}{C}$ is measurable and
+  $(\lam \otimes \lam)(\ctri{A}{B}{C}) =
+  \frac{1}{2} \abs{\crs{A}{B}{C}}$;
+\end{itemize}
+The third file of \#57 (\texttt{057c-heron-formula-for-the-area}) combines
+this with Heron's formula: the Lebesgue measure of a proper triangle with
+side lengths $a$, $b$, $c$ is $\sqrt{s (s - a)(s - b)(s - c)}$.
+
+\section*{Proof plan}
+
+The library file \texttt{triangle-sections} shows that every triangle
+whose vertices do not all have the same abscissa is the closed band
+between the graphs of two continuous maps $u \leq v$ on an interval
+$[m,M]$, and that the integral of the section lengths $v - u$ over
+$[m,M]$ is $\frac{1}{2} \abs{\crs{A}{B}{C}}$ (\emph{TriangleBanded}). The
+vertices of a proper triangle do not all have the same abscissa. The
+library theorem \emph{BandArea} (file \texttt{plane-cavalieri},
+Cavalieri's principle) gives the band the area $\int_m^M (v - u)$.
+
+The statements are in a file of their own because the plane measure needs
+the measure library together with the library on the integral of
+continuous maps; the first file of \#57 is checked without them.
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/plane-cavalieri.ftl.tex}]
+
+  [read \path{wiedijk/library/geometry/triangle-sections.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{The triangle as a band}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[TriangleIsBand]
+    Let $A,B,C$ be points. Let $u,v,w$ be real maps. Let $m,M$ be real numbers.
+    Assume that $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$.
+    Then $v$ tops $u$ by $w$ from $m$ to $M$ and $\ctri{A}{B}{C} = \cband{u}{v}$ and $\Int{w}{m}{M} = \abs{\crs{A}{B}{C}} * (1/2)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ and $u$ is continuous and $v$ is continuous and $w$ is continuous and $\Icc{m}{M} \subseteq \dom(w)$ and (for all $x \in \Icc{m}{M}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$)) and $\Int{w}{m}{M} = \abs{\crs{A}{B}{C}} * (1/2)$ and (for all real numbers $x,y$ ($(x,y) \in \ctri{A}{B}{C}$ iff ($x \in \Icc{m}{M}$ and $u(x) \leq y$ and $y \leq v(x)$))) (by Caps).
+    (1) For all $x \in \Icc{m}{M}$ ($x \in \dom(w)$ and $u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$) (by 0, Subclass).
+    (2) $v$ tops $u$ by $w$ from $m$ to $M$.
+
+    Proof.
+    $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ (by 0).
+    $u$ is continuous and $v$ is continuous and $w$ is continuous (by 0).
+    For all $x \in \Icc{m}{M}$ ($x \in \dom(w)$ and $u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$) (by 1).
+    Hence the thesis (by Tops).
+    Qed.
+
+    (3) $u$ is a signed map and $v$ is a signed map (by RealMapFacts).
+
+    (4) $\ctri{A}{B}{C} \subseteq \cband{u}{v}$.
+
+    Proof.
+    Let $z \in \ctri{A}{B}{C}$.
+    (a1) $z$ is a point (by ClosedTriangle, ConvexCombination).
+    Take real numbers $x,y$ such that $z = (x,y)$ (by a1, PointCoordinates).
+    [prover eprover]
+
+    (a2) $x \in \Icc{m}{M}$ and $u(x) \leq y$ and $y \leq v(x)$ (by 0).
+    [prover vampire]
+    (a3) $y \in \mathbb{R}$ (by Reals).
+    (a4) $(x,y) \in \cband{u}{v}$ (by 0, 3, a2, a3, ClosedBandPair).
+    Hence $z \in \cband{u}{v}$ (by a4).
+    Qed.
+
+    (5) $\cband{u}{v} \subseteq \ctri{A}{B}{C}$.
+
+    Proof.
+    Let $z \in \cband{u}{v}$.
+    Take objects $x,y$ such that $z = (x,y)$ and $x \in \dom(u)$ and $y \in \mathbb{R}$ and $u(x) \leq y$ and $y \leq v(x)$ (by 0, 3, ClosedBand).
+    (b1) $x$ is a real number and $y$ is a real number (by 0, IntervalBounds, Reals).
+    (b2) $x \in \Icc{m}{M}$ (by 0).
+
+    [prover eprover]
+    (b3) For all real numbers $s,t$ ($(s,t) \in \ctri{A}{B}{C}$ iff ($s \in \Icc{m}{M}$ and $u(s) \leq t$ and $t \leq v(s)$)) (by 0).
+    (b4) $(x,y) \in \ctri{A}{B}{C}$ (by b1, b2, b3).
+    [prover vampire]
+    Hence $z \in \ctri{A}{B}{C}$ (by b4).
+    Qed.
+
+    Hence the thesis (by 0, 2, 4, 5, Extensionality).
+  \end{proof}
+
+  \begin{theorem}[TriangleArea]
+    Let $A,B,C$ be points. Assume $\btri{A}{B}{C}$.
+    Then $\ctri{A}{B}{C} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ctri{A}{B}{C}) = \abs{\crs{A}{B}{C}} * (1/2)$.
+  \end{theorem}
+  \begin{proof}
+    Take real maps $u,v,w$ such that there exist real numbers $m,M$ such that $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$ (by Banded).
+    Take real numbers $m,M$ such that $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$.
+    (0) $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ and $w$ is continuous and $\Icc{m}{M} \subseteq \dom(w)$ (by Caps).
+    (0a) $u$ is a signed map and $v$ is a signed map and $\dom(v) = \dom(u)$ (by 0, RealMapFacts).
+
+    [prover eprover]
+    (1) $v$ tops $u$ by $w$ from $m$ to $M$ and $\ctri{A}{B}{C} = \cband{u}{v}$ and $\Int{w}{m}{M} = \abs{\crs{A}{B}{C}} * (1/2)$ (by 0, 0a, TriangleIsBand).
+    (2) $\cband{u}{v} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\cband{u}{v}) = \Int{w}{m}{M}$ (by 1, BandArea).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[ProperTriangleArea]
+    Let $A,B,C$ be points. Assume $\crs{A}{B}{C} \neq 0$.
+    Then $\ctri{A}{B}{C} \in \dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}(\ctri{A}{B}{C}) = \abs{\crs{A}{B}{C}} * (1/2)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\btri{A}{B}{C}$ (by ProperBanded).
+    Hence the thesis (by 1, TriangleArea).
+  \end{proof}
+\end{forthel}
+
+
+Not formalized: three points on a vertical line (the triangle is then a
+vertical segment of area $0$; this needs an argument of its own); the open
+triangle; other notions of area such as the Jordan content.
+
+\end{document}

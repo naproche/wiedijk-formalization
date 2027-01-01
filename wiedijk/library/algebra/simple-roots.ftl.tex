@@ -1,0 +1,492 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Simple Roots of Polynomials over the Power Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Let $a_0 + a_1 Y + \dots + a_n Y^n$ be a polynomial whose coefficients are
+power series such that $a_0(0) = 0$ and $a_1(0) \neq 0$. Then it has a root
+$F$ with $F(0) = 0$. (This is Hensel's lemma for a simple root, or the
+implicit function theorem for formal power series.) The proof writes the
+equation in the form $F = \Phi(F)$ for a map $\Phi$ with the property: if two
+power series without constant term agree below $k$, then their images agree
+below $k + 1$. The iterates $0, \Phi(0), \Phi(\Phi(0)), \dots$ then
+stabilize coefficient by coefficient, and their limit is a fixed point.
+As an application, every power series with $F(0) \neq 0$ has an inverse.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/series-polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Limits of stabilizing families}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Stabilizes]
+    Let $f$ be a series family.
+    $f$ stabilizes iff for all natural numbers $c$ $f(c)$ agrees with $f(c + 1)$ below $c$.
+  \end{definition}
+
+  \begin{lemma}[StabilizesLater]
+    Let $f$ be a series family such that $f$ stabilizes.
+    For all natural numbers $n$ ($k + n$ is a natural number and $f(k)$ is a complex sequence and $f(k + n)$ is a complex sequence and $f(k)$ agrees with $f(k + n)$ below $k$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $k + n$ is a natural number and $f(k)$ is a complex sequence and $f(k + n)$ is a complex sequence (by SumNatural, FamilyTerm).
+    Case $n = 0$.
+    $k + 0 = k$ (by AddZero).
+    Hence the thesis (by 0, AgreeReflexive).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $k + j$ is a natural number and $f(k + j)$ is a complex sequence and $f(k)$ agrees with $f(k + j)$ below $k$.
+    (3) $f(k + j)$ agrees with $f((k + j) + 1)$ below $k + j$ (by 2, Stabilizes).
+    (4) $k + n = (k + j) + 1$ (by 1, AddAssociative).
+    (5) $k \leq k + j$ (by NaturalNonnegative, LessEqAddBoth, LessEqReflexive, AddZero).
+    (6) $f(k + j)$ agrees with $f(k + n)$ below $k$ (by 0, 2, 3, 4, 5, AgreeShorter).
+    Hence the thesis (by 0, 2, 6, AgreeTransitive).
+    End.
+  \end{proof}
+
+  \begin{theorem}[StableLimit]
+    Let $f$ be a series family such that $f$ stabilizes.
+    Then there exists a complex sequence $G$ such that $G$ agrees with $f(c)$ below $c$ for all natural numbers $c$.
+  \end{theorem}
+  \begin{proof}
+    (0) For all natural numbers $c$ ($c + 1$ is a natural number and $f(c + 1)$ is a complex sequence and $f(c + 1)(c) \in \mathbb{C}$) (by SuccessorNatural, FamilyTerm, ComplexSequence).
+    Define $G(c) = f(c + 1)(c)$ for $c \in \mathbb{N}$.
+    (1) $G$ is a map such that $\dom(G) = \mathbb{N}$.
+    (2) For all natural numbers $c$ $G(c) \in \mathbb{C}$ (by 0).
+    (3) $G$ is a complex sequence (by 1, 2, ComplexSequence).
+    (4) For all natural numbers $c$ $G$ agrees with $f(c)$ below $c$.
+    Proof.
+    Let $c$ be a natural number.
+    (5) $f(c)$ is a complex sequence (by FamilyTerm).
+
+    (6) $G(i) = f(c)(i)$ for all natural numbers $i$ such that $i < c$.
+    Proof.
+    Let $i$ be a natural number such that $i < c$.
+    (7) $i + 1$ is a natural number and $i + 1 \leq c$ (by SuccessorNatural, Discrete).
+    Take a natural number $h$ such that $h = c - (i + 1)$ (by 7, DifferenceNatural).
+    (8) $c = (i + 1) + h$ (by SubAdd, AddCommutative).
+
+    (9) $f(i + 1)$ is a complex sequence and $f(i + 1)$ agrees with $f(c)$ below $i + 1$ (by 7, 8, StabilizesLater).
+    (10) $f(i + 1)(i) = f(c)(i)$ (by 5, 7, 9, LessSuccessor, AgreeTerm).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 3, 5, 6, AgreeIntro).
+    Qed.
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The iteration}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[RootIterationStep]
+    Let $a$ be a series family. Let $z,w$ be complex numbers. Let $F$ be a complex sequence.
+    $\rst{a}{n}{z}{w}{F} = \cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}}}$.
+  \end{definition}
+
+  \begin{definition}[RootData]
+    Let $a$ be a series family. Let $z,w$ be complex numbers.
+    $z$ and $w$ prepare $a$ iff $a(0)(0) = \czero$ and $\cadd{a(1)(0)}{w} = \czero$ and $\cmul{z}{a(1)(0)} = (-1,0)$.
+  \end{definition}
+
+  \begin{lemma}[RootDataExist]
+    Let $a$ be a series family such that $a(0)(0) = \czero$ and $a(1)(0) \neq \czero$.
+    Then there exist complex numbers $z,w$ such that $z$ and $w$ prepare $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a(1)$ is a complex sequence and $a(1)(0)$ is a complex number (by OneNatural, ZeroNatural, FamilyTerm, ComplexTerm).
+    Take a complex number $s$ such that $s = a(1)(0)$ (by 0).
+    Take a complex number $t$ such that $\cmul{s}{t} = \cone$ (by ComplexInverseExists).
+    (1) $(-1,0)$ is a complex number and $\cadd{\cone}{(-1,0)} = \czero$ (by MinusOne).
+    (2) $\cone$ is a complex number (by ConstantsComplex).
+    Take a complex number $z$ such that $z = \cmul{(-1,0)}{t}$ (by 1, ComplexClosed).
+    Take a complex number $w$ such that $w = \cmul{s}{(-1,0)}$ (by 1, ComplexClosed).
+
+    (3) $\cmul{z}{s} = (-1,0)$.
+    Proof.
+    $\cmul{\cmul{(-1,0)}{t}}{s} = \cmul{(-1,0)}{\cmul{t}{s}}$ (by 1, ComplexProductAssociative).
+    $\cmul{t}{s} = \cone$ (by ComplexProductCommutative).
+    $\cmul{(-1,0)}{\cone} = (-1,0)$ (by 1, ComplexNeutral).
+    Hence the thesis.
+    Qed.
+    (4) $\cadd{s}{w} = \czero$.
+
+    Proof.
+    $\cmul{s}{\cadd{\cone}{(-1,0)}} = \cadd{\cmul{s}{\cone}}{\cmul{s}{(-1,0)}}$ (by 1, 2, ComplexDistributive).
+    $\cmul{s}{\cone} = s$ (by ComplexNeutral).
+    $\cmul{s}{\czero} = \czero$ (by ComplexTimesZero).
+    Hence the thesis (by 1).
+    Qed.
+    $z$ and $w$ prepare $a$ (by 3, 4, RootData).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[RootStepTypes]
+    Let $a$ be a series family. Let $z,w$ be complex numbers. Let $F$ be a complex sequence.
+    Then $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $a(0)$ is a complex sequence and $\sevl{\ssh{a}}{n}{F}$ is a complex sequence and $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ is a complex sequence and $\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}$ is a complex sequence and $\cplus{a(0)}{\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}}$ is a complex sequence and $\rst{a}{n}{z}{w}{F}$ is a complex sequence.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $a(0)$ is a complex sequence (by CConFacts, ZeroNatural, FamilyTerm).
+    (1) $\ssh{a}$ is a series family (by ShiftedFamilyFacts).
+    (2) $\sevl{\ssh{a}}{n}{F}$ is a complex sequence (by 1, ValueRules).
+    (3) $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ is a complex sequence (by 0, 2, SeriesClosed).
+
+    (4) $\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}$ is a complex sequence (by 3, SeriesClosed).
+    (5) $\cplus{a(0)}{\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}}$ is a complex sequence (by 0, 4, SeriesClosed).
+    (6) $\cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}}}$ is a complex sequence (by 0, 5, SeriesClosed).
+    Hence the thesis (by 0, 2, 3, 4, 5, 6, RootIterationStep).
+  \end{proof}
+
+  \begin{lemma}[RootStepInner]
+    Let $a$ be a series family. Let $z,w$ be complex numbers such that $z$ and $w$ prepare $a$.
+    Let $F$ be a complex sequence such that $F(0) = \czero$. Assume $n \neq 0$.
+    Then $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ is a complex sequence and $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}(0) = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\sevl{\ssh{a}}{n}{F}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ is a complex sequence (by RootStepTypes).
+    (1) $\ssh{a}$ is a series family and $\ssh{a}(0)$ is a complex sequence and $\ssh{a}(0) = a(0 + 1)$ (by ZeroNatural, ShiftedFamilyFacts).
+    (2) $\ssh{a}(0)(0) = a(1)(0)$ (by 1, ZeroAdd).
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (3) $n = j + 1$ (by SubAdd).
+    (4) $\ssh{\ssh{a}}$ is a series family (by 1, ShiftedFamilyFacts).
+
+    Take a complex sequence $V$ such that $V = \sevl{\ssh{\ssh{a}}}{j}{F}$ (by 4, ValueRules).
+    (5) $\cconv{F}{V}$ is a complex sequence and $\sevl{\ssh{a}}{j + 1}{F} = \cplus{\ssh{a}(0)}{\cconv{F}{V}}$ (by 1, ValueSplit).
+    (6) $V(0)$ is a complex number (by ZeroNatural, ComplexTerm).
+    (7) $\cconv{F}{V}(0) = \cmul{\czero}{V(0)}$ (by CConvAtZero).
+    (8) $\cconv{F}{V}(0) = \czero$ (by 6, 7, ComplexTimesZero).
+    (9) $\sevl{\ssh{a}}{j + 1}{F}(0) = \cadd{\ssh{a}(0)(0)}{\cconv{F}{V}(0)}$ and $\ssh{a}(0)(0)$ is a complex number (by 1, 5, ZeroNatural, SeriesSumValue).
+
+    (10) $\sevl{\ssh{a}}{n}{F}(0) = a(1)(0)$ (by 2, 3, 8, 9, ComplexNeutral).
+    (11) $\ccon{w}(0) = w$ (by CConFacts).
+    (12) $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}(0) = \cadd{\sevl{\ssh{a}}{n}{F}(0)}{\ccon{w}(0)}$ (by 0, ZeroNatural, SeriesSumValue).
+    (13) $\cadd{a(1)(0)}{w} = \czero$ (by RootData).
+    Hence the thesis (by 0, 10, 11, 12, 13).
+  \end{proof}
+
+  \begin{lemma}[RootStepHead]
+    Let $a$ be a series family. Let $z,w$ be complex numbers such that $z$ and $w$ prepare $a$.
+    Let $F$ be a complex sequence such that $F(0) = \czero$. Assume $n \neq 0$.
+    Then $\rst{a}{n}{z}{w}{F}$ is a complex sequence and $\rst{a}{n}{z}{w}{F}(0) = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence and $a(0)$ is a complex sequence and $\rst{a}{n}{z}{w}{F}$ is a complex sequence (by RootStepTypes).
+    Take a complex sequence $V$ such that $V = \cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ (by RootStepTypes).
+    (1) $V(0) = \czero$ (by RootStepInner).
+    (2) $\cconv{F}{V}$ is a complex sequence and $\cconv{F}{V}(0) = \cmul{\czero}{\czero}$ (by 1, SeriesClosed, CConvAtZero).
+    (3) $\cmul{\czero}{\czero} = \czero$ and $\cadd{\czero}{\czero} = \czero$ and $\cmul{z}{\czero} = \czero$ (by ConstantsComplex, ComplexTimesZero, ComplexNeutral).
+    (4) $a(0)(0) = \czero$ (by RootData).
+    (5) $\cplus{a(0)}{\cconv{F}{V}}$ is a complex sequence and $\cplus{a(0)}{\cconv{F}{V}}(0) = \czero$ (by 0, 2, 3, 4, ZeroNatural, SeriesClosed, SeriesSumValue).
+
+    (6) $\cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{V}}}(0) = \cmul{z}{\czero}$ (by 5, ZeroNatural, ConstantConv).
+    (7) $\rst{a}{n}{z}{w}{F} = \cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{V}}}$ (by RootIterationStep).
+    Hence the thesis (by 0, 3, 6, 7).
+  \end{proof}
+
+  \begin{theorem}[RootStepGain]
+    Let $a$ be a series family. Let $z,w$ be complex numbers such that $z$ and $w$ prepare $a$.
+    Let $F,G$ be complex sequences such that $F(0) = \czero$ and $G(0) = \czero$. Assume $n \neq 0$.
+    Assume that $F$ agrees with $G$ below $k$.
+    Then $k + 1$ is a natural number and $\rst{a}{n}{z}{w}{F}$ is a complex sequence and $\rst{a}{n}{z}{w}{G}$ is a complex sequence and $\rst{a}{n}{z}{w}{F}$ agrees with $\rst{a}{n}{z}{w}{G}$ below $k + 1$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $a(0)$ is a complex sequence (by RootStepTypes).
+    (1) $\rst{a}{n}{z}{w}{F}$ is a complex sequence and $\rst{a}{n}{z}{w}{G}$ is a complex sequence (by RootStepTypes).
+    (2) $\ssh{a}$ is a series family (by ShiftedFamilyFacts).
+    (3) $\sevl{\ssh{a}}{n}{F}$ is a complex sequence and $\sevl{\ssh{a}}{n}{G}$ is a complex sequence and $\sevl{\ssh{a}}{n}{F}$ agrees with $\sevl{\ssh{a}}{n}{G}$ below $k$ (by 2, ValueAgree).
+
+    (3a) $\ccon{w}$ agrees with $\ccon{w}$ below $k$ (by 0, AgreeReflexive).
+    (3b) $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ agrees with $\cplus{\sevl{\ssh{a}}{n}{G}}{\ccon{w}}$ below $k$ (by 0, 3, 3a, CPlusCongruence).
+    (3c) $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ is a complex sequence and $\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}(0) = \czero$ (by RootStepInner).
+    (3d) $\cplus{\sevl{\ssh{a}}{n}{G}}{\ccon{w}}$ is a complex sequence and $\cplus{\sevl{\ssh{a}}{n}{G}}{\ccon{w}}(0) = \czero$ (by RootStepInner).
+
+    Take a complex sequence $U$ such that $U = \cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}$ (by 3c).
+    Take a complex sequence $V$ such that $V = \cplus{\sevl{\ssh{a}}{n}{G}}{\ccon{w}}$ (by 3d).
+    (4) $U$ agrees with $V$ below $k$ (by 3b).
+
+    (5) $U(0) = \czero$ and $V(0) = \czero$ (by 3c, 3d).
+    (6) $k + 1$ is a natural number and $\cconv{F}{U}$ agrees with $\cconv{G}{V}$ below $k + 1$ (by 4, 5, ProductGain).
+    (7) $\cconv{F}{U}$ is a complex sequence and $\cconv{G}{V}$ is a complex sequence (by SeriesClosed).
+    (8) $\cplus{a(0)}{\cconv{F}{U}}$ agrees with $\cplus{a(0)}{\cconv{G}{V}}$ below $k + 1$ (by 0, 6, 7, AgreeSum).
+
+    (9) $\cplus{a(0)}{\cconv{F}{U}}$ is a complex sequence and $\cplus{a(0)}{\cconv{G}{V}}$ is a complex sequence (by 0, 7, SeriesClosed).
+    (10) $\cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{U}}}$ agrees with $\cconv{\ccon{z}}{\cplus{a(0)}{\cconv{G}{V}}}$ below $k + 1$ (by 0, 6, 8, 9, AgreeProduct).
+    (11) $\rst{a}{n}{z}{w}{F} = \cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{U}}}$ and $\rst{a}{n}{z}{w}{G} = \cconv{\ccon{z}}{\cplus{a(0)}{\cconv{G}{V}}}$ (by RootIterationStep).
+    Hence the thesis (by 1, 6, 10, 11).
+  \end{proof}
+
+  \begin{lemma}[FixedPointAlgebra]
+    Let $A,F,S$ be complex sequences. Let $z,w,s$ be complex numbers.
+    Assume $\cadd{s}{w} = \czero$ and $\cmul{z}{s} = (-1,0)$.
+    Assume $F = \cconv{\ccon{z}}{\cplus{A}{\cconv{F}{\cplus{S}{\ccon{w}}}}}$.
+    Then $\cplus{A}{\cconv{F}{S}} = \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\ccon{s}$ is a complex sequence (by CConFacts).
+    (1) $\cplus{S}{\ccon{w}}$ is a complex sequence and $\cconv{F}{S}$ is a complex sequence and $\cconv{F}{\ccon{w}}$ is a complex sequence and $\cconv{\ccon{s}}{F}$ is a complex sequence (by 0, SeriesClosed).
+    Take a complex sequence $B$ such that $B = \cplus{A}{\cconv{F}{\cplus{S}{\ccon{w}}}}$ (by 1, SeriesClosed).
+    (2) $\cconv{\ccon{s}}{F} = \sneg{B}$.
+    Proof.
+
+    $\cconv{\ccon{s}}{\cconv{\ccon{z}}{B}} = \cconv{\cconv{\ccon{s}}{\ccon{z}}}{B}$ (by 0, ComplexAssociative).
+    $\cconv{\ccon{s}}{\ccon{z}} = \ccon{\cmul{s}{z}}$ (by ConstantProduct).
+    $\cmul{s}{z} = (-1,0)$ (by ComplexProductCommutative).
+    Hence the thesis (by NegativeSeries).
+    Qed.
+
+    (3) $\cplus{\cconv{\ccon{s}}{F}}{B} = \ccon{\czero}$ (by 2, NegativeSeriesFacts).
+    (4) $\cconv{F}{\cplus{S}{\ccon{w}}} = \cplus{\cconv{F}{S}}{\cconv{F}{\ccon{w}}}$ (by 0, SeriesDistributive).
+    (5) $B = \cplus{\cplus{A}{\cconv{F}{S}}}{\cconv{F}{\ccon{w}}}$ (by 1, 4, CPlusLaws).
+    (6) $\cplus{\cconv{F}{\ccon{w}}}{\cconv{\ccon{s}}{F}} = \ccon{\czero}$.
+    Proof.
+    $\cconv{\ccon{s}}{F} = \cconv{F}{\ccon{s}}$ (by 0, ComplexCommutative).
+    $\cconv{F}{\cplus{\ccon{w}}{\ccon{s}}} = \cplus{\cconv{F}{\ccon{w}}}{\cconv{F}{\ccon{s}}}$ (by 0, SeriesDistributive).
+    $\cadd{w}{s} = \czero$ (by ComplexSumCommutative).
+
+    $\cplus{\ccon{w}}{\ccon{s}} = \ccon{\czero}$ (by ConstantPlus).
+    $\cconv{F}{\ccon{\czero}} = \ccon{\czero}$ (by ZeroConvRight).
+    Hence the thesis.
+    Qed.
+    (7) $\cplus{A}{\cconv{F}{S}}$ is a complex sequence (by 1, SeriesClosed).
+    (8) $\cplus{B}{\cconv{\ccon{s}}{F}} = \cplus{\cplus{A}{\cconv{F}{S}}}{\cplus{\cconv{F}{\ccon{w}}}{\cconv{\ccon{s}}{F}}}$ (by 1, 5, 7, CPlusLaws).
+    (9) $\cplus{B}{\cconv{\ccon{s}}{F}} = \ccon{\czero}$ (by 1, 3, CPlusLaws).
+    (10) $\cplus{\cplus{A}{\cconv{F}{S}}}{\ccon{\czero}} = \cplus{A}{\cconv{F}{S}}$ (by 7, ZeroConv).
+    Hence the thesis (by 6, 8, 9, 10).
+  \end{proof}
+
+  \begin{definition}[RootIteration]
+    Let $a,f$ be series families. Let $z,w$ be complex numbers.
+    $f$ iterates $a$ by $z$ and $w$ at $n$ iff $f(0) = \ccon{\czero}$ and for all natural numbers $c$ $f(c + 1) = \rst{a}{n}{z}{w}{f(c)}$.
+  \end{definition}
+
+  \begin{lemma}[RootIterationExists]
+    Let $a$ be a series family. Let $z,w$ be complex numbers.
+    Then there exists a series family $f$ such that $f$ iterates $a$ by $z$ and $w$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $X \in \CSq$ $X$ is a complex sequence (by ComplexSequences).
+    (2) For all complex sequences $X$ ($\rst{a}{n}{z}{w}{X}$ is a complex sequence and $\rst{a}{n}{z}{w}{X} \in \CSq$) (by RootStepTypes, ComplexSequencesElements).
+    (3) For all objects $c,X$ such that $(c,X) \in \mathbb{N} \times \CSq$ ($c$ is a natural number and $X$ is a complex sequence).
+    Proof.
+    Let $c,X$ be objects such that $(c,X) \in \mathbb{N} \times \CSq$.
+
+    Take objects $u,v$ such that $(c,X) = (u,v)$ and $u \in \mathbb{N}$ and $v \in \CSq$ (by Product).
+    $c = u$ and $X = v$ (by OrderedPair).
+    $c$ is a natural number.
+    Hence the thesis (by 1).
+    Qed.
+
+    Define $h(c,X) = \rst{a}{n}{z}{w}{X}$ for $(c,X)$ in $\mathbb{N} \times \CSq$.
+    (4) For all $c \in \mathbb{N}$ and all $X \in \CSq$ we have $(c,X) \in \dom(h)$ and $h(c,X) \in \CSq$.
+    Proof.
+    Let $c \in \mathbb{N}$ and $X \in \CSq$.
+    $(c,X) \in \mathbb{N} \times \CSq$ (by ProductElements).
+    $h(c,X) = \rst{a}{n}{z}{w}{X}$.
+    Hence the thesis (by 1, 2).
+    Qed.
+    (5) $h$ is a step map on $\CSq$ (by 4, StepMap).
+
+    (6) $\ccon{\czero}$ is a complex sequence and $\ccon{\czero} \in \CSq$ (by ZeroSeries, ComplexSequencesElements).
+    Take a recursion $f$ from $\ccon{\czero}$ via $h$ in $\CSq$ (by 5, 6, ClassRecursion).
+    (7) $\dom(f) = \mathbb{N}$ and $f(0) = \ccon{\czero}$ and for all $c \in \mathbb{N}$ we have $f(c) \in \CSq$ and $f(c + 1) = h(c,f(c))$ (by 5, 6, Recursion).
+    (8) For all natural numbers $c$ ($f(c)$ is a complex sequence and $f(c + 1) = \rst{a}{n}{z}{w}{f(c)}$).
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+    $f(c) \in \CSq$ and $f(c + 1) = h(c,f(c))$ (by 7).
+    $f(c)$ is a complex sequence (by 1).
+
+    $(c,f(c)) \in \mathbb{N} \times \CSq$ (by ProductElements).
+    $h(c,f(c)) = \rst{a}{n}{z}{w}{f(c)}$.
+    Hence the thesis.
+    Qed.
+    (9) $f$ is a series family (by 7, 8, SeriesFamily).
+    $f$ iterates $a$ by $z$ and $w$ at $n$ (by 7, 8, 9, RootIteration).
+    Hence the thesis (by 9).
+  \end{proof}
+
+  \begin{lemma}[RootIterationStable]
+    Let $a,f$ be series families. Let $z,w$ be complex numbers such that $z$ and $w$ prepare $a$. Assume $n \neq 0$.
+    Assume that $f$ iterates $a$ by $z$ and $w$ at $n$.
+    For all natural numbers $c$ ($c + 1$ is a natural number and $f(c)$ is a complex sequence and $f(c + 1)$ is a complex sequence and $f(c)(0) = \czero$ and $f(c + 1)(0) = \czero$ and $f(c)$ agrees with $f(c + 1)$ below $c$).
+  \end{lemma}
+  \begin{proof}[by induction on $c$]
+    Let $c$ be a natural number.
+    (0) $c + 1$ is a natural number and $f(c)$ is a complex sequence and $f(c + 1)$ is a complex sequence (by SuccessorNatural, FamilyTerm).
+    (1) $f(c + 1) = \rst{a}{n}{z}{w}{f(c)}$ (by RootIteration).
+    Case $c = 0$.
+    (2) $f(c)(0) = \czero$ (by RootIteration, ZeroNatural, ZeroSeries).
+    (3) $f(c + 1)(0) = \czero$ (by 0, 1, 2, RootStepHead).
+    Hence the thesis (by 0, 2, AgreeAtZero).
+    End.
+
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    (2) $c = j + 1$ (by SubAdd).
+    $j < c$ (by 2, LessSuccessor).
+    Hence $j \prec c$ (by InductionOrder).
+
+    (3) $f(j)$ is a complex sequence and $f(j)(0) = \czero$ and $f(c)(0) = \czero$ and $f(j)$ agrees with $f(c)$ below $j$ (by 2).
+    (4) $f(c + 1)(0) = \czero$ (by 0, 1, 3, RootStepHead).
+    (5) $f(c) = \rst{a}{n}{z}{w}{f(j)}$ (by 2, RootIteration).
+    (6) $\rst{a}{n}{z}{w}{f(j)}$ agrees with $\rst{a}{n}{z}{w}{f(c)}$ below $j + 1$ (by 0, 3, RootStepGain).
+    Hence the thesis (by 0, 1, 2, 3, 4, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{definition}[Resolvable]
+    Let $a$ be a series family.
+    $a$ is resolvable below $n$ iff there exists a complex sequence $F$ such that $F(0) = \czero$ and $\sevl{a}{n}{F} = \ccon{\czero}$.
+  \end{definition}
+
+  \begin{theorem}[SimpleRoot]
+    Let $a$ be a series family such that $a(0)(0) = \czero$ and $a(1)(0) \neq \czero$. Assume $n \neq 0$.
+    Then $n + 1$ is a natural number and $a$ is resolvable below $n + 1$.
+  \end{theorem}
+  \begin{proof}
+    Take complex numbers $z,w$ such that $z$ and $w$ prepare $a$ (by RootDataExist).
+    Take a series family $f$ such that $f$ iterates $a$ by $z$ and $w$ at $n$ (by RootIterationExists).
+    (1) For all natural numbers $c$ ($f(c)$ is a complex sequence and $f(c)(0) = \czero$ and $f(c)$ agrees with $f(c + 1)$ below $c$) (by RootIterationStable).
+    (2) $f$ stabilizes (by 1, Stabilizes).
+    Take a complex sequence $F$ such that $F$ agrees with $f(c)$ below $c$ for all natural numbers $c$ (by 2, StableLimit).
+
+    (3) $F(0) = \czero$.
+    Proof.
+    $F$ agrees with $f(1)$ below $1$ and $f(1)$ is a complex sequence and $f(1)(0) = \czero$ (by 1, OneNatural).
+    Hence the thesis (by OneNatural, ZeroNatural, ZeroLessOne, AgreeTerm).
+    Qed.
+
+    Take a complex sequence $G$ such that $G = \rst{a}{n}{z}{w}{F}$ (by RootStepTypes).
+    (4) $G$ agrees with $F$ below $i$ for all natural numbers $i$.
+    Proof.
+    Let $i$ be a natural number.
+    (5) $f(i)$ is a complex sequence and $f(i)(0) = \czero$ and $F$ agrees with $f(i)$ below $i$ (by 1).
+
+    (6a) $\rst{a}{n}{z}{w}{F}$ agrees with $\rst{a}{n}{z}{w}{f(i)}$ below $i + 1$ (by 3, 5, RootStepGain).
+    (6) $G$ agrees with $\rst{a}{n}{z}{w}{f(i)}$ below $i + 1$ (by 6a).
+    (7) $f(i + 1) = \rst{a}{n}{z}{w}{f(i)}$ (by RootIteration).
+    (8) $i + 1$ is a natural number and $f(i + 1)$ is a complex sequence and $F$ agrees with $f(i + 1)$ below $i + 1$ (by 1, SuccessorNatural).
+    (9) $f(i + 1)$ agrees with $F$ below $i + 1$ (by 8, AgreeSymmetric).
+
+    (10) $G$ agrees with $F$ below $i + 1$ (by 6, 7, 8, 9, AgreeTransitive).
+    $i \leq i + 1$ (by LessSuccessor, LessEq).
+    Hence the thesis (by 8, 10, AgreeShorter).
+    Qed.
+    (11) $G = F$ (by 4, AgreeEverywhere).
+    (12) $a(0)$ is a complex sequence and $\sevl{\ssh{a}}{n}{F}$ is a complex sequence and $a(1)(0)$ is a complex number (by RootStepTypes, OneNatural, ZeroNatural, FamilyTerm, ComplexTerm).
+    (13) $\cadd{a(1)(0)}{w} = \czero$ and $\cmul{z}{a(1)(0)} = (-1,0)$ (by RootData).
+    (14) $F = \cconv{\ccon{z}}{\cplus{a(0)}{\cconv{F}{\cplus{\sevl{\ssh{a}}{n}{F}}{\ccon{w}}}}}$ (by 11, RootIterationStep).
+
+    (15) $\cplus{a(0)}{\cconv{F}{\sevl{\ssh{a}}{n}{F}}} = \ccon{\czero}$ (by 12, 13, 14, FixedPointAlgebra).
+    (16) $\sevl{a}{n + 1}{F} = \cplus{a(0)}{\cconv{F}{\sevl{\ssh{a}}{n}{F}}}$ (by ValueSplit).
+    (17) $n + 1$ is a natural number (by SuccessorNatural).
+    (18) $a$ is resolvable below $n + 1$ (by 3, 15, 16, 17, Resolvable).
+    Hence the thesis (by 17, 18).
+  \end{proof}
+
+  \begin{lemma}[TwoTermFamilyExists]
+    Let $A,B$ be complex sequences.
+    Then there exists a series family $a$ such that $a(0) = A$ and $a(1) = B$.
+  \end{lemma}
+  \begin{proof}
+    (0) $A \in \CSq$ and $B \in \CSq$ (by ComplexSequencesElements).
+    Define \[ a(i) = \begin{cases} A & : i = 0 \\ B & : i \neq 0 \end{cases} \] for $i \in \mathbb{N}$.
+    (1) $a$ is a map such that $\dom(a) = \mathbb{N}$.
+    (2) For all natural numbers $i$ $a(i)$ is a complex sequence.
+    (3) $a$ is a series family (by 1, 2, SeriesFamily).
+    (4) $a(0) = A$ (by ZeroNatural).
+    (5) $a(1) = B$ (by OneNatural, ZeroNotOne).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{theorem}[SeriesInverseExists]
+    Let $U$ be a complex sequence such that $U(0) \neq \czero$.
+    Then there exists a complex sequence $V$ such that $\cconv{U}{V} = \ccon{\cone}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $U(0)$ is a complex number (by ZeroNatural, ComplexTerm).
+    Take a complex number $w$ such that $\cmul{U(0)}{w} = \cone$ (by 0, ComplexInverseExists).
+    (1) $\ccon{w}$ is a complex sequence and $\ccon{w}(0) = w$ (by CConFacts).
+    (2) $\ccon{\cone}$ is a complex sequence and $\ccon{\cone}(0) = \cone$ (by OneSeries).
+    (3) $\cconv{U}{\ccon{w}}$ is a complex sequence and $\sneg{\ccon{\cone}}$ is a complex sequence (by 1, 2, SeriesClosed, NegativeSeriesFacts).
+    Take a complex sequence $A$ such that $A = \cplus{\cconv{U}{\ccon{w}}}{\sneg{\ccon{\cone}}}$ (by 3, SeriesClosed).
+    (4) $A(0) = \czero$.
+
+    Proof.
+    (5) $\cconv{U}{\ccon{w}}(0) = \cmul{U(0)}{w}$ (by 1, CConvAtZero).
+    (6) $\cplus{\cconv{U}{\ccon{w}}}{\sneg{\ccon{\cone}}}(0) = \cadd{\cconv{U}{\ccon{w}}(0)}{\sneg{\ccon{\cone}}(0)}$ (by 3, ZeroNatural, SeriesSumValue).
+    (7) $\cplus{\ccon{\cone}}{\sneg{\ccon{\cone}}}(0) = \cadd{\ccon{\cone}(0)}{\sneg{\ccon{\cone}}(0)}$ (by 2, 3, ZeroNatural, SeriesSumValue).
+    (8) $\cplus{\ccon{\cone}}{\sneg{\ccon{\cone}}} = \ccon{\czero}$ (by 2, NegativeSeriesFacts).
+
+    (9) $\ccon{\czero}(0) = \czero$ (by ZeroNatural, ZeroSeries).
+    Hence the thesis (by 2, 5, 6, 7, 8, 9).
+    Qed.
+    Take a series family $a$ such that $a(0) = A$ and $a(1) = U$ (by TwoTermFamilyExists).
+    (10) $1$ is a natural number and $1 \neq 0$ (by OneNatural, ZeroNotOne).
+    (11) $a(0)(0) = \czero$ and $a(1)(0) \neq \czero$ (by 4).
+
+    (12) $1 + 1$ is a natural number and $a$ is resolvable below $1 + 1$ (by 10, 11, SimpleRoot).
+    Take a complex sequence $F$ such that $\sevl{a}{1 + 1}{F} = \ccon{\czero}$ (by 12, Resolvable).
+    (13) $\sevl{a}{1 + 1}{F} = \cplus{A}{\cconv{U}{F}}$.
+    Proof.
+    (14) $\sevl{a}{1 + 1}{F} = \cplus{\sevl{a}{1}{F}}{\cconv{a(1)}{\spw{F}{1}}}$ (by 10, ValueRules).
+    (15) $\sevl{a}{0 + 1}{F} = \cplus{\sevl{a}{0}{F}}{\cconv{a(0)}{\spw{F}{0}}}$ and $\sevl{a}{0}{F} = \ccon{\czero}$ (by ZeroNatural, ValueRules).
+    (16) $\spw{F}{0} = \ccon{\cone}$ and $\spw{F}{0 + 1} = \cconv{\spw{F}{0}}{F}$ (by ZeroNatural, PowerRules).
+    (17) $\spw{F}{1} = F$ (by 16, ZeroAdd, UnitConv).
+    (18) $\cconv{A}{\ccon{\cone}} = A$ and $\cplus{\ccon{\czero}}{A} = A$ (by UnitConv, ZeroConv).
+
+    (19) $\sevl{a}{1}{F} = A$ (by 15, 16, 18, ZeroAdd).
+    Hence the thesis (by 14, 17, 19).
+    Qed.
+    Take a complex sequence $V$ such that $V = \cplus{\ccon{w}}{F}$ (by 1, SeriesClosed).
+    (20) $\cconv{U}{V} = \cplus{\cconv{U}{\ccon{w}}}{\cconv{U}{F}}$ (by 1, SeriesDistributive).
+
+    (21) $\cconv{U}{F}$ is a complex sequence and $\cconv{U}{V}$ is a complex sequence (by SeriesClosed).
+    (22) $\cplus{\sneg{\ccon{\cone}}}{\cconv{U}{V}} = \ccon{\czero}$.
+    Proof.
+    Take a complex sequence $P$ such that $P = \cconv{U}{\ccon{w}}$ (by 3).
+    Take a complex sequence $N$ such that $N = \sneg{\ccon{\cone}}$ (by 3).
+    Take a complex sequence $Q$ such that $Q = \cconv{U}{F}$ (by 21).
+
+    (23) $\cplus{\cplus{P}{N}}{Q} = \ccon{\czero}$ (by 12, 13).
+    (24) $\cplus{P}{N} = \cplus{N}{P}$ (by CPlusLaws).
+    (25) $\cplus{\cplus{N}{P}}{Q} = \cplus{N}{\cplus{P}{Q}}$ (by CPlusLaws).
+    Hence the thesis (by 20, 23, 24, 25).
+    Qed.
+    (26) $\cplus{\sneg{\ccon{\cone}}}{\ccon{\cone}} = \ccon{\czero}$ (by 2, NegativeSeriesFacts).
+    (27) $\cconv{U}{V} = \ccon{\cone}$ (by 2, 3, 21, 22, 26, SumCancel).
+    Hence the thesis (by 27).
+  \end{proof}
+\end{forthel}
+
+\end{document}

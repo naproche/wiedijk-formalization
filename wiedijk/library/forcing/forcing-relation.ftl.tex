@@ -1,0 +1,642 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ The Forcing Relation}
+\author{Forcing}
+\date{}
+\longterms
+
+\begin{document}
+\maketitle
+
+\noindent
+We define $\zfrc{p}{\varphi}{s}$: the condition $p$ forces the formula $\varphi$ if the free variables $v_i$ are interpreted by the names $s(i)$. The definition follows the truth definition of theorem 6. There is only one relation for all formulas, so all theorems on forcing can be proved by induction inside the library, and the
+schemes of separation and replacement can be treated as single statements.
+
+\begin{forthel}
+  [read \path{wiedijk/library/logic/set-formulas.ftl.tex}]
+
+  [read \path{wiedijk/library/forcing/name-membership.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+
+  [synonym valuation/-s]
+\end{forthel}
+
+
+\section{Valuations}
+
+A valuation $s$ gives a name to every variable. We write $\zat{s}{i}$ for the value at $i$, and $\zupd{s}{i}{x}$ for the valuation that has the value $x$ at $i$ and agrees with $s$ elsewhere.
+
+\begin{forthel}
+  Let $x,y,z$ denote names.
+  Let $p,q,r$ denote conditions.
+  Let $W,V$ denote classes.
+  Let $a,b,m,n$ denote formulas.
+  Let $i,j$ denote indices.
+
+  \begin{definition}[Valuations]
+    $\zVal = \{ s \mid s \text{ is a function} \text{ and } \dom(s) = \mathbb{N} \text{ and for all } i \in \mathbb{N} \text{ } s(i) \in \zNam \}$.
+  \end{definition}
+
+  \begin{definition}[Valuation]
+    A valuation is an element of $\zVal$.
+  \end{definition}
+
+  Let $s,t$ denote valuations.
+
+  \begin{definition}[ValueAt]
+    $\zat{s}{i}$ is a name such that $\zat{s}{i} = s(i)$.
+  \end{definition}
+
+  \begin{lemma}[ValuationsEqual]
+    Assume that for all indices $j$ $\zat{s}{j} = \zat{t}{j}$. Then $s = t$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is a map and $t$ is a map and $\dom(s) = \mathbb{N}$ and $\dom(t) = \mathbb{N}$ (by Valuations).
+    (1) $\dom(s) = \dom(t)$ (by Valuations).
+    (2) For all $j \in \dom(s)$ $s(j) = t(j)$ (by Valuations, ValueAt).
+    Hence the thesis (by 1, 2, MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[ChangedValuationExists]
+    There exists a valuation $t$ such that $\zat{t}{i} = x$ and for all indices $j$ if $j \neq i$ then $\zat{t}{j} = \zat{s}{j}$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ g(j) = \begin{cases} x & : j = i \\ \zat{s}{j} & : j \neq i \end{cases} \] for $j \in \mathbb{N}$.
+
+    (1) For all $j \in \mathbb{N}$ $g(j) \in \zNam$.
+
+    Proof.
+    Let $j \in \mathbb{N}$.
+
+    Case $j = i$. Then $g(j) = x$. End.
+
+    Case $j \neq i$. Then $g(j) = \zat{s}{j}$. End.
+    Qed.
+
+    $g$ is a function (by FunctionExistence, NumbersSet).
+    $g \in \zVal$ (by 1, Valuations).
+    $\zat{g}{i} = x$ (by ValueAt).
+    For all indices $j$ if $j \neq i$ then $\zat{g}{j} = \zat{s}{j}$ (by ValueAt).
+  \end{proof}
+
+  \begin{definition}[ChangedValuation]
+    $\zupd{s}{i}{x}$ is a valuation $t$ such that $\zat{t}{i} = x$ and for all indices $j$ if $j \neq i$ then $\zat{t}{j} = \zat{s}{j}$.
+  \end{definition}
+\end{forthel}
+
+
+\section{Tables}
+
+A class $W$ of triples $((\varphi,s),p)$ is meant as a \emph{table}: it records that $p$ forces $\varphi$ under $s$. The \emph{clause} for $\varphi$ says what has to be the case for $((\varphi,s),p)$, in terms of the entries of $W$ for the parts of $\varphi$:
+$p$ forces $\neg\varphi$ if no $q \zleqc p$ forces $\varphi$; $p$ forces $\varphi \rightarrow \psi$ if every $q \zleqc p$ that forces $\varphi$ also forces $\psi$; $p$ forces $\forall v_i\,\varphi$ if it forces $\varphi$ for every name as the value of $v_i$.
+
+\begin{forthel}
+  Let $x,y,z$ denote names.
+  Let $p,q,r$ denote conditions.
+  Let $W,V$ denote classes.
+  Let $a,b,m,n$ denote formulas.
+  Let $i,j$ denote indices.
+  Let $s,t$ denote valuations.
+
+  \begin{definition}[RecordsTruth]
+    $\zrec{W}{p}{n}{s}$ iff $((n,s),p) \in W$.
+  \end{definition}
+
+  \begin{definition}[AtomClause]
+    $\zcat{p}{n}{s}$ iff (there exist $i$ and $j$ such that $n = \zfmem{i}{j}$ and $\zfin{p}{\zat{s}{i}}{\zat{s}{j}}$) or
+    (there exist $i$ and $j$ such that $n = \zfequ{i}{j}$ and $\zfeq{p}{\zat{s}{i}}{\zat{s}{j}}$).
+  \end{definition}
+
+  \begin{definition}[NegClause]
+    $\zcne{W}{p}{a}{s}$ iff for all conditions $q$ if $q \zleqc p$ then it is wrong that $\zrec{W}{q}{a}{s}$.
+  \end{definition}
+
+  \begin{definition}[ImpClause]
+    $\zcim{W}{p}{a}{b}{s}$ iff for all conditions $q$ if $q \zleqc p$ and $\zrec{W}{q}{a}{s}$ then $\zrec{W}{q}{b}{s}$.
+  \end{definition}
+
+  \begin{definition}[AllClause]
+    $\zcfa{W}{p}{i}{a}{s}$ iff for all names $x$ $\zrec{W}{p}{a}{\zupd{s}{i}{x}}$.
+  \end{definition}
+
+  \begin{definition}[NegationCase]
+    $\zkne{W}{p}{n}{s}$ iff there exists a formula $a$ such that $n = \zfneg{a}$ and $\zcne{W}{p}{a}{s}$.
+  \end{definition}
+
+  \begin{definition}[ImplicationCase]
+    $\zkim{W}{p}{n}{s}$ iff there exist $a$ and $b$ such that $n = \zfimp{a}{b}$ and $\zcim{W}{p}{a}{b}{s}$.
+  \end{definition}
+
+  \begin{definition}[ForallCase]
+    $\zkfa{W}{p}{n}{s}$ iff there exist $i$ and $a$ such that $n = \zfall{i}{a}$ and $\zcfa{W}{p}{i}{a}{s}$.
+  \end{definition}
+
+  \begin{definition}[Clause]
+    $\zcla{W}{p}{n}{s}$ iff $\zcat{p}{n}{s}$ or $\zkne{W}{p}{n}{s}$ or $\zkim{W}{p}{n}{s}$ or $\zkfa{W}{p}{n}{s}$.
+  \end{definition}
+\end{forthel}
+
+
+\section{The clauses are local}
+
+The clause for $\varphi$ depends only on the entries of $W$ for smaller formulas.
+
+\begin{forthel}
+  Let $x,y,z$ denote names.
+  Let $p,q,r$ denote conditions.
+  Let $W,V$ denote classes.
+  Let $a,b,m,n$ denote formulas.
+  Let $i,j$ denote indices.
+  Let $s,t$ denote valuations.
+
+  \begin{definition}[ClauseAgree]
+    $\zagr{V}{W}{n}$ iff for all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles n$ then
+    ($\zrec{V}{p}{m}{s}$ iff $\zrec{W}{p}{m}{s}$).
+  \end{definition}
+
+  \begin{lemma}[ClauseAgreeSymmetric]
+    Assume $\zagr{V}{W}{n}$. Then $\zagr{W}{V}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles n$ then
+    ($\zrec{W}{p}{m}{s}$ iff $\zrec{V}{p}{m}{s}$) (by ClauseAgree).
+    Hence the thesis (by 1, ClauseAgree).
+  \end{proof}
+
+  \begin{lemma}[ClauseAgreeBelow]
+    Assume $\zagr{V}{W}{n}$ and $m \zles n$. Then $\zagr{V}{W}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all formulas $a$ and all valuations $s$ and all conditions $p$ if $a \zles m$ then
+    ($\zrec{V}{p}{a}{s}$ iff $\zrec{W}{p}{a}{s}$) (by ClauseAgree, NumberLessTransitive).
+    Hence the thesis (by 1, ClauseAgree).
+  \end{proof}
+
+  \begin{lemma}[NegationLocal]
+    Assume $\zagr{V}{W}{n}$ and $\zkne{V}{p}{n}{s}$. Then $\zkne{W}{p}{n}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Take a formula $a$ such that $n = \zfneg{a}$ and $\zcne{V}{p}{a}{s}$ (by NegationCase).
+    $a \zles n$ (by PartsBelow).
+    (1) For all conditions $q$ if $q \zleqc p$ then it is wrong that $\zrec{W}{q}{a}{s}$ (by ClauseAgree, NegClause).
+    $\zcne{W}{p}{a}{s}$ (by 1, NegClause).
+    Hence the thesis (by NegationCase).
+  \end{proof}
+
+  \begin{lemma}[ImplicationLocal]
+    Assume $\zagr{V}{W}{n}$ and $\zkim{V}{p}{n}{s}$. Then $\zkim{W}{p}{n}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Take formulas $a,b$ such that $n = \zfimp{a}{b}$ and $\zcim{V}{p}{a}{b}{s}$ (by ImplicationCase).
+    $a \zles n$ and $b \zles n$ (by PartsBelow).
+    (1) For all conditions $q$ if $q \zleqc p$ and $\zrec{W}{q}{a}{s}$ then $\zrec{W}{q}{b}{s}$ (by ClauseAgree, ImpClause).
+    $\zcim{W}{p}{a}{b}{s}$ (by 1, ImpClause).
+    Hence the thesis (by ImplicationCase).
+  \end{proof}
+
+  \begin{lemma}[ForallLocal]
+    Assume $\zagr{V}{W}{n}$ and $\zkfa{V}{p}{n}{s}$. Then $\zkfa{W}{p}{n}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Take an index $i$ and a formula $a$ such that $n = \zfall{i}{a}$ and $\zcfa{V}{p}{i}{a}{s}$ (by ForallCase).
+    $a \zles n$ (by PartsBelow).
+    (1) For all names $x$ $\zrec{W}{p}{a}{\zupd{s}{i}{x}}$ (by ClauseAgree, AllClause).
+    $\zcfa{W}{p}{i}{a}{s}$ (by 1, AllClause).
+    Hence the thesis (by ForallCase).
+  \end{proof}
+
+  \begin{lemma}[ClauseLocal]
+    Assume $\zagr{V}{W}{n}$. Then $\zcla{V}{p}{n}{s}$ iff $\zcla{W}{p}{n}{s}$.
+  \end{lemma}
+  \begin{proof}
+    $\zagr{W}{V}{n}$ (by ClauseAgreeSymmetric).
+    If $\zcla{V}{p}{n}{s}$ then $\zcla{W}{p}{n}{s}$ (by Clause, NegationLocal, ImplicationLocal, ForallLocal).
+    If $\zcla{W}{p}{n}{s}$ then $\zcla{V}{p}{n}{s}$ (by Clause, NegationLocal, ImplicationLocal, ForallLocal).
+  \end{proof}
+\end{forthel}
+
+
+\section{Existence and uniqueness of tables}
+
+A table \emph{below} $n$ satisfies the clauses for all formulas $\varphi < n$. Two such tables agree below $n$, and by induction there are tables below every $n$.
+
+\begin{forthel}
+  Let $x,y,z$ denote names.
+  Let $p,q,r$ denote conditions.
+  Let $W,V$ denote classes.
+  Let $a,b,m,n$ denote formulas.
+  Let $i,j$ denote indices.
+  Let $s,t$ denote valuations.
+
+  \begin{definition}[ForcingTable]
+    $\ztbl{W}{n}$ iff for all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles n$ then
+    ($\zrec{W}{p}{m}{s}$ iff $\zcla{W}{p}{m}{s}$).
+  \end{definition}
+
+  \begin{definition}[SameEntries]
+    $\zsme{V}{W}{m}$ iff for all valuations $s$ and all conditions $p$ ($\zrec{V}{p}{m}{s}$ iff $\zrec{W}{p}{m}{s}$).
+  \end{definition}
+
+  \begin{lemma}[AgreeFromEntries]
+    Assume that for all formulas $m$ if $m \zles n$ then $\zsme{V}{W}{m}$. Then $\zagr{V}{W}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles n$ then
+    ($\zrec{V}{p}{m}{s}$ iff $\zrec{W}{p}{m}{s}$) (by SameEntries).
+    Hence the thesis (by 1, ClauseAgree).
+  \end{proof}
+
+  \begin{lemma}[TableEntry]
+    Assume $\ztbl{W}{n}$ and $m \zles n$. Then $\zrec{W}{p}{m}{s}$ iff $\zcla{W}{p}{m}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ForcingTable).
+  \end{proof}
+
+  \begin{lemma}[SameEntriesStep]
+    Assume $\ztbl{V}{n}$ and $\ztbl{W}{n}$ and $m \zles n$ and $\zagr{V}{W}{m}$. Then $\zsme{V}{W}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all valuations $s$ and all conditions $p$ ($\zrec{V}{p}{m}{s}$ iff $\zrec{W}{p}{m}{s}$).
+
+    Proof.
+    Let $s$ be a valuation. Let $p$ be a condition.
+    (2) $\zrec{V}{p}{m}{s}$ iff $\zcla{V}{p}{m}{s}$ (by TableEntry).
+    (3) $\zrec{W}{p}{m}{s}$ iff $\zcla{W}{p}{m}{s}$ (by TableEntry).
+    (4) $\zcla{V}{p}{m}{s}$ iff $\zcla{W}{p}{m}{s}$ (by ClauseLocal).
+    Hence the thesis (by 2, 3, 4).
+    Qed.
+
+    Hence the thesis (by 1, SameEntries).
+  \end{proof}
+
+  \begin{lemma}[ForcingTablesAgree]
+    Assume $\ztbl{V}{n}$ and $\ztbl{W}{n}$. Then $\zagr{V}{W}{n}$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{ m \mid m \text{ is a formula} \text{ and if } m \zles n \text{ then } \zsme{V}{W}{m} \}$.
+
+    (1) For all formulas $m$ if (for all formulas $a$ if $a \zles m$ then $a \in A$) then $m \in A$.
+
+    Proof.
+    Let $m$ be a formula. Assume that for all formulas $a$ if $a \zles m$ then $a \in A$.
+
+    (2) If $m \zles n$ then $\zsme{V}{W}{m}$.
+
+    Proof.
+    Assume $m \zles n$.
+    (3) For all formulas $a$ if $a \zles m$ then $\zsme{V}{W}{a}$ (by NumberLessTransitive).
+    (4) $\zagr{V}{W}{m}$ (by 3, AgreeFromEntries).
+    Hence the thesis (by 4, SameEntriesStep).
+    Qed.
+
+    Hence the thesis (by 2).
+    Qed.
+
+    $A$ is progressive (by 1, ProgressiveClass).
+    (5) Every formula belongs to $A$ (by SmallerFormulas).
+    (6) For all formulas $m$ if $m \zles n$ then $\zsme{V}{W}{m}$ (by 5).
+    Hence the thesis (by 6, AgreeFromEntries).
+  \end{proof}
+
+  \begin{definition}[NextEntry]
+    $\znxt{W}{n}{p}{m}{s}$ iff ($m \zles n$ and $\zrec{W}{p}{m}{s}$) or ($m = n$ and $\zcla{W}{p}{n}{s}$).
+  \end{definition}
+
+  \begin{lemma}[ForcingTableStep]
+    Assume $\ztbl{W}{n}$. Then there exists a class $V$ such that $\ztbl{V}{\zsuc{n}}$.
+  \end{lemma}
+  \begin{proof}
+    Define $V = \{ ((m,s),p) \mid m \text{ is a formula} \text{ and } s \text{ is a valuation} \text{ and } p \text{ is a condition} \text{ and } \znxt{W}{n}{p}{m}{s} \}$.
+    (1) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $\znxt{W}{n}{p}{m}{s}$ then $\zrec{V}{p}{m}{s}$ (by RecordsTruth).
+
+    (2) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $\zrec{V}{p}{m}{s}$ then $\znxt{W}{n}{p}{m}{s}$.
+
+    Proof.
+    Let $m$ be a formula. Let $s$ be a valuation. Let $p$ be a condition. Assume $\zrec{V}{p}{m}{s}$.
+    $((m,s),p) \in V$ (by RecordsTruth).
+    Take a formula $a$ and a valuation $t$ and a condition $q$ such that $((m,s),p) = ((a,t),q)$ and $\znxt{W}{n}{q}{a}{t}$ (by RecordsTruth).
+    $(m,s) = (a,t)$ and $p = q$ (by OrderedPair).
+    $m = a$ and $s = t$ (by OrderedPair).
+    Hence the thesis (by OrderedPair).
+    Qed.
+
+    (3) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles n$ then ($\zrec{V}{p}{m}{s}$ iff $\zrec{W}{p}{m}{s}$)
+    (by 1, 2, NextEntry, NumberLessDifferent).
+    (4) $\zagr{V}{W}{n}$ (by 3, ClauseAgree).
+    (5) For all valuations $s$ and all conditions $p$ ($\zrec{V}{p}{n}{s}$ iff $\zcla{W}{p}{n}{s}$) (by 1, 2, NextEntry, NumberLessDifferent).
+
+    (6) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles \zsuc{n}$ then ($\zrec{V}{p}{m}{s}$ iff $\zcla{V}{p}{m}{s}$).
+
+    Proof.
+    Let $m$ be a formula. Let $s$ be a valuation. Let $p$ be a condition. Assume $m \zles \zsuc{n}$.
+    $m \zles n$ or $m = n$ (by BelowNextNumber).
+
+    Case $m = n$. Hence the thesis (by 4, 5, ClauseLocal). End.
+
+    Case $m \zles n$.
+    $\zagr{V}{W}{m}$ (by 4, ClauseAgreeBelow).
+    $\zcla{V}{p}{m}{s}$ iff $\zcla{W}{p}{m}{s}$ (by ClauseLocal).
+    $\zrec{W}{p}{m}{s}$ iff $\zcla{W}{p}{m}{s}$ (by ForcingTable).
+    $\zrec{V}{p}{m}{s}$ iff $\zrec{W}{p}{m}{s}$ (by 3).
+    Hence the thesis (by 3).
+    End.
+    Qed.
+
+    $\ztbl{V}{\zsuc{n}}$ (by 6, ForcingTable).
+  \end{proof}
+
+  \begin{definition}[HasTable]
+    $\zhtb{n}$ iff there exists a class $W$ such that $\ztbl{W}{n}$.
+  \end{definition}
+
+  \begin{theorem}[ForcingTablesExist]
+    $\zhtb{n}$.
+  \end{theorem}
+  \begin{proof}
+    Define $A = \{ m \mid m \text{ is a formula} \text{ and } \zhtb{m} \}$.
+    (1) For all formulas $m$ and all valuations $s$ and all conditions $p$ if $m \zles \zzer$ then
+    ($\zrec{\emptyset}{p}{m}{s}$ iff $\zcla{\emptyset}{p}{m}{s}$) (by NumberNotBelowZero).
+    $\ztbl{\emptyset}{\zzer}$ (by 1, ForcingTable).
+    $\zhtb{\zzer}$ (by HasTable).
+    (2) $\zzer \in A$ (by HasTable).
+    (3) For all $m \in \mathbb{N}$ if $m \in A$ then $\zsuc{m} \in A$ (by HasTable, ForcingTableStep).
+    $\mathbb{N} \subseteq A$ (by 2, 3, NumberInduction).
+    Hence the thesis (by Subclass, MemberNatural).
+  \end{proof}
+\end{forthel}
+
+
+\section{The forcing relation}
+
+$p$ forces $\varphi$ under $s$ if some table below $\varphi + 1$ records it.
+
+\begin{forthel}
+  Let $x,y,z$ denote names.
+  Let $p,q,r$ denote conditions.
+  Let $W,V$ denote classes.
+  Let $a,b,m,n$ denote formulas.
+  Let $i,j$ denote indices.
+  Let $s,t$ denote valuations.
+
+  \begin{definition}[Forces]
+    $\zfrc{p}{n}{s}$ iff there exists a class $W$ such that $\ztbl{W}{\zsuc{n}}$ and $\zrec{W}{p}{n}{s}$.
+  \end{definition}
+
+  \begin{definition}[RecordsForcing]
+    $\zrcf{W}$ iff for all formulas $n$ and all valuations $s$ and all conditions $p$ ($\zrec{W}{p}{n}{s}$ iff $\zfrc{p}{n}{s}$).
+  \end{definition}
+
+  \begin{lemma}[ForcingRecorded]
+    There exists a class $W$ such that $\zrcf{W}$.
+  \end{lemma}
+  \begin{proof}
+    Define $W = \{ ((n,s),p) \mid n \text{ is a formula} \text{ and } s \text{ is a valuation} \text{ and } p \text{ is a condition} \text{ and } \zfrc{p}{n}{s} \}$.
+    (1) For all formulas $n$ and all valuations $s$ and all conditions $p$ if $\zfrc{p}{n}{s}$ then $\zrec{W}{p}{n}{s}$ (by RecordsTruth).
+
+    (2) For all formulas $n$ and all valuations $s$ and all conditions $p$ if $\zrec{W}{p}{n}{s}$ then $\zfrc{p}{n}{s}$.
+
+    Proof.
+    Let $n$ be a formula. Let $s$ be a valuation. Let $p$ be a condition. Assume $\zrec{W}{p}{n}{s}$.
+    $((n,s),p) \in W$ (by RecordsTruth).
+    Take a formula $m$ and a valuation $t$ and a condition $q$ such that $((n,s),p) = ((m,t),q)$ and $\zfrc{q}{m}{t}$ (by RecordsTruth).
+    $(n,s) = (m,t)$ and $p = q$ (by OrderedPair).
+    $n = m$ and $s = t$ (by OrderedPair).
+    Hence the thesis (by OrderedPair).
+    Qed.
+
+    $\zrcf{W}$ (by 1, 2, RecordsForcing).
+  \end{proof}
+
+  \begin{lemma}[TableBelow]
+    Assume $\ztbl{W}{n}$ and $m \zles n$. Then $\ztbl{W}{\zsuc{m}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all formulas $a$ and all valuations $s$ and all conditions $p$ if $a \zles \zsuc{m}$ then
+    ($\zrec{W}{p}{a}{s}$ iff $\zcla{W}{p}{a}{s}$) (by ForcingTable, BelowNextNumber, NumberLessTransitive).
+    Hence the thesis (by 1, ForcingTable).
+  \end{proof}
+
+  \begin{lemma}[TableForces]
+    Assume $\ztbl{W}{n}$ and $m \zles n$. Then $\zrec{W}{p}{m}{s}$ iff $\zfrc{p}{m}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\ztbl{W}{\zsuc{m}}$ (by TableBelow).
+    (2) $m \zles \zsuc{m}$ (by BelowNextNumber).
+    If $\zrec{W}{p}{m}{s}$ then $\zfrc{p}{m}{s}$ (by 1, Forces).
+
+    If $\zfrc{p}{m}{s}$ then $\zrec{W}{p}{m}{s}$.
+
+    Proof.
+    Assume $\zfrc{p}{m}{s}$.
+    Take a class $V$ such that $\ztbl{V}{\zsuc{m}}$ and $\zrec{V}{p}{m}{s}$ (by Forces).
+    $\zagr{V}{W}{\zsuc{m}}$ (by 1, ForcingTablesAgree).
+    Hence the thesis (by 2, ClauseAgree).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[ForcesClause]
+    Assume $\zrcf{V}$. Then $\zfrc{p}{n}{s}$ iff $\zcla{V}{p}{n}{s}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $W$ such that $\ztbl{W}{\zsuc{n}}$ (by ForcingTablesExist, HasTable).
+    (1) $n \zles \zsuc{n}$ (by BelowNextNumber).
+    (2) For all formulas $a$ and all valuations $t$ and all conditions $q$ if $a \zles n$ then ($\zrec{W}{q}{a}{t}$ iff $\zrec{V}{q}{a}{t}$)
+    (by BelowNextNumber, TableForces, RecordsForcing).
+    (3) $\zagr{W}{V}{n}$ (by 2, ClauseAgree).
+    (4) $\zfrc{p}{n}{s}$ iff $\zrec{W}{p}{n}{s}$ (by 1, TableForces).
+    (5) $\zrec{W}{p}{n}{s}$ iff $\zcla{W}{p}{n}{s}$ (by 1, TableEntry).
+    (6) $\zcla{W}{p}{n}{s}$ iff $\zcla{V}{p}{n}{s}$ (by 3, ClauseLocal).
+    Hence the thesis (by 4, 5, 6).
+  \end{proof}
+\end{forthel}
+
+Every formula has exactly one of the five forms, so its clause is the clause for its form.
+
+\begin{forthel}
+  \begin{lemma}[MemNotCompound]
+    It is wrong that $\zkne{W}{p}{\zfmem{i}{j}}{s}$ or $\zkim{W}{p}{\zfmem{i}{j}}{s}$ or $\zkfa{W}{p}{\zfmem{i}{j}}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (1) It is wrong that $\zkne{W}{p}{\zfmem{i}{j}}{s}$ (by NegationCase, MemOther).
+    (2) It is wrong that $\zkim{W}{p}{\zfmem{i}{j}}{s}$ (by ImplicationCase, MemOther).
+    (3) It is wrong that $\zkfa{W}{p}{\zfmem{i}{j}}{s}$ (by ForallCase, MemOther).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[EquNotCompound]
+    It is wrong that $\zkne{W}{p}{\zfequ{i}{j}}{s}$ or $\zkim{W}{p}{\zfequ{i}{j}}{s}$ or $\zkfa{W}{p}{\zfequ{i}{j}}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (1) It is wrong that $\zkne{W}{p}{\zfequ{i}{j}}{s}$ (by NegationCase, EquOther).
+    (2) It is wrong that $\zkim{W}{p}{\zfequ{i}{j}}{s}$ (by ImplicationCase, EquOther).
+    (3) It is wrong that $\zkfa{W}{p}{\zfequ{i}{j}}{s}$ (by ForallCase, EquOther).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[NegNotOther]
+    It is wrong that $\zcat{p}{\zfneg{a}}{s}$ or $\zkim{W}{p}{\zfneg{a}}{s}$ or $\zkfa{W}{p}{\zfneg{a}}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (1) It is wrong that $\zcat{p}{\zfneg{a}}{s}$ (by AtomClause, MemOther, EquOther).
+    (2) It is wrong that $\zkim{W}{p}{\zfneg{a}}{s}$ (by ImplicationCase, NegOther).
+    (3) It is wrong that $\zkfa{W}{p}{\zfneg{a}}{s}$ (by ForallCase, NegOther).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ImpNotOther]
+    It is wrong that $\zcat{p}{\zfimp{a}{b}}{s}$ or $\zkne{W}{p}{\zfimp{a}{b}}{s}$ or $\zkfa{W}{p}{\zfimp{a}{b}}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (1) It is wrong that $\zcat{p}{\zfimp{a}{b}}{s}$ (by AtomClause, MemOther, EquOther).
+    (2) It is wrong that $\zkne{W}{p}{\zfimp{a}{b}}{s}$ (by NegationCase, NegOther).
+    (3) It is wrong that $\zkfa{W}{p}{\zfimp{a}{b}}{s}$ (by ForallCase, ImpOther).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[AllNotOther]
+    It is wrong that $\zcat{p}{\zfall{i}{a}}{s}$ or $\zkne{W}{p}{\zfall{i}{a}}{s}$ or $\zkim{W}{p}{\zfall{i}{a}}{s}$.
+  \end{lemma}
+  \begin{proof}
+    (1) It is wrong that $\zcat{p}{\zfall{i}{a}}{s}$ (by AtomClause, MemOther, EquOther).
+    (2) It is wrong that $\zkne{W}{p}{\zfall{i}{a}}{s}$ (by NegationCase, NegOther).
+    (3) It is wrong that $\zkim{W}{p}{\zfall{i}{a}}{s}$ (by ImplicationCase, ImpOther).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MemClause]
+    $\zcat{p}{\zfmem{i}{j}}{s}$ iff $\zfin{p}{\zat{s}{i}}{\zat{s}{j}}$.
+  \end{lemma}
+  \begin{proof}
+    If $\zfin{p}{\zat{s}{i}}{\zat{s}{j}}$ then $\zcat{p}{\zfmem{i}{j}}{s}$ (by AtomClause).
+
+    If $\zcat{p}{\zfmem{i}{j}}{s}$ then $\zfin{p}{\zat{s}{i}}{\zat{s}{j}}$.
+
+    Proof.
+    Assume $\zcat{p}{\zfmem{i}{j}}{s}$.
+    Take formulas $a,b$ such that $\zfmem{i}{j} = \zfmem{a}{b}$ and $\zfin{p}{\zat{s}{a}}{\zat{s}{b}}$ (by AtomClause, MemOther).
+    $i = a$ and $j = b$ (by MemInjective).
+    Hence the thesis (by MemInjective).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[EquClause]
+    $\zcat{p}{\zfequ{i}{j}}{s}$ iff $\zfeq{p}{\zat{s}{i}}{\zat{s}{j}}$.
+  \end{lemma}
+  \begin{proof}
+    If $\zfeq{p}{\zat{s}{i}}{\zat{s}{j}}$ then $\zcat{p}{\zfequ{i}{j}}{s}$ (by AtomClause).
+
+    If $\zcat{p}{\zfequ{i}{j}}{s}$ then $\zfeq{p}{\zat{s}{i}}{\zat{s}{j}}$.
+
+    Proof.
+    Assume $\zcat{p}{\zfequ{i}{j}}{s}$.
+    Take formulas $a,b$ such that $\zfequ{i}{j} = \zfequ{a}{b}$ and $\zfeq{p}{\zat{s}{a}}{\zat{s}{b}}$ (by AtomClause, MemOther).
+    $i = a$ and $j = b$ (by EquInjective).
+    Hence the thesis (by EquInjective).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[NegationCaseOf]
+    $\zkne{W}{p}{\zfneg{a}}{s}$ iff $\zcne{W}{p}{a}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by NegationCase, NegInjective).
+  \end{proof}
+
+  \begin{lemma}[ImplicationCaseOf]
+    $\zkim{W}{p}{\zfimp{a}{b}}{s}$ iff $\zcim{W}{p}{a}{b}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ImplicationCase, ImpInjective).
+  \end{proof}
+
+  \begin{lemma}[ForallCaseOf]
+    $\zkfa{W}{p}{\zfall{i}{a}}{s}$ iff $\zcfa{W}{p}{i}{a}{s}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ForallCase, AllInjective).
+  \end{proof}
+\end{forthel}
+
+
+\section{The five clauses}
+
+\begin{forthel}
+  Let $x,y,z$ denote names.
+  Let $p,q,r$ denote conditions.
+  Let $W,V$ denote classes.
+  Let $a,b,m,n$ denote formulas.
+  Let $i,j$ denote indices.
+  Let $s,t$ denote valuations.
+
+  \begin{theorem}[ForcesMem]
+    $\zfrc{p}{\zfmem{i}{j}}{s}$ iff $\zfin{p}{\zat{s}{i}}{\zat{s}{j}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $W$ such that $\zrcf{W}$ (by ForcingRecorded).
+    (1) $\zfrc{p}{\zfmem{i}{j}}{s}$ iff $\zcla{W}{p}{\zfmem{i}{j}}{s}$ (by ForcesClause).
+    (2) $\zcla{W}{p}{\zfmem{i}{j}}{s}$ iff $\zcat{p}{\zfmem{i}{j}}{s}$ (by Clause, MemNotCompound).
+    Hence the thesis (by 1, 2, MemClause).
+  \end{proof}
+
+  \begin{theorem}[ForcesEqu]
+    $\zfrc{p}{\zfequ{i}{j}}{s}$ iff $\zfeq{p}{\zat{s}{i}}{\zat{s}{j}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $W$ such that $\zrcf{W}$ (by ForcingRecorded).
+    (1) $\zfrc{p}{\zfequ{i}{j}}{s}$ iff $\zcla{W}{p}{\zfequ{i}{j}}{s}$ (by ForcesClause).
+    (2) $\zcla{W}{p}{\zfequ{i}{j}}{s}$ iff $\zcat{p}{\zfequ{i}{j}}{s}$ (by Clause, EquNotCompound).
+    Hence the thesis (by 1, 2, EquClause).
+  \end{proof}
+
+  \begin{definition}[NoneBelow]
+    $\znob{p}{a}{s}$ iff for all conditions $q$ if $q \zleqc p$ then it is wrong that $\zfrc{q}{a}{s}$.
+  \end{definition}
+
+  \begin{theorem}[ForcesNeg]
+    $\zfrc{p}{\zfneg{a}}{s}$ iff $\znob{p}{a}{s}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $W$ such that $\zrcf{W}$ (by ForcingRecorded).
+    (1) $\zfrc{p}{\zfneg{a}}{s}$ iff $\zcla{W}{p}{\zfneg{a}}{s}$ (by ForcesClause).
+    (2) $\zcla{W}{p}{\zfneg{a}}{s}$ iff $\zkne{W}{p}{\zfneg{a}}{s}$ (by Clause, NegNotOther).
+    (3) $\zcne{W}{p}{a}{s}$ iff $\znob{p}{a}{s}$ (by NegClause, NoneBelow, RecordsForcing).
+    Hence the thesis (by 1, 2, 3, NegationCaseOf).
+  \end{proof}
+
+  \begin{definition}[AllBelow]
+    $\zalb{p}{a}{b}{s}$ iff for all conditions $q$ if $q \zleqc p$ and $\zfrc{q}{a}{s}$ then $\zfrc{q}{b}{s}$.
+  \end{definition}
+
+  \begin{theorem}[ForcesImp]
+    $\zfrc{p}{\zfimp{a}{b}}{s}$ iff $\zalb{p}{a}{b}{s}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $W$ such that $\zrcf{W}$ (by ForcingRecorded).
+    (1) $\zfrc{p}{\zfimp{a}{b}}{s}$ iff $\zcla{W}{p}{\zfimp{a}{b}}{s}$ (by ForcesClause).
+    (2) $\zcla{W}{p}{\zfimp{a}{b}}{s}$ iff $\zkim{W}{p}{\zfimp{a}{b}}{s}$ (by Clause, ImpNotOther).
+    (3) $\zcim{W}{p}{a}{b}{s}$ iff $\zalb{p}{a}{b}{s}$ (by ImpClause, AllBelow, RecordsForcing).
+    Hence the thesis (by 1, 2, 3, ImplicationCaseOf).
+  \end{proof}
+
+  \begin{definition}[ForEveryName]
+    $\zeve{p}{i}{a}{s}$ iff for all names $x$ $\zfrc{p}{a}{\zupd{s}{i}{x}}$.
+  \end{definition}
+
+  \begin{theorem}[ForcesAll]
+    $\zfrc{p}{\zfall{i}{a}}{s}$ iff $\zeve{p}{i}{a}{s}$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $W$ such that $\zrcf{W}$ (by ForcingRecorded).
+    (1) $\zfrc{p}{\zfall{i}{a}}{s}$ iff $\zcla{W}{p}{\zfall{i}{a}}{s}$ (by ForcesClause).
+    (2) $\zcla{W}{p}{\zfall{i}{a}}{s}$ iff $\zkfa{W}{p}{\zfall{i}{a}}{s}$ (by Clause, AllNotOther).
+    (3) $\zcfa{W}{p}{i}{a}{s}$ iff $\zeve{p}{i}{a}{s}$ (by AllClause, ForEveryName, RecordsForcing).
+    Hence the thesis (by 1, 2, 3, ForallCaseOf).
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,795 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Stars in the Faces}
+\author{Graph Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $D$ be a planar dart system with faces of any length. We put a new vertex into every face and join it to all corners of the face. The result is a planar dart system all of whose faces are triangles, and every colouring of it gives a colouring of $D$. The new system consists of three kinds of darts: $(x,0)$ stands for the dart $x$ of $D$, the dart $(x,1)$ leaves the vertex of $x$ just before $x$ and leads to the new vertex in the face of $x$, and $(x,2)$ is its reversal. If $f$ is the face map of $D$, then the new triangles are $(x,0)$, $(f(x),1)$, $(x,2)$. If $D$ has $v$ vertices, $w$ faces and $m$ edges, then the new system has at least $v + w$ vertices and $2m$ faces, and it has $3m$ edges. So Euler's inequality shows that it is planar.
+
+\begin{forthel}
+  [read \path{wiedijk/library/graph-theory/numbered-darts.ftl.tex}]
+
+  [read \path{wiedijk/library/graph-theory/coloured-systems.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Counting cycles by representatives}
+
+Let $p$ permute $D$ and let $q$ permute $E$. Suppose that $(x,k) \in E$ for all $x \in D$, and that $(x,k)$ and $(y,k)$ lie on different cycles of $q$ whenever $x$ and $y$ lie on different cycles of $p$. Then $q$ has at least as many cycles as $p$.
+
+\begin{forthel}
+  Let $k,x,y,z$ denote objects. Let $C,D,E,Y,Z$ denote classes. Let $p,q$ denote maps. Let $m,n$ denote natural numbers.
+
+  \begin{definition}[KindSeparates]
+    $\qkse{D}{k}{p}{q}$ iff for all $x,y \in D$ if $(y,k) \in \qcy{q}{(x,k)}$ then $y \in \qcy{p}{x}$.
+  \end{definition}
+
+  \begin{definition}[Represents]
+    $\qrpt{x}{y}{k}{q}$ iff $x$ is a set and there exists $z \in x$ such that $y = \qcy{q}{(z,k)}$.
+  \end{definition}
+
+  \begin{lemma}[CyclesAtLeast]
+    Let $D,E$ be finite sets. Assume that $p$ permutes $D$ and $q$ permutes $E$ and $\qkb{D}{k}{E}$ and $\qkse{D}{k}{p}{q}$. Assume that $D$ has $m$ cycles under $p$ and $E$ has $n$ cycles under $q$. Then $m \leq n$.
+  \end{lemma}
+  \begin{proof}
+    (K) For all $x,y \in D$ if $(y,k) \in \qcy{q}{(x,k)}$ then $y \in \qcy{p}{x}$ (by KindSeparates).
+    (0) For all $x \in D$ $(x,k) \in E$ (by KindInside).
+    (1) For all $x \in D$ ($\qcy{q}{(x,k)}$ is a cycle of $q$ and $\qcy{q}{(x,k)} \subseteq E$ and $\qcy{q}{(x,k)} \in \qcs{E}{q}$) (by 0, CycleOfCycle, CyclesIn, CycleKept).
+    (2) For all $x \in \qcs{D}{p}$ ($x$ is a cycle of $p$ and $x \subseteq D$) (by CyclesIn).
+    (3) For all $x \in \qcs{D}{p}$ there exists $y \in \qcs{E}{q}$ such that $\qrpt{x}{y}{k}{q}$.
+    Proof.
+
+      Let $x \in \qcs{D}{p}$. Assume the contrary.
+      (a) $x$ is a set and $x$ is nonempty and $x \subseteq D$ (by 2, CycleKept).
+      Take an element $z$ of $x$ (by a, Nonempty).
+      (b0) $\qcy{q}{(z,k)} \in \qcs{E}{q}$ (by 1, a, Subclass).
+      Take an object $y$ such that $y = \qcy{q}{(z,k)}$ (by b0).
+      (b) $y \in \qcs{E}{q}$ (by b0).
+
+      (c) $\qrpt{x}{y}{k}{q}$ (by a, Represents).
+      Contradiction (by b, c).
+    Qed.
+    Define $g(x) =$ choose $y \in \qcs{E}{q}$ such that $\qrpt{x}{y}{k}{q}$ in $y$ for $x \in \qcs{D}{p}$.
+
+    (4) For all $x \in \qcs{D}{p}$ ($g(x) \in \qcs{E}{q}$ and $\qrpt{x}{g(x)}{k}{q}$).
+    Define $Y = \{y \in \qcs{E}{q} \mid$ there exists $x \in \qcs{D}{p}$ such that $g(x) = y\}$.
+    (5) $g : \qcs{D}{p} \rightarrow Y$.
+    Proof.
+      Let $x \in \qcs{D}{p}$.
+      Hence $g(x) \in Y$ (by 4).
+    Qed.
+
+    (6) $g$ is injective.
+    Proof.
+      Let $x,y \in \dom(g)$. Assume $g(x) = g(y)$.
+      (a) $x,y \in \qcs{D}{p}$ and $x$ is a cycle of $p$ and $y$ is a cycle of $p$ and $x \subseteq D$ and $y \subseteq D$ (by 2).
+      Take $u \in x$ such that $g(x) = \qcy{q}{(u,k)}$ (by 4, a, Represents).
+      Take $v \in y$ such that $g(y) = \qcy{q}{(v,k)}$ (by 4, a, Represents).
+
+      (b) $(v,k) \in \qcy{q}{(u,k)}$ (by CycleOfSelf).
+      (c) $u,v \in D$ (by a, Subclass).
+      (d) $v \in \qcy{p}{u}$ (by b, c, K).
+      (e) $v \in x$ (by a, d, CycleOfElement).
+      [prover vampire]
+      Hence the thesis (by a, e, CyclesMeet).
+
+      [prover eprover]
+    Qed.
+    (7) $g$ is surjective onto $Y$.
+    Proof.
+      Let $y \in Y$.
+
+      Take $x \in \qcs{D}{p}$ such that $g(x) = y$.
+      Hence there exists $z \in \dom(g)$ such that $g(z) = y$.
+    Qed.
+    (8) $\qcs{D}{p}$ is equinumerous to $Y$ (by 5, 6, 7, Bijection, Equinumerous).
+    (9) $\qel{\qcs{D}{p}}{m}$ and $\qel{\qcs{E}{q}}{n}$ (by HasCycles, HasElements).
+    (10) $\qel{Y}{m}$ and $Y \subseteq \qcs{E}{q}$ (by 8, 9, ElementsCopy, Subclass).
+    Hence the thesis (by 9, 10, ElementsWithin).
+  \end{proof}
+
+  \begin{lemma}[KindCyclesAtLeast]
+    Let $E$ be a finite set. Assume that $q$ permutes $E$ and $\qkb{D}{k}{E}$ and $\qka{D}{k}{q}$ and $\qel{D}{m}$. Assume that $E$ has $n$ cycles under $q$. Then $m \leq n$.
+  \end{lemma}
+  \begin{proof}
+    [prover vampire]
+    (1) $\qel{\qck{D}{k}{q}}{m}$ and $\qck{D}{k}{q} \subseteq \qcs{E}{q}$ (by KindCount).
+    [prover eprover]
+    (2) $\qel{\qcs{E}{q}}{n}$ (by HasCycles, HasElements).
+    Hence the thesis (by 1, 2, ElementsWithin).
+  \end{proof}
+\end{forthel}
+
+
+\section{The star system}
+
+The darts of the star system are the pairs $(x,0)$, $(x,1)$, $(x,2)$ for $x \in D$. The rotation $t$ sends $(x,0)$ to $(s(x),1)$, then to $(s(x),0)$, and so on; so it runs through the old and the new darts at a vertex alternately. Around a new vertex it runs backwards through the face, by means of the inverse $g$ of the face map $f$.
+
+\begin{forthel}
+  Let $i,u,v,x,y,z$ denote objects. Let $D,E,Y,Z$ denote classes. Let $a,b,f,g,h,s,t$ denote maps. Let $p,q,r$ denote maps. Let $m,n$ denote natural numbers.
+
+  \begin{definition}[StarDarts]
+    $\qstd{D} = (\qrw{D}{0} \cup \qrw{D}{1}) \cup \qrw{D}{2}$.
+  \end{definition}
+
+  \begin{lemma}[StarDart]
+    Let $x \in D$. Then $(x,0),(x,1),(x,2) \in \qstd{D}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(x,0) \in \qrw{D}{0}$ and $(x,1) \in \qrw{D}{1}$ and $(x,2) \in \qrw{D}{2}$ (by KindRow).
+    Hence the thesis (by 1, StarDarts, Union).
+  \end{proof}
+
+  \begin{lemma}[StarCases]
+    Let $z \in \qstd{D}$. Then there exists $x \in D$ such that $z = (x,0)$ or $z = (x,1)$ or $z = (x,2)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $z \in \qrw{D}{0}$ or $z \in \qrw{D}{1}$ or $z \in \qrw{D}{2}$ (by StarDarts, Union).
+    Hence the thesis (by 1, RowElement).
+  \end{proof}
+
+  \begin{lemma}[StarCount]
+    Assume that $D$ is a set and $\qel{D}{n}$. Then $\qstd{D}$ is a set and $\qel{\qstd{D}}{(n + n) + n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \neq 1$ and $0 \neq 2$ and $1 \neq 2$ (by NumeralsDistinct).
+    [prover vampire]
+    (1a) $\qel{(\qrw{D}{0} \cup \qrw{D}{1}) \cup \qrw{D}{2}}{(n + n) + n}$ (by 1, ThreeRows).
+    [prover eprover]
+    (2) $\qel{\qstd{D}}{(n + n) + n}$ (by 1a, StarDarts).
+
+    (3) $\qdg{D}$ is a set (by GridSet).
+    (4) For all $z \in \qstd{D}$ $z \in \qdg{D}$ (by StarCases, GridDart).
+    (4a) $\qstd{D} \subseteq \qdg{D}$ (by 4, Subclass).
+    (5) $\qstd{D}$ is a set (by 3, 4a, Separation).
+    Hence the thesis (by 2, 5).
+  \end{proof}
+
+  \begin{definition}[CancelsOnDarts]
+    $g$ cancels $f$ on $D$ iff for all $x \in D$ ($x \in \dom(g)$ and $g(x) \in D$ and $g(x) \in \dom(f)$ and $f(g(x)) = x$ and $x \in \dom(f)$ and $f(x) \in D$ and $f(x) \in \dom(g)$ and $g(f(x)) = x$).
+  \end{definition}
+
+  \begin{lemma}[UndoExists]
+    Assume that $D$ is a finite set and $f$ permutes $D$. Then there exists a map $g$ such that $g$ cancels $f$ on $D$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in D$ ($x \in \dom(f)$ and $f(x) \in D$) (by PermutesKept, KeptValue).
+    (1) For all $y \in D$ there exists $x \in D$ such that $x \in \dom(f)$ and $f(x) = y$ (by 0, PermutesOnto).
+    Define $g(y) =$ choose $x \in D$ such that ($x \in \dom(f)$ and $f(x) = y$) in $x$ for $y \in D$.
+    (2) For all $x \in D$ ($x \in \dom(g)$ and $g(x) \in D$ and $g(x) \in \dom(f)$ and $f(g(x)) = x$).
+    (3) For all $x \in D$ $g(f(x)) = x$.
+    Proof.
+
+      Let $x \in D$.
+      (a) $f(x) \in D$ and $f(x) \in \dom(g)$ (by 0, 2).
+      (b) $g(f(x)) \in D$ and $g(f(x)) \in \dom(f)$ and $f(g(f(x))) = f(x)$ (by 2, a).
+      Hence the thesis (by b, PermutesInjective).
+    Qed.
+    (4) $g$ cancels $f$ on $D$ (by 0, 2, 3, CancelsOnDarts).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{definition}[StarTurns]
+    $\qstt{t}{D}{s}{g}$ iff for all $x \in D$ ($x \in \dom(s)$ and $x \in \dom(g)$ and $(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $t((x,2)) = (g(x),2)$).
+  \end{definition}
+
+  \begin{definition}[StarReverses]
+    $\qstb{b}{D}{a}$ iff for all $x \in D$ ($x \in \dom(a)$ and $(x,0),(x,1),(x,2) \in \dom(b)$ and $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$).
+  \end{definition}
+
+  \begin{definition}[StarSetting]
+    $\qstr{t}{b}{D}{s}{a}{f}{g}$ iff $\qsys{D}{s}{a}$ and $\qfm{f}{D}{s}{a}$ and $f$ permutes $D$ and $g$ cancels $f$ on $D$ and $\qstt{t}{D}{s}{g}$ and $\qstb{b}{D}{a}$.
+  \end{definition}
+
+  \begin{definition}[ThreeTables]
+    $\qthr{t}{D}{p}{q}{r}$ iff for all $x \in D$ ($x \in \dom(p)$ and $x \in \dom(q)$ and $x \in \dom(r)$ and $(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = p(x)$ and $t((x,1)) = q(x)$ and $t((x,2)) = r(x)$).
+  \end{definition}
+
+  \begin{definition}[DefinedOnDarts]
+    $\qtdm{D}{p}{q}{r}$ iff for all $x \in D$ ($x \in \dom(p)$ and $x \in \dom(q)$ and $x \in \dom(r)$).
+  \end{definition}
+
+  \begin{lemma}[ThreeTablesExist]
+    Assume $\qtdm{D}{p}{q}{r}$. Then there exists a map $t$ such that $\qthr{t}{D}{p}{q}{r}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qtc{D}{p}{q}{r}{p}{p}{p}$ (by DefinedOnDarts, TablesOn).
+    [prover vampire]
+    Take a map $t$ such that $\qtb{t}{D}{p}{q}{r}{p}{p}{p}$ (by 1, GridTableExists).
+    [prover eprover]
+    (2) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \qdg{D}$) (by GridDart).
+    (3) $\qthr{t}{D}{p}{q}{r}$ (by 2, Table, Subclass, ThreeTables).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[StarTurnsExist]
+    Assume that $D$ is kept by $s$ and $g$ cancels $f$ on $D$. Then there exists a map $t$ such that $\qstt{t}{D}{s}{g}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in D$ ($x \in \dom(s)$ and $s(x) \in D$ and $x \in \dom(g)$ and $g(x) \in D$) (by KeptValue, CancelsOnDarts).
+    Define $b'(x) = (s(x),1)$ for $x \in D$.
+    Define $c'(x) = (x,0)$ for $x \in D$.
+    Define $e'(x) = (g(x),2)$ for $x \in D$.
+    (1) $\qtdm{D}{b'}{c'}{e'}$ (by DefinedOnDarts).
+
+    Take a map $t$ such that $\qthr{t}{D}{b'}{c'}{e'}$ (by 1, ThreeTablesExist).
+    (3) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = b'(x)$ and $t((x,1)) = c'(x)$ and $t((x,2)) = e'(x)$) (by ThreeTables).
+    (4) For all $x \in D$ ($b'(x) = (s(x),1)$ and $c'(x) = (x,0)$ and $e'(x) = (g(x),2)$).
+    (5) $\qstt{t}{D}{s}{g}$ (by 0, 3, 4, StarTurns).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{lemma}[StarReversesExist]
+    Assume that $D$ is kept by $a$. Then there exists a map $b$ such that $\qstb{b}{D}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in D$ ($x \in \dom(a)$ and $a(x) \in D$) (by KeptValue).
+    Define $b'(x) = (a(x),0)$ for $x \in D$.
+    Define $c'(x) = (x,2)$ for $x \in D$.
+    Define $e'(x) = (x,1)$ for $x \in D$.
+    (1) $\qtdm{D}{b'}{c'}{e'}$ (by DefinedOnDarts).
+
+    Take a map $b$ such that $\qthr{b}{D}{b'}{c'}{e'}$ (by 1, ThreeTablesExist).
+    (3) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \dom(b)$ and $b((x,0)) = b'(x)$ and $b((x,1)) = c'(x)$ and $b((x,2)) = e'(x)$) (by ThreeTables).
+    (4) For all $x \in D$ ($b'(x) = (a(x),0)$ and $c'(x) = (x,2)$ and $e'(x) = (x,1)$).
+    (5) $\qstb{b}{D}{a}$ (by 0, 3, 4, StarReverses).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{definition}[HasStar]
+    $\qhst{D}{s}{a}$ iff there exists a map $t$ such that there exists a map $b$ such that there exists a map $f$ such that there exists a map $g$ such that $\qstr{t}{b}{D}{s}{a}{f}{g}$.
+  \end{definition}
+
+  \begin{lemma}[StarExists]
+    Assume $\qsys{D}{s}{a}$. Then $\qhst{D}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $D$ is kept by $s$ and $D$ is kept by $a$ (by SystemParts).
+    Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+    (1) $f$ permutes $D$ (by FaceMapPermutes).
+    Take a map $g$ such that $g$ cancels $f$ on $D$ (by 0, 1, UndoExists).
+    [prover vampire]
+
+    Take a map $t$ such that $\qstt{t}{D}{s}{g}$ (by 0, StarTurnsExist).
+    Take a map $b$ such that $\qstb{b}{D}{a}$ (by 0, StarReversesExist).
+    [prover eprover]
+    (2) $\qstr{t}{b}{D}{s}{a}{f}{g}$ (by 1, StarSetting).
+    Hence the thesis (by 2, HasStar).
+  \end{proof}
+\end{forthel}
+
+
+\section{Vertices, faces and edges of the star system}
+
+We check that $(D^{\ast},t,b)$ is a dart system, count its edges, and compute its face map $h$.
+
+\begin{forthel}
+  Let $i,u,v,x,y,z$ denote objects. Let $D,E,Y,Z$ denote classes. Let $a,b,f,g,h,s,t$ denote maps. Let $k,l,m,n,w$ denote natural numbers.
+
+  \begin{lemma}[StarValues]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Let $x \in D$. Then $x \in \dom(s)$ and $s(x) \in D$ and $x \in \dom(a)$ and $a(x) \in D$ and $x \in \dom(g)$ and $g(x) \in D$ and $(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $t((x,2)) = (g(x),2)$ and $(x,0),(x,1),(x,2) \in \dom(b)$ and $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $g$ cancels $f$ on $D$ and $\qstt{t}{D}{s}{g}$ and $\qstb{b}{D}{a}$ (by StarSetting).
+    (1) $D$ is kept by $s$ and $D$ is kept by $a$ (by 0, SystemParts).
+    (2) $x \in \dom(s)$ and $s(x) \in D$ and $x \in \dom(a)$ and $a(x) \in D$ (by 1, KeptValue).
+    (3) $x \in \dom(g)$ and $g(x) \in D$ (by 0, CancelsOnDarts).
+    (4) $(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $t((x,2)) = (g(x),2)$ (by 0, StarTurns).
+    (5) $(x,0),(x,1),(x,2) \in \dom(b)$ and $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$ (by 0, StarReverses).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[StarKept]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Let $z \in \qstd{D}$. Then $z \in \dom(t)$ and $t(z) \in \qstd{D}$ and $z \in \dom(b)$ and $b(z) \in \qstd{D}$.
+  \end{lemma}
+  \begin{proof}
+    Take $x \in D$ such that $z = (x,0)$ or $z = (x,1)$ or $z = (x,2)$ (by StarCases).
+    (1) $s(x) \in D$ and $a(x) \in D$ and $g(x) \in D$ and $x \in \dom(s)$ and $x \in \dom(a)$ and $x \in \dom(g)$ (by StarValues).
+    (2) $(x,0),(x,1),(x,2) \in \qstd{D}$ and $(s(x),1) \in \qstd{D}$ and $(g(x),2) \in \qstd{D}$ and $(a(x),0) \in \qstd{D}$ (by 1, StarDart).
+    (3) $(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $t((x,2)) = (g(x),2)$ (by StarValues).
+
+    (4) $(x,0),(x,1),(x,2) \in \dom(b)$ and $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$ (by StarValues).
+    (5) If $z = (x,0)$ then the thesis (by 2, 3, 4).
+    (6) If $z = (x,1)$ then the thesis (by 2, 3, 4).
+    (7) If $z = (x,2)$ then the thesis (by 2, 3, 4).
+    Hence the thesis (by 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[StarReversal]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then $b$ reverses $\qstd{D}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in D$ ($x \in \dom(a)$ and $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(x) \neq x$ and $a(a(x)) = x$) (by StarSetting, SystemParts, ReverseValue).
+    (1) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \dom(b)$ and $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$) (by StarValues).
+    (2) For all $z \in \qstd{D}$ ($z \in \dom(b)$ and $b(z) \in \qstd{D}$ and $b(z) \in \dom(b)$).
+    Proof.
+      Let $z \in \qstd{D}$.
+      [prover vampire]
+      (a) $z \in \dom(b)$ and $b(z) \in \qstd{D}$ (by StarKept).
+      [prover vampire]
+      (b) $b(z) \in \dom(b)$ (by a, StarKept).
+      [prover eprover]
+      Hence the thesis (by a, b).
+    Qed.
+    (3) For all $x \in D$ ($b(b((x,0))) = (x,0)$ and $b(b((x,1))) = (x,1)$ and $b(b((x,2))) = (x,2)$) (by 0, 1).
+
+    (4) For all $x \in D$ ($b((x,0)) \neq (x,0)$ and $b((x,1)) \neq (x,1)$ and $b((x,2)) \neq (x,2)$) (by 0, 1, KindsApart, SameKind).
+    (5) For all $z \in \qstd{D}$ ($z \in \dom(b)$ and $b(z) \in \dom(b)$ and $b(z) \neq z$ and $b(b(z)) = z$).
+    Proof.
+      Let $z \in \qstd{D}$.
+      (a) $z \in \dom(b)$ and $b(z) \in \dom(b)$ (by 2).
+      Take $x \in D$ such that $z = (x,0)$ or $z = (x,1)$ or $z = (x,2)$ (by StarCases).
+      (b) $b(z) \neq z$ (by 4, a).
+      (c) $b(b(z)) = z$ (by 3, a).
+      Hence the thesis (by a, b, c).
+    Qed.
+    (6) $\qstd{D} \subseteq \dom(b)$ (by StarKept, Subclass).
+    Hence the thesis (by 2, 5, 6, ReversesDarts).
+  \end{proof}
+
+  \begin{lemma}[StarInjective]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Let $x,y \in D$. Then (if $t((x,0)) = t((y,0))$ then $x = y$) and (if $t((x,2)) = t((y,2))$ then $x = y$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $g$ cancels $f$ on $D$ (by StarSetting).
+    (1) $s$ permutes $D$ (by 0, SystemParts).
+    (2) $x,y \in \dom(s)$ and $x,y \in \dom(g)$ and $t((x,0)) = (s(x),1)$ and $t((y,0)) = (s(y),1)$ and $t((x,2)) = (g(x),2)$ and $t((y,2)) = (g(y),2)$ (by StarValues).
+    (3) If $t((x,0)) = t((y,0))$ then $x = y$ (by 1, 2, SameKind, PermutesInjective).
+    (4) If $t((x,2)) = t((y,2))$ then $x = y$ (by 0, 2, SameKind, CancelsOnDarts).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[StarPermutes]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then $t$ permutes $\qstd{D}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in D$ ($x \in \dom(s)$ and $x \in \dom(g)$ and $(x,0),(x,1),(x,2) \in \dom(t)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $t((x,2)) = (g(x),2)$) (by StarValues).
+    [prover vampire]
+    (K) For all $z \in \qstd{D}$ ($z \in \dom(t)$ and $t(z) \in \qstd{D}$) (by StarKept).
+    [prover eprover]
+    (1) $\qstd{D}$ is kept by $t$ (by K, KeptUnder).
+    (2) For all $u,v \in \qstd{D}$ if $t(u) = t(v)$ then $u = v$.
+    Proof.
+      Let $u,v \in \qstd{D}$. Assume $t(u) = t(v)$.
+      Take $x \in D$ such that $u = (x,0)$ or $u = (x,1)$ or $u = (x,2)$ (by StarCases).
+      Take $y \in D$ such that $v = (y,0)$ or $v = (y,1)$ or $v = (y,2)$ (by StarCases).
+      (d) $t((x,0)) \neq t((y,1))$ and $t((x,0)) \neq t((y,2))$ and $t((x,2)) \neq t((y,0))$ and $t((x,2)) \neq t((y,1))$ (by 0, KindsApart).
+
+      [prover vampire]
+      (e) (If $t((x,0)) = t((y,0))$ then $x = y$) and (if $t((x,2)) = t((y,2))$ then $x = y$) (by StarInjective).
+      [prover eprover]
+      (a) If $u = (x,0)$ then $v = (y,0)$ and $x = y$ (by d, e).
+      (b) If $u = (x,1)$ then $v = (y,1)$ and $x = y$ (by 0, KindsApart, SameKind).
+      (c) If $u = (x,2)$ then $v = (y,2)$ and $x = y$ (by d, e).
+      Hence the thesis (by a, b, c).
+    Qed.
+    Hence the thesis (by 1, 2, PermutesClass).
+  \end{proof}
+
+  \begin{lemma}[StarSystem]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then $\qsys{\qstd{D}}{t}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set (by StarSetting, SystemParts).
+    Take a natural number $n$ such that $\qel{D}{n}$ (by 0, ElementsExist).
+    (1) $\qstd{D}$ is a set and $\qel{\qstd{D}}{(n + n) + n}$ (by 0, StarCount).
+    (2) $\qstd{D}$ is finite (by 1, HasElements).
+    (3) $t$ permutes $\qstd{D}$ and $b$ reverses $\qstd{D}$ (by StarPermutes, StarReversal).
+    Hence the thesis (by 1, 2, 3, DartSystem).
+  \end{proof}
+
+  \begin{lemma}[StarEdges]
+    Assume that $D$ is a set and $D$ has $m$ edges. Then $\qstd{D}$ has $(m + m) + m$ edges.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = m + m$ (by SumNatural).
+    (1) $\qel{D}{n}$ (by HasEdges, HasElements).
+    (2) $\qel{\qstd{D}}{(n + n) + n}$ (by 1, StarCount).
+    (3) $\qstd{D}$ is finite and $\card{\qstd{D}} = (n + n) + n$ (by 2, HasElements).
+    (4) $(n + n) + n = ((m + m) + m) + ((m + m) + m)$ (by AddAssociative, AddCommutative).
+    (5) $(m + m) + m$ is a natural number (by SumNatural).
+    Hence the thesis (by 3, 4, 5, HasEdges).
+  \end{proof}
+
+  \begin{definition}[StarFaceMap]
+    $\qsfm{h}{D}{f}{g}$ iff for all $x \in D$ ($x \in \dom(f)$ and $x \in \dom(g)$ and $(x,0),(x,1),(x,2) \in \dom(h)$ and $h((x,0)) = (f(x),1)$ and $h((x,1)) = (g(x),2)$ and $h((x,2)) = (x,0)$).
+  \end{definition}
+
+  \begin{lemma}[StarFaceExists]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then there exists a map $h$ such that $\qfm{h}{\qstd{D}}{t}{b}$ and $\qsfm{h}{D}{f}{g}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qfm{f}{D}{s}{a}$ (by StarSetting).
+    [prover vampire]
+    (1) $\qsys{\qstd{D}}{t}{b}$ (by StarSystem).
+    Take a map $h$ such that $\qfm{h}{\qstd{D}}{t}{b}$ (by 1, FaceMapExists).
+    [prover eprover]
+    (2) For all $x \in D$ ($a(x) \in D$ and $x \in \dom(a)$ and $a(x) \in \dom(s)$ and $x \in \dom(f)$ and $f(x) = s(a(x))$) (by 0, StarValues, FaceMapValue).
+    (3) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \qstd{D}$) (by StarDart).
+    (4) For all $z \in \qstd{D}$ ($z \in \dom(h)$ and $z \in \dom(b)$ and $b(z) \in \dom(t)$ and $h(z) = t(b(z))$) (by FaceMapValue).
+    (5) For all $x \in D$ ($h((x,0)) = (f(x),1)$ and $h((x,1)) = (g(x),2)$ and $h((x,2)) = (x,0)$).
+
+    Proof.
+      Let $x \in D$.
+      (a) $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$ and $x \in \dom(a)$ and $x \in \dom(g)$ (by StarValues).
+      (b) $t((a(x),0)) = (s(a(x)),1)$ and $t((x,2)) = (g(x),2)$ and $t((x,1)) = (x,0)$ (by 2, a, StarValues).
+      Hence the thesis (by 2, 3, 4, a, b).
+    Qed.
+    (6) For all $x \in D$ $x \in \dom(g)$ (by StarValues).
+    (7) $\qsfm{h}{D}{f}{g}$ (by 2, 3, 4, 5, 6, StarFaceMap).
+    Hence the thesis (by 7).
+  \end{proof}
+\end{forthel}
+
+
+\section{The star system is planar}
+
+The face map $h$ sends $(x,0)$ to $(f(x),1)$, then to $(x,2)$ and back to $(x,0)$. So all faces are triangles, and different darts $x$ give different triangles. The vertices of $D$ and its faces give different vertices of the star system.
+
+\begin{forthel}
+  Let $i,u,v,x,y,z$ denote objects. Let $D,E,Y,Z$ denote classes. Let $a,b,f,g,h,s,t$ denote maps. Let $k,l,m,n,w,j$ denote natural numbers.
+
+  \begin{lemma}[StarThin]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$ and $\qfm{h}{\qstd{D}}{t}{b}$ and $\qsfm{h}{D}{f}{g}$. Then $\qstd{D}$ is thin under $t$ and $b$.
+  \end{lemma}
+  \begin{proof}
+    (0) $f$ permutes $D$ and $g$ cancels $f$ on $D$ (by StarSetting).
+    (1) For all $x \in D$ ($f(x) \in D$ and $g(x) \in D$ and $g(f(x)) = x$ and $f(g(x)) = x$ and $x \in \dom(f)$ and $x \in \dom(g)$ and $f(x) \in \dom(g)$ and $g(x) \in \dom(f)$) (by 0, CancelsOnDarts).
+    (2) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \dom(h)$ and $h((x,0)) = (f(x),1)$ and $h((x,1)) = (g(x),2)$ and $h((x,2)) = (x,0)$) (by StarFaceMap).
+    (3) For all $x \in D$ ($h(h((x,0))) = (x,2)$ and $h(h((x,1))) = (g(x),0)$ and $h(h((x,2))) = (f(x),1)$) (by 1, 2).
+    (4) For all $x \in D$ ($h(h(h((x,0)))) = (x,0)$ and $h(h(h((x,1)))) = (x,1)$ and $h(h(h((x,2)))) = (x,2)$) (by 1, 2, 3).
+    [prover vampire]
+
+    (5) $\qsys{\qstd{D}}{t}{b}$ (by StarSystem).
+    [prover eprover]
+    (6) $h$ permutes $\qstd{D}$ (by 5, FaceMapPermutes).
+    (7) For all $z \in \qstd{D}$ ($z \in \dom(h)$ and $h(z) \in \qstd{D}$) (by 6, PermutesKept, KeptValue).
+    (8) For all $z \in \qstd{D}$ ($z \in \dom(h)$ and $h(z) \in \dom(h)$ and $h(h(z)) \in \dom(h)$ and $h(h(h(z))) = z$).
+    Proof.
+      Let $z \in \qstd{D}$.
+      (a) $z \in \dom(h)$ and $h(z) \in \dom(h)$ and $h(h(z)) \in \dom(h)$ (by 7).
+      Take $x \in D$ such that $z = (x,0)$ or $z = (x,1)$ or $z = (x,2)$ (by StarCases).
+      (b) $h(h(h(z))) = z$ (by 4, a).
+      Hence the thesis (by a, b).
+    Qed.
+    (9) $h$ is short on $\qstd{D}$ (by 8, ShortOn).
+    Hence the thesis (by 5, 9, ThinIntro).
+  \end{proof}
+
+  \begin{lemma}[StarConnected]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$ and $\qcon{D}{s}{a}$. Then $\qcon{\qstd{D}}{t}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $D$ is nonempty (by StarSetting, SystemParts, Connected).
+    (V) For all $x \in D$ ($s(x) \in D$ and $a(x) \in D$ and $x \in \dom(s)$ and $x \in \dom(a)$ and $x \in \dom(g)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $b((x,0)) = (a(x),0)$ and $b((x,1)) = (x,2)$ and $b((x,2)) = (x,1)$ and $(x,0),(x,1),(x,2) \in \dom(t)$ and $(x,0),(x,1),(x,2) \in \dom(b)$) (by StarValues).
+    (1) For all classes $Z$ if $Z$ is nonempty and $Z \subseteq \qstd{D}$ and $Z$ is kept by $t$ and $Z$ is kept by $b$ then $\qstd{D} \subseteq Z$.
+
+    Proof.
+      Let $Z$ be a class. Assume that $Z$ is nonempty and $Z \subseteq \qstd{D}$ and $Z$ is kept by $t$ and $Z$ is kept by $b$.
+      (T) For all $z \in Z$ ($z \in \dom(t)$ and $t(z) \in Z$ and $z \in \dom(b)$ and $b(z) \in Z$) (by KeptValue).
+      Define $Y = \{x \in D \mid (x,0) \in Z\}$.
+
+      (a) $Y$ is nonempty.
+      Proof.
+        Take an element $z$ of $Z$ (by Nonempty).
+        Take $x \in D$ such that $z = (x,0)$ or $z = (x,1)$ or $z = (x,2)$ (by Subclass, StarCases).
+        (a1) $(x,0) \in Z$ (by T, V).
+        Hence the thesis (by a1).
+      Qed.
+      (b) For all $x \in Y$ ($x \in \dom(s)$ and $s(x) \in Y$ and $x \in \dom(a)$ and $a(x) \in Y$) (by T, V).
+
+      (c) $Y$ is kept by $s$ and $Y$ is kept by $a$ (by b, KeptUnder).
+      (d) $D \subseteq Y$ (by a, c, Connected, Subclass).
+      (e) For all $x \in D$ $(x,0) \in Z$ (by d, Subclass).
+      (f) For all $x \in D$ $(x,1) \in Z$.
+      Proof.
+        Let $x \in D$.
+
+        Take $y \in D$ such that $s(y) = x$ (by 0, PermutesOnto).
+        Hence the thesis (by T, V, e).
+      Qed.
+      (g) For all $x \in D$ $(x,2) \in Z$ (by T, V, f).
+      Hence the thesis (by e, f, g, StarCases, Subclass).
+    Qed.
+    Take an element $x$ of $D$ (by 0, Nonempty).
+    (2) $\qstd{D}$ is nonempty (by StarDart, Nonempty).
+    Hence the thesis (by 1, 2, Connected).
+  \end{proof}
+
+  \begin{lemma}[StarVertexApart]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then $\qkse{D}{0}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ (by StarSetting, SystemParts).
+    (V) For all $x \in D$ ($s(x) \in D$ and $x \in \dom(s)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $(x,0),(x,1) \in \dom(t)$) (by StarValues).
+    (1) For all $x,y \in D$ if $(y,0) \in \qcy{t}{(x,0)}$ then $y \in \qcy{s}{x}$.
+    Proof.
+      Let $x,y \in D$. Assume $(y,0) \in \qcy{t}{(x,0)}$.
+
+      (a) $\qcy{s}{x}$ is a cycle of $s$ and $\qcy{s}{x} \subseteq D$ (by 0, CycleOfCycle).
+      (b) For all $z \in \qcy{s}{x}$ ($z \in D$ and $s(z) \in \qcy{s}{x}$) (by a, Subclass, CycleKept, KeptValue).
+      Take a class $Z$ such that $Z = \qrw{\qcy{s}{x}}{0} \cup \qrw{\qcy{s}{x}}{1}$.
+      (c) For all $z \in \qcy{s}{x}$ ($(z,0) \in Z$ and $(z,1) \in Z$) (by KindRow, Union).
+      (d) For all $u \in Z$ there exists $z \in \qcy{s}{x}$ such that $u = (z,0)$ or $u = (z,1)$ (by RowElement, Union).
+      [prover vampire]
+
+      (e) For all $u \in Z$ ($u \in \dom(t)$ and $t(u) \in Z$) (by V, b, c, d).
+      [prover eprover]
+      (f) $Z$ is kept by $t$ (by e, KeptUnder).
+      (g) $(x,0) \in Z$ (by c, CycleOfSelf).
+      (h) $(y,0) \in Z$ (by f, g, CycleOf).
+
+      Take $z \in \qcy{s}{x}$ such that $(y,0) = (z,0)$ or $(y,0) = (z,1)$ (by d, h).
+      (i) $(y,0) \neq (z,1)$ (by KindsApart).
+      (j) $y = z$ (by i, SameKind).
+      Hence the thesis (by j).
+    Qed.
+    Hence the thesis (by 1, KindSeparates).
+  \end{proof}
+
+  \begin{lemma}[UndoKeeps]
+    Assume that $D$ is a finite set and $f$ permutes $D$ and $g$ cancels $f$ on $D$. Let $x \in D$. Let $z \in \qcy{f}{x}$. Then $z \in D$ and $z \in \dom(g)$ and $g(z) \in \qcy{f}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qcy{f}{x}$ is a cycle of $f$ and $\qcy{f}{x} \subseteq D$ (by CycleOfCycle).
+    (2) $\qcy{f}{x}$ is kept by $f$ and $\qcy{f}{x}$ is finite (by 1, CycleKept, SubclassFinite).
+    (3) $f$ permutes $\qcy{f}{x}$ (by 1, 2, PermutesPart).
+    Take $y \in \qcy{f}{x}$ such that $f(y) = z$ (by 2, 3, PermutesOnto).
+    (4) $y \in D$ and $z \in D$ (by 1, Subclass).
+    (5) $g(z) = y$ and $z \in \dom(g)$ (by 4, CancelsOnDarts).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[StarCentreApart]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then $\qkse{D}{2}{f}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $f$ permutes $D$ and $g$ cancels $f$ on $D$ (by StarSetting, SystemParts).
+    (V) For all $x \in D$ ($x \in \dom(g)$ and $t((x,2)) = (g(x),2)$ and $(x,2) \in \dom(t)$) (by StarValues).
+    (1) For all $x,y \in D$ if $(y,2) \in \qcy{t}{(x,2)}$ then $y \in \qcy{f}{x}$.
+    Proof.
+      Let $x,y \in D$. Assume $(y,2) \in \qcy{t}{(x,2)}$.
+
+      [prover vampire]
+      (b) For all $z \in \qcy{f}{x}$ ($z \in D$ and $z \in \dom(g)$ and $g(z) \in \qcy{f}{x}$) (by 0, UndoKeeps).
+      [prover eprover]
+      Take a class $Z$ such that $Z = \qrw{\qcy{f}{x}}{2}$.
+      (c) For all $z \in \qcy{f}{x}$ $(z,2) \in Z$ (by KindRow).
+      (d) For all $u \in Z$ there exists $z \in \qcy{f}{x}$ such that $u = (z,2)$ (by RowElement).
+
+      [prover vampire]
+      (e) For all $u \in Z$ ($u \in \dom(t)$ and $t(u) \in Z$) (by V, b, c, d).
+      [prover eprover]
+      (f) $Z$ is kept by $t$ (by e, KeptUnder).
+      (g) $(x,2) \in Z$ (by c, CycleOfSelf).
+
+      (h) $(y,2) \in Z$ (by f, g, CycleOf).
+      Take $z \in \qcy{f}{x}$ such that $(y,2) = (z,2)$ (by d, h).
+      (j) $y = z$ (by SameKind).
+      Hence the thesis (by j).
+    Qed.
+    Hence the thesis (by 1, KindSeparates).
+  \end{proof}
+
+  \begin{lemma}[StarTrianglesApart]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$ and $\qsfm{h}{D}{f}{g}$. Then $\qka{D}{0}{h}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $f$ permutes $D$ and $g$ cancels $f$ on $D$ (by StarSetting).
+    (1) For all $x \in D$ ($f(x) \in D$ and $g(f(x)) = x$ and $x \in \dom(f)$ and $f(x) \in \dom(g)$) (by 0, CancelsOnDarts).
+    (2) For all $x \in D$ ($(x,0),(x,1),(x,2) \in \dom(h)$ and $h((x,0)) = (f(x),1)$ and $h((x,2)) = (x,0)$ and $x \in \dom(g)$ and $h((x,1)) = (g(x),2)$) (by StarFaceMap).
+    (3) For all $x,y \in D$ if $(y,0) \in \qcy{h}{(x,0)}$ then $y = x$.
+    Proof.
+      Let $x,y \in D$. Assume $(y,0) \in \qcy{h}{(x,0)}$.
+      Define $Z = \{u \mid u = (x,0)$ or $u = (f(x),1)$ or $u = (x,2)\}$.
+      (a) $h((x,0)) = (f(x),1)$ and $h((f(x),1)) = (x,2)$ and $h((x,2)) = (x,0)$ and $(x,0),(f(x),1),(x,2) \in \dom(h)$ (by 1, 2).
+
+      (b) For all $u \in Z$ ($u \in \dom(h)$ and $h(u) \in Z$) (by a).
+      (c) $Z$ is kept by $h$ (by b, KeptUnder).
+      (d) $(x,0) \in Z$.
+      (e) $(y,0) \in Z$ (by c, d, CycleOf).
+      (f) $(y,0) = (x,0)$ or $(y,0) = (f(x),1)$ or $(y,0) = (x,2)$ (by e).
+      Hence the thesis (by f, KindsApart, SameKind).
+    Qed.
+    Hence the thesis (by 3, KindApart).
+  \end{proof}
+\end{forthel}
+
+
+\section{Euler's equation and colourings}
+
+With $v + w = m + 2$ the star system has at least $m + 2$ vertices and at least $2m$ faces, and it has $3m$ edges. By Euler's inequality the numbers are exact, and the star system is planar. A colouring $c$ of the star system gives the colouring $x \mapsto c((x,0))$ of $D$.
+
+\begin{forthel}
+  Let $u,x,y,z$ denote objects. Let $D,E,Y,Z$ denote classes. Let $a,b,c,f,g,h,s,t$ denote maps. Let $k,l,m,n,v,w,i,j$ denote natural numbers.
+
+  \begin{lemma}[StarVertexCount]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Assume that $D$ has $v$ cycles under $s$ and $D$ has $w$ cycles under $f$ and $\qstd{D}$ has $i$ cycles under $t$. Then $v + w \leq i$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $f$ permutes $D$ (by StarSetting, SystemParts).
+    [prover vampire]
+    (1) $\qkse{D}{0}{s}{t}$ and $\qkse{D}{2}{f}{t}$ (by StarVertexApart, StarCentreApart).
+    (2) $\qsys{\qstd{D}}{t}{b}$ (by StarSystem).
+    [prover eprover]
+    (3) $\qstd{D}$ is a finite set and $t$ permutes $\qstd{D}$ (by 2, SystemParts).
+    Take a class $Z$ such that $Z = \qrw{D}{2}$.
+    (4) $Z \subseteq \qstd{D}$ (by StarDarts, Union, Subclass).
+
+    (5) For all $u \in Z$ ($u \in \dom(t)$ and $t(u) \in Z$).
+    Proof.
+      Let $u \in Z$.
+      Take $x \in D$ such that $u = (x,2)$ (by RowElement).
+      (a) $(x,2) \in \dom(t)$ and $t((x,2)) = (g(x),2)$ and $x \in \dom(g)$ and $g(x) \in D$ (by StarValues).
+      Hence the thesis (by a, KindRow).
+    Qed.
+    (6) $Z$ is kept by $t$ (by 5, KeptUnder).
+    (7) $\qstd{D} \setminus Z$ is kept by $t$ (by 3, 4, 6, KeptComplement).
+
+    [prover vampire]
+    (8) $Z$ is a finite set and $\qstd{D} \setminus Z$ is a finite set and $\qstd{D} \setminus Z \subseteq \qstd{D}$ (by 3, 4, Separation, SubclassFinite, Difference, Subclass).
+    [prover eprover]
+    (9) $t$ permutes $Z$ and $t$ permutes $\qstd{D} \setminus Z$ (by 3, 4, 6, 7, 8, PermutesPart).
+    Take a natural number $k$ such that $Z$ has $k$ cycles under $t$ (by 8, 9, CyclesNumber).
+    Take a natural number $l$ such that $\qstd{D} \setminus Z$ has $l$ cycles under $t$ (by 8, 9, CyclesNumber).
+    (10) $\qkb{D}{2}{Z}$ (by KindRow, KindInside).
+    (11) For all $x \in D$ $(x,0) \in \qstd{D} \setminus Z$ (by StarDart, RowElement, KindsApart, Difference).
+
+    (12) $\qkb{D}{0}{\qstd{D} \setminus Z}$ (by 11, KindInside).
+    [prover vampire]
+    (13) $w \leq k$ (by 0, 1, 8, 9, 10, CyclesAtLeast).
+    (14) $v \leq l$ (by 0, 1, 8, 9, 12, CyclesAtLeast).
+    (15) $\qstd{D}$ has $k + l$ cycles under $t$ (by 3, 4, 6, CyclesAdd).
+    [prover eprover]
+    (16) $i = k + l$ (by 15, SumNatural, HasCyclesUnique).
+    (17) $w + v \leq k + l$ (by 13, 14, LessEqAddBoth).
+    Hence the thesis (by 16, 17, AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[StarFaceCount]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$. Assume that $D$ has $m$ edges and $\qstd{D}$ has $j$ faces under $t$ and $b$. Then $m + m \leq j$.
+  \end{lemma}
+  \begin{proof}
+    [prover vampire]
+    Take a map $h$ such that $\qfm{h}{\qstd{D}}{t}{b}$ and $\qsfm{h}{D}{f}{g}$ (by StarFaceExists).
+    (1) $\qka{D}{0}{h}$ (by StarTrianglesApart).
+    (2) $\qsys{\qstd{D}}{t}{b}$ (by StarSystem).
+    [prover eprover]
+    (3) $\qstd{D}$ is a finite set and $h$ permutes $\qstd{D}$ (by 2, SystemParts, FaceMapPermutes).
+    (4) $\qkb{D}{0}{\qstd{D}}$ (by StarDart, KindInside).
+
+    (5) $\qstd{D}$ has $j$ cycles under $h$ (by HasFaces).
+    Take a natural number $n$ such that $n = m + m$ (by SumNatural).
+    (6) $\qel{D}{n}$ (by HasEdges, HasElements).
+    [prover vampire]
+    (7) $n \leq j$ (by 1, 3, 4, 5, 6, KindCyclesAtLeast).
+    [prover eprover]
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{lemma}[StarArithmetic]
+    Assume $v + w = m + 2$ and $v + w \leq i$ and $m + m \leq j$ and $i + j \leq ((m + m) + m) + 2$. Then $i + j = ((m + m) + m) + 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(m + 2) + (m + m) \leq i + j$ (by LessEqAddBoth).
+    (2) $(m + 2) + (m + m) = ((m + m) + m) + 2$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1, 2, LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{theorem}[StarPlanar]
+    Assume $\qpl{D}{s}{a}$ and $\qstr{t}{b}{D}{s}{a}{f}{g}$. Then $\qstd{D}$ is a finite set and $\qpl{\qstd{D}}{t}{b}$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    (0) $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$ and $D$ is a finite set (by PlanarParts).
+    (0a) $\qfm{f}{D}{s}{a}$ (by StarSetting).
+    [prover vampire]
+    (1) $\qsys{\qstd{D}}{t}{b}$ (by StarSystem).
+    (2) $\qcon{\qstd{D}}{t}{b}$ (by 0, StarConnected).
+    [prover eprover]
+    Take a natural number $v$ such that $D$ has $v$ cycles under $s$ (by 0, VerticesNumber).
+    Take a natural number $w$ such that $D$ has $w$ faces under $s$ and $a$ (by 0, FacesNumber).
+    Take a natural number $m$ such that $D$ has $m$ edges (by 0, EdgesNumber).
+
+    [prover vampire]
+    (3) $v + w = m + 2$ (by PlanarCount).
+    [prover eprover]
+    (4) $D$ has $w$ cycles under $f$ (by 0a, HasFaces).
+    Take a natural number $n$ such that $n = (m + m) + m$ (by SumNatural).
+    (5) $\qstd{D}$ has $n$ edges (by 0, StarEdges).
+    Take a natural number $i$ such that $\qstd{D}$ has $i$ cycles under $t$ (by 1, VerticesNumber).
+    Take a natural number $j$ such that $\qstd{D}$ has $j$ faces under $t$ and $b$ (by 1, FacesNumber).
+    [prover vampire]
+
+    (6) $v + w \leq i$ (by 4, StarVertexCount).
+    (7) $m + m \leq j$ (by StarFaceCount).
+    (8) $i + j \leq n + 2$ (by 1, 2, 5, EulerInequality).
+    [prover eprover]
+    (8a) $i + j \leq ((m + m) + m) + 2$ (by 8).
+    [prover vampire]
+    (9) $i + j = ((m + m) + m) + 2$ (by 3, 6, 7, 8a, StarArithmetic).
+    [prover eprover]
+    (10) $\qeu{i}{j}{n}$ (by 9, EulerEquation).
+
+    [prover vampire]
+    (11) $\qpl{\qstd{D}}{t}{b}$ (by 1, 2, 5, 10, EulerPlanar).
+    [prover eprover]
+    (12) $\qstd{D}$ is a finite set (by 1, SystemParts).
+    Contradiction (by 11, 12).
+  \end{proof}
+
+  \begin{lemma}[StarColours]
+    Assume $\qstr{t}{b}{D}{s}{a}{f}{g}$ and $c$ colours $\qstd{D}$ under $t$ and $b$. Then $D$ is colourable under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    [prover vampire]
+    (0) $\qkse{D}{0}{s}{t}$ (by StarVertexApart).
+    [prover eprover]
+    (K) For all $x,y \in D$ if $(y,0) \in \qcy{t}{(x,0)}$ then $y \in \qcy{s}{x}$ (by 0, KindSeparates).
+    (V) For all $x \in D$ ($s(x) \in D$ and $a(x) \in D$ and $x \in \dom(s)$ and $x \in \dom(a)$ and $t((x,0)) = (s(x),1)$ and $t((x,1)) = (x,0)$ and $b((x,0)) = (a(x),0)$ and $(x,0),(x,1) \in \dom(t)$ and $(x,0) \in \dom(b)$) (by StarValues).
+    (S) For all $x \in D$ ($(x,0) \in \qstd{D}$ and $(x,1) \in \qstd{D}$) (by StarDart).
+
+    (1) $c$ paints $\qstd{D}$ under $t$ (by ColoursPaints).
+    (P) For all $z \in \qstd{D}$ ($z \in \dom(c)$ and $c(z) \in \qfc$ and $z \in \dom(t)$ and $t(z) \in \dom(c)$ and $c(t(z)) = c(z)$) (by 1, PaintsValue).
+    (2) For all $x \in D$ $(x,0) \in \dom(c)$ (by P, S).
+    Define $h(x) = c((x,0))$ for $x \in D$.
+    (3) For all $x \in D$ ($x \in \dom(h)$ and $h(x) \in \qfc$ and $x \in \dom(s)$ and $s(x) \in \dom(h)$ and $h(s(x)) = h(x)$).
+    Proof.
+      Let $x \in D$.
+
+      (a) $c((s(x),1)) = c((x,0))$ and $c((s(x),0)) = c((s(x),1))$ (by P, S, V).
+      Hence the thesis (by P, S, V, a).
+    Qed.
+    (4) $h$ paints $D$ under $s$ (by 3, Paints).
+    (5) For all $x \in D$ if $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$ then ($x,a(x) \in \dom(h)$ and $h(a(x)) \neq h(x)$).
+    Proof.
+
+      Let $x \in D$. Assume $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$.
+      [prover vampire]
+      (a) $(a(x),0) \notin \qcy{t}{(x,0)}$ (by K, V).
+      [prover eprover]
+      (b) $c(b((x,0))) \neq c((x,0))$ (by S, V, a, ColoursEdge).
+      Hence the thesis (by V, b).
+    Qed.
+    (6) $h$ colours $D$ under $s$ and $a$ (by 4, 5, Colours).
+    Hence the thesis (by 6, Colourable).
+  \end{proof}
+
+  \begin{definition}[HasTriangulation]
+    $\qsol{D}{s}{a}$ iff there exists a class $E$ such that there exists a map $t$ such that there exists a map $b$ such that $E$ is a finite set and $\qpl{E}{t}{b}$ and $E$ is thin under $t$ and $b$ and if $E$ is colourable under $t$ and $b$ then $D$ is colourable under $s$ and $a$.
+  \end{definition}
+
+  \begin{theorem}[PlanarTriangulated]
+    Assume $\qpl{D}{s}{a}$. Then $\qsol{D}{s}{a}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ (by PlanarParts).
+    (1) $\qhst{D}{s}{a}$ (by 0, StarExists).
+    Take a map $t$ such that there exists a map $b$ such that there exists a map $f$ such that there exists a map $g$ such that $\qstr{t}{b}{D}{s}{a}{f}{g}$ (by 1, HasStar).
+    Take a map $b$ such that there exists a map $f$ such that there exists a map $g$ such that $\qstr{t}{b}{D}{s}{a}{f}{g}$.
+    Take a map $f$ such that there exists a map $g$ such that $\qstr{t}{b}{D}{s}{a}{f}{g}$.
+    Take a map $g$ such that $\qstr{t}{b}{D}{s}{a}{f}{g}$.
+    [prover vampire]
+    (2) $\qstd{D}$ is a finite set and $\qpl{\qstd{D}}{t}{b}$ (by StarPlanar).
+
+    Take a map $h$ such that $\qfm{h}{\qstd{D}}{t}{b}$ and $\qsfm{h}{D}{f}{g}$ (by StarFaceExists).
+    (3) $\qstd{D}$ is thin under $t$ and $b$ (by StarThin).
+    [prover vampire]
+    (5) If $\qstd{D}$ is colourable under $t$ and $b$ then $D$ is colourable under $s$ and $a$ (by Colourable, StarColours).
+    [prover eprover]
+    Hence the thesis (by 2, 3, 5, HasTriangulation).
+  \end{proof}
+\end{forthel}
+\end{document}

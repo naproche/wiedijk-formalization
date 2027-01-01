@@ -1,0 +1,622 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Line Integrals along Pieces of Paths}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file collects what is needed to add up line integrals along boundary
+paths of several regions (theorem 21a). For planar maps $P,Q$ and a path
+$(u,v)$ with velocities $(U,V)$, the \emph{Green integrand} on $[s,t]$ is
+the map $w \mapsto P(u(w),v(w))\,U(w) + Q(u(w),v(w))\,V(w)$; it is continuous
+(\emph{GreenIntegrandContinuous}). Its integral over $[s,t]$ is the line
+integral of $P\,dx + Q\,dy$.
+
+\begin{itemize}
+\item \emph{PieceSum}: if $[E(j), E(l)]$ is cut at the points
+  $E(j) \leq E(j+1) \leq \dots \leq E(l)$, the integral over $[E(j),E(l)]$ is
+  the sum of the integrals $A(k)$ over the pieces $[E(k), E(k+1)]$,
+  written as $\Sum{A}{l} - \Sum{A}{j}$.
+\item \emph{ReversedPiece}: if a path runs back along a piece of another
+  path, $\xi = u \circ \varphi$, $\eta = v \circ \varphi$, $\Xi = (U \circ \varphi)\,\Phi$,
+  $\Theta = (V \circ \varphi)\,\Phi$ for a decreasing change of parameter
+  $\varphi$ with derivative $\Phi$, then its line integral is the negative
+  of the line integral along the piece (substitution).
+\item \emph{CancellingPieces}: if the pieces $0, \dots, M - 1$ are divided
+  into outer pieces $O$ and pairs of pieces $k \in X$, $\iota(k) \in S$ with
+  opposite integrals, the sum of all integrals is the sum over $O$.
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/boundary-paths.ftl.tex}]
+  [read \path{wiedijk/library/combinatorics/set-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 22]
+\end{forthel}
+
+\section{Green integrands}
+
+\begin{forthel}
+  Let $a,b,s,t,x,y$ denote real numbers.
+
+  \begin{lemma}[GreenIntegrandExists]
+    Let $u,v,U,V$ be real maps. Let $P,Q$ be planar maps.
+    Assume $\pins{u}{v}{\dom(P)}{s}{t}$ and $\pins{u}{v}{\dom(Q)}{s}{t}$ and $\Icc{s}{t} \subseteq \dom(U)$ and $\Icc{s}{t} \subseteq \dom(V)$.
+    Then there exists a real map $m$ such that $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(v)$ and $(u(w),v(w)) \in \dom(P)$ and $(u(w),v(w)) \in \dom(Q)$) (by PathInside).
+    (2) For all $w \in \Icc{s}{t}$ ($w \in \dom(U)$ and $w \in \dom(V)$) (by Subclass).
+    (3) For all $w \in \Icc{s}{t}$ $(P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$ is a real number (by 1, 2, PlanarValue, RealMapValue).
+    Define $m(w) = (P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$ for $w \in \Icc{s}{t}$.
+    (4) $\dom(m) = \Icc{s}{t}$ and $\Icc{s}{t} \subseteq \mathbb{R}$.
+    (5) $m$ is a real map (by 3, 4, RealMap).
+    (6) $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$ (by 1, 2, 4, GreenIntegrand).
+    Hence the thesis (by 5, 6).
+  \end{proof}
+
+  \begin{theorem}[GreenIntegrandContinuous]
+    Let $P,Q$ be planar maps. Assume that $P$ is jointly continuous and $Q$ is jointly continuous.
+    Let $u,v,U,V,m$ be real maps.
+    Assume that $u$ is continuous and $v$ is continuous and $U$ is continuous and $V$ is continuous.
+    Assume $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$.
+    Then $m$ is continuous.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dom(m) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(v)$ and $w \in \dom(U)$ and $w \in \dom(V)$ and $(u(w),v(w)) \in \dom(P)$ and $(u(w),v(w)) \in \dom(Q)$ and $m(w) = (P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$) (by GreenIntegrand).
+    (1) $\pins{u}{v}{\dom(P)}{s}{t}$ and $\pins{u}{v}{\dom(Q)}{s}{t}$ (by 0, PathInside).
+    (2) $\Icc{s}{t} \subseteq \dom(U)$ and $\Icc{s}{t} \subseteq \dom(V)$ (by 0, Subclass).
+    Take a real map $\varphi$ such that $\lig{\varphi}{P}{u}{v}{U}{s}{t}$ (by 1, 2, LineIntegrandExists).
+    Take a real map $\chi$ such that $\lig{\chi}{Q}{u}{v}{V}{s}{t}$ (by 1, 2, LineIntegrandExists).
+
+    (3) $\varphi$ is continuous and $\chi$ is continuous (by LineIntegrandContinuous).
+    (4) $\dom(\varphi) = \Icc{s}{t}$ and $\dom(\chi) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ ($\varphi(w) = P(u(w),v(w)) * U(w)$ and $\chi(w) = Q(u(w),v(w)) * V(w)$) (by LineIntegrand).
+    (5) For all $w \in \dom(m)$ $m(w) = \varphi(w) + \chi(w)$ (by 0, 4).
+    (6) $m$ is a pointwise sum of $\varphi$ and $\chi$ (by 0, 4, 5, PointwiseSum).
+    Hence the thesis (by 3, 6, SumContinuous).
+  \end{proof}
+
+  \begin{lemma}[IntegralOfAgreeing]
+    Assume $s \leq t$.
+    Let $f,g$ be real maps. Assume that $f$ is continuous and $g$ is continuous.
+    Assume $\Icc{s}{t} \subseteq \dom(f)$ and $\Icc{s}{t} \subseteq \dom(g)$.
+    Assume that for all $w \in \Icc{s}{t}$ $f(w) = g(w)$.
+    Then $\Int{f}{s}{t} = \Int{g}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    Take an antiderivative $F$ of $f$ from $s$ to $t$ such that $F(s) = 0$ (by AntiderivativeExists).
+    (1) $\dom(F) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ $f(w)$ is a derivative of $F$ at $w$ (by Antiderivative).
+    (2) For all $w \in \Icc{s}{t}$ $g(w)$ is a derivative of $F$ at $w$ (by 1).
+    (3) $F$ is an antiderivative of $g$ from $s$ to $t$ (by 1, 2, Antiderivative).
+    (4) $\Int{f}{s}{t} = F(t) - F(s)$ (by IntegralOfDerivative).
+    (5) $\Int{g}{s}{t} = F(t) - F(s)$ (by 3, IntegralOfDerivative).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+\end{forthel}
+
+\section{Pieces running back}
+
+\begin{forthel}
+  Let $a,b,c,d,s,t,x,y$ denote real numbers.
+
+  \begin{definition}[ReversingChange]
+    Let $\varphi,\Phi$ be real maps.
+    $\rpc{\varphi}{\Phi}{a}{b}{x}{y}$ iff $\cdr{\Phi}{\varphi}{a}{b}$ and $\varphi$ descends from $a$ to $b$ and $a \in \dom(\varphi)$ and $b \in \dom(\varphi)$ and $\varphi(a) = y$ and $\varphi(b) = x$.
+  \end{definition}
+
+  \begin{definition}[ReversedTrace]
+    Let $\xi,u,\varphi$ be real maps.
+    $\rvc{\xi}{u}{\varphi}{a}{b}$ iff for all $w \in \Icc{a}{b}$ ($w \in \dom(\xi)$ and $w \in \dom(\varphi)$ and $\varphi(w) \in \dom(u)$ and $\xi(w) = u(\varphi(w))$).
+  \end{definition}
+
+  \begin{definition}[ReversedVelocity]
+    Let $\Xi,U,\varphi,\Phi$ be real maps.
+    $\rvv{\Xi}{U}{\varphi}{\Phi}{a}{b}$ iff for all $w \in \Icc{a}{b}$ ($w \in \dom(\Xi)$ and $w \in \dom(\varphi)$ and $w \in \dom(\Phi)$ and $\varphi(w) \in \dom(U)$ and $\Xi(w) = U(\varphi(w)) * \Phi(w)$).
+  \end{definition}
+
+  \begin{lemma}[ReversedArithmetic]
+    Let $p,q,e,f,z$ be real numbers.
+    Then $(p * (e * z)) + (q * (f * z)) = ((p * e) + (q * f)) * z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p * (e * z) = (p * e) * z$ and $q * (f * z) = (q * f) * z$ (by MulAssociative).
+    (2) $((p * e) * z) + ((q * f) * z) = ((p * e) + (q * f)) * z$ (by DistributiveRight).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ReversedIntegrand]
+    Let $P,Q$ be planar maps. Let $u,v,U,V,\xi,\eta,\Xi,\Theta,\varphi,\Phi,m,n$ be real maps.
+    Assume $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$ and $x \leq y$ and $\Icc{x}{y} \subseteq \dom(m)$.
+    Assume $\gin{n}{P}{Q}{\xi}{\eta}{\Xi}{\Theta}{c}{d}$ and $\Icc{a}{b} \subseteq \dom(n)$.
+    Assume $\rpc{\varphi}{\Phi}{a}{b}{x}{y}$.
+    Assume $\rvc{\xi}{u}{\varphi}{a}{b}$ and $\rvc{\eta}{v}{\varphi}{a}{b}$ and $\rvv{\Xi}{U}{\varphi}{\Phi}{a}{b}$ and $\rvv{\Theta}{V}{\varphi}{\Phi}{a}{b}$.
+    Then $\sbi{n}{m}{\varphi}{\Phi}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\dom(m) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(v)$ and $w \in \dom(U)$ and $w \in \dom(V)$ and $(u(w),v(w)) \in \dom(P)$ and $(u(w),v(w)) \in \dom(Q)$ and $m(w) = (P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$) (by GreenIntegrand).
+    (1) $\dom(n) = \Icc{c}{d}$ and for all $w \in \Icc{c}{d}$ ($w \in \dom(\xi)$ and $w \in \dom(\eta)$ and $w \in \dom(\Xi)$ and $w \in \dom(\Theta)$ and $(\xi(w),\eta(w)) \in \dom(P)$ and $(\xi(w),\eta(w)) \in \dom(Q)$ and $n(w) = (P(\xi(w),\eta(w)) * \Xi(w)) + (Q(\xi(w),\eta(w)) * \Theta(w))$) (by GreenIntegrand).
+
+    (2) $\cdr{\Phi}{\varphi}{a}{b}$ and $\varphi$ descends from $a$ to $b$ and $\varphi(a) = y$ and $\varphi(b) = x$ (by ReversingChange).
+    (3) For all $w \in \Icc{a}{b}$ $\varphi(w) \in \Icc{\varphi(b)}{\varphi(a)}$ (by 2, DescendingRange).
+    (5) $\Icc{x}{y} \subseteq \Icc{s}{t}$ and $\Icc{a}{b} \subseteq \Icc{c}{d}$ (by 0, 1).
+
+    (6) For all $w \in \Icc{a}{b}$ ($w \in \dom(\varphi)$ and $w \in \dom(\Phi)$ and $\varphi(w) \in \dom(m)$ and $n(w) = m(\varphi(w)) * \Phi(w)$).
+
+    Proof.
+    Let $w \in \Icc{a}{b}$.
+    (a) $\varphi(w) \in \Icc{x}{y}$ and $w \in \Icc{c}{d}$ (by 2, 3, 5, Subclass).
+    (b) $\varphi(w) \in \Icc{s}{t}$ and $\varphi(w) \in \dom(m)$ (by a, 5, Subclass).
+    (c) $w \in \dom(\varphi)$ and $w \in \dom(\Phi)$ and $\xi(w) = u(\varphi(w))$ and $\eta(w) = v(\varphi(w))$ and $\Xi(w) = U(\varphi(w)) * \Phi(w)$ and $\Theta(w) = V(\varphi(w)) * \Phi(w)$ (by ReversedTrace, ReversedVelocity).
+
+    (d) $m(\varphi(w)) = (P(u(\varphi(w)),v(\varphi(w))) * U(\varphi(w))) + (Q(u(\varphi(w)),v(\varphi(w))) * V(\varphi(w)))$ (by 0, b).
+    (e) $n(w) = (P(u(\varphi(w)),v(\varphi(w))) * (U(\varphi(w)) * \Phi(w))) + (Q(u(\varphi(w)),v(\varphi(w))) * (V(\varphi(w)) * \Phi(w)))$ (by 1, a, c).
+    (f) $P(u(\varphi(w)),v(\varphi(w)))$ is a real number and $Q(u(\varphi(w)),v(\varphi(w)))$ is a real number and $U(\varphi(w))$ is a real number and $V(\varphi(w))$ is a real number and $\Phi(w)$ is a real number (by 0, b, c, PlanarValue, RealMapValue).
+    Hence the thesis (by b, c, d, e, f, ReversedArithmetic).
+    Qed.
+
+    Hence the thesis (by 6, SubstitutionIntegrand).
+  \end{proof}
+
+  \begin{definition}[PathContinuous]
+    Let $u,v,U,V$ be real maps.
+    $\pct{u}{v}{U}{V}$ iff $u$ is continuous and $v$ is continuous and $U$ is continuous and $V$ is continuous.
+  \end{definition}
+
+  \begin{lemma}[PathContinuity]
+    Let $u,v,U,V$ be real maps. Assume $\cpath{u}{v}{U}{V}{s}{t}$.
+    Then $\pct{u}{v}{U}{V}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $U$ is continuous and $V$ is continuous and $u$ is continuous and $v$ is continuous (by PathUse).
+    Hence the thesis (by 1, PathContinuous).
+  \end{proof}
+
+  \begin{theorem}[ReversedPiece]
+    Let $P,Q$ be planar maps. Assume that $P$ is jointly continuous and $Q$ is jointly continuous.
+    Let $u,v,U,V,\xi,\eta,\Xi,\Theta,\varphi,\Phi,m,n$ be real maps.
+    Assume $\pct{u}{v}{U}{V}$ and $\pct{\xi}{\eta}{\Xi}{\Theta}$.
+    Assume $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$ and $x \leq y$ and $\Icc{x}{y} \subseteq \dom(m)$.
+    Assume $\gin{n}{P}{Q}{\xi}{\eta}{\Xi}{\Theta}{c}{d}$ and $\Icc{a}{b} \subseteq \dom(n)$.
+    Assume $\rpc{\varphi}{\Phi}{a}{b}{x}{y}$.
+    Assume $\rvc{\xi}{u}{\varphi}{a}{b}$ and $\rvc{\eta}{v}{\varphi}{a}{b}$ and $\rvv{\Xi}{U}{\varphi}{\Phi}{a}{b}$ and $\rvv{\Theta}{V}{\varphi}{\Phi}{a}{b}$.
+    Then $m$ is continuous and $n$ is continuous and $a \leq b$ and $\Int{n}{a}{b} = -\Int{m}{x}{y}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $u$ is continuous and $v$ is continuous and $U$ is continuous and $V$ is continuous and $\xi$ is continuous and $\eta$ is continuous and $\Xi$ is continuous and $\Theta$ is continuous (by PathContinuous).
+    (1) $m$ is continuous and $n$ is continuous (by 0, GreenIntegrandContinuous).
+    (2) $\sbi{n}{m}{\varphi}{\Phi}{a}{b}$ (by ReversedIntegrand).
+    (3) $\cdr{\Phi}{\varphi}{a}{b}$ and $\varphi$ descends from $a$ to $b$ and $\varphi(a) = y$ and $\varphi(b) = x$ (by ReversingChange).
+    (4) $\Icc{\varphi(b)}{\varphi(a)} \subseteq \dom(m)$ (by 2, 3).
+    (5) $\Int{n}{a}{b} = -\Int{m}{\varphi(b)}{\varphi(a)}$ (by 1, 2, 3, 4, DescendingSubstitution).
+    (6) $a \leq b$ (by 3, ContinuouslyDifferentiable).
+    Hence the thesis (by 1, 3, 5, 6).
+  \end{proof}
+\end{forthel}
+
+\section{Cutting a path into pieces}
+
+\begin{forthel}
+  Let $s,t,x,y$ denote real numbers.
+  Let $i,j,k,l,n,N,M$ denote natural numbers.
+
+  \begin{definition}[PieceIntegrals]
+    Let $A,E$ be real sequences. Let $m$ be a real map.
+    $\pcs{A}{m}{E}{j}{l}$ iff $m$ is continuous and for all natural numbers $k$ if $j \leq k$ and $k < l$ then ($E(k) \leq E(k+1)$ and $\Icc{E(k)}{E(k+1)} \subseteq \dom(m)$ and $A(k) = \Int{m}{E(k)}{E(k+1)}$).
+  \end{definition}
+
+  \begin{lemma}[IntervalJoin]
+    Let $X$ be a class. Let $p,q,r$ be real numbers such that $p \leq q$ and $q \leq r$.
+    Assume $\Icc{p}{q} \subseteq X$ and $\Icc{q}{r} \subseteq X$.
+    Then $\Icc{p}{r} \subseteq X$.
+  \end{lemma}
+  \begin{proof}
+    Let $z \in \Icc{p}{r}$.
+    $z$ is a real number and $p \leq z$ and $z \leq r$ (by IntervalBounds).
+    Case $z \leq q$. Then $z \in \Icc{p}{q}$ (by IntervalElement). Hence the thesis. End.
+    Case $q < z$. Then $q \leq z$ (by LessEq). Hence $z \in \Icc{q}{r}$ (by IntervalElement). Hence the thesis. End.
+  \end{proof}
+
+  \begin{lemma}[PieceSumStart]
+    Let $A,E$ be real sequences. Let $m$ be a real map.
+    Assume $j < l$ and $\pcs{A}{m}{E}{j}{l}$.
+    Then $m$ is continuous and $E(j) \leq E(j)$ and $\Icc{E(j)}{E(j)} \subseteq \dom(m)$ and $\Int{m}{E(j)}{E(j)} = \Sum{A}{j} - \Sum{A}{j}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m$ is continuous and $E(j) \leq E(j+1)$ and $\Icc{E(j)}{E(j+1)} \subseteq \dom(m)$ (by PieceIntegrals, LessEqReflexive).
+    (2) $E(j) \in \Icc{E(j)}{E(j+1)}$ (by 1, LessEqReflexive, IntervalElement).
+    (3) $E(j) \in \dom(m)$ (by 1, 2, Subclass).
+    (4) $E(j) \leq E(j)$ and $\Icc{E(j)}{E(j)} \subseteq \dom(m)$ and $\Int{m}{E(j)}{E(j)} = 0$ (by 1, 3, IntegralPoint).
+    (5) $\Sum{A}{j} - \Sum{A}{j} = 0$ (by SubSelf).
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[PieceSumStep]
+    Let $A,E$ be real sequences. Let $m$ be a real map.
+    Assume $\pcs{A}{m}{E}{j}{l}$.
+    Let $N$ be a natural number such that $j \leq N$ and $N < l$.
+    Assume $E(j) \leq E(N)$ and $\Icc{E(j)}{E(N)} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{E(j)}{E(N)} = \Sum{A}{N} - \Sum{A}{j}$.
+    Then $E(j) \leq E(N+1)$ and $\Icc{E(j)}{E(N+1)} \subseteq \dom(m)$ and $\Int{m}{E(j)}{E(N+1)} = \Sum{A}{N+1} - \Sum{A}{j}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $K$ such that $K = N + 1$.
+    Take real numbers $x,y$ such that $x = E(j)$ and $y = E(N)$.
+    Take a real number $z$ such that $z = E(K)$.
+    (1) $y \leq z$ and $\Icc{y}{z} \subseteq \dom(m)$ and $A(N) = \Int{m}{y}{z}$ (by PieceIntegrals).
+    (2) $x \leq z$ (by 1, LessEqTransitive).
+
+    (3) $\Icc{x}{z} \subseteq \dom(m)$ (by 1, IntervalJoin).
+    (4) $\Int{m}{x}{y} + \Int{m}{y}{z} = \Int{m}{x}{z}$ (by 1, 2, 3, IntegralAdditive).
+    (5) $\Sum{A}{K} = \Sum{A}{N} + A(N)$ (by SumSuccessor).
+    (6) $(\Sum{A}{N} - \Sum{A}{j}) + A(N) = (\Sum{A}{N} + A(N)) - \Sum{A}{j}$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{theorem}[PieceSum]
+    Let $A,E$ be real sequences. Let $m$ be a real map.
+    Assume $j < l$ and $\pcs{A}{m}{E}{j}{l}$.
+    Then for all natural numbers $N$ if $j \leq N$ and $N \leq l$ then ($E(j) \leq E(N)$ and $\Icc{E(j)}{E(N)} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{E(j)}{E(N)} = \Sum{A}{N} - \Sum{A}{j}$).
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Assume $j \leq N$ and $N \leq l$.
+
+    Case $N = j$.
+    Hence the thesis (by PieceSumStart).
+    End.
+
+    Case $N \neq j$.
+    (1) $j < N$ (by LessEq).
+    (2) $N \neq 0$ (by 1, NaturalNonnegative).
+    Take a natural number $L$ such that $L = N - 1$ (by 2, Predecessor).
+    (3) $N = L + 1$ and $L < N$ (by SubAdd, LessSuccessor).
+    (4) $L \prec N$ (by 3, InductionOrder).
+
+    (5) $j \leq L$ (by 1, 3, LessSuccessorLessEq).
+    (6) $L < l$ (by 3, LessLessEq).
+    (7) $E(j) \leq E(L)$ and $\Icc{E(j)}{E(L)} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{E(j)}{E(L)} = \Sum{A}{L} - \Sum{A}{j}$ (by 4, 5, 6).
+    (8) $E(j) \leq E(L+1)$ and $\Icc{E(j)}{E(L+1)} \subseteq \dom(m)$ and $\Int{m}{E(j)}{E(L+1)} = \Sum{A}{L+1} - \Sum{A}{j}$ (by 5, 6, 7, PieceSumStep).
+    Hence the thesis (by 3, 7, 8).
+    End.
+  \end{proof}
+
+  \begin{definition}[TelescopeData]
+    Let $L,A,B$ be real sequences.
+    $\tld{L}{A}{B}{n}$ iff $B(0) = 0$ and (for all natural numbers $i$ if $i \leq n$ then $B(i)$ is a natural number) and (for all natural numbers $i$ if $i < n$ then ($i + 1 \leq n$ and $L(i) = \Sum{A}{B(i+1)} - \Sum{A}{B(i)}$)).
+  \end{definition}
+
+  \begin{theorem}[PieceBlocksTelescope]
+    Let $A,L,B$ be real sequences.
+    Assume $\tld{L}{A}{B}{n}$.
+    Then for all natural numbers $N$ if $N \leq n$ then $\Sum{L}{N} = \Sum{A}{B(N)}$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Assume $N \leq n$.
+    (0) $B(0) = 0$ and (for all natural numbers $i$ if $i \leq n$ then $B(i)$ is a natural number) and (for all natural numbers $i$ if $i < n$ then ($i + 1 \leq n$ and $L(i) = \Sum{A}{B(i+1)} - \Sum{A}{B(i)}$)) (by TelescopeData).
+
+    Case $N = 0$.
+    (1) $\Sum{L}{0} = 0$ and $\Sum{A}{0} = 0$ (by SumZero).
+    Hence the thesis (by 0, 1).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $K$ such that $K = N - 1$ (by Predecessor).
+    (2) $N = K + 1$ and $K < N$ (by SubAdd, LessSuccessor).
+    (3) $K \prec N$ (by 2, InductionOrder).
+    (4) $K < n$ and $K \leq n$ (by 2, LessLessEq, LessEq).
+
+    (5) $\Sum{L}{K} = \Sum{A}{B(K)}$ (by 3, 4).
+    (6) $L(K) = \Sum{A}{B(K+1)} - \Sum{A}{B(K)}$ (by 0, 4).
+    (7) $\Sum{L}{K+1} = \Sum{L}{K} + L(K)$ (by SumSuccessor).
+    (8) $\Sum{A}{B(K)} + (\Sum{A}{B(K+1)} - \Sum{A}{B(K)}) = \Sum{A}{B(K+1)}$ (by AddSubCancel).
+    Hence the thesis (by 2, 5, 6, 7, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{Cancelling pieces}
+
+\begin{forthel}
+  Let $i,j,k,l,n,N,M$ denote natural numbers.
+
+  \begin{definition}[RealMapSequence]
+    A sequence of real maps is a map $u$ such that for every natural number $n$ we have $n \in \dom(u)$ and $u(n)$ is a real map.
+  \end{definition}
+
+  \begin{definition}[ClassSequence]
+    A sequence of classes is a map $D$ such that for every natural number $n$ we have $n \in \dom(D)$ and $D(n)$ is a class.
+  \end{definition}
+
+  \begin{definition}[NumbersBelow]
+    $\nlt{N} = \{k \in \mathbb{N} \mid k < N\}$.
+  \end{definition}
+
+  \begin{lemma}[NumbersBelowFacts]
+    $\nlt{N}$ is a set and $\nlt{N} \subseteq \mathbb{N}$ and $N \notin \nlt{N}$ and $\nlt{N + 1} = \nlt{N} \cup \sing{N}$ and $\nlt{0} = \emptyset$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\nlt{N} \subseteq \mathbb{N}$ and $\mathbb{N}$ is a set (by NumbersBelow, NaturalsSet).
+    (2) $\nlt{N}$ is a set (by 1, Separation).
+    (3) $N \notin \nlt{N}$ (by NumbersBelow, LessIrreflexive).
+
+    (4) $\nlt{N + 1} = \nlt{N} \cup \sing{N}$.
+
+    Proof.
+    For all objects $k$ if $k \in \nlt{N + 1}$ then $k \in \nlt{N} \cup \sing{N}$.
+
+    Proof.
+    Let $k$ be an object. Assume $k \in \nlt{N + 1}$.
+    $k$ is a natural number and $k < N + 1$ (by NumbersBelow).
+    $k \leq N$ (by LessSuccessorLessEq).
+    Case $k < N$. Hence the thesis (by NumbersBelow). End.
+    Case $k = N$. Hence the thesis. End.
+    Hence the thesis (by LessEq).
+    Qed.
+
+    For all objects $k$ if $k \in \nlt{N} \cup \sing{N}$ then $k \in \nlt{N + 1}$.
+
+    Proof.
+    Let $k$ be an object. Assume $k \in \nlt{N} \cup \sing{N}$.
+    Case $k \in \nlt{N}$.
+    $k$ is a natural number and $k < N$ (by NumbersBelow).
+    $N < N + 1$ (by LessSuccessor).
+    Hence $k < N + 1$ (by LessTransitive).
+    Hence the thesis (by NumbersBelow).
+    End.
+
+    Case $k = N$.
+    $N < N + 1$ (by LessSuccessor).
+    Hence the thesis (by NumbersBelow).
+    End.
+    Qed.
+    Hence the thesis (by Extensionality).
+    Qed.
+
+    (5) $\nlt{0} = \emptyset$.
+
+    Proof.
+    For all objects $k$ if $k \in \nlt{0}$ then $k \in \emptyset$.
+
+    Proof.
+    Let $k$ be an object. Assume $k \in \nlt{0}$.
+    $k$ is a natural number and $k < 0$ (by NumbersBelow).
+    $0 \leq k$ (by NaturalNonnegative).
+    Contradiction.
+    Qed.
+    Hence the thesis (by Extensionality, EmptyClass, EmptySubclass).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{theorem}[SequenceSetSum]
+    Let $A$ be a real sequence.
+    For all natural numbers $N$ ($\nlt{N}$ is a finite set and $A$ weighs $\nlt{N}$ and $\ssum{\nlt{N}}{A} = \Sum{A}{N}$).
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    (1) $\nlt{0} = \emptyset$ (by NumbersBelowFacts).
+    (2) $\emptyset$ is a finite set and $A$ weighs $\emptyset$ and $\ssum{\emptyset}{A} = 0$ (by SumEmpty).
+    (3) $\Sum{A}{0} = 0$ (by SumZero).
+    Hence the thesis (by 1, 2, 3).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $K$ such that $K = N - 1$ (by Predecessor).
+    (4) $N = K + 1$ and $K < N$ (by SubAdd, LessSuccessor).
+    (5) $K \prec N$ (by 4, InductionOrder).
+    (6) $\nlt{K}$ is a finite set and $A$ weighs $\nlt{K}$ and $\ssum{\nlt{K}}{A} = \Sum{A}{K}$ (by 5).
+    (7) $K \notin \nlt{K}$ and $\nlt{K + 1} = \nlt{K} \cup \sing{K}$ (by NumbersBelowFacts).
+    (8) $A$ weighs $\nlt{K} \cup \sing{K}$.
+
+    Proof.
+    Let us show that for all objects $x$ if $x \in \nlt{K} \cup \sing{K}$ then $x \in \dom(A)$ and $A(x)$ is a real number.
+    Let $x$ be an object. Assume $x \in \nlt{K} \cup \sing{K}$.
+    $x$ is a natural number (by NumbersBelow).
+    Hence the thesis (by RealSequence).
+    End.
+    Hence the thesis (by Weighs).
+    Qed.
+
+    (9) $\nlt{K} \cup \sing{K}$ is a finite set and $\ssum{\nlt{K} \cup \sing{K}}{A} = \ssum{\nlt{K}}{A} + A(K)$ (by 6, 7, 8, SumAddOne).
+    (10) $\Sum{A}{K + 1} = \Sum{A}{K} + A(K)$ (by SumSuccessor).
+    Hence the thesis (by 4, 6, 7, 8, 9, 10).
+    End.
+  \end{proof}
+
+  \begin{definition}[ReversesOn]
+    Let $A$ be a real sequence. Let $\iota$ be a map. Let $X$ be a class.
+    $\rvo{A}{\iota}{X}$ iff $X \subseteq \dom(\iota)$ and for all $k \in X$ ($k$ is a natural number and $\iota(k)$ is a natural number and $A(\iota(k)) = -A(k)$).
+  \end{definition}
+
+  \begin{theorem}[CancellingPieces]
+    Let $A$ be a real sequence.
+    Let $O,X,S$ be classes such that $O \subseteq \nlt{M}$ and $X \subseteq \nlt{M}$ and $S \subseteq \nlt{M}$.
+    Assume that $O$ is disjoint from $X$ and $O \cup X$ is disjoint from $S$ and $(O \cup X) \cup S = \nlt{M}$.
+    Let $\iota$ be a bijection between $X$ and $S$.
+    Assume $\rvo{A}{\iota}{X}$.
+    Then $O$ is a finite set and $A$ weighs $O$ and $\Sum{A}{M} = \ssum{O}{A}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $X \subseteq \dom(\iota)$ and for all $k \in X$ ($k$ is a natural number and $\iota(k)$ is a natural number and $A(\iota(k)) = -A(k)$) (by ReversesOn).
+    (1) $\nlt{M}$ is a finite set and $A$ weighs $\nlt{M}$ and $\ssum{\nlt{M}}{A} = \Sum{A}{M}$ (by SequenceSetSum).
+    (2) $O$ is finite and $X$ is finite and $S$ is finite (by 1, SubclassFinite).
+    (3) $O$ is a set and $X$ is a set and $S$ is a set and $O \cup X$ is a set (by 1, Separation).
+    (4) $A$ weighs $O$ and $A$ weighs $X$ and $A$ weighs $S$ and $A$ weighs $O \cup X$ (by 1, WeighsSubclass).
+    (5) $O \cup X$ is a finite set and $\ssum{O \cup X}{A} = \ssum{O}{A} + \ssum{X}{A}$ (by 2, 3, 4, SumUnion).
+    (6) $\ssum{(O \cup X) \cup S}{A} = \ssum{O \cup X}{A} + \ssum{S}{A}$ (by 2, 3, 4, 5, SumUnion).
+
+    (7) $A$ flips $A$ along $\iota$ on $X$.
+
+    Proof.
+    Let us show that for all objects $y$ if $y \in X$ then $y \in \dom(\iota)$ and $y \in \dom(A)$ and $\iota(y) \in \dom(A)$ and $A(y)$ is a real number and $A(\iota(y)) = -A(y)$.
+    Let $y$ be an object. Assume $y \in X$.
+    (a) $y \in \dom(\iota)$ (by Bijection, MapFromTo).
+    (b) $y \in \dom(A)$ and $A(y)$ is a real number (by 4, WeighsValue).
+
+    (c) $\iota(y)$ is a natural number and $\iota(y) \in \dom(A)$ and $A(\iota(y)) = -A(y)$ (by 0, RealSequence).
+    Hence the thesis (by a, b, c).
+    End.
+    Hence the thesis (by FlipsAlong).
+    Qed.
+
+    (8) $\ssum{S}{A} = -\ssum{X}{A}$ (by 2, 3, 4, 7, SumReindexNegate).
+    (9) $(\ssum{O}{A} + \ssum{X}{A}) + (-\ssum{X}{A}) = \ssum{O}{A}$ (by AddAssociative, AddNegative, AddZero).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 8, 9).
+  \end{proof}
+\end{forthel}
+
+\section{Boundaries of elementary regions}
+
+\begin{forthel}
+  Let $a,b,c,d,s,t$ denote real numbers.
+
+  \begin{definition}[XBoundary]
+    Let $u,v,g,h$ be real maps.
+    $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$ iff there exists a real number $\alpha$ such that there exists a real number $\beta$ such that there exists a real number $\gamma$ such that $\xspl{u}{v}{g}{h}{s}{\alpha}{\beta}{\gamma}{t}$ and $\xend{u}{a}{b}{s}{\alpha}{\gamma}$.
+  \end{definition}
+
+  \begin{definition}[YBoundary]
+    Let $u,v,k,l$ be real maps.
+    $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$ iff there exists a real number $\delta$ such that there exists a real number $\epsilon$ such that there exists a real number $\zeta$ such that there exists a real number $\eta$ such that $\yspl{u}{v}{k}{l}{s}{\delta}{\epsilon}{\zeta}$ and $\ytop{u}{v}{k}{\zeta}{\eta}{t}$ and $\yend{v}{c}{d}{s}{\delta}{\zeta}{t}$.
+  \end{definition}
+
+  \begin{definition}[FieldOnRegion]
+    Let $P$ be a planar map. Let $D$ be a class. Let $g,h$ be real maps.
+    $\frg{P}{D}{g}{h}{a}{b}$ iff $\vreg{D}{g}{h}{a}{b}$ and $\dom(P) = D$ and $P$ is jointly continuous.
+  \end{definition}
+
+  \begin{definition}[FieldOnSideRegion]
+    Let $Q$ be a planar map. Let $D$ be a class. Let $k,l$ be real maps.
+    $\frh{Q}{D}{k}{l}{c}{d}$ iff $\hreg{D}{k}{l}{c}{d}$ and $\dom(Q) = D$ and $Q$ is jointly continuous.
+  \end{definition}
+
+  \begin{definition}[PathInRegion]
+    Let $u,v,U,V$ be real maps. Let $D$ be a class.
+    $\pir{u}{v}{U}{V}{D}{s}{t}$ iff $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$.
+  \end{definition}
+
+  \begin{lemma}[LineIntegralOfP]
+    Let $D$ be a class. Let $g,h$ be real maps.
+    Let $P$ be a planar map such that $\frg{P}{D}{g}{h}{a}{b}$.
+    Let $u,v,U,V$ be real maps such that $\pir{u}{v}{U}{V}{D}{s}{t}$ and $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$.
+    Let $m$ be a real map such that $\lig{m}{P}{u}{v}{U}{s}{t}$.
+    Then $\gxi{m}{P}{g}{h}{a}{b}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\vreg{D}{g}{h}{a}{b}$ and $\dom(P) = D$ and $P$ is jointly continuous and $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$ (by FieldOnRegion, PathInRegion).
+    Take a real number $\alpha$ such that there exists a real number $\beta$ such that there exists a real number $\gamma$ such that $\xspl{u}{v}{g}{h}{s}{\alpha}{\beta}{\gamma}{t}$ and $\xend{u}{a}{b}{s}{\alpha}{\gamma}$ (by XBoundary).
+    Take real numbers $\beta,\gamma$ such that $\xspl{u}{v}{g}{h}{s}{\alpha}{\beta}{\gamma}{t}$ and $\xend{u}{a}{b}{s}{\alpha}{\gamma}$.
+    Hence the thesis (by 0, XLineIntegral).
+  \end{proof}
+
+  \begin{lemma}[LineIntegralOfQ]
+    Let $D$ be a class. Let $k,l$ be real maps.
+    Let $Q$ be a planar map such that $\frh{Q}{D}{k}{l}{c}{d}$.
+    Let $u,v,U,V$ be real maps such that $\pir{u}{v}{U}{V}{D}{s}{t}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$.
+    Let $m$ be a real map such that $\lig{m}{Q}{u}{v}{V}{s}{t}$.
+    Then $\gyi{m}{Q}{k}{l}{c}{d}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\hreg{D}{k}{l}{c}{d}$ and $\dom(Q) = D$ and $Q$ is jointly continuous and $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$ (by FieldOnSideRegion, PathInRegion).
+    Take a real number $\delta$ such that there exists a real number $\epsilon$ such that there exists a real number $\zeta$ such that there exists a real number $\eta$ such that $\yspl{u}{v}{k}{l}{s}{\delta}{\epsilon}{\zeta}$ and $\ytop{u}{v}{k}{\zeta}{\eta}{t}$ and $\yend{v}{c}{d}{s}{\delta}{\zeta}{t}$ (by YBoundary).
+    Take real numbers $\epsilon,\zeta,\eta$ such that $\yspl{u}{v}{k}{l}{s}{\delta}{\epsilon}{\zeta}$ and $\ytop{u}{v}{k}{\zeta}{\eta}{t}$ and $\yend{v}{c}{d}{s}{\delta}{\zeta}{t}$.
+    Hence the thesis (by 0, YLineIntegral).
+  \end{proof}
+\end{forthel}
+
+\section{Cells and the sum over the cells}
+
+\begin{forthel}
+  [checktime 10]
+  Let $s,t$ denote real numbers.
+  Let $i,j,k,l,n,M$ denote natural numbers.
+
+  \begin{definition}[GreenCell]
+    Let $D$ be a class. Let $u,v,U,V$ be real maps.
+    $\gcl{D}{u}{v}{U}{V}{s}{t}$ iff $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$ and (there exists a real map $g$ such that there exists a real map $h$ such that there exists a real number $a$ such that there exists a real number $b$ such that $\vreg{D}{g}{h}{a}{b}$ and $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$) and (there exists a real map $k$ such that there exists a real map $l$ such that there exists a real number $c$ such that there exists a real number $d$ such that $\hreg{D}{k}{l}{c}{d}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$).
+  \end{definition}
+
+  \begin{definition}[RunsBack]
+    Let $u,v,U,V$ be sequences of real maps.
+    Let $\rho$ be a real sequence such that $\rho(j)$ is a natural number for all natural numbers $j$.
+    Let $E$ be a real sequence. Let $\kappa,k$ be natural numbers.
+    $\rnb{\kappa}{k}{u}{v}{U}{V}{E}{\rho}$ iff there exists a real map $\varphi$ such that there exists a real map $\Phi$ such that $\rpc{\varphi}{\Phi}{E(\kappa)}{E(\kappa+1)}{E(k)}{E(k+1)}$ and $\rvc{u(\rho(\kappa))}{u(\rho(k))}{\varphi}{E(\kappa)}{E(\kappa+1)}$ and $\rvc{v(\rho(\kappa))}{v(\rho(k))}{\varphi}{E(\kappa)}{E(\kappa+1)}$ and $\rvv{U(\rho(\kappa))}{U(\rho(k))}{\varphi}{\Phi}{E(\kappa)}{E(\kappa+1)}$ and $\rvv{V(\rho(\kappa))}{V(\rho(k))}{\varphi}{\Phi}{E(\kappa)}{E(\kappa+1)}$.
+  \end{definition}
+
+  \begin{lemma}[PieceSumTotal]
+    Let $A,E$ be real sequences. Let $m$ be a real map.
+    Assume $j < l$ and $\pcs{A}{m}{E}{j}{l}$.
+    Then $E(j) \leq E(l)$ and $\Icc{E(j)}{E(l)} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{E(j)}{E(l)} = \Sum{A}{l} - \Sum{A}{j}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $j \leq l$ and $l \leq l$ (by LessEq, LessEqReflexive).
+    Hence the thesis (by 1, PieceSum).
+  \end{proof}
+
+  \begin{theorem}[CellSums]
+    Let $\Omega$ be a class. Let $P,Q$ be planar maps. Assume that $P$ is jointly continuous and $Q$ is jointly continuous.
+    Let $D$ be a sequence of classes. Let $u,v,U,V,m$ be sequences of real maps.
+    Let $E,A,I,B,\rho$ be real sequences.
+    Assume that $\rho(j)$ is a natural number for all natural numbers $j$.
+    Assume that $B(0) = 0$ and $B(n) = M$ and for all natural numbers $i$ if $i \leq n$ then $B(i)$ is a natural number.
+    Assume that for all natural numbers $i$ if $i < n$ then ($i + 1 \leq n$ and $B(i) < B(i+1)$ and $D(i) \subseteq \Omega$ and $\gcl{D(i)}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\gin{m(i)}{P}{Q}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\pcs{A}{m(i)}{E}{B(i)}{B(i+1)}$).
+    Assume that for all natural numbers $i$ if $i < n$ then ($i + 1 \leq n$ and $I(i) = \Sum{A}{B(i+1)} - \Sum{A}{B(i)}$).
+    Assume that for all natural numbers $k$ if $k < M$ then ($\rho(k) < n$ and $\rho(k) + 1 \leq n$ and $B(\rho(k)) \leq k$ and $k < B(\rho(k)+1)$).
+    Let $O,X,S$ be classes such that $O \subseteq \nlt{M}$ and $X \subseteq \nlt{M}$ and $S \subseteq \nlt{M}$.
+    Assume that $O$ is disjoint from $X$ and $O \cup X$ is disjoint from $S$ and $(O \cup X) \cup S = \nlt{M}$.
+    Let $\iota$ be a bijection between $X$ and $S$.
+    Assume that for all $k \in X$ ($k$ is a natural number and $\iota(k)$ is a natural number and $\rnb{\iota(k)}{k}{u}{v}{U}{V}{E}{\rho}$).
+    Then $O$ is a finite set and $A$ weighs $O$ and $\Sum{I}{n} = \ssum{O}{A}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\tld{I}{A}{B}{n}$ (by TelescopeData).
+    (1) $\Sum{I}{n} = \Sum{A}{B(n)}$ (by 0, LessEqReflexive, PieceBlocksTelescope).
+
+    (2) For all $k \in X$ ($\iota(k) \in \dom(A)$ and $A(\iota(k)) = -A(k)$).
+
+    Proof.
+    Let $k \in X$.
+    Take a natural number $\kappa$ such that $\kappa = \iota(k)$.
+    (a) $k < M$ and $\kappa < M$ (by Bijection, MapFromTo, NumbersBelow, Subclass).
+    Take natural numbers $i,j$ such that $i = \rho(k)$ and $j = \rho(\kappa)$.
+    (a1) $u(i)$ is a real map and $v(i)$ is a real map and $U(i)$ is a real map and $V(i)$ is a real map and $m(i)$ is a real map and $u(j)$ is a real map and $v(j)$ is a real map and $U(j)$ is a real map and $V(j)$ is a real map and $m(j)$ is a real map (by RealMapSequence).
+    (b) $i < n$ and $B(i) \leq k$ and $k < B(i+1)$ and $j < n$ and $B(j) \leq \kappa$ and $\kappa < B(j+1)$ (by a).
+
+    (c) $\pcs{A}{m(i)}{E}{B(i)}{B(i+1)}$ and $\pcs{A}{m(j)}{E}{B(j)}{B(j+1)}$ and $\gin{m(i)}{P}{Q}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\gin{m(j)}{P}{Q}{u(j)}{v(j)}{U(j)}{V(j)}{E(B(j))}{E(B(j+1))}$ (by b).
+    (d) $E(k) \leq E(k+1)$ and $\Icc{E(k)}{E(k+1)} \subseteq \dom(m(i))$ and $A(k) = \Int{m(i)}{E(k)}{E(k+1)}$ (by b, c, PieceIntegrals).
+    (e) $E(\kappa) \leq E(\kappa+1)$ and $\Icc{E(\kappa)}{E(\kappa+1)} \subseteq \dom(m(j))$ and $A(\kappa) = \Int{m(j)}{E(\kappa)}{E(\kappa+1)}$ (by b, c, PieceIntegrals).
+
+    Take real maps $\varphi,\Phi$ such that $\rpc{\varphi}{\Phi}{E(\kappa)}{E(\kappa+1)}{E(k)}{E(k+1)}$ and $\rvc{u(j)}{u(i)}{\varphi}{E(\kappa)}{E(\kappa+1)}$ and $\rvc{v(j)}{v(i)}{\varphi}{E(\kappa)}{E(\kappa+1)}$ and $\rvv{U(j)}{U(i)}{\varphi}{\Phi}{E(\kappa)}{E(\kappa+1)}$ and $\rvv{V(j)}{V(i)}{\varphi}{\Phi}{E(\kappa)}{E(\kappa+1)}$ (by RunsBack).
+    (f1) $\gcl{D(i)}{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\gcl{D(j)}{u(j)}{v(j)}{U(j)}{V(j)}{E(B(j))}{E(B(j+1))}$ (by b).
+    (f2) $\cpath{u(i)}{v(i)}{U(i)}{V(i)}{E(B(i))}{E(B(i+1))}$ and $\cpath{u(j)}{v(j)}{U(j)}{V(j)}{E(B(j))}{E(B(j+1))}$ (by f1, GreenCell).
+    (f) $\pct{u(i)}{v(i)}{U(i)}{V(i)}$ and $\pct{u(j)}{v(j)}{U(j)}{V(j)}$ (by a1, f2, PathContinuity).
+
+    (g0) $E(k)$ is a real number and $E(k+1)$ is a real number and $E(\kappa)$ is a real number and $E(\kappa+1)$ is a real number (by RealSequence).
+    (g1a) $\rho(k) + 1 \leq n$ and $\rho(\kappa) + 1 \leq n$ and $i + 1 \leq n$ and $j + 1 \leq n$ and $i \leq n$ and $j \leq n$ (by a, b, LessLessEq).
+    (g1) $B(i)$ is a natural number and $B(i+1)$ is a natural number and $B(j)$ is a natural number and $B(j+1)$ is a natural number (by g1a).
+    (g2) $E(B(i))$ is a real number and $E(B(i+1))$ is a real number and $E(B(j))$ is a real number and $E(B(j+1))$ is a real number (by g1, RealSequence).
+
+    (g) $\Int{m(j)}{E(\kappa)}{E(\kappa+1)} = -\Int{m(i)}{E(k)}{E(k+1)}$ (by a1, c, d, e, f, g0, g2, ReversedPiece).
+    (h) $\kappa \in \dom(A)$ (by RealSequence).
+    Hence the thesis (by d, e, g, h).
+    Qed.
+
+    (2b) $\rvo{A}{\iota}{X}$ (by 2, Bijection, MapFromTo, ReversesOn).
+    (3) $O$ is a finite set and $A$ weighs $O$ and $\Sum{A}{M} = \ssum{O}{A}$ (by 2b, CancellingPieces).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+\end{forthel}
+
+\end{document}

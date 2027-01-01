@@ -1,0 +1,1468 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Divisor Sums, Dirichlet Convolution and the Hyperbola Identity}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The elementary proof of the prime number theorem (Wiedijk \#5) rewrites
+sums over the lattice points $(n,d)$ under the hyperbola $nd \leq N$ again
+and again: once as a sum over $n$ of sums over $d \leq N/n$, once as a sum
+over the products $k = nd \leq N$. This file proves these rewritings once,
+for arbitrary real sequences, so that the later files only apply them.
+Everything is a finite sum $\sumup{a}{N} = a(1) + \dots + a(N)$, and a
+restriction such as $d \mid n$ is an indicator factor in the summand; there
+are no class terms and no bijections.
+\begin{itemize}
+\item \emph{UptoVanish}, \emph{UptoEqual}, \emph{UptoBeyondLess},
+  \emph{UptoPoint}: sums with vanishing terms, equal terms, terms that vanish
+  beyond $m$, and a single nonzero term $\spk{j}{x}$; \emph{UptoCompareScale},
+  \emph{UptoCompareCombine}: termwise $a(i) \leq x\, c(i)$ or
+  $a(i) \leq b(i) + x\, c(i)$ for $1 \leq i \leq N$ carries over to the sums;
+\item the divisor part $\dvs{a}{n}(d) = [d \mid n]\, a(d)$, so that
+  $\sum_{d \mid n} a(d) = \sumup{\dvs{a}{n}}{n}$;
+\item the Dirichlet convolution
+  $\dconv{a}{b}(k) = \sum_{n \mid k} a(n)\, b(k/n)$ and its commutativity
+  (\emph{DirichletCommutative}, by the interchange of a double sum over the
+  pairs $(n,d)$ with $nd = k$);
+\item \emph{FloorStepDivides}, \emph{FloorStepOther}: $\flr{(N+1)/n}$ is
+  $\flr{N/n} + 1$ if $n \mid N+1$ and $\flr{N/n}$ otherwise;
+\item \emph{HyperbolaIdentity}: for real sequences $a$, $b$, $f$,
+  \[ \sum_{n \leq N} a(n) \sum_{d \leq N/n} b(d)\, f(nd)
+     = \sum_{k \leq N} f(k)\, \dconv{a}{b}(k), \]
+  by induction on $N$; the special cases $f = 1$
+  (\emph{HyperbolaConvolution}) and the symmetric form
+  $\sum_{n \leq N} a(n)\, B(N/n) = \sum_{d \leq N} b(d)\, A(N/d)$ with the
+  partial sums $A$, $B$ (\emph{HyperbolaSymmetric}).
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-from-one.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/floors.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/divisibility.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/double-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Sums with few nonzero terms}
+
+\noindent
+A sum whose terms vanish for $1 \leq i \leq N$ is $0$; sums with equal
+terms are equal; terms that vanish beyond $m$ do not change the sum; and a
+sequence $\spk{j}{x}$ with the single nonzero term $x$ at $j$ has the sum
+$x$ as soon as $1 \leq j \leq N$. Termwise linear relations
+$a(i) = b(i) + x\, c(i)$ and inequalities $a(i) \leq x\, c(i)$,
+$a(i) \leq b(i) + x\, c(i)$ carry over to the sums (\emph{UptoCombine},
+\emph{UptoCompareScale}, \emph{UptoCompareCombine}); the predicates
+$\tbs{a}{x}{c}{N}$ and $\tbc{a}{b}{x}{c}{N}$ state the termwise inequalities
+as single atoms for the files with large contexts (\emph{UptoScaleBelow},
+\emph{UptoCombineBelow}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[CombineAlgebra]
+    Let $B,C,v,w$ be real numbers.
+    Then $(B + (x * C)) + (v + (x * w)) = (B + v) + (x * (C + w))$.
+  \end{lemma}
+  \begin{proof}
+    $(B + (x * C)) + (v + (x * w)) = (B + v) + ((x * C) + (x * w))$ (by AddShuffle).
+    $(x * C) + (x * w) = x * (C + w)$ (by Distributive).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[UptoVanishAux]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = 0$.
+    For all natural numbers $K$ if $K \leq N$ then $\sumup{a}{K} = 0$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    Assume $K \leq N$.
+
+    Case $K = 0$.
+    Hence the thesis (by UptoZero).
+    End.
+
+    Case $K \neq 0$.
+    Take a natural number $m$ such that $m = K - 1$ (by Predecessor).
+    Then $K = m + 1$ (by SubAdd).
+    Hence $m < K$ (by LessSuccessor).
+    Hence $m \prec K$ (by InductionOrder).
+    (0) $m \leq N$ (by LessLessEq, LessEq).
+
+    (1) $\sumup{a}{m} = 0$ (by 0).
+    (2) $1 \leq m + 1$ and $m + 1 \leq N$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) = 0$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ (by UptoStep).
+    Hence the thesis (by 1, 3, 4, AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoVanish]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = 0$.
+    Then $\sumup{a}{N} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    Hence the thesis (by UptoVanishAux).
+  \end{proof}
+
+  \begin{lemma}[UptoFromZero]
+    Let $a$ be a real sequence.
+    Assume $a(0) = 0$.
+    Then $\Sum{a}{N + 1} = \sumup{a}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $\sumup{a}{N} = \Sum{a}{N + 1} - a(0)$ (by SumUpTo).
+    $\Sum{a}{N + 1}$ is a real number (by SuccessorNatural).
+    Hence the thesis (by SubZero).
+  \end{proof}
+
+  \begin{lemma}[UptoEqual]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = b(i)$.
+    Then $\sumup{a}{N} = \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    Then $a(i) = b(i)$.
+    $a(i)$ is a real number (by RealSequence).
+    Hence the thesis (by LessEqReflexive).
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $b(i) \leq a(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    Then $a(i) = b(i)$.
+    $b(i)$ is a real number (by RealSequence).
+    Hence the thesis (by LessEqReflexive).
+    Qed.
+
+    (3) $\sumup{a}{N} \leq \sumup{b}{N}$ (by 1, UptoCompareBelow).
+    (4) $\sumup{b}{N} \leq \sumup{a}{N}$ (by 2, UptoCompareBelow).
+    Hence the thesis (by 3, 4, UptoReal, LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{definition}[MatchUpTo]
+    Let $a,b$ be real sequences.
+    $a$ matches $b$ up to $N$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = b(i)$.
+  \end{definition}
+
+  \begin{lemma}[UptoMatch]
+    Let $a,b$ be real sequences.
+    Assume that $a$ matches $b$ up to $N$.
+    Then $\sumup{a}{N} = \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) = b(i)$ (by MatchUpTo).
+    Hence the thesis (by 1, UptoEqual).
+  \end{proof}
+
+  \begin{lemma}[UptoBeyond]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $m < i$ then $a(i) = 0$.
+    For all natural numbers $k$ we have $\sumup{a}{m + k} = \sumup{a}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    Hence the thesis (by AddZero).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $l$ such that $l = k - 1$ (by Predecessor).
+    Then $k = l + 1$ (by SubAdd).
+    Hence $l < k$ (by LessSuccessor).
+    Hence $l \prec k$ (by InductionOrder).
+    (1) $\sumup{a}{m + l} = \sumup{a}{m}$.
+    (2) $m + k = (m + l) + 1$ (by AddAssociative).
+
+    (3) $m \leq m + l$ (by NaturalNonnegative, LessEqAdd, ZeroAdd, AddCommutative).
+    (4) $m + l < (m + l) + 1$ (by LessSuccessor).
+    (5) $m < (m + l) + 1$ (by 3, 4, LessEqLess).
+    (6) $a((m + l) + 1) = 0$ (by 5, SumNatural, SuccessorNatural).
+    (7) $\sumup{a}{(m + l) + 1} = \sumup{a}{m + l} + a((m + l) + 1)$ (by UptoStep, SumNatural).
+    Hence the thesis (by 1, 2, 6, 7, AddZero, UptoReal, SumNatural).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoBeyondLess]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $m < i$ then $a(i) = 0$.
+    Assume $m \leq M$.
+    Then $\sumup{a}{M} = \sumup{a}{m}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k = M - m$ (by DifferenceNatural).
+    Then $M = m + k$ (by SubAdd, AddCommutative).
+    Hence the thesis (by UptoBeyond).
+  \end{proof}
+
+  \begin{lemma}[UptoCombine]
+    Let $a,b,c$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $a(i) = b(i) + (x * c(i))$.
+    For all natural numbers $N$ we have $\sumup{a}{N} = \sumup{b}{N} + (x * \sumup{c}{N})$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ and $\sumup{c}{0} = 0$ (by UptoZero).
+    $x * 0 = 0$ (by MulZero).
+    Hence the thesis (by AddZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{a}{m} = \sumup{b}{m} + (x * \sumup{c}{m})$.
+
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) = b(m + 1) + (x * c(m + 1))$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ and $\sumup{b}{m + 1} = \sumup{b}{m} + b(m + 1)$ and $\sumup{c}{m + 1} = \sumup{c}{m} + c(m + 1)$ (by UptoStep).
+    Take real numbers $A,B,C,u,v,w$ such that $A = \sumup{a}{m}$ and $B = \sumup{b}{m}$ and $C = \sumup{c}{m}$ and $u = a(m + 1)$ and $v = b(m + 1)$ and $w = c(m + 1)$ (by UptoReal, RealSequence, SuccessorNatural).
+    (5) $(B + (x * C)) + (v + (x * w)) = (B + v) + (x * (C + w))$ (by CombineAlgebra).
+    Hence the thesis (by 1, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CompareCombineAlgebra]
+    Let $A,B,C,u,v,w$ be real numbers.
+    Assume $A \leq B + (x * C)$ and $u \leq v + (x * w)$.
+    Then $A + u \leq (B + v) + (x * (C + w))$.
+  \end{lemma}
+  \begin{proof}
+    $A + u \leq (B + (x * C)) + (v + (x * w))$ (by LessEqAddBoth).
+    $(B + (x * C)) + (v + (x * w)) = (B + v) + ((x * C) + (x * w))$ (by AddShuffle).
+    $(x * C) + (x * w) = x * (C + w)$ (by Distributive).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[UptoCompareCombineAux]
+    Let $a,b,c$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i) + (x * c(i))$.
+    For all natural numbers $K$ if $K \leq N$ then $\sumup{a}{K} \leq \sumup{b}{K} + (x * \sumup{c}{K})$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    Assume $K \leq N$.
+
+    Case $K = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ and $\sumup{c}{0} = 0$ (by UptoZero).
+    $x * 0 = 0$ (by MulZero).
+    $0 + 0 = 0$ (by AddZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $K \neq 0$.
+    Take a natural number $m$ such that $m = K - 1$ (by Predecessor).
+    Then $K = m + 1$ (by SubAdd).
+    Hence $m < K$ (by LessSuccessor).
+    Hence $m \prec K$ (by InductionOrder).
+    (0) $m \leq N$ (by LessLessEq, LessEq).
+
+    (1) $\sumup{a}{m} \leq \sumup{b}{m} + (x * \sumup{c}{m})$ (by 0).
+    (2) $1 \leq m + 1$ and $m + 1 \leq N$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) \leq b(m + 1) + (x * c(m + 1))$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ and $\sumup{b}{m + 1} = \sumup{b}{m} + b(m + 1)$ and $\sumup{c}{m + 1} = \sumup{c}{m} + c(m + 1)$ (by UptoStep).
+    (5) $\sumup{a}{m} + a(m + 1) \leq (\sumup{b}{m} + b(m + 1)) + (x * (\sumup{c}{m} + c(m + 1)))$ (by 1, 3, UptoReal, RealSequence, SuccessorNatural, CompareCombineAlgebra).
+    Hence the thesis (by 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoCompareCombine]
+    Let $a,b,c$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i) + (x * c(i))$.
+    Then $\sumup{a}{N} \leq \sumup{b}{N} + (x * \sumup{c}{N})$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    Hence the thesis (by UptoCompareCombineAux).
+  \end{proof}
+
+  \begin{lemma}[UptoCompareScaleAux]
+    Let $a,c$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq x * c(i)$.
+    For all natural numbers $K$ if $K \leq N$ then $\sumup{a}{K} \leq x * \sumup{c}{K}$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    Assume $K \leq N$.
+
+    Case $K = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{c}{0} = 0$ (by UptoZero).
+    $x * 0 = 0$ (by MulZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $K \neq 0$.
+    Take a natural number $m$ such that $m = K - 1$ (by Predecessor).
+    Then $K = m + 1$ (by SubAdd).
+    Hence $m < K$ (by LessSuccessor).
+    Hence $m \prec K$ (by InductionOrder).
+    (0) $m \leq N$ (by LessLessEq, LessEq).
+    (1) $\sumup{a}{m} \leq x * \sumup{c}{m}$ (by 0).
+
+    (2) $1 \leq m + 1$ and $m + 1 \leq N$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) \leq x * c(m + 1)$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ and $\sumup{c}{m + 1} = \sumup{c}{m} + c(m + 1)$ (by UptoStep).
+    (5) $\sumup{a}{m} + a(m + 1) \leq (x * \sumup{c}{m}) + (x * c(m + 1))$ (by 1, 3, UptoReal, RealSequence, SuccessorNatural, LessEqAddBoth).
+    (6) $(x * \sumup{c}{m}) + (x * c(m + 1)) = x * (\sumup{c}{m} + c(m + 1))$ (by Distributive, UptoReal, RealSequence, SuccessorNatural).
+    Hence the thesis (by 4, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoCompareScale]
+    Let $a,c$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq x * c(i)$.
+    Then $\sumup{a}{N} \leq x * \sumup{c}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    Hence the thesis (by UptoCompareScaleAux).
+  \end{proof}
+
+  \begin{definition}[TermsBelowScaled]
+    Let $a,c$ be real sequences.
+    $\tbs{a}{x}{c}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq x * c(i)$.
+  \end{definition}
+
+  \begin{lemma}[UptoScaleBelow]
+    Let $a,c$ be real sequences.
+    Assume $\tbs{a}{x}{c}{N}$.
+    Then $\sumup{a}{N} \leq x * \sumup{c}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq x * c(i)$ (by TermsBelowScaled).
+    Hence the thesis (by 1, UptoCompareScale).
+  \end{proof}
+
+  \begin{definition}[TermsBelowCombined]
+    Let $a,b,c$ be real sequences.
+    $\tbc{a}{b}{x}{c}{N}$ iff for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i) + (x * c(i))$.
+  \end{definition}
+
+  \begin{lemma}[UptoCombineBelow]
+    Let $a,b,c$ be real sequences.
+    Assume $\tbc{a}{b}{x}{c}{N}$.
+    Then $\sumup{a}{N} \leq \sumup{b}{N} + (x * \sumup{c}{N})$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i) + (x * c(i))$ (by TermsBelowCombined).
+    Hence the thesis (by 1, UptoCompareCombine).
+  \end{proof}
+\end{forthel}
+
+\noindent
+A sequence with a single nonzero term.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[PointSequenceExists]
+    There exists a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and $c(j) = x$ and for all natural numbers $i$ if $i \neq j$ then $c(i) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ c(i) = \begin{cases} x & : i = j \\ 0 & : i \neq j \end{cases} \] for $i$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $i$ we have $i \in \dom(c)$ and $c(i)$ is a real number.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    Case $i = j$. End.
+    Case $i \neq j$. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+    $j \in \mathbb{N}$.
+    Hence $c(j) = x$.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[PointSequence]
+    $\spk{j}{x}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and $c(j) = x$ and for all natural numbers $i$ if $i \neq j$ then $c(i) = 0$.
+  \end{definition}
+
+  \begin{lemma}[PointValues]
+    $\spk{j}{x}$ is a real sequence and $\spk{j}{x}(j) = x$ and (if $i \neq j$ then $\spk{j}{x}(i) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that $c(j) = x$ and for all natural numbers $l$ if $l \neq j$ then $c(l) = 0$ (by PointSequenceExists).
+    Hence the thesis (by PointSequence).
+  \end{proof}
+
+  \begin{lemma}[UptoPoint]
+    Assume $1 \leq j$ and $j \leq N$.
+    Then $\sumup{\spk{j}{x}}{N} = x$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\spk{j}{x}$ is a real sequence and $\spk{j}{x}(j) = x$ (by PointValues).
+    (1) $j \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+    Take a natural number $l$ such that $l = j - 1$ (by 1, Predecessor).
+    Then $j = l + 1$ (by SubAdd).
+    (2) $l < j$ (by LessSuccessor).
+
+    (3) For all natural numbers $i$ if $1 \leq i$ and $i \leq l$ then $\spk{j}{x}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq l$.
+    Then $i < j$ (by 2, LessEqLess).
+    Hence $i \neq j$ (by LessIrreflexive).
+    Hence the thesis (by PointValues).
+    Qed.
+
+    (4) $\sumup{\spk{j}{x}}{l} = 0$ (by 0, 3, UptoVanish).
+    (5) $\sumup{\spk{j}{x}}{l + 1} = \sumup{\spk{j}{x}}{l} + \spk{j}{x}(l + 1)$ (by 0, UptoStep).
+    (6) $\sumup{\spk{j}{x}}{j} = x$ (by 0, 4, 5, ZeroAdd).
+
+    (7) For all natural numbers $i$ if $j < i$ then $\spk{j}{x}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $j < i$.
+    Then $i \neq j$ (by LessIrreflexive).
+    Hence the thesis (by PointValues).
+    Qed.
+
+    Hence the thesis (by 0, 6, 7, UptoBeyondLess).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Quotients of natural numbers}
+
+\noindent
+If $n \neq 0$ divides $k$, the quotient $k/n = k \cdot (1/n)$ is the
+natural number $l$ with $k = nl$; it lies between $1$ and $k$ if $k \neq 0$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[QuotientNatural]
+    Assume $n \neq 0$ and $n$ divides $k$.
+    Then $n$ is nonzero and $k * (1/n)$ is a natural number and $n * (k * (1/n)) = k$ and for all natural numbers $l$ if $k = n * l$ then $l = k * (1/n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n$ is nonzero.
+    Take a natural number $l$ such that $k = n * l$ (by Divides).
+    (1) $l = \frac{k}{n}$ (by 0, FractionUnique).
+    (2) $\frac{k}{n} = k * (1/n)$ (by 0, Fraction).
+
+    (3) For all natural numbers $j$ if $k = n * j$ then $j = k * (1/n)$.
+
+    Proof.
+    Let $j$ be a natural number.
+    Assume $k = n * j$.
+    Then $j = \frac{k}{n}$ (by 0, FractionUnique).
+    Hence the thesis (by 2).
+    Qed.
+
+    (4) $n * (k * (1/n)) = k$ (by 0, MulReciprocalCancel).
+    Hence the thesis (by 0, 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[QuotientBounds]
+    Assume $k \neq 0$ and $n \neq 0$ and $n$ divides $k$.
+    Then $k * (1/n)$ is a natural number and $k * (1/n) \neq 0$ and $1 \leq k * (1/n)$ and $k * (1/n) \leq k$.
+  \end{lemma}
+  \begin{proof}
+    (1) $k * (1/n)$ is a natural number and $n * (k * (1/n)) = k$ (by QuotientNatural).
+    Take a natural number $l$ such that $l = k * (1/n)$ (by 1).
+    (2) $l \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    Then $n * l = 0$ (by MulZero).
+    Hence $k = 0$ (by 1).
+    Contradiction.
+    Qed.
+
+    (3) $1 \leq l$ (by 2, NonzeroPositive).
+    (4) $k = l * n$ (by 1, MulCommutative).
+    (5) $l$ divides $k$ (by 4, Divides).
+    (6) $l \leq k$ (by 5, DivisorLessEq).
+    Hence the thesis (by 2, 3, 6).
+  \end{proof}
+
+  \begin{lemma}[NatQuotientCancel]
+    Assume $n \neq 0$ and $n * d = n * l$.
+    Then $d = l$.
+  \end{lemma}
+  \begin{proof}
+    $n$ is nonzero.
+    Hence the thesis (by MulCancel).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Divisor parts and the constant sequence}
+
+\noindent
+The divisor part $\dvs{a}{n}$ of a sequence $a$ keeps the terms $a(d)$
+with $d \mid n$ and replaces the others by $0$. For $n \neq 0$ its terms
+vanish beyond $n$, so $\sum_{d \mid n} a(d) = \sumup{\dvs{a}{n}}{n}$ may be
+extended to any upper limit $N \geq n$. The sequence $\onev$ is constant
+$1$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[OneSequenceExists]
+    There exists a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $i$ we have $c(i) = 1$.
+  \end{lemma}
+  \begin{proof}
+    Define $c(i) = 1$ for $i$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $i$ we have $i \in \dom(c)$ and $c(i)$ is a real number.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+  \end{proof}
+
+  \begin{definition}[OneSequence]
+    $\onev$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $i$ we have $c(i) = 1$.
+  \end{definition}
+
+  \begin{lemma}[OneValues]
+    $\onev$ is a real sequence and $\onev(i) = 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $j$ we have $c(j) = 1$ (by OneSequenceExists).
+    Hence the thesis (by OneSequence).
+  \end{proof}
+
+  \begin{lemma}[DivisorPartExists]
+    Let $a$ be a real sequence.
+    Then there exists a real sequence $c$ such that for all natural numbers $d$ (if $d$ divides $n$ then $c(d) = a(d)$) and (if $d$ does not divide $n$ then $c(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Define \[ c(d) = \begin{cases} a(d) & : d \divides n \\ 0 & : d \text{ does not divide } n \end{cases} \] for $d$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $d$ we have $d \in \dom(c)$ and $c(d)$ is a real number.
+    Let $d$ be a natural number.
+    Then $d \in \mathbb{N}$.
+    Case $d$ divides $n$. $a(d)$ is a real number (by RealSequence). End.
+    Case $d$ does not divide $n$. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[DivisorPart]
+    Let $a$ be a real sequence.
+    $\dvs{a}{n}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $d$ (if $d$ divides $n$ then $c(d) = a(d)$) and (if $d$ does not divide $n$ then $c(d) = 0$).
+  \end{definition}
+
+  \begin{lemma}[DvsValues]
+    Let $a$ be a real sequence.
+    Then $\dvs{a}{n}$ is a real sequence and (if $d$ divides $n$ then $\dvs{a}{n}(d) = a(d)$) and (if $d$ does not divide $n$ then $\dvs{a}{n}(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $e$ (if $e$ divides $n$ then $c(e) = a(e)$) and (if $e$ does not divide $n$ then $c(e) = 0$) (by DivisorPartExists).
+    Hence the thesis (by DivisorPart).
+  \end{proof}
+
+  \begin{lemma}[DvsBeyond]
+    Let $a$ be a real sequence.
+    Assume $n \neq 0$.
+    For all natural numbers $i$ if $n < i$ then $\dvs{a}{n}(i) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Let $i$ be a natural number.
+    Assume $n < i$.
+    (1) $i$ does not divide $n$.
+
+    Proof.
+    Assume the contrary.
+    Then $i \leq n$ (by DivisorLessEq).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    Hence the thesis (by 1, DvsValues).
+  \end{proof}
+
+  \begin{lemma}[DivisorSumExtend]
+    Let $a$ be a real sequence.
+    Assume $n \neq 0$ and $n \leq N$.
+    Then $\sumup{\dvs{a}{n}}{N} = \sumup{\dvs{a}{n}}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dvs{a}{n}$ is a real sequence (by DvsValues).
+    (2) For all natural numbers $i$ if $n < i$ then $\dvs{a}{n}(i) = 0$ (by DvsBeyond).
+    Hence the thesis (by 1, 2, UptoBeyondLess).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Dirichlet convolution}
+
+\noindent
+The convolution of two sequences is
+$\dconv{a}{b}(k) = \sum_{n \mid k} a(n)\, b(k/n)$, written as the sum of the
+summand sequence $\cvs{a}{b}{k}$, whose term at $n$ is $a(n)\, b(k/n)$ if
+$n \neq 0$ divides $k$ and $0$ otherwise. With the constant sequence
+$\onev$ as second factor the convolution is the divisor sum
+(\emph{ConvWithOne}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[ConvSummandExists]
+    Let $a,b$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $n$ (if $n \neq 0$ and $n$ divides $k$ then $c(n) = a(n) * b(k * (1/n))$) and (if $n = 0$ or $n$ does not divide $k$ then $c(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ if $n \neq 0$ and $n$ divides $k$ then $n$ is nonzero and $k * (1/n) \in \mathbb{N}$ and $a(n) * b(k * (1/n))$ is a real number.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $n \neq 0$ and $n$ divides $k$.
+    Then $n$ is nonzero and $k * (1/n)$ is a natural number (by QuotientNatural).
+    Hence $b(k * (1/n))$ is a real number (by RealSequence).
+    $a(n)$ is a real number (by RealSequence).
+    Hence the thesis.
+    Qed.
+
+    Define \[ c(n) = \begin{cases} a(n) * b(k * (1/n)) & : n \neq 0 \text{ and } n \divides k \\ 0 & : n = 0 \text{ or } n \text{ does not divide } k \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Case $n \neq 0$ and $n$ divides $k$. Hence the thesis (by 1). End.
+    Case $n = 0$ or $n$ does not divide $k$. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+
+    (2) For all natural numbers $n$ if $n \neq 0$ and $n$ divides $k$ then $c(n) = a(n) * b(k * (1/n))$.
+
+    Proof.
+    [prover eprover]
+    Let $n$ be a natural number.
+    Assume $n \neq 0$ and $n$ divides $k$.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    [prover vampire]
+    Qed.
+
+    (3) For all natural numbers $n$ if $n = 0$ or $n$ does not divide $k$ then $c(n) = 0$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $n = 0$ or $n$ does not divide $k$.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[ConvSummand]
+    Let $a,b$ be real sequences.
+    $\cvs{a}{b}{k}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ (if $n \neq 0$ and $n$ divides $k$ then $c(n) = a(n) * b(k * (1/n))$) and (if $n = 0$ or $n$ does not divide $k$ then $c(n) = 0$).
+  \end{definition}
+
+  \begin{lemma}[CvsValues]
+    Let $a,b$ be real sequences.
+    Then $\cvs{a}{b}{k}$ is a real sequence and (if $n \neq 0$ and $n$ divides $k$ then $\cvs{a}{b}{k}(n) = a(n) * b(k * (1/n))$) and (if $n = 0$ or $n$ does not divide $k$ then $\cvs{a}{b}{k}(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $e$ (if $e \neq 0$ and $e$ divides $k$ then $c(e) = a(e) * b(k * (1/e))$) and (if $e = 0$ or $e$ does not divide $k$ then $c(e) = 0$) (by ConvSummandExists).
+    Hence the thesis (by ConvSummand).
+  \end{proof}
+
+  \begin{lemma}[DirichletConvExists]
+    Let $a,b$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $k$ we have $c(k) = \sumup{\cvs{a}{b}{k}}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $k$ we have $\sumup{\cvs{a}{b}{k}}{k} \in \mathbb{R}$ (by CvsValues, UptoReal).
+    Define $c(k) = \sumup{\cvs{a}{b}{k}}{k}$ for $k$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $k$ we have $k \in \dom(c)$ and $c(k)$ is a real number.
+    Let $k$ be a natural number.
+    Then $k \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[DirichletConvolution]
+    Let $a,b$ be real sequences.
+    $\dconv{a}{b}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $k$ we have $c(k) = \sumup{\cvs{a}{b}{k}}{k}$.
+  \end{definition}
+
+  \begin{lemma}[ConvValues]
+    Let $a,b$ be real sequences.
+    Then $\dconv{a}{b}$ is a real sequence and $\dconv{a}{b}(k) = \sumup{\cvs{a}{b}{k}}{k}$ and $\dconv{a}{b}(0) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $j$ we have $c(j) = \sumup{\cvs{a}{b}{j}}{j}$ (by DirichletConvExists).
+    (1) $\dconv{a}{b}$ is a real sequence and for all natural numbers $j$ we have $\dconv{a}{b}(j) = \sumup{\cvs{a}{b}{j}}{j}$ (by DirichletConvolution).
+    (2) $\cvs{a}{b}{0}$ is a real sequence (by CvsValues).
+    (3) $\sumup{\cvs{a}{b}{0}}{0} = 0$ (by 2, UptoZero).
+    Hence the thesis (by 1, 3, ZeroNatural).
+  \end{proof}
+
+  \begin{lemma}[ConvWithOne]
+    Let $a$ be a real sequence.
+    Then $\dconv{a}{\onev}(k) = \sumup{\dvs{a}{k}}{k}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $\cvs{a}{\onev}{k}$ is a real sequence and $\dvs{a}{k}$ is a real sequence (by 0, CvsValues, DvsValues).
+
+    (2) For all natural numbers $n$ if $1 \leq n$ and $n \leq k$ then $\cvs{a}{\onev}{k}(n) = \dvs{a}{k}(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $1 \leq n$ and $n \leq k$.
+    (3) $n \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+
+    Case $n$ divides $k$.
+    (4) $k * (1/n)$ is a natural number (by 3, QuotientNatural).
+    (5) $\cvs{a}{\onev}{k}(n) = a(n) * \onev(k * (1/n))$ (by 0, 3, CvsValues).
+    (6) $\onev(k * (1/n)) = 1$ (by 4, OneValues).
+    (7) $\dvs{a}{k}(n) = a(n)$ (by DvsValues).
+    Hence the thesis (by 5, 6, 7, MulOne).
+    End.
+
+    Case $n$ does not divide $k$.
+    (4) $\cvs{a}{\onev}{k}(n) = 0$ (by 0, CvsValues).
+    (5) $\dvs{a}{k}(n) = 0$ (by DvsValues).
+    Hence the thesis (by 4, 5).
+    End.
+    Qed.
+
+    (3) $\sumup{\cvs{a}{\onev}{k}}{k} = \sumup{\dvs{a}{k}}{k}$ (by 1, 2, UptoEqual).
+    (4) $\dconv{a}{\onev}(k) = \sumup{\cvs{a}{\onev}{k}}{k}$ (by 0, ConvValues).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Commutativity of the convolution}
+
+\noindent
+The convolution is commutative: $\sum_{n \mid k} a(n)\, b(k/n) =
+\sum_{d \mid k} b(d)\, a(k/d)$. Both sides are the double sum of the
+matrix $\cmat{a}{b}{k}$ whose entry at $(n,d)$ is $a(n)\, b(d)$ if
+$nd = k$ and $0$ otherwise, summed first over the rows and first over the
+columns (\emph{DoubleSumInterchange} of the library). Each row $n$ has at
+most one nonzero entry, at $d = k/n$ (\emph{ConvRowSum}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{definition}[ConvPattern]
+    Let $u,v$ be real sequences. Let $M$ be a real matrix.
+    $M$ follows $u$ and $v$ at $k$ iff for all natural numbers $n,d$ (if $n * d = k$ then $M(n,d) = u(n) * v(d)$) and (if $n * d \neq k$ then $M(n,d) = 0$).
+  \end{definition}
+
+  \begin{lemma}[ConvMatrixExists]
+    Let $a,b$ be real sequences.
+    Then there exists a real matrix $M$ such that $M$ follows $a$ and $b$ at $k$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ M(n,d) = \begin{cases} a(n) * b(d) & : n * d = k \\ 0 & : n * d \neq k \end{cases} \] for $(n,d)$ in $\mathbb{N} \times \mathbb{N}$.
+
+    (1) For all natural numbers $n,d$ we have $(n,d) \in \dom(M)$ and $M(n,d)$ is a real number.
+
+    Proof.
+    Let $n,d$ be natural numbers.
+    $(n,d) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    $a(n)$ is a real number and $b(d)$ is a real number (by RealSequence).
+    [prover eprover]
+    Case $n * d = k$. Then $M(n,d) = a(n) * b(d)$. End.
+    Case $n * d \neq k$. Then $M(n,d) = 0$. End.
+    [prover vampire]
+    Qed.
+
+    (2) $M$ is a real matrix (by 1, MatrixIntro).
+
+    (3) For all natural numbers $n,d$ if $n * d = k$ then $M(n,d) = a(n) * b(d)$.
+
+    Proof.
+    Let $n,d$ be natural numbers.
+    Assume $n * d = k$.
+    $(n,d) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    [prover eprover]
+    Hence the thesis.
+    [prover vampire]
+    Qed.
+
+    (4) For all natural numbers $n,d$ if $n * d \neq k$ then $M(n,d) = 0$.
+
+    Proof.
+    Let $n,d$ be natural numbers.
+    Assume $n * d \neq k$.
+    $(n,d) \in \mathbb{N} \times \mathbb{N}$ (by PairsOfNaturals).
+    [prover eprover]
+    Hence the thesis.
+    [prover vampire]
+    Qed.
+
+    Hence $M$ follows $a$ and $b$ at $k$ (by 2, 3, 4, ConvPattern).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{definition}[ConvMatrix]
+    Let $a,b$ be real sequences.
+    $\cmat{a}{b}{k}$ is a real matrix $M$ such that $M$ follows $a$ and $b$ at $k$.
+  \end{definition}
+
+  \begin{lemma}[CmatValues]
+    Let $a,b$ be real sequences.
+    Then $\cmat{a}{b}{k}$ is a real matrix and $\cmat{a}{b}{k}$ follows $a$ and $b$ at $k$.
+  \end{lemma}
+  \begin{proof}
+    Take a real matrix $M$ such that $M$ follows $a$ and $b$ at $k$ (by ConvMatrixExists).
+    Hence the thesis (by ConvMatrix).
+  \end{proof}
+
+  \begin{lemma}[ConvRowSum]
+    Let $u,v$ be real sequences. Let $M$ be a real matrix.
+    Assume $k \neq 0$.
+    Assume that $M$ follows $u$ and $v$ at $k$.
+    Then $\row{M}{n}$ is a real sequence and $\Sum{\row{M}{n}}{k + 1} = \cvs{u}{v}{k}(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\row{M}{n}$ is a real sequence and for all natural numbers $d$ we have $\row{M}{n}(d) = M(n,d)$ (by RowFacts).
+    (1) For all natural numbers $d$ (if $n * d = k$ then $M(n,d) = u(n) * v(d)$) and (if $n * d \neq k$ then $M(n,d) = 0$) (by ConvPattern).
+    (3) $n * 0 \neq k$ (by MulZero).
+    (4) $\row{M}{n}(0) = 0$ (by 0, 1, 3, ZeroNatural).
+    (5) $\Sum{\row{M}{n}}{k + 1} = \sumup{\row{M}{n}}{k}$ (by 0, 4, UptoFromZero).
+    (6) $\cvs{u}{v}{k}$ is a real sequence (by CvsValues).
+
+    Case $n \neq 0$ and $n$ divides $k$.
+    Take a natural number $l$ such that $l = k * (1/n)$ (by QuotientNatural).
+    (7) $n * l = k$ (by QuotientNatural).
+    (8) $1 \leq l$ and $l \leq k$ (by QuotientBounds).
+    (9) $\cvs{u}{v}{k}(n) = u(n) * v(l)$ (by CvsValues).
+    Take a real number $c$ such that $c = u(n) * v(l)$ (by RealSequence).
+
+    (10) For all natural numbers $i$ if $1 \leq i$ and $i \leq k$ then $\row{M}{n}(i) = \spk{l}{c}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq k$.
+
+    Case $i = l$.
+    $\row{M}{n}(i) = u(n) * v(l)$ (by 0, 1, 7).
+    $\spk{l}{c}(i) = c$ (by PointValues).
+    Hence the thesis.
+    End.
+
+    Case $i \neq l$.
+    $n * i \neq k$ (by 7, NatQuotientCancel).
+    $\row{M}{n}(i) = 0$ (by 0, 1).
+    $\spk{l}{c}(i) = 0$ (by PointValues).
+    Hence the thesis.
+    End.
+    Qed.
+
+    (11) $\spk{l}{c}$ is a real sequence (by PointValues).
+    (12) $\sumup{\row{M}{n}}{k} = \sumup{\spk{l}{c}}{k}$ (by 0, 10, 11, UptoEqual).
+    (13) $\sumup{\spk{l}{c}}{k} = c$ (by 8, UptoPoint).
+    Hence the thesis (by 0, 5, 9, 12, 13).
+    End.
+
+    Case $n = 0$ or $n$ does not divide $k$.
+
+    (7) For all natural numbers $i$ if $1 \leq i$ and $i \leq k$ then $\row{M}{n}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq k$.
+    (8) $n * i \neq k$.
+
+    Proof.
+    Assume the contrary.
+    Then $n$ divides $k$ (by Divides).
+    $n \neq 0$ (by MulZero).
+    Contradiction.
+    Qed.
+
+    Hence the thesis (by 0, 1, 8).
+    Qed.
+
+    (8) $\sumup{\row{M}{n}}{k} = 0$ (by 0, 7, UptoVanish).
+    (9) $\cvs{u}{v}{k}(n) = 0$ (by CvsValues).
+    Hence the thesis (by 0, 5, 8, 9).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ConvDoubleSum]
+    Let $u,v$ be real sequences. Let $M$ be a real matrix.
+    Assume $k \neq 0$.
+    Assume that $M$ follows $u$ and $v$ at $k$.
+    Then $\dsum{M}{k + 1}{k + 1} = \dconv{u}{v}(k)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rsums{M}{k + 1}$ is a real sequence and for all natural numbers $n$ we have $\rsums{M}{k + 1}(n) = \Sum{\row{M}{n}}{k + 1}$ (by RowSumsFacts, SuccessorNatural).
+    (2) For all natural numbers $n$ we have $\rsums{M}{k + 1}(n) = \cvs{u}{v}{k}(n)$ (by 1, ConvRowSum).
+    (3) $\cvs{u}{v}{k}$ is a real sequence and $\cvs{u}{v}{k}(0) = 0$ (by CvsValues).
+    (4) $\dsum{M}{k + 1}{k + 1} = \Sum{\rsums{M}{k + 1}}{k + 1}$ (by DoubleSum, SuccessorNatural).
+    (5) $\Sum{\rsums{M}{k + 1}}{k + 1} = \Sum{\cvs{u}{v}{k}}{k + 1}$ (by 1, 2, 3, SumCongruence, SuccessorNatural).
+    (7) $\Sum{\cvs{u}{v}{k}}{k + 1} = \sumup{\cvs{u}{v}{k}}{k}$ (by 3, UptoFromZero).
+    (8) $\dconv{u}{v}(k) = \sumup{\cvs{u}{v}{k}}{k}$ (by ConvValues).
+    Hence the thesis (by 4, 5, 7, 8).
+  \end{proof}
+
+  \begin{theorem}[DirichletCommutative]
+    Let $a,b$ be real sequences.
+    Then $\dconv{a}{b}(k) = \dconv{b}{a}(k)$.
+  \end{theorem}
+  \begin{proof}
+    Case $k = 0$.
+    Hence the thesis (by ConvValues).
+    End.
+
+    Case $k \neq 0$.
+    (0) $\cmat{a}{b}{k}$ is a real matrix and $\cmat{a}{b}{k}$ follows $a$ and $b$ at $k$ (by CmatValues).
+    (1) For all natural numbers $n,d$ (if $n * d = k$ then $\cmat{a}{b}{k}(n,d) = a(n) * b(d)$) and (if $n * d \neq k$ then $\cmat{a}{b}{k}(n,d) = 0$) (by 0, ConvPattern).
+    (2) $\cmat{a}{b}{k}$ follows $a$ and $b$ at $k$ (by 0).
+    (3) $\dsum{\cmat{a}{b}{k}}{k + 1}{k + 1} = \dconv{a}{b}(k)$ (by 0, 2, ConvDoubleSum).
+    (4) $\trp{\cmat{a}{b}{k}}$ is a real matrix and for all natural numbers $d,n$ we have $\trp{\cmat{a}{b}{k}}(d,n) = \cmat{a}{b}{k}(n,d)$ (by 0, TransposeFacts).
+
+    (5) For all natural numbers $d,n$ (if $d * n = k$ then $\trp{\cmat{a}{b}{k}}(d,n) = b(d) * a(n)$) and (if $d * n \neq k$ then $\trp{\cmat{a}{b}{k}}(d,n) = 0$).
+
+    Proof.
+    Let $d,n$ be natural numbers.
+    (6) $d * n = n * d$ (by MulCommutative).
+    $a(n)$ is a real number and $b(d)$ is a real number (by RealSequence).
+    (7) $a(n) * b(d) = b(d) * a(n)$ (by MulCommutative).
+    Hence the thesis (by 1, 4, 6, 7).
+    Qed.
+
+    (6) $\trp{\cmat{a}{b}{k}}$ follows $b$ and $a$ at $k$ (by 4, 5, ConvPattern).
+    (7) $\dsum{\trp{\cmat{a}{b}{k}}}{k + 1}{k + 1} = \dconv{b}{a}(k)$ (by 4, 6, ConvDoubleSum).
+    (8) $\dsum{\cmat{a}{b}{k}}{k + 1}{k + 1} = \dsum{\trp{\cmat{a}{b}{k}}}{k + 1}{k + 1}$ (by 0, DoubleSumInterchange, SuccessorNatural).
+    Hence the thesis (by 3, 7, 8).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Floors of quotients}
+
+\noindent
+For $n \neq 0$ let $q = \flr{N/n}$, so that $nq \leq N < n(q+1)$. Going
+from $N$ to $N + 1$, the floor grows by one exactly when $n$ divides
+$N + 1$, and then $(N + 1)/n = q + 1$. For $N < n$ the floor is $0$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[FloorQuotient]
+    Assume $n \neq 0$.
+    Then $n$ is nonzero and $0 < n$ and $0 \leq N * (1/n)$ and $\flr{N * (1/n)}$ is a natural number and $n * \flr{N * (1/n)} \leq N$ and $N < n * (\flr{N * (1/n)} + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n$ is nonzero and $0 < n$ (by NonzeroPositive).
+    (2) $1/n$ is positive (by 1, ReciprocalPositive).
+    (3) $0 \leq N$ and $0 \leq 1/n$ (by 2, NaturalNonnegative, LessEq).
+    (4) $0 \leq N * (1/n)$ (by 3, ProductNonnegative).
+    Take a natural number $q$ such that $q = \flr{N * (1/n)}$ (by 4, NatFloorProperty).
+
+    (5) $q \leq N * (1/n)$ and $N * (1/n) < q + 1$ (by 4, NatFloorProperty).
+    (6) $n * q \leq N$ (by 1, 5, BelowQuotient).
+    (7) $n * (N * (1/n)) < n * (q + 1)$ (by 1, 5, LessMul, SuccessorNatural).
+    (8) $n * (N * (1/n)) = N$ (by 1, MulReciprocalCancel).
+    Hence the thesis (by 1, 4, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[FloorStepDivides]
+    Assume $n \neq 0$ and $n$ divides $N + 1$.
+    Then $0 \leq (N + 1) * (1/n)$ and $\flr{(N + 1) * (1/n)} = \flr{N * (1/n)} + 1$ and $(N + 1) * (1/n) = \flr{N * (1/n)} + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number (by SuccessorNatural).
+    (1) $n$ is nonzero and $0 < n$ and $0 \leq (N + 1) * (1/n)$ (by 0, FloorQuotient).
+    Take a natural number $q$ such that $q = \flr{N * (1/n)}$ (by FloorQuotient).
+    (2) $n * q \leq N$ and $N < n * (q + 1)$ (by FloorQuotient).
+    Take a natural number $l$ such that $N + 1 = n * l$ (by Divides).
+    (3) $l = (N + 1) * (1/n)$ (by 0, QuotientNatural).
+
+    (4) $q < l$.
+
+    Proof.
+    Assume the contrary.
+    Then $l \leq q$ (by LessEqTotal).
+    Hence $n * l \leq n * q$ (by 1, LessEqMul, LessEq).
+    Hence $N + 1 \leq N$ (by 2, LessEqTransitive).
+    Contradiction (by LessSuccessor, NotLessEq).
+    Qed.
+
+    (5) $q + 1 \leq l$ (by 4, Discrete).
+
+    (6) $l \leq q + 1$.
+
+    Proof.
+    Assume the contrary.
+    Then $q + 1 < l$ (by LessEqTotal, SuccessorNatural).
+    Hence $n * (q + 1) < n * l$ (by 1, LessMul).
+    Hence $n * (q + 1) < N + 1$.
+    Hence $n * (q + 1) \leq N$ (by LessSuccessorLessEq, ProductNatural, SuccessorNatural).
+    Contradiction (by 2, NotLessEq).
+    Qed.
+
+    (7) $l = q + 1$ (by 5, 6, LessEqAntisymmetric).
+    (8) $\flr{l} = l$ (by NatFloorOfNatural).
+    Hence the thesis (by 1, 3, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[FloorStepOther]
+    Assume $n \neq 0$ and $n$ does not divide $N + 1$.
+    Then $0 \leq (N + 1) * (1/n)$ and $\flr{(N + 1) * (1/n)} = \flr{N * (1/n)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number (by SuccessorNatural).
+    (1) $n$ is nonzero and $0 < n$ and $0 \leq (N + 1) * (1/n)$ (by 0, FloorQuotient).
+    Take a natural number $q$ such that $q = \flr{N * (1/n)}$ (by FloorQuotient).
+    (2) $n * q \leq N$ and $N < n * (q + 1)$ (by FloorQuotient).
+    (3) $N + 1 \leq n * (q + 1)$ (by 2, Discrete, ProductNatural, SuccessorNatural).
+
+    (4) $N + 1 \neq n * (q + 1)$ (by Divides, SuccessorNatural).
+    (5) $N + 1 < n * (q + 1)$ (by 3, 4, LessEq).
+    (6) $n * q \leq N + 1$ (by 2, LessSuccessor, LessEqLess, LessEq).
+    (7) $q \leq (N + 1) * (1/n)$ (by 1, 6, BelowQuotient).
+    (8) $n * ((N + 1) * (1/n)) = N + 1$ (by 1, MulReciprocalCancel).
+
+    (9) $(N + 1) * (1/n) < q + 1$.
+
+    Proof.
+    Assume the contrary.
+    Then $q + 1 \leq (N + 1) * (1/n)$ (by LessEqTotal).
+    Hence $n * (q + 1) \leq n * ((N + 1) * (1/n))$ (by 1, LessEqMul, LessEq).
+    Hence $n * (q + 1) \leq N + 1$ (by 8).
+    Contradiction (by 5, NotLessEq).
+    Qed.
+
+    (10) $\flr{(N + 1) * (1/n)} = q$ (by 1, 7, 9, NatFloorUnique).
+    Hence the thesis (by 1, 10).
+  \end{proof}
+
+  \begin{lemma}[FloorBeyond]
+    Assume $N < n$.
+    Then $n \neq 0$ and $0 \leq N * (1/n)$ and $\flr{N * (1/n)} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n \neq 0$ (by NaturalNonnegative, LessEqLess, LessIrreflexive).
+    (2) $n$ is nonzero and $0 < n$ and $0 \leq N * (1/n)$ (by 1, FloorQuotient).
+    (3) $n * (N * (1/n)) = N$ (by 2, MulReciprocalCancel).
+    (4) $n * 1 = n$ (by MulOne).
+
+    (5) $N * (1/n) < 0 + 1$.
+
+    Proof.
+    Assume the contrary.
+    Then $1 \leq N * (1/n)$ (by LessEqTotal, ZeroAdd).
+    Hence $n * 1 \leq n * (N * (1/n))$ (by 2, LessEqMul, LessEq).
+    Hence $n \leq N$ (by 3, 4).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (6) $0 \leq N * (1/n)$ and $0$ is a natural number (by 2, ZeroNatural).
+    (7) $\flr{N * (1/n)} = 0$ (by 5, 6, LessEqReflexive, NatFloorUnique).
+    Hence the thesis (by 1, 2, 7).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The hyperbola identity}
+
+\noindent
+For real sequences $a$, $b$, $f$ and $n \neq 0$ let
+$\wdil{b}{f}{n}(d) = b(d)\, f(nd)$, and let $\hyps{a}{b}{f}{N}$ be the
+sequence with the terms
+\[ \hyps{a}{b}{f}{N}(n) = a(n) \sum_{d \leq N/n} b(d)\, f(nd)
+   = a(n)\, \sumup{\wdil{b}{f}{n}}{\flr{N/n}} \]
+(and the value $0$ at $n = 0$). Its sum up to $N$ runs over the lattice
+points $(n,d)$ with $nd \leq N$. Going from $N$ to $N + 1$ adds the
+points with $nd = N + 1$: the term at $n$ grows by
+$f(N+1)\, a(n)\, b((N+1)/n)$ if $n \mid N + 1$ (\emph{FloorStepDivides})
+and stays the same otherwise (\emph{HypStep}), and the new term at
+$n = N + 1$ is $a(N+1)\, b(1)\, f(N+1)$. Summing over $n$ gives
+$f(N+1)\, \dconv{a}{b}(N+1)$, which proves the
+\emph{HyperbolaIdentity} by induction.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[HypAlgebra]
+    Let $A,W,B,F$ be real numbers.
+    Then $A * (W + (B * F)) = (A * W) + (F * (A * B))$.
+  \end{lemma}
+  \begin{proof}
+    $A * (W + (B * F)) = (A * W) + (A * (B * F))$ (by Distributive).
+    $A * (B * F) = (A * B) * F$ (by MulAssociative).
+    $(A * B) * F = F * (A * B)$ (by MulCommutative).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[WeightedDilationExists]
+    Let $b,f$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $d$ we have $c(d) = b(d) * f(n * d)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $d$ we have $n * d \in \mathbb{N}$ and $b(d) * f(n * d) \in \mathbb{R}$ (by ProductNatural, RealSequence).
+    Define $c(d) = b(d) * f(n * d)$ for $d$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $d$ we have $d \in \dom(c)$ and $c(d)$ is a real number.
+    Let $d$ be a natural number.
+    Then $d \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[WeightedDilation]
+    Let $b,f$ be real sequences.
+    $\wdil{b}{f}{n}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $d$ we have $c(d) = b(d) * f(n * d)$.
+  \end{definition}
+
+  \begin{lemma}[WdilValues]
+    Let $b,f$ be real sequences.
+    Then $\wdil{b}{f}{n}$ is a real sequence and $\wdil{b}{f}{n}(d) = b(d) * f(n * d)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $j$ we have $c(j) = b(j) * f(n * j)$ (by WeightedDilationExists).
+    Hence the thesis (by WeightedDilation).
+  \end{proof}
+
+  \begin{lemma}[HyperbolaTermsExist]
+    Let $a,b,f$ be real sequences.
+    Then there exists a real sequence $t$ such that $t(0) = 0$ and for all natural numbers $n$ if $n \neq 0$ then $0 \leq N * (1/n)$ and $t(n) = a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ if $n \neq 0$ then $n$ is nonzero and $0 \leq N * (1/n)$ and $\flr{N * (1/n)}$ is a natural number and $a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}} \in \mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $n \neq 0$.
+    Then $n$ is nonzero and $0 \leq N * (1/n)$ and $\flr{N * (1/n)}$ is a natural number (by FloorQuotient).
+    $\wdil{b}{f}{n}$ is a real sequence (by WdilValues).
+    Hence $\sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}}$ is a real number (by UptoReal).
+    $a(n)$ is a real number (by RealSequence).
+    Hence the thesis.
+    Qed.
+
+    Define \[ t(n) = \begin{cases} 0 & : n = 0 \\ a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}} & : n \neq 0 \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(t)$ and $t(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Case $n = 0$. End.
+    Case $n \neq 0$. Hence the thesis (by 1). End.
+    End.
+
+    Hence $t$ is a real sequence (by RealSequence).
+
+    (2) $t(0) = 0$ (by ZeroNatural).
+
+    (3) For all natural numbers $n$ if $n \neq 0$ then $0 \leq N * (1/n)$ and $t(n) = a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $n \neq 0$.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    Qed.
+
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[HyperbolaTerms]
+    Let $a,b,f$ be real sequences.
+    $\hyps{a}{b}{f}{N}$ is a real sequence $t$ such that $\dom(t) = \mathbb{N}$ and $t(0) = 0$ and for all natural numbers $n$ if $n \neq 0$ then $0 \leq N * (1/n)$ and $t(n) = a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}}$.
+  \end{definition}
+
+  \begin{lemma}[HypValues]
+    Let $a,b,f$ be real sequences.
+    Then $\hyps{a}{b}{f}{N}$ is a real sequence and $\hyps{a}{b}{f}{N}(0) = 0$ and (if $n \neq 0$ then $0 \leq N * (1/n)$ and $\hyps{a}{b}{f}{N}(n) = a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}}$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $t$ such that $t(0) = 0$ and for all natural numbers $j$ if $j \neq 0$ then $0 \leq N * (1/j)$ and $t(j) = a(j) * \sumup{\wdil{b}{f}{j}}{\flr{N * (1/j)}}$ (by HyperbolaTermsExist).
+    Hence the thesis (by HyperbolaTerms).
+  \end{proof}
+
+  \begin{lemma}[HypStep]
+    Let $a,b,f$ be real sequences.
+    Assume $n \neq 0$.
+    Then $\hyps{a}{b}{f}{N + 1}(n) = \hyps{a}{b}{f}{N}(n) + (f(N + 1) * \cvs{a}{b}{N + 1}(n))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number (by SuccessorNatural).
+    (1) $\wdil{b}{f}{n}$ is a real sequence (by WdilValues).
+    (2) $0 \leq N * (1/n)$ and $\hyps{a}{b}{f}{N}(n) = a(n) * \sumup{\wdil{b}{f}{n}}{\flr{N * (1/n)}}$ (by HypValues).
+    (3) $0 \leq (N + 1) * (1/n)$ and $\hyps{a}{b}{f}{N + 1}(n) = a(n) * \sumup{\wdil{b}{f}{n}}{\flr{(N + 1) * (1/n)}}$ (by 0, HypValues).
+    Take a natural number $q$ such that $q = \flr{N * (1/n)}$ (by FloorQuotient).
+    Take real numbers $A,W,F$ such that $A = a(n)$ and $W = \sumup{\wdil{b}{f}{n}}{q}$ and $F = f(N + 1)$ (by 0, 1, RealSequence, UptoReal).
+
+    Case $n$ divides $N + 1$.
+    (4) $\flr{(N + 1) * (1/n)} = q + 1$ and $(N + 1) * (1/n) = q + 1$ (by FloorStepDivides).
+    (5) $\sumup{\wdil{b}{f}{n}}{q + 1} = W + \wdil{b}{f}{n}(q + 1)$ (by 1, UptoStep).
+    (6) $n * (q + 1) = N + 1$ (by 0, 4, QuotientNatural).
+    (7) $\wdil{b}{f}{n}(q + 1) = b(q + 1) * F$ (by 6, WdilValues, SuccessorNatural).
+
+    (8) $\cvs{a}{b}{N + 1}(n) = A * b(q + 1)$ (by 0, 4, CvsValues).
+    Take a real number $B$ such that $B = b(q + 1)$ (by RealSequence, SuccessorNatural).
+    (9) $A * (W + (B * F)) = (A * W) + (F * (A * B))$ (by HypAlgebra).
+    Hence the thesis (by 2, 3, 4, 5, 7, 8, 9).
+    End.
+
+    Case $n$ does not divide $N + 1$.
+    (4) $\flr{(N + 1) * (1/n)} = q$ (by FloorStepOther).
+    (5) $\cvs{a}{b}{N + 1}(n) = 0$ (by 0, CvsValues).
+    (6) $F * 0 = 0$ (by MulZero).
+    (7) $A * W$ is a real number.
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[HypLastTerm]
+    Let $a,b,f$ be real sequences.
+    Then $\hyps{a}{b}{f}{N}(N + 1) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N < N + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $N + 1 \neq 0$ and $\flr{N * (1/(N + 1))} = 0$ (by 0, FloorBeyond).
+    (2) $\hyps{a}{b}{f}{N}(N + 1) = a(N + 1) * \sumup{\wdil{b}{f}{N + 1}}{\flr{N * (1/(N + 1))}}$ (by 0, 1, HypValues).
+    (3) $\wdil{b}{f}{N + 1}$ is a real sequence (by 0, WdilValues).
+    (4) $\sumup{\wdil{b}{f}{N + 1}}{0} = 0$ (by 3, UptoZero).
+    (5) $a(N + 1) * 0 = 0$ (by MulZero).
+    Hence the thesis (by 1, 2, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[TermProductExists]
+    Let $f,g$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $i$ we have $c(i) = f(i) * g(i)$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ we have $f(i) * g(i) \in \mathbb{R}$ (by RealSequence).
+    Define $c(i) = f(i) * g(i)$ for $i$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $i$ we have $i \in \dom(c)$ and $c(i)$ is a real number.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[TermProduct]
+    Let $f,g$ be real sequences.
+    $\pmul{f}{g}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $i$ we have $c(i) = f(i) * g(i)$.
+  \end{definition}
+
+  \begin{lemma}[PmulValues]
+    Let $f,g$ be real sequences.
+    Then $\pmul{f}{g}$ is a real sequence and $\pmul{f}{g}(i) = f(i) * g(i)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $j$ we have $c(j) = f(j) * g(j)$ (by TermProductExists).
+    Hence the thesis (by TermProduct).
+  \end{proof}
+
+  \begin{lemma}[HyperbolaStep]
+    Let $a,b,f$ be real sequences.
+    Then $\sumup{\hyps{a}{b}{f}{m + 1}}{m + 1} = \sumup{\hyps{a}{b}{f}{m}}{m} + (f(m + 1) * \dconv{a}{b}(m + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number (by SuccessorNatural).
+    (1) $\hyps{a}{b}{f}{m}$ is a real sequence and $\hyps{a}{b}{f}{m + 1}$ is a real sequence (by 0, HypValues).
+    (2) $\cvs{a}{b}{m + 1}$ is a real sequence (by 0, CvsValues).
+    (3) $f(m + 1)$ is a real number (by 0, RealSequence).
+
+    (4) For all natural numbers $i$ if $1 \leq i$ then $\hyps{a}{b}{f}{m + 1}(i) = \hyps{a}{b}{f}{m}(i) + (f(m + 1) * \cvs{a}{b}{m + 1}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    Then $i \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+    Hence the thesis (by HypStep).
+    Qed.
+
+    (5) $\sumup{\hyps{a}{b}{f}{m + 1}}{m + 1} = \sumup{\hyps{a}{b}{f}{m}}{m + 1} + (f(m + 1) * \sumup{\cvs{a}{b}{m + 1}}{m + 1})$ (by 0, 1, 2, 3, 4, UptoCombine).
+    (6) $\sumup{\hyps{a}{b}{f}{m}}{m + 1} = \sumup{\hyps{a}{b}{f}{m}}{m} + \hyps{a}{b}{f}{m}(m + 1)$ (by 1, UptoStep).
+    (7) $\hyps{a}{b}{f}{m}(m + 1) = 0$ (by HypLastTerm).
+    (8) $\sumup{\cvs{a}{b}{m + 1}}{m + 1} = \dconv{a}{b}(m + 1)$ (by 0, ConvValues).
+    (9) $\sumup{\hyps{a}{b}{f}{m}}{m}$ is a real number (by 1, UptoReal).
+    Hence the thesis (by 5, 6, 7, 8, 9, AddZero).
+  \end{proof}
+
+  \begin{theorem}[HyperbolaIdentity]
+    Let $a,b,f$ be real sequences.
+    For all natural numbers $N$ we have $\sumup{\hyps{a}{b}{f}{N}}{N} = \sumup{\pmul{f}{\dconv{a}{b}}}{N}$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    (0) $\dconv{a}{b}$ is a real sequence (by ConvValues).
+    (1) $\pmul{f}{\dconv{a}{b}}$ is a real sequence (by 0, PmulValues).
+
+    Case $N = 0$.
+    $\hyps{a}{b}{f}{0}$ is a real sequence (by HypValues, ZeroNatural).
+    Hence the thesis (by 1, UptoZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+
+    (2) $\sumup{\hyps{a}{b}{f}{m}}{m} = \sumup{\pmul{f}{\dconv{a}{b}}}{m}$.
+    (3) $\sumup{\hyps{a}{b}{f}{m + 1}}{m + 1} = \sumup{\hyps{a}{b}{f}{m}}{m} + (f(m + 1) * \dconv{a}{b}(m + 1))$ (by HyperbolaStep).
+    (4) $\sumup{\pmul{f}{\dconv{a}{b}}}{m + 1} = \sumup{\pmul{f}{\dconv{a}{b}}}{m} + \pmul{f}{\dconv{a}{b}}(m + 1)$ (by 1, UptoStep).
+    (5) $\pmul{f}{\dconv{a}{b}}(m + 1) = f(m + 1) * \dconv{a}{b}(m + 1)$ (by 0, PmulValues, SuccessorNatural).
+    Hence the thesis (by 2, 3, 4, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+With $f = \onev$ the weights disappear: the term of $\hyps{a}{b}{\onev}{N}$
+at $n \neq 0$ is $a(n)\, B(\flr{N/n})$ with the partial sums
+$B(M) = \sumup{b}{M}$, and the identity becomes
+$\sum_{n \leq N} a(n)\, B(N/n) = \sum_{k \leq N} \dconv{a}{b}(k)$. Since the
+convolution is commutative, the sum is symmetric in $a$ and $b$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,i,j,k,l,m,n,K,M,N$ denote natural numbers.
+
+  \begin{lemma}[WdilOne]
+    Let $b$ be a real sequence.
+    Then $\wdil{b}{\onev}{n}$ is a real sequence and for all natural numbers $M$ we have $\sumup{\wdil{b}{\onev}{n}}{M} = \sumup{b}{M}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $\wdil{b}{\onev}{n}$ is a real sequence (by 0, WdilValues).
+
+    (2) For all natural numbers $d$ we have $\wdil{b}{\onev}{n}(d) = b(d)$.
+
+    Proof.
+    Let $d$ be a natural number.
+    (3) $\wdil{b}{\onev}{n}(d) = b(d) * \onev(n * d)$ (by 0, WdilValues).
+    (4) $\onev(n * d) = 1$ (by OneValues, ProductNatural).
+    $b(d)$ is a real number (by RealSequence).
+    Hence the thesis (by 3, 4, MulOne).
+    Qed.
+
+    Let $M$ be a natural number.
+    Hence $\sumup{\wdil{b}{\onev}{n}}{M} = \sumup{b}{M}$ (by 1, 2, UptoEqual).
+  \end{proof}
+
+  \begin{lemma}[HypOneValues]
+    Let $a,b$ be real sequences.
+    Assume $n \neq 0$.
+    Then $0 \leq N * (1/n)$ and $\hyps{a}{b}{\onev}{N}(n) = a(n) * \sumup{b}{\flr{N * (1/n)}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $0 \leq N * (1/n)$ and $\flr{N * (1/n)}$ is a natural number (by FloorQuotient).
+    (2) $\hyps{a}{b}{\onev}{N}(n) = a(n) * \sumup{\wdil{b}{\onev}{n}}{\flr{N * (1/n)}}$ (by 0, HypValues).
+    (3) $\sumup{\wdil{b}{\onev}{n}}{\flr{N * (1/n)}} = \sumup{b}{\flr{N * (1/n)}}$ (by 1, WdilOne).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[PmulOne]
+    Let $c$ be a real sequence.
+    Then $\pmul{\onev}{c}$ is a real sequence and for all natural numbers $N$ we have $\sumup{\pmul{\onev}{c}}{N} = \sumup{c}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $\pmul{\onev}{c}$ is a real sequence (by 0, PmulValues).
+
+    (2) For all natural numbers $i$ we have $\pmul{\onev}{c}(i) = c(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $\pmul{\onev}{c}(i) = \onev(i) * c(i)$ (by 0, PmulValues).
+    $\onev(i) = 1$ (by OneValues).
+    $c(i)$ is a real number (by RealSequence).
+    Hence the thesis (by OneMul).
+    Qed.
+
+    Let $N$ be a natural number.
+    Hence $\sumup{\pmul{\onev}{c}}{N} = \sumup{c}{N}$ (by 1, 2, UptoEqual).
+  \end{proof}
+
+  \begin{theorem}[HyperbolaConvolution]
+    Let $a,b$ be real sequences.
+    Then $\sumup{\hyps{a}{b}{\onev}{N}}{N} = \sumup{\dconv{a}{b}}{N}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\onev$ is a real sequence (by OneValues).
+    (1) $\dconv{a}{b}$ is a real sequence (by ConvValues).
+    (2) $\sumup{\hyps{a}{b}{\onev}{N}}{N} = \sumup{\pmul{\onev}{\dconv{a}{b}}}{N}$ (by 0, HyperbolaIdentity).
+    (3) $\sumup{\pmul{\onev}{\dconv{a}{b}}}{N} = \sumup{\dconv{a}{b}}{N}$ (by 1, PmulOne).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{theorem}[HyperbolaSymmetric]
+    Let $a,b$ be real sequences.
+    Then $\sumup{\hyps{a}{b}{\onev}{N}}{N} = \sumup{\hyps{b}{a}{\onev}{N}}{N}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\dconv{a}{b}$ is a real sequence and $\dconv{b}{a}$ is a real sequence (by ConvValues).
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\dconv{a}{b}(i) = \dconv{b}{a}(i)$ (by DirichletCommutative).
+    (3) $\sumup{\dconv{a}{b}}{N} = \sumup{\dconv{b}{a}}{N}$ (by 1, 2, UptoEqual).
+    (4) $\sumup{\hyps{a}{b}{\onev}{N}}{N} = \sumup{\dconv{a}{b}}{N}$ (by HyperbolaConvolution).
+    (5) $\sumup{\hyps{b}{a}{\onev}{N}}{N} = \sumup{\dconv{b}{a}}{N}$ (by HyperbolaConvolution).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+\end{document}

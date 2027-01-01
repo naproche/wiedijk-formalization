@@ -1,0 +1,686 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Least Slope of a Polynomial over the Power Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Let $b_0 + b_1 Y + b_2 Y^2 + \dots$ be a polynomial whose coefficients are
+power series in $t$ such that $b_i(0) = 0$ for $i < k$ and $b_k(0) \neq 0$.
+(We say that $b$ \emph{has height} $k$.) Newton's method looks for the least
+slope: among the indices $i < k$ with $b_i \neq 0$ we choose $j$ such that
+$\mathrm{ord}(b_j) / (k - j)$ is least, and put $p = \mathrm{ord}(b_j)$ and
+$q = k - j$. After the substitution $t \mapsto t^q$ the coefficient $b_i(t^q)$
+is divisible by $t^{p(k - i)}$ for every $i \leq k$. Hence
+\[ \sum_i b_i(t^q) \cdot (t^p Z)^i = t^{pk} \cdot \sum_i B_i Z^i \]
+with power series $B_i$, where now $B_j(0) \neq 0$ besides $B_k(0) \neq 0$,
+and $B_i(0) = 0$ for $i > k$. The fraction $p/q$ need not be in lowest terms.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/taylor-families.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Orders and substitutions}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[SubstitutionStarts]
+    Let $F$ be a complex sequence such that $F$ starts at $d$. Assume $m \neq 0$.
+    Then $m * d$ is a natural number and $\sbst{F}{m}$ is a complex sequence and $\sbst{F}{m}$ starts at $m * d$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m * d$ is a natural number and $\sbst{F}{m}$ is a complex sequence (by ProductNatural, SubstitutionAtZero).
+    (1) $\sdrop{d}{F}$ is a complex sequence and $\smono{d}$ is a complex sequence and $\cconv{\smono{d}}{\sdrop{d}{F}} = F$ (by DropProduct).
+    (2) $\sbst{\sdrop{d}{F}}{m}$ is a complex sequence and $\sbst{\cconv{\smono{d}}{\sdrop{d}{F}}}{m} = \cconv{\sbst{\smono{d}}{m}}{\sbst{\sdrop{d}{F}}{m}}$ (by 1, SubstitutionProduct).
+    (3) $\sbst{\smono{d}}{m} = \smono{m * d}$ (by SubstitutionMonomial).
+    (4) $\cconv{\smono{m * d}}{\sbst{\sdrop{d}{F}}{m}}$ starts at $m * d$ (by 0, 2, MonomialShift).
+    Hence the thesis (by 0, 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DropZero]
+    Let $F$ be a complex sequence.
+    Then $\sdrop{0}{F} = F$ and $\sdrop{d}{\ccon{\czero}} = \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\sdrop{0}{F}$ is a complex sequence and $\ccon{\czero}$ is a complex sequence and $\sdrop{d}{\ccon{\czero}}$ is a complex sequence (by ZeroNatural, ZeroSeries, DropFacts).
+    (1) $\sdrop{0}{F}(i) = F(i)$ for all natural numbers $i$.
+    Proof.
+    Let $i$ be a natural number.
+    $\sdrop{0}{F}(i) = F(i + 0)$ (by ZeroNatural, DropFacts).
+    Hence the thesis (by AddZero).
+    Qed.
+    (2) $\sdrop{d}{\ccon{\czero}}(i) = \ccon{\czero}(i)$ for all natural numbers $i$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $i + d$ is a natural number and $\sdrop{d}{\ccon{\czero}}(i) = \ccon{\czero}(i + d)$ (by 0, DropFacts).
+    Hence the thesis (by ZeroSeries).
+    Qed.
+    (3) $\sdrop{0}{F} = F$ (by 0, 1, TermwiseEquality).
+    (4) $\sdrop{d}{\ccon{\czero}} = \ccon{\czero}$ (by 0, 2, TermwiseEquality).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[OrderNonzero]
+    Let $F$ be a complex sequence such that $F$ has order $d$.
+    Then $F \neq \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    $F(d) \neq \czero$ (by HasOrder).
+    Hence the thesis (by ZeroSeries).
+  \end{proof}
+
+  \begin{lemma}[OrderUnique]
+    Let $F$ be a complex sequence such that $F$ has order $d$ and $F$ has order $e$.
+    Then $d = e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F$ starts at $d$ and $F(d) \neq \czero$ and $F$ starts at $e$ and $F(e) \neq \czero$ (by HasOrder).
+    (2) It is wrong that $d < e$ (by 1, StartValue).
+    (3) It is wrong that $e < d$ (by 1, StartValue).
+    Hence the thesis (by 2, 3, LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The least slope}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[LeadsAtSlope]
+    Let $b$ be a series family. Let $j$ be a natural number.
+    $j$ leads $b$ with $p$ at $k$ below $n$ iff $j < n$ and $b(j)$ has order $p$ and for all natural numbers $i,r$ if $i < n$ and $b(i)$ has order $r$ then $p * (k - i) \leq r * (k - j)$.
+  \end{definition}
+
+  \begin{lemma}[SlopeAlgebra]
+    Let $a,b,c,x,y,z$ be real numbers such that $0 < x$ and $0 \leq y$.
+    Assume $c * x \leq a * z$ and $a * y \leq b * x$ and $0 \leq z$.
+    Then $c * y \leq b * z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y * (c * x) \leq y * (a * z)$ (by LessEqMul).
+    (2) $z * (a * y) \leq z * (b * x)$ (by LessEqMul).
+    (3) $y * (a * z) = z * (a * y)$ (by MulAssociative, MulCommutative).
+    (4) $y * (c * x) = x * (c * y)$ (by MulAssociative, MulCommutative).
+    (5) $z * (b * x) = x * (b * z)$ (by MulAssociative, MulCommutative).
+    (6) $x * (c * y) \leq x * (b * z)$ (by 1, 2, 3, 4, 5, LessEqTransitive).
+    Hence the thesis (by 6, LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[LeadsKeep]
+    Let $b$ be a series family. Let $j$ be a natural number such that $j$ leads $b$ with $p$ at $k$ below $m$.
+    Assume that for all natural numbers $r$ if $b(m)$ has order $r$ then $p * (k - m) \leq r * (k - j)$.
+    Then $m + 1$ is a natural number and $j$ leads $b$ with $p$ at $k$ below $m + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number and $m < m + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $j < m$ and $b(j)$ has order $p$ (by LeadsAtSlope).
+    (2) $j < m + 1$ (by 0, 1, LessTransitive).
+    (3) For all natural numbers $i,r$ if $i < m + 1$ and $b(i)$ has order $r$ then $p * (k - i) \leq r * (k - j)$.
+    Proof.
+    Let $i,r$ be natural numbers. Assume $i < m + 1$ and $b(i)$ has order $r$.
+    $i \leq m$ (by LessSuccessorLessEq).
+
+    Case $i = m$.
+    Hence the thesis.
+    End.
+    Case $i \neq m$.
+    $i < m$ (by LessEq).
+    Hence the thesis (by LeadsAtSlope).
+    End.
+    Qed.
+    Hence the thesis (by 0, 1, 2, 3, LeadsAtSlope).
+  \end{proof}
+
+  \begin{lemma}[LeadsChange]
+    Let $b$ be a series family. Let $j$ be a natural number such that $j$ leads $b$ with $p$ at $k$ below $m$.
+    Assume $m < k$ and $b(m)$ has order $q$ and $q * (k - j) \leq p * (k - m)$.
+    Then $m + 1$ is a natural number and $m$ leads $b$ with $q$ at $k$ below $m + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number and $m < m + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $j < m$ and $b(j)$ has order $p$ (by LeadsAtSlope).
+    (2) $j < k$ (by 1, LessTransitive).
+    (3) $0 < k - j$ and $0 < k - m$ (by 2, LessSub).
+    (4) For all natural numbers $i,r$ if $i < m + 1$ and $b(i)$ has order $r$ then $q * (k - i) \leq r * (k - m)$.
+    Proof.
+
+    Let $i,r$ be natural numbers. Assume $i < m + 1$ and $b(i)$ has order $r$.
+    $i \leq m$ (by LessSuccessorLessEq).
+    Case $i = m$.
+    $q = r$ (by OrderUnique, FamilyTerm).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $i \neq m$.
+    (5) $i < m$ (by LessEq).
+    (6) $p * (k - i) \leq r * (k - j)$ (by 5, LeadsAtSlope).
+    (7) $i < k$ (by 5, LessTransitive).
+    (8) $0 < k - i$ (by 7, LessSub).
+
+    (9) $k - i$ is a real number and $k - j$ is a real number and $k - m$ is a real number.
+    Hence the thesis (by 3, 6, 8, LessEq, SlopeAlgebra).
+    End.
+    Qed.
+    Hence the thesis (by 0, 4, LeadsAtSlope).
+  \end{proof}
+
+  \begin{definition}[Led]
+    Let $b$ be a series family.
+    $b$ is led at $k$ below $n$ iff there exist natural numbers $j,r$ such that $j$ leads $b$ with $r$ at $k$ below $n$.
+  \end{definition}
+
+  \begin{definition}[FamilyBegins]
+    Let $b$ be a series family.
+    $b$ begins at $m$ iff $b(i) = \ccon{\czero}$ for all natural numbers $i$ such that $i < m$.
+  \end{definition}
+
+  \begin{lemma}[LedStart]
+    Let $b$ be a series family such that $b$ begins at $m$. Assume $b(m) \neq \ccon{\czero}$.
+    Then $m + 1$ is a natural number and $b$ is led at $k$ below $m + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number and $m < m + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $b(m)$ is a complex sequence (by FamilyTerm).
+    Take a natural number $p$ such that $b(m)$ has order $p$ (by 1, SeriesOrderExists).
+    (2) For all natural numbers $i,r$ if $i < m + 1$ and $b(i)$ has order $r$ then $p * (k - i) \leq r * (k - m)$.
+    Proof.
+    Let $i,r$ be natural numbers. Assume $i < m + 1$ and $b(i)$ has order $r$.
+    (3) $i \leq m$ (by LessSuccessorLessEq).
+
+    (4) $b(i)$ is a complex sequence and $b(i) \neq \ccon{\czero}$ (by FamilyTerm, OrderNonzero).
+    (5) $i = m$ (by 3, 4, LessEq, FamilyBegins).
+    $p = r$ (by 1, 5, OrderUnique).
+    Hence the thesis (by 5, LessEqReflexive).
+    Qed.
+    (6) $m$ leads $b$ with $p$ at $k$ below $m + 1$ (by 0, 2, LeadsAtSlope).
+    Hence the thesis (by 0, 6, Led).
+  \end{proof}
+
+  \begin{lemma}[LedStep]
+    Let $b$ be a series family such that $b$ is led at $k$ below $m$. Assume $m < k$.
+    Then $m + 1$ is a natural number and $b$ is led at $k$ below $m + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is a natural number and $b(m)$ is a complex sequence (by SuccessorNatural, FamilyTerm).
+    Take natural numbers $j,p$ such that $j$ leads $b$ with $p$ at $k$ below $m$ (by Led).
+    Case $p * (k - m) \leq r * (k - j)$ for all natural numbers $r$ such that $b(m)$ has order $r$.
+    $j$ leads $b$ with $p$ at $k$ below $m + 1$ (by LeadsKeep).
+    Hence the thesis (by 0, Led).
+    End.
+    Case there exists a natural number $r$ such that $b(m)$ has order $r$ and it is wrong that $p * (k - m) \leq r * (k - j)$.
+    Take a natural number $r$ such that $b(m)$ has order $r$ and it is wrong that $p * (k - m) \leq r * (k - j)$.
+    (1) $p * (k - m)$ is a real number and $r * (k - j)$ is a real number.
+
+    (2) $r * (k - j) \leq p * (k - m)$ (by 1, LessEqTotal, LessEq).
+    (3) $m$ leads $b$ with $r$ at $k$ below $m + 1$ (by 2, LeadsChange).
+    Hence the thesis (by 0, 3, Led).
+    End.
+  \end{proof}
+
+  \begin{theorem}[LeastSlope]
+    Let $b$ be a series family.
+    For all natural numbers $n$ and all natural numbers $j$ if $j < n$ and $b(j) \neq \ccon{\czero}$ and $n \leq k$ then $b$ is led at $k$ below $n$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Let $j$ be a natural number. Assume $j < n$ and $b(j) \neq \ccon{\czero}$ and $n \leq k$.
+    $n \neq 0$ (by NaturalNonnegative, NotLessEq).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (1) $n = m + 1$ (by SubAdd).
+
+    (2) $m < n$ (by 1, LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    (3) $m < k$ and $m \leq k$ (by 2, LessLessEq, LessEq).
+    Case $b$ begins at $m$.
+    (4) $j \leq m$ (by 1, LessSuccessorLessEq).
+    (5) $j = m$ (by 4, LessEq, FamilyBegins).
+    (6) $b(m) \neq \ccon{\czero}$ (by 5).
+
+    (7) $b$ is led at $k$ below $m + 1$ (by 6, LedStart).
+    Hence the thesis (by 1, 7).
+    End.
+    Case it is wrong that $b$ begins at $m$.
+    Take a natural number $i$ such that $i < m$ and $b(i) \neq \ccon{\czero}$ (by FamilyBegins).
+    (4) $b$ is led at $k$ below $m$ (by 3).
+    (5) $b$ is led at $k$ below $m + 1$ (by 3, 4, LedStep).
+    Hence the thesis (by 1, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The rescaled polynomial}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[FamilyHeight]
+    Let $a$ be a series family.
+    $a$ has height $k$ iff $a(k)(0) \neq \czero$ and $a(i)(0) = \czero$ for all natural numbers $i$ such that $i < k$.
+  \end{definition}
+
+  \begin{definition}[FitsBelow]
+    Let $i$ be a natural number.
+    $e$ fits $i$ and $l$ below $k$ by $p$ iff $i + l = k$ and $e = p * l$.
+  \end{definition}
+
+  \begin{definition}[FitsAbove]
+    Let $i$ be a natural number.
+    $e$ fits $i$ and $l$ above $k$ by $p$ iff $i = k + l$ and $l \neq 0$ and $e = p * l$.
+  \end{definition}
+
+  \begin{lemma}[FitBelowExists]
+    Let $i$ be a natural number such that $i \leq k$.
+    Then there exist natural numbers $s,r$ such that $s$ fits $i$ and $r$ below $k$ by $p$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $r$ such that $r = k - i$ (by DifferenceNatural).
+    (1) $i + r = k$ (by SubAdd, AddCommutative).
+    Take a natural number $s$ such that $s = p * r$ (by ProductNatural).
+    $s$ fits $i$ and $r$ below $k$ by $p$ (by 1, FitsBelow).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[FitAboveExists]
+    Let $i$ be a natural number such that $k < i$.
+    Then there exist natural numbers $s,r$ such that $s$ fits $i$ and $r$ above $k$ by $p$.
+  \end{lemma}
+  \begin{proof}
+    $k \leq i$ (by LessEq).
+    Take a natural number $r$ such that $r = i - k$ (by DifferenceNatural).
+    (1) $i = k + r$ (by SubAdd, AddCommutative).
+    (2) $r \neq 0$ (by 1, AddZero, LessIrreflexive).
+    Take a natural number $s$ such that $s = p * r$ (by ProductNatural).
+    $s$ fits $i$ and $r$ above $k$ by $p$ (by 1, 2, FitsAbove).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[Refines]
+    Let $b,B$ be series families.
+    $B$ refines $b$ by $p$ and $q$ at $k$ iff $q \neq 0$ and (for all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ below $k$ by $p$ then $B(i) = \sdrop{s}{\sbst{b(i)}{q}}$) and (for all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ above $k$ by $p$ then $B(i) = \cconv{\smono{s}}{\sbst{b(i)}{q}}$).
+  \end{definition}
+
+  \begin{lemma}[RefinedFamilyExists]
+    Let $b$ be a series family. Assume $q \neq 0$.
+    Then there exists a series family $B$ such that $B$ refines $b$ by $p$ and $q$ at $k$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ u(i) = \begin{cases} p * (k - i) & : i \leq k \\ p * (i - k) & : k < i \end{cases} \] for $i \in \mathbb{N}$.
+    (1) For all natural numbers $i$ $u(i)$ is a natural number.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq k$.
+    $k - i$ is a natural number (by DifferenceNatural).
+    $p * (k - i)$ is a natural number (by ProductNatural).
+
+    $u(i) = p * (k - i)$.
+    Hence the thesis.
+    End.
+    Case $k < i$.
+    $i - k$ is a natural number (by LessEq, DifferenceNatural).
+
+    $p * (i - k)$ is a natural number (by ProductNatural).
+    $u(i) = p * (i - k)$.
+    Hence the thesis.
+    End.
+    Qed.
+
+    (2) For all natural numbers $i$ ($b(i)$ is a complex sequence and $\sbst{b(i)}{q}$ is a complex sequence and $\sdrop{u(i)}{\sbst{b(i)}{q}}$ is a complex sequence and $\smono{u(i)}$ is a complex sequence and $\cconv{\smono{u(i)}}{\sbst{b(i)}{q}}$ is a complex sequence).
+    Proof.
+    Let $i$ be a natural number.
+    (3) $b(i)$ is a complex sequence (by FamilyTerm).
+    (4) $\sbst{b(i)}{q}$ is a complex sequence (by 3, SubstitutionAtZero).
+
+    (5) $\sdrop{u(i)}{\sbst{b(i)}{q}}$ is a complex sequence and $\smono{u(i)}$ is a complex sequence (by 1, 4, DropFacts, MonomialFacts).
+    Hence the thesis (by 3, 4, 5, SeriesClosed).
+    Qed.
+    (6) For all natural numbers $i$ ($\sdrop{u(i)}{\sbst{b(i)}{q}} \in \CSq$ and $\cconv{\smono{u(i)}}{\sbst{b(i)}{q}} \in \CSq$) (by 2, ComplexSequencesElements).
+    Define \[ B(i) = \begin{cases} \sdrop{u(i)}{\sbst{b(i)}{q}} & : i \leq k \\ \cconv{\smono{u(i)}}{\sbst{b(i)}{q}} & : k < i \end{cases} \] for $i \in \mathbb{N}$.
+
+    (7) $B$ is a map such that $\dom(B) = \mathbb{N}$.
+    (8) For all natural numbers $i$ $B(i)$ is a complex sequence.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq k$.
+    $B(i) = \sdrop{u(i)}{\sbst{b(i)}{q}}$.
+    Hence the thesis (by 2).
+    End.
+
+    Case $k < i$.
+    $B(i) = \cconv{\smono{u(i)}}{\sbst{b(i)}{q}}$.
+    Hence the thesis (by 2).
+    End.
+    Qed.
+    (9) $B$ is a series family (by 7, 8, SeriesFamily).
+
+    (10) For all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ below $k$ by $p$ then $B(i) = \sdrop{s}{\sbst{b(i)}{q}}$.
+    Proof.
+    Let $i,r,s$ be natural numbers. Assume that $s$ fits $i$ and $r$ below $k$ by $p$.
+    (10a) $i + r = k$ and $s = p * r$ (by FitsBelow).
+    $i \leq k$ (by 10a, NaturalNonnegative, LessEqAddBoth, LessEqReflexive, AddZero).
+    $k - i = r$ (by 10a, AddSubLeft).
+    $u(i) = s$ (by 10a).
+
+    $B(i) = \sdrop{u(i)}{\sbst{b(i)}{q}}$.
+    Hence the thesis.
+    Qed.
+    (11) For all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ above $k$ by $p$ then $B(i) = \cconv{\smono{s}}{\sbst{b(i)}{q}}$.
+    Proof.
+    Let $i,r,s$ be natural numbers. Assume that $s$ fits $i$ and $r$ above $k$ by $p$.
+    (11a) $i = k + r$ and $r \neq 0$ and $s = p * r$ (by FitsAbove).
+
+    $0 < r$ (by 11a, NonzeroPositive).
+    $0 + k < r + k$ (by LessAdd).
+    $k < i$ (by 11a, ZeroAdd, AddCommutative).
+    $i - k = r$ (by 11a, AddSubLeft).
+    $u(i) = s$ (by 11a).
+
+    $B(i) = \cconv{\smono{u(i)}}{\sbst{b(i)}{q}}$.
+    Hence the thesis.
+    Qed.
+    (12) $B$ refines $b$ by $p$ and $q$ at $k$ (by 9, 10, 11, Refines).
+    Hence the thesis (by 9, 12).
+  \end{proof}
+
+  \begin{lemma}[RefinedLower]
+    Let $b,B$ be series families such that $B$ refines $b$ by $p$ and $q$ at $k$. Let $i$ be a natural number such that $e$ fits $i$ and $l$ below $k$ by $p$.
+    Then $q \neq 0$ and $b(i)$ is a complex sequence and $\sbst{b(i)}{q}$ is a complex sequence and $B(i)$ is a complex sequence and $B(i) = \sdrop{e}{\sbst{b(i)}{q}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $b(i)$ is a complex sequence and $B(i)$ is a complex sequence (by FamilyTerm).
+    (1) $q \neq 0$ (by Refines).
+    (2) $\sbst{b(i)}{q}$ is a complex sequence (by 0, 1, SubstitutionAtZero).
+    Hence the thesis (by 0, 1, 2, Refines).
+  \end{proof}
+
+  \begin{lemma}[RefinedUpper]
+    Let $b,B$ be series families such that $B$ refines $b$ by $p$ and $q$ at $k$. Let $i$ be a natural number such that $e$ fits $i$ and $l$ above $k$ by $p$.
+    Then $q \neq 0$ and $b(i)$ is a complex sequence and $\sbst{b(i)}{q}$ is a complex sequence and $B(i)$ is a complex sequence and $B(i) = \cconv{\smono{e}}{\sbst{b(i)}{q}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $b(i)$ is a complex sequence and $B(i)$ is a complex sequence (by FamilyTerm).
+    (1) $q \neq 0$ (by Refines).
+    (2) $\sbst{b(i)}{q}$ is a complex sequence (by 0, 1, SubstitutionAtZero).
+    Hence the thesis (by 0, 1, 2, Refines).
+  \end{proof}
+
+  \begin{definition}[SlopeData]
+    Let $b$ be a series family. Let $j,s$ be natural numbers.
+    $j$ leads $b$ with $p$ over $q$ and $s$ at $k$ iff $j$ leads $b$ with $p$ at $k$ below $k$ and $j + q = k$ and $s = p * k$.
+  \end{definition}
+
+  \begin{lemma}[RefinedDivisible]
+    Let $b$ be a series family. Let $i,j,s$ be natural numbers.
+    Assume that $j$ leads $b$ with $p$ over $q$ and $s$ at $k$.
+    Assume that $e$ fits $i$ and $l$ below $k$ by $p$.
+    Then $q \neq 0$ and $b(i)$ is a complex sequence and $\sbst{b(i)}{q}$ is a complex sequence and $\sbst{b(i)}{q}$ starts at $e$.
+  \end{lemma}
+  \begin{proof}
+    (000) $j$ leads $b$ with $p$ at $k$ below $k$ and $j + q = k$ (by SlopeData).
+    (0) $j < k$ and $b(i)$ is a complex sequence (by 000, LeadsAtSlope, FamilyTerm).
+    (00) $i + l = k$ and $e = p * l$ (by FitsBelow).
+    (1) $q \neq 0$ (by 000, 0, AddZero, LessIrreflexive).
+    (2) $\sbst{b(i)}{q}$ is a complex sequence (by 0, 1, SubstitutionAtZero).
+
+    Case $b(i) = \ccon{\czero}$.
+    $\sbst{\ccon{\czero}}{q} = \ccon{\czero}$ (by 1, ConstantsComplex, SubstitutionConstant).
+    $\ccon{\czero}$ starts at $e$ (by ZeroStarts).
+    Hence the thesis (by 0, 1, 2).
+    End.
+    Case $l = 0$.
+
+    $e = 0$ (by 00, MulZero).
+    $\sbst{b(i)}{q}$ starts at $e$ (by 2, NaturalNonnegative, NotLessEq, SeriesStartsAt).
+    Hence the thesis (by 0, 1, 2).
+    End.
+    Case $b(i) \neq \ccon{\czero}$ and $l \neq 0$.
+    Take a natural number $r$ such that $b(i)$ has order $r$ (by 0, SeriesOrderExists).
+
+    (3) $i < k$.
+    Proof.
+    $0 < l$ (by NonzeroPositive).
+    $0 + i < l + i$ (by LessAdd).
+    Hence the thesis (by 00, ZeroAdd, AddCommutative).
+    Qed.
+
+    (4) $p * (k - i) \leq r * (k - j)$ (by 000, 3, LeadsAtSlope).
+    (5) $k - i = l$ and $k - j = q$ (by 000, 00, AddSubLeft).
+    (6) $e \leq q * r$ (by 00, 4, 5, MulCommutative).
+    (7) $b(i)$ starts at $r$ (by 0, HasOrder).
+    (8) $q * r$ is a natural number and $\sbst{b(i)}{q}$ starts at $q * r$ (by 0, 1, 7, SubstitutionStarts).
+    (9) $\sbst{b(i)}{q}$ starts at $e$ (by 2, 6, 8, StartEarlier).
+    Hence the thesis (by 0, 1, 2, 9).
+    End.
+  \end{proof}
+
+  \begin{lemma}[RefinedRescales]
+    Let $b,B$ be series families. Let $j,s$ be natural numbers.
+    Assume that $j$ leads $b$ with $p$ over $q$ and $s$ at $k$ and $B$ refines $b$ by $p$ and $q$ at $k$.
+    Then $q \neq 0$ and $\fsbt{b}{q}$ is a series family and $\smono{p}$ is a complex sequence and $\smono{s}$ is a complex sequence and $B$ rescales $\fsbt{b}{q}$ by $\smono{p}$ and $\smono{s}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $q \neq 0$ (by Refines).
+    (1) $\fsbt{b}{q}$ is a series family and $\smono{p}$ is a complex sequence and $\smono{s}$ is a complex sequence (by 0, FamilySubstitutionFacts, MonomialFacts).
+    (2) For all natural numbers $i$ if $i < n$ then $\cconv{\fsbt{b}{q}(i)}{\spw{\smono{p}}{i}} = \cconv{\smono{s}}{B(i)}$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    (3) $p * i$ is a natural number and $\spw{\smono{p}}{i} = \smono{p * i}$ (by PowerMonomial).
+    (4) $b(i)$ is a complex sequence and $\fsbt{b}{q}(i) = \sbst{b(i)}{q}$ and $\sbst{b(i)}{q}$ is a complex sequence (by 0, FamilySubstitutionFacts).
+    Take a complex sequence $S$ such that $S = \sbst{b(i)}{q}$ (by 4).
+    Take a natural number $r$ such that $r = p * i$ (by 3).
+
+    (5) $\smono{r}$ is a complex sequence and $\cconv{S}{\smono{r}} = \cconv{\smono{r}}{S}$ (by MonomialFacts, ComplexCommutative).
+    Case $i \leq k$.
+    Take natural numbers $v,l$ such that $v$ fits $i$ and $l$ below $k$ by $p$ (by FitBelowExists).
+    (6) $i + l = k$ and $v = p * l$ (by FitsBelow).
+    (7a) $\sbst{b(i)}{q}$ starts at $v$ (by RefinedDivisible).
+    (8a) $B(i) = \sdrop{v}{\sbst{b(i)}{q}}$ (by RefinedLower).
+    (7) $S$ starts at $v$ and $B(i) = \sdrop{v}{S}$ (by 7a, 8a).
+    (9) $\sdrop{v}{S}$ is a complex sequence and $\smono{v}$ is a complex sequence and $\cconv{\smono{v}}{\sdrop{v}{S}} = S$ (by 7, DropProduct).
+
+    (10a) $p * (i + l) = (p * i) + (p * l)$ (by Distributive).
+    (10) $r + v = s$ (by 6, 10a, SlopeData).
+    (11) $\cconv{\smono{r}}{\smono{v}} = \smono{s}$ (by 10, MonomialProduct).
+    (12) $\cconv{\cconv{\smono{r}}{\smono{v}}}{\sdrop{v}{S}} = \cconv{\smono{r}}{\cconv{\smono{v}}{\sdrop{v}{S}}}$ (by 5, 9, ComplexAssociative).
+    Hence the thesis (by 3, 4, 5, 7, 9, 11, 12).
+    End.
+
+    Case $k < i$.
+    Take natural numbers $v,l$ such that $v$ fits $i$ and $l$ above $k$ by $p$ (by FitAboveExists).
+    (6) $i = k + l$ and $l \neq 0$ and $v = p * l$ (by FitsAbove).
+    (8a) $B(i) = \cconv{\smono{v}}{\sbst{b(i)}{q}}$ (by RefinedUpper).
+
+    (8) $B(i) = \cconv{\smono{v}}{S}$ (by 8a).
+    (9a) $p * (k + l) = (p * k) + (p * l)$ (by Distributive).
+    (9) $s + v = r$ (by 6, 9a, SlopeData).
+    (10) $\smono{v}$ is a complex sequence and $\cconv{\smono{s}}{\smono{v}} = \smono{r}$ (by 9, MonomialFacts, MonomialProduct).
+
+    (11) $\cconv{\cconv{\smono{s}}{\smono{v}}}{S} = \cconv{\smono{s}}{\cconv{\smono{v}}{S}}$ (by 1, 10, ComplexAssociative).
+    Hence the thesis (by 3, 4, 5, 8, 10, 11).
+    End.
+    Qed.
+    (12) $B$ rescales $\fsbt{b}{q}$ by $\smono{p}$ and $\smono{s}$ below $n$ (by 1, 2, RescalesFamily).
+    Hence the thesis (by 0, 1, 12).
+  \end{proof}
+
+  \begin{lemma}[RefinedEnds]
+    Let $b,B$ be series families such that $B$ refines $b$ by $p$ and $q$ at $k$ and $b$ ends at $n$.
+    Then $B$ ends at $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $q \neq 0$ (by Refines).
+    (1) $B(i) = \ccon{\czero}$ for all natural numbers $i$ such that $n \leq i$.
+    Proof.
+    Let $i$ be a natural number such that $n \leq i$.
+    (2) $b(i) = \ccon{\czero}$ (by FamilyEndValue).
+    (3) $\sbst{\ccon{\czero}}{q} = \ccon{\czero}$ (by 0, ConstantsComplex, SubstitutionConstant).
+
+    Case $i \leq k$.
+    Take natural numbers $v,l$ such that $v$ fits $i$ and $l$ below $k$ by $p$ (by FitBelowExists).
+    (4) $B(i) = \sdrop{v}{\sbst{b(i)}{q}}$ (by RefinedLower).
+    Hence the thesis (by 2, 3, ZeroSeries, DropZero).
+    End.
+    Case $k < i$.
+
+    Take natural numbers $v,l$ such that $v$ fits $i$ and $l$ above $k$ by $p$ (by FitAboveExists).
+    (4) $B(i) = \cconv{\smono{v}}{\sbst{b(i)}{q}}$ (by RefinedUpper).
+    Hence the thesis (by 2, 3, MonomialFacts, ZeroConvRight).
+    End.
+    Qed.
+    Hence the thesis (by 1, EndsAt).
+  \end{proof}
+
+  \begin{definition}[PeakedAt]
+    Let $B$ be a series family.
+    $B$ is peaked at $k$ iff $B(k + 1)(0) \neq \czero$ and $B(k) = \ccon{\czero}$ and $B(i)(0) = \czero$ for all natural numbers $i$ such that $k + 1 < i$.
+  \end{definition}
+
+  \begin{lemma}[LeaderPositive]
+    Let $b$ be a series family such that $b$ has height $k$. Let $j$ be a natural number.
+    Assume that $j$ leads $b$ with $p$ at $k$ below $k$.
+    Then $p \neq 0$ and $j < k$ and $b(j)$ is a complex sequence and $b(j)(p) \neq \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $j < k$ and $b(j)$ is a complex sequence and $b(j)$ has order $p$ (by LeadsAtSlope, FamilyTerm).
+    (1) $b(j)(0) = \czero$ (by 0, FamilyHeight).
+    (2) $b(j)(p) \neq \czero$ (by 0, HasOrder).
+    Hence the thesis (by 0, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[RefinedHeads]
+    Let $b,B$ be series families such that $b$ has height $k + 1$ and $b(k) = \ccon{\czero}$.
+    Let $j,s$ be natural numbers. Assume that $j$ leads $b$ with $p$ over $q$ and $s$ at $k + 1$.
+    Assume that $B$ refines $b$ by $p$ and $q$ at $k + 1$.
+    Then $B$ is peaked at $k$ and $j \leq k$ and $B(j)(0) \neq \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number (by SuccessorNatural).
+    (0a) $j$ leads $b$ with $p$ at $k + 1$ below $k + 1$ and $j + q = k + 1$ (by 0, SlopeData).
+    (1) $p \neq 0$ and $j < k + 1$ and $b(j)$ is a complex sequence and $b(j)(p) \neq \czero$ (by 0, 0a, LeaderPositive).
+    (2) $j \leq k$ (by 1, LessSuccessorLessEq).
+    (3) $q \neq 0$ (by 0, Refines).
+
+    (4) $B(j)(0) \neq \czero$.
+    Proof.
+    Take a natural number $v$ such that $v = p * q$ (by ProductNatural).
+    (5a) $v$ fits $j$ and $q$ below $k + 1$ by $p$ (by 0, 0a, FitsBelow).
+    (5) $B(j) = \sdrop{v}{\sbst{b(j)}{q}}$ and $\sbst{b(j)}{q}$ is a complex sequence (by 0, 5a, RefinedLower).
+    (6) $\sdrop{v}{\sbst{b(j)}{q}}(0) = \sbst{b(j)}{q}(0 + v)$ (by 5, ZeroNatural, DropFacts).
+
+    (7) $0 + v = q * p$ (by ZeroAdd, MulCommutative).
+    (8) $\sbst{b(j)}{q}(q * p) = b(j)(p)$ (by 1, 3, SubstitutionAt).
+    Hence the thesis (by 1, 5, 6, 7, 8).
+    Qed.
+    (9) $B(k + 1)(0) \neq \czero$.
+
+    Proof.
+    (10) $p * 0 = 0$ and $(k + 1) + 0 = k + 1$ (by MulZero, AddZero).
+    (10a) $0$ fits $k + 1$ and $0$ below $k + 1$ by $p$ (by 0, 10, ZeroNatural, FitsBelow).
+    (11) $B(k + 1) = \sdrop{0}{\sbst{b(k + 1)}{q}}$ and $\sbst{b(k + 1)}{q}$ is a complex sequence and $b(k + 1)$ is a complex sequence (by 0, 10a, ZeroNatural, RefinedLower).
+    (12) $B(k + 1) = \sbst{b(k + 1)}{q}$ (by 11, DropZero).
+
+    (13) $\sbst{b(k + 1)}{q}(0) = b(k + 1)(0)$ (by 3, 11, SubstitutionAtZero).
+    (14) $b(k + 1)(0) \neq \czero$ (by 0, FamilyHeight).
+    Hence the thesis (by 12, 13, 14).
+    Qed.
+    (15) $B(k) = \ccon{\czero}$.
+    Proof.
+
+    (16) $p * 1 = p$ (by MulOne).
+    (16a) $p$ fits $k$ and $1$ below $k + 1$ by $p$ (by 0, 16, OneNatural, FitsBelow).
+    (17) $B(k) = \sdrop{p}{\sbst{b(k)}{q}}$ (by 0, 16a, OneNatural, RefinedLower).
+    (18) $\sbst{\ccon{\czero}}{q} = \ccon{\czero}$ (by 3, ConstantsComplex, SubstitutionConstant).
+    Hence the thesis (by 17, 18, ZeroSeries, DropZero).
+    Qed.
+
+    (19) $B(i)(0) = \czero$ for all natural numbers $i$ such that $k + 1 < i$.
+    Proof.
+    Let $i$ be a natural number such that $k + 1 < i$.
+    Take natural numbers $v,l$ such that $v$ fits $i$ and $l$ above $k + 1$ by $p$ (by 0, FitAboveExists).
+    (20) $l \neq 0$ and $v = p * l$ (by 0, FitsAbove).
+    (22) $v \neq 0$ (by 1, 20, ProductNonzero).
+    (23) $B(i) = \cconv{\smono{v}}{\sbst{b(i)}{q}}$ and $\sbst{b(i)}{q}$ is a complex sequence (by 0, RefinedUpper).
+    (24) $\cconv{\smono{v}}{\sbst{b(i)}{q}}$ is a complex sequence and $\cconv{\smono{v}}{\sbst{b(i)}{q}}$ starts at $v$ (by 23, MonomialShift).
+
+    (25) $0 < v$ (by 22, NonzeroPositive).
+    Hence the thesis (by 23, 24, ZeroNatural, StartValue).
+    Qed.
+    (26) $B$ is peaked at $k$ (by 9, 15, 19, PeakedAt).
+    Hence the thesis (by 2, 4, 26).
+  \end{proof}
+
+  \begin{definition}[Straightens]
+    Let $b,B$ be series families. Let $s$ be a natural number.
+    $B$ straightens $b$ by $p$ and $q$ and $s$ below $n$ iff $q \neq 0$ and $p \neq 0$ and $B$ ends at $n$ and $B$ rescales $\fsbt{b}{q}$ by $\smono{p}$ and $\smono{s}$ below $n$.
+  \end{definition}
+
+  \begin{definition}[Simplifies]
+    Let $b,B$ be series families.
+    $B$ simplifies $b$ below $n$ iff there exist natural numbers $u,v,s$ such that $B$ straightens $b$ by $u$ and $v$ and $s$ below $n$.
+  \end{definition}
+
+  \begin{definition}[Uneven]
+    Let $B$ be a series family.
+    $B$ is uneven up to $k$ iff there exists a natural number $j$ such that $j \leq k$ and $B(j)(0) \neq \czero$.
+  \end{definition}
+
+  \begin{definition}[Improvable]
+    Let $b$ be a series family.
+    $b$ is improvable at $k$ below $n$ iff there exists a series family $B$ such that $B$ simplifies $b$ below $n$ and $B$ is peaked at $k$ and $B$ is uneven up to $k$.
+  \end{definition}
+
+  \begin{definition}[Bumpy]
+    Let $b$ be a series family.
+    $b$ is bumpy up to $k$ iff there exists a natural number $i$ such that $i \leq k$ and $b(i) \neq \ccon{\czero}$.
+  \end{definition}
+
+  \begin{theorem}[SlopeStep]
+    Let $b$ be a series family such that $b$ ends at $n$ and $b$ has height $k + 1$ and $b(k) = \ccon{\czero}$.
+    Assume that $b$ is bumpy up to $k$.
+    Then $b$ is improvable at $k$ below $n$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $i$ such that $i \leq k$ and $b(i) \neq \ccon{\czero}$ (by Bumpy).
+    (0) $k + 1$ is a natural number and $k < k + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $i < k + 1$ (by 0, LessEqLess).
+    (2) $b$ is led at $k + 1$ below $k + 1$ (by 0, 1, LessEqReflexive, LeastSlope).
+    Take natural numbers $j,p$ such that $j$ leads $b$ with $p$ at $k + 1$ below $k + 1$ (by 0, 2, Led).
+
+    (3) $p \neq 0$ and $j < k + 1$ (by 0, LeaderPositive).
+    Take a natural number $q$ such that $q = (k + 1) - j$ (by 0, 3, LessEq, DifferenceNatural).
+    (4) $j + q = k + 1$ (by SubAdd, AddCommutative).
+    (5) $q \neq 0$ (by 3, 4, AddZero, LessIrreflexive).
+    Take a series family $B$ such that $B$ refines $b$ by $p$ and $q$ at $k + 1$ (by 0, 5, RefinedFamilyExists).
+
+    Take a natural number $s$ such that $s = p * (k + 1)$ (by 0, ProductNatural).
+    (5a) $j$ leads $b$ with $p$ over $q$ and $s$ at $k + 1$ (by 0, 4, SlopeData).
+    (6) $B$ rescales $\fsbt{b}{q}$ by $\smono{p}$ and $\smono{s}$ below $n$ (by 0, 5a, RefinedRescales).
+    (7) $B$ ends at $n$ (by 0, RefinedEnds).
+    (8) $B$ straightens $b$ by $p$ and $q$ and $s$ below $n$ (by 3, 5, 6, 7, Straightens).
+    (9) $B$ is peaked at $k$ and $j \leq k$ and $B(j)(0) \neq \czero$ (by 5a, RefinedHeads).
+    (10) $B$ simplifies $b$ below $n$ (by 8, Simplifies).
+    (11) $B$ is uneven up to $k$ (by 9, Uneven).
+    Hence the thesis (by 9, 10, 11, Improvable).
+  \end{proof}
+\end{forthel}
+
+\end{document}

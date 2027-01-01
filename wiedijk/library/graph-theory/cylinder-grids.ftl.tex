@@ -1,0 +1,1226 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Triangulated Cylinders}
+\author{Graph Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+We construct planar dart systems whose vertices are the squares of a piece of squared paper and two further vertices. The paper is rolled into a cylinder, each square is joined to its six neighbours to the right, above and to the left, below, and the squares in the top row and in the bottom row are joined to two poles. All faces of this system are triangles.
+
+\begin{forthel}
+  [read \path{wiedijk/library/graph-theory/numbered-darts.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15] [checktime 3]
+\end{forthel}
+
+
+\section{Neighbours of a cell}
+
+Let $C$ be a set of cells. Each cell $v$ gets six darts $(v,0), \dots, (v,5)$. It has a right neighbour $r(v)$ and a left neighbour $l(v)$. If $v$ is not in the top row then there is a neighbour $u(v)$ above $v$ and a neighbour $p(v)$ to the left of $u(v)$. If $v$ is not in the bottom row then there is a neighbour $d(v)$ below $v$
+and a neighbour $q(v)$ to the right of $d(v)$. The rows are closed: the right neighbour of the last cell of a row is the first one.
+
+\begin{forthel}
+  Let $v,x,y,z$ denote objects. Let $i,j,k$ denote objects.
+  Let $B,C,D,E$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a$ denote maps. Let $f,g,h$ denote maps. Let $p,q$ denote maps. Let $r,l$ denote maps. Let $u,d$ denote maps.
+  Let $b',c',e'$ denote maps. Let $f',g',h'$ denote maps.
+  Let $m,n$ denote natural numbers.
+
+  \begin{definition}[RowMoves]
+    $\qcr{C}{r}{l}$ iff for all $v \in C$ ($v \in \dom(r)$ and $r(v) \in C$ and $r(v) \in \dom(l)$ and $l(r(v)) = v$ and $v \in \dom(l)$ and $l(v) \in C$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$).
+  \end{definition}
+
+  \begin{definition}[KeepsRows]
+    $r$ stays in rows of $C$ by $u$ and $d$ iff for all $v \in C$ ($v \in \dom(r)$ and (if $v \in \dom(u)$ then $r(v) \in \dom(u)$) and (if $v \notin \dom(u)$ then $r(v) \notin \dom(u)$)
+    and (if $v \in \dom(d)$ then $r(v) \in \dom(d)$) and (if $v \notin \dom(d)$ then $r(v) \notin \dom(d)$)).
+  \end{definition}
+
+  \begin{definition}[UpMoves]
+    $\qcu{C}{r}{l}{u}{d}{p}{q}$ iff for all $v \in C$ if $v \in \dom(u)$ then ($u(v) \in C$ and $u(v) \in \dom(d)$ and $d(u(v)) = v$ and $u(v) \in \dom(q)$ and $v \in \dom(r)$ and $q(u(v)) = r(v)$
+    and $v \in \dom(p)$ and $p(v) \in C$ and $p(v) \in \dom(d)$ and $p(v) \in \dom(q)$ and $q(p(v)) = v$ and $p(v) \in \dom(r)$ and $r(p(v)) = u(v)$).
+  \end{definition}
+
+  \begin{definition}[DownMoves]
+    $\qcw{C}{r}{l}{u}{d}{p}{q}$ iff for all $v \in C$ if $v \in \dom(d)$ then ($d(v) \in C$ and $d(v) \in \dom(u)$ and $u(d(v)) = v$ and $d(v) \in \dom(p)$ and $v \in \dom(l)$ and $p(d(v)) = l(v)$
+    and $v \in \dom(q)$ and $q(v) \in C$ and $q(v) \in \dom(u)$ and $q(v) \in \dom(p)$ and $p(q(v)) = v$ and $d(v) \in \dom(r)$ and $r(d(v)) = q(v)$ and $l(v) \in \dom(q)$ and $q(l(v)) = d(v)$).
+  \end{definition}
+
+  \begin{definition}[CellMoves]
+    $\qcm{C}{r}{l}{u}{d}{p}{q}$ iff $C$ is a finite set and $\qcr{C}{r}{l}$ and $r$ stays in rows of $C$ by $u$ and $d$ and $l$ stays in rows of $C$ by $u$ and $d$ and $\qcu{C}{r}{l}{u}{d}{p}{q}$ and $\qcw{C}{r}{l}{u}{d}{p}{q}$.
+  \end{definition}
+
+  \begin{definition}[GluesUp]
+    $\qgu{a}{C}{r}{l}{u}{p}$ iff $\qdg{C} \subseteq \dom(a)$ and for all $v \in C$ ((if $v \in \dom(u)$ and $v \in \dom(p)$ then ($a((v,1)) = (u(v),4)$ and $a((v,2)) = (p(v),5)$))
+    and (if $v \notin \dom(u)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($a((v,1)) = (r(v),2)$ and $a((v,2)) = (l(v),1)$))).
+  \end{definition}
+
+  \begin{definition}[GluesDown]
+    $\qgd{a}{C}{r}{l}{d}{q}$ iff $\qdg{C} \subseteq \dom(a)$ and for all $v \in C$ ((if $v \in \dom(d)$ and $v \in \dom(q)$ then ($a((v,4)) = (d(v),1)$ and $a((v,5)) = (q(v),2)$))
+    and (if $v \notin \dom(d)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($a((v,4)) = (l(v),5)$ and $a((v,5)) = (r(v),4)$))).
+  \end{definition}
+
+  \begin{definition}[GluesGrid]
+    $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ iff $\qdg{C} \subseteq \dom(a)$ and (for all $v \in C$ ($a((v,0)) = (v,3)$ and $a((v,3)) = (v,0)$)) and $\qgu{a}{C}{r}{l}{u}{p}$ and $\qgd{a}{C}{r}{l}{d}{q}$.
+  \end{definition}
+
+  \begin{definition}[RotatesUp]
+    $\qgv{s}{C}{r}{l}{u}{p}$ iff $\qdg{C} \subseteq \dom(s)$ and for all $v \in C$ ((if $v \in \dom(u)$ and $v \in \dom(p)$ then ($s((v,1)) = (u(v),5)$ and $s((v,2)) = (p(v),3)$))
+    and (if $v \notin \dom(u)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($s((v,1)) = (r(v),0)$ and $s((v,2)) = (l(v),2)$))).
+  \end{definition}
+
+  \begin{definition}[RotatesDown]
+    $\qgw{s}{C}{r}{l}{d}{q}$ iff $\qdg{C} \subseteq \dom(s)$ and for all $v \in C$ ((if $v \in \dom(d)$ and $v \in \dom(q)$ then ($s((v,4)) = (d(v),2)$ and $s((v,5)) = (q(v),0)$))
+    and (if $v \notin \dom(d)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($s((v,4)) = (l(v),3)$ and $s((v,5)) = (r(v),5)$))).
+  \end{definition}
+
+  \begin{definition}[RotatesGrid]
+    $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ iff $\qdg{C} \subseteq \dom(s)$ and (for all $v \in C$ ($s((v,0)) = (v,4)$ and $s((v,3)) = (v,1)$)) and $\qgv{s}{C}{r}{l}{u}{p}$ and $\qgw{s}{C}{r}{l}{d}{q}$.
+  \end{definition}
+
+  \begin{lemma}[MovesRow]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $v \in \dom(r)$ and $r(v) \in C$ and $r(v) \in \dom(l)$ and $l(r(v)) = v$ and $v \in \dom(l)$ and $l(v) \in C$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CellMoves, RowMoves).
+  \end{proof}
+
+  \begin{lemma}[MovesAbove]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $v \in \dom(r)$ and $v \in \dom(l)$ and (if $v \in \dom(u)$ then $r(v),l(v) \in \dom(u)$) and (if $v \notin \dom(u)$ then $r(v),l(v) \notin \dom(u)$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CellMoves, KeepsRows).
+  \end{proof}
+
+  \begin{lemma}[MovesBelow]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $v \in \dom(r)$ and $v \in \dom(l)$ and (if $v \in \dom(d)$ then $r(v),l(v) \in \dom(d)$) and (if $v \notin \dom(d)$ then $r(v),l(v) \notin \dom(d)$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CellMoves, KeepsRows).
+  \end{proof}
+
+  \begin{lemma}[MovesUp]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(u)$. Then $u(v) \in C$ and $u(v) \in \dom(d)$ and $d(u(v)) = v$ and $u(v) \in \dom(q)$ and $v \in \dom(r)$ and $q(u(v)) = r(v)$
+    and $v \in \dom(p)$ and $p(v) \in C$ and $p(v) \in \dom(d)$ and $p(v) \in \dom(q)$ and $q(p(v)) = v$ and $p(v) \in \dom(r)$ and $r(p(v)) = u(v)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CellMoves, UpMoves).
+  \end{proof}
+
+  \begin{lemma}[DownFacts]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(d)$. Then $d(v) \in C$ and $d(v) \in \dom(u)$ and $u(d(v)) = v$ and $d(v) \in \dom(p)$ and $v \in \dom(l)$ and $p(d(v)) = l(v)$
+    and $v \in \dom(q)$ and $q(v) \in C$ and $q(v) \in \dom(u)$ and $q(v) \in \dom(p)$ and $p(q(v)) = v$ and $d(v) \in \dom(r)$ and $r(d(v)) = q(v)$ and $l(v) \in \dom(q)$ and $q(l(v)) = d(v)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CellMoves, DownMoves).
+  \end{proof}
+
+  \begin{lemma}[GluingExists]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$. Then there exists a map $a$ such that $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (R) For all $v \in C$ ($v \in \dom(r)$ and $v \in \dom(l)$) (by MovesRow).
+    (U) For all $v \in C$ if $v \in \dom(u)$ then $v \in \dom(p)$ (by MovesUp).
+    (D) For all $v \in C$ if $v \in \dom(d)$ then $v \in \dom(q)$ (by DownFacts).
+    Define $b'(v) = (v,3)$ for $v \in C$.
+    Define \[ c'(v) = \begin{cases} (u(v),4) & : v \in \dom(u) \\ (r(v),2) & : v \notin \dom(u) \end{cases} \] for $v \in C$.
+
+    Define \[ e'(v) = \begin{cases} (p(v),5) & : v \in \dom(u) \\ (l(v),1) & : v \notin \dom(u) \end{cases} \] for $v \in C$.
+    Define $f'(v) = (v,0)$ for $v \in C$.
+    Define \[ g'(v) = \begin{cases} (d(v),1) & : v \in \dom(d) \\ (l(v),5) & : v \notin \dom(d) \end{cases} \] for $v \in C$.
+    Define \[ h'(v) = \begin{cases} (q(v),2) & : v \in \dom(d) \\ (r(v),4) & : v \notin \dom(d) \end{cases} \] for $v \in C$.
+    (1) $\qtc{C}{b'}{c'}{e'}{f'}{g'}{h'}$ (by TablesOn).
+
+    Take a map $a$ such that $\qtb{a}{C}{b'}{c'}{e'}{f'}{g'}{h'}$ (by 1, GridTableExists).
+    (2) $\qdg{C} \subseteq \dom(a)$ and for all $v \in C$ ($a((v,0)) = b'(v)$ and $a((v,1)) = c'(v)$ and $a((v,2)) = e'(v)$ and $a((v,3)) = f'(v)$ and $a((v,4)) = g'(v)$ and $a((v,5)) = h'(v)$) (by Table).
+    (3a) For all $v \in C$ if $v \in \dom(u)$ and $v \in \dom(p)$ then ($a((v,1)) = (u(v),4)$ and $a((v,2)) = (p(v),5)$) (by 2).
+    (3b) For all $v \in C$ if $v \notin \dom(u)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($a((v,1)) = (r(v),2)$ and $a((v,2)) = (l(v),1)$) (by 2).
+    (3c) For all $v \in C$ if $v \in \dom(d)$ and $v \in \dom(q)$ then ($a((v,4)) = (d(v),1)$ and $a((v,5)) = (q(v),2)$) (by 2).
+
+    (3d) For all $v \in C$ if $v \notin \dom(d)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($a((v,4)) = (l(v),5)$ and $a((v,5)) = (r(v),4)$) (by 2).
+    (3e) For all $v \in C$ ($a((v,0)) = (v,3)$ and $a((v,3)) = (v,0)$) (by 2).
+    (3f) $\qgu{a}{C}{r}{l}{u}{p}$ (by 2, 3a, 3b, GluesUp).
+    (3g) $\qgd{a}{C}{r}{l}{d}{q}$ (by 2, 3c, 3d, GluesDown).
+    (3) $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ (by 2, 3e, 3f, 3g, GluesGrid).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[GridRotationExists]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$. Then there exists a map $s$ such that $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (R) For all $v \in C$ ($v \in \dom(r)$ and $v \in \dom(l)$) (by MovesRow).
+    (U) For all $v \in C$ if $v \in \dom(u)$ then $v \in \dom(p)$ (by MovesUp).
+    (D) For all $v \in C$ if $v \in \dom(d)$ then $v \in \dom(q)$ (by DownFacts).
+    Define $b'(v) = (v,4)$ for $v \in C$.
+    Define \[ c'(v) = \begin{cases} (u(v),5) & : v \in \dom(u) \\ (r(v),0) & : v \notin \dom(u) \end{cases} \] for $v \in C$.
+
+    Define \[ e'(v) = \begin{cases} (p(v),3) & : v \in \dom(u) \\ (l(v),2) & : v \notin \dom(u) \end{cases} \] for $v \in C$.
+    Define $f'(v) = (v,1)$ for $v \in C$.
+    Define \[ g'(v) = \begin{cases} (d(v),2) & : v \in \dom(d) \\ (l(v),3) & : v \notin \dom(d) \end{cases} \] for $v \in C$.
+    Define \[ h'(v) = \begin{cases} (q(v),0) & : v \in \dom(d) \\ (r(v),5) & : v \notin \dom(d) \end{cases} \] for $v \in C$.
+    (1) $\qtc{C}{b'}{c'}{e'}{f'}{g'}{h'}$ (by TablesOn).
+
+    Take a map $s$ such that $\qtb{s}{C}{b'}{c'}{e'}{f'}{g'}{h'}$ (by 1, GridTableExists).
+    (2) $\qdg{C} \subseteq \dom(s)$ and for all $v \in C$ ($s((v,0)) = b'(v)$ and $s((v,1)) = c'(v)$ and $s((v,2)) = e'(v)$ and $s((v,3)) = f'(v)$ and $s((v,4)) = g'(v)$ and $s((v,5)) = h'(v)$) (by Table).
+    (3a) For all $v \in C$ if $v \in \dom(u)$ and $v \in \dom(p)$ then ($s((v,1)) = (u(v),5)$ and $s((v,2)) = (p(v),3)$) (by 2).
+    (3b) For all $v \in C$ if $v \notin \dom(u)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($s((v,1)) = (r(v),0)$ and $s((v,2)) = (l(v),2)$) (by 2).
+    (3c) For all $v \in C$ if $v \in \dom(d)$ and $v \in \dom(q)$ then ($s((v,4)) = (d(v),2)$ and $s((v,5)) = (q(v),0)$) (by 2).
+
+    (3d) For all $v \in C$ if $v \notin \dom(d)$ and $v \in \dom(r)$ and $v \in \dom(l)$ then ($s((v,4)) = (l(v),3)$ and $s((v,5)) = (r(v),5)$) (by 2).
+    (3e) For all $v \in C$ ($s((v,0)) = (v,4)$ and $s((v,3)) = (v,1)$) (by 2).
+    (3f) $\qgv{s}{C}{r}{l}{u}{p}$ (by 2, 3a, 3b, RotatesUp).
+    (3g) $\qgw{s}{C}{r}{l}{d}{q}$ (by 2, 3c, 3d, RotatesDown).
+    (3) $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by 2, 3e, 3f, 3g, RotatesGrid).
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{Edges and faces}
+
+Every cell $v$ belongs to two triangles, one with the darts $(v,0)$, $(v,1)$, $(v,2)$ and one with $(v,3)$, $(v,4)$, $(v,5)$. The map $a$ glues the triangles along their sides. We list the values of $a$ and $s$ and check that $a$ reverses the set of all darts.
+
+\begin{forthel}
+  Let $v,x,y,z$ denote objects. Let $i,j,k$ denote objects.
+  Let $B,C,D,E$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a$ denote maps. Let $f,g,h$ denote maps. Let $p,q$ denote maps. Let $r,l$ denote maps. Let $u,d$ denote maps.
+  Let $b',c',e'$ denote maps. Let $f',g',h'$ denote maps.
+  Let $m,n$ denote natural numbers.
+
+  \begin{definition}[Cylinder]
+    $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ iff $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ and $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$.
+  \end{definition}
+
+  \begin{definition}[HasCylinder]
+    $\qcc{C}{r}{l}{u}{d}{p}{q}$ iff there exists a map $a$ such that there exists a map $s$ such that $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$.
+  \end{definition}
+
+  \begin{lemma}[CylinderExists]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$. Then $\qcc{C}{r}{l}{u}{d}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+
+    [prover vampire]
+    Take a map $a$ such that $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ (by GluingExists).
+    Take a map $s$ such that $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by GridRotationExists).
+    [prover eprover]
+    (1) $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    Hence the thesis (by 1, HasCylinder).
+  \end{proof}
+
+  \begin{lemma}[CylinderDart]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and ($k = 0$ or $k = 1$ or $k = 2$ or $k = 3$ or $k = 4$ or $k = 5$). Then $(v,k) \in \qdg{C}$ and $(v,k) \in \dom(a)$ and $(v,k) \in \dom(s)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(v,k) \in \qdg{C}$ (by GridDarts).
+    (2) $\qdg{C} \subseteq \dom(a)$ and $\qdg{C} \subseteq \dom(s)$ (by Cylinder, GluesGrid, RotatesGrid).
+    Hence the thesis (by 1, 2, Subclass).
+  \end{proof}
+
+  \begin{lemma}[EdgeLevel]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $a((v,0)) = (v,3)$ and $a((v,3)) = (v,0)$ and $s((v,0)) = (v,4)$ and $s((v,3)) = (v,1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ and $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    (2) $a((v,0)) = (v,3)$ and $a((v,3)) = (v,0)$ (by 1, GluesGrid).
+    (3) $s((v,0)) = (v,4)$ and $s((v,3)) = (v,1)$ (by 1, RotatesGrid).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[EdgeAbove]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(u)$. Then $v \in \dom(p)$ and $u(v),p(v) \in C$ and $a((v,1)) = (u(v),4)$ and $a((v,2)) = (p(v),5)$ and $s((v,1)) = (u(v),5)$ and $s((v,2)) = (p(v),3)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ and $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    (2) $v \in \dom(p)$ and $u(v),p(v) \in C$ (by 1, MovesUp).
+    (3) $a((v,1)) = (u(v),4)$ and $a((v,2)) = (p(v),5)$ (by 1, 2, GluesGrid, GluesUp, GluesDown).
+    (4) $s((v,1)) = (u(v),5)$ and $s((v,2)) = (p(v),3)$ (by 1, 2, RotatesGrid, RotatesUp, RotatesDown).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[EdgeTop]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \notin \dom(u)$. Then $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(u)$ and $a((v,1)) = (r(v),2)$ and $a((v,2)) = (l(v),1)$ and $s((v,1)) = (r(v),0)$ and $s((v,2)) = (l(v),2)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ and $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    (2) $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(u)$ (by 1, MovesRow, MovesAbove).
+    (3) $a((v,1)) = (r(v),2)$ and $a((v,2)) = (l(v),1)$ (by 1, 2, GluesGrid, GluesUp, GluesDown).
+    (4) $s((v,1)) = (r(v),0)$ and $s((v,2)) = (l(v),2)$ (by 1, 2, RotatesGrid, RotatesUp, RotatesDown).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[EdgeBelow]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(d)$. Then $v \in \dom(q)$ and $d(v),q(v) \in C$ and $a((v,4)) = (d(v),1)$ and $a((v,5)) = (q(v),2)$ and $s((v,4)) = (d(v),2)$ and $s((v,5)) = (q(v),0)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ and $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    (2) $v \in \dom(q)$ and $d(v),q(v) \in C$ (by 1, DownFacts).
+    (3) $a((v,4)) = (d(v),1)$ and $a((v,5)) = (q(v),2)$ (by 1, 2, GluesGrid, GluesUp, GluesDown).
+    (4) $s((v,4)) = (d(v),2)$ and $s((v,5)) = (q(v),0)$ (by 1, 2, RotatesGrid, RotatesUp, RotatesDown).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[EdgeBottom]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \notin \dom(d)$. Then $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(d)$ and $a((v,4)) = (l(v),5)$ and $a((v,5)) = (r(v),4)$ and $s((v,4)) = (l(v),3)$ and $s((v,5)) = (r(v),5)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qgm{a}{C}{r}{l}{u}{d}{p}{q}$ and $\qgs{s}{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    (2) $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(d)$ (by 1, MovesRow, MovesBelow).
+    (3) $a((v,4)) = (l(v),5)$ and $a((v,5)) = (r(v),4)$ (by 1, 2, GluesGrid, GluesUp, GluesDown).
+    (4) $s((v,4)) = (l(v),3)$ and $s((v,5)) = (r(v),5)$ (by 1, 2, RotatesGrid, RotatesUp, RotatesDown).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{definition}[TurnedBack]
+    $x$ is turned back by $a$ in $D$ iff $x \in \dom(a)$ and $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(x) \neq x$ and $a(a(x)) = x$.
+  \end{definition}
+
+  \begin{lemma}[TurnedLevel]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $(v,0)$ is turned back by $a$ in $\qdg{C}$ and $(v,3)$ is turned back by $a$ in $\qdg{C}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a((v,0)) = (v,3)$ and $a((v,3)) = (v,0)$ (by EdgeLevel).
+    (2) $(v,0),(v,3) \in \qdg{C}$ and $(v,0),(v,3) \in \dom(a)$ (by CylinderDart).
+    (3) $(v,0) \neq (v,3)$ (by KindsApart).
+    Hence the thesis (by 1, 2, 3, TurnedBack).
+  \end{proof}
+
+  \begin{lemma}[TurnedUp]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $(v,1)$ is turned back by $a$ in $\qdg{C}$ and $(v,2)$ is turned back by $a$ in $\qdg{C}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $(v,1),(v,2) \in \dom(a)$ (by Cylinder, CylinderDart).
+    Case $v \in \dom(u)$.
+      (1) $v \in \dom(p)$ and $u(v),p(v) \in C$ and $a((v,1)) = (u(v),4)$ and $a((v,2)) = (p(v),5)$ (by EdgeAbove).
+      (2) $u(v) \in \dom(d)$ and $d(u(v)) = v$ and $p(v) \in \dom(d)$ and $p(v) \in \dom(q)$ and $q(p(v)) = v$ (by 0, MovesUp).
+      (3) $a((u(v),4)) = (v,1)$ (by 1, 2, EdgeBelow).
+
+      (4) $a((p(v),5)) = (v,2)$ (by 1, 2, EdgeBelow).
+      (5) $(u(v),4),(p(v),5) \in \qdg{C}$ and $(u(v),4),(p(v),5) \in \dom(a)$ (by 1, CylinderDart).
+      (6) $(u(v),4) \neq (v,1)$ and $(p(v),5) \neq (v,2)$ (by KindsApart).
+      Hence the thesis (by 0, 1, 3, 4, 5, 6, TurnedBack).
+    End.
+
+    Case $v \notin \dom(u)$.
+      (1) $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(u)$ and $a((v,1)) = (r(v),2)$ and $a((v,2)) = (l(v),1)$ (by EdgeTop).
+      (2) $r(v) \in \dom(l)$ and $l(r(v)) = v$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$ (by 0, MovesRow).
+      (3) $a((r(v),2)) = (v,1)$ (by 1, 2, EdgeTop).
+      (4) $a((l(v),1)) = (v,2)$ (by 1, 2, EdgeTop).
+      (5) $(r(v),2),(l(v),1) \in \qdg{C}$ and $(r(v),2),(l(v),1) \in \dom(a)$ (by 1, CylinderDart).
+      (6) $(r(v),2) \neq (v,1)$ and $(l(v),1) \neq (v,2)$ (by KindsApart).
+      Hence the thesis (by 0, 1, 3, 4, 5, 6, TurnedBack).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TurnedDown]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $(v,4)$ is turned back by $a$ in $\qdg{C}$ and $(v,5)$ is turned back by $a$ in $\qdg{C}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $(v,4),(v,5) \in \dom(a)$ (by Cylinder, CylinderDart).
+    Case $v \in \dom(d)$.
+      (1) $v \in \dom(q)$ and $d(v),q(v) \in C$ and $a((v,4)) = (d(v),1)$ and $a((v,5)) = (q(v),2)$ (by EdgeBelow).
+      (2) $d(v) \in \dom(u)$ and $u(d(v)) = v$ and $q(v) \in \dom(u)$ and $q(v) \in \dom(p)$ and $p(q(v)) = v$ (by 0, DownFacts).
+      (3) $a((d(v),1)) = (v,4)$ (by 1, 2, EdgeAbove).
+
+      (4) $a((q(v),2)) = (v,5)$ (by 1, 2, EdgeAbove).
+      (5) $(d(v),1),(q(v),2) \in \qdg{C}$ and $(d(v),1),(q(v),2) \in \dom(a)$ (by 1, CylinderDart).
+      (6) $(d(v),1) \neq (v,4)$ and $(q(v),2) \neq (v,5)$ (by KindsApart).
+      Hence the thesis (by 0, 1, 3, 4, 5, 6, TurnedBack).
+    End.
+
+    Case $v \notin \dom(d)$.
+      (1) $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(d)$ and $a((v,4)) = (l(v),5)$ and $a((v,5)) = (r(v),4)$ (by EdgeBottom).
+      (2) $r(v) \in \dom(l)$ and $l(r(v)) = v$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$ (by 0, MovesRow).
+      (3) $a((l(v),5)) = (v,4)$ (by 1, 2, EdgeBottom).
+      (4) $a((r(v),4)) = (v,5)$ (by 1, 2, EdgeBottom).
+      (5) $(l(v),5),(r(v),4) \in \qdg{C}$ and $(l(v),5),(r(v),4) \in \dom(a)$ (by 1, CylinderDart).
+      (6) $(l(v),5) \neq (v,4)$ and $(r(v),4) \neq (v,5)$ (by KindsApart).
+      Hence the thesis (by 0, 1, 3, 4, 5, 6, TurnedBack).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CylinderReverses]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$. Then $a$ reverses $\qdg{C}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in \qdg{C}$ $x$ is turned back by $a$ in $\qdg{C}$.
+    Proof.
+      Let $x \in \qdg{C}$.
+      [prover vampire]
+      Take $v \in C$ such that $x = (v,0)$ or $x = (v,1)$ or $x = (v,2)$ or $x = (v,3)$ or $x = (v,4)$ or $x = (v,5)$ (by GridCases).
+      [prover eprover]
+      [prover vampire]
+      (a) $(v,0)$ is turned back by $a$ in $\qdg{C}$ and $(v,3)$ is turned back by $a$ in $\qdg{C}$ (by TurnedLevel).
+
+      (b) $(v,1)$ is turned back by $a$ in $\qdg{C}$ and $(v,2)$ is turned back by $a$ in $\qdg{C}$ (by TurnedUp).
+      (c) $(v,4)$ is turned back by $a$ in $\qdg{C}$ and $(v,5)$ is turned back by $a$ in $\qdg{C}$ (by TurnedDown).
+      [prover eprover]
+      Hence the thesis (by a, b, c).
+    Qed.
+    (2) $\qdg{C} \subseteq \dom(a)$ (by 1, TurnedBack, Subclass).
+    (3) For all $x \in \qdg{C}$ ($a(x) \in \qdg{C}$ and $a(x) \neq x$ and $a(a(x)) = x$) (by 1, TurnedBack).
+    Hence the thesis (by 2, 3, ReversesDarts).
+  \end{proof}
+\end{forthel}
+
+
+\section{The system of a cylinder}
+
+The face map runs through the three darts of each triangle. It follows that $s$ is a permutation.
+
+\begin{forthel}
+  Let $v,x,y,z$ denote objects. Let $i,j,k$ denote objects.
+  Let $B,C,D,E$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a$ denote maps. Let $f,g,h$ denote maps. Let $p,q$ denote maps. Let $r,l$ denote maps. Let $u,d$ denote maps.
+  Let $b',c',e'$ denote maps. Let $f',g',h'$ denote maps.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[LowerTriangle]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $(v,0),(v,1),(v,2) \in \dom(a)$ and $a((v,0)),a((v,1)),a((v,2)) \in \dom(s)$ and $s(a((v,0))) = (v,1)$ and $s(a((v,1))) = (v,2)$ and $s(a((v,2))) = (v,0)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $(v,0),(v,1),(v,2) \in \dom(a)$ (by Cylinder, CylinderDart).
+    (1) $a((v,0)) = (v,3)$ and $s((v,3)) = (v,1)$ and $(v,3) \in \dom(s)$ (by EdgeLevel, CylinderDart).
+    Case $v \in \dom(u)$.
+      (2) $v \in \dom(p)$ and $u(v),p(v) \in C$ and $a((v,1)) = (u(v),4)$ and $a((v,2)) = (p(v),5)$ (by EdgeAbove).
+      (3) $u(v) \in \dom(d)$ and $d(u(v)) = v$ and $p(v) \in \dom(d)$ and $p(v) \in \dom(q)$ and $q(p(v)) = v$ (by 0, MovesUp).
+      (4) $s((u(v),4)) = (v,2)$ and $(u(v),4) \in \dom(s)$ (by 2, 3, EdgeBelow, CylinderDart).
+      (5) $s((p(v),5)) = (v,0)$ and $(p(v),5) \in \dom(s)$ (by 2, 3, EdgeBelow, CylinderDart).
+      Hence the thesis (by 0, 1, 2, 4, 5).
+    End.
+
+    Case $v \notin \dom(u)$.
+      (2) $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(u)$ and $a((v,1)) = (r(v),2)$ and $a((v,2)) = (l(v),1)$ (by EdgeTop).
+      (3) $r(v) \in \dom(l)$ and $l(r(v)) = v$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$ (by 0, MovesRow).
+      (4) $s((r(v),2)) = (v,2)$ and $(r(v),2) \in \dom(s)$ (by 2, 3, EdgeTop, CylinderDart).
+      (5) $s((l(v),1)) = (v,0)$ and $(l(v),1) \in \dom(s)$ (by 2, 3, EdgeTop, CylinderDart).
+      Hence the thesis (by 0, 1, 2, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UpperTriangle]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $(v,3),(v,4),(v,5) \in \dom(a)$ and $a((v,3)),a((v,4)),a((v,5)) \in \dom(s)$ and $s(a((v,3))) = (v,4)$ and $s(a((v,4))) = (v,5)$ and $s(a((v,5))) = (v,3)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $(v,3),(v,4),(v,5) \in \dom(a)$ (by Cylinder, CylinderDart).
+    (1) $a((v,3)) = (v,0)$ and $s((v,0)) = (v,4)$ and $(v,0) \in \dom(s)$ (by EdgeLevel, CylinderDart).
+    Case $v \in \dom(d)$.
+      (2) $v \in \dom(q)$ and $d(v),q(v) \in C$ and $a((v,4)) = (d(v),1)$ and $a((v,5)) = (q(v),2)$ (by EdgeBelow).
+      (3) $d(v) \in \dom(u)$ and $u(d(v)) = v$ and $q(v) \in \dom(u)$ and $q(v) \in \dom(p)$ and $p(q(v)) = v$ (by 0, DownFacts).
+      (4) $s((d(v),1)) = (v,5)$ and $(d(v),1) \in \dom(s)$ (by 2, 3, EdgeAbove, CylinderDart).
+      (5) $s((q(v),2)) = (v,3)$ and $(q(v),2) \in \dom(s)$ (by 2, 3, EdgeAbove, CylinderDart).
+      Hence the thesis (by 0, 1, 2, 4, 5).
+    End.
+
+    Case $v \notin \dom(d)$.
+      (2) $v \in \dom(r)$ and $v \in \dom(l)$ and $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(d)$ and $a((v,4)) = (l(v),5)$ and $a((v,5)) = (r(v),4)$ (by EdgeBottom).
+      (3) $r(v) \in \dom(l)$ and $l(r(v)) = v$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$ (by 0, MovesRow).
+      (4) $s((l(v),5)) = (v,5)$ and $(l(v),5) \in \dom(s)$ (by 2, 3, EdgeBottom, CylinderDart).
+      (5) $s((r(v),4)) = (v,3)$ and $(r(v),4) \in \dom(s)$ (by 2, 3, EdgeBottom, CylinderDart).
+      Hence the thesis (by 0, 1, 2, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{definition}[TurnsTriangles]
+    $f$ turns triangles in $D$ iff for all $x \in D$ ($x \in \dom(f)$ and $f(x) \in D$ and $f(x) \in \dom(f)$ and $f(f(x)) \in D$ and $f(f(x)) \in \dom(f)$ and $f(f(f(x))) = x$).
+  \end{definition}
+
+  \begin{lemma}[CylinderFaces]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$. Then there exists a map $f$ such that $\qfm{f}{\qdg{C}}{s}{a}$ and $f$ turns triangles in $\qdg{C}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $v \in C$ ($(v,0),(v,1),(v,2) \in \dom(a)$ and $a((v,0)),a((v,1)),a((v,2)) \in \dom(s)$ and $s(a((v,0))) = (v,1)$ and $s(a((v,1))) = (v,2)$ and $s(a((v,2))) = (v,0)$) (by LowerTriangle).
+    [prover vampire]
+    (1) For all $v \in C$ ($(v,3),(v,4),(v,5) \in \dom(a)$ and $a((v,3)),a((v,4)),a((v,5)) \in \dom(s)$ and $s(a((v,3))) = (v,4)$ and $s(a((v,4))) = (v,5)$ and $s(a((v,5))) = (v,3)$) (by UpperTriangle).
+    [prover eprover]
+    (2) For all $x \in \qdg{C}$ ($x \in \dom(a)$ and $a(x) \in \dom(s)$).
+    Proof.
+
+      Let $x \in \qdg{C}$.
+      Take $v \in C$ such that $x$ is low at $v$ or $x$ is high at $v$ (by GridHalf).
+      (a) If $x$ is low at $v$ then the thesis (by 0, LowDart).
+      (b) If $x$ is high at $v$ then the thesis (by 1, HighDart).
+      Hence the thesis (by a, b).
+    Qed.
+    Define $f(x) = s(a(x))$ for $x \in \qdg{C}$.
+
+    (3) For all $v \in C$ ($(v,0),(v,1),(v,2),(v,3),(v,4),(v,5) \in \qdg{C}$) (by GridDart).
+    (4) For all $v \in C$ ($f((v,0)) = (v,1)$ and $f((v,1)) = (v,2)$ and $f((v,2)) = (v,0)$) (by 0, 3).
+    (5) For all $v \in C$ ($f((v,3)) = (v,4)$ and $f((v,4)) = (v,5)$ and $f((v,5)) = (v,3)$) (by 1, 3).
+    (6) $\qfm{f}{\qdg{C}}{s}{a}$ (by 2, FaceMap).
+    (7) For all $x \in \qdg{C}$ ($x \in \dom(f)$ and $f(x) \in \qdg{C}$ and $f(x) \in \dom(f)$ and $f(f(x)) \in \qdg{C}$ and $f(f(x)) \in \dom(f)$ and $f(f(f(x))) = x$).
+    Proof.
+      Let $x \in \qdg{C}$.
+
+      Take $v \in C$ such that $x$ is low at $v$ or $x$ is high at $v$ (by GridHalf).
+      (a) If $x$ is low at $v$ then the thesis (by 3, 4, LowDart).
+      (b) If $x$ is high at $v$ then the thesis (by 3, 5, HighDart).
+      Hence the thesis (by a, b).
+    Qed.
+    (8) $f$ turns triangles in $\qdg{C}$ (by 7, TurnsTriangles).
+    Hence the thesis (by 6, 8).
+  \end{proof}
+
+  \begin{lemma}[CylinderPermutes]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$. Then $s$ permutes $\qdg{C}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in \qdg{C}$ ($x \in \dom(a)$ and $a(x) \in \qdg{C}$ and $a(x) \in \dom(a)$ and $a(a(x)) = x$) (by CylinderReverses, ReverseValue).
+    [prover vampire]
+    Take a map $f$ such that $\qfm{f}{\qdg{C}}{s}{a}$ and $f$ turns triangles in $\qdg{C}$ (by CylinderFaces).
+    [prover eprover]
+    (F) For all $x \in \qdg{C}$ ($x \in \dom(f)$ and $a(x) \in \dom(s)$ and $f(x) = s(a(x))$) (by FaceMapValue).
+    (T) For all $x \in \qdg{C}$ ($f(x) \in \qdg{C}$ and $f(x) \in \dom(f)$ and $f(f(x)) \in \dom(f)$ and $f(f(f(x))) = x$) (by TurnsTriangles).
+    (1) For all $x \in \qdg{C}$ ($x \in \dom(s)$ and $a(x) \in \dom(f)$ and $s(x) = f(a(x))$ and $s(x) \in \qdg{C}$) (by 0, F, T).
+    (2) $\qdg{C}$ is kept by $s$ (by 1, KeptUnder).
+
+    (3) For all $x,y \in \qdg{C}$ if $s(x) = s(y)$ then $x = y$.
+    Proof.
+      Let $x,y \in \qdg{C}$. Assume $s(x) = s(y)$.
+      Take objects $i,j$ such that $i = a(x)$ and $j = a(y)$ (by 0).
+      (a) $i,j \in \qdg{C}$ and $f(i) = f(j)$ (by 0, 1).
+      (b) $i = j$ (by T, a).
+      Hence the thesis (by 0, b).
+    Qed.
+    Hence the thesis (by 2, 3, PermutesClass).
+  \end{proof}
+
+  \begin{lemma}[CylinderSystem]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$. Then $\qsys{\qdg{C}}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $C$ is a finite set (by Cylinder, CellMoves).
+    Take a natural number $n$ such that $\qel{C}{n}$ (by 0, ElementsExist).
+    Take a natural number $m$ such that $m = ((n + n) + n) + ((n + n) + n)$ (by SumNatural).
+    (0a) $\qel{\qdg{C}}{m}$ (by GridCount).
+    (1) $\qdg{C}$ is finite (by 0a, HasElements).
+    (2) $\qdg{C}$ is a finite set (by 0, 1, GridSet).
+    (3) $s$ permutes $\qdg{C}$ (by CylinderPermutes).
+    (4) $a$ reverses $\qdg{C}$ (by CylinderReverses).
+    Hence the thesis (by 2, 3, 4, DartSystem).
+  \end{proof}
+\end{forthel}
+
+
+\section{The vertices of a cylinder}
+
+The six darts at the vertex of a cell $v$ are $(v,0)$, $(v,4)$, the darts $(l(v),3)$ and $(l(v),1)$ of the left neighbour, and one dart of each of the neighbours below and above. The darts $(v,2)$ for $v$ in the top row form the upper pole, and the darts $(v,5)$ for $v$ in the bottom row form the lower pole.
+
+\begin{forthel}
+  Let $v,x,y,z$ denote objects. Let $i,j,k$ denote objects.
+  Let $B,C,D,E$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a$ denote maps. Let $f,g,h$ denote maps. Let $p,q$ denote maps. Let $r,l$ denote maps. Let $u,d$ denote maps.
+  Let $b',c',e'$ denote maps. Let $f',g',h'$ denote maps.
+  Let $m,n$ denote natural numbers.
+
+  \begin{definition}[LabelUp]
+    $\qlv{h}{C}{u}{i}$ iff $\qdg{C} \subseteq \dom(h)$ and for all $v \in C$ ((if $v \in \dom(u)$ then $h((v,2)) = (u(v),0)$) and (if $v \notin \dom(u)$ then $h((v,2)) = (i,2)$)).
+  \end{definition}
+
+  \begin{definition}[LabelDown]
+    $\qlw{h}{C}{d}{q}{i}$ iff $\qdg{C} \subseteq \dom(h)$ and for all $v \in C$ ((if $v \in \dom(d)$ and $v \in \dom(q)$ then $h((v,5)) = (q(v),0)$) and (if $v \notin \dom(d)$ then $h((v,5)) = (i,5)$)).
+  \end{definition}
+
+  \begin{definition}[GridLabels]
+    $\qlm{h}{C}{r}{u}{d}{q}{i}$ iff $\qdg{C} \subseteq \dom(h)$ and $\qlv{h}{C}{u}{i}$ and $\qlw{h}{C}{d}{q}{i}$ and for all $v \in C$ ($v \in \dom(r)$ and $h((v,0)) = (v,0)$ and $h((v,4)) = (v,0)$ and $h((v,3)) = (r(v),0)$ and $h((v,1)) = (r(v),0)$).
+  \end{definition}
+
+  \begin{definition}[HasLabels]
+    $\qll{C}{r}{u}{d}{q}{i}$ iff there exists a map $h$ such that $\qlm{h}{C}{r}{u}{d}{q}{i}$.
+  \end{definition}
+
+  \begin{lemma}[GridLabelsExist]
+    Assume $\qcm{C}{r}{l}{u}{d}{p}{q}$. Then $\qll{C}{r}{u}{d}{q}{i}$.
+  \end{lemma}
+  \begin{proof}
+    (R) For all $v \in C$ $v \in \dom(r)$ (by MovesRow).
+    (D) For all $v \in C$ if $v \in \dom(d)$ then $v \in \dom(q)$ (by DownFacts).
+    Define $b'(v) = (v,0)$ for $v \in C$.
+    Define $c'(v) = (r(v),0)$ for $v \in C$.
+    Define \[ e'(v) = \begin{cases} (u(v),0) & : v \in \dom(u) \\ (i,2) & : v \notin \dom(u) \end{cases} \] for $v \in C$.
+    Define \[ h'(v) = \begin{cases} (q(v),0) & : v \in \dom(d) \\ (i,5) & : v \notin \dom(d) \end{cases} \] for $v \in C$.
+    (1) $\qtc{C}{b'}{c'}{e'}{c'}{b'}{h'}$ (by TablesOn).
+
+    Take a map $h$ such that $\qtb{h}{C}{b'}{c'}{e'}{c'}{b'}{h'}$ (by 1, GridTableExists).
+    (2) $\qdg{C} \subseteq \dom(h)$ and for all $v \in C$ ($h((v,0)) = b'(v)$ and $h((v,1)) = c'(v)$ and $h((v,2)) = e'(v)$ and $h((v,3)) = c'(v)$ and $h((v,4)) = b'(v)$ and $h((v,5)) = h'(v)$) (by Table).
+    (3) For all $v \in C$ ($v \in \dom(r)$ and $h((v,0)) = (v,0)$ and $h((v,4)) = (v,0)$ and $h((v,3)) = (r(v),0)$ and $h((v,1)) = (r(v),0)$) (by R, 2).
+    (4) For all $v \in C$ ((if $v \in \dom(u)$ then $h((v,2)) = (u(v),0)$) and (if $v \notin \dom(u)$ then $h((v,2)) = (i,2)$)) (by 2).
+
+    (5) For all $v \in C$ ((if $v \in \dom(d)$ and $v \in \dom(q)$ then $h((v,5)) = (q(v),0)$) and (if $v \notin \dom(d)$ then $h((v,5)) = (i,5)$)) (by 2).
+    (6) $\qlv{h}{C}{u}{i}$ and $\qlw{h}{C}{d}{q}{i}$ (by 2, 4, 5, LabelUp, LabelDown).
+    (7) $\qlm{h}{C}{r}{u}{d}{q}{i}$ (by 2, 3, 6, GridLabels).
+    Hence the thesis (by 7, HasLabels).
+  \end{proof}
+
+  \begin{lemma}[LabelKept]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qlm{h}{C}{r}{u}{d}{q}{i}$. Then $h$ labels $\qdg{C}$ along $s$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ (by Cylinder).
+    (R) For all $v \in C$ ($r(v),l(v) \in C$ and $r(l(v)) = v$) (by 0, MovesRow).
+    (H) For all $v \in C$ ($h((v,0)) = (v,0)$ and $h((v,4)) = (v,0)$ and $h((v,3)) = (r(v),0)$ and $h((v,1)) = (r(v),0)$) (by GridLabels).
+    (U) For all $v \in C$ ((if $v \in \dom(u)$ then $h((v,2)) = (u(v),0)$) and (if $v \notin \dom(u)$ then $h((v,2)) = (i,2)$)) (by GridLabels, LabelUp).
+    (D) For all $v \in C$ ((if $v \in \dom(d)$ and $v \in \dom(q)$ then $h((v,5)) = (q(v),0)$) and (if $v \notin \dom(d)$ then $h((v,5)) = (i,5)$)) (by GridLabels, LabelDown).
+    (4) $\qdg{C} \subseteq \dom(h)$ and $\qdg{C}$ is kept by $s$ (by GridLabels, CylinderPermutes, PermutesKept).
+
+    (5) For all $x \in \qdg{C}$ ($x \in \dom(h)$ and $x \in \dom(s)$ and $s(x) \in \dom(h)$) (by 4, KeptValue, Subclass).
+    (G) For all $v \in C$ ($(v,0),(v,1),(v,2),(v,3),(v,4),(v,5) \in \qdg{C}$) (by GridDart).
+    (S) For all $v \in C$ ($s((v,0)),s((v,1)),s((v,2)),s((v,3)),s((v,4)),s((v,5)) \in \dom(h)$) (by 5, G).
+    (1) For all $v \in C$ ($s((v,0)),s((v,3)) \in \dom(h)$ and $h(s((v,0))) = h((v,0))$ and $h(s((v,3))) = h((v,3))$).
+    Proof.
+      Let $v \in C$.
+
+      (a) $s((v,0)) = (v,4)$ and $s((v,3)) = (v,1)$ (by EdgeLevel).
+      Hence the thesis (by H, S, a).
+    Qed.
+    (2) For all $v \in C$ ($s((v,1)),s((v,2)) \in \dom(h)$ and $h(s((v,1))) = h((v,1))$ and $h(s((v,2))) = h((v,2))$).
+    Proof.
+      Let $v \in C$.
+      Case $v \in \dom(u)$.
+
+        (a) $v \in \dom(p)$ and $u(v),p(v) \in C$ and $s((v,1)) = (u(v),5)$ and $s((v,2)) = (p(v),3)$ (by EdgeAbove).
+        (b) $u(v) \in \dom(d)$ and $u(v) \in \dom(q)$ and $q(u(v)) = r(v)$ and $r(p(v)) = u(v)$ (by 0, MovesUp).
+        (c) $h((u(v),5)) = (r(v),0)$ (by D, a, b).
+        (d) $h((p(v),3)) = (u(v),0)$ (by H, a, b).
+        Hence the thesis (by H, S, U, a, c, d).
+      End.
+      Case $v \notin \dom(u)$.
+        (a) $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(u)$ and $s((v,1)) = (r(v),0)$ and $s((v,2)) = (l(v),2)$ (by EdgeTop).
+
+        (b) $h((r(v),0)) = (r(v),0)$ and $h((l(v),2)) = (i,2)$ (by H, U, a).
+        Hence the thesis (by H, S, U, a, b).
+      End.
+    Qed.
+    (3) For all $v \in C$ ($s((v,4)),s((v,5)) \in \dom(h)$ and $h(s((v,4))) = h((v,4))$ and $h(s((v,5))) = h((v,5))$).
+    Proof.
+      Let $v \in C$.
+
+      Case $v \in \dom(d)$.
+        (a) $v \in \dom(q)$ and $d(v),q(v) \in C$ and $s((v,4)) = (d(v),2)$ and $s((v,5)) = (q(v),0)$ (by EdgeBelow).
+        (b) $d(v) \in \dom(u)$ and $u(d(v)) = v$ (by 0, DownFacts).
+        (c) $h((d(v),2)) = (v,0)$ and $h((q(v),0)) = (q(v),0)$ (by H, U, a, b).
+        Hence the thesis (by H, S, D, a, c).
+      End.
+      Case $v \notin \dom(d)$.
+
+        (a) $r(v),l(v) \in C$ and $r(v),l(v) \notin \dom(d)$ and $s((v,4)) = (l(v),3)$ and $s((v,5)) = (r(v),5)$ (by EdgeBottom).
+        (b) $h((l(v),3)) = (v,0)$ and $h((r(v),5)) = (i,5)$ (by H, D, R, a).
+        Hence the thesis (by H, S, D, a, b).
+      End.
+    Qed.
+    (6) For all $x \in \qdg{C}$ $h(s(x)) = h(x)$.
+    Proof.
+
+      Let $x \in \qdg{C}$.
+      Take $v \in C$ such that $x$ is low at $v$ or $x$ is high at $v$ (by GridHalf).
+      (a) If $x$ is low at $v$ then the thesis (by 1, 2, LowDart).
+      (b) If $x$ is high at $v$ then the thesis (by 1, 3, HighDart).
+      Hence the thesis (by a, b).
+    Qed.
+    Hence the thesis (by 5, 6, Labels).
+  \end{proof}
+
+  \begin{lemma}[CellsApart]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v,z \in C$ and $(z,0) \in \qcy{s}{(v,0)}$. Then $z = v$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qdg{C}$ is kept by $s$ (by Cylinder, CylinderPermutes, PermutesKept).
+    [prover vampire]
+    (0a) $\qll{C}{r}{u}{d}{q}{v}$ (by 0, GridLabelsExist).
+    [prover eprover]
+    Take a map $h$ such that $\qlm{h}{C}{r}{u}{d}{q}{v}$ (by 0a, HasLabels).
+    [prover vampire]
+
+    (1) $h$ labels $\qdg{C}$ along $s$ (by LabelKept).
+    [prover eprover]
+    (2) $(v,0) \in \qdg{C}$ (by GridDart).
+    (3) $h((z,0)) = h((v,0))$ (by 0, 1, 2, SameLabel).
+    (4) $h((z,0)) = (z,0)$ and $h((v,0)) = (v,0)$ (by GridLabels).
+    Hence the thesis (by 3, 4, SameKind).
+  \end{proof}
+
+  \begin{lemma}[PolesApart]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v,z,y \in C$ and $z \notin \dom(u)$ and $y \notin \dom(d)$. Then $(v,0) \notin \qcy{s}{(z,2)}$ and $(v,0) \notin \qcy{s}{(y,5)}$ and $(y,5) \notin \qcy{s}{(z,2)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcm{C}{r}{l}{u}{d}{p}{q}$ and $\qdg{C}$ is kept by $s$ (by Cylinder, CylinderPermutes, PermutesKept).
+    [prover vampire]
+    (0a) $\qll{C}{r}{u}{d}{q}{v}$ (by 0, GridLabelsExist).
+    [prover eprover]
+    Take a map $h$ such that $\qlm{h}{C}{r}{u}{d}{q}{v}$ (by 0a, HasLabels).
+    [prover vampire]
+
+    (1) $h$ labels $\qdg{C}$ along $s$ (by LabelKept).
+    [prover eprover]
+    (2) $(v,0),(z,2),(y,5) \in \qdg{C}$ (by GridDart).
+    (3) For all $x \in \qdg{C}$ for all $k \in \qcy{s}{x}$ ($k \in \dom(h)$ and $x \in \dom(h)$ and $h(k) = h(x)$) (by 0, 1, SameLabel).
+    (4) $h((v,0)) = (v,0)$ and $h((z,2)) = (v,2)$ and $h((y,5)) = (v,5)$ (by GridLabels, LabelUp, LabelDown).
+    (5) $(v,0) \neq (v,2)$ and $(v,0) \neq (v,5)$ and $(v,2) \neq (v,5)$ (by KindsApart).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{The cylinder is planar}
+
+First we show that the system is connected. Every vertex is joined to some cell, and the moves $r$, $u$ and $d$ lead from one cell to all others.
+
+\begin{forthel}
+  Let $v,x,y,z$ denote objects. Let $i,j,k$ denote objects.
+  Let $B,C,D,E$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a$ denote maps. Let $f,g,h$ denote maps. Let $p,q$ denote maps. Let $r,l$ denote maps. Let $u,d$ denote maps.
+  Let $b',c',e'$ denote maps. Let $f',g',h'$ denote maps.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[VertexLeft]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $(v,3),(v,1) \in \qcy{s}{(r(v),0)}$ and $r(v) \in C$ and $v \in \dom(r)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ and $\qcm{C}{r}{l}{u}{d}{p}{q}$ (by CylinderSystem, Cylinder).
+    (N) For all $x \in \qdg{C}$ for all $y \in \qcy{s}{x}$ ($y \in \dom(s)$ and $s(y) \in \qcy{s}{x}$).
+    Proof.
+      Let $x \in \qdg{C}$. Let $y \in \qcy{s}{x}$.
+      (a) $\qcy{s}{x}$ is kept by $s$ (by 0, SystemParts, CycleOfKept).
+      Hence the thesis (by a, KeptValue).
+    Qed.
+
+    (1) $r(v) \in C$ and $v \in \dom(r)$ and $l(r(v)) = v$ (by 0, MovesRow).
+    Take an object $z$ such that $z = r(v)$.
+    (2) $(z,0) \in \qdg{C}$ and $(z,0) \in \qcy{s}{(z,0)}$ (by 1, GridDart, CycleOfSelf).
+    (3) $s((z,0)) = (z,4)$ and $s((v,3)) = (v,1)$ (by 1, EdgeLevel).
+    (4) $(z,4) \in \qcy{s}{(z,0)}$ (by N, 2, 3).
+    (5) $(v,3) \in \qcy{s}{(z,0)}$.
+    Proof.
+
+      Case $z \in \dom(d)$.
+        (a) $d(z) \in C$ and $s((z,4)) = (d(z),2)$ (by 1, EdgeBelow).
+        (b) $d(z) \in \dom(u)$ and $d(z) \in \dom(p)$ and $p(d(z)) = l(z)$ (by 0, 1, DownFacts).
+        (c) $s((d(z),2)) = (v,3)$ (by 1, a, b, EdgeAbove).
+        (d) $(d(z),2) \in \qcy{s}{(z,0)}$ (by N, 2, 4, a).
+        Hence the thesis (by N, 2, c, d).
+      End.
+
+      Case $z \notin \dom(d)$.
+        (a) $s((z,4)) = (v,3)$ (by 1, EdgeBottom).
+        Hence the thesis (by N, 2, 4, a).
+      End.
+    Qed.
+    (6) $(v,1) \in \qcy{s}{(z,0)}$ (by N, 2, 3, 5).
+    Hence the thesis (by 1, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[VertexUp]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(u)$. Then $u(v) \in C$ and $(v,2) \in \qcy{s}{(u(v),0)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ and $\qcm{C}{r}{l}{u}{d}{p}{q}$ (by CylinderSystem, Cylinder).
+    (1) $u(v) \in C$ and $u(v) \in \dom(d)$ and $d(u(v)) = v$ (by 0, MovesUp).
+    Take an object $z$ such that $z = u(v)$.
+    (2) $s((z,0)) = (z,4)$ and $s((z,4)) = (v,2)$ (by 1, EdgeLevel, EdgeBelow).
+    (3) $(z,0) \in \qdg{C}$ and $(z,0) \in \qcy{s}{(z,0)}$ (by 1, GridDart, CycleOfSelf).
+    (4) $\qcy{s}{(z,0)}$ is kept by $s$ (by 0, 3, SystemParts, CycleOfKept).
+    (5) $(z,4) \in \qcy{s}{(z,0)}$ (by 2, 3, 4, KeptValue).
+    (6) $(v,2) \in \qcy{s}{(z,0)}$ (by 2, 4, 5, KeptValue).
+    Hence the thesis (by 1, 6).
+  \end{proof}
+
+  \begin{lemma}[VertexDown]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(d)$. Then $v \in \dom(q)$ and $q(v) \in C$ and $(v,5) \in \qcy{s}{(q(v),0)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ and $\qcm{C}{r}{l}{u}{d}{p}{q}$ (by CylinderSystem, Cylinder).
+    (1) $v \in \dom(q)$ and $q(v) \in C$ and $d(v) \in C$ and $d(v) \in \dom(u)$ and $u(d(v)) = v$ and $d(v) \in \dom(r)$ and $r(d(v)) = q(v)$ (by 0, DownFacts).
+    (2) $(d(v),1) \in \qcy{s}{(q(v),0)}$ (by 1, VertexLeft).
+    (3) $s((d(v),1)) = (v,5)$ (by 1, EdgeAbove).
+    (4) $(q(v),0) \in \qdg{C}$ (by 1, GridDart).
+    (5) $\qcy{s}{(q(v),0)}$ is kept by $s$ (by 0, 4, SystemParts, CycleOfKept).
+    Hence the thesis (by 1, 2, 3, 5, KeptValue).
+  \end{proof}
+
+  \begin{definition}[ClosedMoves]
+    $\qcz{E}{r}{u}{d}$ iff for all $v \in E$ (($v \in \dom(r)$ and $r(v) \in E$) and (if $v \in \dom(u)$ then $u(v) \in E$) and (if $v \in \dom(d)$ then $d(v) \in E$)).
+  \end{definition}
+
+  \begin{definition}[SpannedByMoves]
+    $\qcv{C}{r}{u}{d}$ iff $C$ is nonempty and for all classes $E$ if $E$ is nonempty and $E \subseteq C$ and $\qcz{E}{r}{u}{d}$ then $C \subseteq E$.
+  \end{definition}
+
+  \begin{definition}[HoldsCells]
+    $Z$ holds cells of $C$ iff there exists $v \in C$ such that $(v,0) \in Z$.
+  \end{definition}
+
+  \begin{lemma}[KeptVertex]
+    Assume $\qsys{D}{s}{a}$ and $Z \subseteq D$ and $Z$ is kept by $s$ and $x \in D$ and $y \in \qcy{s}{x}$. Then $x \in Z$ iff $y \in Z$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ (by SystemParts).
+    (1) If $x \in Z$ then $y \in Z$ (by CycleOfLeast, Subclass).
+    (2) $\qcy{s}{y} = \qcy{s}{x}$ (by 0, CycleOfSame).
+    (3) $x \in \qcy{s}{y}$ (by 2, CycleOfSelf).
+    (4) If $y \in Z$ then $x \in Z$ (by 3, CycleOfLeast, Subclass).
+    Hence the thesis (by 1, 4).
+  \end{proof}
+
+  \begin{lemma}[KeptCell]
+    Assume $\qsys{\qdg{C}}{s}{a}$ and $Z \subseteq \qdg{C}$ and $Z$ is kept by $s$ and $v \in C$ and $y \in \qcy{s}{(v,0)}$. Then $(v,0) \in Z$ iff $y \in Z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(v,0) \in \qdg{C}$ (by GridDart).
+    [prover vampire]
+    Hence the thesis (by 1, KeptVertex).
+    [prover eprover]
+  \end{proof}
+
+  \begin{lemma}[CellReached]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $Z \subseteq \qdg{C}$ and $Z$ is kept by $s$ and $Z$ is kept by $a$ and $x \in Z$. Then $Z$ holds cells of $C$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ (by CylinderSystem).
+    [prover vampire]
+    (K1) For all $v \in C$ for all $y \in \qcy{s}{(v,0)}$ if $y \in Z$ then $(v,0) \in Z$ (by 0, KeptCell).
+    [prover eprover]
+    (K) For all $v \in C$ for all $y \in \qcy{s}{(v,0)}$ if $y \in Z$ then $Z$ holds cells of $C$ (by K1, HoldsCells).
+    (L) For all $v \in C$ if $(v,3) \in Z$ or $(v,1) \in Z$ then $Z$ holds cells of $C$.
+
+    Proof.
+      Let $v \in C$. Assume $(v,3) \in Z$ or $(v,1) \in Z$.
+      [prover vampire]
+      (a) $(v,3),(v,1) \in \qcy{s}{(r(v),0)}$ and $r(v) \in C$ and $v \in \dom(r)$ (by VertexLeft).
+      [prover eprover]
+      Hence the thesis (by K, a).
+    Qed.
+
+    (F) For all $v \in C$ if $(v,4) \in Z$ then $Z$ holds cells of $C$.
+    Proof.
+      Let $v \in C$. Assume $(v,4) \in Z$.
+      (a) $s((v,0)) = (v,4)$ (by EdgeLevel).
+      (b) $(v,0) \in \qdg{C}$ and $(v,0) \in \qcy{s}{(v,0)}$ (by GridDart, CycleOfSelf).
+      (c) $\qcy{s}{(v,0)}$ is kept by $s$ (by 0, b, SystemParts, CycleOfKept).
+
+      (d) $(v,4) \in \qcy{s}{(v,0)}$ (by a, b, c, KeptValue).
+      Hence the thesis (by K, d).
+    Qed.
+    Take $v \in C$ such that $x$ is low at $v$ or $x$ is high at $v$ (by GridHalf, Subclass).
+    (1) If $x = (v,0)$ or $x = (v,1)$ or $x = (v,3)$ or $x = (v,4)$ then the thesis (by L, F, HoldsCells).
+    (2) If $x = (v,2)$ then the thesis.
+    Proof.
+      Assume $x = (v,2)$.
+
+      Case $v \in \dom(u)$.
+        [prover vampire]
+        (a) $u(v) \in C$ and $(v,2) \in \qcy{s}{(u(v),0)}$ (by VertexUp).
+        [prover eprover]
+        Hence the thesis (by K, a).
+      End.
+      Case $v \notin \dom(u)$.
+
+        (a) $l(v) \in C$ and $a((v,2)) = (l(v),1)$ (by EdgeTop).
+        (b) $(l(v),1) \in Z$ (by a, KeptValue).
+        Hence the thesis (by L, a, b).
+      End.
+    Qed.
+    (3) If $x = (v,5)$ then the thesis.
+    Proof.
+
+      Assume $x = (v,5)$.
+      Case $v \in \dom(d)$.
+        [prover vampire]
+        (a) $v \in \dom(q)$ and $q(v) \in C$ and $(v,5) \in \qcy{s}{(q(v),0)}$ (by VertexDown).
+        [prover eprover]
+        Hence the thesis (by K, a).
+      End.
+
+      Case $v \notin \dom(d)$.
+        (a) $r(v) \in C$ and $a((v,5)) = (r(v),4)$ (by EdgeBottom).
+        (b) $(r(v),4) \in Z$ (by a, KeptValue).
+        Hence the thesis (by F, a, b).
+      End.
+    Qed.
+    Hence the thesis (by 1, 2, 3, LowDart, HighDart).
+  \end{proof}
+
+  \begin{lemma}[CellsReached]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qcv{C}{r}{u}{d}$ and $Z \subseteq \qdg{C}$ and $Z$ is kept by $s$ and $Z$ is kept by $a$ and $Z$ is nonempty. Then for all $v \in C$ $(v,0) \in Z$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ and $\qcm{C}{r}{l}{u}{d}{p}{q}$ (by CylinderSystem, Cylinder).
+    [prover vampire]
+    (K) For all $v \in C$ for all $y \in \qcy{s}{(v,0)}$ ($(v,0) \in Z$ iff $y \in Z$) (by 0, KeptCell).
+    [prover eprover]
+    (A) For all $y \in Z$ ($y \in \dom(a)$ and $a(y) \in Z$) (by KeptValue).
+
+    Define $E = \{v \in C \mid (v,0) \in Z\}$.
+    (1) For all $v \in E$ ($v \in \dom(r)$ and $r(v) \in E$).
+    Proof.
+      Let $v \in E$.
+      (a) $v \in C$ and $a((v,0)) = (v,3)$ (by EdgeLevel).
+      (b) $(v,3) \in Z$ (by A, a).
+
+      (c) $(v,3) \in \qcy{s}{(r(v),0)}$ and $r(v) \in C$ and $v \in \dom(r)$ (by a, VertexLeft).
+      Hence the thesis (by K, b, c).
+    Qed.
+    (2) For all $v \in C$ if $v \in \dom(u)$ then ($u(v) \in C$ and ($(v,0) \in Z$ iff $(u(v),0) \in Z$)).
+    Proof.
+
+      Let $v \in C$. Assume $v \in \dom(u)$.
+      (a) $v \in \dom(p)$ and $u(v),p(v) \in C$ and $a((v,2)) = (p(v),5)$ (by EdgeAbove).
+      (b) $p(v) \in \dom(d)$ and $p(v) \in \dom(q)$ and $q(p(v)) = v$ (by 0, MovesUp).
+      [prover vampire]
+      (c0) $p(v) \in \dom(q)$ and $q(p(v)) \in C$ and $(p(v),5) \in \qcy{s}{(q(p(v)),0)}$ (by a, b, VertexDown).
+      [prover eprover]
+
+      (c) $(p(v),5) \in \qcy{s}{(v,0)}$ (by b, c0).
+      (d) $a((p(v),5)) = (v,2)$ (by a, b, EdgeBelow).
+      (f) $(v,2) \in \qcy{s}{(u(v),0)}$ (by VertexUp).
+      (g) $(v,2) \in Z$ iff $(p(v),5) \in Z$ (by A, a, d).
+      Hence the thesis (by K, a, c, f, g).
+    Qed.
+
+    (3) For all $v \in E$ if $v \in \dom(u)$ then $u(v) \in E$ (by 2).
+    (4) For all $v \in E$ if $v \in \dom(d)$ then $d(v) \in E$.
+    Proof.
+      Let $v \in E$. Assume $v \in \dom(d)$.
+
+      (a) $d(v) \in C$ and $d(v) \in \dom(u)$ and $u(d(v)) = v$ (by 0, DownFacts).
+      Hence the thesis (by 2, a).
+    Qed.
+    Take $x \in Z$ (by Nonempty).
+    [prover vampire]
+    (5) $Z$ holds cells of $C$ (by CellReached).
+
+    [prover eprover]
+    (6) $E$ is nonempty and $E \subseteq C$ (by 5, HoldsCells, Nonempty, Subclass).
+    (7) For all $v \in E$ (($v \in \dom(r)$ and $r(v) \in E$) and (if $v \in \dom(u)$ then $u(v) \in E$) and (if $v \in \dom(d)$ then $d(v) \in E$)) (by 1, 3, 4).
+    (7a) $\qcz{E}{r}{u}{d}$ (by 7, ClosedMoves).
+    (8) $C \subseteq E$ (by 6, 7a, SpannedByMoves).
+    Hence the thesis (by 8, Subclass).
+  \end{proof}
+
+  \begin{lemma}[CylinderConnected]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qcv{C}{r}{u}{d}$. Then $\qcon{\qdg{C}}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ (by CylinderSystem).
+    (1) $C$ is nonempty (by SpannedByMoves).
+    (2) $\qdg{C}$ is nonempty (by 1, GridDart, Nonempty).
+    (3) For all classes $Z$ if $Z$ is nonempty and $Z \subseteq \qdg{C}$ and $Z$ is kept by $s$ and $Z$ is kept by $a$ then $\qdg{C} \subseteq Z$.
+    Proof.
+      Let $Z$ be a class. Assume that $Z$ is nonempty and $Z \subseteq \qdg{C}$ and $Z$ is kept by $s$ and $Z$ is kept by $a$.
+      [prover vampire]
+
+      (Z) For all $v \in C$ $(v,0) \in Z$ (by CellsReached).
+      [prover eprover]
+      [prover vampire]
+      (K1) For all $v \in C$ for all $y \in \qcy{s}{(v,0)}$ ($(v,0) \in Z$ iff $y \in Z$) (by 0, KeptCell).
+      [prover eprover]
+      (K) For all $v \in C$ for all $y \in \qcy{s}{(v,0)}$ $y \in Z$ (by K1, Z).
+      (A) For all $y \in Z$ ($y \in \dom(a)$ and $a(y) \in Z$) (by KeptValue).
+      (a) For all $v \in C$ ($(v,3),(v,1) \in Z$) (by K, VertexLeft).
+
+      (b) For all $v \in C$ $(v,4) \in Z$.
+      Proof.
+        Let $v \in C$.
+        (b1) $s((v,0)) = (v,4)$ (by EdgeLevel).
+        Hence the thesis (by Z, b1, KeptValue).
+      Qed.
+      (c) For all $v \in C$ $(v,2) \in Z$.
+      Proof.
+
+        Let $v \in C$.
+        Case $v \in \dom(u)$.
+          [prover vampire]
+          (c0) $u(v) \in C$ and $(v,2) \in \qcy{s}{(u(v),0)}$ (by VertexUp).
+          [prover eprover]
+          Hence the thesis (by K, c0).
+        End.
+        Case $v \notin \dom(u)$.
+
+          (c1) $l(v) \in C$ and $l(v) \notin \dom(u)$ and $l(v) \in \dom(r)$ and $r(l(v)) = v$ (by EdgeTop, Cylinder, MovesRow).
+          (c2) $a((l(v),1)) = (v,2)$ (by c1, EdgeTop).
+          Hence the thesis (by A, a, c1, c2).
+        End.
+      Qed.
+      (d) For all $v \in C$ $(v,5) \in Z$.
+      Proof.
+
+        Let $v \in C$.
+        Case $v \in \dom(d)$.
+          [prover vampire]
+          (d0) $v \in \dom(q)$ and $q(v) \in C$ and $(v,5) \in \qcy{s}{(q(v),0)}$ (by VertexDown).
+          [prover eprover]
+          Hence the thesis (by K, d0).
+        End.
+        Case $v \notin \dom(d)$.
+
+          (d1) $r(v) \in C$ and $r(v) \notin \dom(d)$ and $r(v) \in \dom(l)$ and $l(r(v)) = v$ (by EdgeBottom, Cylinder, MovesRow).
+          (d2) $a((r(v),4)) = (v,5)$ (by d1, EdgeBottom).
+          Hence the thesis (by A, b, d1, d2).
+        End.
+      Qed.
+      (f) For all $x \in \qdg{C}$ $x \in Z$.
+      Proof.
+        Let $x \in \qdg{C}$.
+
+        Take $v \in C$ such that $x$ is low at $v$ or $x$ is high at $v$ (by GridHalf).
+        (f1) If $x$ is low at $v$ then the thesis (by Z, a, c, LowDart).
+        (f2) If $x$ is high at $v$ then the thesis (by a, b, d, HighDart).
+        Hence the thesis (by f1, f2).
+      Qed.
+      Hence the thesis (by f, Subclass).
+    Qed.
+    Hence the thesis (by 2, 3, Connected).
+  \end{proof}
+\end{forthel}
+
+
+\section{Counting vertices and faces}
+
+There are at least $n + 2$ vertices, namely the $n$ cells and the two poles, and at least $2n$ faces. Since there are $3n$ edges, Euler's inequality shows that these numbers are exact. So the system is planar.
+
+\begin{forthel}
+  Let $v,x,y,z$ denote objects. Let $i,j,k$ denote objects.
+  Let $B,C,D,E$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a$ denote maps. Let $f,g,h$ denote maps. Let $p,q$ denote maps. Let $r,l$ denote maps. Let $u,d$ denote maps.
+  Let $b',c',e'$ denote maps. Let $f',g',h'$ denote maps.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[CylinderVertices]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qel{C}{n}$ and $z,y \in C$ and $z \notin \dom(u)$ and $y \notin \dom(d)$ and $\qdg{C}$ has $m$ cycles under $s$. Then $(n + 1) + 1 \leq m$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qdg{C}$ is a finite set and $s$ permutes $\qdg{C}$ (by CylinderSystem, SystemParts).
+    (1) $\qel{\qcs{\qdg{C}}{s}}{m}$ (by HasCycles, HasElements).
+    (G) For all $v \in C$ ($(v,0),(v,2),(v,5) \in \qdg{C}$) (by GridDart).
+    [prover vampire]
+    (2) For all $v,x \in C$ if $(x,0) \in \qcy{s}{(v,0)}$ then $x = v$ (by CellsApart).
+    (P) For all $v \in C$ ($(v,0) \notin \qcy{s}{(z,2)}$ and $(v,0) \notin \qcy{s}{(y,5)}$ and $(y,5) \notin \qcy{s}{(z,2)}$) (by PolesApart).
+
+    [prover eprover]
+    (3) $\qka{C}{0}{s}$ (by 2, KindApart).
+    Take a class $X$ such that $X = \qck{C}{0}{s}$.
+    (3a) $\qkb{C}{0}{\qdg{C}}$ (by G, KindInside).
+    [prover vampire]
+    (4) $\qel{\qck{C}{0}{s}}{n}$ and $\qck{C}{0}{s} \subseteq \qcs{\qdg{C}}{s}$ (by 0, 3, 3a, KindCount).
+    [prover eprover]
+
+    Take sets $Y,Z$ such that $Y = \qcy{s}{(z,2)}$ and $Z = \qcy{s}{(y,5)}$ (by 0, G, CycleOfCycle).
+    (5) $Y \in \qcs{\qdg{C}}{s}$ and $Z \in \qcs{\qdg{C}}{s}$ (by 0, G, CycleOfCycle, CyclesIn).
+    (6) For all $v \in C$ ($Y \neq \qcy{s}{(v,0)}$ and $Z \neq \qcy{s}{(v,0)}$) (by P, CycleOfSelf).
+    (7) $Y \notin X$ and $Z \notin X$ (by 6, KindCycles).
+    (8) $Z \neq Y$ (by P, CycleOfSelf).
+    [prover vampire]
+    (9) $\qel{X \cup \sing{Y}}{n + 1}$ (by 1, 4, 5, 7, ElementsMore).
+
+    [prover eprover]
+    (9a) $X \cup \sing{Y} \subseteq \qcs{\qdg{C}}{s}$ (by 4, 5, Union, Singleton, Subclass).
+    (10) $Z \notin X \cup \sing{Y}$ (by 7, 8, Union, Singleton).
+    (11) $n + 1$ is a natural number (by SuccessorNatural).
+    [prover vampire]
+    Hence the thesis (by 1, 5, 9, 9a, 10, 11, ElementsMore).
+    [prover eprover]
+  \end{proof}
+
+  \begin{definition}[LabelsFaces]
+    $\qlf{h}{C}{f}$ iff $h$ labels $\qdg{C}$ along $f$ and for all $v \in C$ ($(v,0),(v,3) \in \dom(h)$ and $h((v,0)) = (v,0)$ and $h((v,3)) = (v,3)$).
+  \end{definition}
+
+  \begin{lemma}[FaceLabels]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qfm{f}{\qdg{C}}{s}{a}$. Then there exists a map $h$ such that $\qlf{h}{C}{f}$.
+  \end{lemma}
+  \begin{proof}
+    Define $b'(v) = (v,0)$ for $v \in C$.
+    Define $c'(v) = (v,3)$ for $v \in C$.
+    (1) $\qtc{C}{b'}{b'}{b'}{c'}{c'}{c'}$ (by TablesOn).
+    Take a map $h$ such that $\qtb{h}{C}{b'}{b'}{b'}{c'}{c'}{c'}$ (by 1, GridTableExists).
+    (2) $\qdg{C} \subseteq \dom(h)$ and for all $v \in C$ ($h((v,0)) = (v,0)$ and $h((v,1)) = (v,0)$ and $h((v,2)) = (v,0)$ and $h((v,3)) = (v,3)$ and $h((v,4)) = (v,3)$ and $h((v,5)) = (v,3)$) (by Table).
+
+    (G) For all $v \in C$ ($(v,0),(v,1),(v,2),(v,3),(v,4),(v,5) \in \qdg{C}$) (by GridDart).
+    (F) For all $x \in \qdg{C}$ ($x \in \dom(f)$ and $x \in \dom(a)$ and $a(x) \in \dom(s)$ and $f(x) = s(a(x))$) (by FaceMapValue).
+    (3) For all $v \in C$ ($f((v,0)) = (v,1)$ and $f((v,1)) = (v,2)$ and $f((v,2)) = (v,0)$) (by F, G, LowerTriangle).
+    (4) For all $v \in C$ ($f((v,3)) = (v,4)$ and $f((v,4)) = (v,5)$ and $f((v,5)) = (v,3)$) (by F, G, UpperTriangle).
+    (5) For all $x \in \qdg{C}$ ($x \in \dom(h)$ and $x \in \dom(f)$ and $f(x) \in \dom(h)$ and $h(f(x)) = h(x)$).
+    Proof.
+
+      Let $x \in \qdg{C}$.
+      (a) $x \in \dom(h)$ and $x \in \dom(f)$ (by 2, F, Subclass).
+      Take $v \in C$ such that $x$ is low at $v$ or $x$ is high at $v$ (by GridHalf).
+      (b) $(v,0),(v,1),(v,2),(v,3),(v,4),(v,5) \in \dom(h)$ (by 2, G, Subclass).
+      (c) If $x$ is low at $v$ then the thesis (by 2, 3, a, b, LowDart).
+
+      (d) If $x$ is high at $v$ then the thesis (by 2, 4, a, b, HighDart).
+      Hence the thesis (by c, d).
+    Qed.
+    (6) $h$ labels $\qdg{C}$ along $f$ (by 5, Labels).
+    (7) For all $v \in C$ ($(v,0),(v,3) \in \dom(h)$ and $h((v,0)) = (v,0)$ and $h((v,3)) = (v,3)$) (by 2, G, Subclass).
+    (8) $\qlf{h}{C}{f}$ (by 6, 7, LabelsFaces).
+    Hence the thesis (by 8).
+  \end{proof}
+
+  \begin{lemma}[CylinderFaceCount]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qel{C}{n}$ and $\qfm{f}{\qdg{C}}{s}{a}$ and $\qdg{C}$ has $m$ cycles under $f$. Then $n + n \leq m$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{\qdg{C}}{s}{a}$ and $\qdg{C}$ is a finite set (by CylinderSystem, SystemParts).
+    (0a) $f$ permutes $\qdg{C}$ and $\qdg{C}$ is kept by $f$ (by 0, FaceMapPermutes, PermutesKept).
+    (1) $\qel{\qcs{\qdg{C}}{f}}{m}$ (by HasCycles, HasElements).
+    (G) For all $v \in C$ ($(v,0),(v,3) \in \qdg{C}$) (by GridDart).
+    [prover vampire]
+    Take a map $h$ such that $\qlf{h}{C}{f}$ (by FaceLabels).
+    [prover eprover]
+
+    (H) $h$ labels $\qdg{C}$ along $f$ and for all $v \in C$ ($(v,0),(v,3) \in \dom(h)$ and $h((v,0)) = (v,0)$ and $h((v,3)) = (v,3)$) (by LabelsFaces).
+    [prover vampire]
+    (2) For all $x \in \qdg{C}$ for all $y \in \qcy{f}{x}$ ($y \in \dom(h)$ and $x \in \dom(h)$ and $h(y) = h(x)$) (by 0a, H, SameLabel).
+    [prover eprover]
+    (3) For all $v,z \in C$ if $(z,0) \in \qcy{f}{(v,0)}$ then $z = v$ (by 2, G, H, SameKind).
+    (4) For all $v,z \in C$ if $(z,3) \in \qcy{f}{(v,3)}$ then $z = v$ (by 2, G, H, SameKind).
+    (5) For all $v,z \in C$ $(z,3) \notin \qcy{f}{(v,0)}$ (by 2, G, H, KindsApart).
+    (6) $\qka{C}{0}{f}$ (by 3, KindApart).
+
+    (7) $\qka{C}{3}{f}$ (by 4, KindApart).
+    (8) $\qkb{C}{0}{\qdg{C}}$ and $\qkb{C}{3}{\qdg{C}}$ (by G, KindInside).
+    [prover vampire]
+    (10) $\qel{\qck{C}{0}{f}}{n}$ and $\qck{C}{0}{f} \subseteq \qcs{\qdg{C}}{f}$ (by 0, 0a, 6, 8, KindCount).
+    (11) $\qel{\qck{C}{3}{f}}{n}$ and $\qck{C}{3}{f} \subseteq \qcs{\qdg{C}}{f}$ (by 0, 0a, 7, 8, KindCount).
+    [prover eprover]
+    Take classes $X,Y$ such that $X = \qck{C}{0}{f}$ and $Y = \qck{C}{3}{f}$.
+    (12) For all $v,z \in C$ $\qcy{f}{(v,0)} \neq \qcy{f}{(z,3)}$ (by 5, CycleOfSelf).
+
+    (13) For all $x \in X$ $x \notin Y$ (by 12, KindCycles).
+    (14) $X$ is disjoint from $Y$ (by 13, Disjoint).
+    (15) $\qel{X \cup Y}{n + n}$ (by 10, 11, 14, ElementsUnion).
+    (16) $X \cup Y \subseteq \qcs{\qdg{C}}{f}$ (by 10, 11, Union, Subclass).
+    (17) $n + n$ is a natural number (by SumNatural).
+    [prover vampire]
+    Hence the thesis (by 1, 15, 16, 17, ElementsWithin).
+    [prover eprover]
+  \end{proof}
+
+  \begin{lemma}[CylinderNumbers]
+    Let $i,j$ be natural numbers. Assume $(n + 1) + 1 \leq i$ and $n + n \leq j$ and $i + j \leq ((n + n) + n) + 2$. Then $i + j = ((n + n) + n) + 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((n + 1) + 1) + (n + n) \leq i + j$ (by SuccessorNatural, SumNatural, LessEqAddBoth).
+    (2) $(n + 1) + 1 = n + 2$ (by AddAssociative, Two).
+    (3) $(n + 2) + (n + n) = (n + (n + n)) + 2$ (by AddAssociative, AddCommutative).
+    (4) $n + (n + n) = (n + n) + n$ (by AddCommutative).
+    (5) $((n + n) + n) + 2 \leq i + j$ (by 1, 2, 3, 4).
+    Hence the thesis (by 5, LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{theorem}[CylinderPlanar]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $\qcv{C}{r}{u}{d}$ and $z,y \in C$ and $z \notin \dom(u)$ and $y \notin \dom(d)$. Then $\qpl{\qdg{C}}{s}{a}$ and $\qdg{C}$ is a finite set.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    [prover vampire]
+    (0) $\qsys{\qdg{C}}{s}{a}$ and $\qcon{\qdg{C}}{s}{a}$ (by CylinderSystem, CylinderConnected).
+    [prover eprover]
+    (0a) $\qdg{C}$ is a finite set and $C$ is finite (by 0, SystemParts, Cylinder, CellMoves).
+    Take a natural number $n$ such that $\qel{C}{n}$ (by 0a, ElementsExist).
+
+    Take a map $f$ such that $\qfm{f}{\qdg{C}}{s}{a}$ (by 0, FaceMapExists).
+    [prover vampire]
+    (K) For all natural numbers $k$ if $\qdg{C}$ has $k$ cycles under $s$ then $(n + 1) + 1 \leq k$ (by CylinderVertices).
+    (L) For all natural numbers $k$ if $\qdg{C}$ has $k$ cycles under $f$ then $n + n \leq k$ (by CylinderFaceCount).
+    (M) For all natural numbers $i,j,k$ if $\qdg{C}$ has $i$ cycles under $s$ and $\qdg{C}$ has $j$ faces under $s$ and $a$ and $\qdg{C}$ has $k$ edges and $\qeu{i}{j}{k}$ then $\qpl{\qdg{C}}{s}{a}$ (by 0, EulerPlanar).
+    [prover eprover]
+    Take a natural number $m$ such that $m = (n + n) + n$ (by SumNatural).
+
+    (1) $\qel{\qdg{C}}{m + m}$ (by GridCount).
+    (2) $\qdg{C}$ has $m$ edges (by 1, SumNatural, HasElements, HasEdges).
+    Take a natural number $i$ such that $\qdg{C}$ has $i$ cycles under $s$ (by 0, VerticesNumber).
+    Take a natural number $j$ such that $\qdg{C}$ has $j$ faces under $s$ and $a$ (by 0, FacesNumber).
+    (3) $(n + 1) + 1 \leq i$ (by K).
+    (4) $\qdg{C}$ has $j$ cycles under $f$ (by HasFaces).
+
+    (5) $n + n \leq j$ (by L, 4).
+    [prover vampire]
+    (6) $i + j \leq m + 2$ (by 0, 0a, 2, EulerInequality).
+    [prover eprover]
+    (7) $\qeu{i}{j}{m}$ (by 3, 5, 6, CylinderNumbers, EulerEquation).
+    (8) $\qpl{\qdg{C}}{s}{a}$ (by M, 2, 7).
+    Hence a contradiction (by 0a, 8).
+  \end{proof}
+
+  \begin{theorem}[CylinderThin]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$. Then $\qdg{C}$ is thin under $s$ and $a$.
+  \end{theorem}
+  \begin{proof}
+
+    [prover vampire]
+    Take a map $f$ such that $\qfm{f}{\qdg{C}}{s}{a}$ and $f$ turns triangles in $\qdg{C}$ (by CylinderFaces).
+    [prover eprover]
+    (1) For all maps $g$ if $\qfm{g}{\qdg{C}}{s}{a}$ then $g$ is short on $\qdg{C}$.
+    Proof.
+
+      Let $g$ be a map. Assume $\qfm{g}{\qdg{C}}{s}{a}$.
+      (a) $g$ copies $f$ on $\qdg{C}$ (by FaceMapsAgree).
+      (b) For all $x \in \qdg{C}$ ($x \in \dom(g)$ and $x \in \dom(f)$ and $g(x) = f(x)$) (by a, CopiesOn).
+      (c) For all $x \in \qdg{C}$ ($f(x) \in \qdg{C}$ and $f(x) \in \dom(f)$ and $f(f(x)) \in \qdg{C}$ and $f(f(x)) \in \dom(f)$ and $f(f(f(x))) = x$) (by TurnsTriangles).
+      (d) For all $x \in \qdg{C}$ ($x \in \dom(g)$ and $g(x) \in \dom(g)$ and $g(g(x)) \in \dom(g)$ and $g(g(g(x))) = x$).
+
+      Proof.
+        Let $x \in \qdg{C}$.
+        (d1) $g(x) = f(x)$ and $f(x) \in \qdg{C}$ (by b, c).
+        (d2) $g(x) \in \dom(g)$ and $g(g(x)) = f(f(x))$ and $f(f(x)) \in \qdg{C}$ (by b, c, d1).
+
+        (d3) $g(g(x)) \in \dom(g)$ and $g(g(g(x))) = f(f(f(x)))$ (by b, c, d2).
+        Hence the thesis (by b, c, d2, d3).
+      Qed.
+      Hence the thesis (by d, ShortOn).
+    Qed.
+    Hence the thesis (by 1, Thin).
+  \end{proof}
+
+  \begin{definition}[CellsJoined]
+    $\qjc{v}{z}{s}{a}$ iff there exists $x \in \qcy{s}{(v,0)}$ such that $x \in \dom(a)$ and $a(x) \in \qcy{s}{(z,0)}$.
+  \end{definition}
+
+  \begin{lemma}[RightJoined]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$. Then $v \in \dom(r)$ and $\qjc{v}{r(v)}{s}{a}$ and $\qjc{r(v)}{v}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+
+    [prover vampire]
+    (1) $(v,3),(v,1) \in \qcy{s}{(r(v),0)}$ and $r(v) \in C$ and $v \in \dom(r)$ (by VertexLeft).
+    [prover eprover]
+    (2) $a((v,0)) = (v,3)$ and $a((v,3)) = (v,0)$ (by EdgeLevel).
+    (3) $(v,0),(v,3) \in \dom(a)$ (by CylinderDart).
+    (4) $(v,0) \in \qcy{s}{(v,0)}$ (by CycleOfSelf).
+    (5) $\qjc{v}{r(v)}{s}{a}$ (by 1, 2, 3, 4, CellsJoined).
+    (6) $\qjc{r(v)}{v}{s}{a}$ (by 1, 2, 3, 4, CellsJoined).
+    Hence the thesis (by 1, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[UpJoined]
+    Assume $\qcx{a}{s}{C}{r}{l}{u}{d}{p}{q}$ and $v \in C$ and $v \in \dom(u)$. Then $\qjc{v}{u(v)}{s}{a}$ and $\qjc{u(v)}{v}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+
+    [prover vampire]
+    (1) $u(v) \in C$ and $(v,2) \in \qcy{s}{(u(v),0)}$ (by VertexUp).
+    [prover eprover]
+    (2) $v \in \dom(p)$ and $p(v) \in C$ and $a((v,2)) = (p(v),5)$ (by EdgeAbove).
+    (3) $p(v) \in \dom(d)$ and $p(v) \in \dom(q)$ and $q(p(v)) = v$ (by 2, Cylinder, MovesUp).
+    [prover vampire]
+    (4) $(p(v),5) \in \qcy{s}{(q(p(v)),0)}$ (by 2, 3, VertexDown).
+    [prover eprover]
+    (5) $(p(v),5) \in \qcy{s}{(v,0)}$ (by 3, 4).
+    (6) $a((p(v),5)) = (v,2)$ (by 2, 3, EdgeBelow).
+    (7) $(v,2),(p(v),5) \in \dom(a)$ (by 2, CylinderDart).
+    (8) $\qjc{v}{u(v)}{s}{a}$ (by 1, 5, 6, 7, CellsJoined).
+    (9) $\qjc{u(v)}{v}{s}{a}$ (by 1, 2, 5, 7, CellsJoined).
+    Hence the thesis (by 8, 9).
+  \end{proof}
+\end{forthel}
+\end{document}

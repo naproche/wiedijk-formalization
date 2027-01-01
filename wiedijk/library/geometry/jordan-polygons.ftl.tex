@@ -1,0 +1,547 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: The Jordan Property of Simple Polygons}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Every simple polygon has the Jordan property and the area property with
+the same orientation $\sigma \in \{1,-1\}$ (\emph{PolygonJordan}). The proof
+is by induction on the number of edges. Triangles are treated in
+\emph{TriangleJordan} and \emph{TriangleAreaProperty}. A polygon with more edges is
+rotated so that its first vertex $v$ is the lexicographically least one
+(\emph{RotateToMin}); then the corner triangle at $v$ is nondegenerate
+(\emph{CornerNondegenerate}). If no other vertex lies in the closed corner
+triangle, the corner is cut off (\emph{EarJordan}, \emph{EarArea});
+otherwise the polygon is split along the diagonal to a deepest vertex in the
+corner triangle (\emph{DeepestExists}, \emph{DiagonalJordan},
+\emph{DiagonalArea}). In both cases the smaller polygons are simple, so the
+induction hypothesis applies to them.
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/jordan-diagonals.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 15]
+\end{forthel}
+
+
+\section{The lexicographically least vertex}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{definition}[LexLess]
+    $\lexle{a}{b}{c}{d}$ iff $a < c$ or ($a = c$ and $b \leq d$).
+  \end{definition}
+
+  \begin{lemma}[LexTotal]
+    $\lexle{a}{b}{c}{d}$ or $\lexle{c}{d}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Case $a < c$.
+    Hence the thesis (by LexLess).
+    End.
+    Case $c < a$.
+    Hence the thesis (by LexLess).
+    End.
+
+    Case $a = c$.
+    $b \leq d$ or $d \leq b$ (by LessEqTotal).
+    Hence the thesis (by LexLess).
+    End.
+    Hence the thesis (by LessTotal).
+  \end{proof}
+
+  \begin{lemma}[LexTransitive]
+    Assume $\lexle{a}{b}{c}{d}$ and $\lexle{c}{d}{e}{f}$.
+    Then $\lexle{a}{b}{e}{f}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a < c$ or ($a = c$ and $b \leq d$) (by LexLess).
+    (2) $c < e$ or ($c = e$ and $d \leq f$) (by LexLess).
+    Case $a < c$.
+    $a < e$ (by 2, LessTransitive).
+    Hence the thesis (by LexLess).
+    End.
+    Case $a = c$ and $b \leq d$.
+
+    Case $c < e$.
+    Hence the thesis (by LexLess).
+    End.
+    Case $c = e$ and $d \leq f$.
+
+    $b \leq f$ (by LessEqTransitive).
+    Hence the thesis (by LexLess).
+    End.
+    Hence the thesis (by 2).
+    End.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[LexAbscissa]
+    Assume $\lexle{a}{b}{c}{d}$.
+    Then $a \leq c$ and (if $a = c$ then $b \leq d$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by LexLess, LessEq, LessIrreflexive).
+  \end{proof}
+
+  \begin{definition}[LexMinimum]
+    $\lexmin{X}{Y}{n}$ iff for all natural numbers $k$ if $k < n$ then $\lexle{X(0)}{Y(0)}{X(k)}{Y(k)}$.
+  \end{definition}
+
+  \begin{definition}[LexLeast]
+    $\lexleast{X}{Y}{n}{i}$ iff $i < n$ and for all natural numbers $k$ if $k < n$ then $\lexle{X(i)}{Y(i)}{X(k)}{Y(k)}$.
+  \end{definition}
+
+  \begin{theorem}[LexMinExists]
+    For all natural numbers $n$ if $0 < n$ then there exists a natural number $i$ such that $\lexleast{X}{Y}{n}{i}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Assume $0 < n$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor, LessIrreflexive).
+    (1) $n = m + 1$ and $m < n$ (by SubAdd, LessSuccessor).
+    (2) $m \prec n$ (by 1, InductionOrder).
+    (3) $X(m)$ is a real number and $Y(m)$ is a real number (by RealSequence).
+
+    Case $m = 0$.
+    (a) For all natural numbers $k$ if $k < n$ then $k = 0$ (by 1, LessSuccessorLessEq, NaturalNonnegative, LessEqAntisymmetric, ZeroAdd).
+    (b) $\lexle{X(0)}{Y(0)}{X(0)}{Y(0)}$ (by LexLess, LessEqReflexive, RealSequence, ZeroNatural).
+    (c) $\lexleast{X}{Y}{n}{0}$ (by a, b, 1, ZeroNatural, LexLeast).
+    Hence the thesis (by c, ZeroNatural).
+    End.
+
+    Case $m \neq 0$.
+    (a) $0 < m$ (by NonzeroPositive).
+    Take a natural number $i$ such that $\lexleast{X}{Y}{m}{i}$ (by a, 2).
+    (a1) $i < m$ and for all natural numbers $k$ if $k < m$ then $\lexle{X(i)}{Y(i)}{X(k)}{Y(k)}$ (by LexLeast).
+    (b) $i < n$ (by 1, a1, LessTransitive).
+
+    Case $\lexle{X(i)}{Y(i)}{X(m)}{Y(m)}$.
+    (b1) For all natural numbers $k$ if $k < n$ then $\lexle{X(i)}{Y(i)}{X(k)}{Y(k)}$ (by 1, a1, LessSuccessorLessEq, LessEq).
+    (b2) $\lexleast{X}{Y}{n}{i}$ (by b, b1, LexLeast).
+    Hence the thesis (by b2).
+    End.
+
+    Case it is wrong that $\lexle{X(i)}{Y(i)}{X(m)}{Y(m)}$.
+    (c) $\lexle{X(m)}{Y(m)}{X(i)}{Y(i)}$ (by LexTotal, RealSequence).
+    (d) For all natural numbers $k$ if $k < n$ then $\lexle{X(m)}{Y(m)}{X(k)}{Y(k)}$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+
+    $k \leq m$ (by 1, LessSuccessorLessEq).
+    Case $k < m$.
+    $\lexle{X(i)}{Y(i)}{X(k)}{Y(k)}$ (by a1).
+    Hence the thesis (by c, LexTransitive, RealSequence).
+    End.
+
+    Case $k = m$.
+    Hence the thesis (by LexLess, LessEqReflexive, RealSequence).
+    End.
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (e) $\lexleast{X}{Y}{n}{m}$ (by 1, d, LexLeast).
+    Hence the thesis (by e).
+    End.
+    Hence the thesis.
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[RotateToMin]
+    Assume $\simple{X}{Y}{n}$ and $\lexleast{X}{Y}{n}{i}$.
+    Let $m$ be a natural number. Assume $i + m = n$.
+    Assume $Z$ rotates $X$ by $i$ and $m$ and $W$ rotates $Y$ by $i$ and $m$.
+    Then $\simple{Z}{W}{n}$ and $\lexmin{Z}{W}{n}$.
+  \end{theorem}
+  \begin{proof}
+    (0l) $i < n$ and for all natural numbers $k$ if $k < n$ then $\lexle{X(i)}{Y(i)}{X(k)}{Y(k)}$ (by LexLeast).
+    (1) $i + m = n$ and $m + i = n$ (by AddCommutative).
+    (3) $\simple{Z}{W}{n}$ (by 1, RotationSimple).
+    (4) $Z(0) = X(i)$ and $W(0) = Y(i)$.
+    Proof.
+    $0 \leq m$ (by NaturalNonnegative).
+
+    $Z(0) = X(i + 0)$ and $W(0) = Y(i + 0)$ (by Rotates, ZeroNatural).
+    Hence the thesis (by AddZero).
+    Qed.
+    (5) $\lexmin{Z}{W}{n}$.
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < n$.
+    (a) $k < m + i$ (by 1).
+    Take a natural number $k'$ such that $k'$ corresponds to $k$ under $i$ and $m$ and $k' < i + m$ (by a, CorrespondenceExists).
+    (b) $Z(k) = X(k')$ (by a, CorrespondingEdges).
+    (c) $W(k) = Y(k')$ (by a, CorrespondingEdges).
+
+    (d) $k' < n$ (by 1).
+    (e) $\lexle{X(i)}{Y(i)}{X(k')}{Y(k')}$ (by d, 0l).
+    Hence $\lexle{Z(0)}{W(0)}{Z(k)}{W(k)}$ (by 4, b, c, e).
+    Qed.
+    Hence the thesis (by 1, 3, 5).
+  \end{proof}
+
+  \begin{lemma}[LexBetween]
+    Assume $e \leq g$ and $e \leq h$ and $0 \leq t$ and $t \leq 1$ and $e = g + (t * (h - g))$.
+    Then $t = 0$ or $t = 1$ or ($g = e$ and $h = e$).
+  \end{lemma}
+  \begin{proof}
+    Case $g \leq h$.
+    (a) $g \leq g + (t * (h - g))$ (by ConvexLower, LessEqReflexive).
+    (b) $e = g$ (by a, LessEqAntisymmetric).
+    (c) $t * (h - g) = 0$ (by b, AddCancelLeft, AddZero).
+    Case $t = 0$.
+    Hence the thesis.
+    End.
+    Case $t \neq 0$.
+    $h - g = 0$ (by c, RealZeroProduct).
+
+    $h = g$ (by SubZeroEq).
+    Hence the thesis (by b).
+    End.
+    Hence the thesis.
+    End.
+    Case $h \leq g$.
+    (a) $h \leq g + (t * (h - g))$ (by ConvexLower, LessEqReflexive).
+    (b) $e = h$ (by a, LessEqAntisymmetric).
+    (c) $(1 - t) * (g - h) = 0$.
+
+    Proof.
+    $g + (t * (h - g)) = h$ (by b).
+    $t * (h - g) = -(t * (g - h))$ (by NegSub, MulNegative).
+    $g - (t * (g - h)) = h$.
+
+    $(g - h) - (t * (g - h)) = 0$ (by AddSub, SubSub, AddCommutative, SubSelf).
+    Hence the thesis (by MulOneMinus, MulCommutative).
+    Qed.
+    Case $t = 1$.
+    Hence the thesis.
+    End.
+
+    Case $t \neq 1$.
+    $1 - t \neq 0$ (by SubZeroEq).
+    $g - h = 0$ (by c, RealZeroProduct).
+    $g = h$ (by SubZeroEq).
+    Hence the thesis (by b).
+    End.
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{theorem}[CornerNondegenerate]
+    Assume $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $\lexmin{X}{Y}{l + 2}$.
+    Then $\dt{X(l + 1)}{Y(l + 1)}{X(0)}{Y(0)}{X(1)}{Y(1)} \neq 0$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cyc{X}{Y}{l + 2}$ and $\distvx{X}{Y}{l + 2}$ and $\edgesmeet{X}{Y}{l + 2}$ (by SimplePolygon).
+    (0a) $l < l + 1$ and $l + 1 < l + 2$ and $1 < l + 2$ and $0 < l + 2$ and $l + 2 = (l + 1) + 1$ and $l + 1 \neq 1$ and $l + 1 \neq 0$ (by EarIndices).
+    Take real numbers $p,q,u,v,w,z$ such that $p = X(l + 1)$ and $q = Y(l + 1)$ and $u = X(0)$ and $v = Y(0)$ and $w = X(1)$ and $z = Y(1)$ (by RealSequence, SuccessorNatural, OneNatural, ZeroNatural).
+    (0b) $X(l + 2) = u$ and $Y(l + 2) = v$ (by 0, ClosedPolygon).
+
+    (1) $\lexle{u}{v}{p}{q}$ and $\lexle{u}{v}{w}{z}$ (by 0a, LexMinimum, SuccessorNatural, OneNatural).
+    (2) It is wrong that (($u = p$ and $v = q$) or ($u = w$ and $v = z$) or ($p = w$ and $q = z$)).
+    Proof.
+    (a) It is wrong that ($u = p$ and $v = q$) (by 0, 0a, DistinctVertices, ZeroNatural, SuccessorNatural).
+    (b) It is wrong that ($u = w$ and $v = z$) (by 0, 0a, DistinctVertices, ZeroNatural, OneNatural, ZeroNotOne).
+
+    (c) It is wrong that ($p = w$ and $q = z$) (by 0, 0a, DistinctVertices, SuccessorNatural, OneNatural).
+    Hence the thesis (by a, b, c).
+    Qed.
+    (3) For all real numbers $x,y$ ($\oned{X}{Y}{0}{x}{y}$ iff $\onseg{u}{v}{w}{z}{x}{y}$) (by OnEdge, ZeroAdd, ZeroNatural).
+    (4) For all real numbers $x,y$ ($\oned{X}{Y}{l + 1}{x}{y}$ iff $\onseg{p}{q}{u}{v}{x}{y}$) (by 0a, 0b, OnEdge, SuccessorNatural).
+
+    Assume the contrary.
+    (5) $\onseg{p}{q}{u}{v}{w}{z}$ or $\onseg{u}{v}{w}{z}{p}{q}$ or $\onseg{w}{z}{p}{q}{u}{v}$ (by Collinear).
+    Case $\onseg{p}{q}{u}{v}{w}{z}$.
+    (a) $\oned{X}{Y}{l + 1}{X(1)}{Y(1)}$ (by 4).
+    (b) $l + 1 = 1$ or $(l + 1) + 1 = 1$ or ($1 = 0$ and $(l + 1) + 1 = l + 2$) (by a, 0, 0a, VertexOnEdge, OneNatural, SuccessorNatural).
+
+    Contradiction (by b, 0a, SuccessorInjective, SuccessorNonzero, ZeroNotOne).
+    End.
+    Case $\onseg{u}{v}{w}{z}{p}{q}$.
+    (a) $\oned{X}{Y}{0}{X(l + 1)}{Y(l + 1)}$ (by 3).
+    (b) $0 = l + 1$ or $0 + 1 = l + 1$ or ($l + 1 = 0$ and $0 + 1 = l + 2$) (by a, 0, 0a, VertexOnEdge, ZeroNatural, SuccessorNatural).
+
+    Contradiction (by b, 0a, ZeroAdd).
+    End.
+    Case $\onseg{w}{z}{p}{q}{u}{v}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $u = w + (t * (p - w))$ and $v = z + (t * (q - z))$ (by OnSegment).
+    (a) $u \leq w$ and $u \leq p$ (by 1, LexAbscissa).
+
+    (b) $t = 0$ or $t = 1$ or ($w = u$ and $p = u$) (by a, LexBetween).
+    (c) If $t = 0$ then $u = w$ and $v = z$ (by MulZero, AddZero).
+    (d) If $t = 1$ then $u = p$ and $v = q$ (by OneMul, AddSubCancel).
+    Case $w = u$ and $p = u$.
+    (e) $v \leq z$ and $v \leq q$ (by 1, LexAbscissa).
+
+    (f) $t = 0$ or $t = 1$ or ($z = v$ and $q = v$) (by e, LexBetween).
+    Contradiction (by c, d, f, 2).
+    End.
+    Contradiction (by b, c, d, 2).
+    End.
+    Hence the thesis (by 5).
+  \end{proof}
+\end{forthel}
+
+
+\section{The deepest vertex exists}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{definition}[CornerHas]
+    $\cornerhas{X}{Y}{l}{n}{p}{q}{u}{v}{w}{z}$ iff there exists a natural number $k$ such that $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$.
+  \end{definition}
+
+  \begin{definition}[DeepUpTo]
+    $\deepto{X}{Y}{l}{n}{j}{p}{q}{u}{v}{w}{z}$ iff $2 \leq j$ and $j \leq n$ and $j \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(j)}{Y(j)}$ and for all natural numbers $k$ if $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)}$.
+  \end{definition}
+
+  \begin{theorem}[DeepestUpTo]
+    For all natural numbers $n$ if $\cornerhas{X}{Y}{l}{n}{p}{q}{u}{v}{w}{z}$ then there exists a natural number $j$ such that $\deepto{X}{Y}{l}{n}{j}{p}{q}{u}{v}{w}{z}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Assume $\cornerhas{X}{Y}{l}{n}{p}{q}{u}{v}{w}{z}$.
+    Take a natural number $k'$ such that $2 \leq k'$ and $k' \leq n$ and $k' \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k')}{Y(k')}$ (by CornerHas).
+    (1) $n \neq 0$ (by Two, ZeroLessOne, LessSuccessor, LessTransitive, LessLessEq, LessEqLess, NaturalNonnegative, LessIrreflexive, NotLessEq).
+    Take a natural number $m$ such that $m = n - 1$ (by 1, Predecessor).
+    (2) $n = m + 1$ and $m < n$ (by SubAdd, LessSuccessor).
+    (3) $m \prec n$ (by 2, InductionOrder).
+    (4) For all natural numbers $k$ if $k \leq n$ then $k \leq m$ or $k = n$ (by 2, LessEq, LessSuccessorLessEq).
+    Case $\cornerhas{X}{Y}{l}{m}{p}{q}{u}{v}{w}{z}$.
+    Take a natural number $j$ such that $\deepto{X}{Y}{l}{m}{j}{p}{q}{u}{v}{w}{z}$ (by 3).
+    (j0) $2 \leq j$ and $j \leq m$ and $j \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(j)}{Y(j)}$ and for all natural numbers $k$ if $2 \leq k$ and $k \leq m$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)}$ (by DeepUpTo).
+    (a) $j \leq n$ (by 2, j0, LessEqTransitive, LessEq).
+    Case $n \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(n)}{Y(n)}$ and $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)} < \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)}$.
+    (b) $2 \leq n$ (by a, j0, LessEqTransitive).
+    (c) For all natural numbers $k$ if $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)}$.
+    Proof.
+    (c0) $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)}$ (by LessEqReflexive).
+    Let $k$ be a natural number. Assume $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$.
+    Case $k = n$. Hence the thesis (by c0). End.
+    Case $k \leq m$.
+    (c1) $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)}$ (by j0).
+    (c2) $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)}$ and $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)}$ and $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)}$ are real numbers.
+    (c3) $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)}$ (by LessEq).
+    [prover eprover]
+    Hence the thesis (by c1, c2, c3, LessEqTransitive).
+    [prover vampire]
+    End.
+    Hence the thesis (by 4).
+    Qed.
+    (d) $\deepto{X}{Y}{l}{n}{n}{p}{q}{u}{v}{w}{z}$ (by b, c, LessEqReflexive, DeepUpTo).
+    Hence the thesis (by d).
+    End.
+    Case it is wrong that ($n \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(n)}{Y(n)}$ and $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)} < \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(n)}{Y(n)}$).
+    (b) For all natural numbers $k$ if $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)}$ (by j0, 4, LessTotal, LessEq).
+    (d) $\deepto{X}{Y}{l}{n}{j}{p}{q}{u}{v}{w}{z}$ (by a, b, j0, DeepUpTo).
+    Hence the thesis (by d).
+    End.
+    Hence the thesis.
+    End.
+    Case it is wrong that $\cornerhas{X}{Y}{l}{m}{p}{q}{u}{v}{w}{z}$.
+    (a0) It is wrong that $k' \leq m$ (by CornerHas).
+    (a) $k' = n$ (by 4, a0).
+    (b) For all natural numbers $k$ if $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $k = n$.
+    Proof.
+    Let $k$ be a natural number. Assume $2 \leq k$ and $k \leq n$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$.
+    It is wrong that $k \leq m$ (by CornerHas).
+    Hence the thesis (by 4).
+    Qed.
+    (d) $\deepto{X}{Y}{l}{n}{n}{p}{q}{u}{v}{w}{z}$ (by a, b, LessEqReflexive, DeepUpTo).
+    Hence the thesis (by d).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[DeepestExists]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$.
+    Assume that there exists a natural number $k$ such that $2 \leq k$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$.
+    Then there exists a natural number $j$ such that $\deepvx{X}{Y}{l}{j}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $p = X(l + 1)$ and $q = Y(l + 1)$ and $u = X(0)$ and $v = Y(0)$ and $w = X(1)$ and $z = Y(1)$ (by CornerPosition).
+    (1) $\cornerhas{X}{Y}{l}{l}{p}{q}{u}{v}{w}{z}$ (by CornerHas, LessEqReflexive).
+    Take a natural number $j$ such that $\deepto{X}{Y}{l}{l}{j}{p}{q}{u}{v}{w}{z}$ (by 1, DeepestUpTo).
+    (2) $2 \leq j$ and $j \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(j)}{Y(j)}$ and for all natural numbers $k$ if $2 \leq k$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(j)}{Y(j)}$ (by DeepUpTo, LessEqReflexive).
+    Hence the thesis (by 0, 2, DeepestVertex).
+  \end{proof}
+\end{forthel}
+
+
+\section{The induction}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{definition}[JordanUpTo]
+    $\jordanupto{n}$ iff for all natural numbers $m$ if $m < n$ then for all real sequences $Z,W$ if $\simple{Z}{W}{m}$ then there exists a real number $s$ such that $\jordan{Z}{W}{m}{s}$ and $\jarea{Z}{W}{m}{s}$.
+  \end{definition}
+
+  \begin{theorem}[MinimumCase]
+    Assume $\jordanupto{l + 2}$.
+    Assume $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $\lexmin{X}{Y}{l + 2}$.
+    Then there exists a real number $s$ such that $\jordan{X}{Y}{l + 2}{s}$ and $\jarea{X}{Y}{l + 2}{s}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cyc{X}{Y}{l + 2}$ (by SimplePolygon).
+    (0a) $l < l + 1$ and $l + 1 < l + 2$ and $1 + l = l + 1$ and $l + 2 = (l + 1) + 1$ and $1 + (l + 1) = l + 2$ (by EarIndices).
+    Take real numbers $p,q,u,v,w,z$ such that $p = X(l + 1)$ and $q = Y(l + 1)$ and $u = X(0)$ and $v = Y(0)$ and $w = X(1)$ and $z = Y(1)$ (by RealSequence, SuccessorNatural, OneNatural, ZeroNatural).
+    (1) $\dt{p}{q}{u}{v}{w}{z} \neq 0$ (by CornerNondegenerate).
+    (2) $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ (by 1, CornerPosition).
+    Case $\earpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$.
+    Take a real sequence $Z$ such that $\rng{Z}{X}{1}{l}$ (by RangeExists, OneNatural).
+
+    Take a real sequence $W$ such that $\rng{W}{Y}{1}{l}$ (by RangeExists, OneNatural).
+    (a) $\diagclear{X}{Y}{1}{l}$ (by EarDiagonal).
+    (b) $1 + l \leq l + 2$ (by 0a, LessEq).
+    (b1) $0 < 1$ or $1 + l < l + 2$ (by ZeroLessOne).
+    (b2) $1$ is a natural number and $l + 2$ is a natural number (by OneNatural, SumNatural, TwoNatural).
+    (c) $\simple{Z}{W}{l + 1}$ (by a, b, b1, b2, RangeSimple).
+    (d) There exists a real number $s$ such that $\jordan{Z}{W}{l + 1}{s}$ and $\jarea{Z}{W}{l + 1}{s}$ (by c, 0a, JordanUpTo, SuccessorNatural).
+
+    Take a real number $s$ such that $\jordan{Z}{W}{l + 1}{s}$ and $\jarea{Z}{W}{l + 1}{s}$ (by d).
+    (e) $\jordan{X}{Y}{l + 2}{s}$ (by EarJordan).
+    (f) $\jarea{X}{Y}{l + 2}{s}$ (by EarArea).
+    Hence the thesis (by e, f).
+    End.
+    Case it is wrong that $\earpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$.
+    (a) There exists a natural number $k$ such that $2 \leq k$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ (by 2, EarPosition).
+
+    Take a natural number $j$ such that $\deepvx{X}{Y}{l}{j}$ (by a, DeepestExists).
+    (b) $\leftmost{X}{l + 2}$.
+    Proof.
+    Let $k$ be a natural number. Assume $k \leq l + 2$.
+    Case $k = l + 2$.
+    Hence $X(0) \leq X(k)$ (by 0, ClosedPolygon, LessEqReflexive, RealSequence).
+    End.
+
+    Case $k \neq l + 2$.
+    $k < l + 2$ (by LessEq).
+    $\lexle{X(0)}{Y(0)}{X(k)}{Y(k)}$ (by LexMinimum).
+    Hence $X(0) \leq X(k)$ (by LexAbscissa, RealSequence).
+    End.
+    Hence the thesis (by Leftmost).
+    Qed.
+
+    Take real numbers $c,d$ such that $c = X(j)$ and $d = Y(j)$ (by RealSequence).
+    (c) $\diagpos{X}{Y}{l}{j}{c}{d}$ (by b, DiagonalPosition).
+    (d) $2 \leq j$ and $j \leq l$ (by c, 2, DiagFacts).
+    Take a natural number $m$ such that $m = (l + 2) - j$ (by d, DifferenceNatural, LessEqTransitive, LessEqAdd, AddZero, NaturalNonnegative).
+    Take a real sequence $Z$ such that $\rng{Z}{X}{0}{j}$ (by RangeExists, ZeroNatural).
+    Take a real sequence $W$ such that $\rng{W}{Y}{0}{j}$ (by RangeExists, ZeroNatural).
+
+    Take a real sequence $U$ such that $\rng{U}{X}{j}{m}$ (by RangeExists).
+    Take a real sequence $V$ such that $\rng{V}{Y}{j}{m}$ (by RangeExists).
+    (e) $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$ (by DiagonalParts).
+    (f) $\simple{Z}{W}{j + 1}$ and $\simple{U}{V}{m + 1}$ and $j + 1 < l + 2$ and $m + 1 < l + 2$ (by 2, c, e, PartsFacts).
+    (g) There exists a real number $s$ such that $\jordan{Z}{W}{j + 1}{s}$ and $\jarea{Z}{W}{j + 1}{s}$ (by f, JordanUpTo, SuccessorNatural).
+    (h) There exists a real number $s'$ such that $\jordan{U}{V}{m + 1}{s'}$ and $\jarea{U}{V}{m + 1}{s'}$ (by f, JordanUpTo, SuccessorNatural).
+
+    Take a real number $s$ such that $\jordan{Z}{W}{j + 1}{s}$ and $\jarea{Z}{W}{j + 1}{s}$ (by g).
+    Take a real number $s'$ such that $\jordan{U}{V}{m + 1}{s'}$ and $\jarea{U}{V}{m + 1}{s'}$ (by h).
+    (i) $\jordan{X}{Y}{l + 2}{s}$ (by 2, c, e, DiagonalJordan).
+    (j) $\jarea{X}{Y}{l + 2}{s}$ (by 2, c, e, DiagonalArea).
+    Hence the thesis (by i, j).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[PolygonJordan]
+    For all natural numbers $n$ for all real sequences $X,Y$ if $\simple{X}{Y}{n}$ then there exists a real number $s$ such that $\jordan{X}{Y}{n}{s}$ and $\jarea{X}{Y}{n}{s}$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\jordanupto{n}$.
+    Proof.
+    Let $m$ be a natural number. Assume $m < n$.
+    (a) $m \prec n$ (by InductionOrder).
+
+    Let $Z,W$ be real sequences. Assume $\simple{Z}{W}{m}$.
+    Hence there exists a real number $s$ such that $\jordan{Z}{W}{m}{s}$ and $\jarea{Z}{W}{m}{s}$ (by a).
+    Qed.
+    Let $X,Y$ be real sequences. Assume $\simple{X}{Y}{n}$.
+    (1) $3 \leq n$ (by SimplePolygon).
+    Case $n = 3$.
+    Take a real number $s$ such that $s = \sgn{\dt{X(0)}{Y(0)}{X(1)}{Y(1)}{X(2)}{Y(2)}}$ (by RealSequence, ZeroNatural, OneNatural, Two, SuccessorNatural).
+    (a) $\jordan{X}{Y}{3}{s}$ (by TriangleJordan).
+
+    (b) $\jarea{X}{Y}{3}{s}$ (by TriangleAreaProperty).
+    Hence the thesis (by a, b).
+    End.
+    Case $n \neq 3$.
+    (a) $3 < n$ (by 1, LessEq).
+    (b) $2 \leq n$ and $0 < n$.
+    Proof.
+    $2 < 3$ (by Three, LessSuccessor).
+
+    $0 < 2$ (by TwoPositive).
+    Hence the thesis (by a, LessTransitive, LessEq).
+    Qed.
+    Take a natural number $l$ such that $l = n - 2$ (by b, TwoNatural, DifferenceNatural).
+    (c) $n = l + 2$ (by AddSubCancel, AddCommutative).
+    (d) $2 \leq l$.
+    Proof.
+    (d0) $3 < l + 2$ (by a, c).
+
+    (d0a) $3$ is a natural number (by Three, TwoNatural, SuccessorNatural).
+    (d1) $3 + 1 \leq l + 2$ (by d0, d0a, Discrete, SumNatural, TwoNatural).
+    (d2) $3 + 1 = 2 + 2$ (by Three, Two, AddAssociative).
+    (d3) $0 \leq (l + 2) - (2 + 2)$ (by d1, d2, LessEqSub).
+    (d4) $(l + 2) - (2 + 2) = l - 2$ (by SubSub, AddSub).
+    Hence the thesis (by d3, d4, SubLessEq).
+    Qed.
+
+    Take a natural number $i$ such that $\lexleast{X}{Y}{n}{i}$ (by b, LexMinExists).
+    (d6) $i < n$ and for all natural numbers $k$ if $k < n$ then $\lexle{X(i)}{Y(i)}{X(k)}{Y(k)}$ (by LexLeast).
+    Take a natural number $m$ such that $m = n - i$ (by d6, DifferenceNatural, LessEq).
+    (d5) $i + m = n$ (by AddSubCancel).
+    (d7a) $\cyc{X}{Y}{n}$ (by SimplePolygon).
+    (d7) $X(i + m) = X(0)$ and $Y(i + m) = Y(0)$ (by d5, d7a, ClosedPolygon).
+    Take a real sequence $Z$ such that $Z$ rotates $X$ by $i$ and $m$ (by d7, RotationExists).
+
+    Take a real sequence $W$ such that $W$ rotates $Y$ by $i$ and $m$ (by d7, RotationExists).
+    (d8) $\simple{Z}{W}{n}$ and $\lexmin{Z}{W}{n}$ (by d5, RotateToMin).
+    (e) $\jordanupto{l + 2}$ (by 0, c).
+    Take a real number $s$ such that $\jordan{Z}{W}{l + 2}{s}$ and $\jarea{Z}{W}{l + 2}{s}$ (by c, d, d8, e, MinimumCase).
+    (f) $m + i = n$ and $i + m = n$ (by d5, AddCommutative).
+    (g) $\jordan{Z}{W}{m + i}{s}$ and $\jarea{Z}{W}{m + i}{s}$ (by c, f).
+    (h) $\jordan{X}{Y}{i + m}{s}$ (by g, RotationJordan).
+
+    (k) $\jarea{X}{Y}{i + m}{s}$ (by g, RotationArea).
+    Hence the thesis (by f, h, k).
+    End.
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,687 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Harmonic Sums and Euler's Constant}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The harmonic sum $H(N) = \sumup{\rcp}{N} = 1 + \frac12 + \dots + \frac1N$
+differs from $\log(N)$ by Euler's constant $\gamma$ up to an error of at
+most $1/N$. The proof of the prime number theorem (Wiedijk \#5) needs
+this with the error term $O(1/x)$, because the constant $\gamma$ cancels
+in Selberg's formula. Everything is done by telescoping, without
+integrals:
+\begin{itemize}
+\item \emph{LogIncrement}: $\frac{1}{n+1} \leq \log(n+1) - \log(n) \leq \frac1n$
+  for $n \geq 1$ (from $1 - 1/y \leq \log(y) \leq y - 1$);
+\item the excess $\hexc(n) = \frac1n - (\log(n+1) - \log(n))$ lies between
+  $0$ and $\frac1n - \frac1{n+1}$ (\emph{ExcessBounds}), and
+  $H(N) = \log(N+1) + \sumup{\hexc}{N}$ (\emph{HarmonicIdentity});
+\item \emph{EulerExists}, \emph{EulerBounds}: the series of the excesses
+  has nonnegative terms and partial sums at most $1$, so it has a sum
+  $\gamma$, and $\sumup{\hexc}{N} \leq \gamma \leq \sumup{\hexc}{N} + \frac1{N+1}$;
+\item \emph{HarmonicEuler}: $0 \leq H(N) - \log(N) - \gamma \leq 1/N$ for
+  $N \geq 1$, and \emph{HarmonicEulerReal}: for real $x \geq 1$,
+  $\abs{H(\flr{x}) - \log(x) - \gamma} \cdot x \leq 2$;
+\item \emph{HarmonicLower}, \emph{HarmonicUpper}:
+  $\log(N+1) \leq H(N) \leq \log(N+1) + 1$.
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/logarithm.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/floors.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/sums-from-one.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{The sequences}
+
+\noindent
+The reciprocals $\rcp(n) = 1/n$, the shifted logarithms
+$\lgs(n) = \log(n+1)$ and the excesses $\hexc(n)$ are real sequences; at
+$n = 0$ the first and the last have the value $0$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[OneReciprocal]
+    $1$ is nonzero and $1/1 = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1$ is nonzero (by ZeroNotOne).
+    (2) $1 * 1 = 1$ (by MulOne).
+    Hence $1/1 = 1$ (by 1, 2, ReciprocalUnique).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalSequenceExists]
+    There exists a real sequence $u$ such that $\dom(u) = \mathbb{N}$ and $u(0) = 0$ and for all natural numbers $n$ if $n \neq 0$ then $u(n) = 1/n$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ u(n) = \begin{cases} 0 & : n = 0 \\ 1/n & : n \neq 0 \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(u)$ and $u(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Case $n = 0$. End.
+    Case $n \neq 0$. $1/n$ is a real number. End.
+    End.
+
+    Hence $u$ is a real sequence (by RealSequence).
+  \end{proof}
+
+  \begin{definition}[ReciprocalSequence]
+    $\rcp$ is a real sequence $u$ such that $\dom(u) = \mathbb{N}$ and $u(0) = 0$ and for all natural numbers $n$ if $n \neq 0$ then $u(n) = 1/n$.
+  \end{definition}
+
+  \begin{lemma}[RcpValues]
+    $\rcp$ is a real sequence and $\rcp(0) = 0$ and (if $n \neq 0$ then $\rcp(n) = 1/n$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $u$ such that $u(0) = 0$ and for all natural numbers $i$ if $i \neq 0$ then $u(i) = 1/i$ (by ReciprocalSequenceExists).
+    Hence the thesis (by ReciprocalSequence).
+  \end{proof}
+
+  \begin{lemma}[ShiftedLogExists]
+    There exists a real sequence $b$ such that $\dom(b) = \mathbb{N}$ and for all natural numbers $n$ we have $0 < n + 1$ and $b(n) = \logn{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $0 < n + 1$ and $\logn{n + 1}$ is a real number.
+
+    Proof.
+    Let $n$ be a natural number.
+    $1 \leq n + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    Hence $0 < n + 1$ and $\logn{n + 1}$ is a real number (by LogNonnegative, LogProperty).
+    Qed.
+
+    Define $b(n) = \logn{n + 1}$ for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(b)$ and $b(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $\logn{n + 1}$ is a real number (by 1).
+    End.
+
+    Hence $b$ is a real sequence (by RealSequence).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[ShiftedLog]
+    $\lgs$ is a real sequence $b$ such that $\dom(b) = \mathbb{N}$ and for all natural numbers $n$ we have $0 < n + 1$ and $b(n) = \logn{n + 1}$.
+  \end{definition}
+
+  \begin{lemma}[LgsValues]
+    $\lgs$ is a real sequence and $0 < n + 1$ and $\lgs(n) = \logn{n + 1}$ and $\lgs(0) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $b$ such that for all natural numbers $i$ we have $0 < i + 1$ and $b(i) = \logn{i + 1}$ (by ShiftedLogExists).
+    (1) $\lgs$ is a real sequence and for all natural numbers $i$ we have $0 < i + 1$ and $\lgs(i) = \logn{i + 1}$ (by ShiftedLog).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\lgs(0) = \logn{1}$ (by 1, ZeroNatural).
+    Hence the thesis (by 1, LogOne).
+  \end{proof}
+
+  \begin{lemma}[LogIncrement]
+    Assume $n \neq 0$.
+    Then $0 < n$ and $0 < n + 1$ and $1/(n + 1) \leq \logn{n + 1} - \logn{n}$ and $\logn{n + 1} - \logn{n} \leq 1/n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < n$ (by NonzeroPositive).
+    (2) $0 < n + 1$ (by 1, LessSuccessor, LessTransitive).
+    (3) $n$ is nonzero and $n + 1$ is nonzero (by 1, 2, ReciprocalPositive).
+    Take real numbers $p,q$ such that $p = 1/n$ and $q = 1/(n + 1)$.
+    (4) $n * p = 1$ and $(n + 1) * q = 1$ (by 3, MulReciprocal).
+
+    (5) $\logn{n + 1} - \logn{n} \leq p$.
+
+    Proof.
+    (a) $\logn{(n + 1) * p} = \logn{n + 1} - \logn{n}$ (by 1, 2, LogQuotient).
+    $0 < (n + 1) * p$ (by 1, 2, LogQuotient).
+    (b) $\logn{(n + 1) * p} \leq ((n + 1) * p) - 1$ (by LogBelowLine).
+    $(n + 1) * p = (n * p) + (1 * p)$ (by DistributiveRight).
+    $(n + 1) * p = 1 + p$ (by 4, OneMul).
+    $(1 + p) - 1 = p$ (by AddSubLeft).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (6) $q \leq \logn{n + 1} - \logn{n}$.
+
+    Proof.
+    (a) $\logn{n * q} = \logn{n} - \logn{n + 1}$ (by 1, 2, LogQuotient).
+    $0 < n * q$ (by 1, 2, LogQuotient).
+    (b) $\logn{n * q} \leq (n * q) - 1$ (by LogBelowLine).
+    $(n * q) + (1 * q) = 1$ (by 4, DistributiveRight).
+    $(n * q) + q = 1$ (by OneMul).
+
+    (c) $(n * q) - 1 = -q$ (by SubSelf, AddSubCancel, AddSub).
+    (d) $\logn{n} - \logn{n + 1} \leq -q$ (by a, b, c).
+    $-(-q) \leq -(\logn{n} - \logn{n + 1})$ (by d, NegLessEq).
+    $-(\logn{n} - \logn{n + 1}) = \logn{n + 1} - \logn{n}$ (by NegSub).
+    Hence the thesis (by NegNeg).
+    Qed.
+
+    Hence the thesis (by 1, 2, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[ExcessExists]
+    There exists a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and $c(0) = 0$ and for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $c(n) = (1/n) - (\logn{n + 1} - \logn{n})$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $0 < n + 1$ and $(1/n) - (\logn{n + 1} - \logn{n})$ is a real number.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $n \neq 0$.
+    $0 < n$ and $0 < n + 1$ (by LogIncrement).
+    Hence the thesis (by LogProperty, ReciprocalPositive).
+    Qed.
+
+    Define \[ c(n) = \begin{cases} 0 & : n = 0 \\ (1/n) - (\logn{n + 1} - \logn{n}) & : n \neq 0 \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Case $n = 0$. End.
+    Case $n \neq 0$. Hence the thesis (by 1). End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[Excess]
+    $\hexc$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and $c(0) = 0$ and for all natural numbers $n$ if $n \neq 0$ then $0 < n$ and $c(n) = (1/n) - (\logn{n + 1} - \logn{n})$.
+  \end{definition}
+
+  \begin{lemma}[ExcessValues]
+    $\hexc$ is a real sequence and $\hexc(0) = 0$ and (if $n \neq 0$ then $0 < n$ and $\hexc(n) = (1/n) - (\logn{n + 1} - \logn{n})$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that $c(0) = 0$ and for all natural numbers $i$ if $i \neq 0$ then $0 < i$ and $c(i) = (1/i) - (\logn{i + 1} - \logn{i})$ (by ExcessExists).
+    Hence the thesis (by Excess).
+  \end{proof}
+
+  \begin{lemma}[ExcessBounds]
+    Assume $n \neq 0$.
+    Then $0 \leq \hexc(n)$ and $\hexc(n) \leq (1/n) - (1/(n + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < n$ and $0 < n + 1$ and $1/(n + 1) \leq \logn{n + 1} - \logn{n}$ and $\logn{n + 1} - \logn{n} \leq 1/n$ (by LogIncrement).
+    (2) $\hexc(n) = (1/n) - (\logn{n + 1} - \logn{n})$ (by ExcessValues).
+    Take real numbers $p,q,d$ such that $p = 1/n$ and $q = 1/(n + 1)$ and $d = \logn{n + 1} - \logn{n}$ (by 1, ReciprocalPositive, LogProperty).
+    $0 \leq p - d$ (by 1, LessEqSub).
+    $p - d \leq p - q$ (by 1, SubAntitone).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The harmonic identity}
+
+\noindent
+For $n \geq 1$ we have $\rcp(n) - \hexc(n) = \log(n+1) - \log(n) =
+\lgs(n) - \lgs(n-1)$, so the sum of these differences telescopes to
+$\lgs(N) - \lgs(0) = \log(N+1)$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[HarmonicIdentity]
+    $\sumup{\rcp}{N} = \logn{N + 1} + \sumup{\hexc}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rcp$ is a real sequence and $\hexc$ is a real sequence and $\lgs$ is a real sequence (by RcpValues, ExcessValues, LgsValues).
+    Define $d(i) = \rcp(i) - \hexc(i)$ for $i$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $i$ we have $i \in \dom(d)$ and $d(i)$ is a real number.
+    Let $i$ be a natural number.
+    Then $i \in \mathbb{N}$.
+    $\rcp(i)$ is a real number and $\hexc(i)$ is a real number (by 1, RealSequence).
+    $i \in \dom(d)$.
+    $d(i) = \rcp(i) - \hexc(i)$.
+    Hence $d(i)$ is a real number.
+    End.
+
+    (2) $d$ is a real sequence (by RealSequence).
+    (2a) For all natural numbers $i$ we have $d(i) = \rcp(i) - \hexc(i)$.
+
+    (3) For all natural numbers $i$ we have $d(i + 1) = \lgs(i + 1) - \lgs(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a natural number $n$ such that $n = i + 1$ (by SuccessorNatural).
+    (a) $n \neq 0$ (by SuccessorNonzero).
+    (b) $\rcp(n) = 1/n$ (by a, RcpValues).
+
+    (c) $\hexc(n) = (1/n) - (\logn{n + 1} - \logn{n})$ (by a, ExcessValues).
+    (d) $\lgs(n) = \logn{n + 1}$ and $\lgs(i) = \logn{n}$ (by LgsValues).
+    Take real numbers $p,u,v$ such that $p = 1/n$ and $u = \logn{n + 1}$ and $v = \logn{n}$ (by a, LogIncrement, ReciprocalPositive, LogProperty).
+    $p - (p - (u - v)) = u - v$ (by SubSubCancel).
+    Hence $d(n) = \lgs(n) - \lgs(i)$ (by b, c, d).
+    Qed.
+
+    (4) $\sumup{d}{N} = \lgs(N) - \lgs(0)$ (by 1, 2, 3, UptoTelescope).
+    (5) $\lgs(N) = \logn{N + 1}$ and $\lgs(0) = 0$ (by LgsValues).
+    (6) $\sumup{d}{N} = \sumup{\rcp}{N} - \sumup{\hexc}{N}$ (by 1, 2, 2a, UptoSub).
+    Take real numbers $H,E,L$ such that $H = \sumup{\rcp}{N}$ and $E = \sumup{\hexc}{N}$ and $L = \logn{N + 1}$ (by 1, UptoReal, LgsValues, LogProperty).
+    $H - E = L$ (by 4, 5, 6, SubZero).
+    Hence $H = L + E$ (by SubAdd, AddCommutative).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Euler's constant}
+
+\noindent
+The excesses are nonnegative, and $\sumup{\hexc}{N} + \frac1{N+1}$
+decreases with $N$, because $\hexc(N+1) \leq \frac1{N+1} - \frac1{N+2}$.
+So all partial sums are at most $1$, the series has a sum $\gamma$, and
+no partial sum after $N$ exceeds $\sumup{\hexc}{N} + \frac1{N+1}$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[ExcessNonnegative]
+    $0 \leq \hexc(i)$ and $0 \leq \sumup{\hexc}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hexc$ is a real sequence and $\hexc(0) = 0$ (by ExcessValues).
+    (2) For all natural numbers $j$ we have $0 \leq \hexc(j)$.
+
+    Proof.
+    Let $j$ be a natural number.
+    Case $j = 0$. Hence the thesis (by 1, LessEqReflexive). End.
+    Case $j \neq 0$. Hence the thesis (by ExcessBounds). End.
+    Qed.
+
+    For all natural numbers $j$ if $1 \leq j$ then $0 \leq \hexc(j)$ (by 2).
+    Hence $0 \leq \sumup{\hexc}{N}$ (by 1, UptoNonnegative).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[ExcessTail]
+    For all natural numbers $k$ we have $\sumup{\hexc}{N + k} + (1/((N + k) + 1)) \leq \sumup{\hexc}{N} + (1/(N + 1))$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+    (0) $0 < N + 1$ (by NaturalNonnegative, LessSuccessor, LessEqLess).
+    (1) $\hexc$ is a real sequence (by ExcessValues).
+
+    Case $k = 0$.
+    $N + 0 = N$ (by AddZero).
+    Hence the thesis (by 0, 1, UptoReal, ReciprocalPositive, LessEqReflexive).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    Then $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+    (a) $\sumup{\hexc}{N + m} + (1/((N + m) + 1)) \leq \sumup{\hexc}{N} + (1/(N + 1))$.
+    Take a natural number $n$ such that $n = (N + m) + 1$ (by SumNatural, SuccessorNatural).
+    (b) $N + k = n$ (by AddAssociative).
+    (c) $n \neq 0$ (by SumNatural, SuccessorNonzero).
+
+    (d) $\hexc(n) \leq (1/n) - (1/(n + 1))$ (by c, ExcessBounds).
+    (e0) $N + m$ is a natural number and $\hexc$ is a real sequence (by SumNatural, ExcessValues).
+    (e) $\sumup{\hexc}{(N + m) + 1} = \sumup{\hexc}{N + m} + \hexc((N + m) + 1)$ (by e0, UptoStep).
+    Take real numbers $S,e,p,q$ such that $S = \sumup{\hexc}{N + m}$ and $e = \hexc(n)$ and $p = 1/n$ and $q = 1/(n + 1)$ (by 1, SumNatural, UptoReal, RealSequence, c, LogIncrement, ReciprocalPositive).
+
+    (f) $(S + e) + q \leq (S + (p - q)) + q$ (by d, LessEqAdd, LessEqAddBoth, LessEqReflexive).
+    $(S + (p - q)) + q = S + p$ (by AddAssociative, SubAdd).
+    (g) $(S + e) + q \leq S + p$ (by f).
+    (h) $\sumup{\hexc}{n} + (1/(n + 1)) \leq \sumup{\hexc}{N + m} + (1/((N + m) + 1))$ (by e, g).
+    (i) $\sumup{\hexc}{n} + (1/(n + 1)) \leq \sumup{\hexc}{N} + (1/(N + 1))$.
+
+    Proof.
+    [prover eprover]
+    Hence the thesis (by a, h, LessEqTransitive).
+    [prover vampire]
+    Qed.
+    Hence the thesis (by b, i).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ExcessBelow]
+    Assume $N \leq M$.
+    Then $0 < N + 1$ and $\sumup{\hexc}{M} \leq \sumup{\hexc}{N} + (1/(N + 1))$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k = M - N$ (by DifferenceNatural).
+    (1) $M = N + k$ (by AddSubCancel).
+    (2) $\sumup{\hexc}{N + k} + (1/((N + k) + 1)) \leq \sumup{\hexc}{N} + (1/(N + 1))$ (by ExcessTail).
+    (3) $N + k$ is a natural number (by SumNatural).
+    $0 \leq N + k$ (by 3, NaturalNonnegative).
+    (4) $0 < (N + k) + 1$ (by LessSuccessor, LessEqLess).
+    (5) $0 < N + 1$ (by NaturalNonnegative, LessSuccessor, LessEqLess).
+
+    Take real numbers $S,q,T,p$ such that $S = \sumup{\hexc}{N + k}$ and $q = 1/((N + k) + 1)$ and $T = \sumup{\hexc}{N}$ and $p = 1/(N + 1)$ (by 3, 4, 5, ExcessValues, UptoReal, ReciprocalPositive).
+    (6) $0 \leq q$ (by 4, ReciprocalPositive, LessEq).
+    (7) $0 + S \leq q + S$ (by 6, LessEqAdd).
+    (8) $S \leq S + q$ (by 7, ZeroAdd, AddCommutative).
+    (9) $S + q \leq T + p$ (by 2).
+    (10) $S \leq T + p$ (by 8, 9, LessEqTransitive).
+    Hence the thesis (by 1, 5, 10).
+  \end{proof}
+
+  \begin{lemma}[ExcessAtMostOne]
+    $\sumup{\hexc}{N} \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 0 + 1$ and $\sumup{\hexc}{N} \leq \sumup{\hexc}{0} + (1/(0 + 1))$ (by ZeroNatural, NaturalNonnegative, ExcessBelow).
+    $\sumup{\hexc}{0} = 0$ (by ExcessValues, UptoZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1/1 = 1$ (by OneReciprocal).
+    Hence the thesis (by 1, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[ExcessPartialSums]
+    $\Sum{\hexc}{0} = 0$ and $\Sum{\hexc}{N + 1} = \sumup{\hexc}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hexc$ is a real sequence and $\hexc(0) = 0$ (by ExcessValues).
+    $\Sum{\hexc}{0} = 0$ (by 1, SumZero).
+    $\sumup{\hexc}{N} = \Sum{\hexc}{N + 1} - \hexc(0)$ (by 1, SumUpTo).
+    $\Sum{\hexc}{N + 1}$ is a real number (by 1, SuccessorNatural).
+    Hence the thesis (by 1, SubZero).
+  \end{proof}
+
+  \begin{lemma}[EulerExists]
+    There exists a real number $g$ such that $g$ is an infinite sum of $\hexc$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\hexc$ is a real sequence (by ExcessValues).
+    (2) For all natural numbers $i$ we have $0 \leq \hexc(i)$ (by ExcessNonnegative).
+
+    (3) For all natural numbers $n$ we have $\Sum{\hexc}{n} \leq 1$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    Hence the thesis (by ExcessPartialSums, ZeroLessOne, LessEq).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    $\Sum{\hexc}{m + 1} = \sumup{\hexc}{m}$ (by ExcessPartialSums).
+    Hence the thesis (by ExcessAtMostOne).
+    End.
+    Qed.
+
+    Take an infinite sum $g$ of $\hexc$ (by 1, 2, 3, BoundedSum).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[EulerConstant]
+    $\eulc$ is a real number $g$ such that $g$ is an infinite sum of $\hexc$.
+  \end{definition}
+
+  \begin{lemma}[EulerBounds]
+    $0 < N + 1$ and $\sumup{\hexc}{N} \leq \eulc$ and $\eulc \leq \sumup{\hexc}{N} + (1/(N + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < N + 1$ (by NaturalNonnegative, LessSuccessor, LessEqLess).
+    (1) $\hexc$ is a real sequence (by ExcessValues).
+    (2) For all natural numbers $i$ we have $0 \leq \hexc(i)$ (by ExcessNonnegative).
+    Take a real number $g$ such that $g$ is an infinite sum of $\hexc$ (by EulerExists).
+    (3) $\eulc$ is a real number and $\eulc$ is an infinite sum of $\hexc$ (by EulerConstant).
+    (4) $\Sum{\hexc}{N + 1} = \sumup{\hexc}{N}$ (by ExcessPartialSums).
+
+    (5) $\sumup{\hexc}{N} \leq \eulc$ (by 1, 2, 3, 4, SuccessorNatural, SumBelowInfiniteSum).
+    Take real numbers $T,p$ such that $T = \sumup{\hexc}{N}$ and $p = 1/(N + 1)$ (by 0, 1, UptoReal, ReciprocalPositive).
+    Take a real number $b$ such that $b = T + p$.
+    $0 \leq p$ (by 0, ReciprocalPositive, LessEq).
+    $0 + T \leq p + T$ (by LessEqAdd).
+    (6) $T \leq b$ (by ZeroAdd, AddCommutative).
+
+    (7) For all natural numbers $n$ we have $\Sum{\hexc}{n} \leq b$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Case $n \leq N + 1$.
+    (a) $\Sum{\hexc}{n} \leq \Sum{\hexc}{N + 1}$ (by 1, 2, SuccessorNatural, SumIncreasing).
+    (b) $\Sum{\hexc}{N + 1} = T$ (by 4).
+
+    (c) $\Sum{\hexc}{n}$ is a real number (by 1, SumNatural).
+    $\Sum{\hexc}{n} \leq T$ (by a, b).
+    Hence $\Sum{\hexc}{n} \leq b$ (by 6, c, LessEqTransitive).
+    End.
+    Case $N + 1 < n$.
+
+    $n \neq 0$ (by NaturalNonnegative, LessEqLess, LessIrreflexive).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    (a) $n = m + 1$ (by SubAdd).
+    $N < m$ (by a, LessAdd, AddSub).
+    $N \leq m$ (by LessEq).
+
+    (b) $\sumup{\hexc}{m} \leq b$ (by ExcessBelow).
+    $\Sum{\hexc}{m + 1} = \sumup{\hexc}{m}$ (by ExcessPartialSums).
+    Hence the thesis (by a, b).
+    End.
+    Qed.
+
+    $\eulc \leq b$ (by 1, 3, 7, InfiniteSumUpperBound).
+    Hence the thesis (by 0, 5).
+  \end{proof}
+
+  \begin{lemma}[EulerUnitInterval]
+    $0 \leq \eulc$ and $\eulc \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 0 + 1$ and $\sumup{\hexc}{0} \leq \eulc$ and $\eulc \leq \sumup{\hexc}{0} + (1/(0 + 1))$ (by ZeroNatural, EulerBounds).
+    $\sumup{\hexc}{0} = 0$ (by ExcessValues, UptoZero).
+    $0 + 1 = 1$ (by ZeroAdd).
+    $1/1 = 1$ (by OneReciprocal).
+    Hence the thesis (by 1, ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The harmonic sum and the logarithm}
+
+\noindent
+By the harmonic identity,
+$H(N) - \log(N) - \gamma = (\log(N+1) - \log(N)) + (\sumup{\hexc}{N} - \gamma)$.
+The first term lies between $\frac1{N+1}$ and $\frac1N$, the second between
+$-\frac1{N+1}$ and $0$. For real $x \geq 1$ and $N = \flr{x}$ the
+difference $\log(x) - \log(N)$ lies between $0$ and $x/N - 1 < 1/N$, and
+$x < 2N$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[HarmonicLower]
+    $0 < N + 1$ and $\logn{N + 1} \leq \sumup{\rcp}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < N + 1$ and $\lgs(N) = \logn{N + 1}$ (by LgsValues).
+    (2) $\sumup{\rcp}{N} = \logn{N + 1} + \sumup{\hexc}{N}$ (by HarmonicIdentity).
+    (3) $0 \leq \sumup{\hexc}{N}$ (by ExcessNonnegative).
+    Take real numbers $L,E$ such that $L = \logn{N + 1}$ and $E = \sumup{\hexc}{N}$ (by 1, LogProperty, ExcessValues, UptoReal).
+    $L + 0 \leq L + E$ (by 3, LessEqAdd, AddCommutative).
+    Hence the thesis (by 1, 2, AddZero).
+  \end{proof}
+
+  \begin{lemma}[HarmonicUpper]
+    $0 < N + 1$ and $\sumup{\rcp}{N} \leq \logn{N + 1} + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < N + 1$ and $\lgs(N) = \logn{N + 1}$ (by LgsValues).
+    (2) $\sumup{\rcp}{N} = \logn{N + 1} + \sumup{\hexc}{N}$ (by HarmonicIdentity).
+    (3) $\sumup{\hexc}{N} \leq 1$ (by ExcessAtMostOne).
+    Take real numbers $L,E$ such that $L = \logn{N + 1}$ and $E = \sumup{\hexc}{N}$ (by 1, LogProperty, ExcessValues, UptoReal).
+    $E + L \leq 1 + L$ (by 3, LessEqAdd).
+    Hence the thesis (by 1, 2, AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[HarmonicEuler]
+    Assume $N \neq 0$.
+    Then $0 < N$ and $0 \leq (\sumup{\rcp}{N} - \logn{N}) - \eulc$ and $N * ((\sumup{\rcp}{N} - \logn{N}) - \eulc) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < N$ and $0 < N + 1$ and $1/(N + 1) \leq \logn{N + 1} - \logn{N}$ and $\logn{N + 1} - \logn{N} \leq 1/N$ (by LogIncrement).
+    (2) $\sumup{\rcp}{N} = \logn{N + 1} + \sumup{\hexc}{N}$ (by HarmonicIdentity).
+    (3) $\sumup{\hexc}{N} \leq \eulc$ and $\eulc \leq \sumup{\hexc}{N} + (1/(N + 1))$ (by EulerBounds).
+    Take real numbers $A,B,E,g,p,q$ such that $A = \logn{N + 1}$ and $B = \logn{N}$ and $E = \sumup{\hexc}{N}$ and $g = \eulc$ and $p = 1/N$ and $q = 1/(N + 1)$ (by 1, LogProperty, ExcessValues, UptoReal, EulerConstant, ReciprocalPositive).
+    Take a real number $D$ such that $D = ((A + E) - B) - g$.
+    (4a) $((A + E) - B) - g = (A + E) + ((-B) + (-g))$ (by AddAssociative).
+
+    (4b) $(A + E) + ((-B) + (-g)) = (A + (-B)) + (E + (-g))$ (by AddShuffle).
+    (4) $D = (A - B) + (E - g)$ (by 4a, 4b).
+    (5) $q \leq A - B$ and $A - B \leq p$ (by 1).
+    (6a) $E + (-g) \leq g + (-g)$ (by 3, LessEqAdd).
+    (6b) $g + (-g) = 0$ (by AddNegative).
+    (6) $E - g \leq 0$ (by 6a, 6b).
+    $-q \leq E - g$.
+
+    Proof.
+    $g \leq E + q$ (by 3).
+    $g + (-q) \leq (E + q) + (-q)$ (by LessEqAdd).
+    $(E + q) - q = E$ (by AddSub).
+    $g - q \leq E$.
+    $(g - q) - g \leq E - g$ (by LessEqAdd).
+    $(g - q) - g = -q$ (by SubCancelLeft, AddCommutative).
+    Qed.
+
+    (7) $0 \leq D$.
+
+    Proof.
+    $q + (-q) \leq (A - B) + (E - g)$ (by 5, LessEqAddBoth).
+    $q + (-q) = 0$ (by AddNegative).
+    Hence the thesis (by 4).
+    Qed.
+
+    (8) $D \leq p$.
+
+    Proof.
+    $(A - B) + (E - g) \leq p + 0$ (by 5, 6, LessEqAddBoth).
+    Hence the thesis (by 4, AddZero).
+    Qed.
+
+    (9) $N * D \leq N * p$ (by 1, 8, LessEqMul, LessEq).
+    $N * p = 1$ (by 1, ReciprocalPositive, MulReciprocal).
+    Hence $N * D \leq 1$ (by 9).
+    Hence the thesis (by 1, 2, 7).
+  \end{proof}
+
+  \begin{lemma}[FloorLogGap]
+    Assume $1 \leq x$.
+    Then $0 < \flr{x}$ and $0 < x$ and $0 \leq \logn{x} - \logn{\flr{x}}$ and $\flr{x} * (\logn{x} - \logn{\flr{x}}) < 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq x$ and $0 < \flr{x}$ (by NatFloorAtLeastOne).
+    (2) $\flr{x}$ is a natural number and $\flr{x} \leq x$ and $x < \flr{x} + 1$ (by 1, NatFloorProperty).
+    Take a real number $N$ such that $N = \flr{x}$.
+    (3) $0 < x$ (by 1, 2, LessLessEq).
+    (4) $\logn{N} \leq \logn{x}$ (by 1, 2, LogMonotone).
+    (5) $N$ is nonzero and $0 < x * (1/N)$ and $\logn{x * (1/N)} = \logn{x} - \logn{N}$ (by 1, 3, LogQuotient).
+    (6) $\logn{x * (1/N)} \leq (x * (1/N)) - 1$ (by 5, LogBelowLine).
+    (7) $N * (x * (1/N)) = x$ (by 5, MulReciprocalCancel).
+    (8a) $N * ((x * (1/N)) - 1) = (N * (x * (1/N))) - (N * 1)$ (by SubDistributive).
+
+    (8b) $N * 1 = N$ (by MulOne).
+    (8) $N * ((x * (1/N)) - 1) = x - N$ (by 7, 8a, 8b).
+    (9a) $x - N < (N + 1) - N$ (by 2, LessAdd).
+    (9b) $(N + 1) - N = 1$ (by AddSubLeft).
+    (9) $x - N < 1$ (by 9a, 9b).
+    (5a) $0 \leq N$ (by 1, LessEq).
+    $N * (\logn{x} - \logn{N}) \leq N * ((x * (1/N)) - 1)$ (by 5a, 5, 6, LessEqMul).
+    Hence $N * (\logn{x} - \logn{N}) < 1$ (by 8, 9, LessEqLess).
+    Hence the thesis (by 1, 3, 4, LessEqSub).
+  \end{proof}
+
+  \begin{lemma}[GapAlgebra]
+    Let $H,u,v,g$ be real numbers.
+    Then $((H - v) - g) - (u - v) = (H - u) - g$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(H - v) - g = H - (v + g)$ (by SubSub).
+    (2) $(H - g) - v = H - (g + v)$ (by SubSub).
+    (3) $v + g = g + v$ (by AddCommutative).
+    (4) $(H - v) - g = (H - g) - v$ (by 1, 2, 3).
+    (5) $((H - g) - v) - (u - v) = (H - g) - (v + (u - v))$ (by SubSub).
+
+    (6) $v + (u - v) = u$ (by AddSubCancel).
+    (7) $(H - g) - u = H - (g + u)$ (by SubSub).
+    (8) $(H - u) - g = H - (u + g)$ (by SubSub).
+    (9) $g + u = u + g$ (by AddCommutative).
+    Hence the thesis (by 4, 5, 6, 7, 8, 9).
+  \end{proof}
+
+  \begin{theorem}[HarmonicEulerReal]
+    Assume $1 \leq x$.
+    Then $0 \leq x$ and $\abs{(\sumup{\rcp}{\flr{x}} - \logn{x}) - \eulc} * x \leq 2$.
+  \end{theorem}
+  \begin{proof}
+    (1) $0 \leq x$ and $0 < \flr{x}$ and $\flr{x} \neq 0$ (by NatFloorAtLeastOne).
+    (2) $0 < x$ and $0 \leq \logn{x} - \logn{\flr{x}}$ and $\flr{x} * (\logn{x} - \logn{\flr{x}}) < 1$ (by FloorLogGap).
+    (3) $0 \leq (\sumup{\rcp}{\flr{x}} - \logn{\flr{x}}) - \eulc$ and $\flr{x} * ((\sumup{\rcp}{\flr{x}} - \logn{\flr{x}}) - \eulc) \leq 1$ (by 1, NatFloorProperty, HarmonicEuler).
+    (4) $x < 2 * \flr{x}$ (by NatFloorAboveHalf).
+    Take a real number $N$ such that $N = \flr{x}$.
+    Take real numbers $D,F$ such that $D = (\sumup{\rcp}{N} - \logn{N}) - \eulc$ and $F = \logn{x} - \logn{N}$ (by 1, 2, RcpValues, UptoReal, LogProperty, EulerConstant, NatFloorProperty).
+    (5) $(\sumup{\rcp}{N} - \logn{x}) - \eulc = D - F$.
+
+    Proof.
+    Take real numbers $H,u,v,g$ such that $H = \sumup{\rcp}{N}$ and $u = \logn{x}$ and $v = \logn{N}$ and $g = \eulc$ (by 1, 2, RcpValues, UptoReal, LogProperty, EulerConstant, NatFloorProperty).
+    $((H - v) - g) - (u - v) = (H - u) - g$ (by GapAlgebra).
+    Qed.
+
+    (6) $N * (D - F) \leq 1$.
+
+    Proof.
+    $N * (D - F) = (N * D) - (N * F)$ (by SubDistributive).
+    $0 \leq N * F$ (by 1, 2, ProductNonnegative, LessEq).
+    $(N * D) - (N * F) \leq N * D$ (by SubNonnegative).
+    Hence the thesis (by 3, LessEqTransitive).
+    Qed.
+
+    (7) $-(N * (D - F)) \leq 1$.
+
+    Proof.
+    $N * (D - F) = (N * D) - (N * F)$ (by SubDistributive).
+    $-((N * D) - (N * F)) = (N * F) - (N * D)$ (by NegSub).
+    Hence $-(N * (D - F)) = (N * F) - (N * D)$.
+    $0 \leq N * D$ (by 1, 3, ProductNonnegative, LessEq).
+    $(N * F) - (N * D) \leq N * F$ (by SubNonnegative).
+    $N * F \leq 1$ (by 2, LessEq).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    (8) $\abs{N * (D - F)} \leq 1$ (by 6, 7, AbsLeastBound).
+    (9) $\abs{N * (D - F)} = N * \abs{D - F}$ (by 1, AbsMul, AbsNonnegativeArgument, LessEq).
+    (10) $0 \leq \abs{D - F}$ (by AbsNonnegative).
+    $x * \abs{D - F} \leq (2 * N) * \abs{D - F}$ (by 4, 10, LessEqMulRight, LessEq).
+    $(2 * N) * \abs{D - F} = 2 * (N * \abs{D - F})$ (by MulAssociative).
+    $2 * (N * \abs{D - F}) \leq 2 * 1$ (by 8, 9, TwoPositive, LessEqMul, LessEq).
+    Hence $x * \abs{D - F} \leq 2$ (by MulOne, LessEqTransitive).
+    Hence $\abs{D - F} * x \leq 2$ (by MulCommutative).
+    Hence the thesis (by 1, 5).
+  \end{proof}
+\end{forthel}
+
+\end{document}

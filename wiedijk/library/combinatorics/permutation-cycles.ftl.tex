@@ -1,0 +1,658 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ The Cycles of a Permutation}
+\author{Combinatorics}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A map $p$ \emph{permutes} a finite set $D$ if it maps $D$ into itself and
+different elements to different elements. The set $D$ then falls into the
+\emph{cycles} of $p$. We define a cycle without any reference to iterates
+of $p$: it is a nonempty set that is \emph{kept} by $p$ (mapped into itself)
+and has no smaller nonempty part with this property. The cycle of an
+element $x$ is the least class that contains $x$ and is kept by $p$.
+
+The file is the first one of the proof of the four color theorem. There a
+map in the plane is described by two permutations; its countries, borders
+and corners are cycles, and all counting is counting of cycles.
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/cardinality.ftl.tex}]
+
+  [synonym cycle/-s]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Kept classes and permutations}
+
+A map $p$ permutes $Z$ if it keeps $Z$ and is injective on $Z$. If $Z$ is finite, then $p$ is also onto, and the complement of a kept part of $Z$ is kept, too.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects. Let $u,v,w$ denote objects.
+  Let $A,B,C,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+
+  \begin{definition}[KeptUnder]
+    $Z$ is kept by $p$ iff for all $x \in Z$ ($x \in \dom(p)$ and $p(x) \in Z$).
+  \end{definition}
+
+  \begin{lemma}[KeptValue]
+    Assume that $Z$ is kept by $p$. Let $x \in Z$. Then $x \in \dom(p)$ and $p(x) \in Z$.
+  \end{lemma}
+
+  \begin{definition}[PermutesClass]
+    $p$ permutes $Z$ iff $Z$ is kept by $p$ and for all $x,y \in Z$ if $p(x) = p(y)$ then $x = y$.
+  \end{definition}
+
+  \begin{lemma}[PermutesKept]
+    Assume that $p$ permutes $Z$. Then $Z$ is kept by $p$.
+  \end{lemma}
+
+  \begin{lemma}[PermutesInjective]
+    Assume that $p$ permutes $Z$. Let $x,y \in Z$. Then $x,y \in \dom(p)$ and if $p(x) = p(y)$ then $x = y$.
+  \end{lemma}
+
+  \begin{lemma}[PermutesPart]
+    Assume that $p$ permutes $Z$. Let $Y$ be a subclass of $Z$ such that $Y$ is kept by $p$. Then $p$ permutes $Y$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x,y \in Y$ if $p(x) = p(y)$ then $x = y$.
+
+    Proof.
+    Let $x,y \in Y$. Assume $p(x) = p(y)$.
+    (a) $x,y \in Z$ (by Subclass).
+    Hence $x = y$ (by a, PermutesInjective).
+    Qed.
+
+    Hence the thesis (by 1, PermutesClass).
+  \end{proof}
+\end{forthel}
+
+A permutation of a finite set takes every element as a value. This is the
+only place where finiteness is used; it gives that the complement of a kept
+part is kept as well.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects. Let $u,v,w$ denote objects.
+  Let $A,B,C,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+
+  \begin{lemma}[FullPart]
+    Let $A$ be a finite class. Let $B$ be a subclass of $A$. Assume that $B$ is finite and $\card{B} = \card{A}$. Then $A \subseteq B$.
+  \end{lemma}
+  \begin{proof}
+    Let us show that every element of $A$ is an element of $B$.
+
+    Proof.
+    Let $x \in A$.
+    Assume the contrary.
+    (1) $A \setminus \sing{x}$ is finite and $\card{A \setminus \sing{x}} + 1 = \card{A}$ (by CardinalityRemove).
+    (2) $B \subseteq A \setminus \sing{x}$.
+
+    (3) $\card{B} \leq \card{A \setminus \sing{x}}$ (by 1, 2, SubclassFinite).
+    Take natural numbers $m,n$ such that $m = \card{A \setminus \sing{x}}$ and $n = \card{B}$ (by 1, Cardinality).
+    (4) $n \leq m$ and $n = m + 1$ (by 1, 3).
+    (5) $m < m + 1$ (by LessSuccessor).
+    Hence a contradiction (by 4, 5, LessLessEq, LessIrreflexive).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[PermutesOnto]
+    Let $Z$ be a finite class. Assume that $p$ permutes $Z$. Let $w \in Z$. Then there exists $x \in Z$ such that $p(x) = w$.
+  \end{lemma}
+  \begin{proof}
+    (0) $Z$ is kept by $p$ (by PermutesKept).
+    (1) $Z \subseteq \dom(p)$ (by 0, KeptValue).
+    Define $g(x) = p(x)$ for $x \in Z$.
+    (2) $g$ is a bijection between $Z$ and $p[Z]$.
+
+    Proof.
+    (a) For all $x \in Z$ $g(x) \in p[Z]$ (by 1, ImageElement).
+    (b) $g : Z \rightarrow p[Z]$ (by a, MapFromTo).
+    (c) For all $x,y \in \dom(g)$ if $g(x) = g(y)$ then $x = y$ (by PermutesInjective).
+    (d) $g$ is injective (by c, Injective).
+    (e) For every $y \in p[Z]$ there exists $x \in \dom(g)$ such that $g(x) = y$ (by 1, ImageWitness).
+    (f) $g$ is surjective onto $p[Z]$ (by e, Surjective).
+    Hence the thesis (by b, d, f, Bijection).
+    Qed.
+
+    (3) $Z$ is equinumerous to $p[Z]$ (by 2, Equinumerous).
+    (4) $p[Z]$ is finite and $\card{p[Z]} = \card{Z}$ (by 3, CardinalityEquinumerous).
+    (5) $p[Z] \subseteq Z$.
+
+    Proof.
+    Let us show that every element of $p[Z]$ is an element of $Z$.
+    Let $v \in p[Z]$.
+    Take $u \in Z$ such that $p(u) = v$ (by 1, ImageWitness).
+    Hence $v \in Z$ (by 0, KeptValue).
+    End.
+    Qed.
+
+    (6) $Z \subseteq p[Z]$ (by 4, 5, FullPart).
+    (7) $w \in p[Z]$ (by 6, Subclass).
+    Hence the thesis (by 1, 7, ImageWitness).
+  \end{proof}
+
+  \begin{lemma}[KeptComplement]
+    Let $Z$ be a finite class. Assume that $p$ permutes $Z$. Let $Y$ be a subclass of $Z$ such that $Y$ is kept by $p$. Then $Z \setminus Y$ is kept by $p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $Z$ is kept by $p$ (by PermutesKept).
+    (1) $Y$ is finite (by SubclassFinite).
+    (2) $p$ permutes $Y$ (by PermutesPart).
+    (3) For all $x \in Z \setminus Y$ ($x \in \dom(p)$ and $p(x) \in Z \setminus Y$).
+
+    Proof.
+    Let $x \in Z \setminus Y$.
+    (a) $x \in Z$ and $x \notin Y$ (by Difference).
+    (b) $x \in \dom(p)$ and $p(x) \in Z$ (by 0, a, KeptValue).
+    (c) $p(x) \notin Y$.
+
+    Proof.
+    Assume the contrary.
+    Take $y \in Y$ such that $p(y) = p(x)$ (by 1, 2, PermutesOnto).
+    (c1) $y \in Z$ (by Subclass).
+    (c2) $y = x$ (by a, c1, PermutesInjective).
+    Hence a contradiction (by a, c2).
+    Qed.
+
+    Hence the thesis (by b, c, Difference).
+    Qed.
+
+    Hence the thesis (by 3, KeptUnder).
+  \end{proof}
+\end{forthel}
+
+
+\section{Cycles}
+
+A cycle of $p$ is a smallest nonempty set that is kept by $p$. So we need neither powers of $p$ nor finite sequences. If $p$ permutes a finite set $D$, then every $x \in D$ lies in exactly one cycle, which is the intersection $\qcy{p}{x}$ of all kept classes that contain $x$.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects.
+  Let $A,B,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+
+  \begin{definition}[Cycle]
+    A cycle of $p$ is a set $C$ such that $C$ is nonempty and $C$ is kept by $p$ and for all classes $Z$ if $Z$ is nonempty and $Z \subseteq C$ and $Z$ is kept by $p$ then $C \subseteq Z$.
+  \end{definition}
+
+  \begin{lemma}[CycleKept]
+    Let $C$ be a cycle of $p$. Then $C$ is a nonempty set and $C$ is kept by $p$.
+  \end{lemma}
+
+  \begin{lemma}[CycleLeast]
+    Let $C$ be a cycle of $p$. Let $Z$ be a nonempty subclass of $C$ such that $Z$ is kept by $p$. Then $Z = C$.
+  \end{lemma}
+
+  \begin{lemma}[KeptMeet]
+    Assume that $Y$ is kept by $p$ and $Z$ is kept by $p$. Then $Y \cap Z$ is kept by $p$.
+  \end{lemma}
+
+  \begin{lemma}[KeptUnion]
+    Assume that $Y$ is kept by $p$ and $Z$ is kept by $p$. Then $Y \cup Z$ is kept by $p$.
+  \end{lemma}
+
+  \begin{lemma}[CycleInside]
+    Let $C$ be a cycle of $p$. Let $x \in C$. Assume that $Z$ is kept by $p$ and $x \in Z$. Then $C \subseteq Z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $C$ is kept by $p$ (by CycleKept).
+    (2) $C \cap Z$ is kept by $p$ (by 1, KeptMeet).
+    (3) $x \in C \cap Z$ (by Intersection).
+    (4) $C \cap Z$ is nonempty (by 3, Nonempty).
+    (5) $C \cap Z \subseteq C$.
+    (6) $C \cap Z = C$ (by 2, 4, 5, CycleLeast).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[CyclesMeet]
+    Let $B,C$ be cycles of $p$. Let $x$ be an object such that $x \in B$ and $x \in C$. Then $B = C$.
+  \end{lemma}
+  \begin{proof}
+    (1) $B$ is kept by $p$ and $C$ is kept by $p$ (by CycleKept).
+    (2) $B \subseteq C$ (by 1, CycleInside).
+    (3) $C \subseteq B$ (by 1, CycleInside).
+    Hence the thesis (by 2, 3, Extensionality).
+  \end{proof}
+\end{forthel}
+
+The least kept class that contains $x$:
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects.
+  Let $A,B,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+
+  \begin{definition}[CycleOf]
+    $\qcy{p}{x} = \{y \mid y$ is an object and for all classes $Z$ if $x \in Z$ and $Z$ is kept by $p$ then $y \in Z\}$.
+  \end{definition}
+
+  \begin{lemma}[CycleOfSelf]
+    $x \in \qcy{p}{x}$.
+  \end{lemma}
+
+  \begin{lemma}[CycleOfLeast]
+    Assume that $Z$ is kept by $p$ and $x \in Z$. Then $\qcy{p}{x} \subseteq Z$.
+  \end{lemma}
+
+  \begin{lemma}[CycleOfKept]
+    Assume that $Z$ is kept by $p$ and $x \in Z$. Then $\qcy{p}{x}$ is kept by $p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcy{p}{x} \subseteq Z$ (by CycleOfLeast).
+    (1) For all $y \in \qcy{p}{x}$ ($y \in \dom(p)$ and $p(y) \in \qcy{p}{x}$).
+
+    Proof.
+    Let $y \in \qcy{p}{x}$.
+    (a) $y \in Z$ (by 0, Subclass).
+    (b) $y \in \dom(p)$ (by a, KeptValue).
+    (c) For all classes $Y$ if $x \in Y$ and $Y$ is kept by $p$ then $p(y) \in Y$.
+
+    Proof.
+    Let $Y$ be a class. Assume $x \in Y$ and $Y$ is kept by $p$.
+    (c1) $y \in Y$ (by CycleOf).
+    Hence $p(y) \in Y$ (by c1, KeptValue).
+    Qed.
+
+    (d) $p(y) \in \qcy{p}{x}$ (by c, CycleOf).
+    Hence the thesis (by b, d).
+    Qed.
+
+    Hence the thesis (by 1, KeptUnder).
+  \end{proof}
+
+  \begin{lemma}[CycleOfCycle]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$. Let $x \in D$. Then $\qcy{p}{x}$ is a cycle of $p$ and $\qcy{p}{x} \subseteq D$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is kept by $p$ (by PermutesKept).
+    (1) $\qcy{p}{x} \subseteq D$ (by 0, CycleOfLeast).
+    (2) $\qcy{p}{x}$ is a set (by 1, Separation).
+    (3) $\qcy{p}{x}$ is kept by $p$ (by 0, CycleOfKept).
+    (4) $\qcy{p}{x}$ is nonempty (by CycleOfSelf, Nonempty).
+    (5) For all classes $Z$ if $Z$ is nonempty and $Z \subseteq \qcy{p}{x}$ and $Z$ is kept by $p$ then $\qcy{p}{x} \subseteq Z$.
+
+    Proof.
+    Let $Z$ be a class. Assume that $Z$ is nonempty and $Z \subseteq \qcy{p}{x}$ and $Z$ is kept by $p$.
+    (a) $Z \subseteq D$ (by 1, SubclassTransitive).
+    (b) $x \in Z$.
+
+    Proof.
+    Assume the contrary.
+    (b1) $x \in D \setminus Z$ (by Difference).
+    (b2) $D \setminus Z$ is kept by $p$ (by a, KeptComplement).
+    (b3) $\qcy{p}{x} \subseteq D \setminus Z$ (by b1, b2, CycleOfLeast).
+    Take an element $u$ of $Z$ (by Nonempty).
+    (b4) $u \in D \setminus Z$ (by b3, Subclass).
+    Hence a contradiction (by b4, Difference).
+    Qed.
+
+    Hence the thesis (by b, CycleOfLeast).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, 5, Cycle).
+  \end{proof}
+
+  \begin{lemma}[CycleOfElement]
+    Let $C$ be a cycle of $p$. Let $x \in C$. Then $\qcy{p}{x} = C$.
+  \end{lemma}
+  \begin{proof}
+    (1) $C$ is kept by $p$ (by CycleKept).
+    (2) $\qcy{p}{x} \subseteq C$ (by 1, CycleOfLeast).
+    (3) $\qcy{p}{x}$ is kept by $p$ (by 1, CycleOfKept).
+    (4) $\qcy{p}{x}$ is nonempty (by CycleOfSelf, Nonempty).
+    Hence the thesis (by 2, 3, 4, CycleLeast).
+  \end{proof}
+
+  \begin{lemma}[CycleOfSame]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$. Let $x \in D$. Let $y \in \qcy{p}{x}$. Then $y \in D$ and $\qcy{p}{y} = \qcy{p}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\qcy{p}{x}$ is a cycle of $p$ and $\qcy{p}{x} \subseteq D$ (by CycleOfCycle).
+    (2) $y \in D$ (by 1, Subclass).
+    (3) $\qcy{p}{y} = \qcy{p}{x}$ (by 1, CycleOfElement).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of cycles}
+
+A finite set $D$ that is permuted by $p$ has finitely many cycles. We prove this by induction on the size of $D$: remove one cycle. The number of cycles depends only on the values of $p$ on $D$, and it is additive for a kept part and its complement.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects. Let $u,v,w$ denote objects.
+  Let $A,B,D,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[CyclesIn]
+    $\qcs{D}{p} = \{C \mid C$ is a cycle of $p$ and $C \subseteq D\}$.
+  \end{definition}
+
+  \begin{definition}[HasCycles]
+    $D$ has $n$ cycles under $p$ iff $\qcs{D}{p}$ is finite and $\card{\qcs{D}{p}} = n$.
+  \end{definition}
+
+  \begin{lemma}[HasCyclesUnique]
+    Assume that $D$ has $m$ cycles under $p$ and $D$ has $n$ cycles under $p$. Then $m = n$.
+  \end{lemma}
+
+  \begin{lemma}[RemoveCycle]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$. Let $C$ be a cycle of $p$ such that $C \subseteq D$.
+    Then $p$ permutes $D \setminus C$ and $\qcs{D}{p} = \qcs{D \setminus C}{p} \cup \sing{C}$ and $C \notin \qcs{D \setminus C}{p}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $C$ is a nonempty set and $C$ is kept by $p$ (by CycleKept).
+    (1) $D \setminus C$ is kept by $p$ (by 0, KeptComplement).
+    (2) $D \setminus C \subseteq D$.
+    (3) $p$ permutes $D \setminus C$ (by 1, 2, PermutesPart).
+    (4) $\qcs{D}{p} \subseteq \qcs{D \setminus C}{p} \cup \sing{C}$.
+
+    Proof.
+    Let us show that every element of $\qcs{D}{p}$ is an element of $\qcs{D \setminus C}{p} \cup \sing{C}$.
+    Let $B \in \qcs{D}{p}$.
+    (a) $B$ is a cycle of $p$ and $B \subseteq D$ (by CyclesIn).
+    Case $B = C$.
+
+    (b) $B \in \sing{C}$ (by Singleton).
+    Hence the thesis (by b, Union).
+    End.
+    Case $B \neq C$.
+    (b) $B \subseteq D \setminus C$.
+
+    Proof.
+    Let us show that every element of $B$ is an element of $D \setminus C$.
+    Let $x \in B$.
+    (b1) $x \in D$ (by a, Subclass).
+    (b2) $x \notin C$ (by a, CyclesMeet).
+    Hence the thesis (by b1, b2, Difference).
+    End.
+    Qed.
+
+    (c) $B \in \qcs{D \setminus C}{p}$ (by a, b, CyclesIn).
+    Hence the thesis (by c, Union).
+    End.
+    End.
+    Qed.
+
+    (5) $\qcs{D \setminus C}{p} \cup \sing{C} \subseteq \qcs{D}{p}$.
+
+    Proof.
+    Let us show that every element of $\qcs{D \setminus C}{p} \cup \sing{C}$ is an element of $\qcs{D}{p}$.
+    Let $B \in \qcs{D \setminus C}{p} \cup \sing{C}$.
+    Case $B = C$.
+    Hence the thesis (by CyclesIn).
+    End.
+    Case $B \neq C$.
+
+    (a) $B \in \qcs{D \setminus C}{p}$ (by Union, Singleton).
+    (b) $B$ is a cycle of $p$ and $B \subseteq D \setminus C$ (by a, CyclesIn).
+    (c) $B \subseteq D$ (by b, 2, SubclassTransitive).
+    Hence the thesis (by b, c, CyclesIn).
+    End.
+    End.
+    Qed.
+
+    (6) $C \notin \qcs{D \setminus C}{p}$.
+
+    Proof.
+    Assume the contrary.
+    (a) $C \subseteq D \setminus C$ (by CyclesIn).
+    Take an element $x$ of $C$ (by 0, Nonempty).
+    (b) $x \in D \setminus C$ (by a, Subclass).
+    Hence a contradiction (by b, Difference).
+    Qed.
+
+    Hence the thesis (by 3, 4, 5, 6, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[CyclesCounted]
+    Let $p$ be a map. For all natural numbers $n$ and all finite sets $D$ if $\card{D} = n$ and $p$ permutes $D$ then there exists a natural number $k$ such that $D$ has $k$ cycles under $p$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Let $D$ be a finite set. Assume $\card{D} = n$ and $p$ permutes $D$.
+    Case $D$ has no element.
+    (1) $\qcs{D}{p}$ has no element.
+
+    Proof.
+    Assume the contrary.
+    Take an element $C$ of $\qcs{D}{p}$.
+    (a) $C$ is a cycle of $p$ and $C \subseteq D$ (by CyclesIn).
+    (b) $C$ is a nonempty set (by a, CycleKept).
+    Take an element $x$ of $C$ (by b, Nonempty).
+    (c) $x \in D$ (by a, Subclass).
+    Hence a contradiction (by c).
+    Qed.
+
+    (2) $\qcs{D}{p}$ is finite and $\card{\qcs{D}{p}} = 0$ (by 1, CardinalityEmpty).
+    (3) $D$ has $0$ cycles under $p$ (by 2, HasCycles).
+    Hence the thesis (by 3, ZeroNatural).
+    End.
+    Case $D$ has an element.
+    Take an element $x$ of $D$.
+
+    Take a set $C$ such that $C = \qcy{p}{x}$ (by CycleOfCycle).
+    (1) $C$ is a cycle of $p$ and $C \subseteq D$ (by CycleOfCycle).
+    (2) $p$ permutes $D \setminus C$ and $\qcs{D}{p} = \qcs{D \setminus C}{p} \cup \sing{C}$ and $C \notin \qcs{D \setminus C}{p}$ (by 1, RemoveCycle).
+    (3) $D \setminus C$ is a set (by IntersectionSet).
+    (4) $D \setminus C$ is finite (by SubclassFinite).
+    (5) $\card{D \setminus C} < n$.
+
+    Proof.
+    (a) $D \setminus \sing{x}$ is finite and $\card{D \setminus \sing{x}} + 1 = n$ (by CardinalityRemove).
+    (b) $x \in C$ (by CycleOfSelf).
+    (c) $D \setminus C \subseteq D \setminus \sing{x}$ (by b).
+    (d) $\card{D \setminus C} \leq \card{D \setminus \sing{x}}$ (by a, c, SubclassFinite).
+
+    Take natural numbers $k,m$ such that $k = \card{D \setminus C}$ and $m = \card{D \setminus \sing{x}}$ (by a, 4, Cardinality).
+    (e) $k \leq m$ and $m + 1 = n$ (by a, d).
+    (f) $m < m + 1$ (by LessSuccessor).
+    Hence $k < n$ (by e, f, LessEqLess).
+    Qed.
+
+    Take a natural number $m$ such that $m = \card{D \setminus C}$ (by 4, Cardinality).
+    (6) $m \prec n$ (by 5, InductionOrder).
+    Take a natural number $k$ such that $D \setminus C$ has $k$ cycles under $p$ (by 2, 3, 4, 6).
+    (7) $\qcs{D \setminus C}{p}$ is finite and $\card{\qcs{D \setminus C}{p}} = k$ (by HasCycles).
+    (8) $\qcs{D}{p}$ is finite and $\card{\qcs{D}{p}} = k + 1$ (by 2, 7, CardinalityAdd).
+    (9) $D$ has $k + 1$ cycles under $p$ (by 8, HasCycles, SuccessorNatural).
+    Hence the thesis (by 9, SuccessorNatural).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CyclesNumber]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$. Then there exists a natural number $k$ such that $D$ has $k$ cycles under $p$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = \card{D}$ (by Cardinality).
+    Hence the thesis (by CyclesCounted).
+  \end{proof}
+\end{forthel}
+
+Kept classes, cycles and their number depend only on the values of the
+permutation on the set.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects. Let $u,v,w$ denote objects.
+  Let $A,B,D,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[CopiesOn]
+    $q$ copies $p$ on $D$ iff for all $x \in D$ ($x \in \dom(p)$ and $x \in \dom(q)$ and $q(x) = p(x)$).
+  \end{definition}
+
+  \begin{lemma}[CopySymmetric]
+    Assume that $q$ copies $p$ on $D$. Then $p$ copies $q$ on $D$.
+  \end{lemma}
+
+  \begin{lemma}[CopyKept]
+    Assume that $q$ copies $p$ on $D$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $p$. Then $Z$ is kept by $q$.
+  \end{lemma}
+
+  \begin{lemma}[CopyPermutes]
+    Assume that $q$ copies $p$ on $D$ and $p$ permutes $D$. Then $q$ permutes $D$.
+  \end{lemma}
+
+  \begin{lemma}[CopyCycle]
+    Assume that $q$ copies $p$ on $D$. Let $C$ be a cycle of $p$ such that $C \subseteq D$. Then $C$ is a cycle of $q$.
+  \end{lemma}
+  \begin{proof}
+    (0) $C$ is a nonempty set and $C$ is kept by $p$ (by CycleKept).
+    (1) $C$ is kept by $q$ (by 0, CopyKept).
+    (2) For all classes $Z$ if $Z$ is nonempty and $Z \subseteq C$ and $Z$ is kept by $q$ then $C \subseteq Z$.
+
+    Proof.
+    Let $Z$ be a class. Assume that $Z$ is nonempty and $Z \subseteq C$ and $Z$ is kept by $q$.
+    (a) $Z \subseteq D$ (by SubclassTransitive).
+    (b) $p$ copies $q$ on $D$ (by CopySymmetric).
+    (c) $Z$ is kept by $p$ (by a, b, CopyKept).
+    Hence the thesis (by c, CycleLeast).
+    Qed.
+
+    Hence the thesis (by 0, 1, 2, Cycle).
+  \end{proof}
+
+  \begin{lemma}[CopyCycles]
+    Assume that $q$ copies $p$ on $D$ and $D$ has $n$ cycles under $p$. Then $D$ has $n$ cycles under $q$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ copies $q$ on $D$ (by CopySymmetric).
+    (1) For all objects $C$ if $C \in \qcs{D}{p}$ then $C \in \qcs{D}{q}$ (by CopyCycle, CyclesIn).
+    (2) For all objects $C$ if $C \in \qcs{D}{q}$ then $C \in \qcs{D}{p}$ (by 0, CopyCycle, CyclesIn).
+    (3) $\qcs{D}{p} = \qcs{D}{q}$ (by 1, 2).
+    Hence the thesis (by 3, HasCycles).
+  \end{proof}
+\end{forthel}
+
+If a set falls into two kept parts, the numbers of cycles are added.
+
+\begin{forthel}
+  Let $D,Z$ denote classes.
+  Let $p$ denote a map.
+  Let $m,n$ denote natural numbers.
+
+  \begin{lemma}[CyclesAdd]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $p$.
+    Assume that $Z$ has $m$ cycles under $p$ and $D \setminus Z$ has $n$ cycles under $p$. Then $D$ has $m + n$ cycles under $p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D \setminus Z$ is kept by $p$ (by KeptComplement).
+    (1) $\qcs{Z}{p}$ is finite and $\card{\qcs{Z}{p}} = m$ (by HasCycles).
+    (2) $\qcs{D \setminus Z}{p}$ is finite and $\card{\qcs{D \setminus Z}{p}} = n$ (by HasCycles).
+    (3) $\qcs{Z}{p}$ is disjoint from $\qcs{D \setminus Z}{p}$.
+
+    Proof.
+    Assume the contrary.
+    Take an element $C$ of $\qcs{Z}{p}$ such that $C \in \qcs{D \setminus Z}{p}$ (by Disjoint).
+    (a) $C$ is a cycle of $p$ and $C \subseteq Z$ and $C \subseteq D \setminus Z$ (by CyclesIn).
+    (b) $C$ is a nonempty set (by a, CycleKept).
+    Take an element $x$ of $C$ (by b, Nonempty).
+    (c) $x \in Z$ and $x \in D \setminus Z$ (by a, Subclass).
+    Hence a contradiction (by c, Difference).
+    Qed.
+
+    (4) $\qcs{Z}{p} \cup \qcs{D \setminus Z}{p}$ is finite and $\card{\qcs{Z}{p} \cup \qcs{D \setminus Z}{p}} = m + n$ (by 1, 2, 3, CardinalityUnion).
+    (5) For all objects $C$ if $C \in \qcs{D}{p}$ then $C \in \qcs{Z}{p} \cup \qcs{D \setminus Z}{p}$.
+
+    Proof.
+    Let $C$ be an object. Assume $C \in \qcs{D}{p}$.
+    (a) $C$ is a cycle of $p$ and $C \subseteq D$ (by CyclesIn).
+    (b) $C$ is a nonempty set (by a, CycleKept).
+    Take an element $x$ of $C$ (by b, Nonempty).
+    (c) $x \in D$ (by a, Subclass).
+    Case $x \in Z$.
+
+    (d) $C \subseteq Z$ (by a, CycleInside).
+    Hence the thesis (by a, d, CyclesIn, Union).
+    End.
+    Case $x \notin Z$.
+    (d) $x \in D \setminus Z$ (by c, Difference).
+    (e) $C \subseteq D \setminus Z$ (by 0, a, d, CycleInside).
+    Hence the thesis (by a, e, CyclesIn, Union).
+    End.
+    Qed.
+
+    (6) For all objects $C$ if $C \in \qcs{Z}{p} \cup \qcs{D \setminus Z}{p}$ then $C \in \qcs{D}{p}$.
+
+    Proof.
+    Let $C$ be an object. Assume $C \in \qcs{Z}{p} \cup \qcs{D \setminus Z}{p}$.
+    (a) $D \setminus Z \subseteq D$.
+    (b) $C \in \qcs{Z}{p}$ or $C \in \qcs{D \setminus Z}{p}$ (by Union).
+    (c) $C$ is a cycle of $p$ and ($C \subseteq Z$ or $C \subseteq D \setminus Z$) (by b, CyclesIn).
+    (d) $C \subseteq D$ (by a, c, SubclassTransitive).
+    Hence the thesis (by c, d, CyclesIn).
+    Qed.
+
+    (7) $\qcs{D}{p} = \qcs{Z}{p} \cup \qcs{D \setminus Z}{p}$ (by 5, 6).
+    Hence the thesis (by 4, 7, HasCycles, SumNatural).
+  \end{proof}
+
+  \begin{lemma}[PositiveCycles]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$. Let $x$ be an object such that $x \in D$. Assume that $D$ has $n$ cycles under $p$.
+    Then there exists a natural number $k$ such that $n = k + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qcs{D}{p}$ is finite and $\card{\qcs{D}{p}} = n$ (by HasCycles).
+    (1) $\qcy{p}{x} \in \qcs{D}{p}$ (by CycleOfCycle, CyclesIn).
+    (2) $n \neq 0$ (by 0, 1, CardinalityZero).
+    Take a natural number $k$ such that $k = n - 1$ (by 2, Predecessor).
+    (3) $n = k + 1$ (by SubAdd).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[OneCycle]
+    Let $D$ be a cycle of $p$. Then $D$ has $1$ cycles under $p$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a nonempty set and $D \subseteq D$ (by CycleKept, SubclassReflexive).
+    (1) For all objects $C$ if $C \in \qcs{D}{p}$ then $C \in \sing{D}$.
+
+    Proof.
+    Let $C$ be an object. Assume $C \in \qcs{D}{p}$.
+    (a) $C$ is a cycle of $p$ and $C \subseteq D$ (by CyclesIn).
+    (b) $C$ is a nonempty set and $C$ is kept by $p$ (by a, CycleKept).
+    (c) $C = D$ (by a, b, CycleLeast).
+    Hence the thesis (by c, Singleton).
+    Qed.
+
+    (2) For all objects $C$ if $C \in \sing{D}$ then $C \in \qcs{D}{p}$ (by 0, Singleton, CyclesIn).
+    (3) $\qcs{D}{p} = \sing{D}$ (by 1, 2).
+    (4) $\sing{D}$ is finite and $\card{\sing{D}} = 1$ (by 0, CardinalitySingleton).
+    Hence the thesis (by 3, 4, HasCycles, OneNatural).
+  \end{proof}
+
+  \begin{lemma}[CycleMoves]
+    Let $C$ be a cycle of $p$. Let $x,y$ be elements of $C$ such that $x \neq y$. Then $x \in \dom(p)$ and $p(x) \neq x$.
+  \end{lemma}
+  \begin{proof}
+    (0) $C$ is kept by $p$ (by CycleKept).
+    (1) $x \in \dom(p)$ (by 0, KeptValue).
+    (2) $p(x) \neq x$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\sing{x}$ is kept by $p$ (by 1, KeptUnder, Singleton).
+    (b) $x \in \sing{x}$ (by Singleton).
+    (c) $C \subseteq \sing{x}$ (by a, b, CycleInside).
+    (d) $y \in \sing{x}$ (by c, Subclass).
+    Hence a contradiction (by d, Singleton).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+\end{document}

@@ -1,0 +1,1382 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Sections of a Triangle}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The closed triangle $\ctri{A}{B}{C}$ with the vertices $A$, $B$, $C$ is the
+set of the convex combinations $\alpha A + \beta B + \gamma C$ with
+$\alpha, \beta, \gamma \geq 0$ and $\alpha + \beta + \gamma = 1$. This file
+describes the triangle as the region between two continuous functions over
+an interval; the file on Heron's formula (\#57) then computes its Lebesgue
+measure with Cavalieri's principle.
+
+Let $A = (a,p)$, $B = (b,q)$, $C = (c,r)$ with $a \leq b \leq c$ and
+$a < c$. Let $L(x) = p + s (x - a)$ be the line through $A$ and $C$, and
+let $h = q - L(b)$ be the height of $B$ above it. A point
+$\alpha A + \beta B + \gamma C$ has the abscissa
+$x = a + \beta (b - a) + \gamma (c - a)$ and the ordinate $L(x) + \beta h$.
+For fixed $x \in [a,c]$ the possible weights $\beta \geq 0$ are those with
+$\beta (b - a) \leq x - a$ and $\beta (c - b) \leq c - x$, that is
+$\beta \leq \tent{a}{b}{c}{x}$, where the \emph{tent}
+$\tent{a}{b}{c}{x}$ rises linearly from $0$ at $a$ to $1$ at $b$ and falls
+linearly to $0$ at $c$ (\emph{TentBound}; if $a = b$ or $b = c$, the
+corresponding side of the tent is the constant $1$). So the section of the
+triangle at $x$ is the segment from $L(x)$ to $L(x) + h \cdot \tent{a}{b}{c}{x}$
+(\emph{SortedSection}), of length $\abs{h} \cdot \tent{a}{b}{c}{x}$, and
+\[ \int_a^c \abs{h} \cdot \tent{a}{b}{c}{x} \, dx
+   = \abs{h} \cdot \frac{c - a}{2} = \frac{1}{2} \abs{\crs{A}{B}{C}} \]
+by the trapezoid rule on $[a,b]$ and on $[b,c]$ (\emph{TentIntegral},
+\emph{CrossHeight}). The main result, \emph{TriangleBanded}, says that every
+triangle whose vertices do not all have the same abscissa is such a region,
+with an integral of the section lengths equal to
+$\frac{1}{2} \abs{\crs{A}{B}{C}}$; for this the vertices are sorted by their
+abscissae, which changes neither the triangle nor
+$\abs{\crs{A}{B}{C}}$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/lines.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/continuous-minima.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/integral-pieces.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15]
+\end{forthel}
+
+\section{Some algebra}
+
+\begin{forthel}
+  Let $a,b,c,m,n$ denote real numbers.
+  Let $t,x,y,z$ denote real numbers.
+
+  \begin{lemma}[SubAntitoneReal]
+    Assume $x \leq y$.
+    Then $z - y \leq z - x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-y \leq -x$ (by NegLessEq).
+    (2) $(-y) + z \leq (-x) + z$ (by 1, LessEqAdd).
+    (3) $(-y) + z = z - y$ and $(-x) + z = z - x$ (by AddCommutative).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[SubMonotoneReal]
+    Assume $x \leq y$.
+    Then $x - z \leq y - z$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by LessEqAdd).
+  \end{proof}
+
+  \begin{lemma}[PairSumNonnegative]
+    Assume $0 \leq x$ and $0 \leq y$.
+    Then $0 \leq x + y$ and $x \leq x + y$ and $y \leq x + y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 + 0 \leq x + y$ (by LessEqAddBoth).
+    (2) $x + 0 \leq x + y$ (by LessEqAddBoth, LessEqReflexive).
+    (3) $0 + y \leq x + y$ (by LessEqAddBoth, LessEqReflexive).
+    Hence the thesis (by 1, 2, 3, AddZero, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[ShiftBounds]
+    ($x + z \leq y$ iff $z \leq y - x$) and ($y \leq x + z$ iff $y - x \leq z$).
+  \end{lemma}
+  \begin{proof}
+    (1) $(x + z) - x = z$ and $x + (y - x) = y$ (by AddSubLeft, AddSubCancel).
+    (2) If $x + z \leq y$ then $(x + z) - x \leq y - x$ (by LessEqAdd).
+    (3) If $z \leq y - x$ then $z + x \leq (y - x) + x$ (by LessEqAdd).
+    (4) $z + x = x + z$ and $(y - x) + x = y$ (by AddCommutative, SubAdd).
+    (5) If $y \leq x + z$ then $y - x \leq (x + z) - x$ (by LessEqAdd).
+    (6) If $y - x \leq z$ then $(y - x) + x \leq z + x$ (by LessEqAdd).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[QuotientExists]
+    Assume $0 < m$.
+    Then there exists a real number $z$ such that $z * m = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1/m$ is a real number and $0 < 1/m$ and $m * (1/m) = 1$ (by ReciprocalPositive, MulReciprocal).
+    Take a real number $z$ such that $z = (1/m) * t$.
+    (2) $z * m = t$ (by 1, MulAssociative, MulCommutative, MulOne).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[SlopeShift]
+    Let $j$ be a real number.
+    Then $(j * (c - a)) + ((-j) * (x - a)) = j * (c - x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-j) * (x - a) = -(j * (x - a))$ (by NegMul).
+    (2) $(j * (c - a)) - (j * (x - a)) = j * ((c - a) - (x - a))$ (by SubDistributive).
+    (3) $(c - a) - (x - a) = c - x$ (by SubSubRight).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ScaleTrapezoid]
+    Let $e,k,d$ be real numbers.
+    Then $((n * e) + ((n * k) * m)) * d = n * ((e + (k * m)) * d)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(n * k) * m = n * (k * m)$ (by MulAssociative).
+    (2) $(n * e) + (n * (k * m)) = n * (e + (k * m))$ (by Distributive).
+    (3) $(n * (e + (k * m))) * d = n * ((e + (k * m)) * d)$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[BandGap]
+    Let $i,o$ be real numbers.
+    Then $(z + (i * t)) - (z + (o * t)) = (i - o) * t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(z + (i * t)) - (z + (o * t)) = (z - z) + ((i * t) - (o * t))$ (by SubPairsRule).
+    (2) $z - z = 0$ (by SubSelf).
+    (3) $(i - o) * t = (i * t) - (o * t)$ (by SubDistributiveRight).
+    Hence the thesis (by 1, 2, 3, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[BarycentricLeft]
+    Let $\alpha,\beta,\gamma$ be real numbers such that $(\alpha + \beta) + \gamma = 1$.
+    Then $(((\alpha * a) + (\beta * b)) + (\gamma * c)) - a = (\beta * (b - a)) + (\gamma * (c - a))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((\alpha + \beta) + \gamma) * a = ((\alpha * a) + (\beta * a)) + (\gamma * a)$ (by DistributiveRight).
+    (2) $a = ((\alpha * a) + (\beta * a)) + (\gamma * a)$ (by 1, OneMul).
+    (3) $(((\alpha * a) + (\beta * b)) + (\gamma * c)) - (((\alpha * a) + (\beta * a)) + (\gamma * a)) = (((\alpha * a) + (\beta * b)) - ((\alpha * a) + (\beta * a))) + ((\gamma * c) - (\gamma * a))$ (by SubPairsRule).
+    (4) $((\alpha * a) + (\beta * b)) - ((\alpha * a) + (\beta * a)) = ((\alpha * a) - (\alpha * a)) + ((\beta * b) - (\beta * a))$ (by SubPairsRule).
+    (5) $(\alpha * a) - (\alpha * a) = 0$ (by SubSelf).
+    (6) $(\beta * b) - (\beta * a) = \beta * (b - a)$ and $(\gamma * c) - (\gamma * a) = \gamma * (c - a)$ (by SubDistributive).
+    Hence the thesis (by 2, 3, 4, 5, 6, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[BarycentricRight]
+    Let $\alpha,\beta,\gamma$ be real numbers such that $(\alpha + \beta) + \gamma = 1$.
+    Then $c - (((\alpha * a) + (\beta * b)) + (\gamma * c)) = (\alpha * (c - a)) + (\beta * (c - b))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((\alpha + \beta) + \gamma) * c = ((\alpha * c) + (\beta * c)) + (\gamma * c)$ (by DistributiveRight).
+    (2) $c = ((\alpha * c) + (\beta * c)) + (\gamma * c)$ (by 1, OneMul).
+    (3) $(((\alpha * c) + (\beta * c)) + (\gamma * c)) - (((\alpha * a) + (\beta * b)) + (\gamma * c)) = (((\alpha * c) + (\beta * c)) - ((\alpha * a) + (\beta * b))) + ((\gamma * c) - (\gamma * c))$ (by SubPairsRule).
+    (4) $((\alpha * c) + (\beta * c)) - ((\alpha * a) + (\beta * b)) = ((\alpha * c) - (\alpha * a)) + ((\beta * c) - (\beta * b))$ (by SubPairsRule).
+    (5) $(\gamma * c) - (\gamma * c) = 0$ (by SubSelf).
+    (6) $(\alpha * c) - (\alpha * a) = \alpha * (c - a)$ and $(\beta * c) - (\beta * b) = \beta * (c - b)$ (by SubDistributive).
+    Hence the thesis (by 2, 3, 4, 5, 6, AddZero).
+  \end{proof}
+
+  \begin{lemma}[WeightSum]
+    Let $\beta,\gamma$ be real numbers.
+    Then $(((1 - \beta) - \gamma) + \beta) + \gamma = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(((1 - \beta) - \gamma) + \beta) + \gamma = (((1 - \beta) - \gamma) + \gamma) + \beta$ (by AddAssociative, AddCommutative).
+    (2) $((1 - \beta) - \gamma) + \gamma = 1 - \beta$ (by SubAdd).
+    (3) $(1 - \beta) + \beta = 1$ (by SubAdd).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[LineData]
+    Let $s,\beta,\gamma,d,e,f,g,X,Y$ be real numbers.
+    $\lind{s}{\beta}{\gamma}{d}{e}{f}{g}{X}{Y}$ iff $s * e = g$ and $X = (\beta * d) + (\gamma * e)$ and $Y = (\beta * f) + (\gamma * g)$.
+  \end{definition}
+
+  \begin{lemma}[LineAlgebra]
+    Let $s,\beta,\gamma,d,e,f,g,X,Y$ be real numbers.
+    Assume $\lind{s}{\beta}{\gamma}{d}{e}{f}{g}{X}{Y}$.
+    Then $Y = (s * X) + (\beta * (f - (s * d)))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $s * e = g$ and $X = (\beta * d) + (\gamma * e)$ and $Y = (\beta * f) + (\gamma * g)$ (by LineData).
+    (1) $s * X = (s * (\beta * d)) + (s * (\gamma * e))$ (by 0, Distributive).
+    (2) $s * (\beta * d) = \beta * (s * d)$ and $s * (\gamma * e) = \gamma * (s * e)$ (by MulAssociative, MulCommutative).
+    (3) $s * X = (\beta * (s * d)) + (\gamma * g)$ (by 0, 1, 2).
+    (4) $\beta * (f - (s * d)) = (\beta * f) - (\beta * (s * d))$ (by SubDistributive).
+    (5) $((\beta * (s * d)) + (\gamma * g)) + ((\beta * f) - (\beta * (s * d))) = (\beta * f) + (((\beta * (s * d)) + (\gamma * g)) - (\beta * (s * d)))$ (by AddSubSwap).
+    (6) $((\beta * (s * d)) + (\gamma * g)) - (\beta * (s * d)) = \gamma * g$ (by AddSubLeft).
+    Hence the thesis (by 0, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[CrossAlgebra]
+    Let $d,e,f,g,s$ be real numbers. Assume $s * d = e$.
+    Then $((-d) * (f - e)) - ((-e) * (g - d)) = -((f - (s * g)) * d)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-d) * (f - e) = -((d * f) - (d * e))$ (by NegMul, SubDistributive).
+    (2) $(-e) * (g - d) = -((e * g) - (d * e))$ (by NegMul, SubDistributive, MulCommutative).
+    (3) $(-((d * f) - (d * e))) - (-((e * g) - (d * e))) = ((e * g) - (d * e)) - ((d * f) - (d * e))$ (by NegNeg, AddCommutative).
+    (4) $((e * g) - (d * e)) - ((d * f) - (d * e)) = (e * g) - (d * f)$ (by SubSubRight).
+    (5) $(f - (s * g)) * d = (f * d) - ((s * g) * d)$ (by SubDistributiveRight).
+    (6) $(s * g) * d = e * g$ (by MulAssociative, MulCommutative).
+    (7) $-((f * d) - (e * g)) = (e * g) - (f * d)$ (by NegSub).
+    (8) $f * d = d * f$ (by MulCommutative).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+\end{forthel}
+
+\section{Ramps and tents}
+
+\noindent
+The ramp from $a$ to $b$ has the base $\rbase{a}{b}$ and the slope
+$\rslope{a}{b}$: for $a < b$ they are $0$ and $\frac{1}{b - a}$, for
+$b \leq a$ they are $1$ and $0$. The tent $\tent{a}{b}{c}{x}$ is the
+minimum of the rising ramp from $a$ to $b$ and the falling ramp from $b$
+to $c$. We say that $b$ \emph{peaks between} $a$ and $c$ if
+$a \leq b \leq c$ and $a < c$.
+
+\begin{forthel}
+  Let $a,b,c,m,n$ denote real numbers.
+  Let $t,x,y,z$ denote real numbers.
+
+  \begin{lemma}[BelowMinimum]
+    $t \leq \rmin{x}{y}$ iff $t \leq x$ and $t \leq y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\rmin{x}{y} \leq x$ and $\rmin{x}{y} \leq y$ and ($\rmin{x}{y} = x$ or $\rmin{x}{y} = y$) (by MinimumFacts).
+    Hence the thesis (by 1, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[RampExists]
+    There exist real numbers $e,k$ such that (if $a < b$ then $e = 0$ and $k * (b - a) = 1$) and (if $b \leq a$ then $e = 1$ and $k = 0$).
+  \end{lemma}
+  \begin{proof}
+    Case $a < b$.
+    (1) $b - a$ is positive (by LessSub).
+    (2) $1/(b - a)$ is a real number and $(1/(b - a)) * (b - a) = 1$ (by 1, ReciprocalPositive, MulReciprocal, MulCommutative).
+    (3) It is wrong that $b \leq a$ (by NotLessEq).
+    Hence the thesis (by 2, 3).
+    End.
+
+    Case $b \leq a$.
+    (4) It is wrong that $a < b$ (by NotLessEq).
+    Hence the thesis (by 4).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[RampBase]
+    $\rbase{a}{b}$ is a real number $e$ such that (if $a < b$ then $e = 0$) and (if $b \leq a$ then $e = 1$).
+  \end{definition}
+
+  \begin{definition}[RampSlope]
+    $\rslope{a}{b}$ is a real number $k$ such that (if $a < b$ then $k * (b - a) = 1$) and (if $b \leq a$ then $k = 0$).
+  \end{definition}
+
+  \begin{lemma}[RampFacts]
+    Assume $a \leq b$.
+    Then $\rbase{a}{b}$ is a real number and $\rslope{a}{b}$ is a real number and $0 \leq \rbase{a}{b}$ and $0 \leq \rslope{a}{b}$ and (($a < b$ and $\rbase{a}{b} = 0$ and $\rslope{a}{b} * (b - a) = 1$) or ($a = b$ and $\rbase{a}{b} = 1$ and $\rslope{a}{b} = 0$)).
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $e,k$ such that (if $a < b$ then $e = 0$ and $k * (b - a) = 1$) and (if $b \leq a$ then $e = 1$ and $k = 0$) (by RampExists).
+    (0) $\rbase{a}{b} = e$ and $\rslope{a}{b} = k$ (by RampBase, RampSlope, LessEqTotal).
+
+    Case $a < b$.
+    (1) $e = 0$ and $k * (b - a) = 1$.
+    (2) $0 < b - a$ (by LessSub).
+    (3) $0 < k$.
+
+    Proof.
+    Assume the contrary.
+    (a1) $k \leq 0$ (by LessEqTotal).
+    (a2) $k * (b - a) \leq 0 * (b - a)$ (by 2, a1, LessEq, LessEqMulRight).
+    (a3) $0 * (b - a) = 0$ (by MulZero).
+    Hence a contradiction (by 1, a2, a3, ZeroLessOne, NotLessEq).
+    Qed.
+
+    (4) $0 \leq k$ and $0 \leq e$ (by 1, 3, LessEq, LessEqReflexive).
+    Hence the thesis (by 0, 1, 4).
+    End.
+
+    Case $a = b$.
+    (5) $b \leq a$ (by LessEqReflexive).
+    (6) $e = 1$ and $k = 0$ (by 5).
+    (7) $0 \leq 1$ (by ZeroLessOne, LessEq).
+    Hence the thesis (by 0, 6, 7, LessEqReflexive).
+    End.
+
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[RampScale]
+    Let $k$ be a real number. Assume $0 < m$ and $k * m = 1$.
+    Then $t * m \leq n$ iff $t \leq k * n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < k$.
+
+    Proof.
+    Assume the contrary.
+    (a1) $k \leq 0$ (by LessEqTotal).
+    (a2) $k * m \leq 0 * m$ (by a1, LessEq, LessEqMulRight).
+    (a3) $0 * m = 0$ (by MulZero).
+    Hence a contradiction (by a2, a3, ZeroLessOne, NotLessEq).
+    Qed.
+
+    (2) $0 \leq k$ and $0 \leq m$ (by 1, LessEq).
+    (3) $k * (t * m) = t * (k * m)$ and $(k * n) * m = n * (k * m)$ (by MulAssociative, MulCommutative).
+    (4) If $t * m \leq n$ then $k * (t * m) \leq k * n$ (by 2, LessEqMul).
+    (5) If $t \leq k * n$ then $t * m \leq (k * n) * m$ (by 2, LessEqMulRight).
+    (6) $t * 1 = t$ and $n * 1 = n$ (by MulOne).
+    Hence the thesis (by 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{definition}[Tent]
+    $\tent{a}{b}{c}{x} = \rmin{\rbase{a}{b} + (\rslope{a}{b} * (x - a))}{\rbase{b}{c} + (\rslope{b}{c} * (c - x))}$.
+  \end{definition}
+
+  \begin{definition}[Peaks]
+    $b$ peaks between $a$ and $c$ iff $a \leq b$ and $b \leq c$ and $a < c$.
+  \end{definition}
+
+  \begin{lemma}[PeaksUse]
+    Assume that $b$ peaks between $a$ and $c$.
+    Then $a \leq b$ and $b \leq c$ and $a < c$ and $a \leq c$ and (($a < b$ and $b < c$) or ($a = b$ and $b < c$) or ($a < b$ and $b = c$)).
+  \end{lemma}
+  \begin{proof}
+    (1) $a \leq b$ and $b \leq c$ and $a < c$ (by Peaks).
+    (2) $a \leq c$ (by 1, LessEq).
+    (3) If $a = b$ then $b < c$ (by 1).
+    (4) If $b = c$ then $a < b$ (by 1).
+    Hence the thesis (by 1, 2, 3, 4, LessEq).
+  \end{proof}
+
+  \begin{lemma}[PeakCriterion]
+    Assume $a \leq b$ and $b \leq c$ and ($a \neq b$ or $b \neq c$).
+    Then $b$ peaks between $a$ and $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a < c$.
+
+    Proof.
+    Assume the contrary.
+    (a1) $c \leq a$ (by LessEqTotal).
+    (a2) $b \leq a$ and $c \leq b$ (by a1, LessEqTransitive).
+    Hence a contradiction (by a2, LessEqAntisymmetric).
+    Qed.
+
+    Hence the thesis (by 1, Peaks).
+  \end{proof}
+
+  \begin{theorem}[TentBound]
+    Assume that $b$ peaks between $a$ and $c$. Assume $a \leq x$ and $x \leq c$. Assume $0 \leq t$.
+    Then $\tent{a}{b}{c}{x}$ is a real number and $0 \leq \tent{a}{b}{c}{x}$ and ($t \leq \tent{a}{b}{c}{x}$ iff $t * (b - a) \leq x - a$ and $t * (c - b) \leq c - x$).
+  \end{theorem}
+  \begin{proof}
+    (0) $a \leq b$ and $b \leq c$ and (($a < b$ and $b < c$) or ($a = b$ and $b < c$) or ($a < b$ and $b = c$)) (by PeaksUse).
+    (1) $\rbase{a}{b}$ is a real number and $\rslope{a}{b}$ is a real number and $0 \leq \rbase{a}{b}$ and $0 \leq \rslope{a}{b}$ and (($a < b$ and $\rbase{a}{b} = 0$ and $\rslope{a}{b} * (b - a) = 1$) or ($a = b$ and $\rbase{a}{b} = 1$ and $\rslope{a}{b} = 0$)) (by 0, RampFacts).
+
+    (2) $\rbase{b}{c}$ is a real number and $\rslope{b}{c}$ is a real number and $0 \leq \rbase{b}{c}$ and $0 \leq \rslope{b}{c}$ and (($b < c$ and $\rbase{b}{c} = 0$ and $\rslope{b}{c} * (c - b) = 1$) or ($b = c$ and $\rbase{b}{c} = 1$ and $\rslope{b}{c} = 0$)) (by 0, RampFacts).
+    Take real numbers $e,k,f,j$ such that $e = \rbase{a}{b}$ and $k = \rslope{a}{b}$ and $f = \rbase{b}{c}$ and $j = \rslope{b}{c}$ (by 1, 2).
+    (3) $0 \leq x - a$ and $0 \leq c - x$ (by LessEqSub).
+
+    (4) $\tent{a}{b}{c}{x} = \rmin{e + (k * (x - a))}{f + (j * (c - x))}$ (by Tent).
+    (5) $0 \leq k * (x - a)$ and $0 \leq j * (c - x)$ (by 1, 2, 3, ProductNonnegative).
+    (6) $0 \leq e + (k * (x - a))$ and $0 \leq f + (j * (c - x))$ (by 1, 2, 5, PairSumNonnegative).
+    (7) $\tent{a}{b}{c}{x}$ is a real number and $0 \leq \tent{a}{b}{c}{x}$ (by 4, 6, MinimumFacts, BelowMinimum).
+    (8) $t \leq \tent{a}{b}{c}{x}$ iff $t \leq e + (k * (x - a))$ and $t \leq f + (j * (c - x))$ (by 4, BelowMinimum).
+
+    (9) If $a < b$ then ($t \leq e + (k * (x - a))$ iff $t * (b - a) \leq x - a$).
+
+    Proof.
+    Assume $a < b$.
+    (a1) $e = 0$ and $k * (b - a) = 1$ (by 1, LessIrreflexive).
+    (a2) $0 < b - a$ (by LessSub).
+    (a3) $t * (b - a) \leq x - a$ iff $t \leq k * (x - a)$ (by a1, a2, RampScale).
+    (a4) $0 + (k * (x - a)) = k * (x - a)$ (by ZeroAdd).
+    Hence the thesis (by a1, a3, a4).
+    Qed.
+
+    (10) If $b < c$ then ($t \leq f + (j * (c - x))$ iff $t * (c - b) \leq c - x$).
+
+    Proof.
+    Assume $b < c$.
+    (b1) $f = 0$ and $j * (c - b) = 1$ (by 2, LessIrreflexive).
+    (b2) $0 < c - b$ (by LessSub).
+    (b3) $t * (c - b) \leq c - x$ iff $t \leq j * (c - x)$ (by b1, b2, RampScale).
+    (b4) $0 + (j * (c - x)) = j * (c - x)$ (by ZeroAdd).
+    Hence the thesis (by b1, b3, b4).
+    Qed.
+
+    (11) $t \leq \tent{a}{b}{c}{x}$ iff $t * (b - a) \leq x - a$ and $t * (c - b) \leq c - x$.
+
+    Proof.
+    Case $a < b$ and $b < c$.
+    Hence the thesis (by 8, 9, 10).
+    End.
+
+    Case $a = b$ and $b < c$.
+    (c1) $e = 1$ and $k = 0$ (by 1, LessIrreflexive).
+    (c2) $e + (k * (x - a)) = 1$ (by c1, MulZero, AddZero).
+    (c3) $t * (b - a) = 0$ (by SubSelf, MulZero).
+    (c4) $c - x \leq c - b$ (by SubAntitoneReal).
+
+    (c5) $j * (c - x) \leq j * (c - b)$ (by 2, c4, LessEqMul).
+    (c6) $f = 0$ and $j * (c - b) = 1$ (by 2, LessIrreflexive).
+    (c7) If $t \leq f + (j * (c - x))$ then $t \leq 1$ (by c5, c6, ZeroAdd, LessEqTransitive).
+    Hence the thesis (by 3, 8, 10, c2, c3, c7).
+    End.
+
+    Case $a < b$ and $b = c$.
+    (d1) $f = 1$ and $j = 0$ (by 2, LessIrreflexive).
+    (d2) $f + (j * (c - x)) = 1$ (by d1, MulZero, AddZero).
+    (d3) $t * (c - b) = 0$ (by SubSelf, MulZero).
+    (d4) $x - a \leq b - a$ (by SubMonotoneReal).
+
+    (d5) $k * (x - a) \leq k * (b - a)$ (by 1, d4, LessEqMul).
+    (d6) $e = 0$ and $k * (b - a) = 1$ (by 1, LessIrreflexive).
+    (d7) If $t \leq e + (k * (x - a))$ then $t \leq 1$ (by d5, d6, ZeroAdd, LessEqTransitive).
+    Hence the thesis (by 3, 8, 9, d2, d3, d7).
+    End.
+
+    Hence the thesis (by 0).
+    Qed.
+
+    Hence the thesis (by 7, 11).
+  \end{proof}
+\end{forthel}
+
+\section{The tent map and its integral}
+
+\noindent
+On $[a,b]$ the tent is the rising ramp, on $[b,c]$ the falling one
+(\emph{TentPieces}); both are affine, so the tent map is continuous
+(\emph{TentMapExists}), and the trapezoid rule gives
+$\int_a^c n \cdot \tent{a}{b}{c}{x} \, dx = n \cdot \frac{c - a}{2}$
+(\emph{TentIntegral}).
+
+\begin{forthel}
+  Let $a,b,c,m,n$ denote real numbers.
+  Let $t,x,y,z$ denote real numbers.
+
+  \begin{lemma}[TentPieces]
+    Assume that $b$ peaks between $a$ and $c$.
+    Then (for all $x \in \Icc{a}{b}$ $\tent{a}{b}{c}{x} = \rbase{a}{b} + (\rslope{a}{b} * (x - a))$) and (for all $x \in \Icc{b}{c}$ $\tent{a}{b}{c}{x} = \rbase{b}{c} + (\rslope{b}{c} * (c - x))$).
+  \end{lemma}
+  \begin{proof}
+    (0) $a \leq b$ and $b \leq c$ (by PeaksUse).
+    (1) $\rbase{a}{b}$ is a real number and $\rslope{a}{b}$ is a real number and $0 \leq \rslope{a}{b}$ and (($a < b$ and $\rbase{a}{b} = 0$ and $\rslope{a}{b} * (b - a) = 1$) or ($a = b$ and $\rbase{a}{b} = 1$ and $\rslope{a}{b} = 0$)) (by 0, RampFacts).
+    (2) $\rbase{b}{c}$ is a real number and $\rslope{b}{c}$ is a real number and $0 \leq \rslope{b}{c}$ and (($b < c$ and $\rbase{b}{c} = 0$ and $\rslope{b}{c} * (c - b) = 1$) or ($b = c$ and $\rbase{b}{c} = 1$ and $\rslope{b}{c} = 0$)) (by 0, RampFacts).
+    Take real numbers $e,k,f,j$ such that $e = \rbase{a}{b}$ and $k = \rslope{a}{b}$ and $f = \rbase{b}{c}$ and $j = \rslope{b}{c}$ (by 1, 2).
+
+    (3) For all real numbers $x$ if $x \leq b$ then $e + (k * (x - a)) \leq 1$.
+
+    Proof.
+    Let $x$ be a real number. Assume $x \leq b$.
+    (a1) $x - a \leq b - a$ (by SubMonotoneReal).
+    (a2) $k * (x - a) \leq k * (b - a)$ (by 1, a1, LessEqMul).
+    (a3) If $a < b$ then $e + (k * (x - a)) \leq 1$ (by 1, a2, ZeroAdd, LessIrreflexive).
+    (a4) If $a = b$ then $e + (k * (x - a)) = 1$ (by 1, MulZero, AddZero, LessIrreflexive).
+    Hence the thesis (by 0, a3, a4, LessEq, LessEqReflexive).
+    Qed.
+
+    (4) For all real numbers $x$ if $b \leq x$ then $1 \leq e + (k * (x - a))$.
+
+    Proof.
+    Let $x$ be a real number. Assume $b \leq x$.
+    (b1) $b - a \leq x - a$ (by SubMonotoneReal).
+    (b2) $k * (b - a) \leq k * (x - a)$ (by 1, b1, LessEqMul).
+    (b3) If $a < b$ then $1 \leq e + (k * (x - a))$ (by 1, b2, ZeroAdd, LessIrreflexive).
+    (b4) If $a = b$ then $e + (k * (x - a)) = 1$ (by 1, MulZero, AddZero, LessIrreflexive).
+    Hence the thesis (by 0, b3, b4, LessEq, LessEqReflexive).
+    Qed.
+
+    (5) For all real numbers $x$ if $b \leq x$ then $f + (j * (c - x)) \leq 1$.
+
+    Proof.
+    Let $x$ be a real number. Assume $b \leq x$.
+    (c1) $c - x \leq c - b$ (by SubAntitoneReal).
+    (c2) $j * (c - x) \leq j * (c - b)$ (by 2, c1, LessEqMul).
+    (c3) If $b < c$ then $f + (j * (c - x)) \leq 1$ (by 2, c2, ZeroAdd, LessIrreflexive).
+    (c4) If $b = c$ then $f + (j * (c - x)) = 1$ (by 2, MulZero, AddZero, LessIrreflexive).
+    Hence the thesis (by 0, c3, c4, LessEq, LessEqReflexive).
+    Qed.
+
+    (6) For all real numbers $x$ if $x \leq b$ then $1 \leq f + (j * (c - x))$.
+
+    Proof.
+    Let $x$ be a real number. Assume $x \leq b$.
+    (d1) $c - b \leq c - x$ (by SubAntitoneReal).
+    (d2) $j * (c - b) \leq j * (c - x)$ (by 2, d1, LessEqMul).
+    (d3) If $b < c$ then $1 \leq f + (j * (c - x))$ (by 2, d2, ZeroAdd, LessIrreflexive).
+    (d4) If $b = c$ then $f + (j * (c - x)) = 1$ (by 2, MulZero, AddZero, LessIrreflexive).
+    Hence the thesis (by 0, d3, d4, LessEq, LessEqReflexive).
+    Qed.
+
+    (7) For all $x \in \Icc{a}{b}$ $\tent{a}{b}{c}{x} = e + (k * (x - a))$.
+
+    Proof.
+    Let $x \in \Icc{a}{b}$.
+    (e1) $x$ is a real number and $x \leq b$ (by IntervalBounds).
+    (e2) $e + (k * (x - a)) \leq f + (j * (c - x))$ (by 3, 6, e1, LessEqTransitive).
+    (e3) $\tent{a}{b}{c}{x} = \rmin{e + (k * (x - a))}{f + (j * (c - x))}$ (by Tent).
+    Hence the thesis (by e2, e3, MinimumFacts).
+    Qed.
+
+    (8) For all $x \in \Icc{b}{c}$ $\tent{a}{b}{c}{x} = f + (j * (c - x))$.
+
+    Proof.
+    Let $x \in \Icc{b}{c}$.
+    (f1) $x$ is a real number and $b \leq x$ (by IntervalBounds).
+    (f2) $f + (j * (c - x)) \leq e + (k * (x - a))$ (by 4, 5, f1, LessEqTransitive).
+    (f3) $\tent{a}{b}{c}{x} = \rmin{e + (k * (x - a))}{f + (j * (c - x))}$ (by Tent).
+    Hence the thesis (by f2, f3, MinimumFacts).
+    Qed.
+
+    Hence the thesis (by 7, 8).
+  \end{proof}
+
+  \begin{lemma}[AffineContinuous]
+    Let $s$ be a real number.
+    Then there exists a real map $g$ such that $\dom(g) = \mathbb{R}$ and $g$ is continuous and for all real numbers $u$ $g(u) = c + (s * (u - a))$.
+  \end{lemma}
+  \begin{proof}
+    [prover vampire]
+    Take a real map $q$ such that $\dom(q) = \mathbb{R}$ and for all real numbers $u$ ($q(u) = c + (s * (u - a))$ and $s$ is a derivative of $q$ at $u$) (by SlopeMapExists).
+    [prover eprover]
+    (1) For all $u \in \dom(q)$ there exists a derivative of $q$ at $u$ (by Reals).
+    (2) $q$ is continuous (by 1, DifferentiableContinuous).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[TentMapExists]
+    Assume that $b$ peaks between $a$ and $c$.
+    Then there exists a real map $g$ such that $\dom(g) = \Icc{a}{c}$ and $g$ is continuous and for all $x \in \Icc{a}{c}$ $g(x) = \tent{a}{b}{c}{x}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a \leq b$ and $b \leq c$ (by PeaksUse).
+    Take real numbers $e,k,f,j$ such that $e = \rbase{a}{b}$ and $k = \rslope{a}{b}$ and $f = \rbase{b}{c}$ and $j = \rslope{b}{c}$ (by 0, RampFacts).
+    Take a real map $F$ such that $\dom(F) = \mathbb{R}$ and $F$ is continuous and for all real numbers $u$ $F(u) = e + (k * (u - a))$ (by AffineContinuous).
+    Take a real map $G$ such that $\dom(G) = \mathbb{R}$ and $G$ is continuous and for all real numbers $u$ $G(u) = (f + (j * (c - a))) + ((-j) * (u - a))$ (by AffineContinuous).
+    (1) $\Icc{a}{c} \subseteq \mathbb{R}$ (by IntervalReal).
+    (2) For all $x \in \Icc{a}{c}$ ($F(x)$ is a real number and $G(x)$ is a real number) (by 1, Reals, RealMapValue).
+    Define $U(x) = F(x)$ for $x \in \Icc{a}{c}$.
+
+    Define $V(x) = G(x)$ for $x \in \Icc{a}{c}$.
+    (3) $U$ is a real map and $V$ is a real map (by 1, 2, RealMap).
+    (4) $U$ is continuous and $V$ is continuous (by 1, 3, RestrictionContinuous).
+    (5) $\dom(U) \subseteq \dom(V)$ (by SubclassReflexive).
+    Take a pointwise minimum $g$ of $U$ and $V$ (by 3, 5, PointwiseMinimumExists).
+    (6) $g$ is continuous (by 3, 4, MinimumContinuous).
+    (7) $\dom(g) = \Icc{a}{c}$ and for all $x \in \Icc{a}{c}$ $g(x) = \rmin{U(x)}{V(x)}$ (by PointwiseMinimum).
+
+    (8) For all $x \in \Icc{a}{c}$ $g(x) = \tent{a}{b}{c}{x}$.
+
+    Proof.
+    Let $x \in \Icc{a}{c}$.
+    (a1) $x$ is a real number (by IntervalBounds).
+    (a2) $U(x) = e + (k * (x - a))$ (by a1).
+    (a3) $(j * (c - a)) + ((-j) * (x - a)) = j * (c - x)$ (by SlopeShift).
+
+    (a4a) $V(x) = G(x)$ and $G(x) = (f + (j * (c - a))) + ((-j) * (x - a))$ (by a1).
+    (a4b) $(f + (j * (c - a))) + ((-j) * (x - a)) = f + ((j * (c - a)) + ((-j) * (x - a)))$ (by AddAssociative).
+    (a4) $V(x) = f + (j * (c - x))$ (by a3, a4a, a4b).
+    (a5) $\tent{a}{b}{c}{x} = \rmin{e + (k * (x - a))}{f + (j * (c - x))}$ (by Tent).
+    Hence the thesis (by 7, a2, a4, a5).
+    Qed.
+
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[PieceAlgebra]
+    Let $e,k$ be real numbers. Assume ($a < b$ and $e = 0$ and $k * (b - a) = 1$) or ($a = b$ and $e = 1$ and $k = 0$).
+    Then $(e + (k * ((b - a) * (1/2)))) * (b - a) = (b - a) * (1/2)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $1/2$ is a real number and $(b - a) * (1/2)$ is a real number (by Half).
+    Case $a < b$ and $e = 0$ and $k * (b - a) = 1$.
+    (1a) $(k * ((b - a) * (1/2))) * (b - a) = k * (((b - a) * (1/2)) * (b - a))$ (by MulAssociative, Half).
+    (1b) $((b - a) * (1/2)) * (b - a) = (b - a) * ((b - a) * (1/2))$ (by MulCommutative, Half).
+    (1c) $k * ((b - a) * ((b - a) * (1/2))) = (k * (b - a)) * ((b - a) * (1/2))$ (by MulAssociative, Half).
+    (1d) $e + (k * ((b - a) * (1/2))) = k * ((b - a) * (1/2))$ (by ZeroAdd, Half).
+    Hence the thesis (by 1a, 1b, 1c, 1d, OneMul).
+    End.
+
+    Case $a = b$ and $e = 1$ and $k = 0$.
+    (2) $b - a = 0$ (by SubSelf).
+    (3) $(b - a) * (1/2) = 0$ (by 0, 2, MulZero, Half).
+    (4) $(e + (k * ((b - a) * (1/2)))) * (b - a) = 0$ (by 2, MulZero, Half).
+    Hence the thesis (by 3, 4).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[FallAlgebra]
+    Let $f,j$ be real numbers. Assume ($b < c$ and $f = 0$ and $j * (c - b) = 1$) or ($b = c$ and $f = 1$ and $j = 0$).
+    Then $((f + (j * (c - b))) + ((-j) * ((c - b) * (1/2)))) * (c - b) = (c - b) * (1/2)$.
+  \end{lemma}
+  \begin{proof}
+    Case $b < c$ and $f = 0$ and $j * (c - b) = 1$.
+    (1a) $(-j) * ((c - b) * (1/2)) = -(j * ((c - b) * (1/2)))$ (by NegMul, Half).
+    (1b) $j * ((c - b) * (1/2)) = (j * (c - b)) * (1/2)$ (by MulAssociative, Half).
+    (1) $(-j) * ((c - b) * (1/2)) = -((j * (c - b)) * (1/2))$ (by 1a, 1b, Half).
+    (2) $(1 * (1/2)) + (1 * (1/2)) = 1$ (by Half).
+    (3) $1 - (1/2) = 1/2$ (by 2, OneMul, AddSub, Half).
+    (4) $(f + (j * (c - b))) + ((-j) * ((c - b) * (1/2))) = 1/2$ (by 1, 3, ZeroAdd, OneMul, Half).
+    Hence the thesis (by 4, MulCommutative).
+    End.
+
+    Case $b = c$ and $f = 1$ and $j = 0$.
+    (5) $c - b = 0$ (by SubSelf).
+    (6) $(c - b) * (1/2) = 0$ (by 5, Half, MulZero).
+    (7) $((f + (j * (c - b))) + ((-j) * ((c - b) * (1/2)))) * (c - b) = 0$ (by 5, MulZero, Half).
+    Hence the thesis (by 6, 7).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[TentIntegral]
+    Assume that $b$ peaks between $a$ and $c$.
+    Let $g$ be a real map such that $\dom(g) = \Icc{a}{c}$ and $g$ is continuous and for all $x \in \Icc{a}{c}$ $g(x) = n * \tent{a}{b}{c}{x}$.
+    Then $\Int{g}{a}{c} = n * ((c - a) * (1/2))$.
+  \end{theorem}
+  \begin{proof}
+    (0) $a \leq b$ and $b \leq c$ and $a \leq c$ (by PeaksUse).
+    (1) $\rbase{a}{b}$ is a real number and $\rslope{a}{b}$ is a real number and (($a < b$ and $\rbase{a}{b} = 0$ and $\rslope{a}{b} * (b - a) = 1$) or ($a = b$ and $\rbase{a}{b} = 1$ and $\rslope{a}{b} = 0$)) (by 0, RampFacts).
+    (2) $\rbase{b}{c}$ is a real number and $\rslope{b}{c}$ is a real number and (($b < c$ and $\rbase{b}{c} = 0$ and $\rslope{b}{c} * (c - b) = 1$) or ($b = c$ and $\rbase{b}{c} = 1$ and $\rslope{b}{c} = 0$)) (by 0, RampFacts).
+
+    Take real numbers $e,k,f,j$ such that $e = \rbase{a}{b}$ and $k = \rslope{a}{b}$ and $f = \rbase{b}{c}$ and $j = \rslope{b}{c}$ (by 1, 2).
+    (3) $\Icc{a}{c} \subseteq \dom(g)$ (by SubclassReflexive).
+    (4) $\Icc{a}{b} \subseteq \dom(g)$ and $\Icc{b}{c} \subseteq \dom(g)$ and $\Int{g}{a}{b} + \Int{g}{b}{c} = \Int{g}{a}{c}$ (by 0, 3, IntegralAdditive).
+
+    (5) For all $x \in \Icc{a}{b}$ $g(x) = (n * e) + ((n * k) * (x - a))$.
+
+    Proof.
+    Let $x \in \Icc{a}{b}$.
+    (a1) $x \in \Icc{a}{c}$ (by 0, IntervalBounds, IntervalElement, LessEqTransitive).
+    (a2) $g(x) = n * (e + (k * (x - a)))$ (by a1, TentPieces).
+    Hence the thesis (by a2, Distributive, MulAssociative).
+    Qed.
+
+    (6) For all $x \in \Icc{b}{c}$ $g(x) = (n * (f + (j * (c - b)))) + ((n * (-j)) * (x - b))$.
+
+    Proof.
+    Let $x \in \Icc{b}{c}$.
+    (b1) $x$ is a real number and $x \in \Icc{a}{c}$ (by 0, IntervalBounds, IntervalElement, LessEqTransitive).
+    (b2) $g(x) = n * (f + (j * (c - x)))$ (by b1, TentPieces).
+    (b3) $(j * (c - b)) + ((-j) * (x - b)) = j * (c - x)$ (by SlopeShift).
+    (b4) $f + (j * (c - x)) = (f + (j * (c - b))) + ((-j) * (x - b))$ (by b3, AddAssociative).
+    Hence the thesis (by b2, b4, Distributive, MulAssociative).
+    Qed.
+
+    (5b) $g$ is affine from $a$ to $b$ with $n * e$ and $n * k$.
+
+    Proof.
+    $g$ is continuous.
+    $\Icc{a}{b} \subseteq \dom(g)$ (by 4).
+    For all $x \in \Icc{a}{b}$ $g(x) = (n * e) + ((n * k) * (x - a))$ (by 5).
+    Hence the thesis (by AffineOn).
+    Qed.
+
+    (6b) $g$ is affine from $b$ to $c$ with $n * (f + (j * (c - b)))$ and $n * (-j)$.
+
+    Proof.
+    $g$ is continuous.
+    $\Icc{b}{c} \subseteq \dom(g)$ (by 4).
+    For all $x \in \Icc{b}{c}$ $g(x) = (n * (f + (j * (c - b)))) + ((n * (-j)) * (x - b))$ (by 6).
+    Hence the thesis (by AffineOn).
+    Qed.
+
+    (7) $\Int{g}{a}{b} = ((n * e) + ((n * k) * ((b - a) * (1/2)))) * (b - a)$ (by 0, 5b, AffineIntegral, Half).
+    (8) $\Int{g}{b}{c} = ((n * (f + (j * (c - b)))) + ((n * (-j)) * ((c - b) * (1/2)))) * (c - b)$ (by 0, 6b, AffineIntegral, Half).
+    (9a) $((n * e) + ((n * k) * ((b - a) * (1/2)))) * (b - a) = n * ((e + (k * ((b - a) * (1/2)))) * (b - a))$ (by ScaleTrapezoid, Half).
+    (9b) ($a < b$ and $e = 0$ and $k * (b - a) = 1$) or ($a = b$ and $e = 1$ and $k = 0$) (by 1).
+    (9c) $(e + (k * ((b - a) * (1/2)))) * (b - a) = (b - a) * (1/2)$ (by 9b, PieceAlgebra, Half).
+    (9) $((n * e) + ((n * k) * ((b - a) * (1/2)))) * (b - a) = n * ((b - a) * (1/2))$ (by 9a, 9c, Half).
+
+    (10a) $((n * (f + (j * (c - b)))) + ((n * (-j)) * ((c - b) * (1/2)))) * (c - b) = n * (((f + (j * (c - b))) + ((-j) * ((c - b) * (1/2)))) * (c - b))$ (by ScaleTrapezoid, Half).
+    (10b) ($b < c$ and $f = 0$ and $j * (c - b) = 1$) or ($b = c$ and $f = 1$ and $j = 0$) (by 2).
+    (10c) $((f + (j * (c - b))) + ((-j) * ((c - b) * (1/2)))) * (c - b) = (c - b) * (1/2)$ (by 10b, FallAlgebra, Half).
+
+    (10) $((n * (f + (j * (c - b)))) + ((n * (-j)) * ((c - b) * (1/2)))) * (c - b) = n * ((c - b) * (1/2))$ (by 10a, 10c, Half).
+    (11) $((b - a) * (1/2)) + ((c - b) * (1/2)) = (c - a) * (1/2)$ (by DistributiveRight, Telescope, AddCommutative, Half).
+    (12) $(n * ((b - a) * (1/2))) + (n * ((c - b) * (1/2))) = n * ((c - a) * (1/2))$ (by 11, Distributive, Half).
+    Hence the thesis (by 4, 7, 8, 9, 10, 12).
+  \end{proof}
+\end{forthel}
+
+\section{Sections of a sorted triangle}
+
+\noindent
+A convex combination of $A$, $B$, $C$ with the weights $\alpha$, $\beta$,
+$\gamma$ is the point $\alpha A + \beta B + \gamma C$; the weights are
+nonnegative with sum $1$. For sorted vertices $A = (a,p)$, $B = (b,q)$,
+$C = (c,r)$ (that is, $b$ peaks between $a$ and $c$) let $s$ be the slope
+of the line from $A$ to $C$ and $h = (q - p) - s (b - a)$. With
+$h^- = \min(h,0)$ and $h^+ = h - h^-$ the section of the triangle at
+$x \in [a,c]$ is the segment from $L(x) + h^- \tent{a}{b}{c}{x}$ to
+$L(x) + h^+ \tent{a}{b}{c}{x}$ (\emph{SortedSection}).
+
+\begin{forthel}
+  Let $a,b,c,m,n$ denote real numbers.
+  Let $t,x,y,z$ denote real numbers.
+
+  \begin{definition}[ConvexCombination]
+    Let $A,B,C$ be points. Let $\alpha,\beta,\gamma$ be real numbers.
+    A convex combination of $A$ and $B$ and $C$ by $\alpha$ and $\beta$ and $\gamma$ is a point $P$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and for all real numbers $x,y,u,v,s,t$ if $A = (x,y)$ and $B = (u,v)$ and $C = (s,t)$ then $P = (((\alpha * x) + (\beta * u)) + (\gamma * s), ((\alpha * y) + (\beta * v)) + (\gamma * t))$.
+  \end{definition}
+
+  \begin{definition}[ClosedTriangle]
+    Let $A,B,C$ be points.
+    $\ctri{A}{B}{C} = \{P \mid$ there exist real numbers $\alpha,\beta,\gamma$ such that $P$ is a convex combination of $A$ and $B$ and $C$ by $\alpha$ and $\beta$ and $\gamma\}$.
+  \end{definition}
+
+  \begin{lemma}[TriangleCoordinates]
+    Let $A,B,C$ be points. Let $a,p,b,q,c,r$ be real numbers such that $A = (a,p)$ and $B = (b,q)$ and $C = (c,r)$.
+    Then $(x,y) \in \ctri{A}{B}{C}$ iff there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * a) + (\beta * b)) + (\gamma * c)$ and $y = ((\alpha * p) + (\beta * q)) + (\gamma * r)$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $(x,y) \in \ctri{A}{B}{C}$ then there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * a) + (\beta * b)) + (\gamma * c)$ and $y = ((\alpha * p) + (\beta * q)) + (\gamma * r)$.
+
+    Proof.
+    Assume $(x,y) \in \ctri{A}{B}{C}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $(x,y)$ is a convex combination of $A$ and $B$ and $C$ by $\alpha$ and $\beta$ and $\gamma$ (by ClosedTriangle).
+    (a1) $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $(x,y) = (((\alpha * a) + (\beta * b)) + (\gamma * c), ((\alpha * p) + (\beta * q)) + (\gamma * r))$ (by ConvexCombination).
+    Hence the thesis (by a1, PointEquality).
+    Qed.
+
+    (2) If there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * a) + (\beta * b)) + (\gamma * c)$ and $y = ((\alpha * p) + (\beta * q)) + (\gamma * r)$ then $(x,y) \in \ctri{A}{B}{C}$.
+
+    Proof.
+    Assume that there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * a) + (\beta * b)) + (\gamma * c)$ and $y = ((\alpha * p) + (\beta * q)) + (\gamma * r)$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * a) + (\beta * b)) + (\gamma * c)$ and $y = ((\alpha * p) + (\beta * q)) + (\gamma * r)$.
+    (b1) $(x,y)$ is a point (by PointIntro).
+
+    (b2) For all real numbers $e,f,u,v,s,t$ if $A = (e,f)$ and $B = (u,v)$ and $C = (s,t)$ then $(x,y) = (((\alpha * e) + (\beta * u)) + (\gamma * s), ((\alpha * f) + (\beta * v)) + (\gamma * t))$.
+
+    Proof.
+    Let $e,f,u,v,s,t$ be real numbers. Assume $A = (e,f)$ and $B = (u,v)$ and $C = (s,t)$.
+    (c1) $e = a$ and $f = p$ and $u = b$ and $v = q$ and $s = c$ and $t = r$ (by PointEquality).
+    Hence the thesis (by c1).
+    Qed.
+
+    (b3) $(x,y)$ is a convex combination of $A$ and $B$ and $C$ by $\alpha$ and $\beta$ and $\gamma$ (by b1, b2, ConvexCombination).
+    Hence the thesis (by b3, ClosedTriangle).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ScaleDown]
+    Assume $0 < m$ and $0 \leq t$ and $t \leq m * n$.
+    Then there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $\beta * m = t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1/m$ is a real number and $0 < 1/m$ and $m * (1/m) = 1$ (by ReciprocalPositive, MulReciprocal).
+    Take a real number $\beta$ such that $\beta = (1/m) * t$.
+    (2) $\beta * m = t$ (by 1, MulAssociative, MulCommutative, MulOne).
+    (3) $0 \leq \beta$ (by 1, LessEq, ProductNonnegative).
+    (4) $\beta \leq (1/m) * (m * n)$ (by 1, LessEq, LessEqMul).
+    (5) $(1/m) * (m * n) = n$ (by 1, MulAssociative, MulCommutative, OneMul).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SegmentUpper]
+    Let $h$ be a real number. Assume $0 \leq h$ and $0 \leq n$.
+    Then $0 \leq t$ and $t \leq h * n$ iff there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $0 \leq t$ and $t \leq h * n$ then there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+
+    Proof.
+    Assume $0 \leq t$ and $t \leq h * n$.
+    Case $h = 0$.
+    (a1) $h * n = 0$ and $0 * h = 0$ (by MulZero).
+    (a2) $t = 0$ (by a1, LessEqAntisymmetric).
+    Hence the thesis (by a1, a2, LessEqReflexive).
+    End.
+
+    Case $0 < h$.
+    Take a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $\beta * h = t$ (by ScaleDown).
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (2) If there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$ then $0 \leq t$ and $t \leq h * n$.
+
+    Proof.
+    Assume that there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+    Take a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+    (b1) $0 \leq \beta * h$ (by ProductNonnegative).
+    (b2) $\beta * h \leq n * h$ (by LessEqMulRight).
+    Hence the thesis (by b1, b2, MulCommutative).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[SegmentLower]
+    Let $h$ be a real number. Assume $h < 0$ and $0 \leq n$.
+    Then $h * n \leq t$ and $t \leq 0$ iff there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < -h$ and $0 \leq -h$ (by LessAdd, AddNegative, ZeroAdd, LessEq).
+    (1) If $h * n \leq t$ and $t \leq 0$ then there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+
+    Proof.
+    Assume $h * n \leq t$ and $t \leq 0$.
+    (a1) $0 \leq -t$ (by NegLessEq, NegZero).
+    (a2) $-t \leq -(h * n)$ (by NegLessEq).
+    (a3) $-(h * n) = (-h) * n$ (by NegMul).
+
+    Take a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $\beta * (-h) = -t$ (by 0, a1, a2, a3, ScaleDown).
+    (a4) $\beta * (-h) = -(\beta * h)$ (by MulNegative).
+    (a5) $t = \beta * h$ (by a4, NegNeg).
+    Hence the thesis (by a5).
+    Qed.
+
+    (2) If there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$ then $h * n \leq t$ and $t \leq 0$.
+
+    Proof.
+    Assume that there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+    Take a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+    (b1) $0 \leq \beta * (-h)$ and $\beta * (-h) \leq n * (-h)$ (by 0, ProductNonnegative, LessEqMulRight).
+    (b2) $\beta * (-h) = -t$ and $n * (-h) = -(h * n)$ (by MulNegative, MulCommutative).
+    (b3) $t \leq 0$ (by b1, b2, NegLessEq, NegNeg, NegZero).
+    (b4) $h * n \leq t$ (by b1, b2, NegLessEq, NegNeg).
+    Hence the thesis (by b3, b4).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[SegmentParameter]
+    Let $h$ be a real number. Assume $0 \leq n$.
+    Then ($\rmin{h}{0} * n \leq t$ and $t \leq (h - \rmin{h}{0}) * n$) iff there exists a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq n$ and $t = \beta * h$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq h$.
+    (1) $\rmin{h}{0} = 0$ (by MinimumFacts).
+    (2) $\rmin{h}{0} * n = 0$ and $(h - \rmin{h}{0}) * n = h * n$ (by 1, MulZero, SubZero).
+    Hence the thesis (by 2, SegmentUpper).
+    End.
+
+    Case $h < 0$.
+    (3) $\rmin{h}{0} = h$ (by LessEq, MinimumFacts).
+    (4) $(h - \rmin{h}{0}) * n = 0$ (by 3, SubSelf, MulZero).
+    Hence the thesis (by 3, 4, SegmentLower).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[CrossHeight]
+    Let $p,q,r,s$ be real numbers.
+    Assume $s * (c - a) = r - p$.
+    Then $\crs{(a,p)}{(b,q)}{(c,r)} = -(((q - p) - (s * (b - a))) * (c - a))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $d,e,f,g$ such that $d = c - a$ and $e = r - p$ and $f = q - p$ and $g = b - a$.
+    (1) $\crs{(a,p)}{(b,q)}{(c,r)} = ((a - c) * (q - r)) - ((p - r) * (b - c))$ (by DeterminantFormula).
+    (2) $a - c = -d$ and $p - r = -e$ (by NegSub).
+    (3) $q - r = f - e$ and $b - c = g - d$ (by SubSubRight).
+    (4) $s * d = e$.
+    (5) $((-d) * (f - e)) - ((-e) * (g - d)) = -((f - (s * g)) * d)$ (by 4, CrossAlgebra).
+    Hence the thesis (by 1, 2, 3, 5).
+  \end{proof}
+
+  \begin{lemma}[GapAbs]
+    Let $h$ be a real number.
+    Then $\rmin{h}{0} \leq 0$ and $\rmin{h}{0} \leq h - \rmin{h}{0}$ and $(h - \rmin{h}{0}) - \rmin{h}{0} = \abs{h}$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq h$.
+    (1) $\rmin{h}{0} = 0$ (by MinimumFacts).
+    (2) $h - 0 = h$ and $(h - 0) - 0 = h$ (by SubZero).
+    (3) $\abs{h} = h$ (by AbsoluteValue).
+    Hence the thesis (by 1, 2, 3, LessEqReflexive).
+    End.
+
+    Case $h < 0$.
+    (4) $\rmin{h}{0} = h$ (by LessEq, MinimumFacts).
+    (5) $h - h = 0$ and $0 - h = -h$ (by SubSelf, ZeroAdd).
+    (6) $\abs{h} = -h$ (by AbsoluteValue).
+    (7) $h \leq 0$ (by LessEq).
+    Hence the thesis (by 4, 5, 6, 7).
+    End.
+
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[AbsCross]
+    Let $h$ be a real number. Assume $0 \leq m$.
+    Then $\abs{-(h * m)} = \abs{h} * m$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{-(h * m)} = \abs{h * m}$ (by AbsNeg).
+    (2) $\abs{h * m} = \abs{h} * \abs{m}$ (by AbsMul).
+    (3) $\abs{m} = m$ (by AbsoluteValue).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[Slices]
+    Let $p,q,r,s$ be real numbers. Let $\varphi,\psi$ be real maps.
+    $\slices{a}{b}{c}{p}{q}{r}{s}{\varphi}{\psi}$ iff $b$ peaks between $a$ and $c$ and $s * (c - a) = r - p$ and $\dom(\varphi) = \Icc{a}{c}$ and $\dom(\psi) = \Icc{a}{c}$ and (for all $t \in \Icc{a}{c}$ ($\varphi(t) = (p + (s * (t - a))) + (\rmin{((q - p) - (s * (b - a)))}{0} * \tent{a}{b}{c}{t})$ and $\psi(t) = (p + (s * (t - a))) + ((((q - p) - (s * (b - a))) - \rmin{((q - p) - (s * (b - a)))}{0}) * \tent{a}{b}{c}{t})$)).
+  \end{definition}
+
+  \begin{theorem}[SortedSection]
+    Let $p,q,r,s$ be real numbers. Let $\varphi,\psi$ be real maps.
+    Assume $\slices{a}{b}{c}{p}{q}{r}{s}{\varphi}{\psi}$.
+    Then $(x,y) \in \ctri{(a,p)}{(b,q)}{(c,r)}$ iff ($x \in \Icc{a}{c}$ and $\varphi(x) \leq y$ and $y \leq \psi(x)$).
+  \end{theorem}
+  \begin{proof}
+    [prover vampire]
+    (00) $b$ peaks between $a$ and $c$ and $s * (c - a) = r - p$ (by Slices).
+    Take a real number $h$ such that $h = (q - p) - (s * (b - a))$.
+    Take a real number $l$ such that $l = p + (s * (x - a))$.
+    (0) $a \leq b$ and $b \leq c$ and $a \leq c$ and $a < c$ (by 00, PeaksUse).
+    (0a) $0 \leq b - a$ and $0 \leq c - a$ and $0 \leq c - b$ and $0 < c - a$ (by 0, LessEqSub, LessSub).
+
+    (1) If $(x,y) \in \ctri{(a,p)}{(b,q)}{(c,r)}$ then $a \leq x$ and $x \leq c$ and $l + (\rmin{h}{0} * \tent{a}{b}{c}{x}) \leq y$ and $y \leq l + ((h - \rmin{h}{0}) * \tent{a}{b}{c}{x})$.
+
+    Proof.
+    Assume $(x,y) \in \ctri{(a,p)}{(b,q)}{(c,r)}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $(x,y)$ is a convex combination of $(a,p)$ and $(b,q)$ and $(c,r)$ by $\alpha$ and $\beta$ and $\gamma$ (by ClosedTriangle).
+    (a0) $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $(x,y) = (((\alpha * a) + (\beta * b)) + (\gamma * c), ((\alpha * p) + (\beta * q)) + (\gamma * r))$ (by ConvexCombination).
+    [prover eprover]
+    (a1) $x = ((\alpha * a) + (\beta * b)) + (\gamma * c)$ and $y = ((\alpha * p) + (\beta * q)) + (\gamma * r)$ (by a0, PointEquality).
+    [prover vampire]
+
+    (a2) $x - a = (\beta * (b - a)) + (\gamma * (c - a))$ and $c - x = (\alpha * (c - a)) + (\beta * (c - b))$ (by a0, a1, BarycentricLeft, BarycentricRight).
+    (a3) $y - p = (\beta * (q - p)) + (\gamma * (r - p))$ (by a0, a1, BarycentricLeft).
+    (a4) $0 \leq \beta * (b - a)$ and $0 \leq \gamma * (c - a)$ and $0 \leq \alpha * (c - a)$ and $0 \leq \beta * (c - b)$ (by 0a, a0, ProductNonnegative).
+    (a5) $0 \leq x - a$ and $\beta * (b - a) \leq x - a$ (by a2, a4, PairSumNonnegative).
+    (a6) $0 \leq c - x$ and $\beta * (c - b) \leq c - x$ (by a2, a4, PairSumNonnegative).
+    (a7) $a \leq x$ and $x \leq c$ (by a5, a6, SubLessEq).
+
+    (a8) $\tent{a}{b}{c}{x}$ is a real number and $0 \leq \tent{a}{b}{c}{x}$ and $\beta \leq \tent{a}{b}{c}{x}$ (by a0, a5, a6, a7, TentBound).
+    Take real numbers $d,e,f,g,X,Y$ such that $d = b - a$ and $e = c - a$ and $f = q - p$ and $g = r - p$ and $X = x - a$ and $Y = y - p$.
+    (a9) $s * e = g$ and $X = (\beta * d) + (\gamma * e)$ and $Y = (\beta * f) + (\gamma * g)$ (by a2, a3).
+    [prover eprover]
+    (a9b) $\lind{s}{\beta}{\gamma}{d}{e}{f}{g}{X}{Y}$ (by a9, LineData).
+    [prover vampire]
+    (a10) $Y = (s * X) + (\beta * (f - (s * d)))$ (by a9b, LineAlgebra).
+    (a11) $y = p + Y$ (by AddSubCancel).
+
+    (a12) $p + ((s * X) + (\beta * (f - (s * d)))) = (p + (s * X)) + (\beta * (f - (s * d)))$ (by AddAssociative).
+    (a13) $y = l + (\beta * h)$ (by a10, a11, a12).
+    (a14) $\rmin{h}{0} * \tent{a}{b}{c}{x} \leq \beta * h$ and $\beta * h \leq (h - \rmin{h}{0}) * \tent{a}{b}{c}{x}$ (by a0, a8, SegmentParameter).
+    (a15) $\beta * h = y - l$ (by a13, AddSubLeft).
+    [prover eprover]
+    Hence the thesis (by a7, a14, a15, ShiftBounds).
+    [prover vampire]
+    Qed.
+
+    (2) If $a \leq x$ and $x \leq c$ and $l + (\rmin{h}{0} * \tent{a}{b}{c}{x}) \leq y$ and $y \leq l + ((h - \rmin{h}{0}) * \tent{a}{b}{c}{x})$ then $(x,y) \in \ctri{(a,p)}{(b,q)}{(c,r)}$.
+
+    Proof.
+    Assume $a \leq x$ and $x \leq c$ and $l + (\rmin{h}{0} * \tent{a}{b}{c}{x}) \leq y$ and $y \leq l + ((h - \rmin{h}{0}) * \tent{a}{b}{c}{x})$.
+    (b1) $\tent{a}{b}{c}{x}$ is a real number and $0 \leq \tent{a}{b}{c}{x}$ (by LessEqReflexive, TentBound).
+    (b2) $\rmin{h}{0} * \tent{a}{b}{c}{x} \leq y - l$ and $y - l \leq (h - \rmin{h}{0}) * \tent{a}{b}{c}{x}$ (by ShiftBounds).
+
+    (b2a) $y - l$ is a real number.
+    [prover eprover]
+    [timelimit 20]
+    Take a real number $\beta$ such that $0 \leq \beta$ and $\beta \leq \tent{a}{b}{c}{x}$ and $y - l = \beta * h$ (by b1, b2, b2a, SegmentParameter).
+    [timelimit 15]
+    [prover vampire]
+    (b3) $y = l + (\beta * h)$ (by AddSubCancel).
+    (b4) $\beta * (b - a) \leq x - a$ and $\beta * (c - b) \leq c - x$ (by TentBound).
+    (b5) $1/(c - a)$ is a real number and $0 < 1/(c - a)$ and $(1/(c - a)) * (c - a) = 1$ (by 0a, ReciprocalPositive, MulReciprocal, MulCommutative).
+
+    Take a real number $k$ such that $k = 1/(c - a)$.
+    Take a real number $Z$ such that $Z = (x - a) - (\beta * (b - a))$.
+    Take a real number $\gamma$ such that $\gamma = k * Z$.
+    (b6) $0 \leq \gamma$ (by b4, b5, LessEq, LessEqSub, ProductNonnegative).
+    (b7) $(k * Z) * (c - a) = Z * (k * (c - a))$ (by MulAssociative, MulCommutative).
+    (b8) $\gamma * (c - a) = Z$ (by b5, b7, MulOne).
+    Take a real number $\alpha$ such that $\alpha = (1 - \beta) - \gamma$.
+    (b9) $(\alpha + \beta) + \gamma = 1$ (by WeightSum).
+
+    Take a real number $w$ such that $w = ((\alpha * a) + (\beta * b)) + (\gamma * c)$.
+    (b10) $w - a = (\beta * (b - a)) + (\gamma * (c - a))$ (by b9, BarycentricLeft).
+    (b11) $w - a = x - a$ (by b8, b10, AddSubCancel).
+    (b12) $x = w$ (by b11, SubAdd).
+    [timelimit 22]
+    (b13) $c - x = (\alpha * (c - a)) + (\beta * (c - b))$ (by b9, b12, BarycentricRight).
+    (b14) $\alpha * (c - a) = (c - x) - (\beta * (c - b))$ (by b13, AddSub).
+    (b15) $0 \leq \alpha * (c - a)$ (by b4, b14, LessEqSub).
+    (b16) $0 \leq \alpha$ (by 0a, b15, PositiveFactor, MulCommutative).
+
+    Take a real number $o$ such that $o = ((\alpha * p) + (\beta * q)) + (\gamma * r)$.
+    (b17) $o - p = (\beta * (q - p)) + (\gamma * (r - p))$ (by b9, BarycentricLeft).
+    Take real numbers $d,e,f,g,X,Y$ such that $d = b - a$ and $e = c - a$ and $f = q - p$ and $g = r - p$ and $X = x - a$ and $Y = o - p$.
+    (b18) $s * e = g$ and $X = (\beta * d) + (\gamma * e)$ and $Y = (\beta * f) + (\gamma * g)$ (by b10, b12, b17).
+    (b18b) $\lind{s}{\beta}{\gamma}{d}{e}{f}{g}{X}{Y}$ (by b18, LineData).
+    (b19) $Y = (s * X) + (\beta * (f - (s * d)))$ (by b18b, LineAlgebra).
+    (b20) $y - p = (s * X) + (\beta * (f - (s * d)))$ (by b3, AddAssociative, AddSubLeft).
+    (b21) $y = o$ (by b19, b20, SubAdd).
+    (b22) $(x,y)$ is a point (by PointIntro).
+
+    (b23) For all real numbers $m,n,u,v,i,j$ if $(a,p) = (m,n)$ and $(b,q) = (u,v)$ and $(c,r) = (i,j)$ then $(x,y) = (((\alpha * m) + (\beta * u)) + (\gamma * i), ((\alpha * n) + (\beta * v)) + (\gamma * j))$.
+
+    Proof.
+    Let $m,n,u,v,i,j$ be real numbers. Assume $(a,p) = (m,n)$ and $(b,q) = (u,v)$ and $(c,r) = (i,j)$.
+    (c1) $m = a$ and $n = p$ and $u = b$ and $v = q$ and $i = c$ and $j = r$ (by PointEquality).
+    Hence the thesis (by b12, b21, c1).
+    Qed.
+
+    (b24) $(x,y)$ is a convex combination of $(a,p)$ and $(b,q)$ and $(c,r)$ by $\alpha$ and $\beta$ and $\gamma$ (by b6, b9, b16, b22, b23, ConvexCombination).
+    Hence the thesis (by b24, ClosedTriangle).
+    Qed.
+    [timelimit 15]
+
+    (3) $x \in \Icc{a}{c}$ iff $a \leq x$ and $x \leq c$ (by IntervalBounds, IntervalElement).
+    (4) If $x \in \Icc{a}{c}$ then $\varphi(x) = l + (\rmin{h}{0} * \tent{a}{b}{c}{x})$ and $\psi(x) = l + ((h - \rmin{h}{0}) * \tent{a}{b}{c}{x})$ (by Slices).
+    Hence the thesis (by 1, 2, 3, 4).
+    [prover eprover]
+  \end{proof}
+\end{forthel}
+
+\section{The triangle as a band}
+
+\noindent
+The integral of the tent is used for a map $g$ given by three
+hypotheses: $\dom(g) = [a,c]$, $g$ is continuous and
+$g(x) = n \cdot \tent{a}{b}{c}{x}$ on $[a,c]$. These are collected in one notion, \emph{tentshaped},
+so that they become a single hypothesis (\emph{TentShapedIntegral}).
+
+\begin{forthel}
+  Let $a,b,c,m,n$ denote real numbers.
+  Let $t,x,y,z$ denote real numbers.
+
+  \begin{definition}[TentShaped]
+    Let $g$ be a real map.
+    $g$ is tentshaped on $a$ and $b$ and $c$ with $n$ iff $\dom(g) = \Icc{a}{c}$ and $g$ is continuous and for all $x \in \Icc{a}{c}$ $g(x) = n * \tent{a}{b}{c}{x}$.
+  \end{definition}
+
+  \begin{theorem}[TentShapedIntegral]
+    Assume that $b$ peaks between $a$ and $c$.
+    Let $g$ be a real map such that $g$ is tentshaped on $a$ and $b$ and $c$ with $n$.
+    Then $\Int{g}{a}{c} = n * ((c - a) * (1/2))$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\dom(g) = \Icc{a}{c}$ and $g$ is continuous and for all $x \in \Icc{a}{c}$ $g(x) = n * \tent{a}{b}{c}{x}$ (by TentShaped).
+    [prover vampire]
+    [timelimit 22]
+    Hence the thesis (by 1, TentIntegral).
+    [timelimit 15]
+    [prover eprover]
+  \end{proof}
+\end{forthel}
+
+\noindent
+We say that $v$ \emph{caps} $A$, $B$, $C$ over $u$ by $w$ from $m$ to $M$
+if $u$ and $v$ are continuous functions on $[m,M]$ with $u \leq v$, $w$
+is the continuous function $v - u$ with
+$\int_m^M w = \frac{1}{2} \abs{\crs{A}{B}{C}}$, and the triangle
+$\ctri{A}{B}{C}$ consists of the points $(x,y)$ with $x \in [m,M]$ and
+$u(x) \leq y \leq v(x)$. The triangle is \emph{banded},
+$\btri{A}{B}{C}$, if such $u$, $v$, $w$, $m$, $M$ exist. For sorted vertices this is shown with the functions
+of \emph{SortedSection} (\emph{SortedBanded}); since neither the triangle
+nor $\abs{\crs{A}{B}{C}}$ changes when two vertices are exchanged
+(\emph{BandedSwap}), every triangle whose vertices do not all have the same
+abscissa is banded (\emph{TriangleBanded}), in particular every proper
+triangle, $\crs{A}{B}{C} \neq 0$ (\emph{ProperBanded}).
+
+\begin{forthel}
+  Let $a,b,c,m,n$ denote real numbers.
+  Let $t,x,y,z$ denote real numbers.
+
+  \begin{definition}[Caps]
+    Let $A,B,C$ be points. Let $u,v,w$ be real maps. Let $M$ be a real number.
+    $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$ iff $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ and $u$ is continuous and $v$ is continuous and $w$ is continuous and $\Icc{m}{M} \subseteq \dom(w)$ and (for all $x \in \Icc{m}{M}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$)) and $\Int{w}{m}{M} = \abs{\crs{A}{B}{C}} * (1/2)$ and (for all real numbers $x,y$ ($(x,y) \in \ctri{A}{B}{C}$ iff ($x \in \Icc{m}{M}$ and $u(x) \leq y$ and $y \leq v(x)$))).
+  \end{definition}
+
+  \begin{definition}[Banded]
+    Let $A,B,C$ be points.
+    $\btri{A}{B}{C}$ iff there exist real maps $u,v,w$ such that there exist real numbers $m,M$ such that $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$.
+  \end{definition}
+
+  \begin{theorem}[SortedBanded]
+    Let $p,q,r$ be real numbers.
+    Assume that $b$ peaks between $a$ and $c$.
+    Then $\btri{(a,p)}{(b,q)}{(c,r)}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $a \leq c$ and $a < c$ (by PeaksUse).
+    (1) $0 < c - a$ and $0 \leq c - a$ (by 0, LessSub, LessEqSub).
+    [prover vampire]
+    Take a real number $s$ such that $s * (c - a) = r - p$ (by 1, QuotientExists).
+    [prover eprover]
+    (3) $s * (c - a) = r - p$.
+    Take a real number $h$ such that $h = (q - p) - (s * (b - a))$.
+    Take a real number $o$ such that $o = \rmin{h}{0}$ (by MinimumFacts).
+
+    Take a real number $i$ such that $i = h - o$.
+    Take a real number $n$ such that $n = i - o$.
+    (4) $o \leq 0$ and $o \leq i$ and $n = \abs{h}$ (by GapAbs).
+    [prover vampire]
+    Take a real map $G$ such that $\dom(G) = \Icc{a}{c}$ and $G$ is continuous and for all $x \in \Icc{a}{c}$ $G(x) = \tent{a}{b}{c}{x}$ (by TentMapExists).
+    Take a real map $F$ such that $\dom(F) = \mathbb{R}$ and $F$ is continuous and for all real numbers $x$ $F(x) = p + (s * (x - a))$ (by AffineContinuous).
+    [prover eprover]
+
+    (5) $\Icc{a}{c} \subseteq \mathbb{R}$ (by IntervalReal).
+    [prover vampire]
+    (6) For all $x \in \Icc{a}{c}$ ($x$ is a real number and $x \in \dom(F)$ and $a \leq x$ and $x \leq c$ and $\tent{a}{b}{c}{x}$ is a real number and $0 \leq \tent{a}{b}{c}{x}$ and $F(x) = p + (s * (x - a))$) (by 5, IntervalBounds, LessEqReflexive, TentBound, Reals).
+    [prover eprover]
+    Define $K(x) = o * G(x)$ for $x \in \Icc{a}{c}$.
+    Define $J(x) = i * G(x)$ for $x \in \Icc{a}{c}$.
+    Define $w(x) = n * G(x)$ for $x \in \Icc{a}{c}$.
+    (7) $K$ is a real map and $J$ is a real map and $w$ is a real map (by 5, 6, RealMap).
+
+    (8) $K$ is a scaling of $G$ by $o$ and $J$ is a scaling of $G$ by $i$ and $w$ is a scaling of $G$ by $n$ (by 7, SubclassReflexive, Scaling).
+    (9) $K$ is continuous and $J$ is continuous and $w$ is continuous (by 8, ScalingContinuous).
+    Define $u(x) = F(x) + K(x)$ for $x \in \Icc{a}{c}$.
+    Define $v(x) = F(x) + J(x)$ for $x \in \Icc{a}{c}$.
+    (10) $u$ is a real map and $v$ is a real map (by 5, 6, 7, RealMap, RealMapValue).
+    (11) $u$ is a pointwise sum of $F$ and $K$ and $v$ is a pointwise sum of $F$ and $J$ (by 5, 10, SubclassReflexive, PointwiseSum).
+    (12) $u$ is continuous and $v$ is continuous (by 9, 11, SumContinuous).
+
+    (13) For all $x \in \Icc{a}{c}$ ($u(x) = (p + (s * (x - a))) + (o * \tent{a}{b}{c}{x})$ and $v(x) = (p + (s * (x - a))) + (i * \tent{a}{b}{c}{x})$ and $w(x) = n * \tent{a}{b}{c}{x}$).
+
+    Proof.
+    Let $x \in \Icc{a}{c}$.
+    (a1) $F(x) = p + (s * (x - a))$ and $G(x) = \tent{a}{b}{c}{x}$ (by 6).
+    Hence the thesis (by a1).
+    Qed.
+
+    (14) For all $x \in \Icc{a}{c}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$).
+
+    Proof.
+    Let $x \in \Icc{a}{c}$.
+    (b0) $x \in \dom(u)$ and $x \in \dom(v)$ and $u(x)$ is a real number and $v(x)$ is a real number (by 10, RealMapValue).
+    (b1) $\tent{a}{b}{c}{x}$ is a real number and $0 \leq \tent{a}{b}{c}{x}$ (by 6).
+    (b2) $o * \tent{a}{b}{c}{x} \leq i * \tent{a}{b}{c}{x}$ (by 4, b1, LessEqMulRight).
+    (b3) $u(x) \leq v(x)$ (by 13, b2, LessEqAdd, AddCommutative).
+    (b4a) $u(x) = (p + (s * (x - a))) + (o * \tent{a}{b}{c}{x})$ and $v(x) = (p + (s * (x - a))) + (i * \tent{a}{b}{c}{x})$ (by 13).
+    (b4z) $p + (s * (x - a))$ is a real number.
+    [prover vampire]
+    (b4b) $((p + (s * (x - a))) + (i * \tent{a}{b}{c}{x})) - ((p + (s * (x - a))) + (o * \tent{a}{b}{c}{x})) = (i - o) * \tent{a}{b}{c}{x}$ (by b1, b4z, BandGap).
+    [prover eprover]
+    (b4) $v(x) - u(x) = (i - o) * \tent{a}{b}{c}{x}$ (by b4a, b4b).
+    Hence the thesis (by 13, b3, b4).
+    Qed.
+
+    (15a) $\dom(w) = \Icc{a}{c}$ and $w$ is continuous and for all $x \in \Icc{a}{c}$ $w(x) = n * \tent{a}{b}{c}{x}$ (by 9, 13).
+    [prover vampire]
+    (15b) $w$ is tentshaped on $a$ and $b$ and $c$ with $n$ (by 7, 15a, TentShaped).
+    [prover eprover]
+    (15) $\Int{w}{a}{c} = n * ((c - a) * (1/2))$ (by 15b, TentShapedIntegral, Half).
+    [prover vampire]
+
+    (16a) $\crs{(a,p)}{(b,q)}{(c,r)} = -(((q - p) - (s * (b - a))) * (c - a))$ (by 3, CrossHeight).
+    [prover eprover]
+    (16) $\crs{(a,p)}{(b,q)}{(c,r)} = -(h * (c - a))$ (by 16a).
+    (17) $\abs{\crs{(a,p)}{(b,q)}{(c,r)}} = \abs{h} * (c - a)$ (by 1, 16, AbsCross).
+    (18) $n * ((c - a) * (1/2)) = \abs{\crs{(a,p)}{(b,q)}{(c,r)}} * (1/2)$ (by 4, 17, MulAssociative, Half).
+
+    (18b) $\slices{a}{b}{c}{p}{q}{r}{s}{u}{v}$.
+
+    Proof.
+    $b$ peaks between $a$ and $c$.
+    $s * (c - a) = r - p$ (by 3).
+    $\dom(u) = \Icc{a}{c}$ and $\dom(v) = \Icc{a}{c}$.
+    For all $t \in \Icc{a}{c}$ ($u(t) = (p + (s * (t - a))) + (\rmin{((q - p) - (s * (b - a)))}{0} * \tent{a}{b}{c}{t})$ and $v(t) = (p + (s * (t - a))) + ((((q - p) - (s * (b - a))) - \rmin{((q - p) - (s * (b - a)))}{0}) * \tent{a}{b}{c}{t})$) (by 13).
+    Hence the thesis (by Slices).
+    Qed.
+
+    (19) For all real numbers $x,y$ ($(x,y) \in \ctri{(a,p)}{(b,q)}{(c,r)}$ iff ($x \in \Icc{a}{c}$ and $u(x) \leq y$ and $y \leq v(x)$)).
+
+    Proof.
+    Let $x,y$ be real numbers.
+    Hence the thesis (by 18b, SortedSection).
+    Qed.
+
+    (20) $v$ caps $(a,p)$ and $(b,q)$ and $(c,r)$ over $u$ by $w$ from $a$ to $c$.
+
+    Proof.
+    $a \leq c$ (by 0).
+    $\dom(u) = \Icc{a}{c}$ and $\dom(v) = \Icc{a}{c}$.
+    $u$ is continuous and $v$ is continuous and $w$ is continuous (by 9, 12).
+    $\Icc{a}{c} \subseteq \dom(w)$ (by SubclassReflexive).
+
+    For all $x \in \Icc{a}{c}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$) (by 14).
+    $\Int{w}{a}{c} = \abs{\crs{(a,p)}{(b,q)}{(c,r)}} * (1/2)$ (by 15, 18).
+    For all real numbers $x,y$ ($(x,y) \in \ctri{(a,p)}{(b,q)}{(c,r)}$ iff ($x \in \Icc{a}{c}$ and $u(x) \leq y$ and $y \leq v(x)$)) (by 19).
+    Hence the thesis (by Caps).
+    Qed.
+
+    Hence the thesis (by 20, Banded).
+  \end{proof}
+
+  \begin{lemma}[SwapFirstMember]
+    Let $A,B,C$ be points. Assume $(x,y) \in \ctri{A}{B}{C}$.
+    Then $(x,y) \in \ctri{B}{A}{C}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $\alpha,\beta,\gamma$ such that $(x,y)$ is a convex combination of $A$ and $B$ and $C$ by $\alpha$ and $\beta$ and $\gamma$ (by ClosedTriangle).
+    (1) $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ (by ConvexCombination).
+    (2) $(\beta + \alpha) + \gamma = 1$ (by 1, AddCommutative).
+    (3) $(x,y)$ is a point (by PointIntro).
+
+    (4) For all real numbers $e,f,u,v,i,j$ if $B = (e,f)$ and $A = (u,v)$ and $C = (i,j)$ then $(x,y) = (((\beta * e) + (\alpha * u)) + (\gamma * i), ((\beta * f) + (\alpha * v)) + (\gamma * j))$.
+
+    Proof.
+    Let $e,f,u,v,i,j$ be real numbers. Assume $B = (e,f)$ and $A = (u,v)$ and $C = (i,j)$.
+    (a1) $(x,y) = (((\alpha * u) + (\beta * e)) + (\gamma * i), ((\alpha * v) + (\beta * f)) + (\gamma * j))$ (by ConvexCombination).
+    (a2) $(\alpha * u) + (\beta * e) = (\beta * e) + (\alpha * u)$ and $(\alpha * v) + (\beta * f) = (\beta * f) + (\alpha * v)$ (by AddCommutative).
+    Hence the thesis (by a1, a2).
+    Qed.
+
+    (5) $(x,y)$ is a convex combination of $B$ and $A$ and $C$ by $\beta$ and $\alpha$ and $\gamma$ (by 1, 2, 3, 4, ConvexCombination).
+    Hence the thesis (by 5, ClosedTriangle).
+  \end{proof}
+
+  \begin{lemma}[SwapLastMember]
+    Let $A,B,C$ be points. Assume $(x,y) \in \ctri{A}{B}{C}$.
+    Then $(x,y) \in \ctri{A}{C}{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $\alpha,\beta,\gamma$ such that $(x,y)$ is a convex combination of $A$ and $B$ and $C$ by $\alpha$ and $\beta$ and $\gamma$ (by ClosedTriangle).
+    (1) $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ (by ConvexCombination).
+    (2) $(\alpha + \gamma) + \beta = 1$ (by 1, AddAssociative, AddCommutative).
+    (3) $(x,y)$ is a point (by PointIntro).
+
+    (4) For all real numbers $e,f,u,v,i,j$ if $A = (e,f)$ and $C = (u,v)$ and $B = (i,j)$ then $(x,y) = (((\alpha * e) + (\gamma * u)) + (\beta * i), ((\alpha * f) + (\gamma * v)) + (\beta * j))$.
+
+    Proof.
+    Let $e,f,u,v,i,j$ be real numbers. Assume $A = (e,f)$ and $C = (u,v)$ and $B = (i,j)$.
+    (a1) $(x,y) = (((\alpha * e) + (\beta * i)) + (\gamma * u), ((\alpha * f) + (\beta * j)) + (\gamma * v))$ (by ConvexCombination).
+    (a2) $((\alpha * e) + (\beta * i)) + (\gamma * u) = ((\alpha * e) + (\gamma * u)) + (\beta * i)$ and $((\alpha * f) + (\beta * j)) + (\gamma * v) = ((\alpha * f) + (\gamma * v)) + (\beta * j)$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by a1, a2).
+    Qed.
+
+    (5) $(x,y)$ is a convex combination of $A$ and $C$ and $B$ by $\alpha$ and $\gamma$ and $\beta$ (by 1, 2, 3, 4, ConvexCombination).
+    Hence the thesis (by 5, ClosedTriangle).
+  \end{proof}
+
+  \begin{lemma}[SwapCross]
+    Let $A,B,C$ be points.
+    Then $\abs{\crs{B}{A}{C}} = \abs{\crs{A}{B}{C}}$ and $\abs{\crs{A}{C}{B}} = \abs{\crs{A}{B}{C}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\crs{B}{A}{C} = -\crs{A}{B}{C}$ (by DeterminantSwap).
+    (2) $\crs{A}{C}{B} = \crs{B}{A}{C}$ (by DeterminantCyclic).
+    Hence the thesis (by 1, 2, AbsNeg).
+  \end{proof}
+
+  \begin{lemma}[BandedSwap]
+    Let $A,B,C$ be points. Assume that $\btri{A}{B}{C}$.
+    Then $\btri{B}{A}{C}$ and $\btri{A}{C}{B}$.
+  \end{lemma}
+  \begin{proof}
+    Take real maps $u,v,w$ such that there exist real numbers $m,M$ such that $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$ (by Banded).
+    Take real numbers $m,M$ such that $v$ caps $A$ and $B$ and $C$ over $u$ by $w$ from $m$ to $M$.
+    (1) $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ and $u$ is continuous and $v$ is continuous and $w$ is continuous and $\Icc{m}{M} \subseteq \dom(w)$ and (for all $x \in \Icc{m}{M}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$)) and $\Int{w}{m}{M} = \abs{\crs{A}{B}{C}} * (1/2)$ and (for all real numbers $x,y$ ($(x,y) \in \ctri{A}{B}{C}$ iff ($x \in \Icc{m}{M}$ and $u(x) \leq y$ and $y \leq v(x)$))) (by Caps, Half).
+
+    (2) For all real numbers $x,y$ ($(x,y) \in \ctri{B}{A}{C}$ iff $(x,y) \in \ctri{A}{B}{C}$) (by SwapFirstMember).
+    (3) For all real numbers $x,y$ ($(x,y) \in \ctri{A}{C}{B}$ iff $(x,y) \in \ctri{A}{B}{C}$) (by SwapLastMember).
+    (4) $\abs{\crs{B}{A}{C}} = \abs{\crs{A}{B}{C}}$ and $\abs{\crs{A}{C}{B}} = \abs{\crs{A}{B}{C}}$ (by SwapCross).
+    (5) $v$ caps $B$ and $A$ and $C$ over $u$ by $w$ from $m$ to $M$.
+
+    Proof.
+    $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ (by 1).
+    $u$ is continuous and $v$ is continuous and $w$ is continuous and $\Icc{m}{M} \subseteq \dom(w)$ (by 1).
+    For all $x \in \Icc{m}{M}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$) (by 1).
+    $\Int{w}{m}{M} = \abs{\crs{B}{A}{C}} * (1/2)$ (by 1, 4).
+    For all real numbers $x,y$ ($(x,y) \in \ctri{B}{A}{C}$ iff ($x \in \Icc{m}{M}$ and $u(x) \leq y$ and $y \leq v(x)$)) (by 1, 2).
+    Hence the thesis (by Caps).
+    Qed.
+
+    (6) $v$ caps $A$ and $C$ and $B$ over $u$ by $w$ from $m$ to $M$.
+
+    Proof.
+    $m \leq M$ and $\dom(u) = \Icc{m}{M}$ and $\dom(v) = \Icc{m}{M}$ (by 1).
+    $u$ is continuous and $v$ is continuous and $w$ is continuous and $\Icc{m}{M} \subseteq \dom(w)$ (by 1).
+    For all $x \in \Icc{m}{M}$ ($u(x) \leq v(x)$ and $w(x) = v(x) - u(x)$) (by 1).
+    $\Int{w}{m}{M} = \abs{\crs{A}{C}{B}} * (1/2)$ (by 1, 4).
+    For all real numbers $x,y$ ($(x,y) \in \ctri{A}{C}{B}$ iff ($x \in \Icc{m}{M}$ and $u(x) \leq y$ and $y \leq v(x)$)) (by 1, 3).
+    Hence the thesis (by Caps).
+    Qed.
+
+    Hence the thesis (by 5, 6, Banded).
+  \end{proof}
+
+  \begin{theorem}[TriangleBanded]
+    Let $p,q,r$ be real numbers.
+    Assume $a \neq b$ or $a \neq c$.
+    Then $\btri{(a,p)}{(b,q)}{(c,r)}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $(a,p)$ is a point and $(b,q)$ is a point and $(c,r)$ is a point (by PointIntro).
+
+    Case $a \leq b$ and $b \leq c$.
+    (1) $b$ peaks between $a$ and $c$ (by PeakCriterion).
+    Hence the thesis (by 1, SortedBanded).
+    End.
+
+    Case $a \leq c$ and $c \leq b$.
+    (2) $c$ peaks between $a$ and $b$ (by PeakCriterion).
+    (3) $\btri{(a,p)}{(c,r)}{(b,q)}$ (by 2, SortedBanded).
+    Hence the thesis (by 3, 0, BandedSwap).
+    End.
+
+    Case $b \leq a$ and $a \leq c$.
+    (4) $a$ peaks between $b$ and $c$ (by PeakCriterion).
+    (5) $\btri{(b,q)}{(a,p)}{(c,r)}$ (by 4, SortedBanded).
+    Hence the thesis (by 5, 0, BandedSwap).
+    End.
+
+    Case $b \leq c$ and $c \leq a$.
+    (6) $c$ peaks between $b$ and $a$ (by PeakCriterion).
+    (7) $\btri{(b,q)}{(c,r)}{(a,p)}$ (by 6, SortedBanded).
+    (8) $\btri{(b,q)}{(a,p)}{(c,r)}$ (by 7, 0, BandedSwap).
+    Hence the thesis (by 8, 0, BandedSwap).
+    End.
+
+    Case $c \leq a$ and $a \leq b$.
+    (9) $a$ peaks between $c$ and $b$ (by PeakCriterion).
+    (10) $\btri{(c,r)}{(a,p)}{(b,q)}$ (by 9, SortedBanded).
+    (11) $\btri{(a,p)}{(c,r)}{(b,q)}$ (by 10, 0, BandedSwap).
+    Hence the thesis (by 11, 0, BandedSwap).
+    End.
+
+    Case $c \leq b$ and $b \leq a$.
+    (12) $b$ peaks between $c$ and $a$ (by PeakCriterion).
+    (13) $\btri{(c,r)}{(b,q)}{(a,p)}$ (by 12, SortedBanded).
+    (14) $\btri{(b,q)}{(c,r)}{(a,p)}$ (by 13, 0, BandedSwap).
+    (15) $\btri{(b,q)}{(a,p)}{(c,r)}$ (by 14, 0, BandedSwap).
+    Hence the thesis (by 15, 0, BandedSwap).
+    End.
+
+    Hence the thesis (by LessEqTotal, LessEq).
+  \end{proof}
+
+  \begin{theorem}[ProperBanded]
+    Let $A,B,C$ be points. Assume $\crs{A}{B}{C} \neq 0$.
+    Then $\btri{A}{B}{C}$.
+  \end{theorem}
+  \begin{proof}
+    Take real numbers $a,p$ such that $A = (a,p)$ (by PointCoordinates).
+    Take real numbers $b,q$ such that $B = (b,q)$ (by PointCoordinates).
+    Take real numbers $c,r$ such that $C = (c,r)$ (by PointCoordinates).
+
+    (1) $a \neq b$ or $a \neq c$.
+
+    Proof.
+    Assume the contrary.
+    (a1) $a = b$ and $a = c$.
+    (a2) $\crs{A}{B}{C} = ((a - c) * (q - r)) - ((p - r) * (b - c))$ (by DeterminantFormula).
+    (a3) $a - c = 0$ and $b - c = 0$ (by a1, SubSelf).
+    (a4) $((a - c) * (q - r)) - ((p - r) * (b - c)) = 0$ (by a3, MulZero, SubSelf).
+    Hence a contradiction (by a2, a4).
+    Qed.
+
+    (2) $\btri{(a,p)}{(b,q)}{(c,r)}$ (by 1, TriangleBanded).
+    Hence the thesis (by 2).
+  \end{proof}
+\end{forthel}
+
+\end{document}

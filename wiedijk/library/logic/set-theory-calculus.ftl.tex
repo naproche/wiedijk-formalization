@@ -1,0 +1,418 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Provability in ZFC}
+\author{Logic}
+\date{}
+\longterms
+
+\begin{document}
+\maketitle
+
+\noindent
+The calculus for the language of set theory. The schemes for the connectives, the first two schemes for the quantifier and the two rules, modus ponens and generalization, are those of the calculus
+that was used for arithmetic in theorem 6. The remaining schemes are
+\[ \varphi \rightarrow \forall v_i\,\varphi \;\;(v_i \text{ not free in } \varphi), \qquad \neg\forall v_i\,\neg\, v_i = v_j \;\;(i \neq j), \]
+\[ v_i = v_j \rightarrow (v_i = v_k \rightarrow v_j = v_k), \]
+\[ v_i = v_j \rightarrow (v_i \in v_k \rightarrow v_j \in v_k), \qquad v_i = v_j \rightarrow (v_k \in v_i \rightarrow v_k \in v_j). \]
+The calculus is that of A.~Tarski, \emph{A simplified formalization of predicate logic with identity} (1965), up to inessential changes. It is complete for first-order logic; this is not shown here, and it is not used.
+
+\begin{forthel}
+  [read \path{wiedijk/library/logic/zermelo-fraenkel-axioms.ftl.tex}]
+
+  [read \path{wiedijk/library/logic/predicate-calculus.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{The calculus}
+
+$\zprv{T}{\varphi}$ says that there is a formal proof of $\varphi$ from the logical axioms and the elements of $T$.
+
+\begin{forthel}
+  Let $a,b,c,n$ denote formulas.
+  Let $i,j,k,l,m$ denote indices.
+  Let $T,X$ denote classes.
+
+  \begin{definition}[SchemeNotFree]
+    $\zsvx$ is the class of natural numbers $z$ such that there exist $i$ and $a$ such that $\znfr{i}{a}$ and $z = \zfimp{a}{\zfall{i}{a}}$.
+  \end{definition}
+
+  \begin{definition}[SchemeSomeEqual]
+    $\zsex$ is the class of natural numbers $z$ such that there exist $i$ and $j$ such that $i \neq j$ and
+    $z = \zfneg{\zfall{i}{\zfneg{\zfequ{i}{j}}}}$.
+  \end{definition}
+
+  \begin{definition}[SchemeEqualEqual]
+    $\zseq$ is the class of natural numbers $z$ such that there exist $i$ and $j$ and $k$ such that
+    $z = \zfimp{\zfequ{i}{j}}{\zfimp{\zfequ{i}{k}}{\zfequ{j}{k}}}$.
+  \end{definition}
+
+  \begin{definition}[SchemeEqualLeft]
+    $\zsel$ is the class of natural numbers $z$ such that there exist $i$ and $j$ and $k$ such that
+    $z = \zfimp{\zfequ{i}{j}}{\zfimp{\zfmem{i}{k}}{\zfmem{j}{k}}}$.
+  \end{definition}
+
+  \begin{definition}[SchemeEqualRight]
+    $\zser$ is the class of natural numbers $z$ such that there exist $i$ and $j$ and $k$ such that
+    $z = \zfimp{\zfequ{i}{j}}{\zfimp{\zfmem{k}{i}}{\zfmem{k}{j}}}$.
+  \end{definition}
+
+  \begin{definition}[SetLogicalAxioms]
+    $\zlga$ is the class of natural numbers $z$ such that $z \in \lgc$ or $z \in \sxd$ or $z \in \sxe$ or $z \in \zsvx$ or $z \in \zsex$ or
+    $z \in \zseq$ or $z \in \zsel$ or $z \in \zser$.
+  \end{definition}
+
+  \begin{definition}[SetProvable]
+    $\zprv{T}{n}$ iff $n \in \gnc{\zlga \cup T}{\mpg}$.
+  \end{definition}
+
+  \begin{theorem}[SetProvableAxiom]
+    If $n \in \zlga$ or $n \in T$ then $\zprv{T}{n}$.
+  \end{theorem}
+  \begin{proof}
+    Assume $n \in \zlga$ or $n \in T$.
+    $n \in \zlga \cup T$ (by Union).
+    Hence the thesis (by GeneratedStart, SetProvable).
+  \end{proof}
+
+  \begin{theorem}[SetModusPonens]
+    If $\zprv{T}{a}$ and $\zprv{T}{\zfimp{a}{b}}$ then $\zprv{T}{b}$.
+  \end{theorem}
+  \begin{proof}
+    Assume $\zprv{T}{a}$ and $\zprv{T}{\zfimp{a}{b}}$.
+    $\zfimp{a}{b} = \fimp{a}{b}$ (by ImplicationFormula).
+    $\cpr{\cpr{a}{\fimp{a}{b}}}{b} \in \mpr$ (by ModusPonensRule).
+    $\yld{\mpg}{a}{\fimp{a}{b}}{b}$ (by RuleYields, ProofRules).
+    $a \in \gnc{\zlga \cup T}{\mpg}$ and $\fimp{a}{b} \in \gnc{\zlga \cup T}{\mpg}$ (by SetProvable).
+    [prover vampire]
+    $b \in \gnc{\zlga \cup T}{\mpg}$ (by GeneratedRule).
+    [prover eprover]
+    Hence the thesis (by SetProvable).
+  \end{proof}
+
+  \begin{theorem}[SetGeneralization]
+    If $\zprv{T}{a}$ then $\zprv{T}{\zfall{i}{a}}$.
+  \end{theorem}
+  \begin{proof}
+    Assume $\zprv{T}{a}$.
+    $\zfall{i}{a} = \fall{i}{a}$ (by ForallFormula).
+    $\cpr{\cpr{a}{a}}{\fall{i}{a}} \in \gnr$ (by GeneralizationRule).
+    $\yld{\mpg}{a}{a}{\fall{i}{a}}$ (by RuleYields, ProofRules).
+    $a \in \gnc{\zlga \cup T}{\mpg}$ (by SetProvable).
+    [prover vampire]
+    $\fall{i}{a} \in \gnc{\zlga \cup T}{\mpg}$ (by GeneratedRule).
+    [prover eprover]
+    Hence the thesis (by SetProvable).
+  \end{proof}
+\end{forthel}
+
+
+\section{Induction over formal proofs}
+
+A property of formulas that holds for all axioms and is preserved by the two rules holds for all provable formulas.
+
+\begin{forthel}
+  Let $a,b,c,n$ denote formulas.
+  Let $i,j,k,l,m$ denote indices.
+  Let $T,X$ denote classes.
+
+  \begin{definition}[ClosedUnderRules]
+    $X$ is closed under deduction iff (for all $a$ and all $b$ if $a \in X$ and $\zfimp{a}{b} \in X$ then $b \in X$) and
+    (for all $a$ and all $i$ if $a \in X$ then $\zfall{i}{a} \in X$).
+  \end{definition}
+
+  \begin{theorem}[SetProvableInduction]
+    Assume that $X$ is closed under deduction and $\nsb{\zlga \cup T}{X}$. If $\zprv{T}{n}$ then $n \in X$.
+  \end{theorem}
+  \begin{proof}
+    Assume $\zprv{T}{n}$.
+
+    (1) For all formulas $x,y$ if $x \in X$ and $\fimp{x}{y} \in X$ then $y \in X$.
+
+    Proof.
+    Let $x,y$ be formulas. Assume $x \in X$ and $\fimp{x}{y} \in X$.
+    $\zfimp{x}{y} = \fimp{x}{y}$ (by ImplicationFormula).
+    $\zfimp{x}{y} \in X$.
+    Hence the thesis (by ClosedUnderRules).
+    Qed.
+
+    (2) For all natural numbers $l',x$ if $x \in X$ then $\fall{l'}{x} \in X$ (by ClosedUnderRules, ForallFormula).
+    $X$ respects proofs (by 1, 2, RespectsProofs).
+    $X$ is stable under $\mpg$ (by RespectsProofsStable).
+    $\nsb{\gnc{\zlga \cup T}{\mpg}}{X}$ (by GeneratedInduction).
+    $n \in \gnc{\zlga \cup T}{\mpg}$ (by SetProvable).
+    Hence the thesis (by NaturalPartIn).
+  \end{proof}
+\end{forthel}
+
+For the application we list what has to be shown for a class $X$, so that it contains all theorems of ZFC. This is only a convenient form of the induction principle.
+
+\begin{forthel}
+  \begin{definition}[IncludesConnectives]
+    $X$ includes connectives iff
+    (for all $a$ and all $b$ $\zfimp{a}{\zfimp{b}{a}} \in X$) and
+    (for all $a$ and all $b$ and all $c$ $\zfimp{\zfimp{a}{\zfimp{b}{c}}}{\zfimp{\zfimp{a}{b}}{\zfimp{a}{c}}} \in X$) and
+    (for all $a$ and all $b$ $\zfimp{\zfimp{\zfneg{a}}{\zfneg{b}}}{\zfimp{b}{a}} \in X$).
+  \end{definition}
+
+  \begin{lemma}[ConnectivesIncluded]
+    Assume that $X$ includes connectives. If $n \in \lgc$ then $n \in X$.
+  \end{lemma}
+  \begin{proof}
+    Assume $n \in \lgc$.
+    $n \in \sxa$ or $n \in \sxb$ or $n \in \sxc$ (by ConnectiveAxioms).
+
+    Case $n \in \sxa$.
+    Take formulas $x,y$ such that $n = \fimp{x}{\fimp{y}{x}}$ (by SchemeWeakening).
+    $n = \zfimp{x}{\zfimp{y}{x}}$ (by ImplicationFormula).
+    Hence the thesis (by IncludesConnectives).
+    End.
+
+    Case $n \in \sxb$.
+    Take formulas $x,y,w$ such that $n = \fimp{\fimp{x}{\fimp{y}{w}}}{\fimp{\fimp{x}{y}}{\fimp{x}{w}}}$ (by SchemeDistribution).
+    $n = \zfimp{\zfimp{x}{\zfimp{y}{w}}}{\zfimp{\zfimp{x}{y}}{\zfimp{x}{w}}}$ (by ImplicationFormula).
+    Hence the thesis (by IncludesConnectives).
+    End.
+
+    Case $n \in \sxc$.
+    Take formulas $x,y$ such that $n = \fimp{\fimp{\fneg{x}}{\fneg{y}}}{\fimp{y}{x}}$ (by SchemeContraposition).
+    $n = \zfimp{\zfimp{\zfneg{x}}{\zfneg{y}}}{\zfimp{y}{x}}$ (by ImplicationFormula, NegationFormula).
+    Hence the thesis (by IncludesConnectives).
+    End.
+  \end{proof}
+
+  \begin{definition}[IncludesQuantifiers]
+    $X$ includes quantifiers iff
+    (for all $a$ and all $b$ and all $i$ $\zfimp{\zfall{i}{\zfimp{a}{b}}}{\zfimp{\zfall{i}{a}}{\zfall{i}{b}}} \in X$) and
+    (for all $a$ and all $i$ $\zfimp{\zfall{i}{a}}{a} \in X$) and
+    (for all $a$ and all $i$ if $\znfr{i}{a}$ then $\zfimp{a}{\zfall{i}{a}} \in X$).
+  \end{definition}
+
+  \begin{lemma}[QuantifiersIncluded]
+    Assume that $X$ includes quantifiers. If $n \in \sxd$ or $n \in \sxe$ or $n \in \zsvx$ then $n \in X$.
+  \end{lemma}
+  \begin{proof}
+    Case $n \in \sxd$.
+    Take natural numbers $l',x,y$ such that $n = \fimp{\fall{l'}{\fimp{x}{y}}}{\fimp{\fall{l'}{x}}{\fall{l'}{y}}}$ (by SchemeForallImplication).
+    $n = \zfimp{\zfall{l'}{\zfimp{x}{y}}}{\zfimp{\zfall{l'}{x}}{\zfall{l'}{y}}}$ (by ImplicationFormula, ForallFormula).
+    Hence the thesis (by IncludesQuantifiers).
+    End.
+
+    Case $n \in \sxe$.
+    Take natural numbers $l',x$ such that $n = \fimp{\fall{l'}{x}}{x}$ (by SchemeSpecialization).
+    $n = \zfimp{\zfall{l'}{x}}{x}$ (by ImplicationFormula, ForallFormula).
+    Hence the thesis (by IncludesQuantifiers).
+    End.
+
+    Case $n \in \zsvx$.
+    Take $i$ and $a$ such that $\znfr{i}{a}$ and $n = \zfimp{a}{\zfall{i}{a}}$ (by SchemeNotFree).
+    Hence the thesis (by IncludesQuantifiers).
+    End.
+  \end{proof}
+
+  \begin{definition}[IncludesEqualities]
+    $X$ includes equalities iff
+    (for all $i$ and all $j$ if $i \neq j$ then $\zfneg{\zfall{i}{\zfneg{\zfequ{i}{j}}}} \in X$) and
+    (for all $i$ and all $j$ and all $k$ $\zfimp{\zfequ{i}{j}}{\zfimp{\zfequ{i}{k}}{\zfequ{j}{k}}} \in X$) and
+    (for all $i$ and all $j$ and all $k$ $\zfimp{\zfequ{i}{j}}{\zfimp{\zfmem{i}{k}}{\zfmem{j}{k}}} \in X$) and
+    (for all $i$ and all $j$ and all $k$ $\zfimp{\zfequ{i}{j}}{\zfimp{\zfmem{k}{i}}{\zfmem{k}{j}}} \in X$).
+  \end{definition}
+
+  \begin{lemma}[EqualitiesIncluded]
+    Assume that $X$ includes equalities. If $n \in \zsex$ or $n \in \zseq$ or $n \in \zsel$ or $n \in \zser$ then $n \in X$.
+  \end{lemma}
+  \begin{proof}
+    Case $n \in \zsex$.
+    Take $i$ and $j$ such that $i \neq j$ and $n = \zfneg{\zfall{i}{\zfneg{\zfequ{i}{j}}}}$ (by SchemeSomeEqual).
+    Hence the thesis (by IncludesEqualities).
+    End.
+
+    Case $n \in \zseq$.
+    Take $i$ and $j$ and $k$ such that $n = \zfimp{\zfequ{i}{j}}{\zfimp{\zfequ{i}{k}}{\zfequ{j}{k}}}$ (by SchemeEqualEqual).
+    Hence the thesis (by IncludesEqualities).
+    End.
+
+    Case $n \in \zsel$.
+    Take $i$ and $j$ and $k$ such that $n = \zfimp{\zfequ{i}{j}}{\zfimp{\zfmem{i}{k}}{\zfmem{j}{k}}}$ (by SchemeEqualLeft).
+    Hence the thesis (by IncludesEqualities).
+    End.
+
+    Case $n \in \zser$.
+    Take $i$ and $j$ and $k$ such that $n = \zfimp{\zfequ{i}{j}}{\zfimp{\zfmem{k}{i}}{\zfmem{k}{j}}}$ (by SchemeEqualRight).
+    Hence the thesis (by IncludesEqualities).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LogicIncluded]
+    Assume that $X$ includes connectives and $X$ includes quantifiers and $X$ includes equalities. If $n \in \zlga$ then $n \in X$.
+  \end{lemma}
+  \begin{proof}
+
+    [prover vampire]
+    Hence the thesis (by SetLogicalAxioms, ConnectivesIncluded, QuantifiersIncluded, EqualitiesIncluded).
+    [prover eprover]
+  \end{proof}
+\end{forthel}
+
+
+\section{The axioms of ZFC}
+
+$\zZFC$ is the class of all instances of the nine axioms and schemes, with all admissible choices of the variables. Thus every axiom is contained in all its variants. This makes the axiom system larger, and so
+the statement that something is \emph{not} provable stronger.
+
+\begin{forthel}
+  Let $a,b,c,n$ denote formulas.
+  Let $i,j,k,l,m$ denote indices.
+  Let $T,X$ denote classes.
+
+  \begin{definition}[ExtensionalityInstance]
+    $n$ instantiates extensionality iff there exist $i$ and $j$ and $k$ such that $k \neq i$ and $k \neq j$ and $n = \zaext{i}{j}{k}$.
+  \end{definition}
+
+  \begin{definition}[PairingInstance]
+    $n$ instantiates pairing iff there exist $i$ and $j$ and $k$ such that $k \neq i$ and $k \neq j$ and $n = \zapai{i}{j}{k}$.
+  \end{definition}
+
+  \begin{definition}[UnionInstance]
+    $n$ instantiates union iff there exist $i$ and $j$ and $k$ and $l$ such that $\zfou{i}{j}{k}{l}$ and $n = \zauni{i}{j}{k}{l}$.
+  \end{definition}
+
+  \begin{definition}[PowerSetInstance]
+    $n$ instantiates power sets iff there exist $i$ and $j$ and $k$ and $l$ such that $\zfou{i}{j}{k}{l}$ and $n = \zapow{i}{j}{k}{l}$.
+  \end{definition}
+
+  \begin{definition}[FoundationInstance]
+    $n$ instantiates foundation iff there exist $i$ and $j$ and $k$ such that $i \neq j$ and $i \neq k$ and $j \neq k$ and $n = \zafou{i}{j}{k}$.
+  \end{definition}
+
+  \begin{definition}[SeparationInstance]
+    $n$ instantiates separation iff there exist $i$ and $j$ and $k$ and $a$ such that $\zsev{i}{j}{k}{a}$ and $n = \zasep{i}{j}{k}{a}$.
+  \end{definition}
+
+  \begin{definition}[ReplacementInstance]
+    $n$ instantiates replacement iff there exist $i$ and $j$ and $k$ and $l$ and $m$ and $a$ such that $\zrpv{i}{j}{k}{l}{m}{a}$ and
+    $n = \zarep{i}{j}{k}{l}{m}{a}$.
+  \end{definition}
+
+  \begin{definition}[InfinityInstance]
+    $n$ instantiates infinity iff there exist $i$ and $j$ and $k$ and $l$ such that $\zfou{i}{j}{k}{l}$ and $n = \zainf{i}{j}{k}{l}$.
+  \end{definition}
+
+  \begin{definition}[ChoiceInstance]
+    $n$ instantiates choice iff there exist $i$ and $j$ and $k$ and $l$ and $m$ such that $\zfiu{i}{j}{k}{l}{m}$ and $n = \zacho{i}{j}{k}{l}{m}$.
+  \end{definition}
+
+  \begin{definition}[ZermeloFraenkel]
+    $\zZFC$ is the class of natural numbers $z$ such that $z$ instantiates extensionality or $z$ instantiates pairing or $z$ instantiates union or
+    $z$ instantiates power sets or $z$ instantiates foundation or $z$ instantiates separation or $z$ instantiates replacement or
+    $z$ instantiates infinity or $z$ instantiates choice.
+  \end{definition}
+\end{forthel}
+
+
+\section{Theorems of ZFC}
+
+\begin{forthel}
+  Let $a,b,c,n$ denote formulas.
+  Let $i,j,k,l,m$ denote indices.
+  Let $T,X$ denote classes.
+
+  \begin{definition}[IncludesAxioms]
+    $X$ includes set axioms iff
+    (for all $i$ and all $j$ and all $k$ if $k \neq i$ and $k \neq j$ then $\zaext{i}{j}{k} \in X$ and $\zapai{i}{j}{k} \in X$) and
+    (for all $i$ and all $j$ and all $k$ if $i \neq j$ and $i \neq k$ and $j \neq k$ then $\zafou{i}{j}{k} \in X$) and
+    (for all $i$ and all $j$ and all $k$ and all $l$ if $\zfou{i}{j}{k}{l}$ then
+    $\zauni{i}{j}{k}{l} \in X$ and $\zapow{i}{j}{k}{l} \in X$ and $\zainf{i}{j}{k}{l} \in X$).
+  \end{definition}
+
+  \begin{definition}[IncludesSchemes]
+    $X$ includes set schemes iff
+    (for all $a$ and all $i$ and all $j$ and all $k$ if $\zsev{i}{j}{k}{a}$ then $\zasep{i}{j}{k}{a} \in X$) and
+    (for all $a$ and all $i$ and all $j$ and all $k$ and all $l$ and all $m$ if $\zrpv{i}{j}{k}{l}{m}{a}$ then $\zarep{i}{j}{k}{l}{m}{a} \in X$) and
+    (for all $i$ and all $j$ and all $k$ and all $l$ and all $m$ if $\zfiu{i}{j}{k}{l}{m}$ then $\zacho{i}{j}{k}{l}{m} \in X$).
+  \end{definition}
+
+  \begin{lemma}[AxiomsIncluded]
+    Assume that $X$ includes set axioms. Assume that $n$ instantiates extensionality or $n$ instantiates pairing or $n$ instantiates union or
+    $n$ instantiates power sets or $n$ instantiates foundation or $n$ instantiates infinity. Then $n \in X$.
+  \end{lemma}
+  \begin{proof}
+    Case $n$ instantiates extensionality.
+    Take $i$ and $j$ and $k$ such that $k \neq i$ and $k \neq j$ and $n = \zaext{i}{j}{k}$ (by ExtensionalityInstance).
+    Hence the thesis (by IncludesAxioms).
+    End.
+
+    Case $n$ instantiates pairing.
+    Take $i$ and $j$ and $k$ such that $k \neq i$ and $k \neq j$ and $n = \zapai{i}{j}{k}$ (by PairingInstance).
+    Hence the thesis (by IncludesAxioms).
+    End.
+
+    Case $n$ instantiates union.
+    Take $i$ and $j$ and $k$ and $l$ such that $\zfou{i}{j}{k}{l}$ and $n = \zauni{i}{j}{k}{l}$ (by UnionInstance).
+    Hence the thesis (by IncludesAxioms).
+    End.
+
+    Case $n$ instantiates power sets.
+    Take $i$ and $j$ and $k$ and $l$ such that $\zfou{i}{j}{k}{l}$ and $n = \zapow{i}{j}{k}{l}$ (by PowerSetInstance).
+    Hence the thesis (by IncludesAxioms).
+    End.
+
+    Case $n$ instantiates foundation.
+    Take $i$ and $j$ and $k$ such that $i \neq j$ and $i \neq k$ and $j \neq k$ and $n = \zafou{i}{j}{k}$ (by FoundationInstance).
+    Hence the thesis (by IncludesAxioms).
+    End.
+
+    Case $n$ instantiates infinity.
+    Take $i$ and $j$ and $k$ and $l$ such that $\zfou{i}{j}{k}{l}$ and $n = \zainf{i}{j}{k}{l}$ (by InfinityInstance).
+    Hence the thesis (by IncludesAxioms).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SchemesIncluded]
+    Assume that $X$ includes set schemes. Assume that $n$ instantiates separation or $n$ instantiates replacement or $n$ instantiates choice.
+    Then $n \in X$.
+  \end{lemma}
+  \begin{proof}
+    Case $n$ instantiates separation.
+    Take $i$ and $j$ and $k$ and $a$ such that $\zsev{i}{j}{k}{a}$ and $n = \zasep{i}{j}{k}{a}$ (by SeparationInstance).
+    Hence the thesis (by IncludesSchemes).
+    End.
+
+    Case $n$ instantiates replacement.
+    Take $i$ and $j$ and $k$ and $l$ and $m$ and $a$ such that $\zrpv{i}{j}{k}{l}{m}{a}$ and $n = \zarep{i}{j}{k}{l}{m}{a}$ (by ReplacementInstance).
+    Hence the thesis (by IncludesSchemes).
+    End.
+
+    Case $n$ instantiates choice.
+    Take $i$ and $j$ and $k$ and $l$ and $m$ such that $\zfiu{i}{j}{k}{l}{m}$ and $n = \zacho{i}{j}{k}{l}{m}$ (by ChoiceInstance).
+    Hence the thesis (by IncludesSchemes).
+    End.
+  \end{proof}
+
+  \begin{definition}[IncludesProvable]
+    $X$ includes set theory iff $X$ is closed under deduction and $X$ includes connectives and $X$ includes quantifiers and $X$ includes equalities and
+    $X$ includes set axioms and $X$ includes set schemes.
+  \end{definition}
+
+  \begin{theorem}[ZermeloFraenkelInduction]
+    Assume that $X$ includes set theory. If $\zprv{\zZFC}{n}$ then $n \in X$.
+  \end{theorem}
+  \begin{proof}
+    $X$ is closed under deduction and $X$ includes connectives and $X$ includes quantifiers and $X$ includes equalities and
+    $X$ includes set axioms and $X$ includes set schemes (by IncludesProvable).
+    [prover vampire]
+    (1) For all natural numbers $z$ if $z \in \zlga$ then $z \in X$ (by LogicIncluded).
+    [prover eprover]
+    (2) For all natural numbers $z$ if $z \in \zZFC$ then $z \in X$ (by ZermeloFraenkel, AxiomsIncluded, SchemesIncluded).
+
+    (3) For all natural numbers $z$ if $z \in \zlga \cup \zZFC$ then $z \in X$ (by 1, 2, Union).
+    $\nsb{\zlga \cup \zZFC}{X}$ (by 3, NaturalPartIn).
+    Hence the thesis (by SetProvableInduction).
+  \end{proof}
+\end{forthel}
+\end{document}

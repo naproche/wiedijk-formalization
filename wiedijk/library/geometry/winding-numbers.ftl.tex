@@ -1,0 +1,637 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Closed Polygons and Turning Numbers}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A closed polygon with $n$ edges is given by two real sequences $X$ and $Y$
+with $X(n) = X(0)$ and $Y(n) = Y(0)$: its vertices are the points
+$(X(k),Y(k))$ for $k \leq n$, and its $k$-th edge ($k < n$) is the segment
+from $(X(k),Y(k))$ to $(X(k+1),Y(k+1))$. The \emph{turning number} of the
+polygon around a point $(a,b)$ is the sum of the discrete angles
+(file \texttt{discrete-angles}) of its edges,
+\[ \turn{X}{Y}{n}{a}{b} = \sum_{k<n} \dan{X(k)}{Y(k)}{X(k+1)}{Y(k+1)}{a}{b} . \]
+It counts quarter turns: for a point that does not lie on the polygon it
+is four times the winding number.
+
+The file collects the tools for finite sums that are needed (sums of
+sequences that agree on the first $n$ terms, telescoping sums, splitting
+a sum, and a cyclic form of Abel's partial summation), defines segments,
+edges and the boundary of a polygon, and shows that the turning number
+is $0$ around a point that lies to the left, to the right, below or above
+all vertices. The last two cases follow from a criterion: the turning
+number vanishes if the point lies on the same side (below, or above) of
+every edge whose abscissae enclose its abscissa.
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [read \path{wiedijk/library/geometry/discrete-angles.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Finite sums}
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[AgreeBelow]
+    Let $f,g$ be real sequences.
+    $f$ agrees with $g$ below $n$ iff for all natural numbers $i$ if $i < n$ then $f(i) = g(i)$.
+  \end{definition}
+
+  \begin{lemma}[SumAgree]
+    Let $f,g$ be real sequences.
+    Assume that $f$ agrees with $g$ below $n$.
+    Then $\Sum{f}{n} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ if $i < n$ then $f(i) = g(i)$ (by AgreeBelow).
+    (1) For all natural numbers $m$ if $m \leq n$ then $\Sum{f}{m} = \Sum{g}{m}$.
+
+    Proof by induction on $m$.
+    Let $m$ be a natural number.
+    Assume $m \leq n$.
+
+    Case $m = 0$.
+    $\Sum{f}{0} = 0$ and $\Sum{g}{0} = 0$ (by SumZero).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+
+    $l \leq n$ (by LessEq, LessLessEq).
+    Hence $\Sum{f}{l} = \Sum{g}{l}$.
+    $l < n$ (by LessLessEq).
+    Hence $f(l) = g(l)$.
+    $\Sum{f}{l + 1} = \Sum{f}{l} + f(l)$ (by SumSuccessor).
+    $\Sum{g}{l + 1} = \Sum{g}{l} + g(l)$ (by SumSuccessor).
+    End.
+    Qed.
+
+    $n \leq n$ (by LessEqReflexive).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[VanishBelow]
+    Let $f$ be a real sequence.
+    $f$ vanishes below $n$ iff for all natural numbers $i$ if $i < n$ then $f(i) = 0$.
+  \end{definition}
+
+  \begin{lemma}[SumZeroTerms]
+    Let $f$ be a real sequence.
+    Assume that $f$ vanishes below $n$.
+    Then $\Sum{f}{n} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ if $i < n$ then $f(i) = 0$ (by VanishBelow).
+    (1) For all natural numbers $m$ if $m \leq n$ then $\Sum{f}{m} = 0$.
+
+    Proof by induction on $m$.
+    Let $m$ be a natural number.
+    Assume $m \leq n$.
+
+    Case $m = 0$.
+    Hence the thesis (by SumZero).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+
+    $l \leq n$ (by LessEq, LessLessEq).
+    Hence $\Sum{f}{l} = 0$.
+    $l < n$ (by LessLessEq).
+    Hence $f(l) = 0$.
+    $\Sum{f}{l + 1} = \Sum{f}{l} + f(l)$ (by SumSuccessor).
+    $0 + 0 = 0$ (by AddZero).
+    End.
+    Qed.
+
+    $n \leq n$ (by LessEqReflexive).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[VanishBelowExcept]
+    Let $f$ be a real sequence.
+    $f$ vanishes below $n$ except at $k$ iff for all natural numbers $i$ if $i < n$ and $i \neq k$ then $f(i) = 0$.
+  \end{definition}
+
+  \begin{lemma}[SumOneTerm]
+    Let $f$ be a real sequence.
+    Assume $k < n$.
+    Assume that $f$ vanishes below $n$ except at $k$.
+    Then $\Sum{f}{n} = f(k)$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ if $i < n$ and $i \neq k$ then $f(i) = 0$ (by VanishBelowExcept).
+    (1) For all natural numbers $m$ if $m \leq n$ then (if $m \leq k$ then $\Sum{f}{m} = 0$) and (if $k < m$ then $\Sum{f}{m} = f(k)$).
+
+    Proof by induction on $m$.
+    Let $m$ be a natural number.
+    Assume $m \leq n$.
+
+    Case $m = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    $0 \leq k$ (by NaturalNonnegative).
+    It is wrong that $k < 0$ (by NotLessEq).
+    End.
+
+    Case $m \neq 0$.
+    Take a natural number $l$ such that $l = m - 1$ (by Predecessor).
+    Then $m = l + 1$ (by SubAdd).
+    Hence $l < m$ (by LessSuccessor).
+    Hence $l \prec m$ (by InductionOrder).
+
+    $l \leq n$ (by LessEq, LessLessEq).
+    Hence (if $l \leq k$ then $\Sum{f}{l} = 0$) and (if $k < l$ then $\Sum{f}{l} = f(k)$).
+    $l < n$ (by LessLessEq).
+    (2) $\Sum{f}{l + 1} = \Sum{f}{l} + f(l)$ (by SumSuccessor).
+    $f(k)$ is a real number (by RealSequence).
+
+    Case $l < k$.
+    $l \neq k$ (by LessIrreflexive).
+    $f(l) = 0$.
+    $l \leq k$ (by LessEq).
+    $\Sum{f}{l} = 0$.
+    $\Sum{f}{m} = 0$ (by 2, AddZero).
+    $m \leq k$ (by Discrete).
+    It is wrong that $k < m$ (by NotLessEq).
+    End.
+
+    Case $l = k$.
+    $l \leq k$ (by LessEq).
+    $\Sum{f}{l} = 0$.
+    $\Sum{f}{m} = f(k)$ (by 2, ZeroAdd).
+    $k < m$.
+    It is wrong that $m \leq k$ (by NotLessEq).
+    End.
+
+    Case $k < l$.
+    $l \neq k$ (by LessIrreflexive).
+    $f(l) = 0$.
+    $\Sum{f}{l} = f(k)$.
+    $\Sum{f}{m} = f(k)$ (by 2, AddZero).
+    $k < m$ (by LessTransitive).
+    It is wrong that $m \leq k$ (by NotLessEq).
+    End.
+
+    Hence the thesis (by LessTotal).
+    End.
+    Qed.
+
+    $n \leq n$ (by LessEqReflexive).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[Telescopes]
+    Let $f,g$ be real sequences.
+    $f$ telescopes $g$ iff for all natural numbers $i$ $f(i) = g(i) - g(i + 1)$.
+  \end{definition}
+
+  \begin{lemma}[SumTelescope]
+    Let $f,g$ be real sequences.
+    Assume that $f$ telescopes $g$.
+    For all natural numbers $n$ we have $\Sum{f}{n} = g(0) - g(n)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Sum{f}{0} = 0$ (by SumZero).
+    $g(0) - g(0) = 0$ (by SubSelf).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    Hence $\Sum{f}{m} = g(0) - g(m)$.
+
+    $g(0)$, $g(m)$ and $g(m + 1)$ are real numbers (by RealSequence, SuccessorNatural).
+    $\Sum{f}{m + 1} = \Sum{f}{m} + f(m)$ (by SumSuccessor).
+    $f(m) = g(m) - g(m + 1)$ (by Telescopes).
+    $(g(0) - g(m)) + (g(m) - g(m + 1)) = g(0) - g(m + 1)$ (by Telescope).
+    End.
+  \end{proof}
+
+  \begin{definition}[Trails]
+    Let $b,c$ be real sequences.
+    $c$ trails $b$ by $m$ iff for all natural numbers $i$ $c(i) = b(m + i)$.
+  \end{definition}
+
+  \begin{lemma}[TrailExists]
+    Let $b$ be a real sequence.
+    Then there exists a real sequence $c$ such that $c$ trails $b$ by $m$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $m + i$ is a natural number and $b(m + i)$ is a real number (by SumNatural, RealSequence).
+    Define $c(i) = b(m + i)$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \dom(c)$ and $c(i) = b(m + i)$ and $c(i)$ is a real number (by 1, 2).
+    (4) $c$ is a real sequence (by 3, RealSequence).
+    Hence the thesis (by 3, 4, Trails).
+  \end{proof}
+
+  \begin{lemma}[SumTrailSplit]
+    Let $b,c$ be real sequences such that $c$ trails $b$ by $m$.
+    For all natural numbers $N$ $\Sum{b}{m + N} = \Sum{b}{m} + \Sum{c}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    (1) $m + 0 = m$ (by AddZero).
+    (2) $\Sum{c}{0} = 0$ (by SumZero).
+    (3) $\Sum{b}{m} + 0 = \Sum{b}{m}$ (by AddZero).
+    Hence the thesis (by 1, 2, 3).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $i$ such that $i = N - 1$ (by Predecessor).
+    (c1) $N = i + 1$ (by SubAdd).
+    (c2) $i < N$ (by c1, LessSuccessor).
+    (c3) $i \prec N$ (by c2, InductionOrder).
+    (1) $\Sum{b}{m + i} = \Sum{b}{m} + \Sum{c}{i}$ (by c3).
+    Take a natural number $l$ such that $l = m + i$ (by SumNatural).
+
+    (2) $\Sum{b}{l + 1} = \Sum{b}{l} + b(l)$ (by SumSuccessor).
+    (3) $l + 1 = m + N$ (by c1, AddAssociative).
+    (4) $c(i) = b(l)$ (by Trails).
+    (5) $\Sum{c}{i + 1} = \Sum{c}{i} + c(i)$ (by SumSuccessor).
+    (6) $c(i)$ is a real number (by RealSequence).
+    (7) $(\Sum{b}{m} + \Sum{c}{i}) + c(i) = \Sum{b}{m} + (\Sum{c}{i} + c(i))$ (by 6, AddAssociative).
+    Hence the thesis (by c1, 1, 2, 3, 4, 5, 7).
+    End.
+  \end{proof}
+\end{forthel}
+
+\noindent
+Abel's partial summation for a cyclic sequence: if $s_n = s_0$, and $c$
+is $b$ shifted by one place with $c_0 = b_{n-1}$, then
+\[ \sum_{k<n} (s_k - s_{k+1}) \, b_k = \sum_{k<n} s_k \, (b_k - c_k) . \]
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[CyclicShift]
+    Let $b,c$ be real sequences.
+    $c$ shifts $b$ cyclically at $n$ iff (for all natural numbers $m$ if $m + 1 = n$ then $c(0) = b(m)$) and for all natural numbers $i$ $c(i + 1) = b(i)$.
+  \end{definition}
+
+  \begin{definition}[DifferenceSeries]
+    Let $s,b,f$ be real sequences.
+    $\difser{f}{s}{b}$ iff for all natural numbers $i$ $f(i) = (s(i) - s(i + 1)) * b(i)$.
+  \end{definition}
+
+  \begin{definition}[DualSeries]
+    Let $s,b,c,h$ be real sequences.
+    $\dualser{h}{s}{b}{c}$ iff for all natural numbers $i$ $h(i) = s(i) * (b(i) - c(i))$.
+  \end{definition}
+
+  \begin{lemma}[CyclicAbel]
+    Let $s,b,c,f,h$ be real sequences.
+    Assume $n \neq 0$ and $s(n) = s(0)$ and $c$ shifts $b$ cyclically at $n$.
+    Assume that $\difser{f}{s}{b}$.
+    Assume that $\dualser{h}{s}{b}{c}$.
+    Then $\Sum{f}{n} = \Sum{h}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0a) (for all natural numbers $m$ if $m + 1 = n$ then $c(0) = b(m)$) and for all natural numbers $i$ $c(i + 1) = b(i)$ (by CyclicShift).
+    (0b) For all natural numbers $i$ $f(i) = (s(i) - s(i + 1)) * b(i)$ (by DifferenceSeries).
+    (0c) For all natural numbers $i$ $h(i) = s(i) * (b(i) - c(i))$ (by DualSeries).
+    (a) For all $i \in \mathbb{N}$ $i + 1 \in \mathbb{N}$ and $s(i)$, $s(i + 1)$, $b(i)$, $c(i)$ and $c(i + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    Define $p(i) = s(i) * b(i)$ for $i \in \mathbb{N}$.
+    Define $r(i) = s(i) * c(i)$ for $i \in \mathbb{N}$.
+    Define $q(i) = s(i + 1) * c(i + 1)$ for $i \in \mathbb{N}$.
+    Define $e(i) = r(i) - r(i + 1)$ for $i \in \mathbb{N}$.
+    (b) $p$, $r$, $q$ and $e$ are real sequences (by a, RealSequence).
+
+    (1) For all natural numbers $i$ $f(i) = p(i) - q(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $c(i + 1) = b(i)$.
+    $f(i) = (s(i) * b(i)) - (s(i + 1) * b(i))$ (by SubDistributiveRight).
+    Qed.
+
+    (2) For all natural numbers $i$ $h(i) = p(i) - r(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $h(i) = (s(i) * b(i)) - (s(i) * c(i))$ (by SubDistributive).
+    Qed.
+
+    (3) For all natural numbers $i$ $e(i) = r(i) - q(i)$.
+    Proof.
+    Let $i$ be a natural number.
+    $i + 1 \in \mathbb{N}$ (by SuccessorNatural).
+    $r(i + 1) = s(i + 1) * c(i + 1)$.
+    $q(i) = s(i + 1) * c(i + 1)$.
+    $e(i) = r(i) - r(i + 1)$.
+    Qed.
+
+    (3a) $e$ telescopes $r$ (by Telescopes).
+    (4) $\Sum{e}{n} = r(0) - r(n)$ (by 3a, SumTelescope).
+
+    (5) $r(n) = r(0)$.
+    Proof.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    $n = m + 1$ (by SubAdd).
+    $c(n) = b(m)$ (by 0a).
+    $c(0) = b(m)$ (by 0a).
+    $c(n) = c(0)$.
+    Hence the thesis.
+    Qed.
+
+    (6) $\Sum{e}{n} = 0$ (by 4, 5, SubSelf).
+    (7) $\Sum{e}{n} = \Sum{r}{n} - \Sum{q}{n}$ (by 3, SumSub).
+    (8) $\Sum{q}{n} = \Sum{r}{n}$.
+    Proof.
+    $\Sum{r}{n} - \Sum{q}{n} = 0$ (by 6, 7).
+    Hence the thesis (by SubAdd, ZeroAdd).
+    Qed.
+
+    (9) $\Sum{f}{n} = \Sum{p}{n} - \Sum{q}{n}$ (by 1, SumSub).
+    (10) $\Sum{h}{n} = \Sum{p}{n} - \Sum{r}{n}$ (by 2, SumSub).
+    Hence the thesis (by 8, 9, 10).
+  \end{proof}
+\end{forthel}
+
+
+\section{Polygons and their turning numbers}
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+  Let $a,b,u,v$ denote real numbers.
+  Let $w,z,t$ denote real numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{definition}[ClosedPolygon]
+    $\cyc{X}{Y}{n}$ iff $X(n) = X(0)$ and $Y(n) = Y(0)$.
+  \end{definition}
+
+  \begin{lemma}[TurnTermsExist]
+    There exists a real sequence $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $k$ we have $f(k) = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ $k + 1$ is a natural number and $X(k)$, $Y(k)$, $X(k + 1)$ and $Y(k + 1)$ are real numbers and $\dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$ is a real number (by SuccessorNatural, RealSequence, DiscreteAngleReal).
+    Define $f(k) = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$ for $k \in \mathbb{N}$.
+    (2) For all natural numbers $k$ $k \in \mathbb{N}$.
+    (3) For all natural numbers $k$ $k \in \dom(f)$ and $f(k)$ is a real number (by 1, 2).
+    (4) $f$ is a real sequence (by 3, RealSequence).
+    (5) For all natural numbers $k$ we have $f(k) = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$ (by 2).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[TurnTerms]
+    $\tts{X}{Y}{a}{b}$ is a real sequence $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $k$ we have $f(k) = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$.
+  \end{definition}
+
+  \begin{definition}[Turn]
+    $\turn{X}{Y}{n}{a}{b} = \Sum{\tts{X}{Y}{a}{b}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[TurnReal]
+    $\turn{X}{Y}{n}{a}{b}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $\tts{X}{Y}{a}{b}$ is a real sequence (by TurnTerms).
+    Hence the thesis (by Turn, Sum).
+  \end{proof}
+
+  \begin{definition}[OnEdge]
+    $\oned{X}{Y}{k}{a}{b}$ iff $\onseg{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$.
+  \end{definition}
+
+  \begin{definition}[OnBoundary]
+    $\onb{X}{Y}{n}{a}{b}$ iff there exists a natural number $k$ such that $k < n$ and $\oned{X}{Y}{k}{a}{b}$.
+  \end{definition}
+
+\end{forthel}
+
+
+\section{Points far away from the polygon}
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+  Let $a,b,c,u,v$ denote real numbers.
+  Let $w,z,t,x,y$ denote real numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{definition}[SplitsNoEdge]
+    $\nosplit{X}{n}{a}$ iff for all natural numbers $k$ if $k < n$ then $\sgn{X(k) - a} = \sgn{X(k + 1) - a}$.
+  \end{definition}
+
+  \begin{lemma}[TurnSameSides]
+    Assume that $\nosplit{X}{n}{a}$.
+    Then $\turn{X}{Y}{n}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k < n$ then $\sgn{X(k) - a} = \sgn{X(k + 1) - a}$ (by SplitsNoEdge).
+    (1) $\tts{X}{Y}{a}{b}$ is a real sequence (by TurnTerms).
+    (2) For all natural numbers $k$ if $k < n$ then $\tts{X}{Y}{a}{b}(k) = 0$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+    $\tts{X}{Y}{a}{b}(k) = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$ (by TurnTerms).
+
+    $X(k)$, $Y(k)$, $X(k + 1)$ and $Y(k + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    Hence the thesis (by DiscreteAngleSameSide).
+    Qed.
+    (3) $\tts{X}{Y}{a}{b}$ vanishes below $n$ (by 1, 2, VanishBelow).
+    $\Sum{\tts{X}{Y}{a}{b}}{n} = 0$ (by 1, 3, SumZeroTerms).
+    Hence the thesis (by Turn).
+  \end{proof}
+
+  \begin{definition}[LeftOf]
+    $a$ lies left of $X$ up to $n$ iff for all natural numbers $k$ if $k \leq n$ then $a < X(k)$.
+  \end{definition}
+
+  \begin{definition}[RightOf]
+    $a$ lies right of $X$ up to $n$ iff for all natural numbers $k$ if $k \leq n$ then $X(k) < a$.
+  \end{definition}
+
+  \begin{definition}[BelowOf]
+    $b$ lies below $Y$ up to $n$ iff for all natural numbers $k$ if $k \leq n$ then $b < Y(k)$.
+  \end{definition}
+
+  \begin{definition}[AboveOf]
+    $b$ lies above $Y$ up to $n$ iff for all natural numbers $k$ if $k \leq n$ then $Y(k) < b$.
+  \end{definition}
+
+  \begin{lemma}[TurnLeft]
+    Assume that $a$ lies left of $X$ up to $n$.
+    Then $\turn{X}{Y}{n}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k \leq n$ then $a < X(k)$ (by LeftOf).
+    (1) For all natural numbers $k$ if $k < n$ then $\sgn{X(k) - a} = \sgn{X(k + 1) - a}$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+    $k + 1$ is a natural number and $k \leq n$ and $k + 1 \leq n$ (by SuccessorNatural, LessEq, Discrete).
+    $X(k)$ and $X(k + 1)$ are real numbers (by RealSequence).
+
+    $a < X(k)$ and $a < X(k + 1)$.
+    $0 < X(k) - a$ and $0 < X(k + 1) - a$ (by LessSub).
+    $\sgn{X(k) - a} = 1$ and $\sgn{X(k + 1) - a} = 1$ (by SignOf).
+    Qed.
+    (2) $\nosplit{X}{n}{a}$ (by 1, SplitsNoEdge).
+    Hence the thesis (by 2, TurnSameSides).
+  \end{proof}
+
+  \begin{lemma}[TurnRight]
+    Assume that $a$ lies right of $X$ up to $n$.
+    Then $\turn{X}{Y}{n}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k \leq n$ then $X(k) < a$ (by RightOf).
+    (1) For all natural numbers $k$ if $k < n$ then $\sgn{X(k) - a} = \sgn{X(k + 1) - a}$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+    $k + 1$ is a natural number and $k \leq n$ and $k + 1 \leq n$ (by SuccessorNatural, LessEq, Discrete).
+    $X(k)$ and $X(k + 1)$ are real numbers (by RealSequence).
+
+    $X(k) < a$ and $X(k + 1) < a$.
+    $X(k) - a < 0$ and $X(k + 1) - a < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $\sgn{X(k) - a} = -1$ and $\sgn{X(k + 1) - a} = -1$ (by SignOf).
+    Qed.
+    (2) $\nosplit{X}{n}{a}$ (by 1, SplitsNoEdge).
+    Hence the thesis (by 2, TurnSameSides).
+  \end{proof}
+
+  \begin{definition}[UniformSide]
+    $\sideof{X}{Y}{n}{a}{b}{c}$ iff for all natural numbers $k$ if $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}} = c$.
+  \end{definition}
+
+  \begin{lemma}[TurnUniformSide]
+    Assume $\cyc{X}{Y}{n}$.
+    Assume that $\sideof{X}{Y}{n}{a}{b}{c}$.
+    Then $\turn{X}{Y}{n}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}} = c$ (by UniformSide).
+    (a) For all $k \in \mathbb{N}$ $k + 1 \in \mathbb{N}$ and $X(k)$, $X(k + 1)$, $Y(k)$ and $Y(k + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    Define $g(k) = c * \sgn{X(k) - a}$ for $k \in \mathbb{N}$.
+    (a1) For all $k \in \mathbb{N}$ $g(k) = c * \sgn{X(k) - a}$ and $g(k + 1) = c * \sgn{X(k + 1) - a}$ and $g(k)$ and $g(k + 1)$ are real numbers (by a).
+    Define $f(k) = g(k) - g(k + 1)$ for $k \in \mathbb{N}$.
+    (b) $g$ and $f$ are real sequences (by a, RealSequence).
+    (1) $\tts{X}{Y}{a}{b}$ is a real sequence (by TurnTerms).
+
+    (2) For all natural numbers $k$ if $k < n$ then $\tts{X}{Y}{a}{b}(k) = f(k)$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+    $\tts{X}{Y}{a}{b}(k) = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$ (by TurnTerms).
+    (c1) $\dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b} = (\sgn{X(k) - a} - \sgn{X(k + 1) - a}) * \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}}$ (by a, DiscreteAngleProduct).
+    (c2) $f(k) = (c * \sgn{X(k) - a}) - (c * \sgn{X(k + 1) - a})$.
+    (c3) $f(k) = c * (\sgn{X(k) - a} - \sgn{X(k + 1) - a})$ (by c2, SubDistributive).
+
+    Take a real number $e$ such that $e = \sgn{X(k) - a} - \sgn{X(k + 1) - a}$.
+    Take a real number $g'$ such that $g' = \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}}$.
+    (c4) $\tts{X}{Y}{a}{b}(k) = e * g'$ (by c1).
+    (c5) $f(k) = c * e$ (by c3).
+
+    Case $\sgn{X(k) - a} = \sgn{X(k + 1) - a}$.
+    $e = 0$ (by SubSelf).
+    $e * g' = 0$ and $c * e = 0$ (by MulZero).
+    Hence the thesis (by c4, c5).
+    End.
+
+    Case $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$.
+    $g' = c$ (by 0).
+    $e * c = c * e$ (by MulCommutative).
+    Hence the thesis (by c4, c5).
+    End.
+    Qed.
+
+    (2a) $\tts{X}{Y}{a}{b}$ agrees with $f$ below $n$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    Hence $\tts{X}{Y}{a}{b}(i) = f(i)$ (by 2).
+    Qed.
+
+    (3) $\Sum{\tts{X}{Y}{a}{b}}{n} = \Sum{f}{n}$ (by 1, 2a, SumAgree).
+    (3a) $f$ telescopes $g$ (by Telescopes).
+    (4) $\Sum{f}{n} = g(0) - g(n)$ (by 3a, SumTelescope).
+    (5) $g(n) = g(0)$ (by ClosedPolygon).
+    Hence the thesis (by 3, 4, 5, Turn, SubSelf).
+  \end{proof}
+\end{forthel}
+
+\noindent
+If the abscissa $a$ lies between the abscissae $u \neq w$ of the end
+points of an edge, then $\sgn{(u - w) \cdot d}$, where $d$ is the
+determinant of the discrete angle, is $1$ if the point $(a,b)$ lies below
+both end points and $-1$ if it lies above them. With $p = u - a$ and
+$q = a - w$ we have $pq \geq 0$, $p + q = u - w$ and
+$(u - w) d = (p^2 + pq)(z - b) + (pq + q^2)(v - b)$.
+
+\begin{forthel}
+  Let $i,k,l,m,n$ denote natural numbers.
+  Let $a,b,c,u,v$ denote real numbers.
+  Let $w,z,t,x,y$ denote real numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{lemma}[TurnBelowAll]
+    Assume $\cyc{X}{Y}{n}$.
+    Assume that $b$ lies below $Y$ up to $n$.
+    Then $\turn{X}{Y}{n}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k \leq n$ then $b < Y(k)$ (by BelowOf).
+    (1) For all natural numbers $k$ if $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}} = 1$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$.
+    $k + 1$ is a natural number and $k \leq n$ and $k + 1 \leq n$ (by SuccessorNatural, LessEq, Discrete).
+    $X(k)$, $X(k + 1)$, $Y(k)$ and $Y(k + 1)$ are real numbers (by RealSequence).
+    (1) $X(k) - a \neq X(k + 1) - a$ and $(X(k) - a) * (X(k + 1) - a) \leq 0$ (by SignsDiffer).
+
+    (2) $X(k) \neq X(k + 1)$ (by 1).
+    (3) $b < Y(k)$ and $b < Y(k + 1)$.
+    $0 < (X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}$ (by 1, 2, 3, BelowEdge).
+    Hence the thesis (by SignOf).
+    Qed.
+    (2) $\sideof{X}{Y}{n}{a}{b}{1}$ (by 1, UniformSide).
+    Hence the thesis (by 2, TurnUniformSide).
+  \end{proof}
+
+  \begin{lemma}[TurnAboveAll]
+    Assume $\cyc{X}{Y}{n}$.
+    Assume that $b$ lies above $Y$ up to $n$.
+    Then $\turn{X}{Y}{n}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k \leq n$ then $Y(k) < b$ (by AboveOf).
+    (1) For all natural numbers $k$ if $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}} = -1$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$.
+    $k + 1$ is a natural number and $k \leq n$ and $k + 1 \leq n$ (by SuccessorNatural, LessEq, Discrete).
+    $X(k)$, $X(k + 1)$, $Y(k)$ and $Y(k + 1)$ are real numbers (by RealSequence).
+    (1) $X(k) - a \neq X(k + 1) - a$ and $(X(k) - a) * (X(k + 1) - a) \leq 0$ (by SignsDiffer).
+    (2) $X(k) \neq X(k + 1)$ (by 1).
+    (3) $Y(k) < b$ and $Y(k + 1) < b$.
+
+    $(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b} < 0$ (by 1, 2, 3, AboveEdge).
+    Hence the thesis (by SignOf).
+    Qed.
+    (2) $\sideof{X}{Y}{n}{a}{b}{-1}$ (by 1, UniformSide).
+    Hence the thesis (by 2, TurnUniformSide).
+  \end{proof}
+\end{forthel}
+\end{document}

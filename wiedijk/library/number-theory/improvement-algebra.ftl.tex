@@ -1,0 +1,510 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Real Arithmetic for the Improvement of the Error Bound}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file collects the real arithmetic of stage D2 of the elementary proof of the
+prime number theorem (Wiedijk \#5). It needs neither logarithms nor sums. The file
+remainder-improvement shows: if $\abs{\rpsi{y}} \leq a y$ for all large $y$, then
+$\abs{\rpsi{x}} \leq (a - \kappa + \varepsilon) x$ for all large $x$, where the gain
+$\kappa$ depends on $a$ and on the parameters $\delta, Q$ of stage D1. Writing
+$l = \log x$, it combines four inequalities: the weighted inequality of the file
+remainder-weights, an upper bound for the sum of $\log n / n$, the savings of the
+blocks from the file remainder-blocks, and the number of blocks. The lemmas below do
+the bookkeeping: \emph{WeightSplitAlgebra} inserts the sum of the differences,
+\emph{BlockGainAlgebra} turns the block count into a saving, \emph{CollectAlgebra}
+collects the coefficients of $x l^2$, $x l$ and $x$, and \emph{ErrorAbsorbAlgebra}
+absorbs the lower order terms for large $l$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Small facts}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ImprovementConstantFacts]
+    $0 \leq 2$ and $0 \leq 3$ and $0 < (2 * 2) * 2$ and $0 \leq (2 * 2) * 2$ and $0 \leq (2 * 2) * (2 * 2)$ and $(2 * 2) * (2 * 2) = ((2 * 2) * 2) * 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 2$ (by TwoPositive).
+    (2) $3 = 2 + 1$ (by Three).
+    (3) $0 < 2 + 1$ (by 1, ZeroLessOne, LessAdd, ZeroAdd, LessTransitive).
+    (4) $0 < 2 * 2$ (by 1, PositiveProduct).
+    (5) $0 < (2 * 2) * 2$ and $0 < (2 * 2) * (2 * 2)$ (by 1, 4, PositiveProduct).
+    (6) $(2 * 2) * (2 * 2) = ((2 * 2) * 2) * 2$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3, 5, 6, LessEq).
+  \end{proof}
+
+  \begin{lemma}[ThresholdAlgebra]
+    Let $B,e,l$ be real numbers.
+    Assume $0 < e$ and $0 \leq B$ and $(B * (1/e)) + 1 < l$.
+    Then $1 \leq l$ and $B \leq e * l$.
+  \end{lemma}
+  \begin{proof}
+    (1) $e$ is nonzero and $0 < 1/e$ (by ReciprocalPositive).
+    (2) $0 \leq B * (1/e)$ (by 1, LessEq, ProductNonnegative).
+    (3) $0 + 1 \leq (B * (1/e)) + 1$ (by 2, LessEqAdd).
+    (4) $1 \leq (B * (1/e)) + 1$ (by 3, ZeroAdd).
+    (5) $1 \leq l$ (by 4, LessEq, LessEqLess).
+
+    (6) $(B * (1/e)) + 0 \leq (B * (1/e)) + 1$ (by ZeroLessOne, LessEq, LessEqReflexive, LessEqAddBoth).
+    (6a) $B * (1/e) \leq (B * (1/e)) + 1$ (by 6, AddZero).
+    (7) $B * (1/e) \leq l$ (by 6a, LessEq, LessEqLess).
+    (8) $e * (B * (1/e)) \leq e * l$ (by 7, LessEq, LessEqMul).
+    (9) $e * (B * (1/e)) = B$ (by 1, MulReciprocalCancel).
+    Hence the thesis (by 5, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[BaseScaleAlgebra]
+    Let $d,v,w$ be real numbers.
+    Assume $0 < d$ and $d \leq 1$ and $v = (2 * 2) * (1/(d * d))$ and $v \leq w$.
+    Then $1 \leq d * (d * w)$ and $2 * 2 \leq d * w$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < d * d$ and $d * d$ is nonzero (by PositiveProduct, ReciprocalPositive).
+    (2) $(d * d) * v = 2 * 2$ (by 1, MulReciprocalCancel).
+    (3) $(d * d) * v \leq (d * d) * w$ (by 1, LessEq, LessEqMul).
+    (4) $(d * d) * w = d * (d * w)$ (by MulAssociative).
+    (5) $2 * 2 \leq d * (d * w)$ (by 2, 3, 4).
+    (6) $1 \leq 2 * 2$.
+
+    Proof.
+    (a) $1 < 2$ and $0 < 2$ (by TwoPositive).
+    (b) $2 * 1 \leq 2 * 2$ (by a, LessEq, LessEqMul).
+    (c) $1 \leq 2 * 1$ (by a, MulOne, LessEq).
+    Hence the thesis (by b, c, LessEqTransitive).
+    Qed.
+
+    (7) $0 \leq d * w$.
+
+    Proof.
+    (a) $0 \leq 2 * 2$ (by ImprovementConstantFacts, ProductNonnegative).
+    (b) $0 \leq d * (d * w)$ (by a, 5, LessEqTransitive).
+    Hence the thesis (by b, PositiveFactor).
+    Qed.
+
+    (8) $d * (d * w) \leq 1 * (d * w)$ (by 7, LessEqMulRight).
+    Hence the thesis (by 5, 6, 8, OneMul, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[QuotientBelowAlgebra]
+    Let $E,a,l$ be real numbers.
+    Assume $0 < a$ and $E * (1/a) < l$.
+    Then $E \leq a * l$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a$ is nonzero (by ReciprocalPositive).
+    (2) $a * (E * (1/a)) \leq a * l$ (by LessEq, LessEqMul).
+    Hence the thesis (by 1, 2, MulReciprocalCancel).
+  \end{proof}
+
+  \begin{lemma}[TailAlgebra]
+    Let $S,T,c,u,v$ be real numbers.
+    Assume $(-c) * (v - u) \leq 1 * (T - S)$ and $0 \leq c$ and $0 \leq u$ and $v \leq x$.
+    Then $S - (c * x) \leq T$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 * (T - S) = T - S$ and $(-c) * (v - u) = -(c * (v - u))$ (by OneMul, NegMul).
+    (2) $v - u \leq v$ (by SubNonnegative).
+    (3) $v - u \leq x$ (by 2, LessEqTransitive).
+    (4) $c * (v - u) \leq c * x$ (by 3, LessEqMul).
+    (5) $-(c * x) \leq -(c * (v - u))$ (by 4, NegLessEq).
+    (6) $-(c * x) \leq T - S$ (by 1, 5, LessEqTransitive).
+    (7) $S + (-(c * x)) \leq S + (T - S)$ (by 6, LessEqReflexive, LessEqAddBoth).
+    (8) $S + (T - S) = T$ (by AddSubCancel).
+    Hence the thesis (by 7, 8).
+  \end{proof}
+
+  \begin{lemma}[ShiftBelowAlgebra]
+    Let $F,c$ be real numbers.
+    Assume $0 \leq (1 * F) + (c * 1)$.
+    Then $-c \leq 1 * F$.
+  \end{lemma}
+  \begin{proof}
+    (1) $c * 1 = c$ (by MulOne).
+    (2) $0 + (-c) \leq ((1 * F) + c) + (-c)$ (by 1, LessEqAdd).
+    (3) $((1 * F) + c) + (-c) = 1 * F$ (by AddAssociative, AddNegative, AddZero).
+    Hence the thesis (by 2, 3, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[DropNonnegativeAlgebra]
+    Let $s,P,R$ be real numbers.
+    Assume $s \leq ((2 * 2) * (2 * 2)) * (P - R)$ and $0 \leq R$.
+    Then $s \leq ((2 * 2) * (2 * 2)) * P$.
+  \end{lemma}
+  \begin{proof}
+    (1) $P - R \leq P$ (by SubNonnegative).
+    (2) $((2 * 2) * (2 * 2)) * (P - R) \leq ((2 * 2) * (2 * 2)) * P$ (by 1, ImprovementConstantFacts, LessEqMul).
+    Hence the thesis (by 2, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[LogSquareAlgebra]
+    Let $G,h,l,p$ be real numbers.
+    Assume $2 * (G + h) \leq (p * p) + 2$ and $0 \leq h$ and $0 \leq p$ and $p \leq l$.
+    Then $2 * G \leq (l * l) + 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $G + 0 \leq G + h$ (by LessEqReflexive, LessEqAddBoth).
+    (2) $2 * G \leq 2 * (G + h)$ (by 1, AddZero, ImprovementConstantFacts, LessEqMul).
+    (3) $p * p \leq p * l$ and $p * l \leq l * l$ (by LessEqMul, LessEqMulRight, LessEqTransitive).
+    (4) $p * p \leq l * l$ (by 3, LessEqTransitive).
+    (5) $(p * p) + 2 \leq (l * l) + 2$ (by 4, LessEqAdd).
+    Hence the thesis (by 2, 5, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Inserting the differences}
+
+\noindent
+With $W = \sum_{n \leq x} \log(n) \abs{R(x/n)}$, $G = \sum_{n \leq x} \log(n)/n$ and
+$D = a x G - W$ the weighted inequality $\abs{R(x)} l^2 \leq 2W + T$ becomes
+$\abs{R(x)} l^2 \leq a x (l^2 + 2) - 2D + T$, since $2G \leq l^2 + 2$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[WeightSplitAlgebra]
+    Let $r,q,W,T,D,G,A$ be real numbers.
+    Assume $r * q \leq (2 * W) + T$ and $D = (A * G) + ((-1) * W)$ and $2 * G \leq q + 2$ and $0 \leq A$.
+    Then $r * q \leq ((A * (q + 2)) - (2 * D)) + T$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-1) * W = -W$ (by NegMul, OneMul).
+    (2) $2 * D = (A * (2 * G)) - (2 * W)$.
+
+    Proof.
+    (a) $2 * D = (2 * (A * G)) + (2 * (-W))$ (by 1, Distributive).
+    (b) $2 * (A * G) = A * (2 * G)$ (by MulAssociative, MulCommutative).
+    (c) $2 * (-W) = -(2 * W)$ (by MulNegative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (3) $2 * W = (A * (2 * G)) - (2 * D)$ (by 2, SubSubCancel).
+    (4) $A * (2 * G) \leq A * (q + 2)$ (by LessEqMul).
+    (5) $(A * (2 * G)) - (2 * D) \leq (A * (q + 2)) - (2 * D)$ (by 4, LessEqAdd).
+    (6) $(2 * W) + T \leq ((A * (q + 2)) - (2 * D)) + T$ (by 3, 5, LessEqAdd).
+    Hence the thesis (by 6, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The saving of the blocks}
+
+\noindent
+The file remainder-blocks gives $J s \leq 16 P$ for $J$ blocks with saving
+$s = a l x \delta$ each, and the tail estimate gives $P - 3h \leq D$. If the
+number $J$ of blocks satisfies $y \leq 2 \lambda J$ and $16 k \lambda \leq a \delta$,
+then $k u y - 6h \leq 2D$ with $u = l x$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[FloorGainAlgebra]
+    Let $J,L,k,b,y,u$ be real numbers.
+    Assume $y \leq (2 * L) * J$ and $k * ((2 * 2) * ((2 * 2) * L)) \leq b$ and $0 \leq k$ and $0 \leq J$ and $0 \leq u$.
+    Then $(((2 * 2) * 2) * k) * (u * y) \leq J * (b * u)$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $c,p,w$ such that $c = (2 * 2) * 2$ and $p = (2 * 2) * ((2 * 2) * L)$ and $w = 2 * L$.
+    (1) $c * w = p$.
+
+    Proof.
+    (a) $((2 * 2) * 2) * (2 * L) = (2 * 2) * (2 * (2 * L))$ (by MulAssociative).
+    (b) $2 * (2 * L) = (2 * 2) * L$ (by MulAssociative).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) $(k * p) * u \leq b * u$ (by LessEqMulRight).
+    (3) $J * ((k * p) * u) \leq J * (b * u)$ (by 2, LessEqMul).
+    (4) $(c * k) * (u * (w * J)) = J * ((k * p) * u)$.
+
+    Proof.
+    (a) $(c * k) * (u * (w * J)) = (k * c) * ((w * J) * u)$ (by MulCommutative).
+    (b) $(w * J) * u = w * (J * u)$ (by MulAssociative).
+    (c) $(k * c) * (w * (J * u)) = ((k * c) * w) * (J * u)$ (by MulAssociative).
+    (d) $(k * c) * w = k * p$ (by 1, MulAssociative).
+    (e) $(k * p) * (J * u) = J * ((k * p) * u)$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by a, b, c, d, e).
+    Qed.
+
+    (5) $0 \leq c * k$ (by ImprovementConstantFacts, ProductNonnegative).
+    (6) $u * y \leq u * (w * J)$ (by LessEqMul).
+    (7) $(c * k) * (u * y) \leq (c * k) * (u * (w * J))$ (by 5, 6, LessEqMul).
+    Hence the thesis (by 3, 4, 7, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[BlockGainAlgebra]
+    Let $J,s,P,D,h,k,b,u,y,L$ be real numbers.
+    Assume $J * s \leq ((2 * 2) * (2 * 2)) * P$ and $P - (3 * h) \leq D$ and $s = b * u$.
+    Assume $y \leq (2 * L) * J$ and $k * ((2 * 2) * ((2 * 2) * L)) \leq b$ and $0 \leq k$ and $0 \leq J$ and $0 \leq u$.
+    Then $(k * (u * y)) - (2 * (3 * h)) \leq 2 * D$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $c,m$ such that $c = (2 * 2) * 2$ and $m = (2 * 2) * (2 * 2)$.
+    (0) $0 < c$ and $0 \leq m$ and $m = c * 2$ (by ImprovementConstantFacts).
+    (1) $(c * k) * (u * y) \leq J * s$ (by FloorGainAlgebra).
+    (2) $m * (P - (3 * h)) \leq m * D$ (by 0, LessEqMul).
+    (3) $m * (P - (3 * h)) = (m * P) - (m * (3 * h))$ (by SubDistributive).
+
+    (4) $((c * k) * (u * y)) - (m * (3 * h)) \leq (m * P) - (m * (3 * h))$ (by 1, LessEqTransitive, LessEqAdd).
+    (5) $((c * k) * (u * y)) - (m * (3 * h)) \leq m * D$ (by 2, 3, 4, LessEqTransitive).
+    (6) $(c * k) * (u * y) = c * (k * (u * y))$ and $m * (3 * h) = c * (2 * (3 * h))$ and $m * D = c * (2 * D)$ (by 0, MulAssociative).
+    (7) $(c * (k * (u * y))) - (c * (2 * (3 * h))) = c * ((k * (u * y)) - (2 * (3 * h)))$ (by SubDistributive).
+    (8) $c * ((k * (u * y)) - (2 * (3 * h))) \leq c * (2 * D)$ (by 5, 6, 7).
+    Hence the thesis (by 0, 8, LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Collecting the coefficients}
+
+\noindent
+With $q = l^2$, $u = l x$, $h = l z x$, $y = l - 2g - 2\lambda$ and $T = K x (l + 1)$
+the two inequalities above combine to
+$\abs{R(x)} l^2 \leq (a - k) x l^2 + B_1 l x + B_0 x$ with
+$B_1 = 2k(g + \lambda) + 6z + K$ and $B_0 = 2a + K$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ExpandAAlgebra]
+    Let $a,q,w$ be real numbers.
+    Then $(a * w) * (q + 2) = (a * (w * q)) + ((2 * a) * w)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a * w) * (q + 2) = ((a * w) * q) + ((a * w) * 2)$ (by Distributive).
+    (2) $(a * w) * q = a * (w * q)$ (by MulAssociative).
+    (3) $(a * w) * 2 = 2 * (a * w)$ (by MulCommutative).
+    (4) $2 * (a * w) = (2 * a) * w$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[ExpandKAlgebra]
+    Let $k,l,g,L,q,u,y$ be real numbers.
+    Assume $q = l * l$ and $u = l * x$ and $y = (l - (2 * g)) - (2 * L)$.
+    Then $k * (u * y) = (k * (x * q)) - (((2 * k) * (g + L)) * u)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $y = l - ((2 * g) + (2 * L))$ (by SubSub).
+    (2) $(2 * g) + (2 * L) = 2 * (g + L)$ (by Distributive).
+    (3) $u * y = (u * l) - (u * (2 * (g + L)))$ (by 1, 2, SubDistributive).
+    (4) $u * l = x * q$.
+
+    Proof.
+    (a) $(l * x) * l = (x * l) * l$ (by MulCommutative).
+    (b) $(x * l) * l = x * (l * l)$ (by MulAssociative).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (5) $u * (2 * (g + L)) = (2 * (g + L)) * u$ (by MulCommutative).
+    (6) $k * (u * y) = (k * (x * q)) - (k * ((2 * (g + L)) * u))$ (by 3, 4, 5, SubDistributive).
+    (7) $k * ((2 * (g + L)) * u) = ((2 * k) * (g + L)) * u$.
+
+    Proof.
+    (a) $k * ((2 * (g + L)) * u) = (k * (2 * (g + L))) * u$ (by MulAssociative).
+    (b) $k * (2 * (g + L)) = (k * 2) * (g + L)$ (by MulAssociative).
+    (c) $k * 2 = 2 * k$ (by MulCommutative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    Hence the thesis (by 6, 7).
+  \end{proof}
+
+  \begin{lemma}[ExpandHAlgebra]
+    Let $l,h,u$ be real numbers.
+    Assume $u = l * x$ and $h = (l * z) * x$.
+    Then $2 * (3 * h) = (2 * (3 * z)) * u$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(l * z) * x = (z * l) * x$ (by MulCommutative).
+    (2) $(z * l) * x = z * u$ (by MulAssociative).
+    (3) $3 * (z * u) = (3 * z) * u$ (by MulAssociative).
+    (4) $2 * ((3 * z) * u) = (2 * (3 * z)) * u$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[ExpandTAlgebra]
+    Let $K,l,u,T$ be real numbers.
+    Assume $u = l * x$ and $T = K * (x * (l + 1))$.
+    Then $T = (K * u) + (K * x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * (l + 1) = (x * l) + (x * 1)$ (by Distributive).
+    (2) $x * l = u$ and $x * 1 = x$ (by MulCommutative, MulOne).
+    (3) $K * (u + x) = (K * u) + (K * x)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[CollectAlgebra]
+    Let $b,c,d,e,f,g,h$ be real numbers.
+    Then $((b + c) - ((d - e) - f)) + (g + h) = (b - d) + ((((e + f) + g)) + (c + h))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $V$ such that $V = e + f$.
+    (1) $(d - e) - f = d - V$ (by SubSub).
+    (2) $-(d - V) = V - d$ (by NegSub).
+    (3) $(b + c) - ((d - e) - f) = (b + c) + (V + (-d))$ (by 1, 2).
+    (4) $V + (-d) = (-d) + V$ (by AddCommutative).
+
+    (5) $(b + c) + ((-d) + V) = (b + (-d)) + (c + V)$ (by AddShuffle).
+    (6) $((b - d) + (c + V)) + (g + h) = (b - d) + ((c + V) + (g + h))$ (by AddAssociative).
+    (7) $c + V = V + c$ (by AddCommutative).
+    (8) $(V + c) + (g + h) = (V + g) + (c + h)$ (by AddShuffle).
+    Hence the thesis (by 3, 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[ErrorAbsorbAlgebra]
+    Let $r,q,l,u,a,k,e,B,C$ be real numbers.
+    Assume $r * q \leq ((a - k) * (x * q)) + ((B * u) + (C * x))$.
+    Assume $q = l * l$ and $u = l * x$ and $1 \leq l$ and $0 \leq x$ and $0 \leq B$ and $0 \leq C$ and $B + C \leq e * l$.
+    Then $r \leq ((a - k) + e) * x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < l$ and $0 \leq l$ (by ZeroLessOne, LessLessEq, LessEq).
+    (2) $1 * x \leq l * x$ (by LessEqMulRight).
+    (3) $C * x \leq C * u$ (by 2, OneMul, LessEqMul).
+    (4) $(B * u) + (C * x) \leq (B * u) + (C * u)$ (by 3, LessEqReflexive, LessEqAddBoth).
+    (5) $(B * u) + (C * u) = (B + C) * u$ (by DistributiveRight).
+    (6) $0 \leq u$ (by 1, ProductNonnegative).
+    (7) $(B + C) * u \leq (e * l) * u$ (by 6, LessEqMulRight).
+    (8) $(e * l) * u = e * (x * q)$.
+
+    Proof.
+    (a) $(e * l) * (l * x) = e * (l * (l * x))$ (by MulAssociative).
+    (b) $l * (l * x) = (l * l) * x$ (by MulAssociative).
+    (c) $(l * l) * x = x * (l * l)$ (by MulCommutative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (9) $(B * u) + (C * x) \leq e * (x * q)$ (by 4, 5, 7, 8, LessEqTransitive).
+    (10) $((a - k) * (x * q)) + ((B * u) + (C * x)) \leq ((a - k) * (x * q)) + (e * (x * q))$ (by 9, LessEqReflexive, LessEqAddBoth).
+    (11) $((a - k) * (x * q)) + (e * (x * q)) = ((a - k) + e) * (x * q)$ (by DistributiveRight).
+    (12) $((a - k) + e) * (x * q) = q * (((a - k) + e) * x)$ (by MulAssociative, MulCommutative).
+    (13) $q * r \leq q * (((a - k) + e) * x)$ (by 10, 11, 12, MulCommutative, LessEqTransitive).
+    (14) $0 < q$ (by 1, PositiveProduct).
+    Hence the thesis (by 13, 14, LessEqCancel).
+  \end{proof}
+\end{forthel}
+
+
+\section{The whole computation}
+
+\noindent
+The last lemma puts the pieces together. Its hypotheses are bundled in four predicates:
+the weighted inequality, the relation $D = a x G - W$ for the sum $D$ of the differences
+and $2G \leq l^2 + 2$ (\emph{WeightFacts}); the saving of $J$ blocks and the tail
+estimate (\emph{SavingFacts}); the number $J$ of blocks and the choice of the gain $c$
+(\emph{GainFacts}); the size of $l$ (\emph{ErrorFacts}). Its conclusion is the improved
+bound $\abs{R(x)} \leq (a - c + \varepsilon) x$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[WeightFacts]
+    Let $r,l,W,G,t,a,D$ be real numbers.
+    $\wfacts{r}{l}{W}{G}{t}{a}{D}{x}$ iff $r * (l * l) \leq (2 * W) + (t * (x * (l + 1)))$ and $D = ((a * x) * G) + ((-1) * W)$ and $2 * G \leq (l * l) + 2$.
+  \end{definition}
+
+  \begin{definition}[SavingFacts]
+    Let $J,a,l,d,P,D$ be real numbers.
+    $\bfacts{J}{a}{l}{x}{d}{P}{z}{D}$ iff $J * ((a * l) * (x * d)) \leq ((2 * 2) * (2 * 2)) * P$ and $P - (3 * ((l * z) * x)) \leq D$.
+  \end{definition}
+
+  \begin{definition}[GainFacts]
+    Let $l,g,L,J,c,a,d$ be real numbers.
+    $\cfacts{l}{g}{L}{J}{c}{a}{d}$ iff $(l - (2 * g)) - (2 * L) \leq (2 * L) * J$ and $0 \leq c$ and $c * ((2 * 2) * ((2 * 2) * L)) \leq a * d$ and $1 \leq l$ and $0 \leq g$ and $0 \leq L$ and $0 \leq a$ and $0 \leq J$.
+  \end{definition}
+
+  \begin{definition}[ErrorFacts]
+    Let $c,g,L,t,a,e,l$ be real numbers.
+    $\efacts{c}{g}{L}{z}{t}{a}{e}{l}$ iff $((((2 * c) * (g + L)) + (2 * (3 * z))) + t) + ((2 * a) + t) \leq e * l$ and $0 \leq t$ and $0 \leq z$.
+  \end{definition}
+
+  \begin{lemma}[ImprovementAlgebra]
+    Let $r,l,g,L,W,G,t,c,e,a,d,D,P,J$ be real numbers.
+    Assume $\wfacts{r}{l}{W}{G}{t}{a}{D}{x}$ and $\bfacts{J}{a}{l}{x}{d}{P}{z}{D}$.
+    Assume $\cfacts{l}{g}{L}{J}{c}{a}{d}$ and $\efacts{c}{g}{L}{z}{t}{a}{e}{l}$ and $0 \leq x$.
+    Then $r \leq ((a - c) + e) * x$.
+  \end{lemma}
+  \begin{proof}
+    (u1) $r * (l * l) \leq (2 * W) + (t * (x * (l + 1)))$ and $D = ((a * x) * G) + ((-1) * W)$ and $2 * G \leq (l * l) + 2$ (by WeightFacts).
+    (u2) $J * ((a * l) * (x * d)) \leq ((2 * 2) * (2 * 2)) * P$ and $P - (3 * ((l * z) * x)) \leq D$ (by SavingFacts).
+    (u3) $(l - (2 * g)) - (2 * L) \leq (2 * L) * J$ and $0 \leq c$ and $c * ((2 * 2) * ((2 * 2) * L)) \leq a * d$ and $1 \leq l$ and $0 \leq g$ and $0 \leq L$ and $0 \leq a$ and $0 \leq J$ (by GainFacts).
+    (u4) $((((2 * c) * (g + L)) + (2 * (3 * z))) + t) + ((2 * a) + t) \leq e * l$ and $0 \leq t$ and $0 \leq z$ (by ErrorFacts).
+
+    Take real numbers $q,u,h,y,T,s$ such that $q = l * l$ and $u = l * x$ and $h = (l * z) * x$ and $y = (l - (2 * g)) - (2 * L)$ and $T = t * (x * (l + 1))$ and $s = (a * l) * (x * d)$.
+    (0) $0 \leq l$ (by ZeroLessOne, LessLessEq, LessEq).
+    (1) $0 \leq a * x$ (by ProductNonnegative).
+    (2) $r * q \leq (((a * x) * (q + 2)) - (2 * D)) + T$ (by 1, WeightSplitAlgebra).
+
+    (3) $s = (a * d) * u$.
+
+    Proof.
+    (a) $(a * l) * (x * d) = (a * l) * (d * x)$ (by MulCommutative).
+    (b) $(a * l) * (d * x) = (a * d) * (l * x)$ (by MulShuffle).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (4) $0 \leq u$ (by 0, ProductNonnegative).
+    (5) $(c * (u * y)) - (2 * (3 * h)) \leq 2 * D$ (by 3, 4, BlockGainAlgebra).
+    Take real numbers $A,B,C,E,F,H,K$ such that $A = a * (x * q)$ and $B = (2 * a) * x$ and $C = c * (x * q)$ and $E = ((2 * c) * (g + L)) * u$ and $F = (2 * (3 * z)) * u$ and $H = t * u$ and $K = t * x$.
+    (6) $(a * x) * (q + 2) = A + B$ (by ExpandAAlgebra).
+    (7) $c * (u * y) = C - E$ (by ExpandKAlgebra).
+
+    (8) $2 * (3 * h) = F$ (by ExpandHAlgebra).
+    (9) $T = H + K$ (by ExpandTAlgebra).
+    (10) $(C - E) - F \leq 2 * D$ (by 5, 7, 8).
+    (11) $-(2 * D) \leq -((C - E) - F)$ (by 10, NegLessEq).
+    (12) $(A + B) - (2 * D) \leq (A + B) - ((C - E) - F)$ (by 11, LessEqReflexive, LessEqAddBoth).
+
+    (13) $((A + B) - (2 * D)) + T \leq ((A + B) - ((C - E) - F)) + (H + K)$ (by 9, 12, LessEqReflexive, LessEqAddBoth).
+    (14) $((A + B) - ((C - E) - F)) + (H + K) = (A - C) + (((E + F) + H) + (B + K))$ (by CollectAlgebra).
+    (15) $r * q \leq ((A + B) - (2 * D)) + T$ (by 2, 6).
+    (16) $r * q \leq (A - C) + (((E + F) + H) + (B + K))$ (by 13, 14, 15, LessEqTransitive).
+    Take real numbers $b,w$ such that $b = (((2 * c) * (g + L)) + (2 * (3 * z))) + t$ and $w = (2 * a) + t$.
+
+    (17) $(a - c) * (x * q) = A - C$ (by SubDistributiveRight).
+    (18) $b * u = ((((2 * c) * (g + L)) + (2 * (3 * z))) * u) + (t * u)$ (by DistributiveRight).
+    (19) $(((2 * c) * (g + L)) + (2 * (3 * z))) * u = E + F$ (by DistributiveRight).
+    (20) $w * x = B + K$ (by DistributiveRight).
+    (21) $r * q \leq ((a - c) * (x * q)) + ((b * u) + (w * x))$ (by 16, 17, 18, 19, 20).
+
+    (22) $0 \leq b$ and $0 \leq w$.
+
+    Proof.
+    (a) $0 \leq 2 * c$ and $0 \leq g + L$ and $0 \leq 2 * a$ and $0 \leq 2 * (3 * z)$ (by ImprovementConstantFacts, ProductNonnegative, SumNonnegativeReals).
+    (b) $0 \leq (2 * c) * (g + L)$ (by a, ProductNonnegative).
+    (c) $0 \leq ((2 * c) * (g + L)) + (2 * (3 * z))$ (by a, b, SumNonnegativeReals).
+    Hence the thesis (by a, c, SumNonnegativeReals).
+    Qed.
+
+    (23) $b + w \leq e * l$.
+    Hence the thesis (by 0, 21, 22, 23, ErrorAbsorbAlgebra).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,2057 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library: Signs, Discrete Angles and Segments}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file prepares Pick's theorem (theorem 92). The winding number of a
+closed polygon around a point is computed with M.~Eisermann's
+\emph{discrete angle} (\emph{Formalizing Pick's theorem, efficiently},
+2026), which needs neither angles nor square roots. For an edge from
+$(u,v)$ to $(w,z)$ and a point $(a,b)$ it counts how the vector from
+$(a,b)$ to the moving point crosses the vertical line through $(a,b)$:
+\[ \dan{u}{v}{w}{z}{a}{b} = \abs{\sgn{u - a} - \sgn{w - a}} \cdot
+   \sgn{\dt{u}{v}{w}{z}{a}{b}} , \quad
+   \dt{u}{v}{w}{z}{a}{b} = (u - a)(z - b) - (v - b)(w - a) . \]
+The second factor is the sign of the determinant of the two vectors from
+$(a,b)$ to the end points. Measured in quarter turns, the edge turns
+the vector by $\pm 2$ quarter turns if its end points lie strictly on
+different sides of the vertical line, by $\pm 1$ if one of them lies on
+it, and by $0$ otherwise. For a closed polygon the sum of these numbers
+over the edges is four times the winding number.
+
+The file contains the sign function, the discrete angle, and two forms
+of it that are used later: the discrete angle changes its sign when the
+edge is reversed, and it is the product
+\[ \dan{u}{v}{w}{z}{a}{b} = (\sgn{u - a} - \sgn{w - a}) \cdot
+   \sgn{(u - w) \cdot \dt{u}{v}{w}{z}{a}{b}} , \]
+where the second factor is $1$ if $(a,b)$ lies strictly below the line
+through the two end points and $-1$ if it lies strictly above it (for a
+non-vertical edge).
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/integers.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+
+\end{forthel}
+
+
+\section{The sign of a real number}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[SignExists]
+    There exists a real number $s$ such that (if $0 < x$ then $s = 1$) and (if $x = 0$ then $s = 0$) and (if $x < 0$ then $s = -1$).
+  \end{lemma}
+  \begin{proof}
+    $x < 0$ or $x = 0$ or $0 < x$ (by LessTotal).
+
+    Case $0 < x$.
+    It is wrong that $x = 0$ (by LessIrreflexive).
+    It is wrong that $x < 0$ (by LessTransitive, LessIrreflexive).
+    $1$ is a real number.
+    End.
+
+    Case $x = 0$.
+    It is wrong that $0 < x$ and it is wrong that $x < 0$ (by LessIrreflexive).
+    $0$ is a real number.
+    End.
+
+    Case $x < 0$.
+    It is wrong that $x = 0$ (by LessIrreflexive).
+    It is wrong that $0 < x$ (by LessTransitive, LessIrreflexive).
+    $-1$ is a real number.
+    End.
+  \end{proof}
+
+  \begin{definition}[SignOf]
+    $\sgn{x}$ is a real number $s$ such that (if $0 < x$ then $s = 1$) and (if $x = 0$ then $s = 0$) and (if $x < 0$ then $s = -1$).
+  \end{definition}
+
+  \begin{lemma}[SignValues]
+    ($0 < x$ and $\sgn{x} = 1$) or ($x = 0$ and $\sgn{x} = 0$) or ($x < 0$ and $\sgn{x} = -1$).
+  \end{lemma}
+  \begin{proof}
+    $x < 0$ or $x = 0$ or $0 < x$ (by LessTotal).
+    Hence the thesis (by SignOf).
+  \end{proof}
+
+  \begin{lemma}[SignZero]
+    $\sgn{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SignOf).
+  \end{proof}
+
+  \begin{lemma}[SignZeroIff]
+    $\sgn{x} = 0$ iff $x = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 \neq 0$ (by ZeroNotOne).
+    (2) $-1 \neq 0$ (by ZeroNotOne, NegZero, NegNeg).
+    Hence the thesis (by 1, 2, SignValues).
+  \end{proof}
+
+  \begin{lemma}[SignNeg]
+    $\sgn{-x} = -\sgn{x}$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 < x$.
+    $-x < 0$ (by NegLess, NegZero).
+    $\sgn{x} = 1$ and $\sgn{-x} = -1$ (by SignOf).
+    End.
+
+    Case $x = 0$.
+    $-x = 0$ (by NegZero).
+    $\sgn{x} = 0$ and $\sgn{-x} = 0$ (by SignOf).
+    Hence the thesis (by NegZero).
+    End.
+
+    Case $x < 0$.
+    $0 < -x$ (by NegNegative).
+    $\sgn{x} = -1$ and $\sgn{-x} = 1$ (by SignOf).
+    Hence the thesis (by NegNeg).
+    End.
+
+    Hence the thesis (by LessTotal).
+  \end{proof}
+
+  \begin{lemma}[SignSquare]
+    If $x \neq 0$ then $\sgn{x} * \sgn{x} = 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \neq 0$.
+    $\sgn{x} = 1$ or $\sgn{x} = -1$ (by SignValues).
+    $1 * 1 = 1$ (by MulOne).
+    $(-1) * (-1) = 1$ (by MulNegNeg, MulOne).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[SignMul]
+    $\sgn{x * y} = \sgn{x} * \sgn{y}$.
+  \end{lemma}
+  \begin{proof}
+    (a) If $0 < x$ and $0 < y$ then $0 < x * y$ (by PositiveProduct).
+    (b) If $0 < x$ and $y < 0$ then $x * y < 0$.
+    Proof.
+    Assume $0 < x$ and $y < 0$.
+    $0 < -y$ (by NegNegative).
+    $0 < x * (-y)$ (by PositiveProduct).
+
+    $x * (-y) = -(x * y)$ (by MulNegative).
+    Hence $x * y < 0$ (by NegLess, NegNeg, NegZero).
+    Qed.
+    (c) If $x < 0$ and $0 < y$ then $x * y < 0$.
+    Proof.
+    Assume $x < 0$ and $0 < y$.
+
+    $0 < -x$ (by NegNegative).
+    $0 < (-x) * y$ (by PositiveProduct).
+    $(-x) * y = -(x * y)$ (by NegMul).
+    Hence $x * y < 0$ (by NegLess, NegNeg, NegZero).
+    Qed.
+    (d) If $x < 0$ and $y < 0$ then $0 < x * y$.
+
+    Proof.
+    Assume $x < 0$ and $y < 0$.
+    $0 < -x$ and $0 < -y$ (by NegNegative).
+    $0 < (-x) * (-y)$ (by PositiveProduct).
+    Hence the thesis (by MulNegNeg).
+    Qed.
+    (e) If $x = 0$ or $y = 0$ then $x * y = 0$ (by MulZero).
+
+    (1) $1 * 1 = 1$ and $1 * (-1) = -1$ and $(-1) * 1 = -1$ and $(-1) * (-1) = 1$ (by MulOne, OneMul, MulNegNeg).
+    (2) $0 * \sgn{y} = 0$ and $\sgn{x} * 0 = 0$ (by MulZero).
+    $x < 0$ or $x = 0$ or $0 < x$ (by LessTotal).
+    $y < 0$ or $y = 0$ or $0 < y$ (by LessTotal).
+    Hence the thesis (by a, b, c, d, e, 1, 2, SignOf).
+  \end{proof}
+
+  \begin{lemma}[ProductNonzeroReal]
+    If $x \neq 0$ and $y \neq 0$ then $x * y \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \neq 0$ and $y \neq 0$.
+    $\sgn{x * y} = \sgn{x} * \sgn{y}$ (by SignMul).
+    $\sgn{x} * \sgn{x} = 1$ and $\sgn{y} * \sgn{y} = 1$ (by SignSquare).
+    $\sgn{x * y} * \sgn{x * y} = (\sgn{x} * \sgn{x}) * (\sgn{y} * \sgn{y})$ (by MulShuffle).
+    $\sgn{x * y} * \sgn{x * y} = 1$ (by MulOne).
+    $\sgn{x * y} \neq 0$ (by MulZero, ZeroNotOne).
+    Hence the thesis (by SignZeroIff).
+  \end{proof}
+
+  \begin{lemma}[SignMonotone]
+    If $x \leq y$ then $\sgn{x} \leq \sgn{y}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq y$.
+    (1) $-1 \leq 0$ and $0 \leq 1$ and $-1 \leq 1$ (by ZeroLessOne, NegLess, NegZero, LessEq, LessTransitive).
+    (2) $\sgn{x} = 1$ or $\sgn{x} = 0$ or $\sgn{x} = -1$ (by SignValues).
+    (3) $\sgn{y} = 1$ or $\sgn{y} = 0$ or $\sgn{y} = -1$ (by SignValues).
+
+    Case $\sgn{x} = -1$.
+    Hence the thesis (by 1, 3, LessEqReflexive).
+    End.
+
+    Case $\sgn{x} = 0$.
+    $x = 0$ (by SignZeroIff).
+    $0 \leq y$.
+    Hence $\sgn{y} = 0$ or $\sgn{y} = 1$ (by SignOf, LessEq).
+    Hence the thesis (by 1, LessEqReflexive).
+    End.
+
+    Case $\sgn{x} = 1$.
+    $0 < x$ (by SignValues).
+    $0 < y$ (by LessLessEq).
+    $\sgn{y} = 1$ (by SignOf).
+    Hence the thesis (by LessEqReflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SignDifferenceNonnegative]
+    If $x \leq y$ then $\abs{\sgn{y - z} - \sgn{x - z}} = \sgn{y - z} - \sgn{x - z}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq y$.
+    $x - z \leq y - z$ (by LessEqAdd).
+    $\sgn{x - z} \leq \sgn{y - z}$ (by SignMonotone).
+    $0 \leq \sgn{y - z} - \sgn{x - z}$ (by LessEqSub).
+    Hence the thesis (by AbsNonnegativeArgument).
+  \end{proof}
+\end{forthel}
+
+
+\section{The discrete angle}
+
+\noindent
+We write $\dt{u}{v}{w}{z}{a}{b} = (u - a)(z - b) - (v - b)(w - a)$ for the
+determinant of the vectors from $(a,b)$ to $(u,v)$ and to $(w,z)$.
+
+\begin{forthel}
+  Let $u,v,w,z$ denote real numbers.
+  Let $a,b,x,y$ denote real numbers.
+
+  \begin{definition}[AngleDeterminant]
+    $\dt{u}{v}{w}{z}{a}{b} = ((u - a) * (z - b)) - ((v - b) * (w - a))$.
+  \end{definition}
+
+  \begin{lemma}[AngleDeterminantReal]
+    $\dt{u}{v}{w}{z}{a}{b}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by AngleDeterminant).
+  \end{proof}
+
+  \begin{definition}[DiscreteAngle]
+    $\dan{u}{v}{w}{z}{a}{b} = \abs{\sgn{u - a} - \sgn{w - a}} * \sgn{\dt{u}{v}{w}{z}{a}{b}}$.
+  \end{definition}
+
+  \begin{lemma}[DiscreteAngleReal]
+    $\dan{u}{v}{w}{z}{a}{b}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by DiscreteAngle, AngleDeterminantReal).
+  \end{proof}
+
+  \begin{lemma}[DeterminantSwap]
+    $\dt{w}{z}{u}{v}{a}{b} = -\dt{u}{v}{w}{z}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(w - a) * (v - b) = (v - b) * (w - a)$ (by MulCommutative).
+    (2) $(z - b) * (u - a) = (u - a) * (z - b)$ (by MulCommutative).
+    (3) $\dt{w}{z}{u}{v}{a}{b} = ((w - a) * (v - b)) - ((z - b) * (u - a))$ (by AngleDeterminant).
+    Hence the thesis (by 1, 2, 3, NegSub, AngleDeterminant).
+  \end{proof}
+
+  \begin{lemma}[DiscreteAngleSwap]
+    $\dan{w}{z}{u}{v}{a}{b} = -\dan{u}{v}{w}{z}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = \dt{u}{v}{w}{z}{a}{b}$ (by AngleDeterminantReal).
+    (1) $\dan{w}{z}{u}{v}{a}{b} = \abs{\sgn{w - a} - \sgn{u - a}} * \sgn{\dt{w}{z}{u}{v}{a}{b}}$ (by DiscreteAngle).
+    (2) $\abs{\sgn{w - a} - \sgn{u - a}} = \abs{\sgn{u - a} - \sgn{w - a}}$ (by NegSub, AbsNeg).
+    (3) $\sgn{\dt{w}{z}{u}{v}{a}{b}} = -\sgn{d}$ (by DeterminantSwap, SignNeg).
+    (4) $\abs{\sgn{u - a} - \sgn{w - a}} * (-\sgn{d}) = -(\abs{\sgn{u - a} - \sgn{w - a}} * \sgn{d})$ (by MulNegative).
+    Hence the thesis (by 1, 2, 3, 4, DiscreteAngle).
+  \end{proof}
+
+  \begin{lemma}[DiscreteAngleCollinear]
+    Assume $\dt{u}{v}{w}{z}{a}{b} = 0$.
+    Then $\dan{u}{v}{w}{z}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\sgn{0} = 0$ (by SignZero).
+    Hence the thesis (by DiscreteAngle, MulZero).
+  \end{proof}
+
+  \begin{lemma}[DiscreteAngleSameSide]
+    Assume $\sgn{u - a} = \sgn{w - a}$.
+    Then $\dan{u}{v}{w}{z}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\sgn{u - a} - \sgn{w - a} = 0$ (by SubSelf).
+    $\abs{0} = 0$ (by AbsZero).
+    Hence the thesis (by DiscreteAngle, MulZero, AngleDeterminantReal).
+  \end{proof}
+
+  \begin{lemma}[DiscreteAngleProduct]
+    $\dan{u}{v}{w}{z}{a}{b} = (\sgn{u - a} - \sgn{w - a}) * \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = \dt{u}{v}{w}{z}{a}{b}$ (by AngleDeterminantReal).
+    Take a real number $e$ such that $e = \sgn{u - a} - \sgn{w - a}$.
+    (1) $\dan{u}{v}{w}{z}{a}{b} = \abs{e} * \sgn{d}$ (by DiscreteAngle).
+    (2) $\sgn{(u - w) * d} = \sgn{u - w} * \sgn{d}$ (by SignMul).
+
+    Case $w < u$.
+    $w \leq u$ (by LessEq).
+    $\abs{e} = e$ (by SignDifferenceNonnegative).
+    $0 < u - w$ (by LessSub).
+    $\sgn{u - w} = 1$ (by SignOf).
+    Hence the thesis (by 1, 2, OneMul).
+    End.
+
+    Case $u = w$.
+    $u - a = w - a$.
+    $e = 0$ (by SubSelf).
+    $\abs{e} = 0$ (by AbsZero).
+    Hence the thesis (by 1, MulZero).
+    End.
+
+    Case $u < w$.
+    $u \leq w$ (by LessEq).
+    $\abs{\sgn{w - a} - \sgn{u - a}} = \sgn{w - a} - \sgn{u - a}$ (by SignDifferenceNonnegative).
+    $\abs{e} = \abs{\sgn{w - a} - \sgn{u - a}}$ (by NegSub, AbsNeg).
+    $\sgn{w - a} - \sgn{u - a} = -e$ (by NegSub).
+
+    $u - w < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $\sgn{u - w} = -1$ (by SignOf).
+    $(-e) * \sgn{d} = e * ((-1) * \sgn{d})$ (by NegMul, MulNegative, OneMul).
+    Hence the thesis (by 1, 2, MulAssociative).
+    End.
+
+    Hence the thesis (by LessTotal).
+  \end{proof}
+\end{forthel}
+
+\section{Some algebra}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+
+  \begin{lemma}[SubZeroEq]
+    If $x - y = 0$ then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x - y = 0$.
+    $(x - y) + y = x$ (by SubAdd).
+    $0 + y = y$ (by ZeroAdd).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[MulOneMinus]
+    $x * (1 - t) = x - (t * x)$.
+  \end{lemma}
+  \begin{proof}
+    $x * (1 - t) = (x * 1) - (x * t)$ (by SubDistributive).
+    $x * 1 = x$ (by MulOne).
+    $x * t = t * x$ (by MulCommutative).
+    Hence the thesis.
+  \end{proof}
+
+
+  \begin{lemma}[SignsDiffer]
+    Assume $\sgn{x} \neq \sgn{y}$.
+    Then $x \neq y$ and $x * y \leq 0$.
+  \end{lemma}
+  \begin{proof}
+    $x \neq y$.
+    (1) ($0 < x$ and $\sgn{x} = 1$) or ($x = 0$ and $\sgn{x} = 0$) or ($x < 0$ and $\sgn{x} = -1$) (by SignValues).
+    (2) ($0 < y$ and $\sgn{y} = 1$) or ($y = 0$ and $\sgn{y} = 0$) or ($y < 0$ and $\sgn{y} = -1$) (by SignValues).
+
+    Case $x = 0$ or $y = 0$.
+    $x * y = 0$ (by MulZero).
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $0 < x$ and $0 < y$.
+    Contradiction (by 1, 2).
+    End.
+
+    Case $x < 0$ and $y < 0$.
+    Contradiction (by 1, 2).
+    End.
+
+    Case $0 < x$ and $y < 0$.
+    $0 < -y$ (by NegNegative).
+    $0 < x * (-y)$ (by PositiveProduct).
+    $x * (-y) = -(x * y)$ (by MulNegative).
+    $x * y < 0$ (by NegLess, NegNeg, NegZero).
+    Hence the thesis (by LessEq).
+    End.
+
+    Case $x < 0$ and $0 < y$.
+    $0 < -x$ (by NegNegative).
+    $0 < (-x) * y$ (by PositiveProduct).
+    $(-x) * y = -(x * y)$ (by NegMul).
+    $x * y < 0$ (by NegLess, NegNeg, NegZero).
+    Hence the thesis (by LessEq).
+    End.
+
+    Hence the thesis (by LessTotal).
+  \end{proof}
+  \begin{lemma}[SubCommon]
+    $(x - y) - (z - y) = x - z$.
+  \end{lemma}
+  \begin{proof}
+    $-(z - y) = y - z$ (by NegSub).
+    $(x - y) + (y - z) = x - z$ (by Telescope).
+    Hence the thesis.
+  \end{proof}
+  \begin{lemma}[SubSubSwap]
+    $(x - y) - (z - w) = (x - z) + (w - y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(z - w) = w - z$ (by NegSub).
+    (2) $(x + (-y)) + (w + (-z)) = (x + w) + ((-y) + (-z))$ (by AddShuffle).
+    (3) $(x + (-z)) + (w + (-y)) = (x + w) + ((-z) + (-y))$ (by AddShuffle).
+    (4) $(-y) + (-z) = (-z) + (-y)$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+  \begin{lemma}[NonpositiveProduct]
+    If $x \leq 0$ and $0 \leq y$ then $x * y \leq 0$.
+  \end{lemma}
+  \begin{proof}
+    Assume $x \leq 0$ and $0 \leq y$.
+    $0 \leq -x$ (by NegLessEq, NegZero).
+    $0 \leq (-x) * y$ (by ProductNonnegative).
+    $(-x) * y = -(x * y)$ (by NegMul).
+    Hence the thesis (by NegLessEq, NegNeg, NegZero).
+  \end{proof}
+  \begin{lemma}[SignSquareFactor]
+    Assume $x \neq 0$.
+    Then $\sgn{(x * x) * y} = \sgn{y}$.
+  \end{lemma}
+  \begin{proof}
+    $\sgn{(x * x) * y} = \sgn{x * x} * \sgn{y}$ (by SignMul).
+    $\sgn{x * x} = \sgn{x} * \sgn{x}$ (by SignMul).
+    $\sgn{x} * \sgn{x} = 1$ (by SignSquare).
+    Hence the thesis (by OneMul).
+  \end{proof}
+  \begin{lemma}[SameSign]
+    If $0 < x * y$ then $\sgn{x} = \sgn{y}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $0 < x * y$.
+    Assume the contrary.
+    Then $x * y \leq 0$ (by SignsDiffer).
+    Contradiction (by NotLessEq).
+  \end{proof}
+  \begin{lemma}[ConvexLower]
+    Assume $e \leq x$ and $e \leq y$ and $0 \leq t$ and $t \leq 1$.
+    Then $e \leq x + (t * (y - x))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x + (t * (y - x)) = ((1 - t) * x) + (t * y)$.
+    Proof.
+    $t * (y - x) = (t * y) - (t * x)$ (by SubDistributive).
+    $(1 - t) * x = x - (t * x)$ (by SubDistributiveRight, OneMul).
+    $x + ((t * y) - (t * x)) = (t * y) + (x - (t * x))$ (by AddSubSwap).
+    Hence the thesis (by AddCommutative).
+    Qed.
+    (2) $0 \leq 1 - t$ (by LessEqSub).
+    (3) $(1 - t) * e \leq (1 - t) * x$ and $t * e \leq t * y$ (by 2, LessEqMul).
+    (4) $((1 - t) * e) + (t * e) \leq ((1 - t) * x) + (t * y)$ (by 3, LessEqAddBoth).
+    (5) $((1 - t) * e) + (t * e) = e$.
+    Proof.
+    $((1 - t) * e) + (t * e) = ((1 - t) + t) * e$ (by DistributiveRight).
+    $(1 - t) + t = 1$ (by SubAdd).
+    Hence the thesis (by OneMul).
+    Qed.
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+  \begin{lemma}[ConvexUpper]
+    Assume $x \leq e$ and $y \leq e$ and $0 \leq t$ and $t \leq 1$.
+    Then $x + (t * (y - x)) \leq e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x + (t * (y - x)) = ((1 - t) * x) + (t * y)$.
+    Proof.
+    $t * (y - x) = (t * y) - (t * x)$ (by SubDistributive).
+    $(1 - t) * x = x - (t * x)$ (by SubDistributiveRight, OneMul).
+    $x + ((t * y) - (t * x)) = (t * y) + (x - (t * x))$ (by AddSubSwap).
+    Hence the thesis (by AddCommutative).
+    Qed.
+    (2) $0 \leq 1 - t$ (by LessEqSub).
+    (3) $(1 - t) * x \leq (1 - t) * e$ and $t * y \leq t * e$ (by 2, LessEqMul).
+    (4) $((1 - t) * x) + (t * y) \leq ((1 - t) * e) + (t * e)$ (by 3, LessEqAddBoth).
+    (5) $((1 - t) * e) + (t * e) = e$.
+    Proof.
+    $((1 - t) * e) + (t * e) = ((1 - t) + t) * e$ (by DistributiveRight).
+    $(1 - t) + t = 1$ (by SubAdd).
+    Hence the thesis (by OneMul).
+    Qed.
+    Hence the thesis (by 1, 4, 5).
+  \end{proof}
+  \begin{lemma}[ParameterCompose]
+    $(a + (p * c)) + (r * ((a + (q * c)) - (a + (p * c)))) = a + ((p + (r * (q - p))) * c)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a + (q * c)) - (a + (p * c)) = (q * c) - (p * c)$.
+    Proof.
+    $(a + (q * c)) - (a + (p * c)) = (a + (q * c)) + ((-a) + (-(p * c)))$ (by NegAdd).
+    $(a + (q * c)) + ((-a) + (-(p * c))) = (a + (-a)) + ((q * c) + (-(p * c)))$ (by AddShuffle).
+    $a + (-a) = 0$ (by AddNegative).
+    Hence the thesis (by ZeroAdd).
+    Qed.
+    (2) $(q * c) - (p * c) = (q - p) * c$ (by SubDistributiveRight).
+    (3) $r * ((q - p) * c) = (r * (q - p)) * c$ (by MulAssociative).
+    (4) $(a + (p * c)) + ((r * (q - p)) * c) = a + ((p * c) + ((r * (q - p)) * c))$ (by AddAssociative).
+    (5) $(p * c) + ((r * (q - p)) * c) = (p + (r * (q - p))) * c$ (by DistributiveRight).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+  \begin{lemma}[HalfPositive]
+    Assume $0 < p$.
+    Then there exists a real number $r$ such that $0 < r$ and $r < p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $2 \neq 0$ and $0 < 2$ (by TwoPositive, LessIrreflexive).
+    Take a real number $r$ such that $r = \frac{p}{2}$.
+    (2) $2 * r = p$ (by 1, FractionMul).
+    (3) $r + r = p$ (by 2, Double).
+    (4) $0 < r$.
+    Proof.
+    Assume the contrary.
+    Then $r \leq 0$ (by LessEqTotal).
+    $r + r \leq 0 + 0$ (by LessEqAddBoth).
+    $0 + 0 = 0$ (by AddZero).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+    (5) $r < p$.
+    Proof.
+    $r + 0 < r + r$ (by 4, LessAdd, AddCommutative).
+    Hence the thesis (by 3, AddZero).
+    Qed.
+    Hence the thesis (by 4, 5).
+  \end{proof}
+  \begin{lemma}[PositiveBelowBoth]
+    Assume $0 < p$ and $0 < q$.
+    Then there exists a real number $r$ such that $0 < r$ and $r < p$ and $r < q$.
+  \end{lemma}
+  \begin{proof}
+    Case $p \leq q$.
+    Take a real number $r$ such that $0 < r$ and $r < p$ (by HalfPositive).
+    $r < q$ (by LessLessEq).
+    Hence the thesis.
+    End.
+    Case $q < p$.
+    Take a real number $r$ such that $0 < r$ and $r < q$ (by HalfPositive).
+    $r < p$ (by LessTransitive).
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+  \begin{lemma}[AbsSum]
+    $\abs{x + y} \leq \abs{x} + \abs{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \leq \abs{x}$ and $-x \leq \abs{x}$ and $y \leq \abs{y}$ and $-y \leq \abs{y}$ (by AbsUpperBound).
+    (2) $x + y \leq \abs{x} + \abs{y}$ (by 1, LessEqAddBoth).
+    (3) $(-x) + (-y) \leq \abs{x} + \abs{y}$ (by 1, LessEqAddBoth).
+    (4) $-(x + y) = (-x) + (-y)$ (by NegAdd).
+    Hence the thesis (by 2, 3, 4, AbsLeastBound).
+  \end{proof}
+  \begin{lemma}[AbsBoundBy]
+    Assume $x \leq r$ and $-x \leq r$.
+    Then $\abs{x} \leq r$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by AbsLeastBound).
+  \end{proof}
+  \begin{lemma}[SubAntitoneLemma]
+    Assume $p \leq q$.
+    Then $x - q \leq x - p$.
+  \end{lemma}
+  \begin{proof}
+    $-q \leq -p$ (by NegLessEq).
+    $(-q) + x \leq (-p) + x$ (by LessEqAdd).
+    Hence the thesis (by AddCommutative).
+  \end{proof}
+  \begin{definition}[Four]
+    $4 = 2 + 2$.
+  \end{definition}
+\end{forthel}
+
+\section{Points below and above an edge}
+
+\noindent
+If the abscissa $a$ lies between the abscissae $u \neq w$ of the end
+points of an edge, then $\sgn{(u - w) \cdot \dt{u}{v}{w}{z}{a}{b}}$ is $1$
+if the point $(a,b)$ lies below both end points and $-1$ if it lies above
+them. With $p = u - a$ and $q = a - w$ we have $pq \geq 0$, $p + q = u - w$ and
+$(u - w) \dt{u}{v}{w}{z}{a}{b} = (p^2 + pq)(z - b) + (pq + q^2)(v - b)$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[BetweenFactors]
+    Assume $(u - a) * (w - a) \leq 0$.
+    Then $0 \leq (u - a) * (a - w)$.
+  \end{lemma}
+  \begin{proof}
+    $a - w = -(w - a)$ (by NegSub).
+    $(u - a) * (a - w) = -((u - a) * (w - a))$ (by MulNegative).
+    Hence the thesis (by NegLessEq, NegZero).
+  \end{proof}
+  \begin{lemma}[BelowAlgebra]
+    $(u - w) * \dt{u}{v}{w}{z}{a}{b} = ((((u - a) * (u - a)) + ((u - a) * (a - w))) * (z - b)) + ((((u - a) * (a - w)) + ((a - w) * (a - w))) * (v - b))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $p = u - a$ and $q = a - w$.
+    (1) $u - w = p + q$.
+    Proof.
+    $(u - a) + (a - w) = u - w$ (by Telescope).
+    Qed.
+    (2) $w - a = -q$ (by NegSub).
+    (3) $(v - b) * (w - a) = -((v - b) * q)$ (by 2, MulNegative).
+    (4) $\dt{u}{v}{w}{z}{a}{b} = (p * (z - b)) + (q * (v - b))$.
+    Proof.
+    (4a) $\dt{u}{v}{w}{z}{a}{b} = (p * (z - b)) - ((v - b) * (w - a))$ (by AngleDeterminant).
+    (4b) $\dt{u}{v}{w}{z}{a}{b} = (p * (z - b)) - (-((v - b) * q))$ (by 4a, 3).
+    (4c) $(p * (z - b)) - (-((v - b) * q)) = (p * (z - b)) + ((v - b) * q)$ (by NegNeg).
+    (4d) $(v - b) * q = q * (v - b)$ (by MulCommutative).
+    Hence the thesis (by 4b, 4c, 4d).
+    Qed.
+    (5) $(p + q) * ((p * (z - b)) + (q * (v - b))) = ((p + q) * (p * (z - b))) + ((p + q) * (q * (v - b)))$ (by Distributive).
+    (6) $(p + q) * (p * (z - b)) = ((p * p) + (p * q)) * (z - b)$.
+    Proof.
+    $(p + q) * (p * (z - b)) = ((p + q) * p) * (z - b)$ (by MulAssociative).
+    $(p + q) * p = (p * p) + (q * p)$ (by DistributiveRight).
+    $q * p = p * q$ (by MulCommutative).
+    Qed.
+    (7) $(p + q) * (q * (v - b)) = ((p * q) + (q * q)) * (v - b)$.
+    Proof.
+    $(p + q) * (q * (v - b)) = ((p + q) * q) * (v - b)$ (by MulAssociative).
+    $(p + q) * q = (p * q) + (q * q)$ (by DistributiveRight).
+    Qed.
+    Hence the thesis (by 1, 4, 5, 6, 7).
+  \end{proof}
+  \begin{lemma}[BelowEdge]
+    Assume $u \neq w$ and $(u - a) * (w - a) \leq 0$ and $b < v$ and $b < z$.
+    Then $0 < (u - w) * \dt{u}{v}{w}{z}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $p = u - a$ and $q = a - w$.
+    (1) $0 \leq p * q$ (by BetweenFactors).
+    (2) $p + q \neq 0$.
+    Proof.
+    $(u - a) + (a - w) = u - w$ (by Telescope).
+    $u - w \neq 0$ (by SubNonzero).
+    Qed.
+    Take real numbers $e,g$ such that $e = (p * p) + (p * q)$ and $g = (p * q) + (q * q)$.
+    (3) $0 \leq e$ and $0 \leq g$ (by 1, SquareNonnegative, SumNonnegativeReals).
+    (4) $e + g = (p + q) * (p + q)$.
+    Proof.
+    $(p + q) * (p + q) = ((p + q) * p) + ((p + q) * q)$ (by Distributive).
+    $(p + q) * p = (p * p) + (q * p)$ (by DistributiveRight).
+    $(p + q) * q = (p * q) + (q * q)$ (by DistributiveRight).
+    $q * p = p * q$ (by MulCommutative).
+    $((p * p) + (p * q)) + ((p * q) + (q * q)) = (((p * p) + (p * q)) + (p * q)) + (q * q)$ (by AddAssociative).
+    Qed.
+    (5) $0 < e + g$.
+    Proof.
+    $0 \leq (p + q) * (p + q)$ (by SquareNonnegative).
+    $(p + q) * (p + q) \neq 0$ (by 2, ProductNonzeroReal).
+    Hence the thesis (by 4, LessEq).
+    Qed.
+    (6) $0 < z - b$ and $0 < v - b$ (by LessSub).
+    (7) $0 \leq e * (z - b)$ and $0 \leq g * (v - b)$ (by 3, 6, LessEq, ProductNonnegative).
+    (8) $0 < (e * (z - b)) + (g * (v - b))$.
+    Proof.
+    Case $0 < e$.
+    (8a) $0 < e * (z - b)$ (by 6, PositiveProduct).
+    (8b) $(e * (z - b)) + 0 \leq (e * (z - b)) + (g * (v - b))$ (by 7, LessEqAdd, AddCommutative).
+    (8c) $(e * (z - b)) + 0 = e * (z - b)$ (by AddZero).
+    Hence the thesis (by 8a, 8b, 8c, LessLessEq).
+    End.
+    Case $e = 0$.
+    $0 < g$ (by 5, AddZero, ZeroAdd).
+    $0 < g * (v - b)$ (by 6, PositiveProduct).
+    $e * (z - b) = 0$ (by MulZero).
+    $(e * (z - b)) + (g * (v - b)) = 0 + (g * (v - b))$.
+    $0 + (g * (v - b)) = g * (v - b)$ (by ZeroAdd).
+    Hence the thesis.
+    End.
+    Hence the thesis (by 3, LessEq).
+    Qed.
+    Hence the thesis (by 8, BelowAlgebra).
+  \end{proof}
+  \begin{lemma}[AboveEdge]
+    Assume $u \neq w$ and $(u - a) * (w - a) \leq 0$ and $v < b$ and $z < b$.
+    Then $(u - w) * \dt{u}{v}{w}{z}{a}{b} < 0$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $p,q$ such that $p = u - a$ and $q = a - w$.
+    (1) $0 \leq p * q$ (by BetweenFactors).
+    (2) $p + q \neq 0$.
+    Proof.
+    $(u - a) + (a - w) = u - w$ (by Telescope).
+
+    $u - w \neq 0$ (by SubNonzero).
+    Qed.
+    Take real numbers $e,g$ such that $e = (p * p) + (p * q)$ and $g = (p * q) + (q * q)$.
+    (3) $0 \leq e$ and $0 \leq g$ (by 1, SquareNonnegative, SumNonnegativeReals).
+    (4) $e + g = (p + q) * (p + q)$.
+    Proof.
+    $(p + q) * (p + q) = ((p + q) * p) + ((p + q) * q)$ (by Distributive).
+    $(p + q) * p = (p * p) + (q * p)$ (by DistributiveRight).
+
+    $(p + q) * q = (p * q) + (q * q)$ (by DistributiveRight).
+    $q * p = p * q$ (by MulCommutative).
+    $((p * p) + (p * q)) + ((p * q) + (q * q)) = (((p * p) + (p * q)) + (p * q)) + (q * q)$ (by AddAssociative).
+    Qed.
+    (5) $0 < e + g$.
+    Proof.
+
+    $0 \leq (p + q) * (p + q)$ (by SquareNonnegative).
+    $(p + q) * (p + q) \neq 0$ (by 2, ProductNonzeroReal).
+    Hence the thesis (by 4, LessEq).
+    Qed.
+    (6) $0 < b - z$ and $0 < b - v$ (by LessSub).
+    (6a) $z - b = -(b - z)$ and $v - b = -(b - v)$ (by NegSub).
+    (7) $0 \leq e * (b - z)$ and $0 \leq g * (b - v)$ (by 3, 6, LessEq, ProductNonnegative).
+
+    (8) $0 < (e * (b - z)) + (g * (b - v))$.
+    Proof.
+    Case $0 < e$.
+    (8a) $0 < e * (b - z)$ (by 6, PositiveProduct).
+    (8b) $(e * (b - z)) + 0 \leq (e * (b - z)) + (g * (b - v))$ (by 7, LessEqAdd, AddCommutative).
+
+    (8c) $(e * (b - z)) + 0 = e * (b - z)$ (by AddZero).
+    Hence the thesis (by 8a, 8b, 8c, LessLessEq).
+    End.
+    Case $e = 0$.
+    $0 < g$ (by 5, AddZero, ZeroAdd).
+    $0 < g * (b - v)$ (by 6, PositiveProduct).
+    $e * (b - z) = 0$ (by MulZero).
+    $(e * (b - z)) + (g * (b - v)) = 0 + (g * (b - v))$.
+
+    $0 + (g * (b - v)) = g * (b - v)$ (by ZeroAdd).
+    Hence the thesis.
+    End.
+    Hence the thesis (by 3, LessEq).
+    Qed.
+    (9) $(e * (z - b)) + (g * (v - b)) = -((e * (b - z)) + (g * (b - v)))$.
+    Proof.
+
+    $e * (z - b) = -(e * (b - z))$ (by 6a, MulNegative).
+    $g * (v - b) = -(g * (b - v))$ (by 6a, MulNegative).
+    $-((e * (b - z)) + (g * (b - v))) = (-(e * (b - z))) + (-(g * (b - v)))$ (by NegAdd).
+    Hence the thesis.
+    Qed.
+    (10) $(e * (z - b)) + (g * (v - b)) < 0$ (by 8, 9, NegLess, NegZero).
+    Hence the thesis (by 10, BelowAlgebra).
+  \end{proof}
+\end{forthel}
+
+\section{Segments and the determinant along a segment}
+
+\noindent
+The point $(x,y)$ lies on the segment from $(u,v)$ to $(w,z)$, written
+$\onseg{u}{v}{w}{z}{x}{y}$, if $(x,y) = (u,v) + t((w,z) - (u,v))$ for some
+$0 \leq t \leq 1$. For fixed $(u,v)$ and $(w,z)$ the determinant
+$\dt{u}{v}{w}{z}{x}{y}$ is an affine function of $(x,y)$: a shift by $(h,k)$
+adds $h (v - z) + k (w - u)$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{definition}[OnSegment]
+    $\onseg{u}{v}{w}{z}{a}{b}$ iff there exists a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$.
+  \end{definition}
+  \begin{lemma}[OnSegmentStart]
+    $\onseg{u}{v}{w}{z}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 0$ and $0 \leq 1$ (by LessEqReflexive, ZeroLessOne, LessEq).
+    $u = u + (0 * (w - u))$ and $v = v + (0 * (z - v))$ (by MulZero, AddZero).
+    Hence the thesis (by OnSegment).
+  \end{proof}
+  \begin{lemma}[OnSegmentEnd]
+    $\onseg{u}{v}{w}{z}{w}{z}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 1$ and $1 \leq 1$ (by LessEqReflexive, ZeroLessOne, LessEq).
+    $w = u + (1 * (w - u))$ and $z = v + (1 * (z - v))$ (by OneMul, AddSubCancel).
+    Hence the thesis (by OnSegment).
+  \end{proof}
+  \begin{lemma}[OnSegmentSwap]
+    Assume $\onseg{u}{v}{w}{z}{a}{b}$.
+    Then $\onseg{w}{z}{u}{v}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$ (by OnSegment).
+    Take a real number $r$ such that $r = 1 - t$.
+    (1) $0 \leq r$ and $r \leq 1$.
+    Proof.
+    $0 \leq 1 - t$ (by LessEqSub).
+    $1 - t \leq 1$ (by SubNonnegative).
+    Qed.
+    (2) $a = w + (r * (u - w))$.
+    Proof.
+    $r * (u - w) = (1 - t) * (u - w)$.
+    $(1 - t) * (u - w) = (u - w) - (t * (u - w))$ (by SubDistributiveRight, OneMul).
+    $t * (u - w) = -(t * (w - u))$ (by NegSub, MulNegative).
+    $w + ((u - w) + (t * (w - u))) = u + (t * (w - u))$ (by AddAssociative, AddSubCancel).
+    Hence the thesis (by NegNeg).
+    Qed.
+    (3) $b = z + (r * (v - z))$.
+    Proof.
+    $r * (v - z) = (1 - t) * (v - z)$.
+    $(1 - t) * (v - z) = (v - z) - (t * (v - z))$ (by SubDistributiveRight, OneMul).
+    $t * (v - z) = -(t * (z - v))$ (by NegSub, MulNegative).
+    $z + ((v - z) + (t * (z - v))) = v + (t * (z - v))$ (by AddAssociative, AddSubCancel).
+    Hence the thesis (by NegNeg).
+    Qed.
+    Hence the thesis (by 1, 2, 3, OnSegment).
+  \end{proof}
+  \begin{lemma}[DetShiftX]
+    $\dt{u}{v}{w}{z}{x + h}{y} = \dt{u}{v}{w}{z}{x}{y} + (h * (v - z))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u - (x + h) = (u - x) - h$ (by SubSub).
+    (2) $w - (x + h) = (w - x) - h$ (by SubSub).
+    (3) $((u - x) - h) * (z - y) = ((u - x) * (z - y)) - (h * (z - y))$ (by SubDistributiveRight).
+    (4) $(v - y) * ((w - x) - h) = ((v - y) * (w - x)) - ((v - y) * h)$ (by SubDistributive).
+    (5) $(((u - x) * (z - y)) - (h * (z - y))) - (((v - y) * (w - x)) - ((v - y) * h)) = (((u - x) * (z - y)) - ((v - y) * (w - x))) + (((v - y) * h) - (h * (z - y)))$ (by SubSubSwap).
+    (6) $((v - y) * h) - (h * (z - y)) = h * (v - z)$.
+    Proof.
+    $(v - y) * h = h * (v - y)$ (by MulCommutative).
+    $(h * (v - y)) - (h * (z - y)) = h * ((v - y) - (z - y))$ (by SubDistributive).
+    $(v - y) - (z - y) = v - z$ (by SubCommon).
+    Qed.
+    (7) $\dt{u}{v}{w}{z}{x + h}{y} = ((u - (x + h)) * (z - y)) - ((v - y) * (w - (x + h)))$ (by AngleDeterminant).
+    (8) $\dt{u}{v}{w}{z}{x}{y} = ((u - x) * (z - y)) - ((v - y) * (w - x))$ (by AngleDeterminant).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+  \begin{lemma}[DetShiftY]
+    $\dt{u}{v}{w}{z}{x}{y + k} = \dt{u}{v}{w}{z}{x}{y} + (k * (w - u))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $z - (y + k) = (z - y) - k$ (by SubSub).
+    (2) $v - (y + k) = (v - y) - k$ (by SubSub).
+    (3) $(u - x) * ((z - y) - k) = ((u - x) * (z - y)) - ((u - x) * k)$ (by SubDistributive).
+    (4) $((v - y) - k) * (w - x) = ((v - y) * (w - x)) - (k * (w - x))$ (by SubDistributiveRight).
+    (5) $(((u - x) * (z - y)) - ((u - x) * k)) - (((v - y) * (w - x)) - (k * (w - x))) = (((u - x) * (z - y)) - ((v - y) * (w - x))) + ((k * (w - x)) - ((u - x) * k))$ (by SubSubSwap).
+    (6) $(k * (w - x)) - ((u - x) * k) = k * (w - u)$.
+    Proof.
+    $(u - x) * k = k * (u - x)$ (by MulCommutative).
+    $(k * (w - x)) - (k * (u - x)) = k * ((w - x) - (u - x))$ (by SubDistributive).
+    $(w - x) - (u - x) = w - u$ (by SubCommon).
+    Qed.
+    (7) $\dt{u}{v}{w}{z}{x}{y + k} = ((u - x) * (z - (y + k))) - ((v - (y + k)) * (w - x))$ (by AngleDeterminant).
+    (8) $\dt{u}{v}{w}{z}{x}{y} = ((u - x) * (z - y)) - ((v - y) * (w - x))$ (by AngleDeterminant).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+  \begin{lemma}[DetAffine]
+    $\dt{u}{v}{w}{z}{a + (t * (c - a))}{b + (t * (d - b))} = \dt{u}{v}{w}{z}{a}{b} + (t * (\dt{u}{v}{w}{z}{c}{d} - \dt{u}{v}{w}{z}{a}{b}))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $D,G$ such that $D = \dt{u}{v}{w}{z}{a}{b}$ and $G = ((c - a) * (v - z)) + ((d - b) * (w - u))$.
+    (1) For all real numbers $h,k$ we have $\dt{u}{v}{w}{z}{a + h}{b + k} = D + ((h * (v - z)) + (k * (w - u)))$.
+    Proof.
+    Let $h,k$ be real numbers.
+    $\dt{u}{v}{w}{z}{a + h}{b + k} = \dt{u}{v}{w}{z}{a + h}{b} + (k * (w - u))$ (by DetShiftY).
+    $\dt{u}{v}{w}{z}{a + h}{b} = D + (h * (v - z))$ (by DetShiftX).
+    Hence the thesis (by AddAssociative).
+    Qed.
+    (2) $\dt{u}{v}{w}{z}{c}{d} = D + G$.
+    Proof.
+    $a + (c - a) = c$ and $b + (d - b) = d$ (by AddSubCancel).
+    Hence the thesis (by 1).
+    Qed.
+    (3) $\dt{u}{v}{w}{z}{c}{d} - D = G$ (by 2, AddSubLeft).
+    (4) $t * G = ((t * (c - a)) * (v - z)) + ((t * (d - b)) * (w - u))$.
+    Proof.
+    $t * G = (t * ((c - a) * (v - z))) + (t * ((d - b) * (w - u)))$ (by Distributive).
+    Hence the thesis (by MulAssociative).
+    Qed.
+    Hence the thesis (by 1, 3, 4).
+  \end{proof}
+  \begin{lemma}[DetAtStart]
+    $\dt{u}{v}{w}{z}{u}{v} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{u}{v} = ((u - u) * (z - v)) - ((v - v) * (w - u))$ (by AngleDeterminant).
+    (2) $u - u = 0$ and $v - v = 0$ (by SubSelf).
+    (3) $(u - u) * (z - v) = 0$ and $(v - v) * (w - u) = 0$ (by 2, MulZero).
+    (4) $0 - 0 = 0$ (by SubSelf).
+    Hence the thesis (by 1, 3, 4).
+  \end{proof}
+  \begin{lemma}[DetAtEnd]
+    $\dt{u}{v}{w}{z}{w}{z} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{w}{z} = ((u - w) * (z - z)) - ((v - z) * (w - w))$ (by AngleDeterminant).
+    (2) $z - z = 0$ and $w - w = 0$ (by SubSelf).
+    (3) $(u - w) * (z - z) = 0$ and $(v - z) * (w - w) = 0$ (by 2, MulZero).
+    (4) $0 - 0 = 0$ (by SubSelf).
+    Hence the thesis (by 1, 3, 4).
+  \end{proof}
+  \begin{lemma}[DetOnSegment]
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Then $\dt{u}{v}{w}{z}{x}{y} = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (w - u))$ and $y = v + (t * (z - v))$ (by OnSegment).
+    (1) $\dt{u}{v}{w}{z}{u + (t * (w - u))}{v + (t * (z - v))} = \dt{u}{v}{w}{z}{u}{v} + (t * (\dt{u}{v}{w}{z}{w}{z} - \dt{u}{v}{w}{z}{u}{v}))$ (by DetAffine).
+    (2) $\dt{u}{v}{w}{z}{u}{v} = 0$ and $\dt{u}{v}{w}{z}{w}{z} = 0$ (by DetAtStart, DetAtEnd).
+    (3) $t * (0 - 0) = 0$ (by SubSelf, MulZero).
+    Hence the thesis (by 1, 2, 3, AddZero).
+  \end{proof}
+  \begin{lemma}[DetAtStartAbscissa]
+    $\dt{u}{v}{w}{z}{u}{y} = (y - v) * (w - u)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(u - u) * (z - y) = 0$ (by SubSelf, MulZero).
+    (2) $\dt{u}{v}{w}{z}{u}{y} = 0 - ((v - y) * (w - u))$ (by 1, AngleDeterminant).
+    (3) $0 - ((v - y) * (w - u)) = -((v - y) * (w - u))$ (by ZeroAdd).
+    (4) $-((v - y) * (w - u)) = (-(v - y)) * (w - u)$ (by NegMul).
+    (5) $-(v - y) = y - v$ (by NegSub).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+  \begin{lemma}[DetAtEndAbscissa]
+    $\dt{u}{v}{w}{z}{w}{y} = (u - w) * (z - y)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(v - y) * (w - w) = 0$ (by SubSelf, MulZero).
+    (2) $\dt{u}{v}{w}{z}{w}{y} = ((u - w) * (z - y)) - 0$ (by 1, AngleDeterminant).
+    Hence the thesis (by 2, SubZero).
+  \end{proof}
+\end{forthel}
+
+\section{Betweenness}
+
+\noindent
+A real number $x$ lies between $u$ and $w$, written $\btw{u}{x}{w}$, if
+$(u - x)(w - x) \leq 0$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{definition}[Between]
+    $\btw{u}{x}{w}$ iff $(u - x) * (w - x) \leq 0$.
+  \end{definition}
+  \begin{lemma}[BetweenIff]
+    $\btw{u}{x}{w}$ iff ($u \leq x$ and $x \leq w$) or ($w \leq x$ and $x \leq u$).
+  \end{lemma}
+  \begin{proof}
+    (1) If $u \leq x$ and $x \leq w$ then $\btw{u}{x}{w}$.
+    Proof.
+    Assume $u \leq x$ and $x \leq w$.
+    $u - x \leq 0$ (by LessEqSub, NegSub, NegLessEq, NegNeg, NegZero, LessEqAdd, SubSelf).
+    $0 \leq w - x$ (by LessEqSub).
+    Hence the thesis (by NonpositiveProduct, Between).
+    Qed.
+    (2) If $w \leq x$ and $x \leq u$ then $\btw{u}{x}{w}$.
+    Proof.
+    Assume $w \leq x$ and $x \leq u$.
+    $w - x \leq 0$ (by LessEqSub, NegSub, NegLessEq, NegNeg, NegZero, LessEqAdd, SubSelf).
+    $0 \leq u - x$ (by LessEqSub).
+    $(w - x) * (u - x) \leq 0$ (by NonpositiveProduct).
+    Hence the thesis (by MulCommutative, Between).
+    Qed.
+    (3) If $\btw{u}{x}{w}$ then ($u \leq x$ and $x \leq w$) or ($w \leq x$ and $x \leq u$).
+    Proof.
+    Assume $\btw{u}{x}{w}$.
+    (a) $(u - x) * (w - x) \leq 0$ (by Between).
+    Case $x < u$.
+    $0 < u - x$ (by LessSub).
+    $w - x \leq 0$.
+    Proof.
+    Assume the contrary.
+    Then $0 < w - x$ (by LessEqTotal).
+    $0 < (u - x) * (w - x)$ (by PositiveProduct).
+    Contradiction (by a, NotLessEq).
+    Qed.
+    $w \leq x$ (by SubLessEq, NegSub, NegLessEq, NegNeg, NegZero).
+    $x \leq u$ (by LessEq).
+    Hence the thesis.
+    End.
+    Case $u \leq x$.
+    Case $x \leq w$. Hence the thesis. End.
+    Case $w < x$.
+    $u - x \leq 0$ (by LessEqSub, NegSub, NegLessEq, NegNeg, NegZero).
+    $w - x < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $u - x = 0$.
+    Proof.
+    Assume the contrary.
+    Then $u - x < 0$ (by LessEq).
+    $0 < -(u - x)$ and $0 < -(w - x)$ (by NegNegative).
+    $0 < (-(u - x)) * (-(w - x))$ (by PositiveProduct).
+    $(-(u - x)) * (-(w - x)) = (u - x) * (w - x)$ (by MulNegNeg).
+    Contradiction (by a, NotLessEq).
+    Qed.
+    $u = x$ (by SubAdd, ZeroAdd).
+    $w \leq x$ and $x \leq u$ (by LessEq, LessEqReflexive).
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessEqTotal).
+    End.
+    Hence the thesis (by LessEqTotal).
+    Qed.
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+  \begin{lemma}[BetweenStart]
+    $\btw{u}{u}{w}$.
+  \end{lemma}
+  \begin{proof}
+    $(u - u) * (w - u) = 0$ (by SubSelf, MulZero).
+    Hence the thesis (by Between, LessEqReflexive).
+  \end{proof}
+  \begin{lemma}[BetweenEnd]
+    $\btw{u}{w}{w}$.
+  \end{lemma}
+  \begin{proof}
+    $(u - w) * (w - w) = 0$ (by SubSelf, MulZero).
+    Hence the thesis (by Between, LessEqReflexive).
+  \end{proof}
+  \begin{lemma}[BetweenSwap]
+    If $\btw{u}{x}{w}$ then $\btw{w}{x}{u}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Between, MulCommutative).
+  \end{proof}
+  \begin{definition}[NotBetween]
+    $\nbtw{u}{x}{w}$ iff $0 < (u - x) * (w - x)$.
+  \end{definition}
+
+  \begin{lemma}[NotBetweenIff]
+    $\nbtw{u}{x}{w}$ iff it is wrong that $\btw{u}{x}{w}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by NotBetween, Between, LessEqTotal, NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[BetweenOrNot]
+    $\btw{u}{x}{w}$ or $\nbtw{u}{x}{w}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by NotBetweenIff).
+  \end{proof}
+
+  \begin{lemma}[BetweenConvex]
+    Assume $\btw{u}{x}{w}$ and $\btw{u}{y}{w}$ and $0 \leq t$ and $t \leq 1$.
+    Then $\btw{u}{x + (t * (y - x))}{w}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $m$ such that $m = x + (t * (y - x))$.
+    Case $u \leq w$.
+    (1) $u \leq x$ and $x \leq w$.
+    Proof.
+    Then ($u \leq x$ and $x \leq w$) or ($w \leq x$ and $x \leq u$) (by BetweenIff).
+    Hence the thesis (by LessEqTransitive, LessEqAntisymmetric).
+    Qed.
+    (2) $u \leq y$ and $y \leq w$.
+    Proof.
+    Then ($u \leq y$ and $y \leq w$) or ($w \leq y$ and $y \leq u$) (by BetweenIff).
+    Hence the thesis (by LessEqTransitive, LessEqAntisymmetric).
+    Qed.
+    $u \leq m$ (by 1, 2, ConvexLower).
+    $m \leq w$ (by 1, 2, ConvexUpper).
+    Hence the thesis (by BetweenIff).
+    End.
+    Case $w < u$.
+    (1) $w \leq x$ and $x \leq u$.
+    Proof.
+    Then ($u \leq x$ and $x \leq w$) or ($w \leq x$ and $x \leq u$) (by BetweenIff).
+    Hence the thesis (by LessEqTransitive, NotLessEq).
+    Qed.
+    (2) $w \leq y$ and $y \leq u$.
+    Proof.
+    Then ($u \leq y$ and $y \leq w$) or ($w \leq y$ and $y \leq u$) (by BetweenIff).
+    Hence the thesis (by LessEqTransitive, NotLessEq).
+    Qed.
+    $w \leq m$ (by 1, 2, ConvexLower).
+    $m \leq u$ (by 1, 2, ConvexUpper).
+    Hence the thesis (by BetweenIff).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+  \begin{lemma}[BetweenOnSegment]
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Then $\btw{u}{x}{w}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (w - u))$ and $y = v + (t * (z - v))$ (by OnSegment).
+    $\btw{u}{u}{w}$ and $\btw{u}{w}{w}$ (by BetweenStart, BetweenEnd).
+    Hence the thesis (by BetweenConvex).
+  \end{proof}
+  \begin{lemma}[NotBetweenSides]
+    Assume $\nbtw{u}{x}{w}$.
+    Then ($x < u$ and $x < w$) or ($u < x$ and $w < x$).
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < (u - x) * (w - x)$ (by NotBetween).
+    Case $x < u$.
+    $0 < u - x$ (by LessSub).
+    $x < w$.
+    Proof.
+    Assume the contrary.
+    Then $w \leq x$ (by LessEqTotal).
+    $w - x \leq 0$ (by LessEqSub, NegSub, NegLessEq, NegNeg, NegZero).
+
+    $(w - x) * (u - x) \leq 0$ (by NonpositiveProduct, LessEq).
+    Contradiction (by 1, MulCommutative, NotLessEq).
+    Qed.
+    Hence the thesis.
+    End.
+    Case $u \leq x$.
+    $u \neq x$.
+    Proof.
+
+    Assume the contrary.
+    Then $(u - x) * (w - x) = 0$ (by SubSelf, MulZero).
+    Contradiction (by 1, LessIrreflexive).
+    Qed.
+    $u < x$ (by LessEq).
+    $u - x < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $w < x$.
+    Proof.
+
+    Assume the contrary.
+    Then $x \leq w$ (by LessEqTotal).
+    $0 \leq w - x$ (by LessEqSub).
+    $(u - x) * (w - x) \leq 0$ (by NonpositiveProduct, LessEq).
+    Contradiction (by 1, NotLessEq).
+    Qed.
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[RangeNest]
+    Assume $\btw{u}{x}{w}$ and $\btw{a}{x}{c}$.
+    Assume $\nbtw{a}{u}{c}$ and $\nbtw{a}{w}{c}$.
+    Then $\btw{u}{a}{w}$.
+  \end{lemma}
+  \begin{proof}
+    (1) ($u \leq x$ and $x \leq w$) or ($w \leq x$ and $x \leq u$) (by BetweenIff).
+    (2) ($a \leq x$ and $x \leq c$) or ($c \leq x$ and $x \leq a$) (by BetweenIff).
+    (3) ($u < a$ and $u < c$) or ($a < u$ and $c < u$) (by NotBetweenSides).
+    (4) ($w < a$ and $w < c$) or ($a < w$ and $c < w$) (by NotBetweenSides).
+    Case $u < a$ and $u < c$.
+    (5) $u < x$ (by 2, LessLessEq).
+    (6) $x \leq w$ (by 1, 5, NotLessEq).
+    (7) $a \leq w$ or $c \leq w$ (by 2, 6, LessEqTransitive).
+    (8) $a < w$ (by 4, 7, NotLessEq).
+
+    $u \leq a$ and $a \leq w$ (by LessEq).
+    Hence the thesis (by BetweenIff).
+    End.
+    Case $a < u$ and $c < u$.
+    (5) $x < u$ (by 2, LessEqLess).
+    (6) $w \leq x$ (by 1, 5, NotLessEq).
+
+    (7) $w \leq a$ or $w \leq c$ (by 2, 6, LessEqTransitive).
+    (8) $w < a$ (by 4, 7, NotLessEq).
+    $w \leq a$ and $a \leq u$ (by LessEq).
+    Hence the thesis (by BetweenIff).
+    End.
+    Hence the thesis (by 3).
+  \end{proof}
+\end{forthel}
+
+\section{Points of segments}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[OnSegmentFromLine]
+    Assume $u \neq w$ and $\btw{u}{x}{w}$ and $\dt{u}{v}{w}{z}{x}{y} = 0$.
+    Then $\onseg{u}{v}{w}{z}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $m$ such that $m = w - u$.
+    (1) $m \neq 0$ (by SubNonzero).
+    Take a real number $t$ such that $t = \frac{x - u}{m}$.
+    (2) $m * t = x - u$ (by 1, FractionMul).
+    (3) $x = u + (t * (w - u))$.
+    Proof.
+    $t * m = x - u$ (by 2, MulCommutative).
+    Hence the thesis (by AddSubCancel).
+    Qed.
+
+    (4) $0 \leq t$ and $t \leq 1$.
+    Proof.
+    Then ($u \leq x$ and $x \leq w$) or ($w \leq x$ and $x \leq u$) (by BetweenIff).
+    Case $u < w$.
+    $0 < m$ (by LessSub).
+    $u \leq x$ and $x \leq w$ (by LessEqTransitive, NotLessEq, LessEq).
+    $0 \leq x - u$ (by LessEqSub).
+    $x - u \leq m$ (by LessEqAdd).
+    $0 \leq m * t$ and $m * t \leq m * 1$ (by 2, MulOne).
+
+    $0 \leq t$ (by PositiveFactor).
+    $t \leq 1$ (by LessEqCancel).
+    End.
+    Case $w < u$.
+    $m < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $0 < -m$ (by NegNegative).
+    $w \leq x$ and $x \leq u$ (by LessEqTransitive, NotLessEq, LessEq).
+    $(-m) * t = u - x$ (by 2, NegMul, NegSub).
+    $0 \leq u - x$ (by LessEqSub).
+
+    $u - x \leq -m$ (by NegSub, LessEqAdd, AddSubLeft).
+    $0 \leq (-m) * t$ and $(-m) * t \leq (-m) * 1$ (by MulOne).
+    $0 \leq t$ (by PositiveFactor).
+
+    $t \leq 1$ (by LessEqCancel).
+    End.
+    Hence the thesis (by 1, LessTotal).
+    Qed.
+    (5) $y = v + (t * (z - v))$.
+    Proof.
+    (5a) $\dt{u}{v}{w}{z}{x}{y} = ((u - x) * (z - y)) - ((v - y) * (w - x))$ (by AngleDeterminant).
+
+    (5b) $u - x = -(t * m)$ (by 3, NegSub, AddSubLeft, MulCommutative).
+    (5c) $w - x = (1 - t) * m$.
+    Proof.
+    $w - x = m - (t * m)$ (by 3, SubSub, AddSubCancel, MulCommutative).
+    $(1 - t) * m = m - (t * m)$ (by SubDistributiveRight, OneMul).
+    Qed.
+    (5d0) $((u - x) * (z - y)) - ((v - y) * (w - x)) = 0$ (by 5a).
+    (5d1) $(u - x) * (z - y) = (v - y) * (w - x)$ (by 5d0, SubZeroEq).
+    (5d) $(-(t * m)) * (z - y) = (v - y) * ((1 - t) * m)$ (by 5d1, 5b, 5c).
+
+    (5e) $m * (-(t * (z - y))) = m * ((v - y) * (1 - t))$.
+    Proof.
+    $(-(t * m)) * (z - y) = -((t * m) * (z - y))$ (by NegMul).
+    $(t * m) * (z - y) = (m * t) * (z - y)$ (by MulCommutative).
+    $(m * t) * (z - y) = m * (t * (z - y))$ (by MulAssociative).
+
+    $m * (-(t * (z - y))) = -(m * (t * (z - y)))$ (by MulNegative).
+    $(v - y) * ((1 - t) * m) = ((v - y) * (1 - t)) * m$ (by MulAssociative).
+    $((v - y) * (1 - t)) * m = m * ((v - y) * (1 - t))$ (by MulCommutative).
+    Hence the thesis (by 5d).
+    Qed.
+
+    (5f) $-(t * (z - y)) = (v - y) * (1 - t)$ (by 1, 5e, MulCancel).
+    (5g) $(v - y) * (1 - t) = (v - y) - (t * (v - y))$ (by MulOneMinus).
+    (5h) $-(t * (z - y)) = (t * y) - (t * z)$ (by SubDistributive, NegSub).
+    (5i) $t * (v - y) = (t * v) - (t * y)$ (by SubDistributive).
+    (5j) $t * (z - v) = (t * z) - (t * v)$ (by SubDistributive).
+    Take real numbers $A,B$ such that $A = t * y$ and $B = t * z$.
+    Take a real number $C$ such that $C = t * v$.
+    (5k) $A - B = (v - y) - (C - A)$ (by 5f, 5g, 5h, 5i).
+    Hence the thesis.
+
+    Proof.
+    $(A - B) + (C - A) = C - B$ (by Telescope, AddCommutative).
+    $(v - y) = (A - B) + (C - A)$ (by 5k, SubAdd).
+    Hence $v - y = C - B$.
+    Hence $y = v - (C - B)$ (by SubSubCancel).
+
+    $v - (C - B) = v + (B - C)$ (by NegSub).
+    Hence the thesis (by 5j).
+    Qed.
+    Qed.
+    Hence the thesis (by 3, 4, 5, OnSegment).
+  \end{proof}
+
+  \begin{lemma}[OnSegmentSub]
+    Assume $\onseg{a}{b}{c}{d}{p}{q}$ and $\onseg{a}{b}{c}{d}{r}{s}$ and $\onseg{p}{q}{r}{s}{x}{y}$.
+    Then $\onseg{a}{b}{c}{d}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $e$ such that $0 \leq e$ and $e \leq 1$ and $p = a + (e * (c - a))$ and $q = b + (e * (d - b))$ (by OnSegment).
+    Take a real number $f$ such that $0 \leq f$ and $f \leq 1$ and $r = a + (f * (c - a))$ and $s = b + (f * (d - b))$ (by OnSegment).
+    Take a real number $g$ such that $0 \leq g$ and $g \leq 1$ and $x = p + (g * (r - p))$ and $y = q + (g * (s - q))$ (by OnSegment).
+    Take a real number $t$ such that $t = e + (g * (f - e))$.
+    (1) $0 \leq t$ and $t \leq 1$ (by ConvexLower, ConvexUpper).
+    (2a) $x = (a + (e * (c - a))) + (g * ((a + (f * (c - a))) - (a + (e * (c - a)))))$.
+    (2b) $(a + (e * (c - a))) + (g * ((a + (f * (c - a))) - (a + (e * (c - a))))) = a + ((e + (g * (f - e))) * (c - a))$ (by ParameterCompose).
+    (2) $x = a + (t * (c - a))$ (by 2a, 2b).
+    (3a) $y = (b + (e * (d - b))) + (g * ((b + (f * (d - b))) - (b + (e * (d - b)))))$.
+    (3b) $(b + (e * (d - b))) + (g * ((b + (f * (d - b))) - (b + (e * (d - b))))) = b + ((e + (g * (f - e))) * (d - b))$ (by ParameterCompose).
+    (3) $y = b + (t * (d - b))$ (by 3a, 3b).
+    Hence the thesis (by 1, 2, 3, OnSegment).
+  \end{proof}
+  \begin{lemma}[CrossingPoint]
+    Assume $a \neq c$ and $\btw{a}{x}{c}$.
+    Then there exists a real number $y$ such that $\onseg{a}{b}{c}{d}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $m$ such that $m = c - a$.
+    (1) $m \neq 0$ (by SubNonzero).
+    Take a real number $t$ such that $t = \frac{x - a}{m}$.
+    (2) $m * t = x - a$ (by 1, FractionMul).
+    (3) $x = a + (t * (c - a))$.
+    Proof.
+    $t * m = x - a$ (by 2, MulCommutative).
+    Hence the thesis (by AddSubCancel).
+    Qed.
+    (4) $0 \leq t$ and $t \leq 1$.
+    Proof.
+    Then ($a \leq x$ and $x \leq c$) or ($c \leq x$ and $x \leq a$) (by BetweenIff).
+    Case $a < c$.
+    $0 < m$ (by LessSub).
+    $a \leq x$ and $x \leq c$ (by LessEqTransitive, NotLessEq, LessEq).
+    $0 \leq x - a$ (by LessEqSub).
+    $x - a \leq m$ (by LessEqAdd).
+    $0 \leq m * t$ and $m * t \leq m * 1$ (by 2, MulOne).
+    $0 \leq t$ (by PositiveFactor).
+    $t \leq 1$ (by LessEqCancel).
+    End.
+    Case $c < a$.
+    $m < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $0 < -m$ (by NegNegative).
+    $c \leq x$ and $x \leq a$ (by LessEqTransitive, NotLessEq, LessEq).
+    $(-m) * t = a - x$ (by 2, NegMul, NegSub).
+    $0 \leq a - x$ (by LessEqSub).
+    $a - x \leq -m$ (by NegSub, LessEqAdd, AddSubLeft).
+    $0 \leq (-m) * t$ and $(-m) * t \leq (-m) * 1$ (by MulOne).
+    $0 \leq t$ (by PositiveFactor).
+    $t \leq 1$ (by LessEqCancel).
+    End.
+    Hence the thesis (by 1, LessTotal).
+    Qed.
+    Take a real number $y$ such that $y = b + (t * (d - b))$.
+    Hence $\onseg{a}{b}{c}{d}{x}{y}$ (by 3, 4, OnSegment).
+    Hence the thesis.
+  \end{proof}
+  \begin{lemma}[OnSegmentTranspose]
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Then $\onseg{v}{u}{z}{w}{y}{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (w - u))$ and $y = v + (t * (z - v))$ (by OnSegment).
+    Hence the thesis (by OnSegment).
+  \end{proof}
+  \begin{lemma}[DetTranspose]
+    $\dt{v}{u}{z}{w}{y}{x} = -\dt{u}{v}{w}{z}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{v}{u}{z}{w}{y}{x} = ((v - y) * (w - x)) - ((u - x) * (z - y))$ (by AngleDeterminant).
+    (2) $\dt{u}{v}{w}{z}{x}{y} = ((u - x) * (z - y)) - ((v - y) * (w - x))$ (by AngleDeterminant).
+    Hence the thesis (by 1, 2, NegSub).
+  \end{proof}
+\end{forthel}
+
+\section{Segments that do not cross}
+
+\noindent
+If two segments $E$ and $F$ have no common point, $E$ is not vertical and
+the abscissae of the end points of $F$ lie between those of $E$, then the
+end points of $F$ lie strictly on the same side of the line of $E$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[RootParameter]
+    Assume $p \neq 0$ and $q \neq 0$ and $\sgn{p} \neq \sgn{q}$.
+    Then there exists a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $p + (t * (q - p)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p * q \leq 0$ (by SignsDiffer).
+    (2) $p * q \neq 0$ (by ProductNonzeroReal).
+    (3) $p * q < 0$ (by 1, 2, LessEq).
+    Case $0 < p$.
+    $q < 0$.
+    Proof.
+    Assume the contrary.
+    Then $0 \leq q$ (by LessEqTotal).
+    $0 \leq p * q$ (by LessEq, ProductNonnegative).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+    Take a real number $m$ such that $m = p - q$.
+    $0 < -q$ (by NegNegative).
+    (c1) $0 + p < (-q) + p$ (by LessAdd).
+    (c2) $p < m$ (by c1, ZeroAdd, AddCommutative).
+    (c3) $0 < m$ (by c2, LessTransitive).
+    (c4) $m \neq 0$ (by c3, LessIrreflexive).
+    Take a real number $t$ such that $t = \frac{p}{m}$.
+    (4) $m * t = p$ (by c4, FractionMul).
+    (5) $0 \leq m * t$ (by 4, LessEq).
+    (6) $m * t \leq m * 1$ (by 4, c2, LessEq, MulOne).
+    (7) $0 \leq t$ (by c3, 5, PositiveFactor).
+    (8) $t \leq 1$ (by c3, 6, LessEqCancel).
+    (9) $q - p = -m$ (by NegSub).
+    (10) $t * (q - p) = -(t * m)$ (by 9, MulNegative).
+    (11) $t * m = p$ (by 4, MulCommutative).
+    (12) $p + (t * (q - p)) = 0$ (by 10, 11, AddNegative).
+    Hence the thesis (by 7, 8, 12).
+    End.
+    Case $p < 0$.
+    $0 < q$.
+    Proof.
+    Assume the contrary.
+    Then $q \leq 0$ (by LessEqTotal).
+    $0 \leq -p$ and $0 \leq -q$ (by NegNegative, NegLessEq, NegZero, LessEq).
+    $0 \leq (-p) * (-q)$ (by ProductNonnegative).
+    $0 \leq p * q$ (by MulNegNeg).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+    Take a real number $m$ such that $m = q - p$.
+    $0 < -p$ (by NegNegative).
+    (c1) $0 + (-p) < q + (-p)$ (by LessAdd).
+    (c2) $-p < m$ (by c1, ZeroAdd).
+    (c3) $0 < m$ (by c2, LessTransitive).
+    (c4) $m \neq 0$ (by c3, LessIrreflexive).
+    Take a real number $t$ such that $t = \frac{-p}{m}$.
+    (4) $m * t = -p$ (by c4, FractionMul).
+    (5) $0 \leq m * t$ (by 4, LessEq).
+    (6) $m * t \leq m * 1$ (by 4, c2, LessEq, MulOne).
+    (7) $0 \leq t$ (by c3, 5, PositiveFactor).
+    (8) $t \leq 1$ (by c3, 6, LessEqCancel).
+    (9) $t * (q - p) = -p$ (by 4, MulCommutative).
+    (10) $p + (t * (q - p)) = 0$ (by 9, AddNegative).
+    Hence the thesis (by 7, 8, 10).
+    End.
+    Hence the thesis (by LessTotal, SignZeroIff).
+  \end{proof}
+  \begin{definition}[Misses]
+    $\misses{p}{q}{r}{s}{u}{v}{w}{z}$ iff for all real numbers $x,y$ if $\onseg{p}{q}{r}{s}{x}{y}$ then it is wrong that $\onseg{u}{v}{w}{z}{x}{y}$.
+  \end{definition}
+  \begin{lemma}[SideConstant]
+    Assume $u \neq w$ and $\btw{u}{p}{w}$ and $\btw{u}{r}{w}$.
+    Assume $\misses{p}{q}{r}{s}{u}{v}{w}{z}$.
+    Then $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\sgn{\dt{u}{v}{w}{z}{p}{q}} = \sgn{\dt{u}{v}{w}{z}{r}{s}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all real numbers $x,y$ if $\onseg{p}{q}{r}{s}{x}{y}$ then it is wrong that $\onseg{u}{v}{w}{z}{x}{y}$ (by Misses).
+    Take real numbers $g,h$ such that $g = \dt{u}{v}{w}{z}{p}{q}$ and $h = \dt{u}{v}{w}{z}{r}{s}$.
+    (1) $g \neq 0$.
+    Proof.
+    Assume the contrary.
+    Then $\onseg{u}{v}{w}{z}{p}{q}$ (by OnSegmentFromLine).
+    $\onseg{p}{q}{r}{s}{p}{q}$ (by OnSegmentStart).
+    Contradiction.
+    Qed.
+    (2) $h \neq 0$.
+    Proof.
+    Assume the contrary.
+    Then $\onseg{u}{v}{w}{z}{r}{s}$ (by OnSegmentFromLine).
+    $\onseg{p}{q}{r}{s}{r}{s}$ (by OnSegmentEnd).
+    Contradiction.
+    Qed.
+    (3) $\sgn{g} = \sgn{h}$.
+    Proof.
+    Assume the contrary.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $g + (t * (h - g)) = 0$ (by 1, 2, RootParameter).
+    Take real numbers $x,y$ such that $x = p + (t * (r - p))$ and $y = q + (t * (s - q))$.
+    (4) $\onseg{p}{q}{r}{s}{x}{y}$ (by OnSegment).
+    (5) $\dt{u}{v}{w}{z}{x}{y} = 0$ (by DetAffine).
+    (6) $\btw{u}{x}{w}$ (by BetweenConvex).
+    (7) $\onseg{u}{v}{w}{z}{x}{y}$ (by 5, 6, OnSegmentFromLine).
+    Contradiction (by 4, 7).
+    Qed.
+    Hence the thesis (by 1, 3).
+  \end{proof}
+  \begin{lemma}[SideConstantBelow]
+    Assume $u \neq w$ and $\btw{u}{p}{w}$ and $\btw{u}{r}{w}$.
+    Assume $\misses{p}{q}{r}{s}{u}{v}{w}{z}$.
+    Then $\sgn{e * \dt{u}{v}{w}{z}{p}{q}} = \sgn{e * \dt{u}{v}{w}{z}{r}{s}}$.
+  \end{lemma}
+  \begin{proof}
+    $\sgn{\dt{u}{v}{w}{z}{p}{q}} = \sgn{\dt{u}{v}{w}{z}{r}{s}}$ (by SideConstant).
+    (1) $\sgn{e * \dt{u}{v}{w}{z}{p}{q}} = \sgn{e} * \sgn{\dt{u}{v}{w}{z}{p}{q}}$ (by SignMul, AngleDeterminantReal).
+    (2) $\sgn{e * \dt{u}{v}{w}{z}{r}{s}} = \sgn{e} * \sgn{\dt{u}{v}{w}{z}{r}{s}}$ (by SignMul, AngleDeterminantReal).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\section{Boxes around points}
+
+\noindent
+The \emph{box} of radius $r$ around $(x,y)$ consists of the points $(e,f)$
+with $\abs{e - x} \leq r$ and $\abs{f - y} \leq r$; we write
+$\near{x}{y}{r}{e}{f}$. A point that does not lie on a segment has a box
+that misses the segment (\emph{PointClearance}): if the point lies off the
+line of the segment, the determinant keeps a distance from $0$; if it lies
+on the line but outside the segment, one of its coordinates keeps a
+distance from the range of the segment.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{definition}[Near]
+    $\near{x}{y}{r}{e}{f}$ iff $e - x \leq r$ and $x - e \leq r$ and $f - y \leq r$ and $y - f \leq r$.
+  \end{definition}
+  \begin{lemma}[NearCentre]
+    Assume $0 \leq r$.
+    Then $\near{x}{y}{r}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $x - x = 0$ and $y - y = 0$ (by SubSelf).
+    Hence the thesis (by Near).
+  \end{proof}
+  \begin{lemma}[NearSmaller]
+    Assume $\near{x}{y}{r}{e}{f}$ and $r \leq s$.
+    Then $\near{x}{y}{s}{e}{f}$.
+  \end{lemma}
+  \begin{proof}
+    $e - x \leq r$ and $x - e \leq r$ and $f - y \leq r$ and $y - f \leq r$ (by Near).
+    Hence the thesis (by LessEqTransitive, Near).
+  \end{proof}
+  \begin{lemma}[BoundAbove]
+    Assume $a - b \leq r$.
+    Then $a \leq b + r$.
+  \end{lemma}
+  \begin{proof}
+    $(a - b) + b \leq r + b$ (by LessEqAdd).
+    $(a - b) + b = a$ (by SubAdd).
+    Hence the thesis (by AddCommutative).
+  \end{proof}
+  \begin{lemma}[BoundBelow]
+    Assume $b - a \leq r$.
+    Then $b - r \leq a$.
+  \end{lemma}
+  \begin{proof}
+    $b \leq a + r$ (by BoundAbove).
+    $b - r \leq (a + r) - r$ (by LessEqAdd).
+    $(a + r) - r = a$ (by AddSub).
+    Hence the thesis.
+  \end{proof}
+  \begin{lemma}[NearConvex]
+    Let $p',q'$ be real numbers.
+    Assume $\near{x}{y}{r}{p}{q}$ and $\near{x}{y}{r}{p'}{q'}$ and $\onseg{p}{q}{p'}{q'}{e}{f}$.
+    Then $\near{x}{y}{r}{e}{f}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $e = p + (t * (p' - p))$ and $f = q + (t * (q' - q))$ (by OnSegment).
+    (1) $x - r \leq p$ and $p \leq x + r$ and $x - r \leq p'$ and $p' \leq x + r$.
+    Proof.
+    $p - x \leq r$ and $x - p \leq r$ and $p' - x \leq r$ and $x - p' \leq r$ (by Near).
+    $x - r \leq p$ and $x - r \leq p'$ (by BoundBelow).
+    $p \leq x + r$ and $p' \leq x + r$ (by BoundAbove).
+    Hence the thesis.
+    Qed.
+    (2) $y - r \leq q$ and $q \leq y + r$ and $y - r \leq q'$ and $q' \leq y + r$.
+    Proof.
+    $q - y \leq r$ and $y - q \leq r$ and $q' - y \leq r$ and $y - q' \leq r$ (by Near).
+    $y - r \leq q$ and $y - r \leq q'$ (by BoundBelow).
+    $q \leq y + r$ and $q' \leq y + r$ (by BoundAbove).
+    Hence the thesis.
+    Qed.
+    (3) $x - r \leq e$ and $e \leq x + r$ (by 1, ConvexLower, ConvexUpper).
+    (4) $y - r \leq f$ and $f \leq y + r$ (by 2, ConvexLower, ConvexUpper).
+    (5) $e - x \leq r$ and $x - e \leq r$.
+    Proof.
+    $e - x \leq (x + r) - x$ (by 3, LessEqAdd).
+    $(x + r) - x = r$ (by AddSubLeft).
+    $x - e \leq x - (x - r)$ (by 3, SubAntitoneLemma).
+    $x - (x - r) = r$ (by SubSubCancel).
+    Hence the thesis.
+    Qed.
+    (6) $f - y \leq r$ and $y - f \leq r$.
+    Proof.
+    $f - y \leq (y + r) - y$ (by 4, LessEqAdd).
+    $(y + r) - y = r$ (by AddSubLeft).
+    $y - f \leq y - (y - r)$ (by 4, SubAntitoneLemma).
+    $y - (y - r) = r$ (by SubSubCancel).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 5, 6, Near).
+  \end{proof}
+  \begin{definition}[BoxOff]
+    $\boxoff{x}{y}{r}{u}{v}{w}{z}$ iff for all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{w}{z}{e}{f}$.
+  \end{definition}
+  \begin{lemma}[BoxOffSmaller]
+    Assume $\boxoff{x}{y}{r}{u}{v}{w}{z}$ and $s \leq r$.
+    Then $\boxoff{x}{y}{s}{u}{v}{w}{z}$.
+  \end{lemma}
+  \begin{proof}
+    For all real numbers $e,f$ if $\near{x}{y}{s}{e}{f}$ then it is wrong that $\onseg{u}{v}{w}{z}{e}{f}$ (by NearSmaller, BoxOff).
+    Hence the thesis (by BoxOff).
+  \end{proof}
+  \begin{lemma}[ClearOffLine]
+    Assume $\dt{u}{v}{w}{z}{x}{y} \neq 0$.
+    Then there exists a real number $r$ such that $0 < r$ and $\boxoff{x}{y}{r}{u}{v}{w}{z}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{x}{y}$.
+    Take a real number $K$ such that $K = \abs{v - z} + \abs{w - u}$.
+    (1) $0 \leq K$ (by AbsNonnegative, SumNonnegativeReals).
+    (2) $0 < K + 1$ (by 1, ZeroLessOne, LessEqLess, LessAdd, ZeroAdd, AddCommutative).
+    (3) $0 < \abs{D}$.
+    Proof.
+    $0 \leq \abs{D}$ (by AbsNonnegative).
+    $\abs{D} \neq 0$ (by AbsZero, AbsNonnegativeArgument, AbsNegativeArgument, NegNeg, NegZero, LessEqTotal).
+    Hence the thesis (by LessEq).
+    Qed.
+    (3a) $K + 1 \neq 0$ (by 2, LessIrreflexive).
+    Take a real number $r$ such that $r = \frac{\abs{D}}{K + 1}$.
+    (4) $(K + 1) * r = \abs{D}$ (by 3a, FractionMul).
+    (5) $0 < r$ (by 2, 3, 4, PositiveFactor, LessEq, MulZero).
+    (6) $r * K < \abs{D}$.
+    Proof.
+    $(K + 1) * r = (K * r) + r$ (by DistributiveRight, OneMul).
+    $K * r < (K * r) + r$ (by 5, LessAdd, ZeroAdd, AddCommutative).
+    Hence the thesis (by 4, MulCommutative).
+    Qed.
+    (7) For all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{w}{z}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{x}{y}{r}{e}{f}$.
+    Assume $\onseg{u}{v}{w}{z}{e}{f}$.
+    (a) $\dt{u}{v}{w}{z}{e}{f} = 0$ (by DetOnSegment).
+    (b) $e = x + (e - x)$ and $f = y + (f - y)$ (by AddSubCancel).
+    (c) $\dt{u}{v}{w}{z}{e}{f} = D + (((e - x) * (v - z)) + ((f - y) * (w - u)))$.
+    Proof.
+    $\dt{u}{v}{w}{z}{x + (e - x)}{y + (f - y)} = \dt{u}{v}{w}{z}{x + (e - x)}{y} + ((f - y) * (w - u))$ (by DetShiftY).
+    $\dt{u}{v}{w}{z}{x + (e - x)}{y} = D + ((e - x) * (v - z))$ (by DetShiftX).
+    Hence the thesis (by b, AddAssociative).
+    Qed.
+    Take a real number $S$ such that $S = ((e - x) * (v - z)) + ((f - y) * (w - u))$.
+    (d0) $D + S = 0$ (by a, c).
+    (d1) $D - (-S) = D + S$ (by NegNeg).
+    (d) $D = -S$ (by d0, d1, SubZeroEq).
+    (e) $\abs{e - x} \leq r$ and $\abs{f - y} \leq r$.
+    Proof.
+    $e - x \leq r$ and $x - e \leq r$ and $f - y \leq r$ and $y - f \leq r$ (by Near).
+    $-(e - x) = x - e$ and $-(f - y) = y - f$ (by NegSub).
+    Hence the thesis (by AbsBoundBy).
+    Qed.
+    (f) $\abs{D} \leq (\abs{e - x} * \abs{v - z}) + (\abs{f - y} * \abs{w - u})$.
+    Proof.
+    $\abs{D} = \abs{S}$ (by d, AbsNeg).
+    $\abs{((e - x) * (v - z)) + ((f - y) * (w - u))} \leq \abs{(e - x) * (v - z)} + \abs{(f - y) * (w - u)}$ (by AbsSum).
+    Hence the thesis (by AbsMul).
+    Qed.
+    (g) $(\abs{e - x} * \abs{v - z}) + (\abs{f - y} * \abs{w - u}) \leq r * K$.
+    Proof.
+    $\abs{e - x} * \abs{v - z} \leq r * \abs{v - z}$ (by e, AbsNonnegative, LessEqMulRight).
+    $\abs{f - y} * \abs{w - u} \leq r * \abs{w - u}$ (by e, AbsNonnegative, LessEqMulRight).
+    $r * K = (r * \abs{v - z}) + (r * \abs{w - u})$ (by Distributive).
+    Hence the thesis (by LessEqAddBoth).
+    Qed.
+    $\abs{D} < \abs{D}$ (by 6, f, g, LessEqTransitive, LessEqLess).
+    Contradiction (by LessIrreflexive).
+    Qed.
+    Hence the thesis (by 5, 7, BoxOff).
+  \end{proof}
+  \begin{lemma}[SignOneIff]
+    ($\sgn{x} = 1$ iff $0 < x$) and ($\sgn{x} = -1$ iff $x < 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 1$ (by ZeroLessOne).
+    (2) $-1 < 0$ (by 1, NegLess, NegZero).
+    (3) $1 \neq 0$ and $-1 \neq 0$ and $1 \neq -1$ (by 1, 2, LessIrreflexive, LessTransitive).
+    Hence the thesis (by 3, SignValues).
+  \end{proof}
+  \begin{lemma}[ClearOnLine]
+    Assume $u \neq w$ and $0 < (u - x) * (w - x)$.
+    Then there exists a real number $r$ such that $0 < r$ and $\boxoff{x}{y}{r}{u}{v}{w}{z}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\sgn{u - x} = \sgn{w - x}$ (by SameSign).
+    Case $0 < u - x$.
+    (1) $0 < w - x$.
+    Proof.
+    $\sgn{u - x} = 1$ (by SignOf).
+    $\sgn{w - x} = 1$ (by 0).
+    Hence the thesis (by SignOneIff).
+    Qed.
+    Take a real number $r$ such that $0 < r$ and $r < u - x$ and $r < w - x$ (by 1, PositiveBelowBoth).
+    For all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{w}{z}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{x}{y}{r}{e}{f}$.
+    (a) $e - x \leq r$ (by Near).
+    (b) $e - x < u - x$ and $e - x < w - x$ (by a, LessEqLess).
+    (c) $e < u$ and $e < w$ (by b, LessAdd, SubAdd).
+    (d) $0 < u - e$ and $0 < w - e$ (by c, LessSub).
+    (e) $0 < (u - e) * (w - e)$ (by d, PositiveProduct).
+    (f) It is wrong that $\btw{u}{e}{w}$ (by e, Between, NotLessEq).
+    Hence the thesis (by f, BetweenOnSegment).
+    Qed.
+    Hence the thesis (by BoxOff).
+    End.
+    Case $u - x \leq 0$.
+    (1) $u - x < 0$.
+    Proof.
+    $u - x \neq 0$.
+    Proof.
+    Assume the contrary.
+    Then $(u - x) * (w - x) = 0$ (by MulZero).
+    Contradiction (by LessIrreflexive).
+    Qed.
+    Hence the thesis (by LessEq).
+    Qed.
+    (2) $w - x < 0$.
+    Proof.
+    $\sgn{u - x} = -1$ (by 1, SignOf).
+    $\sgn{w - x} = -1$ (by 0).
+    Hence the thesis (by SignOneIff).
+    Qed.
+    (3) $0 < x - u$ and $0 < x - w$ (by 1, 2, NegSub, NegNegative).
+    Take a real number $r$ such that $0 < r$ and $r < x - u$ and $r < x - w$ (by 3, PositiveBelowBoth).
+    For all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{w}{z}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{x}{y}{r}{e}{f}$.
+    (a) $x - e \leq r$ (by Near).
+    (b) $x - e < x - u$ and $x - e < x - w$ (by a, LessEqLess).
+    (c) $u < e$ and $w < e$.
+    Proof.
+    $-(x - u) < -(x - e)$ and $-(x - w) < -(x - e)$ (by b, NegLess).
+    $u - x < e - x$ and $w - x < e - x$ (by NegSub).
+    Hence the thesis (by LessAdd, SubAdd).
+    Qed.
+    (d) $u - e < 0$ and $w - e < 0$ (by c, LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    (e) $0 < (u - e) * (w - e)$.
+    Proof.
+    $0 < -(u - e)$ and $0 < -(w - e)$ (by d, NegNegative).
+    $0 < (-(u - e)) * (-(w - e))$ (by PositiveProduct).
+    Hence the thesis (by MulNegNeg).
+    Qed.
+    (f) It is wrong that $\btw{u}{e}{w}$ (by e, Between, NotLessEq).
+    Hence the thesis (by f, BetweenOnSegment).
+    Qed.
+    Hence the thesis (by BoxOff).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+  \begin{lemma}[ClearPoint]
+    Assume $x \neq u$ or $y \neq v$.
+    Then there exists a real number $r$ such that $0 < r$ and $\boxoff{x}{y}{r}{u}{v}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all real numbers $e,f$ if $\onseg{u}{v}{u}{v}{e}{f}$ then $e = u$ and $f = v$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\onseg{u}{v}{u}{v}{e}{f}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $e = u + (t * (u - u))$ and $f = v + (t * (v - v))$ (by OnSegment).
+    $u - u = 0$ and $v - v = 0$ (by SubSelf).
+    Hence the thesis (by MulZero, AddZero).
+    Qed.
+    Case $x \neq u$.
+    Take a real number $p$ such that $p = \abs{u - x}$.
+    (2) $0 < p$.
+    Proof.
+    $0 \leq p$ (by AbsNonnegative).
+    $u - x \neq 0$ (by SubNonzero).
+    $p \neq 0$ (by AbsNonnegativeArgument, AbsNegativeArgument, NegZero, NegNeg, LessEqTotal, LessEq).
+    Hence the thesis (by LessEq).
+    Qed.
+    Take a real number $r$ such that $0 < r$ and $r < p$ (by 2, HalfPositive).
+    For all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{u}{v}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{x}{y}{r}{e}{f}$.
+    Assume $\onseg{u}{v}{u}{v}{e}{f}$.
+    $e = u$ (by 1).
+    $u - x \leq r$ and $x - u \leq r$ (by Near).
+    $-(u - x) = x - u$ (by NegSub).
+    $p \leq r$ (by AbsBoundBy).
+    Contradiction (by NotLessEq).
+    Qed.
+    Hence the thesis (by BoxOff).
+    End.
+    Case $y \neq v$.
+    Take a real number $p$ such that $p = \abs{v - y}$.
+    (2) $0 < p$.
+    Proof.
+    $0 \leq p$ (by AbsNonnegative).
+    $v - y \neq 0$ (by SubNonzero).
+    $p \neq 0$ (by AbsNonnegativeArgument, AbsNegativeArgument, NegZero, NegNeg, LessEqTotal, LessEq).
+    Hence the thesis (by LessEq).
+    Qed.
+    Take a real number $r$ such that $0 < r$ and $r < p$ (by 2, HalfPositive).
+    For all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{u}{v}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{x}{y}{r}{e}{f}$.
+    Assume $\onseg{u}{v}{u}{v}{e}{f}$.
+    $f = v$ (by 1).
+    $v - y \leq r$ and $y - v \leq r$ (by Near).
+    $-(v - y) = y - v$ (by NegSub).
+    $p \leq r$ (by AbsBoundBy).
+    Contradiction (by NotLessEq).
+    Qed.
+    Hence the thesis (by BoxOff).
+    End.
+  \end{proof}
+  \begin{theorem}[PointClearance]
+    Assume that it is wrong that $\onseg{u}{v}{w}{z}{x}{y}$.
+    Then there exists a real number $r$ such that $0 < r$ and $\boxoff{x}{y}{r}{u}{v}{w}{z}$.
+  \end{theorem}
+  \begin{proof}
+    Case $\dt{u}{v}{w}{z}{x}{y} \neq 0$.
+    Hence the thesis (by ClearOffLine).
+    End.
+    Case $\dt{u}{v}{w}{z}{x}{y} = 0$ and $u \neq w$.
+    $0 < (u - x) * (w - x)$.
+    Proof.
+    Assume the contrary.
+    Then $\btw{u}{x}{w}$ (by Between, LessEqTotal).
+    Then $\onseg{u}{v}{w}{z}{x}{y}$ (by OnSegmentFromLine).
+
+    Contradiction.
+    Qed.
+    Hence the thesis (by ClearOnLine).
+    End.
+    Case $\dt{u}{v}{w}{z}{x}{y} = 0$ and $u = w$ and $v \neq z$.
+    (1) $\dt{v}{u}{z}{w}{y}{x} = 0$ (by DetTranspose, NegZero).
+    (2) It is wrong that $\onseg{v}{u}{z}{w}{y}{x}$ (by OnSegmentTranspose).
+    (3) $0 < (v - y) * (z - y)$.
+    Proof.
+
+    Assume the contrary.
+    Then $\btw{v}{y}{z}$ (by Between, LessEqTotal).
+    Then $\onseg{v}{u}{z}{w}{y}{x}$ (by 1, OnSegmentFromLine).
+    Contradiction (by 2).
+    Qed.
+    Take a real number $r$ such that $0 < r$ and $\boxoff{y}{x}{r}{v}{u}{z}{w}$ (by 3, ClearOnLine).
+    For all real numbers $e,f$ if $\near{x}{y}{r}{e}{f}$ then it is wrong that $\onseg{u}{v}{w}{z}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{x}{y}{r}{e}{f}$.
+
+    $\near{y}{x}{r}{f}{e}$ (by Near).
+    It is wrong that $\onseg{v}{u}{z}{w}{f}{e}$ (by BoxOff).
+    Hence the thesis (by OnSegmentTranspose).
+    Qed.
+    Hence the thesis (by BoxOff).
+    End.
+
+    Case $u = w$ and $v = z$.
+    $x \neq u$ or $y \neq v$ (by OnSegmentStart).
+    Hence the thesis (by ClearPoint).
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{Edges seen from a vertical line}
+
+\noindent
+A non-vertical edge meets the vertical line through a point $(a,b)$ whose
+abscissa lies between the abscissae of its end points in exactly one point
+$(a,h)$, and the sign of $(u - w) \dt{u}{v}{w}{z}{a}{b}$ is the sign of
+$h - b$ (\emph{EdgeHeight}). The term of the edge in the turning number is
+$2 \sgn{u - w}$ just below that point, $0$ on it and $-2 \sgn{u - w}$ just
+above it (\emph{EdgeTermBelow}). Where a segment from $(a,b)$ to $(c,d)$
+with $a \neq c$ crosses the vertical line through the end point $(u,v)$ of
+an edge, the sign above equals the side of the line of the segment on which
+$(u,v)$ lies (\emph{CrossValueStart}, \emph{CrossValueEnd}).
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[EdgeHeight]
+    Assume $u \neq w$ and $\btw{u}{a}{w}$.
+    Then there exists a real number $h$ such that $\onseg{u}{v}{w}{z}{a}{h}$ and $\sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}} = \sgn{h - b}$ and for all real numbers $y$ if $\onseg{u}{v}{w}{z}{a}{y}$ then $y = h$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\btw{u}{a}{w}$.
+    Take a real number $h$ such that $\onseg{u}{v}{w}{z}{a}{h}$ (by 0, CrossingPoint).
+    (1) $\dt{u}{v}{w}{z}{a}{h} = 0$ (by DetOnSegment).
+    (2) For all real numbers $y$ we have $\dt{u}{v}{w}{z}{a}{y} = (y - h) * (w - u)$.
+    Proof.
+    Let $y$ be a real number.
+    $h + (y - h) = y$ (by AddSubCancel).
+    $\dt{u}{v}{w}{z}{a}{h + (y - h)} = \dt{u}{v}{w}{z}{a}{h} + ((y - h) * (w - u))$ (by DetShiftY).
+    Hence the thesis (by 1, ZeroAdd).
+    Qed.
+    (3) $\sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}} = \sgn{h - b}$.
+    Proof.
+    $\dt{u}{v}{w}{z}{a}{b} = (b - h) * (w - u)$ (by 2).
+    $b - h = -(h - b)$ and $w - u = -(u - w)$ (by NegSub).
+    $(-(h - b)) * (-(u - w)) = (h - b) * (u - w)$ (by MulNegNeg).
+    $(u - w) * ((h - b) * (u - w)) = ((u - w) * (u - w)) * (h - b)$ (by MulAssociative, MulCommutative).
+    $u - w \neq 0$ (by SubNonzero).
+    Hence the thesis (by SignSquareFactor).
+    Qed.
+    (4) For all real numbers $y$ if $\onseg{u}{v}{w}{z}{a}{y}$ then $y = h$.
+    Proof.
+    Let $y$ be a real number. Assume $\onseg{u}{v}{w}{z}{a}{y}$.
+    $\dt{u}{v}{w}{z}{a}{y} = 0$ (by DetOnSegment).
+    $(y - h) * (w - u) = 0$ (by 2).
+    $w - u \neq 0$ (by SubNonzero).
+    $y - h = 0$ (by ProductNonzeroReal).
+    Hence the thesis (by SubAdd, ZeroAdd).
+    Qed.
+    Hence the thesis (by 3, 4).
+  \end{proof}
+  \begin{lemma}[NotBetweenNoPoint]
+    Assume $0 < (u - a) * (w - a)$.
+    Then for all real numbers $y$ it is wrong that $\onseg{u}{v}{w}{z}{a}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Let $y$ be a real number.
+    It is wrong that $\btw{u}{a}{w}$ (by Between, NotLessEq).
+    Hence the thesis (by BetweenOnSegment).
+  \end{proof}
+  \begin{lemma}[EdgeTermBelow]
+    Assume $u \neq w$ and $(u - a) * (w - a) < 0$ and $\onseg{u}{v}{w}{z}{a}{b}$ and $0 < e$.
+    Then $\dan{u}{v}{w}{z}{a}{b - e} = 2 * \sgn{u - w}$ and $\dan{u}{v}{w}{z}{a}{b + e} = -(2 * \sgn{u - w})$ and $\dan{u}{v}{w}{z}{a}{b} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sgn{u - a} - \sgn{w - a} = 2 * \sgn{u - w}$.
+    Proof.
+    Case $u < w$.
+    $u - a < 0$ and $0 < w - a$.
+    Proof.
+    Assume the contrary.
+    Then $0 \leq u - a$ or $w - a \leq 0$ (by LessEqTotal).
+    Case $0 \leq u - a$.
+    $0 < w - a$ (by LessSub, LessEqLess, LessAdd, SubAdd, LessEqSub, SubLessEq).
+    $0 \leq (u - a) * (w - a)$ (by ProductNonnegative, LessEq).
+    Contradiction (by NotLessEq).
+    End.
+    Case $w - a \leq 0$.
+    $u - a < 0$ (by LessSub, LessEqLess, LessAdd, SubAdd).
+    $0 \leq (-(u - a)) * (-(w - a))$ (by ProductNonnegative, NegNegative, NegLessEq, NegZero, LessEq).
+    $0 \leq (u - a) * (w - a)$ (by MulNegNeg).
+    Contradiction (by NotLessEq).
+    End.
+    Qed.
+    $\sgn{u - a} = -1$ and $\sgn{w - a} = 1$ (by SignOf).
+    $u - w < 0$ (by LessSub, NegSub, NegNegative, NegNeg, NegLess, NegZero).
+    $\sgn{u - w} = -1$ (by SignOf).
+    $(-1) - 1 = 2 * (-1)$ (by Two, MulNegative, MulOne, NegAdd).
+    Hence the thesis.
+    End.
+    Case $w < u$.
+    $w - a < 0$ and $0 < u - a$.
+    Proof.
+    Assume the contrary.
+    Then $0 \leq w - a$ or $u - a \leq 0$ (by LessEqTotal).
+    Case $0 \leq w - a$.
+    $0 < u - a$ (by LessSub, LessEqLess, LessAdd, SubAdd, LessEqSub, SubLessEq).
+    $0 \leq (u - a) * (w - a)$ (by ProductNonnegative, LessEq).
+    Contradiction (by NotLessEq).
+    End.
+    Case $u - a \leq 0$.
+    $w - a < 0$ (by LessSub, LessEqLess, LessAdd, SubAdd).
+    $0 \leq (-(u - a)) * (-(w - a))$ (by ProductNonnegative, NegNegative, NegLessEq, NegZero, LessEq).
+    $0 \leq (u - a) * (w - a)$ (by MulNegNeg).
+    Contradiction (by NotLessEq).
+    End.
+    Qed.
+    $\sgn{u - a} = 1$ and $\sgn{w - a} = -1$ (by SignOf).
+    $0 < u - w$ (by LessSub).
+    $\sgn{u - w} = 1$ (by SignOf).
+    $1 - (-1) = 2 * 1$ (by Two, MulOne, NegNeg).
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessTotal).
+    Qed.
+    (2) $\dt{u}{v}{w}{z}{a}{b} = 0$ (by DetOnSegment).
+    (3) $\dt{u}{v}{w}{z}{a}{b + e} = e * (w - u)$.
+    Proof.
+    $\dt{u}{v}{w}{z}{a}{b + e} = \dt{u}{v}{w}{z}{a}{b} + (e * (w - u))$ (by DetShiftY).
+    Hence the thesis (by 2, ZeroAdd).
+    Qed.
+    (4) $\dt{u}{v}{w}{z}{a}{b - e} = (-e) * (w - u)$.
+    Proof.
+    $\dt{u}{v}{w}{z}{a}{b + (-e)} = \dt{u}{v}{w}{z}{a}{b} + ((-e) * (w - u))$ (by DetShiftY).
+    Hence the thesis (by 2, ZeroAdd).
+    Qed.
+    (5) $u - w \neq 0$ (by SubNonzero).
+    (6) $\sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b + e}} = -1$.
+    Proof.
+    $w - u = -(u - w)$ (by NegSub).
+    $(u - w) * (e * (-(u - w))) = ((u - w) * (u - w)) * (-e)$ (by MulNegative, NegMul, MulAssociative, MulCommutative).
+    $\sgn{((u - w) * (u - w)) * (-e)} = \sgn{-e}$ (by 5, SignSquareFactor).
+    $-e < 0$ (by NegLess, NegZero).
+    Hence the thesis (by 3, SignOf).
+    Qed.
+    (7) $\sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b - e}} = 1$.
+    Proof.
+    $w - u = -(u - w)$ (by NegSub).
+    $(u - w) * ((-e) * (-(u - w))) = ((u - w) * (u - w)) * e$ (by MulNegNeg, MulAssociative, MulCommutative).
+    $\sgn{((u - w) * (u - w)) * e} = \sgn{e}$ (by 5, SignSquareFactor).
+    Hence the thesis (by 4, SignOf).
+    Qed.
+    (8) $\dan{u}{v}{w}{z}{a}{b - e} = (\sgn{u - a} - \sgn{w - a}) * \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b - e}}$ (by DiscreteAngleProduct).
+    (9) $\dan{u}{v}{w}{z}{a}{b + e} = (\sgn{u - a} - \sgn{w - a}) * \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b + e}}$ (by DiscreteAngleProduct).
+    (10) $\dan{u}{v}{w}{z}{a}{b} = 0$ (by 2, DiscreteAngleCollinear).
+    Hence the thesis (by 1, 6, 7, 8, 9, 10, MulOne, MulNegative).
+  \end{proof}
+  \begin{lemma}[CrossValueStart]
+    Assume $a \neq c$ and $u \neq w$ and $\onseg{a}{b}{c}{d}{u}{y}$.
+    Then $\sgn{(u - w) * \dt{u}{v}{w}{z}{u}{y}} = \sgn{(c - a) * \dt{a}{b}{c}{d}{u}{v}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{u}{y} = (y - v) * (w - u)$ (by DetAtStartAbscissa).
+    (2) $(u - w) * ((y - v) * (w - u)) = ((u - w) * (u - w)) * (v - y)$.
+    Proof.
+    $y - v = -(v - y)$ and $w - u = -(u - w)$ (by NegSub).
+    $(-(v - y)) * (-(u - w)) = (v - y) * (u - w)$ (by MulNegNeg).
+    $(u - w) * ((v - y) * (u - w)) = ((u - w) * (u - w)) * (v - y)$ (by MulAssociative, MulCommutative).
+    Hence the thesis.
+    Qed.
+    (3) $\dt{a}{b}{c}{d}{u}{y} = 0$ (by DetOnSegment).
+    (4) $\dt{a}{b}{c}{d}{u}{v} = (v - y) * (c - a)$.
+    Proof.
+    $y + (v - y) = v$ (by AddSubCancel).
+    $\dt{a}{b}{c}{d}{u}{y + (v - y)} = \dt{a}{b}{c}{d}{u}{y} + ((v - y) * (c - a))$ (by DetShiftY).
+    Hence the thesis (by 3, ZeroAdd).
+    Qed.
+    (5) $(c - a) * ((v - y) * (c - a)) = ((c - a) * (c - a)) * (v - y)$ (by MulAssociative, MulCommutative).
+    (6) $u - w \neq 0$ and $c - a \neq 0$ (by SubNonzero).
+    Hence the thesis (by 1, 2, 4, 5, 6, SignSquareFactor).
+  \end{proof}
+  \begin{lemma}[CrossValueEnd]
+    Assume $a \neq c$ and $u \neq w$ and $\onseg{a}{b}{c}{d}{w}{y}$.
+    Then $\sgn{(u - w) * \dt{u}{v}{w}{z}{w}{y}} = \sgn{(c - a) * \dt{a}{b}{c}{d}{w}{z}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{w}{y} = (u - w) * (z - y)$ (by DetAtEndAbscissa).
+    (2) $(u - w) * ((u - w) * (z - y)) = ((u - w) * (u - w)) * (z - y)$ (by MulAssociative).
+    (3) $\dt{a}{b}{c}{d}{w}{y} = 0$ (by DetOnSegment).
+    (4) $\dt{a}{b}{c}{d}{w}{z} = (z - y) * (c - a)$.
+    Proof.
+    $y + (z - y) = z$ (by AddSubCancel).
+    $\dt{a}{b}{c}{d}{w}{y + (z - y)} = \dt{a}{b}{c}{d}{w}{y} + ((z - y) * (c - a))$ (by DetShiftY).
+    Hence the thesis (by 3, ZeroAdd).
+    Qed.
+
+    (5) $(c - a) * ((z - y) * (c - a)) = ((c - a) * (c - a)) * (z - y)$ (by MulAssociative, MulCommutative).
+    (6) $u - w \neq 0$ and $c - a \neq 0$ (by SubNonzero).
+    Hence the thesis (by 1, 2, 4, 5, 6, SignSquareFactor).
+  \end{proof}
+\end{forthel}
+\end{document}
