@@ -1,8 +1,8 @@
 WIEDIJK'S "100 THEOREMS" IN NAPROCHE
 ====================================
 
-A library of mathematics and, on top of it, formalizations of 87 of the
-theorems on Freek Wiedijk's list "Formalizing 100 Theorems"
+A library of mathematics and, on top of it, formalizations of 99 of the
+100 theorems on Freek Wiedijk's list "Formalizing 100 Theorems"
 (https://www.cs.ru.nl/~freek/100/), written in ForTheL, the controlled
 natural language of the Naproche proof checker, and checked by the
 Naproche of Isabelle 2026.
@@ -24,26 +24,31 @@ parts in grey boxes. A typeset PDF lies next to every source file.
 
 The material consists of
 
-  - a library of 339 files that builds the necessary mathematics from
+  - a library of 668 files that builds the necessary mathematics from
     axioms for classes, sets and the real numbers: natural numbers,
     integers and rationals inside the reals, recursion, finite sums,
     counting, elementary number theory, real analysis (limits, series,
     continuity, derivatives, integrals, exp, sin, cos, pi), complex
-    numbers and polynomials, linear algebra, group theory, formal power
-    series, plane geometry, Tarski's axioms, convex polytopes, measure
-    and integration, probability;
+    numbers and polynomials, linear algebra, group theory, field
+    extensions, formal power series and Puiseux series, plane geometry,
+    Tarski's axioms, convex polytopes, graphs on surfaces, measure and
+    integration, probability, formal logic, forcing;
 
-  - 94 theorem files with 87 of the 100 theorems. Formalized are all
-    theorems except numbers 5, 6, 16, 21, 24, 32, 33, 36, 41, 43, 47, 48
-    and 92 (the prime number theorem, Goedel's incompleteness theorem,
-    Abel-Ruffini, Green, the independence of the continuum hypothesis,
-    the four colour theorem, Fermat's last theorem, Brouwer, Puiseux, the
-    isoperimetric theorem, the central limit theorem, Dirichlet's theorem
-    and Pick's theorem).
+  - 112 theorem files with 99 of the 100 theorems. Only number 33, Fermat's
+    last theorem, is missing;
 
-All 433 files have been checked, about 74,000 proof goals in total. Two
-theorems use numerical facts that were computed outside Naproche and are
-stated as axioms: #93 (birthday problem) and #98 (Bertrand's postulate).
+  - 225 files in definition-check, which prove existence and uniqueness for
+    definitions of the form "t is the N y such that P" (see section 2).
+
+All 1,005 files have been checked with the programs of the Isabelle 2026
+application, 133,131 proof goals in total. The report is
+isabelle-check/REPORT.md. The files were checked from the command line; they
+were not opened one by one in Isabelle/jEdit.
+
+Three theorems use facts that were computed outside Naproche and are stated
+as axioms: #32 (four color theorem; one statement about finite lists of
+configurations, checked by the programs in computations/032), #93 (birthday
+problem) and #98 (Bertrand's postulate).
 
 Further documentation:
 
@@ -60,17 +65,26 @@ Further documentation:
 
   library/<area>/*.ftl.tex   the library, in the areas basis, set-theory,
                              combinatorics, number-theory, analysis,
-                             algebra, geometry, polytopes
+                             algebra, geometry, polytopes, graph-theory,
+                             logic, forcing
   theorems/NNN-*.ftl.tex     the theorem files (NNN = number on
                              Wiedijk's list; some theorems are split
                              into several files, e.g. 099, 099a, ...)
+  definition-check/*.ftl.tex existence and uniqueness for definitions
   *.pdf                      next to every source: its typeset version
   latex/                     naproche.sty (from the Naproche
                              distribution) and wiedijk.sty (macros)
-  check.sh                   checks all files in dependency order
-  naproche_check.py          checks all files of a folder
-  List_of_formalized_theorems.md, README.TXT      
-                             documentation
+  isabelle-check/            report of the check with Isabelle 2026, and
+                             run_check.py, which repeats it
+  computations/032/          the computation behind the axiom of #32
+  List_of_formalized_theorems.md, lean-comparison.pdf,
+  library-catalogue.pdf      documentation
+
+Naproche accepts a definition like "t is the real number y such that P"
+without asking whether there is exactly one such y. Unless this is clear
+from the form of the definition, existence and uniqueness are proved in
+the library or in definition-check; definition-check/INDEX.tsv says where.
+No other file reads the files of definition-check.
 
 The files refer to each other by [read ...] instructions with paths of
 the form
@@ -82,9 +96,11 @@ they start with "wiedijk". Therefore:
 
     THE FOLDER MUST BE NAMED "wiedijk".
 
-When you clone the repository, name the target folder accordingly:
+It is the folder "wiedijk" of the repository
 
-    git clone <repository URL> wiedijk
+    https://github.com/naproche/wiedijk-formalization
+
+so a clone of the repository can be used as it is.
 
 
 3. REQUIREMENTS
@@ -94,14 +110,13 @@ When you clone the repository, name the target folder accordingly:
     to get all three is Isabelle 2026 (https://isabelle.in.tum.de),
     which contains Naproche as a component. The files were checked with
     the Naproche of Isabelle 2026 (git tag naproche-20260903 of
-    https://github.com/naproche/naproche), Vampire 4.8 and E 3.1.
+    https://github.com/naproche/naproche), Vampire 4.8 and E 3.2.5.
 
-  - For the command-line checks: bash (check.sh) or Python 3.8 or later
-    (naproche_check.py; only the standard library is used).
+  - For the command-line check: Python 3.8 or later (only the standard
+    library is used).
 
-  - Memory: most files need up to about 2 GB; some files of the measure
-    theory and the polytopes need more, up to about 6 GB. 16 GB of RAM
-    are comfortable.
+  - Memory: most files need up to about 4 GB, the largest about 8 GB. With
+    16 GB of RAM check only two or three files at a time.
 
   - To typeset the PDFs yourself: a TeX installation with pdflatex.
 
@@ -145,73 +160,44 @@ because every file first reads the library it depends on.
 5. CHECKING FROM THE COMMAND LINE
 ---------------------------------
 
-The two scripts run Naproche without the Isabelle user interface. They
-check each file in its own Naproche run, exactly as Isabelle/jEdit does,
-and write a log per file. A full check of all 433 files takes several
-hours (less with parallel runs on a machine with several cores).
+The script isabelle-check/run_check.py runs the Naproche of an Isabelle
+application without the Isabelle user interface. It checks each file in its
+own Naproche run with Naproche's default options. Files that are brought in
+by [read] are parsed and trusted there; they are checked in their own run.
 
-5.1 naproche_check.py (recommended)
+    cd wiedijk/isabelle-check
+    python3 run_check.py --try          # trial: eight small files, a few minutes
+    python3 run_check.py                # everything
+    python3 run_check.py --only 011     # only files whose name contains 011
+    python3 run_check.py --status       # the state, from a second terminal window
 
-Run it from the folder that contains "wiedijk":
+The script finds Isabelle in the usual places on macOS or through an
+"isabelle" command on the PATH. Otherwise give its place:
 
-    python3 wiedijk/naproche_check.py wiedijk/theorems
-    python3 wiedijk/naproche_check.py -r wiedijk/library      # with subfolders
-    python3 wiedijk/naproche_check.py -r -j 2 wiedijk         # everything, 2 runs at a time
-    python3 wiedijk/naproche_check.py --list -r wiedijk       # only show what would be checked
+    python3 run_check.py --isabelle /path/to/Isabelle2026
 
-The script finds Naproche, Vampire and E through Isabelle: it calls
-"isabelle getenv", using the newest /Applications/Isabelle*.app on macOS
-or an "isabelle" command on the PATH (or the variable ISABELLE). With
-another installation give the paths explicitly:
+A full check is long: 15 hours on a MacBook Pro with M2 Pro and 32 GB, with
+six runs at a time. It can be stopped with Ctrl-C; the same command continues
+it. A file is checked again only if it, a file that it reads, or one of the
+programs has changed. Further options:
 
-    --isabelle PATH      the isabelle command
-    --naproche PATH      the Naproche executable
-    --vampire PATH       vampire
-    --eprover PATH       eprover
-
-(or set the variables NAPROCHE, NAPROCHE_VAMPIRE, NAPROCHE_EPROVER).
-
-The files of a folder are checked after the files of that folder that
-they read. Logs are written to <folder>/logs: one .log per file and a
-summary.txt with result, number of goals and time for every file; for a
-failure the summary shows the first failing step. The checking is
-incremental: a file is skipped if neither it, nor any file it reads, nor
-the toolchain changed since its last successful check (the checksums are
-kept in .sum files in the logs folder). Options:
-
-    --all          check every file again
-    -j N           N Naproche runs in parallel (each may need 2 GB or more)
-    --timeout S    stop a run after S seconds
+    -j N           number of runs at a time (default: from the processor)
+    --memory N     GB that all runs together may use
+    --fresh        forget the results of earlier runs
     --help         all options
 
-The exit status is 0 if every file was verified.
+The results are written to isabelle-check/results: REPORT.md with the result,
+the number of goals, the time and the memory for every file, and one log per
+file. REPORT.md in the folder isabelle-check itself is the report of our
+check. The script was used on macOS; it is also written for Linux.
 
-5.2 check.sh
-
-check.sh checks all 433 files, in the order of their dependencies. It
-needs four environment variables. With Isabelle 2026 installed (adapt
-the path of isabelle):
+To check a single file by hand, in the folder that contains "wiedijk":
 
     ISA=/Applications/Isabelle2026.app/bin/isabelle
-    export NAPROCHE=$($ISA getenv -b NAPROCHE_EXE)
     export NAPROCHE_VAMPIRE=$($ISA getenv -b NAPROCHE_VAMPIRE)
     export NAPROCHE_EPROVER=$($ISA getenv -b NAPROCHE_EPROVER)
-    export NAPROCHE_FORMALIZATIONS=/path/to/parent   # the folder containing "wiedijk"
-    cd $NAPROCHE_FORMALIZATIONS/wiedijk
-    bash check.sh            # checks what changed since the last run
-    bash check.sh --all      # checks everything again
-
-The logs are written to wiedijk/logs, with a .sum file per successfully
-checked file for the incremental checking.
-
-5.3 Without Isabelle
-
-Naproche can also be built from its sources (https://github.com/naproche/
-naproche, tag naproche-20260903; a Haskell program, see the build
-instructions there), and the provers obtained separately: Vampire from
-https://github.com/vprover/vampire, E from https://github.com/eprover/eprover.
-Then give their paths to naproche_check.py with --naproche, --vampire
-and --eprover, or set the four variables of section 5.2 for check.sh.
+    export NAPROCHE_FORMALIZATIONS=$PWD
+    $($ISA getenv -b NAPROCHE_EXE) --dialect=tex wiedijk/theorems/011-infinitude-of-primes.ftl.tex
 
 
 6. TYPESETTING THE PDFS
@@ -226,27 +212,28 @@ folder, twice (for the table of contents and references):
     pdflatex 011-infinitude-of-primes.ftl.tex
 
 The result is called 011-infinitude-of-primes.ftl.pdf; the PDFs in this
-folder were renamed to 011-infinitude-of-primes.pdf.
+folder were renamed to 011-infinitude-of-primes.pdf. The PDFs in
+definition-check have a title that was added when they were typeset.
 
 
 7. PRACTICAL NOTES
 ------------------
 
   - Prover timing. Each proof step is given to Vampire or E with a time
-    limit (10 or 15 seconds, set in the files). Vampire's search
+    limit (often 10 or 15 seconds, set in the files). Vampire's search
     depends slightly on timing, so on a heavily loaded or slower machine
     a step that normally succeeds can occasionally fail. If a file fails
     at a step that was verified before, check it again, preferably with
     fewer parallel runs.
 
   - Memory. If Naproche runs out of memory on the largest files, run
-    fewer files in parallel. If your Naproche executable accepts GHC
-    runtime options, the setting GHCRTS=-c (compacting garbage
-    collection) roughly halves its memory use.
+    fewer files in parallel (options -j and --memory). When you check a
+    file by hand, the setting GHCRTS=-c (compacting garbage collection)
+    roughly halves the memory use; run_check.py does this by itself.
 
   - Editing. A change to a library file affects all files that read it;
-    check those again (the scripts do this automatically, since the
-    checksum of a file includes all files it reads).
+    check those again (run_check.py does this automatically). After a
+    change of a definition run also definition-check/check_texts.py.
 
   - Lemma names are referenced in proofs as "(by Name)". Naproche
     silently ignores names that do not exist, so a misspelt reference
@@ -256,7 +243,8 @@ folder were renamed to 011-infinitude-of-primes.pdf.
 8. FURTHER READING
 ------------------
 
-  - List_of_formalized_theorems.md in this folder: the full documentation of the project.
+  - List_of_formalized_theorems.md in this folder: the theorems, the
+    foundations, and the sources of the proofs.
   - The Naproche system: https://naproche.github.io and
     https://github.com/naproche/naproche
   - Freek Wiedijk's list: https://www.cs.ru.nl/~freek/100/
