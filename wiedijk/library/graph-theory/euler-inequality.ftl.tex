@@ -1,0 +1,538 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Euler's Inequality}
+\author{Graph Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let a connected dart system have $V$ vertices, $E$ edges and $F$ faces. Then
+\[ V + F \leq E + 2 \]
+(\emph{EulerInequality}). Equality means that the surface is a sphere. The
+inequality is the only tool by which the proof of the four color theorem
+uses the topology of the plane: whenever a curve has an inside and an outside,
+we find a dart system with $V + F = E + 4$, and conclude that it is not
+connected.
+
+The proof is by induction on $E$. If some edge is not a loop, it is
+contracted: $V$ and $E$ decrease by $1$, and $F$ does not change. If all edges
+are loops, then $V = 1$, and an edge is deleted; then $E$ decreases by $1$,
+and $F$ by at most $1$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/graph-theory/linked-sets.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15] [checktime 3]
+\end{forthel}
+
+
+\section{Counting edges}
+
+The number of edges is half of the number of darts. It exists because $a$ has no fixed points.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[HasEdges]
+    $D$ has $m$ edges iff $D$ is finite and $\card{D} = m + m$.
+  \end{definition}
+
+  \begin{lemma}[DoubleOfSuccessor]
+    $(m + 1) + (m + 1) = ((m + m) + 1) + 1$.
+  \end{lemma}
+
+  \begin{lemma}[SameDouble]
+    Assume $m + m = n + n$. Then $m = n$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (0) $m < n$ or $n < m$ (by LessTotal).
+    (1) For all natural numbers $i,j$ if $i < j$ then $i + i < j + j$.
+
+    Proof.
+    Let $i,j$ be natural numbers. Assume $i < j$.
+    (a) $i + i < j + i$ (by LessAdd).
+    (b) $j + i = i + j$ (by AddCommutative).
+    (c) $i + j < j + j$ (by LessAdd).
+    Hence the thesis (by a, b, c, LessTransitive).
+    Qed.
+
+    Hence a contradiction (by 0, 1, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[RemovePairCount]
+    Let $D$ be a finite class. Let $x,y$ be elements of $D$ such that $x \neq y$. Then $D \setminus \unp{x}{y}$ is finite and
+    $(\card{D \setminus \unp{x}{y}} + 1) + 1 = \card{D}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D \setminus \sing{x}$ is finite and $\card{D \setminus \sing{x}} + 1 = \card{D}$ (by CardinalityRemove).
+    (2) $y \in D \setminus \sing{x}$ (by Difference, Singleton).
+    (3) $(D \setminus \sing{x}) \setminus \sing{y}$ is finite and $\card{(D \setminus \sing{x}) \setminus \sing{y}} + 1 = \card{D \setminus \sing{x}}$ (by 1, 2, CardinalityRemove).
+    Hence the thesis (by 1, 3, RemovedPair).
+  \end{proof}
+
+  \begin{lemma}[RemoveEdge]
+    Assume that $D$ has $m$ edges. Let $x,y$ be elements of $D$ such that $x \neq y$. Then $m \neq 0$ and for all natural numbers $n$ if $m = n + 1$ then $D \setminus \unp{x}{y}$ has $n$ edges.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is finite and $\card{D} = m + m$ (by HasEdges).
+    (1) $D \setminus \unp{x}{y}$ is finite and $(\card{D \setminus \unp{x}{y}} + 1) + 1 = \card{D}$ (by 0, RemovePairCount).
+    Take a natural number $k$ such that $k = \card{D \setminus \unp{x}{y}}$ (by 1, Cardinality).
+    (2) $(k + 1) + 1 = m + m$ (by 0, 1).
+    (3) $m \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    (a) $(k + 1) + 1 = 0$ (by 2, AddZero).
+    Hence a contradiction (by a, SuccessorNonzero, SuccessorNatural).
+    Qed.
+
+    (4) For all natural numbers $n$ if $m = n + 1$ then $D \setminus \unp{x}{y}$ has $n$ edges.
+
+    Proof.
+    Let $n$ be a natural number. Assume $m = n + 1$.
+    (a) $(k + 1) + 1 = ((n + n) + 1) + 1$ (by 2, DoubleOfSuccessor).
+    (b) $k + 1 = (n + n) + 1$ (by a, SuccessorInjective, SuccessorNatural, SumNatural).
+    (c) $k = n + n$ (by b, SuccessorInjective, SumNatural).
+    Hence the thesis (by 1, c, HasEdges).
+    Qed.
+
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[EdgesCounted]
+    Let $a$ be a map. For all natural numbers $n$ and all finite sets $D$ if $\card{D} = n$ and $a$ reverses $D$ then there exists a natural number $m$ such that $D$ has $m$ edges.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Let $D$ be a finite set. Assume $\card{D} = n$ and $a$ reverses $D$.
+    Case $D$ has no element.
+    (1) $\card{D} = 0$ and $0 = 0 + 0$ (by CardinalityEmpty, AddZero).
+    (2) $D$ has $0$ edges (by 1, HasEdges, ZeroNatural).
+    Hence the thesis (by 2, ZeroNatural).
+    End.
+    Case $D$ has an element.
+
+    Take an element $e$ of $D$.
+    (1) $e \in \dom(a)$ and $a(e) \in D$ and $a(e) \neq e$ (by ReverseValue).
+    (2) $D \setminus \unp{e}{a(e)}$ is finite and $(\card{D \setminus \unp{e}{a(e)}} + 1) + 1 = \card{D}$ (by 1, RemovePairCount).
+    (3) $D \setminus \unp{e}{a(e)}$ is a set (by IntersectionSet).
+    (4) $a$ reverses $D \setminus \unp{e}{a(e)}$ (by ReverseWithout).
+    Take a natural number $k$ such that $k = \card{D \setminus \unp{e}{a(e)}}$ (by 2, Cardinality).
+    (5) $n = (k + 1) + 1$ (by 2).
+    (6) $k < n$.
+
+    Proof.
+    (a) $k < k + 1$ and $k + 1 < (k + 1) + 1$ (by LessSuccessor).
+    Hence the thesis (by 5, a, LessTransitive).
+    Qed.
+
+    (7) $k \prec n$ (by 6, InductionOrder).
+    Take a natural number $m$ such that $D \setminus \unp{e}{a(e)}$ has $m$ edges (by 2, 3, 4, 7).
+    (8) $k = m + m$ (by HasEdges).
+    (9) $\card{D} = (m + 1) + (m + 1)$ (by 5, 8, DoubleOfSuccessor).
+    (10) $D$ has $m + 1$ edges (by 9, HasEdges, SuccessorNatural).
+    Hence the thesis (by 10, SuccessorNatural).
+    End.
+  \end{proof}
+
+  \begin{lemma}[EdgesNumber]
+    Assume $\qsys{D}{s}{a}$. Then there exists a natural number $m$ such that $D$ has $m$ edges.
+  \end{lemma}
+  \begin{proof}
+    (1) $D$ is a finite set and $a$ reverses $D$ (by SystemParts).
+    Take a natural number $n$ such that $n = \card{D}$ (by 1, Cardinality).
+    Hence the thesis (by 1, EdgesCounted).
+  \end{proof}
+\end{forthel}
+
+
+\section{Connected systems}
+
+If we contract an edge of a connected system, then the result is connected. If all edges are loops, then a connected system has only one vertex.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[ContractConnected]
+    Assume $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$. Let $e \in D$. Assume that $e \in \dom(a)$ and $a(e) \notin \qcy{s}{e}$ and $t$ bridges $e$ and $a(e)$ in $s$ on $D$.
+    Assume that $D \setminus \unp{e}{a(e)}$ is nonempty. Then $\qcon{D \setminus \unp{e}{a(e)}}{t}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \in \dom(a)$ and $a(a(e)) = e$ (by 0, ReverseValue).
+    (2) For all classes $Z$ if $Z$ is nonempty and $Z \subseteq D \setminus \unp{e}{a(e)}$ and $Z$ is kept by $t$ and $Z$ is kept by $a$ then $D \setminus \unp{e}{a(e)} \subseteq Z$.
+
+    Proof.
+    Let $Z$ be a class. Assume that $Z$ is nonempty and $Z \subseteq D \setminus \unp{e}{a(e)}$ and $Z$ is kept by $t$ and $Z$ is kept by $a$.
+    (a) $Z$ is kept by $s$ or $Z \cup \unp{e}{a(e)}$ is kept by $s$ (by 0, 1, BridgeKeptUp).
+    (b) $Z \subseteq D$ (by PairOutside, Subclass).
+    Case $Z$ is kept by $s$.
+
+    (c) $D \subseteq Z$ (by b, ConnectedWhole).
+    Hence the thesis (by c, PairOutside, Subclass).
+    End.
+    Case $Z \cup \unp{e}{a(e)}$ is kept by $s$.
+    (c) $Z \cup \unp{e}{a(e)} \subseteq D$ (by 1, b, Union, UnorderedPair, Subclass).
+    (d) $Z \cup \unp{e}{a(e)}$ is nonempty (by Nonempty, Union).
+    (e) For all $x \in Z \cup \unp{e}{a(e)}$ ($x \in \dom(a)$ and $a(x) \in Z \cup \unp{e}{a(e)}$).
+
+    Proof.
+    Let $x \in Z \cup \unp{e}{a(e)}$.
+    (e1) $x \in Z$ or $x = e$ or $x = a(e)$ (by Union, UnorderedPair).
+    Case $x \in Z$.
+    Hence the thesis (by KeptValue, Union).
+    End.
+
+    Case $x = e$.
+    Hence the thesis (by Union, UnorderedPair).
+    End.
+    Case $x = a(e)$.
+    Hence the thesis (by 1, Union, UnorderedPair).
+    End.
+    Qed.
+
+    (f) $Z \cup \unp{e}{a(e)}$ is kept by $a$ (by e, KeptUnder).
+    (g) $D \subseteq Z \cup \unp{e}{a(e)}$ (by c, d, f, ConnectedWhole).
+    Hence the thesis (by g, Union, PairOutside, UnorderedPair, Subclass).
+    End.
+    Qed.
+
+    Hence the thesis (by 2, Connected).
+  \end{proof}
+
+  \begin{lemma}[AllLoops]
+    Assume $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$. Assume that for all $x \in D$ ($x \in \dom(a)$ and $a(x) \in \qcy{s}{x}$). Then $D$ is a cycle of $s$.
+  \end{lemma}
+  \begin{proof}
+    [thesis off]
+    (0) $D$ is a finite set and $s$ permutes $D$ (by SystemParts).
+    Take an element $x$ of $D$ (by Connected, Nonempty).
+    (1) $\qcy{s}{x}$ is a cycle of $s$ and $\qcy{s}{x} \subseteq D$ (by 0, CycleOfCycle).
+    (2) $\qcy{s}{x}$ is kept by $s$ and $\qcy{s}{x}$ is nonempty (by 1, CycleKept).
+    (3) For all $y \in \qcy{s}{x}$ ($y \in \dom(a)$ and $a(y) \in \qcy{s}{x}$).
+
+    Proof.
+    Let $y \in \qcy{s}{x}$.
+    (a) $y \in D$ and $\qcy{s}{y} = \qcy{s}{x}$ (by 0, CycleOfSame).
+    Hence the thesis (by a).
+    Qed.
+
+    (4) $\qcy{s}{x}$ is kept by $a$ (by 3, KeptUnder).
+    (5) $D \subseteq \qcy{s}{x}$ (by 1, 2, 4, ConnectedWhole).
+    (6) $D = \qcy{s}{x}$ (by 1, 5, Extensionality).
+    Hence the thesis (by 1, 6).
+    [thesis on]
+  \end{proof}
+\end{forthel}
+
+
+\section{One vertex}
+
+Here $D$ is a cycle of $s$. Deleting an edge changes the number of faces by at most one, so $m$ edges give at most $m + 1$ faces.
+
+\begin{forthel}
+  Let $x,y,z,u,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $i,j,k,l,m,n,v,w$ denote natural numbers.
+
+  \begin{lemma}[SuccessorOfNumber]
+    Assume $m \neq 0$. Then there exists a natural number $n$ such that $m = n + 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $n$ such that $n = m - 1$ (by Predecessor).
+    (1) $m = n + 1$ (by SubAdd).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[TwoAtMost]
+    $2 \leq (n + 1) + 1$ and $1 \leq (n + 1) + 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq n$ (by NaturalNonnegative).
+    (2) $0 + 1 \leq n + 1$ (by 1, LessEqAdd).
+    (3) $1 \leq n + 1$ (by 2, ZeroAdd).
+    (4) $1 + 1 \leq (n + 1) + 1$ (by 3, LessEqAdd).
+    (5) $2 \leq (n + 1) + 1$ (by 4, Two).
+    (6) $1 \leq 2$ (by TwoPositive, LessEq).
+    Hence the thesis (by 5, 6, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[LoopsStep]
+    Assume $\qsys{D}{s}{a}$ and $D$ is a cycle of $s$. Let $e \in D$. Let $z$ be an element of $D$ such that $e \in \dom(a)$ and $z \neq e$ and $z \neq a(e)$.
+    Assume that $t$ omits $e$ and $a(e)$ from $s$ on $D$. Assume that $D$ has $w$ faces under $s$ and $a$ and $D \setminus \unp{e}{a(e)}$ has $k$ faces under $t$ and $a$.
+    Then $w \leq k + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ and $a(a(e)) = e$ and $a(e) \in \dom(a)$ (by 0, ReverseValue).
+    Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+    (2) $f$ permutes $D$ and $D$ has $w$ cycles under $f$ (by FaceMapPermutes, HasFaces).
+    (3) $e,a(e) \in \dom(f)$ and $e,a(e) \in \dom(s)$ and $f(e) = s(a(e))$ and $f(a(e)) = s(e)$ (by 0, 1, FaceMapValue, KeptValue).
+
+    (4) $\qsys{D \setminus \unp{e}{a(e)}}{t}{a}$ (by OmitSystem).
+    Take a map $g$ such that $\qfm{g}{D \setminus \unp{e}{a(e)}}{t}{a}$ (by 4, FaceMapExists).
+    (5) $D \setminus \unp{e}{a(e)}$ has $k$ cycles under $g$ (by HasFaces).
+    (6) $g$ bridges $e$ and $a(e)$ in $f$ on $D$ (by OmitFaceMap).
+    (7) $s(e) \neq e$ and $s(a(e)) \neq a(e)$ (by 1, CycleMoves).
+    (8) $s(a(e)) \neq e$ or $s(e) \neq a(e)$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\unp{e}{a(e)}$ is kept by $s$ (by 3, KeptUnder, UnorderedPair).
+    (b) $e \in \unp{e}{a(e)}$ (by UnorderedPair).
+    (c) $D \subseteq \unp{e}{a(e)}$ (by a, b, CycleInside).
+    Hence a contradiction (by c, UnorderedPair, Subclass).
+    Qed.
+
+    Case $a(e) \notin \qcy{f}{e}$.
+    Take a natural number $j$ such that $w = j + 1$ (by 0, 2, PositiveCycles).
+    (9) $f(e) \neq e$ or $f(a(e)) \neq a(e)$ (by 3, 8).
+    (10) $D \setminus \unp{e}{a(e)}$ has $j$ cycles under $g$ (by 0, 1, 2, 6, 9, BridgeUnites).
+    (11) $j = k$ (by 5, 10, HasCyclesUnique).
+    Hence the thesis (by 11, LessEq).
+    End.
+
+    Case $a(e) \in \qcy{f}{e}$.
+    (9) $f(e) \neq a(e)$ and $f(a(e)) \neq e$ (by 3, 7).
+    (10) $D \setminus \unp{e}{a(e)}$ has $w + 1$ cycles under $g$ (by 0, 1, 2, 6, 9, BridgeDivides).
+    (11) $w + 1 = k$ (by 5, 10, HasCyclesUnique, SuccessorNatural).
+    (12) $w < w + 1$ and $w + 1 < (w + 1) + 1$ (by LessSuccessor).
+    Hence the thesis (by 11, 12, LessTransitive, LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LoopsBound]
+    Let $a$ be a map. For all natural numbers $m$ and all sets $D$ and all maps $s$ if $\qsys{D}{s}{a}$ and $D$ is a cycle of $s$ and $D$ has $m$ edges then
+    for all natural numbers $w$ if $D$ has $w$ faces under $s$ and $a$ then $w \leq m + 1$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Let $D$ be a set. Let $s$ be a map. Assume $\qsys{D}{s}{a}$ and $D$ is a cycle of $s$ and $D$ has $m$ edges.
+    Let $w$ be a natural number. Assume that $D$ has $w$ faces under $s$ and $a$.
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by SystemParts).
+    Take an element $e$ of $D$ (by CycleKept, Nonempty).
+    (1) $e \in \dom(a)$ and $a(e) \in D$ and $a(e) \neq e$ (by 0, ReverseValue).
+    (2) $m \neq 0$ (by 1, RemoveEdge).
+    Take a natural number $n$ such that $m = n + 1$ (by 2, SuccessorOfNumber).
+
+    Case for all $z \in D$ ($z = e$ or $z = a(e)$).
+    (3) $D = \unp{e}{a(e)}$ (by 1, UnorderedPair).
+    Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+    (4) $D$ has $w$ cycles under $f$ (by HasFaces).
+    (5) $w \leq 2$ (by 1, 3, 4, PairCycles).
+    (6) $2 \leq m + 1$ (by TwoAtMost).
+    Hence the thesis (by 5, 6, LessEqTransitive).
+    End.
+
+    Case there exists $z \in D$ such that $z \neq e$ and $z \neq a(e)$.
+    Take $z \in D$ such that $z \neq e$ and $z \neq a(e)$.
+    Take a map $t$ such that $t$ omits $e$ and $a(e)$ from $s$ on $D$ (by 0, 1, PermutesKept, OmissionExists).
+    Take a set $B$ such that $B = D \setminus \unp{e}{a(e)}$ (by IntersectionSet).
+    (3) $\qsys{B}{t}{a}$ (by OmitSystem).
+    (4) $B$ is a cycle of $t$ (by 0, 1, OmitCycle).
+    [prover eprover]
+    (5) $B$ has $n$ edges (by 1, RemoveEdge).
+
+    [prover vampire]
+    Take a natural number $k$ such that $B$ has $k$ faces under $t$ and $a$ (by 3, FacesNumber).
+    (6) $n \prec m$ (by LessSuccessor, InductionOrder).
+    (7) $k \leq n + 1$ (by 3, 4, 5, 6).
+    (8) $w \leq k + 1$ (by 1, LoopsStep).
+    (9) $k + 1 \leq (n + 1) + 1$ (by 7, LessEqAdd).
+    Hence the thesis (by 8, 9, LessEqTransitive).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Euler's inequality}
+
+Induction on the number $m$ of edges: as long as there is an edge that is no loop we contract it. This removes one vertex and one edge, and the number of faces does not change.
+
+\begin{forthel}
+  Let $x,y,z,u,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $i,j,k,l,m,n,v,w$ denote natural numbers.
+
+  \begin{lemma}[NonloopTurns]
+    Assume $\qsys{D}{s}{a}$. Let $e \in D$. Assume $e \in \dom(a)$ and $a(e) \notin \qcy{s}{e}$.
+    Then $e,a(e) \in \dom(s)$ and $s(a(e)) \neq e$ and $s(e) \neq a(e)$ and $a(e) \neq e$ and $e \notin \qcy{s}{a(e)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ (by 0, ReverseValue).
+    (2) $e,a(e) \in \dom(s)$ (by 0, 1, KeptValue).
+    (3) $s(e) \in \qcy{s}{e}$ (by 0, CycleOfKept, CycleOfSelf, KeptValue).
+    (4) $s(a(e)) \in \qcy{s}{a(e)}$ (by 0, 1, CycleOfKept, CycleOfSelf, KeptValue).
+    (5) $e \notin \qcy{s}{a(e)}$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\qcy{s}{e} = \qcy{s}{a(e)}$ (by 0, 1, CycleOfSame).
+    Hence a contradiction (by a, CycleOfSelf).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[NonloopFirm]
+    Assume $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$. Let $e \in D$. Assume $e \in \dom(a)$ and $a(e) \notin \qcy{s}{e}$.
+    Let $z$ be an element of $D$ such that $z \neq e$ and $z \neq a(e)$. Then $e$ is firm in $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a$ reverses $D$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \in \dom(a)$ and $a(a(e)) = e$ (by 0, ReverseValue).
+    (2) $e,a(e) \in \dom(s)$ and $s(a(e)) \neq e$ and $s(e) \neq a(e)$ (by NonloopTurns).
+    (3) $s(e) \neq e$ or $s(a(e)) \neq a(e)$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\unp{e}{a(e)}$ is kept by $s$ (by 2, KeptUnder, UnorderedPair).
+    (b) $\unp{e}{a(e)}$ is kept by $a$ (by 1, KeptUnder, UnorderedPair).
+    (c) $\unp{e}{a(e)} \subseteq D$ (by 1, UnorderedPair, Subclass).
+    (d) $\unp{e}{a(e)}$ is nonempty (by UnorderedPair, Nonempty).
+    (e) $D \subseteq \unp{e}{a(e)}$ (by a, b, c, d, ConnectedWhole).
+    Hence a contradiction (by e, UnorderedPair, Subclass).
+    Qed.
+
+    Hence the thesis (by 2, 3, Firm).
+  \end{proof}
+
+  \begin{lemma}[SingleEdge]
+    Assume $\qsys{D}{s}{a}$. Let $e \in D$. Assume $e \in \dom(a)$ and $a(e) \notin \qcy{s}{e}$ and for all $z \in D$ ($z = e$ or $z = a(e)$).
+    Assume that $D$ has $v$ cycles under $s$ and $D$ has $w$ faces under $s$ and $a$. Then $v \leq 2$ and $w = 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \in \dom(a)$ and $a(a(e)) = e$ and $a(e) \neq e$ (by 0, ReverseValue).
+    (2) $D = \unp{e}{a(e)}$ (by 1, UnorderedPair).
+    (3) $v \leq 2$ (by 1, 2, PairCycles).
+    (4) $e,a(e) \in \dom(s)$ and $s(a(e)) \neq e$ and $s(e) \neq a(e)$ (by NonloopTurns).
+
+    (5) $s(e) = e$ and $s(a(e)) = a(e)$ (by 0, 1, 4, KeptValue).
+    Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+    (6) $e,a(e) \in \dom(f)$ and $f(e) = a(e)$ and $f(a(e)) = e$ (by 1, 5, FaceMapValue).
+    (7) $f$ permutes $D$ (by FaceMapPermutes).
+    (8) $D \subseteq \qcy{f}{e}$.
+
+    Proof.
+    (a) $\qcy{f}{e}$ is kept by $f$ (by 7, PermutesKept, CycleOfKept).
+    (b) $e \in \qcy{f}{e}$ (by CycleOfSelf).
+    (c) $a(e) \in \qcy{f}{e}$ (by 6, a, b, KeptValue).
+    Hence the thesis (by 2, b, c, UnorderedPair, Subclass).
+    Qed.
+
+    (9) $\qcy{f}{e}$ is a cycle of $f$ and $\qcy{f}{e} \subseteq D$ (by 0, 7, CycleOfCycle).
+    (10) $D = \qcy{f}{e}$ (by 8, 9, Extensionality).
+    (11) $D$ has $1$ cycles under $f$ (by 9, 10, OneCycle).
+    (12) $D$ has $w$ cycles under $f$ (by HasFaces).
+    (13) $w = 1$ (by 11, 12, HasCyclesUnique, OneNatural).
+    Hence the thesis (by 3, 13).
+  \end{proof}
+
+  \begin{lemma}[EulerArithmetic]
+    If $k + w \leq n + 2$ then $(k + 1) + w \leq (n + 1) + 2$.
+  \end{lemma}
+  \begin{proof}
+    Assume $k + w \leq n + 2$.
+    (1) $(k + w) + 1 \leq (n + 2) + 1$ (by LessEqAdd).
+    (2) $(k + w) + 1 = (k + 1) + w$ (by AddAssociative, AddCommutative).
+    (3) $(n + 2) + 1 = (n + 1) + 2$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{theorem}[EulerInequality]
+    Let $a$ be a map. For all natural numbers $m$ and all sets $D$ and all maps $s$ if $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$ and $D$ has $m$ edges then
+    for all natural numbers $v,w$ if $D$ has $v$ cycles under $s$ and $D$ has $w$ faces under $s$ and $a$ then $v + w \leq m + 2$.
+  \end{theorem}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Let $D$ be a set. Let $s$ be a map. Assume $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$ and $D$ has $m$ edges.
+    Let $v,w$ be natural numbers. Assume that $D$ has $v$ cycles under $s$ and $D$ has $w$ faces under $s$ and $a$.
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    Case for all $x \in D$ ($x \in \dom(a)$ and $a(x) \in \qcy{s}{x}$).
+    (1) $D$ is a cycle of $s$ (by AllLoops).
+    (2) $v = 1$ (by 1, OneCycle, HasCyclesUnique, OneNatural).
+
+    (3) $w \leq m + 1$ (by 1, LoopsBound).
+    (4) $w + 1 \leq (m + 1) + 1$ (by 3, LessEqAdd).
+    (5) $(m + 1) + 1 = m + 2$ (by AddAssociative, Two).
+    (6) $v + w = w + 1$ (by 2, AddCommutative).
+    Hence the thesis (by 4, 5, 6).
+    End.
+
+    Case it is wrong that for all $x \in D$ ($x \in \dom(a)$ and $a(x) \in \qcy{s}{x}$).
+    Take $e \in D$ such that it is wrong that ($e \in \dom(a)$ and $a(e) \in \qcy{s}{e}$).
+    (1) $e \in \dom(a)$ and $a(e) \in D$ and $a(e) \neq e$ and $a(e) \notin \qcy{s}{e}$ (by 0, ReverseValue).
+    (2) $m \neq 0$ (by 1, RemoveEdge).
+    Take a natural number $n$ such that $m = n + 1$ (by 2, SuccessorOfNumber).
+    Case for all $z \in D$ ($z = e$ or $z = a(e)$).
+
+    (3) $v \leq 2$ and $w = 1$.
+    Proof.
+      (a) $a(e) \in \dom(a)$ and $a(a(e)) = e$ (by 0, 1, ReverseValue).
+      (b) $D = \unp{e}{a(e)}$ (by 1, UnorderedPair).
+      (c) $v \leq 2$ (by 1, b, PairCycles).
+      (d) $e,a(e) \in \dom(s)$ and $s(a(e)) \neq e$ and $s(e) \neq a(e)$ (by 1, NonloopTurns).
+      (g) $s(e) = e$ and $s(a(e)) = a(e)$ (by 0, 1, d, KeptValue).
+      Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+      (h) $e,a(e) \in \dom(f)$ and $f(e) = a(e)$ and $f(a(e)) = e$ (by 1, a, g, FaceMapValue).
+      (i) $f$ permutes $D$ (by FaceMapPermutes).
+      (j) $\qcy{f}{e}$ is kept by $f$ (by i, PermutesKept, CycleOfKept).
+      (k) $e \in \qcy{f}{e}$ (by CycleOfSelf).
+      (l) $a(e) \in \qcy{f}{e}$ (by h, j, k, KeptValue).
+      (m) $D \subseteq \qcy{f}{e}$ (by b, k, l, UnorderedPair, Subclass).
+      (n) $\qcy{f}{e}$ is a cycle of $f$ and $\qcy{f}{e} \subseteq D$ (by 0, i, CycleOfCycle).
+      (o) $D$ is a cycle of $f$ (by m, n, Extensionality).
+      (p) $w = 1$ (by o, OneCycle, HasFaces, HasCyclesUnique, OneNatural).
+      Hence the thesis (by c, p).
+    Qed.
+    (4) $v + 1 \leq 2 + 1$ (by 3, LessEqAdd).
+    (5) $0 \leq n$ (by NaturalNonnegative).
+    (6) $0 + 1 \leq n + 1$ (by 5, LessEqAdd).
+    (7) $1 + 2 \leq m + 2$ (by 6, ZeroAdd, LessEqAdd).
+    Hence the thesis (by 3, 4, 7, AddCommutative, LessEqTransitive).
+    End.
+
+    Case there exists $z \in D$ such that $z \neq e$ and $z \neq a(e)$.
+    Take $z \in D$ such that $z \neq e$ and $z \neq a(e)$.
+    (3) $e$ is firm in $s$ and $a$ (by 1, NonloopFirm).
+    Take a map $t$ such that $t$ bridges $e$ and $a(e)$ in $s$ on $D$ (by 0, 1, BridgeExists).
+    Take a set $B$ such that $B = D \setminus \unp{e}{a(e)}$ (by IntersectionSet).
+    (4) $\qsys{B}{t}{a}$ (by 1, BridgeSystem).
+
+    (5) $B$ is nonempty (by PairOutside, Nonempty).
+    (6) $\qcon{B}{t}{a}$ (by 1, 5, ContractConnected).
+    [prover eprover]
+    (7) $B$ has $n$ edges (by 1, RemoveEdge).
+    [prover vampire]
+    [prover eprover]
+    (8) $B$ has $w$ faces under $t$ and $a$ (by 1, 3, BridgeFaces).
+    [prover vampire]
+
+    Take a natural number $k$ such that $v = k + 1$ (by 0, PositiveCycles).
+    (9) $s(e) \neq e$ or $s(a(e)) \neq a(e)$ (by 3, Firm).
+    (10) $B$ has $k$ cycles under $t$ (by 0, 1, 9, BridgeUnites).
+    (11) $n \prec m$ (by LessSuccessor, InductionOrder).
+
+    (12) $k + w \leq n + 2$ (by 4, 6, 7, 8, 10, 11).
+    Hence the thesis (by 12, EulerArithmetic).
+    End.
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

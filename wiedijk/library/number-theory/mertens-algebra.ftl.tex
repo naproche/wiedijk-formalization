@@ -1,0 +1,373 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Real Arithmetic for Mertens' Estimate}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Mertens' estimate and the bound
+\[ \sum_{n \leq x} \frac{\Lambda(n)}{n} = \log(x) + O(1), \qquad
+   \sum_{n \leq x} \Lambda(n) \log(x/n) \leq 8x \]
+(Wiedijk \#5, file mertens) end with short chains of real inequalities. As for Chebyshev's
+bounds, these chains are proved here once, for real variables, in a file
+that does not load the logarithm, and the file mertens applies them as exact
+instances.
+
+The floor of $N/n$ is written $F$, its fractional part is $N/n - F \in [0,
+1)$, and for a nonnegative weight $w$ the \emph{floor gap}
+$w \cdot (F - N/n)$ lies between $-w$ and $0$
+(\emph{FloorGapAlgebra}, \emph{FloorGapSign}). Summed, this gives
+$H \leq N S \leq H + W$ for $H = \sum w(n) \lfloor N/n \rfloor$,
+$S = \sum w(n)/n$ and $W = \sum w(n)$ (\emph{FloorWeightAlgebra}).
+
+For $\Lambda$ the sum $H$ is $\log(N!)$, which is $N \log(N) - N + E$ with
+$\abs{E} \leq \log(N) + 3 \leq 3N$ (\emph{ErrorBoundAlgebra}), and
+$W = \psi(N) \leq 4N$. Hence, with $L = \log(N!)$ and $E = L - (N \log(N) - N)$,
+$N S - N \log(N) \leq E + \psi(N) - N \leq 6N$
+(\emph{MertensUpperAlgebra}, \emph{MertensUpperBound}) and
+$N S - N \log(N) \geq E - N \geq -4N$ (\emph{MertensLowerAlgebra},
+\emph{MertensLowerBound}). Each of these lemmas has few variables and a conclusion
+that names all of them, so that its instances in the large context of the file
+mertens are found by unification alone (a version with an extra variable for
+$N \log(N) - N$ and an equation as hypothesis failed there with both provers). Dividing by $N$ gives
+$-4 \leq S - \log(N) \leq 6$ (\emph{MertensCancelAlgebra}); since
+$0 \leq \log(x) - \log(N) \leq 1$, finally $\abs{S - \log(x)} \leq 6$
+(\emph{MertensRealAlgebra}).
+
+The second bound uses $\psi(y) \leq 4y$ in the form
+$(1/m) \psi(N/m) \leq 4N (1/m)^2$ (\emph{PsiReciprocalAlgebra}) and
+$\sum_{m \leq N} 1/m^2 \leq 2$, which follows by induction from
+$1/m^2 + 2/(m+1) \leq 2/m$ (\emph{ReciprocalSquareAlgebra},
+\emph{ChainAddAlgebra}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Floor gaps}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[FloorGapAlgebra]
+    Let $w,F,M,r$ be real numbers.
+    Then $w * F = (w * (F - (M * r))) + (M * (w * r))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $M * (w * r) = (M * w) * r$ (by MulAssociative).
+    (2) $M * w = w * M$ (by MulCommutative).
+    (3) $(w * M) * r = w * (M * r)$ (by MulAssociative).
+    (4) $M * (w * r) = w * (M * r)$ (by 1, 2, 3).
+    (5) $w * (F - (M * r)) = (w * F) - (w * (M * r))$ (by SubDistributive).
+    (6) $((w * F) - (w * (M * r))) + (w * (M * r)) = w * F$ (by SubAdd).
+    Hence the thesis (by 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[FloorGapSign]
+    Let $w,F$ be real numbers.
+    Assume $0 \leq w$ and $F \leq y$ and $y < F + 1$.
+    Then $w * (F - y) \leq 0$ and $0 \leq w + (w * (F - y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F + (-y) \leq y + (-y)$ (by LessEqAdd).
+    (2) $F - y \leq 0$ (by 1, AddNegative).
+    (3) $w * (F - y) \leq w * 0$ (by 2, LessEqMul).
+    (4) $w * 0 = 0$ (by MulZero).
+
+    (5) $y + (-y) < (F + 1) + (-y)$ (by LessAdd).
+    (6) $(F + 1) + (-y) = 1 + (F - y)$ (by AddAssociative, AddCommutative).
+    (7) $0 < 1 + (F - y)$ (by 5, 6, AddNegative).
+    (8) $0 \leq w * (1 + (F - y))$ (by 7, LessEq, ProductNonnegative).
+    (9) $w * (1 + (F - y)) = (w * 1) + (w * (F - y))$ (by Distributive).
+    (10) $w * 1 = w$ (by MulOne).
+    Hence the thesis (by 3, 4, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[FloorWeightAlgebra]
+    Let $H,G,T,W$ be real numbers.
+    Assume $H = G + T$ and $G \leq 0$ and $0 \leq W + G$.
+    Then $H \leq T$ and $T \leq H + W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $G + T \leq 0 + T$ (by LessEqAdd).
+    (2) $0 + T = T$ (by ZeroAdd).
+    (3) $H \leq T$ (by 1, 2).
+    (4) $0 + T \leq (W + G) + T$ (by LessEqAdd).
+    (5) $(W + G) + T = W + (G + T)$ (by AddAssociative).
+    (6) $W + (G + T) = H + W$ (by AddCommutative).
+    (7) $T \leq H + W$ (by 2, 4, 5, 6).
+    Hence the thesis (by 3, 7).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Mertens' estimate}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[TwoThree]
+    $2 * 3 = (2 * 2) + 2$ and $3 * x = (2 * x) + x$ and $(2 * 2) * x = (2 * x) + (2 * x)$ and $(2 * 3) * x = ((2 * 2) * x) + (2 * x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $3 = 2 + 1$ (by Three).
+    (2) $2 * (2 + 1) = (2 * 2) + (2 * 1)$ (by Distributive).
+    (3) $2 * 1 = 2$ (by MulOne).
+    (4) $2 * 3 = (2 * 2) + 2$ (by 1, 2, 3).
+    (5) $(2 + 1) * x = (2 * x) + (1 * x)$ (by DistributiveRight).
+
+    (6) $1 * x = x$ (by OneMul).
+    (7) $3 * x = (2 * x) + x$ (by 1, 5, 6).
+    (8) $(2 * 2) * x = 2 * (2 * x)$ (by MulAssociative).
+    (9) $2 * (2 * x) = (2 * x) + (2 * x)$ (by Double).
+    (10) $((2 * 2) + 2) * x = ((2 * 2) * x) + (2 * x)$ (by DistributiveRight).
+    Hence the thesis (by 4, 7, 8, 9, 10).
+  \end{proof}
+
+  \begin{lemma}[ErrorBoundAlgebra]
+    Let $E,l,N$ be real numbers.
+    Assume $\abs{E} \leq l + 3$ and $l \leq N - 1$ and $1 \leq N$.
+    Then $E \leq 3 * N$ and $-(3 * N) \leq E$.
+  \end{lemma}
+  \begin{proof}
+    (1) $E \leq \abs{E}$ and $-E \leq \abs{E}$ (by AbsUpperBound).
+    (2) $l + 3 \leq (N - 1) + 3$ (by LessEqAdd).
+    (3) $(N - 1) + 3 = N + 2$.
+
+    Proof.
+    (a) $3 = 2 + 1$ (by Three).
+    (b) $(N - 1) + (2 + 1) = ((N - 1) + 1) + 2$ (by AddAssociative, AddCommutative).
+    (c) $(N - 1) + 1 = N$ (by SubAdd).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (4) $N + 2 \leq N + (2 * N)$.
+
+    Proof.
+    (a) $2 * 1 \leq 2 * N$ (by TwoPositive, LessEq, LessEqMul).
+    (b) $2 * 1 = 2$ (by MulOne).
+    (c) $2 + N \leq (2 * N) + N$ (by a, b, LessEqAdd).
+    Hence the thesis (by c, AddCommutative).
+    Qed.
+
+    (5) $N + (2 * N) = 3 * N$ (by TwoThree, AddCommutative).
+    (6) $l + 3 \leq 3 * N$ (by 2, 3, 4, 5, LessEqTransitive).
+    (7) $E \leq 3 * N$ (by 1, 6, LessEqTransitive).
+    (8) $-E \leq 3 * N$ (by 1, 6, LessEqTransitive).
+    (9) $-(3 * N) \leq -(-E)$ (by 8, NegLessEq).
+    Hence the thesis (by 7, 9, NegNeg).
+  \end{proof}
+
+  \begin{lemma}[MertensUpperAlgebra]
+    Let $N,S,L,P,l$ be real numbers.
+    Assume $N * S \leq L + P$.
+    Then $(N * S) - (N * l) \leq ((L - ((N * l) - N)) + P) - N$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(N * S) - (N * l) \leq (L + P) - (N * l)$ (by LessEqAdd).
+    (2) $N * l = ((N * l) - N) + N$ (by SubAdd).
+    (3) $(L + P) - (((N * l) - N) + N) = ((L - ((N * l) - N)) + P) - N$.
+
+    Proof.
+    (a) $(L + P) - (((N * l) - N) + N) = ((L + P) - ((N * l) - N)) - N$ (by SubSub).
+    (b) $(L + P) - ((N * l) - N) = (L - ((N * l) - N)) + P$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by a, b).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MertensUpperBound]
+    Let $N,E,P$ be real numbers.
+    Assume $E \leq 3 * N$ and $P \leq (2 * 2) * N$.
+    Then $(E + P) - N \leq (2 * 3) * N$.
+  \end{lemma}
+  \begin{proof}
+    (1) $E + P \leq (3 * N) + ((2 * 2) * N)$ (by LessEqAddBoth).
+    (2) $(3 * N) + ((2 * 2) * N) = ((2 * 3) * N) + N$.
+
+    Proof.
+    (a) $3 * N = (2 * N) + N$ and $(2 * 3) * N = ((2 * 2) * N) + (2 * N)$ (by TwoThree).
+    (b) $((2 * N) + N) + ((2 * 2) * N) = ((2 * 2) * N) + ((2 * N) + N)$ (by AddCommutative).
+    (c) $((2 * 2) * N) + ((2 * N) + N) = (((2 * 2) * N) + (2 * N)) + N$ (by AddAssociative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (3) $(E + P) - N \leq (((2 * 3) * N) + N) - N$ (by 1, 2, LessEqAdd).
+    Hence the thesis (by 3, AddSub).
+  \end{proof}
+
+  \begin{lemma}[MertensLowerAlgebra]
+    Let $N,S,L,l$ be real numbers.
+    Assume $L \leq N * S$.
+    Then $(L - ((N * l) - N)) - N \leq (N * S) - (N * l)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N * l = ((N * l) - N) + N$ (by SubAdd).
+    (2) $(L - ((N * l) - N)) - N = L - (((N * l) - N) + N)$ (by SubSub).
+    (3) $L - (N * l) \leq (N * S) - (N * l)$ (by LessEqAdd).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MertensLowerBound]
+    Let $N,E$ be real numbers.
+    Assume $-(3 * N) \leq E$.
+    Then $-((2 * 2) * N) \leq E - N$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-(3 * N)) - N \leq E - N$ (by LessEqAdd).
+    (2) $(-(3 * N)) - N = -((2 * 2) * N)$.
+
+    Proof.
+    (a) $(2 * 2) * N = (2 * N) + (2 * N)$ and $3 * N = (2 * N) + N$ (by TwoThree).
+    (b) $(2 * N) + (2 * N) = ((2 * N) + N) + N$ (by Double, AddAssociative).
+    (c) $(-(3 * N)) - N = -((3 * N) + N)$ (by NegAdd).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[MertensCancelAlgebra]
+    Let $N,S,l$ be real numbers.
+    Assume $0 < N$ and $-((2 * 2) * N) \leq (N * S) - (N * l)$ and $(N * S) - (N * l) \leq (2 * 3) * N$.
+    Then $-(2 * 2) \leq S - l$ and $S - l \leq 2 * 3$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(N * S) - (N * l) = N * (S - l)$ (by SubDistributive).
+    (2) $(2 * 3) * N = N * (2 * 3)$ (by MulCommutative).
+    (3) $-((2 * 2) * N) = N * (-(2 * 2))$ (by MulCommutative, MulNegative).
+    (4) $N * (-(2 * 2)) \leq N * (S - l)$ (by 1, 3).
+    (5) $N * (S - l) \leq N * (2 * 3)$ (by 1, 2).
+    Hence the thesis (by 4, 5, LessEqCancel).
+  \end{proof}
+
+  \begin{lemma}[GapBelowOne]
+    Let $g,N$ be real numbers.
+    Assume $0 \leq g$ and $N * g < 1$ and $1 \leq N$.
+    Then $g \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 * g \leq N * g$ (by LessEqMulRight).
+    (2) $1 * g = g$ (by OneMul).
+    (3) $g < 1$ (by 1, 2, LessEqLess).
+    Hence the thesis (by 3, LessEq).
+  \end{proof}
+
+  \begin{lemma}[MertensRealAlgebra]
+    Let $S,l,u$ be real numbers.
+    Assume $-(2 * 2) \leq S - l$ and $S - l \leq 2 * 3$ and $l \leq u$ and $u - l \leq 1$.
+    Then $\abs{S - u} \leq 2 * 3$.
+  \end{lemma}
+  \begin{proof}
+    (1) $S - u \leq S - l$.
+
+    Proof.
+    (a) $-u \leq -l$ (by NegLessEq).
+    (b) $(-u) + S \leq (-l) + S$ (by a, LessEqAdd).
+    Hence the thesis (by b, AddCommutative).
+    Qed.
+
+    (2) $S - u \leq 2 * 3$ (by 1, LessEqTransitive).
+    (3) $-(S - u) = (u - l) + (-(S - l))$.
+
+    Proof.
+    (a) $-(S - u) = u - S$ (by NegSub).
+    (b) $-(S - l) = l - S$ (by NegSub).
+    (c) $(u - l) + (l - S) = u - S$ (by Telescope).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (4) $-(S - l) \leq 2 * 2$ (by NegLessEq, NegNeg).
+    (5) $(u - l) + (-(S - l)) \leq 1 + (2 * 2)$ (by 4, LessEqAddBoth).
+    (6) $1 + (2 * 2) \leq 2 * 3$.
+
+    Proof.
+    (a) $2 * 3 = (2 * 2) + 2$ (by TwoThree).
+    (b) $1 + (2 * 2) \leq 2 + (2 * 2)$ (by TwoPositive, LessEq, LessEqAdd).
+    Hence the thesis (by a, b, AddCommutative).
+    Qed.
+
+    (7) $-(S - u) \leq 2 * 3$ (by 3, 5, 6, LessEqTransitive).
+    Hence the thesis (by 2, 7, AbsLeastBound).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Reciprocal squares}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ReciprocalSquareAlgebra]
+    Let $p,q$ be real numbers.
+    Assume $0 \leq p$ and $p - q = p * q$ and $p \leq 2 * q$.
+    Then $(p * p) + (2 * q) \leq 2 * p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p * p \leq p * (2 * q)$ (by LessEqMul).
+    (2) $p * (2 * q) = 2 * (p * q)$ (by MulAssociative, MulCommutative).
+    (3) $2 * (p * q) = (2 * p) - (2 * q)$ (by SubDistributive).
+    (4) $(p * p) + (2 * q) \leq ((2 * p) - (2 * q)) + (2 * q)$ (by 1, 2, 3, LessEqAdd).
+    Hence the thesis (by 4, SubAdd).
+  \end{proof}
+
+  \begin{lemma}[ChainAddAlgebra]
+    Let $S,r,c,d$ be real numbers.
+    Assume $r + c \leq d$ and $S + d \leq 2$.
+    Then $(S + r) + c \leq 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(r + c) + S \leq d + S$ (by LessEqAdd).
+    (2) $(S + r) + c = (r + c) + S$ (by AddAssociative, AddCommutative).
+    (3) $d + S = S + d$ (by AddCommutative).
+    Hence the thesis (by 1, 2, 3, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[PsiReciprocalAlgebra]
+    Let $r,P,M$ be real numbers.
+    Assume $0 \leq r$ and $P \leq (2 * 2) * (M * r)$.
+    Then $r * P \leq ((2 * 2) * M) * (r * r)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r * P \leq r * ((2 * 2) * (M * r))$ (by LessEqMul).
+    (2) $(2 * 2) * (M * r) = ((2 * 2) * M) * r$ (by MulAssociative).
+    (3) $r * (((2 * 2) * M) * r) = (((2 * 2) * M) * r) * r$ (by MulCommutative).
+    (4) $(((2 * 2) * M) * r) * r = ((2 * 2) * M) * (r * r)$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[EightAlgebra]
+    Let $T,M,Q$ be real numbers.
+    Assume $T \leq ((2 * 2) * M) * Q$ and $Q \leq 2$ and $0 \leq M$ and $M \leq x$.
+    Then $T \leq ((2 * 2) * 2) * x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq 2 * 2$ (by TwoPositive, LessEq, ProductNonnegative).
+    (2) $0 \leq (2 * 2) * M$ (by 1, ProductNonnegative).
+    (3) $((2 * 2) * M) * Q \leq ((2 * 2) * M) * 2$ (by 2, LessEqMul).
+    (4) $((2 * 2) * M) * 2 = ((2 * 2) * 2) * M$ (by MulAssociative, MulCommutative).
+    (5) $0 \leq (2 * 2) * 2$ (by 1, TwoPositive, LessEq, ProductNonnegative).
+
+    (6) $((2 * 2) * 2) * M \leq ((2 * 2) * 2) * x$ (by 5, LessEqMul).
+    Hence the thesis (by 3, 4, 6, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+\end{document}

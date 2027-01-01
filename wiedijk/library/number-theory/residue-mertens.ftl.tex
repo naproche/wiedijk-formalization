@@ -1,0 +1,1073 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Mertens' estimate in residue classes}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file completes the analytic part of Dirichlet's theorem (Wiedijk
+\#48), with $S_e(N) = \sum_{n \leq N} \chi_e(n) \Lambda(n)/n$:
+\begin{itemize}
+\item \emph{AtMostOneZero.} Two characters $e_1, e_2 \neq 0$ with
+  $L(1,\chi_{e_1}) = L(1,\chi_{e_2}) = 0$ are equal.
+\item \emph{NoZero.} $L(1,\chi_e) \neq 0$ for all characters $e \neq 0$.
+\item \emph{ResidueMertens.} For $a \in U_q$ there is a constant $C$ with
+  \[ \Bigl|\, \varphi(q) \sum_{n \leq x,\ n \equiv a} \frac{\Lambda(n)}{n} -
+  \log x \,\Bigr| \leq C \qquad (x \geq 1). \]
+\end{itemize}
+For \emph{AtMostOneZero} the sum $\sum_e S_e(N)$ is $\varphi(q)$ times a sum
+of nonnegative terms (library file on sums over all characters), while each
+$\operatorname{Re} S_e(\lfloor x \rfloor)$ is at most a constant $W(e)$
+plus $\log x$ for $e = 0$ and minus $\log x$ for $e = e_1, e_2$. Point
+masses are split off one at a time (\emph{EsumSplitPoint}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/character-totals.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Point masses}
+
+\begin{forthel}
+  Let $q,d,k,m,n,K,M,N$ denote natural numbers.
+  Let $x$ denote a real number.
+  \begin{definition}[PointRemoved]
+    Let $G,G'$ be maps such that $G$ is complex on characters modulo $q$ and $G'$ is complex on characters modulo $q$.
+    Let $f \in \chars{q}$.
+    $\esp{G'}{G}{f}{q}$ iff $G'(f) = \czero$ and for all $e \in \chars{q}$ if $e \neq f$ then $G'(e) = G(e)$.
+  \end{definition}
+
+  \begin{lemma}[RemovePointExists]
+    Assume $1 < q$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$.
+    Let $f \in \chars{q}$.
+    Then there exists a map $G'$ such that $G'$ is complex on characters modulo $q$ and $\esp{G'}{G}{f}{q}$.
+  \end{lemma}
+  \begin{proof}
+    For all $e \in \chars{q}$ we have $e \in \dom(G)$ and $G(e) \in \mathbb{C}$ (by ComplexOnCharacters).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+    Define \[ G'(e) = \begin{cases} \czero & : e = f \\ G(e) & : e \neq f \end{cases} \] for $e$ in $\chars{q}$.
+
+    Let us show that for all $e \in \chars{q}$ we have $e \in \dom(G')$ and $G'(e) \in \mathbb{C}$.
+    Let $e \in \chars{q}$.
+    $G(e) \in \mathbb{C}$.
+    Case $e = f$.
+
+    $G'(e) = \czero$.
+    End.
+    Case $e \neq f$.
+    $G'(e) = G(e)$.
+    End.
+    End.
+
+    $G'$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+    $G'(f) = \czero$.
+    For all $e \in \chars{q}$ if $e \neq f$ then $G'(e) = G(e)$.
+    $\esp{G'}{G}{f}{q}$ (by PointRemoved).
+  \end{proof}
+
+  \begin{lemma}[RealPartOfSum]
+    Let $z,w$ be complex numbers.
+    Then $\repart{\cadd{z}{w}} = \repart{z} + \repart{w}$.
+  \end{lemma}
+  \begin{proof}
+    $z = (\repart{z},\impart{z})$ and $w = (\repart{w},\impart{w})$ and $\repart{z}$ is a real number and $\impart{z}$ is a real number and $\repart{w}$ is a real number and $\impart{w}$ is a real number (by ComplexForm).
+    $\cadd{(\repart{z},\impart{z})}{(\repart{w},\impart{w})} = (\repart{z} + \repart{w},\impart{z} + \impart{w})$ (by SumOfPairs).
+    Hence the thesis (by PartsOfPair).
+  \end{proof}
+
+  \begin{theorem}[EsumSplitPoint]
+    Assume $1 < q$.
+    Let $G,G'$ be maps such that $G$ is complex on characters modulo $q$ and $G'$ is complex on characters modulo $q$.
+    Let $f \in \chars{q}$.
+    Assume $\esp{G'}{G}{f}{q}$.
+    Then $\chsum{G}{q} = \cadd{\chsum{G'}{q}}{G(f)}$.
+  \end{theorem}
+  \begin{proof}
+    (s0) $G'(f) = \czero$ and for all $e \in \chars{q}$ if $e \neq f$ then $G'(e) = G(e)$ (by PointRemoved).
+    $G(f) \in \mathbb{C}$ (by ComplexOnCharacters).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+    Define \[ P(e) = \begin{cases} G(f) & : e = f \\ \czero & : e \neq f \end{cases} \] for $e$ in $\chars{q}$.
+
+    Let us show that for all $e \in \chars{q}$ we have $e \in \dom(P)$ and $P(e) \in \mathbb{C}$.
+    Let $e \in \chars{q}$.
+    Case $e = f$. End.
+    Case $e \neq f$. End.
+    End.
+
+    $P$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+
+    (1) For all $e \in \chars{q}$ we have $G(e) = \cadd{G'(e)}{P(e)}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $G(e) \in \mathbb{C}$ (by ComplexOnCharacters).
+    $G(e)$ is a complex number (by ComplexNumber).
+    Case $e = f$.
+    $G'(e) = \czero$ (by s0).
+    $P(e) = G(f)$.
+
+    $\cadd{\czero}{G(e)} = G(e)$ (by ComplexZeroLaws).
+    End.
+    Case $e \neq f$.
+    $G'(e) = G(e)$ (by s0).
+    $P(e) = \czero$.
+    $\cadd{G(e)}{\czero} = G(e)$ (by ComplexNeutral).
+    End.
+    Qed.
+
+    [prover eprover]
+    $\eadd{G}{G'}{P}{q}$ (by 1, CharacterPointwiseSum).
+    $\chsum{G}{q} = \cadd{\chsum{G'}{q}}{\chsum{P}{q}}$ (by EsumAdd).
+    For all $e \in \chars{q}$ if $e \neq f$ then $P(e) = \czero$.
+    $\ept{P}{f}{q}$ (by PointSupport).
+    $\chsum{P}{q} = P(f)$ (by EsumPoint).
+    $P(f) = G(f)$.
+    [prover vampire]
+  \end{proof}
+\end{forthel}
+
+
+\section{One character at a time}
+
+\begin{forthel}
+  Let $q,d,k,m,n,K,M,N$ denote natural numbers.
+  Let $x$ denote a real number.
+
+  \begin{definition}[CharacterMangoldtSum]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    $\cms{e}{q}{N} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{N}$.
+  \end{definition}
+
+  \begin{lemma}[CmsFacts]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\cms{e}{q}{N}$ is a complex number and $\cms{e}{q}{N} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{N}$ and $\repart{\cms{e}{q}{N}}$ is a real number and $\repart{\cms{e}{q}{N}} \leq \cabs{\cms{e}{q}{N}}$.
+  \end{lemma}
+  \begin{proof}
+    $\csup{\twz{\chr{e}{q}}{\wov{\mang}}}{N}$ is a complex number (by TwistedMangoldtTerm).
+    $\cms{e}{q}{N} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{N}$ (by CharacterMangoldtSum).
+    $\cms{e}{q}{N}$ is a complex number.
+    $\repart{\cms{e}{q}{N}}$ is a real number and $\impart{\cms{e}{q}{N}}$ is a real number and $\cms{e}{q}{N} = (\repart{\cms{e}{q}{N}},\impart{\cms{e}{q}{N}})$ (by ComplexForm).
+    $\abs{\repart{\cms{e}{q}{N}}} \leq \cabs{(\repart{\cms{e}{q}{N}},\impart{\cms{e}{q}{N}})}$ (by PartsBound).
+
+    $\repart{\cms{e}{q}{N}} \leq \abs{\repart{\cms{e}{q}{N}}}$ (by AbsUpperBound).
+    $\cabs{\cms{e}{q}{N}}$ is a real number (by ModulusReal).
+    $\abs{\repart{\cms{e}{q}{N}}}$ is a real number.
+    $\abs{\repart{\cms{e}{q}{N}}} \leq \cabs{\cms{e}{q}{N}}$.
+    Hence $\repart{\cms{e}{q}{N}} \leq \cabs{\cms{e}{q}{N}}$ (by LessEqTransitive).
+  \end{proof}
+
+  \begin{definition}[NonzeroConstant]
+    $\bnv{q} = ((2 * q) + 3) + ((((2 * 2) * 2) * q) * (2 * 2))$.
+  \end{definition}
+
+  \begin{definition}[ZeroConstant]
+    $\bzr{q} = (((2 * 2) * 2) * q) * (2 * 2)$.
+  \end{definition}
+
+  \begin{definition}[PrincipalConstant]
+    Assume $1 < q$.
+    $\bpr{q} = \logn{q} + (((2 * 3) + (2 * 3)) + (((2 * 2) * ((2 * 2) * 2)) + 2))$.
+  \end{definition}
+
+  \begin{lemma}[ConstantsReal]
+    Assume $1 < q$.
+    Then $\bnv{q}$ is a real number and $0 \leq \bnv{q}$ and $\bzr{q}$ is a real number and $0 \leq \bzr{q}$ and $\bpr{q}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq q$ (by NaturalNonnegative).
+    $0 \leq (2 * 2) * 2$ (by ConstantFacts).
+    $0 \leq 2$ (by ConstantFacts).
+    $0 \leq 2 * 2$ (by ProductNonnegative).
+    $((2 * q) + 3) + ((((2 * 2) * 2) * q) * (2 * 2))$ is a real number and $0 \leq ((2 * q) + 3) + ((((2 * 2) * 2) * q) * (2 * 2))$ (by BoundConstant).
+    $\bnv{q} = ((2 * q) + 3) + ((((2 * 2) * 2) * q) * (2 * 2))$ (by NonzeroConstant).
+    $0 \leq \bnv{q}$.
+
+    $0 \leq ((2 * 2) * 2) * q$ (by ProductNonnegative).
+    $0 \leq (((2 * 2) * 2) * q) * (2 * 2)$ (by ProductNonnegative).
+    $\bzr{q} = (((2 * 2) * 2) * q) * (2 * 2)$ (by ZeroConstant).
+    $0 \leq \bzr{q}$.
+    $0 < q$ (by ZeroLessOne, LessTransitive).
+    $\logn{q}$ is a real number (by LogProperty).
+    Hence the thesis (by PrincipalConstant).
+  \end{proof}
+
+  \begin{definition}[NonvanishingAtOne]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    $\lvn{e}{q}$ iff $e \neq \zph{q}$ and $\lval{e}{q} \neq \czero$.
+  \end{definition}
+
+  \begin{lemma}[NonzeroUpper]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $\lvn{e}{q}$.
+    Then $0 < \cabs{\lval{e}{q}}$ and $\cabs{\cms{e}{q}{N}} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$ and $\repart{\cms{e}{q}{N}} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$.
+  \end{lemma}
+  \begin{proof}
+    $e \neq \zph{q}$ and $\lval{e}{q} \neq \czero$ (by NonvanishingAtOne).
+    [prover eprover]
+    $0 < \cabs{\lval{e}{q}}$ and $\cabs{\csup{\twz{\chr{e}{q}}{\wov{\mang}}}{N}} \leq (((2 * q) + 3) + ((((2 * 2) * 2) * q) * (2 * 2))) * (1/\cabs{\lval{e}{q}})$ (by NonvanishingBound).
+    [prover vampire]
+    $\bnv{q} = ((2 * q) + 3) + ((((2 * 2) * 2) * q) * (2 * 2))$ (by NonzeroConstant).
+    $\cms{e}{q}{N} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{N}$ and $\cms{e}{q}{N}$ is a complex number and $\repart{\cms{e}{q}{N}}$ is a real number and $\repart{\cms{e}{q}{N}} \leq \cabs{\cms{e}{q}{N}}$ (by CmsFacts).
+    $\cabs{\cms{e}{q}{N}} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$.
+    $\lval{e}{q}$ is a complex number (by LvalBound).
+
+    $\cabs{\lval{e}{q}}$ is a real number (by ModulusReal).
+    $\cabs{\lval{e}{q}}$ is nonzero (by ReciprocalPositive).
+    $\bnv{q}$ is a real number (by ConstantsReal).
+    $\bnv{q} * (1/\cabs{\lval{e}{q}})$ is a real number.
+    $\cabs{\cms{e}{q}{N}}$ is a real number (by ModulusReal).
+    Hence $\repart{\cms{e}{q}{N}} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$ (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[ZeroUpperAlgebra]
+    Let $s,l,b$ be real numbers.
+    Assume $\abs{s + l} \leq b$ and $0 \leq l$.
+    Then $s \leq b + (-l)$ and $s \leq b$.
+  \end{lemma}
+  \begin{proof}
+    $s + l \leq \abs{s + l}$ (by AbsUpperBound).
+    $s + l \leq b$ (by LessEqTransitive).
+    $(s + l) + (-l) \leq b + (-l)$ (by LessEqAdd).
+    $(s + l) - l = s$ (by AddSub).
+    $s \leq b + (-l)$.
+    $b - l \leq b$ (by SubNonnegative).
+    $b - l$ is a real number.
+    Hence $s \leq b$ (by LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[ZeroUpper]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $\lvz{e}{q}$.
+    Assume $1 \leq x$.
+    Then $0 < x$ and $\flr{x}$ is a natural number and $\repart{\cms{e}{q}{\flr{x}}} \leq \bzr{q} + (-\logn{x})$ and $\repart{\cms{e}{q}{\flr{x}}} \leq \bzr{q}$.
+  \end{lemma}
+  \begin{proof}
+    $e \neq \zph{q}$ and $\lval{e}{q} = \czero$ (by VanishingAtOne).
+    $0 < x$ and $\abs{\repart{\csup{\twz{\chr{e}{q}}{\wov{\mang}}}{\flr{x}}} + \logn{x}} \leq (((2 * 2) * 2) * q) * (2 * 2)$ (by VanishingBound).
+    $0 \leq x$ (by LessEq).
+    $\flr{x}$ is a natural number (by NatFloorProperty).
+    $\cms{e}{q}{\flr{x}} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{\flr{x}}$ and $\repart{\cms{e}{q}{\flr{x}}}$ is a real number (by CmsFacts).
+    $\bzr{q} = (((2 * 2) * 2) * q) * (2 * 2)$ (by ZeroConstant).
+
+    $\bzr{q}$ is a real number (by ConstantsReal).
+    $\logn{x}$ is a real number (by LogProperty).
+    $0 \leq \logn{x}$ (by LogNonnegative).
+    $\abs{\repart{\cms{e}{q}{\flr{x}}} + \logn{x}} \leq \bzr{q}$.
+    Hence the thesis (by ZeroUpperAlgebra).
+  \end{proof}
+
+  \begin{lemma}[ZeroUpperAll]
+    Assume $1 < q$.
+    Assume $1 \leq x$.
+    Then for all $e \in \chars{q}$ if $\lvz{e}{q}$ then $\repart{\cms{e}{q}{\flr{x}}} \leq \bzr{q} + (-\logn{x})$ and $\repart{\cms{e}{q}{\flr{x}}} \leq \bzr{q}$.
+  \end{lemma}
+  \begin{proof}
+    Let $e \in \chars{q}$.
+    Assume $\lvz{e}{q}$.
+    Hence the thesis (by ZeroUpper).
+  \end{proof}
+
+  \begin{lemma}[PrincipalUpper]
+    Assume $1 < q$.
+    Assume $1 \leq x$.
+    Then $0 < x$ and $\flr{x}$ is a natural number and $\zph{q} \in \chars{q}$ and $\repart{\cms{\zph{q}}{q}{\flr{x}}}$ is a real number and $\abs{\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x}} \leq \bpr{q}$ and $\repart{\cms{\zph{q}}{q}{\flr{x}}} \leq \bpr{q} + \logn{x}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    $0 < x$ and $\flr{x}$ is a natural number and $\abs{\repart{\csup{\twz{\chr{\zph{q}}{q}}{\wov{\mang}}}{\flr{x}}} - \logn{x}} \leq \logn{q} + (((2 * 3) + (2 * 3)) + (((2 * 2) * ((2 * 2) * 2)) + 2))$ (by PrincipalBound).
+    [prover vampire]
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\cms{\zph{q}}{q}{\flr{x}} = \csup{\twz{\chr{\zph{q}}{q}}{\wov{\mang}}}{\flr{x}}$ and $\repart{\cms{\zph{q}}{q}{\flr{x}}}$ is a real number (by CmsFacts).
+    $\bpr{q} = \logn{q} + (((2 * 3) + (2 * 3)) + (((2 * 2) * ((2 * 2) * 2)) + 2))$ (by PrincipalConstant).
+    $\bpr{q}$ is a real number (by ConstantsReal).
+    $\logn{x}$ is a real number (by LogProperty).
+
+    $\abs{\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x}} \leq \bpr{q}$.
+    $\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x}$ is a real number.
+    $\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x} \leq \abs{\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x}}$ (by AbsUpperBound).
+    $\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x} \leq \bpr{q}$ (by LessEqTransitive).
+    $\repart{\cms{\zph{q}}{q}{\flr{x}}} \leq \logn{x} + \bpr{q}$ (by SubBoundAbove).
+    $\logn{x} + \bpr{q} = \bpr{q} + \logn{x}$ (by AddCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\section{At most one zero}
+
+\begin{forthel}
+  Let $q,d,k,m,n,K,M,N$ denote natural numbers.
+  Let $x$ denote a real number.
+  \begin{lemma}[SumOverCharactersNonnegative]
+    Assume $1 < q$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$ and $\ers{G}{1}{N}{q}$.
+    Then $0 \leq \repart{\chsum{G}{q}}$.
+  \end{lemma}
+  \begin{proof}
+    $1 \in \Units{q}$ (by OneUnit).
+    $1 * 1 = 1$ (by MulOne).
+    $\rem{1}{q} = 1$ (by RemSmall, OneNatural).
+    $\rem{1 * 1}{q} = 1$.
+    $\invm{1}{1}{q}$ (by InverseResidue).
+
+    (s1) $1 \in \Units{q}$ and $\invm{1}{1}{q}$ and $G$ is complex on characters modulo $q$ and $\ers{G}{1}{N}{q}$.
+    [prover eprover]
+    $\chsum{G}{q} = (\nch{q} * \sumup{\rwt{1}{q}}{N},0)$ (by s1, ResidueIdentity).
+    [prover vampire]
+    $\rwt{1}{q}$ is a real sequence (by ResidueWeightValues, OneNatural).
+
+    For all natural numbers $i$ if $1 \leq i$ then $0 \leq \rwt{1}{q}(i)$ (by ResidueWeightValues, OneNatural).
+    $0 \leq \sumup{\rwt{1}{q}}{N}$ (by UptoNonnegative).
+    $\sumup{\rwt{1}{q}}{N}$ is a real number (by UptoReal).
+    $\nch{q}$ is a natural number (by EnumerationFacts).
+    $0 \leq \nch{q}$ (by NaturalNonnegative).
+    $0 \leq \nch{q} * \sumup{\rwt{1}{q}}{N}$ (by ProductNonnegative).
+    $\repart{(\nch{q} * \sumup{\rwt{1}{q}}{N},0)} = \nch{q} * \sumup{\rwt{1}{q}}{N}$ (by PartsOfPair).
+  \end{proof}
+
+  \begin{lemma}[InverseModulus]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$ and $\lval{e}{q} \neq \czero$.
+    Then $\cabs{\lval{e}{q}}$ is a real number and $0 < \cabs{\lval{e}{q}}$ and $\cabs{\lval{e}{q}} \neq 0$ and $\bnv{q} * (1/\cabs{\lval{e}{q}})$ is a real number and $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0) \in \mathbb{C}$.
+  \end{lemma}
+  \begin{proof}
+    $\lval{e}{q}$ is a complex number (by LvalBound).
+    $\cabs{\lval{e}{q}}$ is a real number (by ModulusReal).
+    $0 < \cabs{\lval{e}{q}}$ (by ModulusPositive).
+    $\cabs{\lval{e}{q}} \neq 0$ (by LessIrreflexive).
+    $\bnv{q}$ is a real number (by ConstantsReal).
+    $\bnv{q} * (1/\cabs{\lval{e}{q}})$ is a real number.
+    $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0) \in \mathbb{C}$ (by ComplexIntro).
+  \end{proof}
+
+  \begin{definition}[UpperMapProperty]
+    Assume $1 < q$.
+    Let $W$ be a map.
+    $\upmp{W}{q}$ iff $\dom(W) = \chars{q}$ and $W(\zph{q}) = (\bpr{q},0)$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then (if $\lval{e}{q} = \czero$ then $W(e) = (\bzr{q},0)$) and (if $\lval{e}{q} \neq \czero$ then $\cabs{\lval{e}{q}} \neq 0$ and $W(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$).
+  \end{definition}
+
+  \begin{lemma}[UpperMapExists]
+    Assume $1 < q$.
+    Then there exists a map $W$ such that $\upmp{W}{q}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\bnv{q}$ is a real number and $\bzr{q}$ is a real number and $\bpr{q}$ is a real number (by ConstantsReal).
+    (m1) For all $e \in \chars{q}$ if $e \neq \zph{q}$ and $\lval{e}{q} \neq \czero$ then $\cabs{\lval{e}{q}} \neq 0$ and $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0) \in \mathbb{C}$ (by InverseModulus).
+    $(\bzr{q},0) \in \mathbb{C}$ and $(\bpr{q},0) \in \mathbb{C}$ (by ComplexIntro).
+    Define \[ W(e) = \begin{cases} (\bpr{q},0) & : e = \zph{q} \\ (\bzr{q},0) & : e \neq \zph{q} \wedge \lval{e}{q} = \czero \\ (\bnv{q} * (1/\cabs{\lval{e}{q}}),0) & : e \neq \zph{q} \wedge \lval{e}{q} \neq \czero \end{cases} \] for $e$ in $\chars{q}$.
+    $W$ is a map and $\dom(W) = \chars{q}$.
+    $W(\zph{q}) = (\bpr{q},0)$.
+
+    Let us show that for all $e \in \chars{q}$ if $e \neq \zph{q}$ then (if $\lval{e}{q} = \czero$ then $W(e) = (\bzr{q},0)$) and (if $\lval{e}{q} \neq \czero$ then $\cabs{\lval{e}{q}} \neq 0$ and $W(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$).
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    If $\lval{e}{q} = \czero$ then $W(e) = (\bzr{q},0)$.
+    If $\lval{e}{q} \neq \czero$ then $\cabs{\lval{e}{q}} \neq 0$ (by m1).
+    If $\lval{e}{q} \neq \czero$ then $W(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$.
+    End.
+    Hence $\upmp{W}{q}$ (by UpperMapProperty).
+  \end{proof}
+  [prover vampire]
+
+  \begin{definition}[UpperMap]
+    Assume $1 < q$.
+    $\upm{q}$ is a map $W$ such that $\dom(W) = \chars{q}$ and $W(\zph{q}) = (\bpr{q},0)$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then (if $\lval{e}{q} = \czero$ then $W(e) = (\bzr{q},0)$) and (if $\lval{e}{q} \neq \czero$ then $\cabs{\lval{e}{q}} \neq 0$ and $W(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$).
+  \end{definition}
+
+  \begin{lemma}[UpperMapFacts]
+    Assume $1 < q$.
+    Then $\upm{q}$ is a map and $\upm{q}$ is complex on characters modulo $q$ and $\zph{q} \in \chars{q}$ and $\upm{q}(\zph{q}) = (\bpr{q},0)$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\upm{q}$ is a map and $\dom(\upm{q}) = \chars{q}$ and $\upm{q}(\zph{q}) = (\bpr{q},0)$ (by UpperMap).
+    $\bnv{q}$ is a real number and $\bzr{q}$ is a real number and $\bpr{q}$ is a real number (by ConstantsReal).
+    $(\bzr{q},0) \in \mathbb{C}$ and $(\bpr{q},0) \in \mathbb{C}$ (by ComplexIntro).
+
+    Let us show that for all $e \in \chars{q}$ we have $e \in \dom(\upm{q})$ and $\upm{q}(e) \in \mathbb{C}$.
+    Let $e \in \chars{q}$.
+    $e \in \dom(\upm{q})$.
+    Case $e = \zph{q}$. End.
+    Case $e \neq \zph{q}$ and $\lval{e}{q} = \czero$.
+
+    $\upm{q}(e) = (\bzr{q},0)$ (by UpperMap).
+    End.
+    Case $e \neq \zph{q}$ and $\lval{e}{q} \neq \czero$.
+    $\upm{q}(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$ (by UpperMap).
+    $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0) \in \mathbb{C}$ (by InverseModulus).
+    End.
+    End.
+
+    Hence $\upm{q}$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+  \end{proof}
+
+  \begin{definition}[ShiftMapProperty]
+    Assume $1 < q$.
+    Let $f,g \in \chars{q}$.
+    Let $l$ be a real number.
+    Let $P$ be a map.
+    $\shmp{P}{f}{g}{l}{q}$ iff $\dom(P) = \chars{q}$ and $P(\zph{q}) = (l,0)$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then (if $e = f$ or $e = g$ then $P(e) = (-l,0)$) and (if $e \neq f$ and $e \neq g$ then $P(e) = \czero$).
+  \end{definition}
+
+  \begin{lemma}[ShiftMapExists]
+    Assume $1 < q$.
+    Let $f,g \in \chars{q}$.
+    Let $l$ be a real number.
+    Then there exists a map $P$ such that $\shmp{P}{f}{g}{l}{q}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $(l,0) \in \mathbb{C}$ and $(-l,0) \in \mathbb{C}$ (by ComplexIntro).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+    Define \[ P(e) = \begin{cases} (l,0) & : e = \zph{q} \\ (-l,0) & : e \neq \zph{q} \wedge (e = f \vee e = g) \\ \czero & : e \neq \zph{q} \wedge e \neq f \wedge e \neq g \end{cases} \] for $e$ in $\chars{q}$.
+    $P$ is a map and $\dom(P) = \chars{q}$.
+    $P(\zph{q}) = (l,0)$.
+
+    Let us show that for all $e \in \chars{q}$ if $e \neq \zph{q}$ then (if $e = f$ or $e = g$ then $P(e) = (-l,0)$) and (if $e \neq f$ and $e \neq g$ then $P(e) = \czero$).
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    If $e = f$ or $e = g$ then $P(e) = (-l,0)$.
+    If $e \neq f$ and $e \neq g$ then $P(e) = \czero$.
+    End.
+    Hence $\shmp{P}{f}{g}{l}{q}$ (by ShiftMapProperty).
+  \end{proof}
+  [prover vampire]
+
+  \begin{definition}[ShiftMap]
+    Assume $1 < q$.
+    Let $f,g \in \chars{q}$.
+    Let $l$ be a real number.
+    $\shm{f}{g}{l}{q}$ is a map $P$ such that $\dom(P) = \chars{q}$ and $P(\zph{q}) = (l,0)$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then (if $e = f$ or $e = g$ then $P(e) = (-l,0)$) and (if $e \neq f$ and $e \neq g$ then $P(e) = \czero$).
+  \end{definition}
+
+  \begin{lemma}[ShiftMapFacts]
+    Assume $1 < q$.
+    Let $f,g \in \chars{q}$.
+    Let $l$ be a real number.
+    Then $\shm{f}{g}{l}{q}$ is a map and $\shm{f}{g}{l}{q}$ is complex on characters modulo $q$ and $\shm{f}{g}{l}{q}(\zph{q}) = (l,0)$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\shm{f}{g}{l}{q}$ is a map and $\dom(\shm{f}{g}{l}{q}) = \chars{q}$ and $\shm{f}{g}{l}{q}(\zph{q}) = (l,0)$ (by ShiftMap).
+    $(l,0) \in \mathbb{C}$ and $(-l,0) \in \mathbb{C}$ (by ComplexIntro).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+
+    Let us show that for all $e \in \chars{q}$ we have $e \in \dom(\shm{f}{g}{l}{q})$ and $\shm{f}{g}{l}{q}(e) \in \mathbb{C}$.
+    Let $e \in \chars{q}$.
+    $e \in \dom(\shm{f}{g}{l}{q})$.
+    Case $e = \zph{q}$. End.
+    Case $e \neq \zph{q}$ and ($e = f$ or $e = g$).
+
+    $\shm{f}{g}{l}{q}(e) = (-l,0)$ (by ShiftMap).
+    End.
+    Case $e \neq \zph{q}$ and $e \neq f$ and $e \neq g$.
+    $\shm{f}{g}{l}{q}(e) = \czero$ (by ShiftMap).
+    End.
+    End.
+
+    Hence $\shm{f}{g}{l}{q}$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+  \end{proof}
+
+  \begin{lemma}[ShiftMapSum]
+    Assume $1 < q$.
+    Let $f,g \in \chars{q}$.
+    Assume $f \neq \zph{q}$ and $g \neq \zph{q}$ and $f \neq g$.
+    Let $l$ be a real number.
+    Then $\repart{\chsum{\shm{f}{g}{l}{q}}{q}} = -l$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    (s0) $\shm{f}{g}{l}{q}$ is a map and $\shm{f}{g}{l}{q}$ is complex on characters modulo $q$ (by ShiftMapFacts).
+    [prover eprover]
+    Take a map $P'$ such that $P'$ is complex on characters modulo $q$ and $\esp{P'}{\shm{f}{g}{l}{q}}{\zph{q}}{q}$ (by RemovePointExists).
+    [prover vampire]
+    [prover eprover]
+    (s1) $\chsum{\shm{f}{g}{l}{q}}{q} = \cadd{\chsum{P'}{q}}{\shm{f}{g}{l}{q}(\zph{q})}$ (by s0, EsumSplitPoint).
+    [prover vampire]
+    (x1) $P'(\zph{q}) = \czero$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then $P'(e) = \shm{f}{g}{l}{q}(e)$ (by PointRemoved).
+
+    $\shm{f}{g}{l}{q}(\zph{q}) = (l,0)$ (by ShiftMapFacts).
+    $\chsum{\shm{f}{g}{l}{q}}{q} = \cadd{\chsum{P'}{q}}{(l,0)}$.
+    [prover eprover]
+    Take a map $P''$ such that $P''$ is complex on characters modulo $q$ and $\esp{P''}{P'}{f}{q}$ (by RemovePointExists).
+    [prover vampire]
+
+    [prover eprover]
+    $\chsum{P'}{q} = \cadd{\chsum{P''}{q}}{P'(f)}$ (by EsumSplitPoint).
+    [prover vampire]
+    (x2) $P''(f) = \czero$ and for all $e \in \chars{q}$ if $e \neq f$ then $P''(e) = P'(e)$ (by PointRemoved).
+    $P'(f) = \shm{f}{g}{l}{q}(f)$ (by x1).
+
+    $\shm{f}{g}{l}{q}(f) = (-l,0)$ (by ShiftMap).
+    $\chsum{P'}{q} = \cadd{\chsum{P''}{q}}{(-l,0)}$.
+    [prover eprover]
+    Take a map $P'''$ such that $P'''$ is complex on characters modulo $q$ and $\esp{P'''}{P''}{g}{q}$ (by RemovePointExists).
+    [prover vampire]
+    [prover eprover]
+    $\chsum{P''}{q} = \cadd{\chsum{P'''}{q}}{P''(g)}$ (by EsumSplitPoint).
+    [prover vampire]
+    (x3) $P'''(g) = \czero$ and for all $e \in \chars{q}$ if $e \neq g$ then $P'''(e) = P''(e)$ (by PointRemoved).
+
+    $P''(g) = P'(g)$ (by x2).
+    $P'(g) = \shm{f}{g}{l}{q}(g)$ (by x1).
+    $\shm{f}{g}{l}{q}(g) = (-l,0)$ (by ShiftMap).
+    $\chsum{P''}{q} = \cadd{\chsum{P'''}{q}}{(-l,0)}$.
+
+    (1) For all $e \in \chars{q}$ we have $P'''(e) = \czero$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    Case $e = g$. End.
+    Case $e \neq g$ and $e = f$.
+    $P'''(e) = P''(e)$ (by x3).
+    End.
+    Case $e \neq g$ and $e \neq f$ and $e = \zph{q}$.
+
+    $P'''(e) = P''(e)$ (by x3).
+    $P''(e) = P'(e)$ (by x2).
+    End.
+    Case $e \neq g$ and $e \neq f$ and $e \neq \zph{q}$.
+    $P'''(e) = P''(e)$ (by x3).
+
+    $P''(e) = P'(e)$ (by x2).
+    $P'(e) = \shm{f}{g}{l}{q}(e)$ (by x1).
+    $\shm{f}{g}{l}{q}(e) = \czero$ (by ShiftMap).
+    End.
+    Qed.
+
+    $\chsum{P'''}{q} = \czero$ (by 1, EsumZeroTerms).
+    $\czero = (0,0)$ (by ComplexConstants).
+    $-l$ is a real number.
+    $\cadd{(0,0)}{(-l,0)} = (0 + (-l),0 + 0)$ (by SumOfPairs).
+    $\chsum{P''}{q} = (0 + (-l),0 + 0)$.
+    $0 + (-l)$ is a real number and $0 + 0$ is a real number.
+    $\cadd{(0 + (-l),0 + 0)}{(-l,0)} = ((0 + (-l)) + (-l),(0 + 0) + 0)$ (by SumOfPairs).
+
+    $\chsum{P'}{q} = ((0 + (-l)) + (-l),(0 + 0) + 0)$.
+    $(0 + (-l)) + (-l)$ is a real number and $(0 + 0) + 0$ is a real number.
+    $\cadd{((0 + (-l)) + (-l),(0 + 0) + 0)}{(l,0)} = (((0 + (-l)) + (-l)) + l,((0 + 0) + 0) + 0)$ (by SumOfPairs).
+    $\chsum{\shm{f}{g}{l}{q}}{q} = (((0 + (-l)) + (-l)) + l,((0 + 0) + 0) + 0)$.
+    $\repart{(((0 + (-l)) + (-l)) + l,((0 + 0) + 0) + 0)} = ((0 + (-l)) + (-l)) + l$ (by PartsOfPair).
+    $0 + (-l) = -l$ (by ZeroAdd).
+    $((-l) - l) + l = -l$ (by SubAdd).
+    $((0 + (-l)) + (-l)) + l = -l$.
+  \end{proof}
+
+  \begin{theorem}[AtMostOneZero]
+    Assume $1 < q$.
+    Let $f,g \in \chars{q}$.
+    Assume $f \neq \zph{q}$ and $g \neq \zph{q}$ and $\lval{f}{q} = \czero$ and $\lval{g}{q} = \czero$.
+    Then $f = g$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    Then $f \neq g$.
+    $\upm{q}$ is a map and $\upm{q}$ is complex on characters modulo $q$ and $\zph{q} \in \chars{q}$ and $\upm{q}(\zph{q}) = (\bpr{q},0)$ (by UpperMapFacts).
+    $\chsum{\upm{q}}{q}$ is a complex number (by EsumFacts).
+    $\repart{\chsum{\upm{q}}{q}}$ is a real number (by ComplexForm).
+    Take a natural number $n$ such that $0 < n$ and $\repart{\chsum{\upm{q}}{q}} < \logn{n}$ (by LogUnbounded).
+
+    $n \neq 0$ (by LessIrreflexive).
+    $1 \leq n$ (by NonzeroPositive).
+    (y1) $n$ is a real number and $1 \leq n$.
+    (zu) For all $e \in \chars{q}$ if $\lvz{e}{q}$ then $\repart{\cms{e}{q}{\flr{n}}} \leq \bzr{q} + (-\logn{n})$ and $\repart{\cms{e}{q}{\flr{n}}} \leq \bzr{q}$ (by y1, ZeroUpperAll).
+    $0 \leq n$ and $\flr{n} = n$ (by NatFloorOfNatural).
+
+    $\logn{n}$ is a real number (by LogProperty).
+    Take a real number $l$ such that $l = \logn{n}$.
+    [prover eprover]
+    $\repart{\chsum{\shm{f}{g}{l}{q}}{q}} = -l$ (by ShiftMapSum).
+    [prover vampire]
+    $\shm{f}{g}{l}{q}$ is a map and $\shm{f}{g}{l}{q}$ is complex on characters modulo $q$ and $\shm{f}{g}{l}{q}(\zph{q}) = (l,0)$ (by ShiftMapFacts).
+
+    For all $e \in \chars{q}$ we have $\cms{e}{q}{n} \in \mathbb{C}$.
+    Proof.
+    Let $e \in \chars{q}$.
+    $\cms{e}{q}{n}$ is a complex number (by CmsFacts).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $G(e) = \cms{e}{q}{n}$ for $e$ in $\chars{q}$.
+    For all $e \in \chars{q}$ we have $e \in \dom(G)$ and $G(e) \in \mathbb{C}$.
+    $G$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+
+    For all $e \in \chars{q}$ $\upm{q}(e)$ is a complex number and $\shm{f}{g}{l}{q}(e)$ is a complex number and $\cadd{\upm{q}(e)}{\shm{f}{g}{l}{q}(e)} \in \mathbb{C}$.
+    Proof.
+    Let $e \in \chars{q}$.
+    $\upm{q}(e) \in \mathbb{C}$ and $\shm{f}{g}{l}{q}(e) \in \mathbb{C}$ (by ComplexOnCharacters).
+    $\upm{q}(e)$ is a complex number and $\shm{f}{g}{l}{q}(e)$ is a complex number (by ComplexNumber).
+    $\cadd{\upm{q}(e)}{\shm{f}{g}{l}{q}(e)}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $U(e) = \cadd{\upm{q}(e)}{\shm{f}{g}{l}{q}(e)}$ for $e$ in $\chars{q}$.
+    For all $e \in \chars{q}$ we have $e \in \dom(U)$ and $U(e) \in \mathbb{C}$.
+    $U$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+    $1 \in \Units{q}$ (by OneUnit).
+
+    (4) For all $e \in \chars{q}$ we have $G(e) = \cmul{\chr{e}{q}(1)}{\csup{\twz{\chr{e}{q}}{\wov{\mang}}}{n}}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $\chr{e}{q}(1) = \cone$ (by ChrOne).
+    $\cms{e}{q}{n}$ is a complex number and $\cms{e}{q}{n} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{n}$ (by CmsFacts).
+    $\cmul{\cone}{\cms{e}{q}{n}} = \cms{e}{q}{n}$ (by ComplexNeutral).
+    $G(e) = \cms{e}{q}{n}$.
+    Qed.
+
+    $\ers{G}{1}{n}{q}$ (by 4, ResidueMap).
+
+    (1) $0 \leq \repart{\chsum{G}{q}}$ (by SumOverCharactersNonnegative).
+
+    $\bnv{q}$ is a real number and $\bzr{q}$ is a real number and $\bpr{q}$ is a real number (by ConstantsReal).
+
+    (2) For all $e \in \chars{q}$ we have $\repart{G(e)} \leq \repart{U(e)}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $G(e) = \cms{e}{q}{n}$.
+    $U(e) = \cadd{\upm{q}(e)}{\shm{f}{g}{l}{q}(e)}$.
+
+    Case $e = \zph{q}$.
+    $\upm{q}(e) = (\bpr{q},0)$ and $\shm{f}{g}{l}{q}(e) = (l,0)$.
+    $\cadd{(\bpr{q},0)}{(l,0)} = (\bpr{q} + l,0 + 0)$ (by SumOfPairs).
+    $\repart{(\bpr{q} + l,0 + 0)} = \bpr{q} + l$ (by PartsOfPair).
+    $\repart{U(e)} = \bpr{q} + l$.
+
+    [prover eprover]
+    $\repart{\cms{\zph{q}}{q}{\flr{n}}} \leq \bpr{q} + \logn{n}$ (by y1, PrincipalUpper).
+    [prover vampire]
+    $\repart{\cms{\zph{q}}{q}{n}} \leq \bpr{q} + l$.
+    End.
+
+    Case $e \neq \zph{q}$ and ($e = f$ or $e = g$).
+    $\lval{e}{q} = \czero$.
+    $\lvz{e}{q}$ (by VanishingAtOne).
+    $\upm{q}(e) = (\bzr{q},0)$ (by UpperMap).
+    [prover eprover]
+    $\shm{f}{g}{l}{q}(e) = (-l,0)$ (by ShiftMap).
+    [prover vampire]
+    $-l$ is a real number.
+
+    $\cadd{(\bzr{q},0)}{(-l,0)} = (\bzr{q} + (-l),0 + 0)$ (by SumOfPairs).
+    $\repart{(\bzr{q} + (-l),0 + 0)} = \bzr{q} + (-l)$ (by PartsOfPair).
+    $\repart{U(e)} = \bzr{q} + (-l)$.
+    $\repart{\cms{e}{q}{\flr{n}}} \leq \bzr{q} + (-\logn{n})$ (by zu).
+    $\repart{\cms{e}{q}{n}} \leq \bzr{q} + (-l)$.
+    End.
+
+    Case $e \neq \zph{q}$ and $e \neq f$ and $e \neq g$ and $\lval{e}{q} = \czero$.
+    $\lvz{e}{q}$ (by VanishingAtOne).
+    $\upm{q}(e) = (\bzr{q},0)$ (by UpperMap).
+    [prover eprover]
+    $\shm{f}{g}{l}{q}(e) = \czero$ (by ShiftMap).
+    [prover vampire]
+    $(\bzr{q},0)$ is a complex number (by ComplexIntro).
+    $\cadd{(\bzr{q},0)}{\czero} = (\bzr{q},0)$ (by ComplexNeutral).
+
+    $\repart{(\bzr{q},0)} = \bzr{q}$ (by PartsOfPair).
+    $\repart{U(e)} = \bzr{q}$.
+    $\repart{\cms{e}{q}{\flr{n}}} \leq \bzr{q}$ (by zu).
+    $\repart{\cms{e}{q}{n}} \leq \bzr{q}$.
+    End.
+
+    Case $e \neq \zph{q}$ and $e \neq f$ and $e \neq g$ and $\lval{e}{q} \neq \czero$.
+    $\lvn{e}{q}$ (by NonvanishingAtOne).
+    [prover eprover]
+    $0 < \cabs{\lval{e}{q}}$ and $\repart{\cms{e}{q}{n}} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$ (by NonzeroUpper).
+    [prover vampire]
+    $\cabs{\lval{e}{q}} \neq 0$ and $\bnv{q} * (1/\cabs{\lval{e}{q}})$ is a real number (by InverseModulus).
+    $\upm{q}(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$ (by UpperMap).
+    $\shm{f}{g}{l}{q}(e) = \czero$ (by ShiftMap).
+
+    $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$ is a complex number (by ComplexIntro).
+    $\cadd{(\bnv{q} * (1/\cabs{\lval{e}{q}}),0)}{\czero} = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$ (by ComplexNeutral).
+    $\repart{(\bnv{q} * (1/\cabs{\lval{e}{q}}),0)} = \bnv{q} * (1/\cabs{\lval{e}{q}})$ (by PartsOfPair).
+    $\repart{U(e)} = \bnv{q} * (1/\cabs{\lval{e}{q}})$.
+    End.
+    Qed.
+
+    $\ele{G}{U}{q}$ (by 2, RealPartsBelow).
+
+    (3) $\repart{\chsum{G}{q}} \leq \repart{\chsum{U}{q}}$ (by EsumRealCompare).
+
+    For all $e \in \chars{q}$ we have $U(e) = \cadd{\upm{q}(e)}{\shm{f}{g}{l}{q}(e)}$.
+    $\eadd{U}{\upm{q}}{\shm{f}{g}{l}{q}}{q}$ (by CharacterPointwiseSum).
+    $\chsum{U}{q} = \cadd{\chsum{\upm{q}}{q}}{\chsum{\shm{f}{g}{l}{q}}{q}}$ (by EsumAdd).
+    $\chsum{\shm{f}{g}{l}{q}}{q}$ is a complex number (by EsumFacts).
+    [prover eprover]
+    $\repart{\cadd{\chsum{\upm{q}}{q}}{\chsum{\shm{f}{g}{l}{q}}{q}}} = \repart{\chsum{\upm{q}}{q}} + \repart{\chsum{\shm{f}{g}{l}{q}}{q}}$ (by RealPartOfSum).
+    [prover vampire]
+    $\repart{\chsum{U}{q}} = \repart{\chsum{\upm{q}}{q}} + (-l)$.
+    $\repart{\chsum{\upm{q}}{q}} < l$.
+
+    $\repart{\chsum{\upm{q}}{q}} + (-l) < l + (-l)$ (by LessAdd).
+    $l - l = 0$ (by SubSelf).
+    $\repart{\chsum{U}{q}} < 0$.
+    $\chsum{G}{q}$ is a complex number and $\chsum{U}{q}$ is a complex number (by EsumFacts).
+    $\repart{\chsum{G}{q}}$ is a real number and $\repart{\chsum{U}{q}}$ is a real number (by ComplexForm).
+
+    $\repart{\chsum{G}{q}} < 0$ (by 3, LessEqLess).
+    $0 < 0$ (by 1, LessEqLess).
+    [prover eprover]
+    Contradiction (by LessIrreflexive).
+    [prover vampire]
+  \end{proof}
+\end{forthel}
+
+\section{No zeros}
+
+\begin{forthel}
+  Let $q,d,k,m,n,K,M,N$ denote natural numbers.
+  Let $x$ denote a real number.
+
+  \begin{lemma}[PhaseSumZeroLeft]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\zph{q} \in \chars{q}$ and $\phs{\zph{q}}{e}{q} = e$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ and for all $x \in \Units{q}$ we have $\zph{q}(x) = 0$ (by ZeroPhaseFacts).
+    $\phs{\zph{q}}{e}{q} \in \chars{q}$ and for all $x \in \Units{q}$ we have $\phs{\zph{q}}{e}{q}(x) = \frc{\zph{q}(x) + e(x)}$ (by PhaseSumFacts).
+
+    (9) For all $x \in \Units{q}$ we have $\phs{\zph{q}}{e}{q}(x) = e(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $e(x)$ is a real number and $0 \leq e(x)$ and $e(x) < 1$ (by CharacterValues).
+    $0 + e(x) = e(x)$ (by ZeroAdd).
+    $\frc{e(x)} = e(x)$ (by FrcSmall).
+    Qed.
+
+    $\dom(\phs{\zph{q}}{e}{q}) = \Units{q}$ and $\dom(e) = \Units{q}$ (by CharacterFacts).
+    $\phs{\zph{q}}{e}{q}$ is a map and $e$ is a map (by CharacterFacts, PhaseMap).
+    $\cag{\phs{\zph{q}}{e}{q}}{e}{q}$ (by 9, AgreeOnUnits).
+    Hence the thesis (by CharacterEquality).
+  \end{proof}
+
+  \begin{lemma}[SelfConjugateReal]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $\phn{e}{q} = e$.
+    Then $e$ is selfconjugate modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ and $\phs{\zph{q}}{e}{q} = e$ (by PhaseSumZeroLeft).
+    [prover eprover]
+    $\phs{\phs{\zph{q}}{e}{q}}{\phn{e}{q}}{q} = \zph{q}$ (by PhaseCancel).
+    [prover vampire]
+    Hence $\phs{e}{e}{q} = \zph{q}$.
+    Hence the thesis (by RealCharacter).
+  \end{proof}
+
+  \begin{theorem}[NoZero]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then $\lval{e}{q} \neq \czero$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    [prover eprover]
+    Then $\phn{e}{q} \in \chars{q}$ and $\phn{e}{q} \neq \zph{q}$ and $\lval{\phn{e}{q}}{q} = \czero$ (by LvalConjugateZero).
+    [prover vampire]
+    [prover eprover]
+
+    $\phn{e}{q} = e$ (by AtMostOneZero).
+    [prover vampire]
+    Hence $e$ is selfconjugate modulo $q$ (by SelfConjugateReal).
+    Hence $\lval{e}{q} \neq \czero$ (by RealCharacterNonvanishing).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+
+
+\section{Mertens' estimate in a residue class}
+
+\begin{forthel}
+  Let $q,d,k,m,n,K,M,N$ denote natural numbers.
+  Let $x$ denote a real number.
+  \begin{definition}[BoundMapProperty]
+    Assume $1 < q$.
+    Let $H$ be a map.
+    $\bdmp{H}{q}$ iff $\dom(H) = \chars{q}$ and $H(\zph{q}) = \czero$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then $\cabs{\lval{e}{q}} \neq 0$ and $H(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$.
+  \end{definition}
+
+  \begin{lemma}[BoundMapExists]
+    Assume $1 < q$.
+    Then there exists a map $H$ such that $\bdmp{H}{q}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+
+    (1) For all $e \in \chars{q}$ if $e \neq \zph{q}$ then $\cabs{\lval{e}{q}} \neq 0$ and $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0) \in \mathbb{C}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    $\lval{e}{q} \neq \czero$ (by NoZero).
+    Hence the thesis (by InverseModulus).
+    Qed.
+
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+    Define \[ H(e) = \begin{cases} \czero & : e = \zph{q} \\ (\bnv{q} * (1/\cabs{\lval{e}{q}}),0) & : e \neq \zph{q} \end{cases} \] for $e$ in $\chars{q}$.
+    $H$ is a map and $\dom(H) = \chars{q}$.
+    $H(\zph{q}) = \czero$.
+
+    Let us show that for all $e \in \chars{q}$ if $e \neq \zph{q}$ then $\cabs{\lval{e}{q}} \neq 0$ and $H(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    $\cabs{\lval{e}{q}} \neq 0$ (by 1).
+    $H(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$.
+    End.
+    Hence $\bdmp{H}{q}$ (by BoundMapProperty).
+  \end{proof}
+  [prover vampire]
+
+  \begin{definition}[BoundMap]
+    Assume $1 < q$.
+    $\bdm{q}$ is a map $H$ such that $\dom(H) = \chars{q}$ and $H(\zph{q}) = \czero$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then $\cabs{\lval{e}{q}} \neq 0$ and $H(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$.
+  \end{definition}
+
+  \begin{lemma}[BoundMapFacts]
+    Assume $1 < q$.
+    Then $\bdm{q}$ is a map and $\bdm{q}$ is complex on characters modulo $q$ and $\bdm{q}(\zph{q}) = \czero$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\bdm{q}$ is a map and $\dom(\bdm{q}) = \chars{q}$ and $\bdm{q}(\zph{q}) = \czero$ (by BoundMap).
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\czero \in \mathbb{C}$ (by ComplexNumber).
+
+    Let us show that for all $e \in \chars{q}$ we have $e \in \dom(\bdm{q})$ and $\bdm{q}(e) \in \mathbb{C}$.
+    Let $e \in \chars{q}$.
+    $e \in \dom(\bdm{q})$.
+    Case $e = \zph{q}$. End.
+    Case $e \neq \zph{q}$.
+
+    $\bdm{q}(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$ (by BoundMap).
+    $\lval{e}{q} \neq \czero$ (by NoZero).
+    [prover eprover]
+    $(\bnv{q} * (1/\cabs{\lval{e}{q}}),0) \in \mathbb{C}$ (by InverseModulus).
+    [prover vampire]
+    End.
+    End.
+
+    Hence $\bdm{q}$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+  \end{proof}
+
+  \begin{lemma}[ResidueAlgebra]
+    Let $A,S,l,c,b$ be real numbers.
+    Assume $\abs{A} \leq c$ and $\abs{S - l} \leq b$.
+    Then $\abs{(A + S) - l} \leq c + b$.
+  \end{lemma}
+  \begin{proof}
+    $S - l$ is a real number.
+    $\abs{A}$ is a real number and $\abs{S - l}$ is a real number.
+    (3) $\abs{A} + \abs{S - l} \leq c + b$ (by LessEqAddBoth).
+    (1) $(A + S) + (-l) = A + (S + (-l))$ (by AddAssociative).
+    (2) $\abs{A + (S - l)} \leq \abs{A} + \abs{S - l}$ (by TriangleInequality).
+
+    $\abs{A + (S - l)}$ is a real number and $\abs{A} + \abs{S - l}$ is a real number and $c + b$ is a real number.
+    $\abs{A + (S - l)} \leq c + b$ (by 2, 3, LessEqTransitive).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[MertensBound]
+    Assume $1 < q$.
+    Let $a \in \Units{q}$.
+    Let $C$ be a real number.
+    $\rmb{a}{q}{C}$ iff for all real numbers $x$ if $1 \leq x$ then $0 \leq x$ and $\abs{(\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}}) - \logn{x}} \leq C$.
+  \end{definition}
+
+  \begin{theorem}[ResidueMertens]
+    Assume $1 < q$.
+    Let $a \in \Units{q}$.
+    Then there exists a real number $C$ such that $\rmb{a}{q}{C}$.
+  \end{theorem}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\bdm{q}$ is a map and $\bdm{q}$ is complex on characters modulo $q$ and $\bdm{q}(\zph{q}) = \czero$ (by BoundMapFacts).
+    $\chsum{\bdm{q}}{q}$ is a complex number (by EsumFacts).
+    $\repart{\chsum{\bdm{q}}{q}}$ is a real number (by ComplexForm).
+    $\bnv{q}$ is a real number and $\bpr{q}$ is a real number (by ConstantsReal).
+    Take a real number $C$ such that $C = \repart{\chsum{\bdm{q}}{q}} + \bpr{q}$.
+
+    $a$ is a natural number (by UnitFacts).
+    $\rwt{a}{q}$ is a real sequence (by ResidueWeightValues).
+    Take $a' \in \Units{q}$ such that $\rem{a * a'}{q} = 1$ and $\rem{a' * a}{q} = 1$ (by UnitInverse).
+    $a'$ is a natural number and $\rem{a'}{q} = a'$ (by UnitFacts).
+    $\rem{a'}{q} \in \Units{q}$.
+    $\nch{q} = \totient{q}$ (by CharacterNumber).
+    $\nch{q}$ is a natural number (by EnumerationFacts).
+
+    Let us show that for all real numbers $x$ if $1 \leq x$ then $0 \leq x$ and $\abs{(\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}}) - \logn{x}} \leq C$.
+    Let $x$ be a real number.
+    Assume $1 \leq x$.
+    (z0) $0 < x$ and $\flr{x}$ is a natural number and $\repart{\cms{\zph{q}}{q}{\flr{x}}}$ is a real number and $\abs{\repart{\cms{\zph{q}}{q}{\flr{x}}} - \logn{x}} \leq \bpr{q}$ (by PrincipalUpper).
+    $0 \leq x$ (by LessEq).
+    $\logn{x}$ is a real number (by LogProperty).
+    $\sumup{\rwt{a}{q}}{\flr{x}}$ is a real number (by UptoReal).
+
+    For all $e \in \chars{q}$ $\chr{e}{q}(a')$ is a complex number and $\cms{e}{q}{\flr{x}}$ is a complex number and $\cmul{\chr{e}{q}(a')}{\cms{e}{q}{\flr{x}}} \in \mathbb{C}$.
+    Proof.
+    Let $e \in \chars{q}$.
+    $\chr{e}{q}(a')$ is a complex number (by ChrValues).
+    $\cms{e}{q}{\flr{x}}$ is a complex number (by CmsFacts).
+    $\cmul{\chr{e}{q}(a')}{\cms{e}{q}{\flr{x}}}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $G(e) = \cmul{\chr{e}{q}(a')}{\cms{e}{q}{\flr{x}}}$ for $e$ in $\chars{q}$.
+    For all $e \in \chars{q}$ we have $e \in \dom(G)$ and $G(e) \in \mathbb{C}$.
+    $G$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+
+    (3) For all $e \in \chars{q}$ we have $G(e) = \cmul{\chr{e}{q}(a')}{\csup{\twz{\chr{e}{q}}{\wov{\mang}}}{\flr{x}}}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $G(e) = \cmul{\chr{e}{q}(a')}{\cms{e}{q}{\flr{x}}}$.
+    $\cms{e}{q}{\flr{x}} = \csup{\twz{\chr{e}{q}}{\wov{\mang}}}{\flr{x}}$ (by CmsFacts).
+    Qed.
+
+    $\ers{G}{a'}{\flr{x}}{q}$ (by 3, ResidueMap).
+    $\invm{a}{a'}{q}$ (by InverseResidue).
+    (s2) $a \in \Units{q}$ and $a' \in \Units{q}$ and $\invm{a}{a'}{q}$ and $\flr{x}$ is a natural number and $G$ is complex on characters modulo $q$ and $\ers{G}{a'}{\flr{x}}{q}$.
+    [prover eprover]
+    $\chsum{G}{q} = (\nch{q} * \sumup{\rwt{a}{q}}{\flr{x}},0)$ (by s2, ResidueIdentity).
+
+    [prover vampire]
+    [prover eprover]
+    Take a map $G'$ such that $G'$ is complex on characters modulo $q$ and $\esp{G'}{G}{\zph{q}}{q}$ (by RemovePointExists).
+    [prover vampire]
+    [prover eprover]
+
+    (z1) $G'(\zph{q}) = \czero$ and for all $e \in \chars{q}$ if $e \neq \zph{q}$ then $G'(e) = G(e)$ (by PointRemoved).
+    [prover vampire]
+    [prover eprover]
+    $\chsum{G}{q} = \cadd{\chsum{G'}{q}}{G(\zph{q})}$ (by EsumSplitPoint).
+    [prover vampire]
+
+    (1) $G(\zph{q}) = \cms{\zph{q}}{q}{\flr{x}}$.
+
+    Proof.
+    $G(\zph{q}) = \cmul{\chr{\zph{q}}{q}(a')}{\cms{\zph{q}}{q}{\flr{x}}}$.
+    [prover eprover]
+    $\chr{\zph{q}}{q}(a') = \cone$ (by ChrPrincipal).
+    [prover vampire]
+    $\cms{\zph{q}}{q}{\flr{x}}$ is a complex number (by CmsFacts).
+    $\cmul{\cone}{\cms{\zph{q}}{q}{\flr{x}}} = \cms{\zph{q}}{q}{\flr{x}}$ (by ComplexNeutral).
+    Qed.
+
+    (2) For all $e \in \chars{q}$ we have $\cabs{G'(e)} \leq \repart{\bdm{q}(e)}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    Case $e = \zph{q}$.
+    $G'(e) = \czero$ and $\bdm{q}(e) = \czero$.
+    $\cabs{\czero} = 0$ (by ModulusOfConstants).
+    $\czero = (0,0)$ (by ComplexConstants).
+    $\repart{(0,0)} = 0$ (by PartsOfPair).
+    $\repart{\czero} = 0$.
+
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+    Case $e \neq \zph{q}$.
+    $\lval{e}{q} \neq \czero$ (by NoZero).
+    $\lvn{e}{q}$ (by NonvanishingAtOne).
+
+    [prover eprover]
+    $0 < \cabs{\lval{e}{q}}$ and $\cabs{\cms{e}{q}{\flr{x}}} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$ (by NonzeroUpper).
+    [prover vampire]
+    $\cabs{\lval{e}{q}} \neq 0$ and $\bnv{q} * (1/\cabs{\lval{e}{q}})$ is a real number (by InverseModulus).
+    $G'(e) = G(e)$ (by z1).
+    $G(e) = \cmul{\chr{e}{q}(a')}{\cms{e}{q}{\flr{x}}}$.
+
+    $\chr{e}{q}(a')$ is a complex number (by ChrValues).
+    $\cms{e}{q}{\flr{x}}$ is a complex number (by CmsFacts).
+    (m0) $\cabs{\cmul{\chr{e}{q}(a')}{\cms{e}{q}{\flr{x}}}} = \cabs{\chr{e}{q}(a')} * \cabs{\cms{e}{q}{\flr{x}}}$ (by ModulusProduct).
+    (m1) $\cabs{\chr{e}{q}(a')} \leq 1$ (by ChrModulus).
+    $\cabs{\chr{e}{q}(a')}$ is a real number (by ModulusReal).
+
+    (m2) $\cabs{\cms{e}{q}{\flr{x}}}$ is a real number and $0 \leq \cabs{\cms{e}{q}{\flr{x}}}$ (by ModulusReal).
+    Take real numbers $u,v$ such that $u = \cabs{\chr{e}{q}(a')}$ and $v = \cabs{\cms{e}{q}{\flr{x}}}$.
+    [prover eprover]
+    (m3) $u * v \leq 1 * v$ (by m1, m2, LessEqMulRight).
+    [prover vampire]
+    (m4) $1 * v = v$ (by OneMul).
+
+    $\cabs{G'(e)} \leq \cabs{\cms{e}{q}{\flr{x}}}$ (by m0, m3, m4).
+    $\bdm{q}(e) = (\bnv{q} * (1/\cabs{\lval{e}{q}}),0)$ (by BoundMap).
+    $\repart{(\bnv{q} * (1/\cabs{\lval{e}{q}}),0)} = \bnv{q} * (1/\cabs{\lval{e}{q}})$ (by PartsOfPair).
+    $\repart{\bdm{q}(e)} = \bnv{q} * (1/\cabs{\lval{e}{q}})$.
+    $\cabs{G'(e)}$ is a real number.
+    $\cabs{G'(e)} \leq \bnv{q} * (1/\cabs{\lval{e}{q}})$ (by LessEqTransitive).
+    End.
+    Qed.
+
+    $\eml{G'}{\bdm{q}}{q}$ (by 2, ModuliBelow).
+    $\cabs{\chsum{G'}{q}} \leq \repart{\chsum{\bdm{q}}{q}}$ (by EsumModulusBound).
+    $\chsum{G'}{q}$ is a complex number (by EsumFacts).
+    $\cms{\zph{q}}{q}{\flr{x}}$ is a complex number (by CmsFacts).
+    $\repart{\cadd{\chsum{G'}{q}}{\cms{\zph{q}}{q}{\flr{x}}}} = \repart{\chsum{G'}{q}} + \repart{\cms{\zph{q}}{q}{\flr{x}}}$ (by RealPartOfSum).
+
+    $\repart{\chsum{G}{q}} = \repart{\chsum{G'}{q}} + \repart{\cms{\zph{q}}{q}{\flr{x}}}$ (by 1).
+    $\nch{q} * \sumup{\rwt{a}{q}}{\flr{x}}$ is a real number.
+    $\repart{(\nch{q} * \sumup{\rwt{a}{q}}{\flr{x}},0)} = \nch{q} * \sumup{\rwt{a}{q}}{\flr{x}}$ (by PartsOfPair).
+    $\repart{\chsum{G}{q}} = \totient{q} * \sumup{\rwt{a}{q}}{\flr{x}}$.
+    $\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}} = \repart{\chsum{G'}{q}} + \repart{\cms{\zph{q}}{q}{\flr{x}}}$.
+
+    $\repart{\chsum{G'}{q}}$ is a real number and $\impart{\chsum{G'}{q}}$ is a real number and $\chsum{G'}{q} = (\repart{\chsum{G'}{q}},\impart{\chsum{G'}{q}})$ (by ComplexForm).
+    $\abs{\repart{\chsum{G'}{q}}} \leq \cabs{(\repart{\chsum{G'}{q}},\impart{\chsum{G'}{q}})}$ (by PartsBound).
+    $\cabs{\chsum{G'}{q}}$ is a real number (by ModulusReal).
+    $\abs{\repart{\chsum{G'}{q}}}$ is a real number.
+    $\abs{\repart{\chsum{G'}{q}}} \leq \cabs{\chsum{G'}{q}}$.
+
+    $\abs{\repart{\chsum{G'}{q}}} \leq \repart{\chsum{\bdm{q}}{q}}$ (by LessEqTransitive).
+    $\totient{q}$ is a natural number.
+    $\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}}$ is a real number.
+    (z2) $\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}} = \repart{\chsum{G'}{q}} + \repart{\cms{\zph{q}}{q}{\flr{x}}}$.
+    (z3) $\abs{\repart{\chsum{G'}{q}}} \leq \repart{\chsum{\bdm{q}}{q}}$.
+    $\logn{x}$ is a real number (by LogProperty).
+    Take real numbers $A,S,c$ such that $A = \repart{\chsum{G'}{q}}$ and $S = \repart{\cms{\zph{q}}{q}{\flr{x}}}$ and $c = \repart{\chsum{\bdm{q}}{q}}$.
+    Take real numbers $l,b$ such that $l = \logn{x}$ and $b = \bpr{q}$.
+
+    $\abs{A} \leq c$ (by z3).
+    $\abs{S - l} \leq b$ (by z0).
+    [prover eprover]
+    (z4) $\abs{(A + S) - l} \leq c + b$ (by ResidueAlgebra).
+    [prover vampire]
+    (z5) $\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}} = A + S$ (by z2).
+    $\abs{(\totient{q} * \sumup{\rwt{a}{q}}{\flr{x}}) - \logn{x}} \leq \repart{\chsum{\bdm{q}}{q}} + \bpr{q}$ (by z4, z5).
+    End.
+    Hence $\rmb{a}{q}{C}$ (by MertensBound).
+  \end{proof}
+
+\end{forthel}
+\end{document}

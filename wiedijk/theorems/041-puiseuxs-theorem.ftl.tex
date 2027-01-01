@@ -1,0 +1,340 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 41:\\ Puiseux's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Number 41 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Puiseux's theorem:
+
+\begin{plan}
+  The Puiseux series with complex coefficients form a field, and this field
+  is algebraically closed: every polynomial
+  $a_0 + a_1 Y + \dots + a_n Y^n$ of degree $n \neq 0$ whose coefficients are
+  Puiseux series has a root that is a Puiseux series.
+\end{plan}
+
+\noindent
+A Puiseux series is a series in the powers of $t^{1/m}$ for some natural
+number $m \neq 0$, where finitely many exponents may be negative. I.~Newton
+described the calculation of the root term by term in his letters of 1676,
+and V.~Puiseux gave a proof in 1850, for algebraic functions.
+
+
+\section*{The statement}
+
+A Puiseux series is represented by its coefficients. It is a map $f$ from
+$\mathbb{Q}$ to $\mathbb{C}$ for which there are natural numbers $m \neq 0$
+and $e$ and a complex power series $F$ with
+\[ f(x) = F(m x + e) \text{ if } m x + e \text{ is a natural number,} \quad
+   f(x) = 0 \text{ otherwise.} \]
+Here $f(x)$ is the coefficient of $t^x$, and $f$ stands for
+$t^{-e/m} \cdot F(t^{1/m})$. We write $f = \pzs{F}{m}{e}$. All
+exponents of $f$ are at least $-e/m$, and $m$ is a common denominator of them.
+
+The sum of two Puiseux series is formed coefficient by coefficient. For the
+product one takes presentations with the same $m$ and $e$ and puts
+\[ \pzs{F}{m}{e} \cdot \pzs{G}{m}{e} = \pzs{F \circledast G}{m}{e + e}, \]
+where $F \circledast G$ is the product of the power series. The coefficient
+of $t^x$ in $f \cdot g$ is therefore the sum of the products $f(u) g(v)$ with
+$u + v = x$. The constants $0$ and $1$ are written $\pzzero$ and $\pzone$.
+
+A polynomial is given by a \emph{Puiseux family} $a$, that is a sequence
+$a(0)$, $a(1)$, \dots\ of Puiseux series, and by its degree $n$. Its value at $y$
+is
+\[ \pzval{a}{n + 1}{y} = a(0) + a(1) \cdot y + \dots + a(n) \cdot y^{n}. \]
+The terms of $a$ after $a(n)$ play no role.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Newton's method.} Let $a_0 + a_1 Y + \dots$ be a polynomial over
+  the power series in $t$, and let $k \neq 0$ be the least number with
+  $a_k(0) \neq 0$. Then there are a natural number $m \neq 0$ and a power
+  series $F$ with $F(0) = 0$ and $\sum_i a_i(t^m) F(t)^i = 0$. This is proved
+  by induction on $k$. By a shift of $Y$ the coefficient at $Y^{k - 1}$
+  becomes $0$. Then $t$ is replaced by $t^q$ and $Y$ by $t^p Z$, where $p/q$
+  is the least slope of the Newton polygon, and the equation is divided by
+  $t^{pk}$. Finally $Z$ is shifted by a complex root $r$ of the polynomial
+  that arises for $t = 0$. Since this polynomial has degree $k$, no term at
+  $z^{k - 1}$ and some lower term, $r$ is not a root of order $k$. So the
+  number $k$ has become smaller (library files \path{newton-slopes},
+  \path{order-drop} and \path{newton-descent}).
+\item \emph{The fundamental theorem of algebra} (Wiedijk theorem 2) gives the
+  complex roots $r$ that step 1 needs.
+\item \emph{Polynomials over the power series.} Let $A(n) \neq 0$ have the
+  order $d$, and put $e = d + 1$. The substitution $Y = t^{-e} Z$ and the
+  multiplication by $t^{en}$ turn $\sum_i A(i) Y^i$ into
+  $\sum_i t^{e (n - i)} A(i) Z^i$. Here all coefficients are divisible by
+  $t^d$, and after the division step 1 applies with $k = n$.
+\item \emph{Puiseux's theorem.} The coefficients $a(0), \dots, a(n)$ have
+  presentations with the same $m$ and $e$. The root from step 3 yields the
+  Puiseux series $y$.
+\end{enumerate}
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/theorems/002-fundamental-theorem-of-algebra.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/puiseux-polynomials.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+\noindent
+The file on polynomials over the Puiseux series reads all library files on
+this theorem. The fundamental theorem of algebra is imported from the file of
+Wiedijk theorem 2:
+
+\begin{plan}
+  \textbf{FundamentalTheoremOfAlgebra.}\\ Let $c$ be a complex sequence. Assume
+  $n \neq 0$ and $c(n) \neq \czero$. Then there exists a complex number $z$
+  such that $\cpsum{c}{n + 1}{z} = \czero$.
+\end{plan}
+
+
+\section*{The field of Puiseux series}
+
+\noindent
+The laws of a field are collected in two theorems. They are proved in the
+library file \path{puiseux-field}.
+
+\begin{forthel}
+  Let $d,e,i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[PuiseuxRing]
+    Let $f,g,h$ be Puiseux series.
+    Then $\pzadd{f}{g}$ is a Puiseux series and $\pzmul{f}{g}$ is a Puiseux series and $\pzadd{g}{h}$ is a Puiseux series and $\pzmul{g}{h}$ is a Puiseux series and $\pzmul{f}{h}$ is a Puiseux series
+    and $\pzadd{f}{g} = \pzadd{g}{f}$ and $\pzadd{\pzadd{f}{g}}{h} = \pzadd{f}{\pzadd{g}{h}}$
+    and $\pzmul{f}{g} = \pzmul{g}{f}$ and $\pzmul{\pzmul{f}{g}}{h} = \pzmul{f}{\pzmul{g}{h}}$
+    and $\pzmul{f}{\pzadd{g}{h}} = \pzadd{\pzmul{f}{g}}{\pzmul{f}{h}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $f$ is an exponent map and $g$ is an exponent map and $h$ is an exponent map (by PuiseuxSumType).
+    (2) $\pzadd{f}{g}$ is a Puiseux series and $\pzadd{g}{h}$ is a Puiseux series (by PuiseuxSumType).
+    (3) $\pzmul{f}{g}$ is a Puiseux series and $\pzmul{g}{h}$ is a Puiseux series and $\pzmul{f}{h}$ is a Puiseux series (by PuiseuxProductType).
+    (4) $\pzadd{f}{g} = \pzadd{g}{f}$ (by 1, ExponentSumCommutative).
+    (5) $\pzadd{\pzadd{f}{g}}{h} = \pzadd{f}{\pzadd{g}{h}}$ (by 1, ExponentSumAssociative).
+
+    (6) $\pzmul{f}{g} = \pzmul{g}{f}$ (by PuiseuxProductCommutative).
+    (7) $\pzmul{\pzmul{f}{g}}{h} = \pzmul{f}{\pzmul{g}{h}}$ (by PuiseuxProductAssociative).
+    (8) $\pzmul{f}{\pzadd{g}{h}} = \pzadd{\pzmul{f}{g}}{\pzmul{f}{h}}$ (by PuiseuxDistributive).
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, 8).
+  \end{proof}
+
+  \begin{theorem}[PuiseuxField]
+    Let $f$ be a Puiseux series.
+    Then $\pzzero$ is a Puiseux series and $\pzone$ is a Puiseux series and $\pzzero \neq \pzone$
+    and $\pzadd{f}{\pzzero} = f$ and $\pzmul{f}{\pzone} = f$
+    and there exist Puiseux series $g,h$ such that $\pzadd{f}{g} = \pzzero$ and (if $f \neq \pzzero$ then $\pzmul{f}{h} = \pzone$).
+  \end{theorem}
+  \begin{proof}
+    (1) $\pzzero$ is a Puiseux series and $\pzone$ is a Puiseux series and $\pzadd{f}{\pzzero} = f$ and $\pzmul{f}{\pzone} = f$ (by PuiseuxNeutral).
+    (2) $\pzzero \neq \pzone$ (by PuiseuxNontrivial).
+    Take a Puiseux series $g$ such that $\pzadd{f}{g} = \pzzero$ (by PuiseuxNegativeExists).
+    Case $f = \pzzero$.
+    Hence the thesis (by 1, 2).
+    End.
+
+    Case $f \neq \pzzero$.
+    Take a Puiseux series $h$ such that $\pzmul{f}{h} = \pzone$ (by PuiseuxInverseExists).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Polynomials over the power series}
+
+\noindent
+For a polynomial $a$ over the power series, $\sevl{a}{n}{F}$ is the value
+$a(0) \boxplus a(1) \circledast F \boxplus \dots
+\boxplus a(n - 1) \circledast F^{n - 1}$, and $\fsbt{a}{m}$ is the polynomial
+with the coefficients $a(i)(t^m)$. That $a$ \emph{ends at} $n$ means
+$a(i) = 0$ for all $i \geq n$. The first theorem is Newton's method in its
+local form: if $a_0(0) = 0$ and some $a_l(0) \neq 0$, then the equation
+$\sum_i a_i(t) Y^i = 0$ has a root $Y = F(t^{1/m})$ with $F(0) = 0$.
+
+\begin{forthel}
+  Let $d,e,i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[NonzeroConquered]
+    If $k \neq 0$ then $k$ is conquered.
+  \end{lemma}
+  \begin{proof}
+    Assume $k \neq 0$.
+    (1) $j$ is rooted for all natural numbers $j$ such that $j \neq 0$.
+    Proof.
+    Let $j$ be a natural number such that $j \neq 0$.
+    (2) For all complex sequences $c$ if $c(j) \neq \czero$ then there exists a complex number $z$ such that $\cpsum{c}{j + 1}{z} = \czero$.
+    Proof.
+    Let $c$ be a complex sequence. Assume $c(j) \neq \czero$.
+
+    [prover eprover]
+    Take a complex number $z$ such that $\cpsum{c}{j + 1}{z} = \czero$ (by FundamentalTheoremOfAlgebra).
+    [prover vampire]
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 2, RootedNumber).
+    Qed.
+    Hence the thesis (by 1, NewtonDescent).
+  \end{proof}
+
+  \begin{lemma}[FamilyHeightExists]
+    Let $a$ be a series family. Assume $a(l)(0) \neq \czero$.
+    Then there exists a natural number $k$ such that $a$ has height $k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\hds{a}$ is a complex sequence and $\hds{a}(i) = a(i)(0)$ for all natural numbers $i$ (by HeadsFacts).
+    (1) $\hds{a}(l) \neq \ccon{\czero}(l)$ (by 0, ZeroSeries).
+    (2) $\hds{a} \neq \ccon{\czero}$ (by 1).
+    Take a natural number $k$ such that $\hds{a}$ has order $k$ (by 0, 2, SeriesOrderExists).
+    (3) $\hds{a}$ starts at $k$ and $\hds{a}(k) \neq \czero$ (by 0, HasOrder).
+    (4) $\hds{a}(i) = \czero$ for all natural numbers $i$ such that $i < k$ (by 0, 3, SeriesStartsAt).
+    (5) $a$ has height $k$ (by 0, 3, 4, FamilyHeight).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{theorem}[NewtonPuiseux]
+    Let $a$ be a series family such that $a$ ends at $n$.
+    Assume $a(0)(0) = \czero$ and $a(l)(0) \neq \czero$.
+    Then there exists a complex sequence $F$ such that there exists a natural number $m$ such that $m \neq 0$ and $F(0) = \czero$ and $\sevl{\fsbt{a}{m}}{n}{F} = \ccon{\czero}$.
+  \end{theorem}
+  \begin{proof}
+    Take a natural number $k$ such that $a$ has height $k$ (by FamilyHeightExists).
+    (1) $a(k)(0) \neq \czero$ (by FamilyHeight).
+    (2) $k \neq 0$ (by 1).
+    (3) $a$ is soluble below $n$ (by 2, NonzeroConquered, Conquered).
+    Take a complex sequence $F$ such that there exists a natural number $r$ such that $F(0) = \czero$ and $F$ annihilates $a$ at $r$ below $n$ (by 3, Soluble).
+    Take a natural number $r$ such that $F(0) = \czero$ and $F$ annihilates $a$ at $r$ below $n$.
+    (4) $r \neq 0$ and $\sevl{\fsbt{a}{r}}{n}{F} = \ccon{\czero}$ (by AnnihilatesFamily).
+    Hence the thesis (by 4).
+  \end{proof}
+
+\end{forthel}
+
+\noindent
+Now let $A(n) \neq 0$, and let nothing be assumed about the constant terms.
+That $C$ \emph{homogenizes} $A$ by $e$ at $n$ means
+$C(i) = \smono{e (n - i)} \circledast A(i)$ for $i \leq n$ and $C(i) = 0$ for
+$i > n$. If $C$ homogenizes $\fsbt{A}{m}$ by $e$ at $n$, then a root $F$ of $C$
+gives the root $t^{-e/m} \cdot F(t^{1/m})$ of $A$. The theorem
+\texttt{PuiseuxRoot} says that there are such $m$, $e$ and $F$.
+
+\begin{forthel}
+  \begin{definition}[HomogeneouslySoluble]
+    Let $A$ be a series family.
+    $A$ is homogeneously soluble in degree $n$ iff there exists a series family $C$ such that there exists a natural number $i$ such that $C$ homogenizes $A$ by $i$ at $n$ and $C$ is annihilable below $n + 1$.
+  \end{definition}
+
+  \begin{lemma}[HomogeneousRootExists]
+    Let $A$ be a series family. Assume $n \neq 0$ and $A(n) \neq \ccon{\czero}$.
+    Then $A$ is homogeneously soluble in degree $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $A(n)$ is a complex sequence and $n + 1$ is a natural number (by FamilyTerm, SuccessorNatural).
+    Take a natural number $d$ such that $A(n)$ has order $d$ (by 0, SeriesOrderExists).
+    (1) $d + 1$ is a natural number and $n$ is conquered (by SuccessorNatural, NonzeroConquered).
+    Take a series family $C$ such that $C$ homogenizes $A$ by $d + 1$ at $n$ (by 1, HomogenizedExists).
+    (2) $C$ is annihilable below $n + 1$ (by 1, HomogenizedRoot).
+    Take a natural number $e$ such that $e = d + 1$ (by 1).
+    (3) $C$ homogenizes $A$ by $e$ at $n$.
+    Hence the thesis (by 2, 3, HomogeneouslySoluble).
+  \end{proof}
+
+  \begin{definition}[SolvesFamily]
+    Let $A$ be a series family. Let $F$ be a complex sequence.
+    $F$ solves $A$ in degree $n$ by $m$ and $e$ iff $m \neq 0$ and there exists a series family $C$ such that $C$ homogenizes $\fsbt{A}{m}$ by $e$ at $n$ and $\sevl{C}{n + 1}{F} = \ccon{\czero}$.
+  \end{definition}
+
+  \begin{definition}[SolvableFamily]
+    Let $A$ be a series family.
+    $A$ is solvable in degree $n$ iff there exists a complex sequence $F$ such that there exist natural numbers $p,q$ such that $F$ solves $A$ in degree $n$ by $p$ and $q$.
+  \end{definition}
+
+  \begin{theorem}[PuiseuxRoot]
+    Let $A$ be a series family. Assume $n \neq 0$ and $A(n) \neq \ccon{\czero}$.
+    Then $A$ is solvable in degree $n$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $A$ is homogeneously soluble in degree $n$ (by SuccessorNatural, HomogeneousRootExists).
+    Take a series family $D$ such that there exists a natural number $s$ such that $D$ homogenizes $A$ by $s$ at $n$ and $D$ is annihilable below $n + 1$ (by 0, HomogeneouslySoluble).
+    Take a natural number $s$ such that $D$ homogenizes $A$ by $s$ at $n$ and $D$ is annihilable below $n + 1$.
+    Take a complex sequence $F$ such that there exists a natural number $r$ such that $F$ annihilates $D$ at $r$ below $n + 1$ (by 0, HasHomogeneousRoot).
+    Take a natural number $r$ such that $F$ annihilates $D$ at $r$ below $n + 1$.
+
+    (1) $r \neq 0$ and $\sevl{\fsbt{D}{r}}{n + 1}{F} = \ccon{\czero}$ (by 0, AnnihilatesFamily).
+    (2) $r * s$ is a natural number and $\fsbt{A}{r}$ is a series family and $\fsbt{D}{r}$ is a series family and $\fsbt{D}{r}$ homogenizes $\fsbt{A}{r}$ by $r * s$ at $n$ (by 1, HomogenizedSubstitution).
+    Take a natural number $u$ such that $u = r * s$ (by 2).
+    (3) $F$ solves $A$ in degree $n$ by $r$ and $u$ (by 1, 2, SolvesFamily).
+    Hence the thesis (by 3, SolvableFamily).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Puiseux's theorem}
+
+\noindent
+That $A$ \emph{presents} $a$ by $r$ and $s$ below $n + 1$ means $r \neq 0$ and
+$a(i) = \pzs{A(i)}{r}{s}$ for all $i \leq n$. Every Puiseux family has such a
+presentation for every $n$ (library theorem \texttt{FamilyPresentable}).
+
+\begin{forthel}
+  Let $d,e,i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{theorem}[Puiseux]
+    Let $a$ be a Puiseux family. Assume $n \neq 0$ and $a(n) \neq \pzzero$.
+    Then there exists a Puiseux series $y$ such that $\pzval{a}{n + 1}{y} = \pzzero$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $n < n + 1$ (by SuccessorNatural, LessSuccessor).
+    (1) $a$ is presentable below $n + 1$ (by 0, FamilyPresentable).
+    Take a series family $A$ such that there exist natural numbers $r,s$ such that $A$ presents $a$ by $r$ and $s$ below $n + 1$ (by 0, 1, Presentable).
+    Take natural numbers $r,s$ such that $A$ presents $a$ by $r$ and $s$ below $n + 1$.
+    (2) $A(n)$ is a complex sequence and $r \neq 0$ and $a(n) = \pzs{A(n)}{r}{s}$ (by 0, FamilyTerm, PresentsFamily).
+    (3) $A(n) \neq \ccon{\czero}$ (by 2, ZeroPresented).
+
+    (3a) $A$ is solvable in degree $n$ (by 3, PuiseuxRoot).
+    Take a complex sequence $F$ such that there exist natural numbers $u,v$ such that $F$ solves $A$ in degree $n$ by $u$ and $v$ (by 3a, SolvableFamily).
+    Take natural numbers $u,v$ such that $F$ solves $A$ in degree $n$ by $u$ and $v$.
+    (3b) $u \neq 0$ (by SolvesFamily).
+
+    Take a series family $C$ such that $C$ homogenizes $\fsbt{A}{u}$ by $v$ at $n$ and $\sevl{C}{n + 1}{F} = \ccon{\czero}$ (by SolvesFamily).
+    (4) $r * u$ is a natural number and $s * u$ is a natural number and $\fsbt{A}{u}$ is a series family and $\fsbt{A}{u}$ presents $a$ by $r * u$ and $s * u$ below $n + 1$ (by 0, 3b, ClearedSubstitution).
+    (5) $\pzs{F}{r * u}{v}$ is a Puiseux series and $\pzval{a}{n + 1}{\pzs{F}{r * u}{v}} = \pzzero$ (by 4, PresentedRoot).
+    Hence the thesis (by 5).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Remarks}
+
+\begin{itemize}
+\item The coefficients are complex numbers. The theorem holds with the same
+  proof for every algebraically closed field of characteristic $0$: this is
+  used where the root of the derivative of order $k - 1$ is found, since the
+  factor $k$ must not be $0$.
+\item Nothing is said about convergence. If the coefficients are convergent
+  series, then the roots converge as well; this is not formalized.
+\item The field of Puiseux series is the algebraic closure of the field of
+  the Laurent series. The theorem proves that it is algebraically closed. That
+  every Puiseux series is algebraic over the Laurent series is not formalized.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,220 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\title{Wiedijk Theorem 6:\\ G\"odel's Incompleteness Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 6 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is G\"odel's incompleteness theorem. We prove
+it for Peano arithmetic:
+
+\begin{plan}
+  There is a sentence $G$ of the language of arithmetic such that $G$ is true in the
+  natural numbers but neither $G$ nor $\neg G$ is provable in Peano arithmetic.
+\end{plan}
+
+\noindent
+K.~G\"odel proved the theorem in \emph{\"Uber formal unentscheidbare S\"atze der Principia
+Mathematica und verwandter Systeme I} (1931). In the introduction of the paper he sketches the
+proof that we follow here. It uses that provable sentences are true; in the main part of the
+paper he replaces this assumption by a weaker one, $\omega$-consistency, and J.~B.~Rosser showed
+in 1936 that consistency is enough. For Peano arithmetic itself nothing has to be assumed, since
+its axioms are true in the natural numbers and its rules lead from true formulas to true
+formulas; this is proved in the library.
+
+
+\section*{The statement}
+
+The theorem is about formal objects, and all of them are defined in the library files on
+logic. The \emph{terms} are built from $\tzr$ and the variables $v_0, v_1, \dots$ by the
+successor sign and the signs for the sum and the product, the \emph{formulas} are built from
+equations between terms by negation, implication and universal quantification. Terms and
+formulas are coded by natural numbers in such a way that \emph{every} natural number is a
+term, and also a formula; different ways to build a term or a formula lead to different
+numbers, and every number is reached. A \emph{sentence} is a formula without free variables.
+
+An \emph{assignment} $s$ gives a natural number $s(i)$ to every variable $v_i$, and
+$s \models \varphi$ is Tarski's definition of ``$\varphi$ holds in the natural numbers
+under $s$''. The formula $\varphi$ is \emph{true}, $\tru{\varphi}$, if it holds under
+every assignment.
+
+$T \vdash \varphi$ means that there is a formal proof of $\varphi$ from the axioms in $T$, in
+a Hilbert calculus for first-order logic with equality. The class $\pea$ of the axioms of
+\emph{Peano arithmetic} consists of six axioms for the successor, the sum and the product, and
+of the induction axioms for \emph{all} formulas $\varphi$.
+
+We define that a sentence $\varphi$ is \emph{decided} by $T$ if $T \vdash \varphi$ or
+$T \vdash \neg\varphi$, and that $T$ is \emph{complete} if every sentence is decided by $T$.
+
+
+\section*{Proof plan}
+
+A set of natural numbers is \emph{arithmetical} if there is a formula that holds for exactly
+the elements of the set.
+
+\begin{enumerate}
+\item The set of the theorems of Peano arithmetic is arithmetical. More generally, if $T$ is an
+  arithmetical set of axioms, then so is the set of its theorems.
+\item For every arithmetical set $B$ there is a sentence $G$ that is true if and only if
+  $G \notin B$.
+\item We take for $B$ the set of the theorems of Peano arithmetic. Then $G$ says: ``I am not
+  provable''. If $G$ were provable, then $G$ would be true, hence not provable. So $G$ is not
+  provable, and hence $G$ is true. Then $\neg G$ is not true, and so $\neg G$ is not provable,
+  either.
+\end{enumerate}
+
+\noindent
+The third step works for every arithmetical set $T$ of true axioms. So the incompleteness
+cannot be repaired by adding more true axioms to Peano arithmetic, as long as the added axioms
+form an arithmetical set. The second step also gives Tarski's theorem that the set of the true
+formulas is not arithmetical.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/logic/arithmetical-provability.ftl.tex}]
+
+  [read \path{wiedijk/library/logic/diagonal-sentences.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+\end{forthel}
+
+\noindent
+From the library the proofs use:
+\begin{itemize}
+\item \emph{TheoremsArithmetical}, \emph{PeanoArithmeticArithmetical}: the first step;
+\item \emph{DiagonalSentence}: the second step;
+\item \emph{Soundness}: if all elements of $T$ are true then everything that is provable from
+  $T$ is true; and \emph{PeanoSound}: all axioms of Peano arithmetic are true.
+\end{itemize}
+
+
+\section*{The general theorem}
+
+\begin{forthel}
+  Let $T$ denote classes.
+  Let $\varphi,\psi$ denote formulas.
+
+  \begin{definition}[Decided]
+    $\varphi$ is decided by $T$ iff $T \vdash \varphi$ or $T \vdash \fneg{\varphi}$.
+  \end{definition}
+
+  \begin{definition}[CompleteAxioms]
+    $T$ is complete iff every sentence is decided by $T$.
+  \end{definition}
+
+  \begin{lemma}[NegationNotTrue]
+    Assume $\tru{\varphi}$.
+    Then it is wrong that $\tru{\fneg{\varphi}}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\tru{\fneg{\varphi}}$.
+    (0) $\fneg{\varphi}$ is a formula (by FormulasAreFormulas).
+    Take a number sequence $s$ such that for all natural numbers $l$ we have $s(l) = 0$ (by ConstantSequenceExists, ZeroNatural).
+    $s \models \varphi$ and $s \models \fneg{\varphi}$ (by 0, True).
+    Contradiction (by SatisfiesNegation).
+  \end{proof}
+
+  \begin{theorem}[GoedelIncompleteness]
+    Assume that $T$ is arithmetical and $T$ is sound.
+    Then there exists a sentence $x$ such that $\tru{x}$ and $x$ is not decided by $T$.
+  \end{theorem}
+  \begin{proof}
+    $\thc{T}$ is arithmetical (by TheoremsArithmetical).
+    Take a sentence $x$ such that ($\tru{x}$ iff $x \notin \thc{T}$) (by DiagonalSentence).
+    (1) $x \in \thc{T}$ iff $T \vdash x$ (by Theorems).
+
+    (2) It is wrong that $T \vdash x$.
+
+    Proof.
+    Assume $T \vdash x$.
+    Then $\tru{x}$ (by Soundness).
+    Hence $x \notin \thc{T}$.
+    Contradiction (by 1).
+    Qed.
+
+    (3) $\tru{x}$ (by 1, 2).
+
+    (4) It is wrong that $T \vdash \fneg{x}$.
+
+    Proof.
+    Assume $T \vdash \fneg{x}$.
+    $\fneg{x}$ is a formula (by FormulasAreFormulas).
+    Hence $\tru{\fneg{x}}$ (by Soundness).
+    Contradiction (by 3, NegationNotTrue).
+    Qed.
+
+    (5) $x$ is not decided by $T$ (by 2, 4, Decided).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+\end{forthel}
+
+
+\section*{Peano arithmetic}
+
+\begin{forthel}
+  Let $T$ denote classes.
+
+  \begin{theorem}[PeanoIncomplete]
+    There exists a sentence $x$ such that $\tru{x}$ and $x$ is not decided by $\pea$.
+  \end{theorem}
+  \begin{proof}
+    $\pea$ is arithmetical and $\pea$ is sound (by PeanoArithmeticArithmetical, PeanoSound).
+    Hence the thesis (by GoedelIncompleteness).
+  \end{proof}
+
+  \begin{corollary}[PeanoNotComplete]
+    $\pea$ is not complete.
+  \end{corollary}
+  \begin{proof}
+    Take a sentence $x$ such that $\tru{x}$ and $x$ is not decided by $\pea$ (by PeanoIncomplete).
+    Hence the thesis (by CompleteAxioms).
+  \end{proof}
+
+  \begin{corollary}[PeanoExtensionsIncomplete]
+    Assume that $T$ is arithmetical and $T$ is sound.
+    Then $\pea \cup T$ is not complete.
+  \end{corollary}
+  \begin{proof}
+    Take a class $A$ such that $A = \pea \cup T$.
+    (1) $A$ is arithmetical (by PeanoArithmeticArithmetical, UnionArithmetical).
+
+    (2) For all formulas $y$ if $y \in A$ then $\tru{y}$.
+
+    Proof.
+    Let $y$ be a formula. Assume $y \in A$.
+    $y \in \pea$ or $y \in T$ (by Union).
+    Hence the thesis (by PeanoSound, TrueIn).
+    Qed.
+
+    (3) $A$ is sound (by 2, TrueIn).
+    Take a sentence $x$ such that $\tru{x}$ and $x$ is not decided by $A$ (by 1, 3, GoedelIncompleteness).
+    $A$ is not complete (by CompleteAxioms).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+\section*{Truth is not arithmetical}
+
+\begin{forthel}
+  \begin{theorem}[TarskiUndefinability]
+    It is wrong that $\trs$ is arithmetical.
+  \end{theorem}
+  \begin{proof}
+    Assume that $\trs$ is arithmetical.
+    Take a sentence $x$ such that ($\tru{x}$ iff $x \notin \trs$) (by DiagonalSentence).
+    $x \in \trs$ iff $\tru{x}$ (by TrueFormulasElement).
+    Contradiction.
+  \end{proof}
+\end{forthel}
+\end{document}

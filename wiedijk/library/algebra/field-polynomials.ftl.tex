@@ -1,0 +1,509 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Polynomials over a Subfield of the Complex Numbers}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $K$ be a complex subfield. In this file a polynomial over $K$ is a
+function $p$ from $\mathbb{C}$ to $\mathbb{C}$ that is given by coefficients
+in $K$. We write $\arpol{p}{m}{K}$ if $p$ can be written with $m$
+coefficients, so that its degree is less than $m$, and $\armon{p}{m}{K}$ if
+$p$ is monic of degree $m$. The values are computed with Horner's scheme:
+the first coefficient is the leading one.
+
+Only two facts connect these notions with sequences of coefficients: a
+polynomial with $m+1$ coefficients is $p(z) = z\,q(z) + \lambda$ with a
+polynomial $q$ with $m$ coefficients and $\lambda \in K$ (\emph{PolynomialPeel}),
+and every such function is a polynomial with $m+1$ coefficients
+(\emph{PolynomialHorner}). There are the same two facts for monic polynomials
+(\emph{MonicPeel}, \emph{MonicHorner}). The arithmetic of polynomials
+is derived from them in \path{polynomial-arithmetic}.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/complex-subfields.ftl.tex}]
+  [read \path{wiedijk/library/algebra/polynomial-bounds.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15] [checktime 10]
+\end{forthel}
+
+
+\section{Rules of calculation}
+
+\begin{forthel}
+  \begin{lemma}[SumsShuffle]
+    Let $A,B,C,D$ be complex numbers.
+    Then $\cadd{A}{B}$ is a complex number and $\cadd{C}{D}$ is a complex number
+    and $\cadd{A}{C}$ is a complex number and $\cadd{B}{D}$ is a complex number
+    and $\cadd{\cadd{A}{B}}{\cadd{C}{D}} = \cadd{\cadd{A}{C}}{\cadd{B}{D}}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,a'$ such that $A = (a,a')$ (by ComplexCoordinates).
+    Take real numbers $b,b'$ such that $B = (b,b')$ (by ComplexCoordinates).
+    Take real numbers $c,c'$ such that $C = (c,c')$ (by ComplexCoordinates).
+    Take real numbers $d,d'$ such that $D = (d,d')$ (by ComplexCoordinates).
+    $\cadd{(a,a')}{(b,b')} = (a + b,a' + b')$ and $\cadd{(c,c')}{(d,d')} = (c + d,c' + d')$ (by SumOfPairs).
+
+    $\cadd{(a,a')}{(c,c')} = (a + c,a' + c')$ and $\cadd{(b,b')}{(d,d')} = (b + d,b' + d')$ (by SumOfPairs).
+    $\cadd{(a + b,a' + b')}{(c + d,c' + d')} = ((a + b) + (c + d),(a' + b') + (c' + d'))$ (by SumOfPairs).
+    $\cadd{(a + c,a' + c')}{(b + d,b' + d')} = ((a + c) + (b + d),(a' + c') + (b' + d'))$ (by SumOfPairs).
+    $(a + b) + (c + d) = (a + c) + (b + d)$ and $(a' + b') + (c' + d') = (a' + c') + (b' + d')$ (by AddShuffle).
+    $\cadd{A}{B}$ is a complex number and $\cadd{C}{D}$ is a complex number
+    and $\cadd{A}{C}$ is a complex number and $\cadd{B}{D}$ is a complex number (by ComplexClosed).
+  \end{proof}
+
+  \begin{lemma}[HornerSumRule]
+    Let $z,P,Q,\lambda,\mu$ be complex numbers.
+    Then $\cadd{P}{Q}$ is a complex number and $\cadd{\cmul{z}{P}}{\lambda}$ is a complex number and $\cadd{\cmul{z}{Q}}{\mu}$ is a complex number
+    and $\cadd{\cadd{\cmul{z}{P}}{\lambda}}{\cadd{\cmul{z}{Q}}{\mu}} = \cadd{\cmul{z}{\cadd{P}{Q}}}{\cadd{\lambda}{\mu}}$.
+  \end{lemma}
+  \begin{proof}
+    $\cmul{z}{P}$ is a complex number and $\cmul{z}{Q}$ is a complex number and $\cadd{P}{Q}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{P}}{\lambda}$ is a complex number and $\cadd{\cmul{z}{Q}}{\mu}$ is a complex number (by ComplexClosed).
+    $\cadd{\cadd{\cmul{z}{P}}{\lambda}}{\cadd{\cmul{z}{Q}}{\mu}} = \cadd{\cadd{\cmul{z}{P}}{\cmul{z}{Q}}}{\cadd{\lambda}{\mu}}$ (by SumsShuffle).
+    $\cmul{z}{\cadd{P}{Q}} = \cadd{\cmul{z}{P}}{\cmul{z}{Q}}$ (by ComplexDistributive).
+  \end{proof}
+
+  \begin{lemma}[HornerScaleRule]
+    Let $z,P,\kappa,\lambda$ be complex numbers.
+    Then $\cmul{\kappa}{P}$ is a complex number and $\cadd{\cmul{z}{P}}{\lambda}$ is a complex number and $\cmul{\kappa}{\lambda}$ is a complex number
+    and $\cmul{\kappa}{\cadd{\cmul{z}{P}}{\lambda}} = \cadd{\cmul{z}{\cmul{\kappa}{P}}}{\cmul{\kappa}{\lambda}}$.
+  \end{lemma}
+  \begin{proof}
+    $\cmul{z}{P}$ is a complex number and $\cmul{\kappa}{P}$ is a complex number and $\cmul{\kappa}{\lambda}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{P}}{\lambda}$ is a complex number (by ComplexClosed).
+    $\cmul{\kappa}{\cadd{\cmul{z}{P}}{\lambda}} = \cadd{\cmul{\kappa}{\cmul{z}{P}}}{\cmul{\kappa}{\lambda}}$ (by ComplexDistributive).
+    $\cmul{\kappa}{\cmul{z}{P}} = \cmul{\cmul{\kappa}{z}}{P}$ and $\cmul{z}{\cmul{\kappa}{P}} = \cmul{\cmul{z}{\kappa}}{P}$ (by ComplexProductAssociative).
+    $\cmul{\kappa}{z} = \cmul{z}{\kappa}$ (by ComplexProductCommutative).
+  \end{proof}
+
+  \begin{lemma}[HornerProductRule]
+    Let $z,P,Q,\lambda$ be complex numbers.
+    Then $\cmul{P}{Q}$ is a complex number and $\cadd{\cmul{z}{P}}{\lambda}$ is a complex number and $\cmul{\lambda}{Q}$ is a complex number
+    and $\cmul{\cadd{\cmul{z}{P}}{\lambda}}{Q} = \cadd{\cmul{z}{\cmul{P}{Q}}}{\cmul{\lambda}{Q}}$.
+  \end{lemma}
+  \begin{proof}
+    $\cmul{z}{P}$ is a complex number and $\cmul{P}{Q}$ is a complex number and $\cmul{\lambda}{Q}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{P}}{\lambda}$ is a complex number (by ComplexClosed).
+    $\cmul{\cadd{\cmul{z}{P}}{\lambda}}{Q} = \cadd{\cmul{\cmul{z}{P}}{Q}}{\cmul{\lambda}{Q}}$ (by ComplexDistributiveRight).
+    $\cmul{\cmul{z}{P}}{Q} = \cmul{z}{\cmul{P}{Q}}$ (by ComplexProductAssociative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Functions on the complex numbers}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $z,w$ denote complex numbers.
+
+  \begin{definition}[ComplexFunction]
+    A complex function is a map $p$ such that $\dom(p) = \mathbb{C}$ and $p(z) \in \mathbb{C}$ for all complex numbers $z$.
+  \end{definition}
+
+  Let $p,q,r,s,t$ denote complex functions.
+
+  \begin{lemma}[FunctionValue]
+    $p(z)$ is a complex number.
+  \end{lemma}
+  \begin{proof}
+    $z \in \mathbb{C}$ (by ComplexNumber).
+    $p(z) \in \mathbb{C}$ (by ComplexFunction).
+    Hence the thesis (by ComplexNumber).
+  \end{proof}
+
+  \begin{definition}[PointwiseSumOf]
+    $\arsm{r}{p}{q}$ iff $r(z) = \cadd{p(z)}{q(z)}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{definition}[PointwiseProductOf]
+    $\armu{r}{p}{q}$ iff $r(z) = \cmul{p(z)}{q(z)}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{definition}[PointwiseMultipleOf]
+    Let $\kappa$ be a complex number.
+    $\arsc{r}{\kappa}{p}$ iff $r(z) = \cmul{\kappa}{p(z)}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{definition}[HornerStepOf]
+    Let $\lambda$ be a complex number.
+    $\arhn{r}{p}{\lambda}$ iff $r(z) = \cadd{\cmul{z}{p(z)}}{\lambda}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{lemma}[ConstantFunctionExists]
+    Let $\lambda$ be a complex number.
+    Then there exists a complex function $r$ such that $r(z) = \lambda$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    $\lambda \in \mathbb{C}$ (by ComplexNumber).
+    Define $r(z) = \lambda$ for $z$ in $\mathbb{C}$.
+    For all complex numbers $z$ we have $z \in \mathbb{C}$ (by ComplexNumber).
+    For all complex numbers $z$ we have $r(z) = \lambda$.
+    Hence $r$ is a complex function (by ComplexFunction).
+  \end{proof}
+
+  \begin{lemma}[SumFunctionExists]
+    There exists a complex function $r$ such that $\arsm{r}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $z \in \mathbb{C}$ ($p(z)$ is a complex number and $q(z)$ is a complex number and $\cadd{p(z)}{q(z)} \in \mathbb{C}$).
+
+    Proof.
+    Let $z \in \mathbb{C}$.
+    $z$ is a complex number (by ComplexNumber).
+    $p(z)$ is a complex number and $q(z)$ is a complex number (by FunctionValue).
+    $\cadd{p(z)}{q(z)}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $r(z) = \cadd{p(z)}{q(z)}$ for $z$ in $\mathbb{C}$.
+    For all complex numbers $z$ we have $z \in \mathbb{C}$ (by ComplexNumber).
+    For all complex numbers $z$ we have $r(z) = \cadd{p(z)}{q(z)}$ and $r(z) \in \mathbb{C}$ (by 1).
+    Hence $r$ is a complex function (by ComplexFunction).
+    Hence $\arsm{r}{p}{q}$ (by PointwiseSumOf).
+  \end{proof}
+
+  \begin{lemma}[ProductFunctionExists]
+    There exists a complex function $r$ such that $\armu{r}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $z \in \mathbb{C}$ ($p(z)$ is a complex number and $q(z)$ is a complex number and $\cmul{p(z)}{q(z)} \in \mathbb{C}$).
+
+    Proof.
+    Let $z \in \mathbb{C}$.
+    $z$ is a complex number (by ComplexNumber).
+    $p(z)$ is a complex number and $q(z)$ is a complex number (by FunctionValue).
+    $\cmul{p(z)}{q(z)}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $r(z) = \cmul{p(z)}{q(z)}$ for $z$ in $\mathbb{C}$.
+    For all complex numbers $z$ we have $z \in \mathbb{C}$ (by ComplexNumber).
+    For all complex numbers $z$ we have $r(z) = \cmul{p(z)}{q(z)}$ and $r(z) \in \mathbb{C}$ (by 1).
+    Hence $r$ is a complex function (by ComplexFunction).
+    Hence $\armu{r}{p}{q}$ (by PointwiseProductOf).
+  \end{proof}
+
+  \begin{lemma}[ScaledFunctionExists]
+    Let $\kappa$ be a complex number.
+    Then there exists a complex function $r$ such that $\arsc{r}{\kappa}{p}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex function $c$ such that $c(z) = \kappa$ for all complex numbers $z$ (by ConstantFunctionExists).
+    Take a complex function $r$ such that $\armu{r}{c}{p}$ (by ProductFunctionExists).
+
+    Let us show that $r(z) = \cmul{\kappa}{p(z)}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $r(z) = \cmul{c(z)}{p(z)}$ (by PointwiseProductOf).
+    $c(z) = \kappa$.
+    End.
+
+    Hence $\arsc{r}{\kappa}{p}$ (by PointwiseMultipleOf).
+  \end{proof}
+
+  \begin{lemma}[HornerFunctionExists]
+    Let $\lambda$ be a complex number.
+    Then there exists a complex function $r$ such that $\arhn{r}{p}{\lambda}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $z \in \mathbb{C}$ ($z$ is a complex number and $p(z)$ is a complex number and $\cmul{z}{p(z)}$ is a complex number
+    and $\cadd{\cmul{z}{p(z)}}{\lambda} \in \mathbb{C}$).
+
+    Proof.
+    Let $z \in \mathbb{C}$.
+    $z$ is a complex number (by ComplexNumber).
+    $p(z)$ is a complex number (by FunctionValue).
+    $\cmul{z}{p(z)}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{p(z)}}{\lambda}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $r(z) = \cadd{\cmul{z}{p(z)}}{\lambda}$ for $z$ in $\mathbb{C}$.
+    For all complex numbers $z$ we have $z \in \mathbb{C}$ (by ComplexNumber).
+    For all complex numbers $z$ we have $r(z) = \cadd{\cmul{z}{p(z)}}{\lambda}$ and $r(z) \in \mathbb{C}$ (by 1).
+    Hence $r$ is a complex function (by ComplexFunction).
+    Hence $\arhn{r}{p}{\lambda}$ (by HornerStepOf).
+  \end{proof}
+
+  \begin{lemma}[SequenceFunctionExists]
+    Let $c$ be a complex sequence.
+    Then there exists a complex function $r$ such that $r(z) = \cpoly{c}{m}{z}$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $z \in \mathbb{C}$ ($z$ is a complex number and $\cpoly{c}{m}{z} \in \mathbb{C}$).
+
+    Proof.
+    Let $z \in \mathbb{C}$.
+    $z$ is a complex number (by ComplexNumber).
+    $\cpoly{c}{m}{z}$ is a complex number (by PolynomialRules).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $r(z) = \cpoly{c}{m}{z}$ for $z$ in $\mathbb{C}$.
+    For all complex numbers $z$ we have $z \in \mathbb{C}$ (by ComplexNumber).
+    For all complex numbers $z$ we have $r(z) = \cpoly{c}{m}{z}$ and $r(z) \in \mathbb{C}$ (by 1).
+    Hence $r$ is a complex function (by ComplexFunction).
+  \end{proof}
+\end{forthel}
+
+
+\section{Polynomials}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $z,w$ denote complex numbers.
+  Let $p,q,r,s,t$ denote complex functions.
+  Let $K$ denote a complex subfield.
+
+  \begin{definition}[CoefficientsIn]
+    Let $c$ be a complex sequence.
+    $c$ has coefficients in $K$ iff $c(i) \in K$ for all natural numbers $i$.
+  \end{definition}
+
+  \begin{definition}[PolynomialOverField]
+    $\arpol{p}{m}{K}$ iff there exists a complex sequence $c$ such that $c$ has coefficients in $K$
+    and $p(z) = \cpoly{c}{m}{z}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{definition}[MonicOver]
+    $\armon{p}{m}{K}$ iff there exists a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(0) = \cone$
+    and $p(z) = \cpoly{c}{m + 1}{z}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{definition}[CoefficientsAgreeBelow]
+    Let $c,d$ be complex sequences.
+    $\arag{c}{d}{m}$ iff $c(i) = d(i)$ for all natural numbers $i$ such that $i < m$.
+  \end{definition}
+
+  \begin{lemma}[HornerAgree]
+    Let $c,d$ be complex sequences.
+    Let $z$ be a complex number.
+    For all natural numbers $m$ if $\arag{c}{d}{m}$ then $\cpoly{c}{m}{z} = \cpoly{d}{m}{z}$.
+  \end{lemma}
+  \begin{proof}
+    Define $A = \{m \in \mathbb{N} \mid \text{if } \arag{c}{d}{m} \text{ then } \cpoly{c}{m}{z} = \cpoly{d}{m}{z}\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $0$ is a natural number (by ZeroNatural).
+    $\cpoly{c}{0}{z} = \czero$ and $\cpoly{d}{0}{z} = \czero$ (by PolynomialRules).
+    Qed.
+
+    (2) For all $m \in A$ we have $m + 1 \in A$.
+
+    Proof.
+    Let $m \in A$.
+    $m$ is a natural number and $m + 1$ is a natural number (by SuccessorNatural).
+
+    Let us show that if $\arag{c}{d}{m + 1}$ then $\cpoly{c}{m + 1}{z} = \cpoly{d}{m + 1}{z}$.
+
+    Assume $\arag{c}{d}{m + 1}$.
+    $m < m + 1$ (by LessSuccessor).
+    Hence $c(m) = d(m)$ (by CoefficientsAgreeBelow).
+    For all natural numbers $i$ such that $i < m$ we have $c(i) = d(i)$ (by CoefficientsAgreeBelow, LessTransitive).
+    Hence $\arag{c}{d}{m}$ (by CoefficientsAgreeBelow).
+    Hence $\cpoly{c}{m}{z} = \cpoly{d}{m}{z}$.
+    $\cpoly{c}{m + 1}{z} = \cadd{\cmul{z}{\cpoly{c}{m}{z}}}{c(m)}$ (by PolynomialRules).
+    $\cpoly{d}{m + 1}{z} = \cadd{\cmul{z}{\cpoly{d}{m}{z}}}{d(m)}$ (by PolynomialRules).
+    End. Qed.
+
+    $A$ is a subclass of $\mathbb{N}$.
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ReplacedCoefficient]
+    Let $c$ be a complex sequence such that $c$ has coefficients in $K$.
+    Let $\lambda$ be a complex number such that $\lambda \in K$.
+    Then there exists a complex sequence $d$ such that $d$ has coefficients in $K$ and $d(m) = \lambda$ and $\arag{c}{d}{m}$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ d(i) = \begin{cases} \lambda & : i = m \\ c(i) & : i \neq m \end{cases} \] for $i \in \mathbb{N}$.
+
+    (1) $d(m) = \lambda$.
+
+    (2) For all natural numbers $i$ such that $i \neq m$ we have $d(i) = c(i)$.
+
+    (3) For all natural numbers $i$ we have $d(i) \in K$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Case $i = m$. Hence the thesis (by 1). End.
+    Case $i \neq m$. Hence the thesis (by 2, CoefficientsIn). End.
+    Qed.
+
+    $K \subseteq \mathbb{C}$ (by ComplexSubfield).
+    Hence $d(i) \in \mathbb{C}$ for all natural numbers $i$ (by 3, Subclass).
+    Hence $d$ is a complex sequence (by ComplexSequence).
+    $d$ has coefficients in $K$ (by 3, CoefficientsIn).
+    For all natural numbers $i$ such that $i < m$ we have $c(i) = d(i)$ (by 2, LessIrreflexive).
+    Hence $\arag{c}{d}{m}$ (by CoefficientsAgreeBelow).
+  \end{proof}
+\end{forthel}
+
+
+\subsection*{The two rules}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $z,w$ denote complex numbers.
+  Let $p,q,r,s,t$ denote complex functions.
+  Let $K$ denote a complex subfield.
+
+  \begin{lemma}[ZeroSequenceExists]
+    There exists a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(i) = \cone$ for all natural numbers $i$.
+  \end{lemma}
+  \begin{proof}
+    $\cone \in K$ and $\cone$ is a complex number (by FieldConstants, ConstantsComplex).
+    $\cone \in \mathbb{C}$ (by ComplexNumber).
+    Define $c(i) = \cone$ for $i$ in $\mathbb{N}$.
+    $c(i) = \cone$ for all natural numbers $i$.
+    Hence $c$ is a complex sequence (by ComplexSequence).
+    $c$ has coefficients in $K$ (by CoefficientsIn).
+  \end{proof}
+
+  \begin{lemma}[PolynomialEmpty]
+    $0$ is a natural number and ($\arpol{p}{0}{K}$ iff $p(z) = \czero$ for all complex numbers $z$).
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number (by ZeroNatural).
+
+    (1) If $\arpol{p}{0}{K}$ then $p(z) = \czero$ for all complex numbers $z$ (by PolynomialOverField, PolynomialRules).
+
+    (2) If $p(z) = \czero$ for all complex numbers $z$ then $\arpol{p}{0}{K}$.
+
+    Proof.
+    Assume $p(z) = \czero$ for all complex numbers $z$.
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(i) = \cone$ for all natural numbers $i$ (by ZeroSequenceExists).
+    $p(z) = \cpoly{c}{0}{z}$ for all complex numbers $z$ (by PolynomialRules).
+    Hence the thesis (by PolynomialOverField).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[MonicConstant]
+    $0$ is a natural number and ($\armon{p}{0}{K}$ iff $p(z) = \cone$ for all complex numbers $z$).
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number and $0 + 1 = 1$ and $1$ is a natural number (by ZeroNatural, ZeroAdd, OneNatural).
+
+    (1) If $\armon{p}{0}{K}$ then $p(z) = \cone$ for all complex numbers $z$ (by MonicOver, ConstantPolynomial).
+
+    (2) If $p(z) = \cone$ for all complex numbers $z$ then $\armon{p}{0}{K}$.
+
+    Proof.
+    Assume $p(z) = \cone$ for all complex numbers $z$.
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(i) = \cone$ for all natural numbers $i$ (by ZeroSequenceExists).
+    $c(0) = \cone$.
+    $p(z) = \cpoly{c}{1}{z}$ for all complex numbers $z$ (by ConstantPolynomial).
+    Hence the thesis (by MonicOver).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[PolynomialPeel]
+    Assume $\arpol{p}{m + 1}{K}$.
+    Then there exists a complex function $q$ such that $\arpol{q}{m}{K}$
+    and there exists a complex number $\lambda$ such that $\lambda \in K$ and $\arhn{p}{q}{\lambda}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$
+    and $p(z) = \cpoly{c}{m + 1}{z}$ for all complex numbers $z$ (by PolynomialOverField).
+    Take a complex function $q$ such that $q(z) = \cpoly{c}{m}{z}$ for all complex numbers $z$ (by SequenceFunctionExists).
+    $\arpol{q}{m}{K}$ (by PolynomialOverField).
+    $c(m)$ is a complex number (by Coefficient).
+    $c(m) \in K$ (by CoefficientsIn).
+    $p(z) = \cadd{\cmul{z}{q(z)}}{c(m)}$ for all complex numbers $z$ (by PolynomialRules).
+    Hence $\arhn{p}{q}{c(m)}$ (by HornerStepOf).
+  \end{proof}
+
+  \begin{lemma}[MonicPeel]
+    Assume $\armon{p}{m + 1}{K}$.
+    Then there exists a complex function $q$ such that $\armon{q}{m}{K}$
+    and there exists a complex number $\lambda$ such that $\lambda \in K$ and $\arhn{p}{q}{\lambda}$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number (by SuccessorNatural).
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(0) = \cone$
+    and $p(z) = \cpoly{c}{(m + 1) + 1}{z}$ for all complex numbers $z$ (by MonicOver).
+    Take a complex function $q$ such that $q(z) = \cpoly{c}{m + 1}{z}$ for all complex numbers $z$ (by SequenceFunctionExists).
+    $\armon{q}{m}{K}$ (by MonicOver).
+    $c(m + 1)$ is a complex number (by Coefficient).
+    $c(m + 1) \in K$ (by CoefficientsIn).
+    $p(z) = \cadd{\cmul{z}{q(z)}}{c(m + 1)}$ for all complex numbers $z$ (by PolynomialRules).
+    Hence $\arhn{p}{q}{c(m + 1)}$ (by HornerStepOf).
+  \end{proof}
+
+  \begin{lemma}[PolynomialHorner]
+    Assume $\arpol{q}{m}{K}$.
+    Let $\lambda$ be a complex number such that $\lambda \in K$.
+    Assume $\arhn{p}{q}{\lambda}$.
+    Then $\arpol{p}{m + 1}{K}$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number (by SuccessorNatural).
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$
+    and $q(z) = \cpoly{c}{m}{z}$ for all complex numbers $z$ (by PolynomialOverField).
+    Take a complex sequence $d$ such that $d$ has coefficients in $K$ and $d(m) = \lambda$ and $\arag{c}{d}{m}$ (by ReplacedCoefficient).
+
+    (2) For all complex numbers $z$ we have $p(z) = \cpoly{d}{m + 1}{z}$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $p(z) = \cadd{\cmul{z}{q(z)}}{\lambda}$ (by HornerStepOf).
+    $\cpoly{c}{m}{z} = \cpoly{d}{m}{z}$ (by HornerAgree).
+    $\cpoly{d}{m + 1}{z} = \cadd{\cmul{z}{\cpoly{d}{m}{z}}}{d(m)}$ (by PolynomialRules).
+    Qed.
+
+    Hence the thesis (by PolynomialOverField).
+  \end{proof}
+
+  \begin{lemma}[MonicHorner]
+    Assume $\armon{q}{m}{K}$.
+    Let $\lambda$ be a complex number such that $\lambda \in K$.
+    Assume $\arhn{p}{q}{\lambda}$.
+    Then $\armon{p}{m + 1}{K}$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number and $(m + 1) + 1$ is a natural number (by SuccessorNatural).
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(0) = \cone$
+    and $q(z) = \cpoly{c}{m + 1}{z}$ for all complex numbers $z$ (by MonicOver).
+    $0$ is a natural number and $0 < m + 1$ (by ZeroNatural, SuccessorNonzero, NonzeroPositive).
+    Take a natural number $k$ such that $k = m + 1$.
+    Take a complex sequence $d$ such that $d$ has coefficients in $K$ and $d(k) = \lambda$ and $\arag{c}{d}{k}$ (by ReplacedCoefficient).
+    $d(m + 1) = \lambda$ and $\arag{c}{d}{m + 1}$.
+    Hence $d(0) = \cone$ (by CoefficientsAgreeBelow).
+
+    (2) For all complex numbers $z$ we have $p(z) = \cpoly{d}{(m + 1) + 1}{z}$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $p(z) = \cadd{\cmul{z}{q(z)}}{\lambda}$ (by HornerStepOf).
+    $\cpoly{c}{m + 1}{z} = \cpoly{d}{m + 1}{z}$ (by HornerAgree).
+    $\cpoly{d}{(m + 1) + 1}{z} = \cadd{\cmul{z}{\cpoly{d}{m + 1}{z}}}{d(m + 1)}$ (by PolynomialRules).
+    Qed.
+
+    Hence the thesis (by MonicOver).
+  \end{proof}
+
+  \begin{lemma}[MonicPolynomial]
+    Assume $\armon{p}{m}{K}$.
+    Then $\arpol{p}{m + 1}{K}$.
+  \end{lemma}
+  \begin{proof}
+    $m + 1$ is a natural number (by SuccessorNatural).
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(0) = \cone$
+    and $p(z) = \cpoly{c}{m + 1}{z}$ for all complex numbers $z$ (by MonicOver).
+    Hence the thesis (by PolynomialOverField).
+  \end{proof}
+\end{forthel}
+
+\end{document}

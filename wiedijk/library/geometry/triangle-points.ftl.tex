@@ -1,0 +1,519 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Barycentric Coordinates and Triangles as Point Sets}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file collects the elementary facts about triangles that are needed to
+compare the triangles of an area content with the closed triangles of the
+measure library (file \texttt{092a-lebesgue-area-content}). The determinant
+of a point with two fixed points is an affine function of the point
+(\emph{DetLinear}), so the determinants of a convex combination are the
+combinations of the determinants (\emph{DetConvex}). For a triangle with
+$D = \dt{u}{v}{w}{z}{p}{q} \neq 0$ the weights $D_i/D$ of a point are its
+barycentric coordinates: a point lies in the sign-closed triangle exactly
+if it is a convex combination of the vertices (\emph{ConvexInTriangle},
+\emph{BarycentricWeights}). A point of a segment is a convex combination
+of its end points (\emph{SegmentAsCombination}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/jordan-statement.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 15]
+\end{forthel}
+
+\section{Some algebra}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[DetLinear]
+    $\dt{u}{v}{w}{z}{a}{b} = ((u * z) - (v * w)) + ((a * (v - z)) + (b * (w - u)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{a}{b} = \dt{u}{v}{w}{z}{0}{0} + (((a - 0) * (v - z)) + ((b - 0) * (w - u)))$ (by DetFromPoint).
+    (2) $\dt{u}{v}{w}{z}{0}{0} = ((u - 0) * (z - 0)) - ((v - 0) * (w - 0))$ (by AngleDeterminant).
+    (3) $u - 0 = u$ and $v - 0 = v$ and $w - 0 = w$ and $z - 0 = z$ and $a - 0 = a$ and $b - 0 = b$ (by SubZero).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ScaleLinear]
+    Let $K,L,L',\alpha$ be real numbers.
+    Then $\alpha * (K + ((a * L) + (b * L'))) = (\alpha * K) + (((\alpha * a) * L) + ((\alpha * b) * L'))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\alpha * (K + ((a * L) + (b * L'))) = (\alpha * K) + (\alpha * ((a * L) + (b * L')))$ (by Distributive).
+    (2) $\alpha * ((a * L) + (b * L')) = (\alpha * (a * L)) + (\alpha * (b * L'))$ (by Distributive).
+    (3) $\alpha * (a * L) = (\alpha * a) * L$ and $\alpha * (b * L') = (\alpha * b) * L'$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[AddRegroup]
+    Let $P,Q,S,P',Q',S'$ be real numbers.
+    Then $(P + (Q + S)) + (P' + (Q' + S')) = (P + P') + ((Q + Q') + (S + S'))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(P + (Q + S)) + (P' + (Q' + S')) = (P + P') + ((Q + S) + (Q' + S'))$ (by AddShuffle).
+    (2) $(Q + S) + (Q' + S') = (Q + Q') + (S + S')$ (by AddShuffle).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[CombineLinear]
+    Let $K,L,L',P,P',a',b',c',d'$ be real numbers.
+    Then $(P + ((a' * L) + (b' * L'))) + (P' + ((c' * L) + (d' * L'))) = (P + P') + (((a' + c') * L) + ((b' + d') * L'))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(P + ((a' * L) + (b' * L'))) + (P' + ((c' * L) + (d' * L'))) = (P + P') + (((a' * L) + (c' * L)) + ((b' * L') + (d' * L')))$ (by AddRegroup).
+    (2) $(a' * L) + (c' * L) = (a' + c') * L$ and $(b' * L') + (d' * L') = (b' + d') * L'$ (by DistributiveRight).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[DetConvex]
+    Let $\alpha,\beta,\gamma$ be real numbers such that $(\alpha + \beta) + \gamma = 1$.
+    Then $\dt{u}{v}{w}{z}{((\alpha * a) + (\beta * c)) + (\gamma * e)}{((\alpha * b) + (\beta * d)) + (\gamma * f)} = ((\alpha * \dt{u}{v}{w}{z}{a}{b}) + (\beta * \dt{u}{v}{w}{z}{c}{d})) + (\gamma * \dt{u}{v}{w}{z}{e}{f})$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $K,L,L'$ such that $K = (u * z) - (v * w)$ and $L = v - z$ and $L' = w - u$.
+    Take real numbers $x',y'$ such that $x' = ((\alpha * a) + (\beta * c)) + (\gamma * e)$ and $y' = ((\alpha * b) + (\beta * d)) + (\gamma * f)$.
+    (1) $\dt{u}{v}{w}{z}{a}{b} = K + ((a * L) + (b * L'))$ and $\dt{u}{v}{w}{z}{c}{d} = K + ((c * L) + (d * L'))$ and $\dt{u}{v}{w}{z}{e}{f} = K + ((e * L) + (f * L'))$ and $\dt{u}{v}{w}{z}{x'}{y'} = K + ((x' * L) + (y' * L'))$ (by DetLinear).
+
+    (2) $\alpha * (K + ((a * L) + (b * L'))) = (\alpha * K) + (((\alpha * a) * L) + ((\alpha * b) * L'))$ (by ScaleLinear).
+    (3) $\beta * (K + ((c * L) + (d * L'))) = (\beta * K) + (((\beta * c) * L) + ((\beta * d) * L'))$ (by ScaleLinear).
+    (4) $\gamma * (K + ((e * L) + (f * L'))) = (\gamma * K) + (((\gamma * e) * L) + ((\gamma * f) * L'))$ (by ScaleLinear).
+    (5) $((\alpha * K) + (((\alpha * a) * L) + ((\alpha * b) * L'))) + ((\beta * K) + (((\beta * c) * L) + ((\beta * d) * L'))) = ((\alpha * K) + (\beta * K)) + ((((\alpha * a) + (\beta * c)) * L) + (((\alpha * b) + (\beta * d)) * L'))$ (by CombineLinear).
+
+    (6) $(((\alpha * K) + (\beta * K)) + ((((\alpha * a) + (\beta * c)) * L) + (((\alpha * b) + (\beta * d)) * L'))) + ((\gamma * K) + (((\gamma * e) * L) + ((\gamma * f) * L'))) = (((\alpha * K) + (\beta * K)) + (\gamma * K)) + ((x' * L) + (y' * L'))$ (by CombineLinear).
+    (7) $((\alpha * K) + (\beta * K)) + (\gamma * K) = K$.
+    Proof.
+    $((\alpha * K) + (\beta * K)) + (\gamma * K) = ((\alpha + \beta) + \gamma) * K$ (by DistributiveRight).
+    Hence the thesis (by OneMul).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[WeightedSum]
+    Let $\alpha,\beta,\gamma$ be real numbers.
+    Then $((\alpha * (a - x)) + (\beta * (b - x))) + (\gamma * (c - x)) = (((\alpha * a) + (\beta * b)) + (\gamma * c)) - (((\alpha + \beta) + \gamma) * x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\alpha * (a - x) = (\alpha * a) - (\alpha * x)$ and $\beta * (b - x) = (\beta * b) - (\beta * x)$ and $\gamma * (c - x) = (\gamma * c) - (\gamma * x)$ (by SubDistributive).
+    (2) $((\alpha + \beta) + \gamma) * x = ((\alpha * x) + (\beta * x)) + (\gamma * x)$ (by DistributiveRight).
+    Take real numbers $P,Q,S,P',Q',S'$ such that $P = \alpha * a$ and $Q = \beta * b$ and $S = \gamma * c$ and $P' = \alpha * x$ and $Q' = \beta * x$ and $S' = \gamma * x$.
+    (3) $((P - P') + (Q - Q')) + (S - S') = ((P + Q) + S) - ((P' + Q') + S')$.
+    Proof.
+    $(P - P') + (Q - Q') = (P + Q) + ((-P') + (-Q'))$ (by AddShuffle).
+
+    $((P + Q) + ((-P') + (-Q'))) + (S + (-S')) = ((P + Q) + S) + (((-P') + (-Q')) + (-S'))$ (by AddShuffle).
+    $(-P') + (-Q') = -(P' + Q')$ (by NegAdd).
+    $(-(P' + Q')) + (-S') = -((P' + Q') + S')$ (by NegAdd).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ScaledWeights]
+    Let $\alpha,\beta,\gamma$ be real numbers.
+    Then $(((\alpha * e) * a) + ((\beta * e) * b)) + ((\gamma * e) * c) = (((\alpha * a) + (\beta * b)) + (\gamma * c)) * e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(\alpha * e) * a = (\alpha * a) * e$ and $(\beta * e) * b = (\beta * b) * e$ and $(\gamma * e) * c = (\gamma * c) * e$ (by MulAssociative, MulCommutative).
+    (2) $(((\alpha * a) * e) + ((\beta * b) * e)) + ((\gamma * c) * e) = (((\alpha * a) + (\beta * b)) + (\gamma * c)) * e$ (by DistributiveRight).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Barycentric coordinates}
+
+\noindent
+Let $D = \dt{u}{v}{w}{z}{p}{q} \neq 0$ and let $(x,y)$ be a point. The three
+determinants $D_1, D_2, D_3$ of $(x,y)$ with the edges of the triangle
+add up to $D$, and $\sum D_i P_i = D \cdot (x,y)$ for the vertices $P_i$
+(\emph{Barycentric}). So the weights $D_i/D$ are the barycentric
+coordinates of $(x,y)$; they are nonnegative exactly if $(x,y)$ lies in the
+sign-closed triangle. Conversely the determinants of a convex combination
+$\alpha P_1 + \beta P_2 + \gamma P_3$ are $\alpha D$, $\beta D$ and $\gamma D$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ConvexDeterminants]
+    Let $\alpha,\beta,\gamma$ be real numbers such that $(\alpha + \beta) + \gamma = 1$.
+    Assume $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$.
+    Then $\dt{w}{z}{p}{q}{x}{y} = \alpha * \dt{u}{v}{w}{z}{p}{q}$ and $\dt{p}{q}{u}{v}{x}{y} = \beta * \dt{u}{v}{w}{z}{p}{q}$ and $\dt{u}{v}{w}{z}{x}{y} = \gamma * \dt{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1a) $\dt{w}{z}{p}{q}{((\alpha * u) + (\beta * w)) + (\gamma * p)}{((\alpha * v) + (\beta * z)) + (\gamma * q)} = ((\alpha * \dt{w}{z}{p}{q}{u}{v}) + (\beta * \dt{w}{z}{p}{q}{w}{z})) + (\gamma * \dt{w}{z}{p}{q}{p}{q})$ (by DetConvex).
+    (2a) $\dt{p}{q}{u}{v}{((\alpha * u) + (\beta * w)) + (\gamma * p)}{((\alpha * v) + (\beta * z)) + (\gamma * q)} = ((\alpha * \dt{p}{q}{u}{v}{u}{v}) + (\beta * \dt{p}{q}{u}{v}{w}{z})) + (\gamma * \dt{p}{q}{u}{v}{p}{q})$ (by DetConvex).
+    (3a) $\dt{u}{v}{w}{z}{((\alpha * u) + (\beta * w)) + (\gamma * p)}{((\alpha * v) + (\beta * z)) + (\gamma * q)} = ((\alpha * \dt{u}{v}{w}{z}{u}{v}) + (\beta * \dt{u}{v}{w}{z}{w}{z})) + (\gamma * \dt{u}{v}{w}{z}{p}{q})$ (by DetConvex).
+
+    (1) $\dt{w}{z}{p}{q}{x}{y} = ((\alpha * \dt{w}{z}{p}{q}{u}{v}) + (\beta * \dt{w}{z}{p}{q}{w}{z})) + (\gamma * \dt{w}{z}{p}{q}{p}{q})$ (by 1a).
+    (2) $\dt{p}{q}{u}{v}{x}{y} = ((\alpha * \dt{p}{q}{u}{v}{u}{v}) + (\beta * \dt{p}{q}{u}{v}{w}{z})) + (\gamma * \dt{p}{q}{u}{v}{p}{q})$ (by 2a).
+    (3) $\dt{u}{v}{w}{z}{x}{y} = ((\alpha * \dt{u}{v}{w}{z}{u}{v}) + (\beta * \dt{u}{v}{w}{z}{w}{z})) + (\gamma * \dt{u}{v}{w}{z}{p}{q})$ (by 3a).
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$ (by AngleDeterminantReal).
+
+    (0) $\dt{w}{z}{p}{q}{u}{v} = D$ and $\dt{p}{q}{u}{v}{w}{z} = D$ (by DetCyclic).
+    (4) $\dt{w}{z}{p}{q}{w}{z} = 0$ and $\dt{p}{q}{u}{v}{p}{q} = 0$ and $\dt{u}{v}{w}{z}{u}{v} = 0$ (by DetAtStart).
+    (5) $\dt{w}{z}{p}{q}{p}{q} = 0$ and $\dt{p}{q}{u}{v}{u}{v} = 0$ and $\dt{u}{v}{w}{z}{w}{z} = 0$ (by DetAtEnd).
+    (6) $\alpha * 0 = 0$ and $\beta * 0 = 0$ and $\gamma * 0 = 0$ (by MulZero).
+    (7) $\dt{w}{z}{p}{q}{x}{y} = \alpha * D$ (by 0, 1, 4, 5, 6, AddZero).
+    (8) $\dt{p}{q}{u}{v}{x}{y} = \beta * D$ (by 0, 2, 4, 5, 6, AddZero, ZeroAdd).
+    (9) $\dt{u}{v}{w}{z}{x}{y} = \gamma * D$ (by 3, 4, 5, 6, ZeroAdd).
+    Hence the thesis (by 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[ConvexInTriangle]
+    Let $\alpha,\beta,\gamma$ be real numbers such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$.
+    Assume $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$.
+    Then $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1a) $\dt{w}{z}{p}{q}{x}{y} = \alpha * \dt{u}{v}{w}{z}{p}{q}$ and $\dt{p}{q}{u}{v}{x}{y} = \beta * \dt{u}{v}{w}{z}{p}{q}$ and $\dt{u}{v}{w}{z}{x}{y} = \gamma * \dt{u}{v}{w}{z}{p}{q}$ (by ConvexDeterminants).
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$ (by AngleDeterminantReal).
+    (1) $\dt{w}{z}{p}{q}{x}{y} = \alpha * D$ and $\dt{p}{q}{u}{v}{x}{y} = \beta * D$ and $\dt{u}{v}{w}{z}{x}{y} = \gamma * D$ (by 1a).
+
+    (2) $0 \leq D * D$ (by SquareNonnegative).
+    (3) $D * (\alpha * D) = \alpha * (D * D)$ and $D * (\beta * D) = \beta * (D * D)$ and $D * (\gamma * D) = \gamma * (D * D)$ (by MulAssociative, MulCommutative).
+    (4) $0 \leq \alpha * (D * D)$ and $0 \leq \beta * (D * D)$ and $0 \leq \gamma * (D * D)$ (by 2, ProductNonnegative).
+    Hence the thesis (by 1, 3, 4, SignClosedTriangle).
+  \end{proof}
+
+  \begin{definition}[ConvexWeights]
+    $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ iff there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$.
+  \end{definition}
+
+  \begin{lemma}[BarycentricWeights]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$.
+    Then $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $D,D',D'',D'''$ such that $D = \dt{u}{v}{w}{z}{p}{q}$ and $D' = \dt{w}{z}{p}{q}{x}{y}$ and $D'' = \dt{p}{q}{u}{v}{x}{y}$ and $D''' = \dt{u}{v}{w}{z}{x}{y}$ (by AngleDeterminantReal).
+    Take a real number $e$ such that $e = 1/D$.
+    (1) $D * e = 1$ (by MulReciprocal).
+    (2) $(D''' + D') + D'' = D$ (by TriangleSum).
+    (2a) $(D' + D'') + D''' = D$ (by 2, AddCommutative, AddAssociative).
+
+    (3) $((D' * (u - x)) + (D'' * (w - x))) + (D''' * (p - x)) = 0$ and $((D' * (v - y)) + (D'' * (z - y))) + (D''' * (q - y)) = 0$ (by Barycentric).
+    (4) $0 \leq D * D'''$ and $0 \leq D * D'$ and $0 \leq D * D''$ (by SignClosedTriangle).
+    Take real numbers $\alpha,\beta,\gamma$ such that $\alpha = D' * e$ and $\beta = D'' * e$ and $\gamma = D''' * e$.
+    (5) $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$.
+    Proof.
+
+    (5a) $0 \leq e * e$ (by SquareNonnegative).
+    (5b) $(D * D') * (e * e) = (D * e) * (D' * e)$ and $(D * D'') * (e * e) = (D * e) * (D'' * e)$ and $(D * D''') * (e * e) = (D * e) * (D''' * e)$ (by MulAssociative, MulCommutative).
+    (5c) $0 \leq (D * D') * (e * e)$ and $0 \leq (D * D'') * (e * e)$ and $0 \leq (D * D''') * (e * e)$ (by 4, 5a, ProductNonnegative).
+    Hence the thesis (by 1, 5b, 5c, OneMul).
+    Qed.
+
+    (6) $(\alpha + \beta) + \gamma = 1$.
+    Proof.
+    $(\alpha + \beta) + \gamma = ((D' + D'') + D''') * e$ (by DistributiveRight).
+    Hence the thesis (by 1, 2a).
+    Qed.
+
+    (7) $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$.
+    Proof.
+    (7a) $(((D' * u) + (D'' * w)) + (D''' * p)) - (((D' + D'') + D''') * x) = 0$ (by 3, WeightedSum).
+    (7b) $((D' * u) + (D'' * w)) + (D''' * p) = D * x$ (by 2a, 7a, SubZeroEq).
+    (7c0) $(((D' * e) * u) + ((D'' * e) * w)) + ((D''' * e) * p) = (((D' * u) + (D'' * w)) + (D''' * p)) * e$ (by ScaledWeights).
+    (7c) $((\alpha * u) + (\beta * w)) + (\gamma * p) = (((D' * u) + (D'' * w)) + (D''' * p)) * e$ (by 7c0).
+    (7d) $(D * x) * e = x$ (by 1, MulAssociative, MulCommutative, OneMul).
+    Hence the thesis (by 7b, 7c, 7d).
+    Qed.
+
+    (8) $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$.
+    Proof.
+    (8a) $(((D' * v) + (D'' * z)) + (D''' * q)) - (((D' + D'') + D''') * y) = 0$ (by 3, WeightedSum).
+    (8b) $((D' * v) + (D'' * z)) + (D''' * q) = D * y$ (by 2a, 8a, SubZeroEq).
+    (8c0) $(((D' * e) * v) + ((D'' * e) * z)) + ((D''' * e) * q) = (((D' * v) + (D'' * z)) + (D''' * q)) * e$ (by ScaledWeights).
+
+    (8c) $((\alpha * v) + (\beta * z)) + (\gamma * q) = (((D' * v) + (D'' * z)) + (D''' * q)) * e$ (by 8c0).
+    (8d) $(D * y) * e = y$ (by 1, MulAssociative, MulCommutative, OneMul).
+    Hence the thesis (by 8b, 8c, 8d).
+    Qed.
+    Hence the thesis (by 5, 6, 7, 8, ConvexWeights).
+  \end{proof}
+
+  \begin{lemma}[ConvexWeightsIff]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Then $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ iff $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$ then $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ (by BarycentricWeights).
+
+    (2) If $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$ then $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$.
+    Proof.
+    Assume $\cvxw{u}{v}{w}{z}{p}{q}{x}{y}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * p)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * q)$ (by ConvexWeights).
+    Hence the thesis (by ConvexInTriangle).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Triangles and segments as sets of points}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[TriangleSetMember]
+    Let $o$ be an object such that $o \in \triset{u}{v}{w}{z}{p}{q}$.
+    Then there exist real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\sctri{u}{v}{w}{z}{p}{q}{\xi}{\eta}$.
+  \end{lemma}
+  \begin{proof}
+    Take objects $\xi,\eta$ such that $o = (\xi,\eta)$ and $\xi \in \mathbb{R}$ and $\eta \in \mathbb{R}$ and $\sctri{u}{v}{w}{z}{p}{q}{\xi}{\eta}$ (by TriangleSet).
+    Hence the thesis (by Reals).
+  \end{proof}
+
+  \begin{lemma}[TriangleSetIntro]
+    Assume $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$.
+    Then $(x,y) \in \triset{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    $x \in \mathbb{R}$ and $y \in \mathbb{R}$ (by Reals).
+    Hence the thesis (by TriangleSet).
+  \end{proof}
+
+  \begin{lemma}[SegmentSetMember]
+    Let $o$ be an object such that $o \in \segset{u}{v}{w}{z}$.
+    Then there exist real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\onseg{u}{v}{w}{z}{\xi}{\eta}$.
+  \end{lemma}
+  \begin{proof}
+    Take objects $\xi,\eta$ such that $o = (\xi,\eta)$ and $\xi \in \mathbb{R}$ and $\eta \in \mathbb{R}$ and $\onseg{u}{v}{w}{z}{\xi}{\eta}$ (by SegmentSet).
+    Hence the thesis (by Reals).
+  \end{proof}
+
+  \begin{lemma}[SegmentSetIntro]
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Then $(x,y) \in \segset{u}{v}{w}{z}$.
+  \end{lemma}
+  \begin{proof}
+    $x \in \mathbb{R}$ and $y \in \mathbb{R}$ (by Reals).
+    Hence the thesis (by SegmentSet).
+  \end{proof}
+
+
+  \begin{lemma}[SegmentAsCombination]
+    $\onseg{u}{v}{w}{z}{x}{y}$ iff there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $\onseg{u}{v}{w}{z}{x}{y}$ then there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$.
+    Proof.
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (w - u))$ and $y = v + (t * (z - v))$ (by OnSegment).
+    Take a real number $\alpha$ such that $\alpha = 1 - t$.
+    (1a) $0 \leq \alpha$ (by LessEqSub).
+    (1b) $(\alpha + t) + 0 = 1$ (by SubAdd, AddZero).
+    (1c) $0 \leq 0$ (by LessEqReflexive).
+
+    (1d) $((\alpha * u) + (t * w)) + (0 * w) = u + (t * (w - u))$.
+    Proof.
+    $(1 - t) * u = u - (t * u)$ (by SubDistributiveRight, OneMul).
+    $t * (w - u) = (t * w) - (t * u)$ (by SubDistributive).
+    $0 * w = 0$ (by MulZero).
+    $(u - (t * u)) + (t * w) = (t * w) + (u - (t * u))$ (by AddCommutative).
+    $(t * w) + (u - (t * u)) = u + ((t * w) - (t * u))$ (by AddSubSwap).
+    Hence the thesis (by AddZero).
+    Qed.
+
+    (1e) $((\alpha * v) + (t * z)) + (0 * z) = v + (t * (z - v))$.
+    Proof.
+    $(1 - t) * v = v - (t * v)$ (by SubDistributiveRight, OneMul).
+    $t * (z - v) = (t * z) - (t * v)$ (by SubDistributive).
+    $0 * z = 0$ (by MulZero).
+    $(v - (t * v)) + (t * z) = (t * z) + (v - (t * v))$ (by AddCommutative).
+
+    $(t * z) + (v - (t * v)) = v + ((t * z) - (t * v))$ (by AddSubSwap).
+    Hence the thesis (by AddZero).
+    Qed.
+    Hence the thesis (by 1a, 1b, 1c, 1d, 1e).
+    Qed.
+
+    (2) If there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$ then $\onseg{u}{v}{w}{z}{x}{y}$.
+    Proof.
+
+    Assume that there exist real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$.
+    Take a real number $t$ such that $t = \beta + \gamma$.
+
+    (2a) $0 \leq t$ (by SumNonnegativeReals).
+    (2b) $\alpha + t = 1$ (by AddAssociative).
+    (2c) $\alpha = 1 - t$ (by 2b, AddSub).
+    (2d) $t \leq 1$.
+    Proof.
+    $0 + t \leq \alpha + t$ (by LessEqAdd).
+    Hence the thesis (by 2b, ZeroAdd).
+    Qed.
+
+    (2e) $x = u + (t * (w - u))$.
+    Proof.
+    $(\beta * w) + (\gamma * w) = t * w$ (by DistributiveRight).
+    $(\alpha * u) + ((\beta * w) + (\gamma * w)) = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ (by AddAssociative).
+    Then $((\alpha * u) + (\beta * w)) + (\gamma * w) = (\alpha * u) + (t * w)$.
+    $(1 - t) * u = u - (t * u)$ (by SubDistributiveRight, OneMul).
+    $t * (w - u) = (t * w) - (t * u)$ (by SubDistributive).
+    $(u - (t * u)) + (t * w) = (t * w) + (u - (t * u))$ (by AddCommutative).
+
+    $(t * w) + (u - (t * u)) = u + ((t * w) - (t * u))$ (by AddSubSwap).
+    Hence the thesis (by 2c).
+    Qed.
+    (2f) $y = v + (t * (z - v))$.
+    Proof.
+    $(\beta * z) + (\gamma * z) = t * z$ (by DistributiveRight).
+    $(\alpha * v) + ((\beta * z) + (\gamma * z)) = ((\alpha * v) + (\beta * z)) + (\gamma * z)$ (by AddAssociative).
+    Then $((\alpha * v) + (\beta * z)) + (\gamma * z) = (\alpha * v) + (t * z)$.
+
+    $(1 - t) * v = v - (t * v)$ (by SubDistributiveRight, OneMul).
+    $t * (z - v) = (t * z) - (t * v)$ (by SubDistributive).
+    $(v - (t * v)) + (t * z) = (t * z) + (v - (t * v))$ (by AddCommutative).
+    $(t * z) + (v - (t * v)) = v + ((t * z) - (t * v))$ (by AddSubSwap).
+    Hence the thesis (by 2c).
+    Qed.
+    Hence the thesis (by 2a, 2d, 2e, 2f, OnSegment).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[SegmentConvexWeights]
+    $\onseg{u}{v}{w}{z}{x}{y}$ iff $\cvxw{u}{v}{w}{z}{w}{z}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $\onseg{u}{v}{w}{z}{x}{y}$ then $\cvxw{u}{v}{w}{z}{w}{z}{x}{y}$.
+    Proof.
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$ (by SegmentAsCombination).
+    Hence the thesis (by ConvexWeights).
+    Qed.
+
+    (2) If $\cvxw{u}{v}{w}{z}{w}{z}{x}{y}$ then $\onseg{u}{v}{w}{z}{x}{y}$.
+    Proof.
+    Assume $\cvxw{u}{v}{w}{z}{w}{z}{x}{y}$.
+    Take real numbers $\alpha,\beta,\gamma$ such that $0 \leq \alpha$ and $0 \leq \beta$ and $0 \leq \gamma$ and $(\alpha + \beta) + \gamma = 1$ and $x = ((\alpha * u) + (\beta * w)) + (\gamma * w)$ and $y = ((\alpha * v) + (\beta * z)) + (\gamma * z)$ (by ConvexWeights).
+    Hence the thesis (by SegmentAsCombination).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[SegmentSetSwap]
+    $\segset{u}{v}{w}{z} = \segset{w}{z}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\segset{u}{v}{w}{z} \subseteq \segset{w}{z}{u}{v}$.
+    Proof.
+    Let $o \in \segset{u}{v}{w}{z}$.
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\onseg{u}{v}{w}{z}{\xi}{\eta}$ (by SegmentSetMember).
+    $\onseg{w}{z}{u}{v}{\xi}{\eta}$ (by OnSegmentSwap).
+    Hence the thesis (by SegmentSetIntro).
+    Qed.
+    (2) $\segset{w}{z}{u}{v} \subseteq \segset{u}{v}{w}{z}$.
+
+    Proof.
+    Let $o \in \segset{w}{z}{u}{v}$.
+    Take real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ and $\onseg{w}{z}{u}{v}{\xi}{\eta}$ (by SegmentSetMember).
+    $\onseg{u}{v}{w}{z}{\xi}{\eta}$ (by OnSegmentSwap).
+    Hence the thesis (by SegmentSetIntro).
+    Qed.
+    (3) $\segset{u}{v}{w}{z}$ and $\segset{w}{z}{u}{v}$ are classes (by SegmentSet).
+    Hence the thesis (by 1, 2, 3, Extensionality).
+  \end{proof}
+
+
+
+  \begin{lemma}[VerticalSegmentBounds]
+    Assume $v \leq z$ and $\onseg{u}{v}{u}{z}{x}{y}$.
+    Then $x = u$ and $v \leq y$ and $y \leq z$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (u - u))$ and $y = v + (t * (z - v))$ (by OnSegment).
+    (1) $x = u$ (by SubSelf, MulZero, AddZero).
+    (2) $v \leq v$ and $z \leq z$ (by LessEqReflexive).
+    (3) $v \leq v + (t * (z - v))$ (by 2, ConvexLower).
+    (4) $v + (t * (z - v)) \leq z$ (by 2, ConvexUpper).
+    Hence the thesis (by 1, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[VerticalSegmentPoint]
+    Assume $v \leq y$ and $y \leq z$.
+    Then $\onseg{u}{v}{u}{z}{u}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Case $v = z$.
+    $y = v$ (by LessEqAntisymmetric).
+    Hence the thesis (by OnSegmentStart).
+    End.
+    Case $v \neq z$.
+    (1) $\btw{v}{y}{z}$ (by BetweenIff).
+    (2) $\dt{v}{u}{z}{u}{y}{u} = 0$.
+
+    Proof.
+    $\dt{v}{u}{z}{u}{y}{u} = ((v - y) * (u - u)) - ((u - u) * (z - y))$ (by AngleDeterminant).
+    $u - u = 0$ (by SubSelf).
+    Hence the thesis (by MulZero, SubSelf).
+    Qed.
+    (3) $\onseg{v}{u}{z}{u}{y}{u}$ (by 1, 2, OnSegmentFromLine).
+    Hence the thesis (by 3, OnSegmentTranspose).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UnionWithDifference]
+    Let $E,F$ be classes.
+    Then $E$ is disjoint from $F \setminus E$ and $E \cup (F \setminus E) = E \cup F$.
+  \end{lemma}
+  \begin{proof}
+    (1) $E$ is disjoint from $F \setminus E$.
+    Proof.
+    Assume the contrary.
+    Take an element $o$ of $E$ that is an element of $F \setminus E$ (by Disjoint).
+    Then $o \notin E$ (by Difference).
+    Contradiction.
+    Qed.
+
+    (2) $E \cup (F \setminus E) \subseteq E \cup F$.
+    Proof.
+    Let $o \in E \cup (F \setminus E)$.
+    Then $o \in E$ or $o \in F \setminus E$ (by Union).
+    Hence $o \in E$ or $o \in F$ (by Difference).
+    Hence the thesis (by Union).
+    Qed.
+
+    (3) $E \cup F \subseteq E \cup (F \setminus E)$.
+    Proof.
+    Let $o \in E \cup F$.
+    Then $o \in E$ or $o \in F$ (by Union).
+    Case $o \in E$. Hence the thesis (by Union). End.
+    Case $o \notin E$.
+
+    Then $o \in F$.
+    Hence $o \in F \setminus E$ (by Difference).
+    Hence the thesis (by Union).
+    End.
+    Qed.
+    Hence the thesis (by 1, 2, 3, Extensionality).
+  \end{proof}
+
+\end{forthel}
+\end{document}

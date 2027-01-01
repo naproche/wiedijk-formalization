@@ -1,0 +1,464 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Assignments and Values of Terms}
+\author{Logic}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The terms of arithmetic denote natural numbers once the variables have values. An
+\emph{assignment} $s$ gives the value $s(i)$ to the variable $v_i$; it is a number
+sequence. The value $\val{t}{s}$ of a term $t$ under $s$ is determined by the clauses
+\[ \val{\tzr}{s} = 0,\quad \val{\tvr{i}}{s} = s(i),\quad \val{\tsu{t}}{s} = \val{t}{s} + 1, \]
+\[ \val{\tpl{t}{u}}{s} = \val{t}{s} + \val{u}{s},\quad
+   \val{\tml{t}{u}}{s} = \val{t}{s} \cdot \val{u}{s} . \]
+The value of a term depends on the values of its parts, which are smaller numbers. We
+justify this recursion by \emph{value tables}: a value table below $k$ is a sequence $V$
+that satisfies the clauses for all terms $t < k$. Value tables exist for every $k$, and two
+of them agree below $k$. At the end of the file the clauses are proved, and the tables are
+not used any more.
+
+\begin{forthel}
+  [read \path{wiedijk/library/logic/free-variables.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [synonym assignment/-s]
+
+  Let an assignment stand for a number sequence.
+\end{forthel}
+
+
+\section{Value tables}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u,r,w$ denote terms.
+
+  \begin{definition}[ValueClause]
+    Let $s$ be an assignment. Let $V$ be a number sequence.
+    $\vlc{V}{s}{t}{n}$ iff (if $t = \tzr$ then $n = 0$) and
+    (for all natural numbers $l$ if $t = \tvr{l}$ then $n = s(l)$) and
+    (for all terms $x$ if $t = \tsu{x}$ then $n = V(x) + 1$) and
+    (for all terms $x,y$ if $t = \tpl{x}{y}$ then $n = V(x) + V(y)$) and
+    (for all terms $x,y$ if $t = \tml{x}{y}$ then $n = V(x) * V(y)$).
+  \end{definition}
+
+  \begin{lemma}[ValueClauseExists]
+    Let $s$ be an assignment. Let $V$ be a number sequence.
+    Then there exists a natural number $l$ such that $\vlc{V}{s}{t}{l}$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    (0) For all natural numbers $l$ it is wrong that $\vlc{V}{s}{t}{l}$.
+    $t = \tzr$ or (there exists a natural number $l$ such that $t = \tvr{l}$) or
+    (there exists a term $x$ such that $t = \tsu{x}$) or $t$ is compound (by TermCases).
+
+    Case $t = \tzr$.
+    $\vlc{V}{s}{t}{0}$ (by ZeroNatural, ZeroDistinct, ValueClause).
+    Contradiction (by 0, ZeroNatural).
+    End.
+
+    Case there exists a natural number $l$ such that $t = \tvr{l}$.
+    Take a natural number $j$ such that $t = \tvr{j}$.
+    $s(j)$ is a natural number (by NumberSequenceValue).
+    (1) $t \neq \tzr$ (by ZeroDistinct).
+    (2) For all natural numbers $l$ if $t = \tvr{l}$ then $s(j) = s(l)$ (by TermsInjective).
+
+    (3) For all terms $x$ $t \neq \tsu{x}$ (by VariableDistinct).
+    (4) For all terms $x,y$ we have $t \neq \tpl{x}{y}$ and $t \neq \tml{x}{y}$ (by VariableDistinct).
+    $\vlc{V}{s}{t}{s(j)}$ (by 1, 2, 3, 4, ValueClause).
+    Contradiction (by 0).
+    End.
+
+    Case there exists a term $x$ such that $t = \tsu{x}$.
+    Take a term $u$ such that $t = \tsu{u}$.
+    $V(u)$ is a natural number (by NumberSequenceValue).
+    $V(u) + 1$ is a natural number (by SuccessorNatural).
+    (1) $t \neq \tzr$ (by ZeroDistinct).
+
+    (2) For all natural numbers $l$ $t \neq \tvr{l}$ (by VariableDistinct).
+    (3) For all terms $x$ if $t = \tsu{x}$ then $V(u) + 1 = V(x) + 1$ (by TermsInjective).
+    (4) For all terms $x,y$ we have $t \neq \tpl{x}{y}$ and $t \neq \tml{x}{y}$ (by SuccessorTermDistinct).
+    $\vlc{V}{s}{t}{V(u) + 1}$ (by 1, 2, 3, 4, ValueClause).
+    Contradiction (by 0).
+    End.
+
+    Case $t$ is compound.
+    Take terms $u,r$ such that $t = \tpl{u}{r}$ or $t = \tml{u}{r}$ (by CompoundTerm).
+    $V(u)$ is a natural number and $V(r)$ is a natural number (by NumberSequenceValue).
+    $V(u) + V(r)$ is a natural number (by SumNatural).
+    $V(u) * V(r)$ is a natural number (by ProductNatural).
+    (1) $t \neq \tzr$ (by ZeroDistinct).
+    (2) For all natural numbers $l$ $t \neq \tvr{l}$ (by VariableDistinct).
+    (3) For all terms $x$ $t \neq \tsu{x}$ (by SuccessorTermDistinct).
+
+    Case $t = \tpl{u}{r}$.
+    (4) For all terms $x,y$ if $t = \tpl{x}{y}$ then $V(u) + V(r) = V(x) + V(y)$ (by TermsInjective).
+    (5) For all terms $x,y$ $t \neq \tml{x}{y}$ (by PlusDistinct).
+    $\vlc{V}{s}{t}{V(u) + V(r)}$ (by 1, 2, 3, 4, 5, ValueClause).
+    Contradiction (by 0).
+    End.
+
+    Case $t = \tml{u}{r}$.
+    (4) For all terms $x,y$ if $t = \tml{x}{y}$ then $V(u) * V(r) = V(x) * V(y)$ (by TermsInjective).
+    (5) For all terms $x,y$ $t \neq \tpl{x}{y}$ (by PlusDistinct).
+    $\vlc{V}{s}{t}{V(u) * V(r)}$ (by 1, 2, 3, 4, 5, ValueClause).
+    Contradiction (by 0).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[ValueClauseUnique]
+    Let $s$ be an assignment. Let $V$ be a number sequence.
+    If $\vlc{V}{s}{t}{m}$ and $\vlc{V}{s}{t}{n}$ then $m = n$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\vlc{V}{s}{t}{m}$ and $\vlc{V}{s}{t}{n}$.
+    $t = \tzr$ or (there exists a natural number $l$ such that $t = \tvr{l}$) or
+    (there exists a term $x$ such that $t = \tsu{x}$) or $t$ is compound (by TermCases).
+
+    Case $t = \tzr$.
+    Hence the thesis (by ValueClause).
+    End.
+    Case there exists a natural number $l$ such that $t = \tvr{l}$.
+    Hence the thesis (by ValueClause).
+    End.
+
+    Case there exists a term $x$ such that $t = \tsu{x}$.
+    Hence the thesis (by ValueClause).
+    End.
+    Case $t$ is compound.
+    Take terms $u,r$ such that $t = \tpl{u}{r}$ or $t = \tml{u}{r}$ (by CompoundTerm).
+    Hence the thesis (by ValueClause).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ValueClauseTransfer]
+    Let $s$ be an assignment. Let $V,W$ be number sequences.
+    Assume $\agb{V}{W}{t}$ and $\vlc{V}{s}{t}{n}$.
+    Then $\vlc{W}{s}{t}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $t = \tzr$ then $n = 0$ (by ValueClause).
+    (2) For all natural numbers $l$ if $t = \tvr{l}$ then $n = s(l)$ (by ValueClause).
+    (3) For all terms $x$ if $x < t$ then $V(x) = W(x)$ (by SequencesAgree).
+
+    (4) For all terms $x$ if $t = \tsu{x}$ then $n = W(x) + 1$.
+
+    Proof.
+    Let $x$ be a term. Assume $t = \tsu{x}$.
+    $x < t$ (by SubtermsSmaller).
+    $V(x) = W(x)$ (by 3).
+    $n = V(x) + 1$ (by ValueClause).
+    Hence the thesis.
+    Qed.
+
+    (5) For all terms $x,y$ if $t = \tpl{x}{y}$ then $n = W(x) + W(y)$.
+
+    Proof.
+    Let $x,y$ be terms. Assume $t = \tpl{x}{y}$.
+    $x < t$ and $y < t$ (by SubtermsSmaller).
+    $V(x) = W(x)$ and $V(y) = W(y)$ (by 3).
+    $n = V(x) + V(y)$ (by ValueClause).
+    Hence the thesis.
+    Qed.
+
+    (6) For all terms $x,y$ if $t = \tml{x}{y}$ then $n = W(x) * W(y)$.
+
+    Proof.
+    Let $x,y$ be terms. Assume $t = \tml{x}{y}$.
+    $x < t$ and $y < t$ (by SubtermsSmaller).
+    $V(x) = W(x)$ and $V(y) = W(y)$ (by 3).
+    $n = V(x) * V(y)$ (by ValueClause).
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 2, 4, 5, 6, ValueClause).
+  \end{proof}
+\end{forthel}
+
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u,r,w$ denote terms.
+
+  \begin{definition}[ValueTable]
+    Let $s$ be an assignment. Let $V$ be a number sequence.
+    $\vtb{V}{s}{k}$ iff for all terms $x$ if $x < k$ then $\vlc{V}{s}{x}{V(x)}$.
+  \end{definition}
+
+  \begin{lemma}[ValueTableShorter]
+    Let $s$ be an assignment. Let $V$ be a number sequence.
+    If $\vtb{V}{s}{k}$ and $m \leq k$ then $\vtb{V}{s}{m}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\vtb{V}{s}{k}$ and $m \leq k$.
+    For all terms $x$ if $x < m$ then $\vlc{V}{s}{x}{V(x)}$ (by ValueTable, LessLessEq).
+    Hence the thesis (by ValueTable).
+  \end{proof}
+
+  \begin{lemma}[ValueTableExists]
+    Let $s$ be an assignment.
+    For all natural numbers $k$ there exists a number sequence $V$ such that $\vtb{V}{s}{k}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    (1) For all terms $x$ it is wrong that $x < 0$ (by NaturalNonnegative, NotLessEq).
+    $\vtb{s}{s}{0}$ (by 1, ValueTable, ZeroNatural).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    (1) $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+
+    Take a number sequence $V$ such that $\vtb{V}{s}{m}$.
+    Take a natural number $n$ such that $\vlc{V}{s}{m}{n}$ (by ValueClauseExists).
+    Take a number sequence $W$ such that $W = \upd{V}{m}{n}$ (by UpdateAt).
+    (2) $\agb{V}{W}{m}$ (by UpdateAgree).
+    (3) $W(m) = n$ (by UpdateAt).
+
+    (4) For all terms $x$ if $x < k$ then $\vlc{W}{s}{x}{W(x)}$.
+
+    Proof.
+    Let $x$ be a term. Assume $x < k$.
+    Then $x \leq m$ (by 1, LessSuccessorLessEq).
+    Case $x = m$.
+    $\vlc{W}{s}{m}{n}$ (by 2, ValueClauseTransfer).
+    Hence the thesis (by 3).
+    End.
+    Case $x < m$.
+
+    (a) $V(x) = W(x)$ and $V(x)$ is a natural number (by 2, SequencesAgree, NumberSequenceValue).
+    (b) $\agb{V}{W}{x}$ (by 2, LessEq, AgreeBelowShorter).
+    (c) $\vlc{V}{s}{x}{V(x)}$ (by ValueTable).
+    Hence $\vlc{W}{s}{x}{V(x)}$ (by a, b, ValueClauseTransfer).
+    Hence the thesis (by a).
+    End.
+    $x < m$ or $x = m$ (by LessEq).
+    Qed.
+
+    Hence $\vtb{W}{s}{k}$ (by 4, ValueTable).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ValueTablesAgree]
+    Let $s$ be an assignment. Let $V,W$ be number sequences.
+    Assume $\vtb{V}{s}{k}$ and $\vtb{W}{s}{k}$.
+    For all terms $x$ if $x < k$ then $V(x) = W(x)$.
+  \end{lemma}
+  \begin{proof}[by induction on $x$]
+    Let $x$ be a term. Assume $x < k$.
+
+    (1) For all natural numbers $l$ if $l < x$ then $V(l) = W(l)$.
+
+    Proof.
+    Let $l$ be a natural number. Assume $l < x$.
+    Then $l \prec x$ (by InductionOrder).
+    $l < k$ (by LessTransitive).
+    Hence the thesis.
+    Qed.
+
+    (2) $\agb{V}{W}{x}$ (by 1, SequencesAgree).
+    (3) $V(x)$ is a natural number and $W(x)$ is a natural number (by NumberSequenceValue).
+    (4) $\vlc{V}{s}{x}{V(x)}$ and $\vlc{W}{s}{x}{W(x)}$ (by ValueTable).
+    (5) $\vlc{W}{s}{x}{V(x)}$ (by 2, 3, 4, ValueClauseTransfer).
+    Hence the thesis (by 3, 4, 5, ValueClauseUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{The value of a term}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u,r,w$ denote terms.
+
+  \begin{lemma}[ValueExists]
+    Let $s$ be an assignment.
+    Then there exists a natural number $l$ such that for all number sequences $V$
+    if $\vtb{V}{s}{t + 1}$ then $V(t) = l$.
+  \end{lemma}
+  \begin{proof}
+    (1) $t + 1$ is a natural number and $t < t + 1$ (by SuccessorNatural, LessSuccessor).
+    Take a number sequence $W$ such that $\vtb{W}{s}{t + 1}$ (by 1, ValueTableExists).
+    $W(t)$ is a natural number (by NumberSequenceValue).
+    For all number sequences $V$ if $\vtb{V}{s}{t + 1}$ then $V(t) = W(t)$ (by 1, ValueTablesAgree).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[Value]
+    Let $s$ be an assignment.
+    $\val{t}{s}$ is a natural number $l$ such that for all number sequences $V$
+    if $\vtb{V}{s}{t + 1}$ then $V(t) = l$.
+  \end{definition}
+
+  \begin{lemma}[ValueNatural]
+    Let $s$ be an assignment.
+    Then $\val{t}{s}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    Take a number sequence $W$ such that $\vtb{W}{s}{t + 1}$ (by SuccessorNatural, ValueTableExists).
+    Take a natural number $l$ such that for all number sequences $V$
+    if $\vtb{V}{s}{t + 1}$ then $V(t) = l$ (by ValueExists).
+    Hence $\val{t}{s} = l$ (by Value).
+  \end{proof}
+
+  \begin{lemma}[ValueByTable]
+    Let $s$ be an assignment. Let $V$ be a number sequence.
+    If $\vtb{V}{s}{k}$ and $t < k$ then $\val{t}{s} = V(t)$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\vtb{V}{s}{k}$ and $t < k$.
+    $t + 1$ is a natural number and $t + 1 \leq k$ (by SuccessorNatural, Discrete).
+    Hence $\vtb{V}{s}{t + 1}$ (by ValueTableShorter).
+    Hence the thesis (by Value, ValueNatural).
+  \end{proof}
+
+  \begin{lemma}[ValueSatisfiesClause]
+    Let $s$ be an assignment.
+    Then there exists a number sequence $V$ such that $\vlc{V}{s}{t}{\val{t}{s}}$ and
+    for all terms $x$ if $x < t$ then $\val{x}{s} = V(x)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $t + 1$ is a natural number and $t < t + 1$ (by SuccessorNatural, LessSuccessor).
+    Take a number sequence $V$ such that $\vtb{V}{s}{t + 1}$ (by 1, ValueTableExists).
+    (2) $\val{t}{s} = V(t)$ (by 1, ValueByTable).
+    (3) $\vlc{V}{s}{t}{V(t)}$ (by 1, ValueTable).
+    (4) For all terms $x$ if $x < t$ then $\val{x}{s} = V(x)$ (by 1, LessTransitive, ValueByTable).
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+The clauses for the value.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u,r,w$ denote terms.
+
+  \begin{theorem}[ValueZero]
+    Let $s$ be an assignment.
+    Then $\val{\tzr}{s} = 0$.
+  \end{theorem}
+  \begin{proof}
+    $\tzr$ is a term (by TermsAreTerms).
+    $\val{\tzr}{s}$ is a natural number (by ValueNatural).
+    Take a number sequence $V$ such that $\vlc{V}{s}{\tzr}{\val{\tzr}{s}}$ (by ValueSatisfiesClause).
+    Hence the thesis (by ValueClause).
+  \end{proof}
+
+  \begin{theorem}[ValueVariable]
+    Let $s$ be an assignment.
+    Then $\val{\tvr{i}}{s} = s(i)$.
+  \end{theorem}
+  \begin{proof}
+    $\tvr{i}$ is a term (by TermsAreTerms).
+    $\val{\tvr{i}}{s}$ is a natural number (by ValueNatural).
+    Take a number sequence $V$ such that $\vlc{V}{s}{\tvr{i}}{\val{\tvr{i}}{s}}$ (by ValueSatisfiesClause).
+    Hence the thesis (by ValueClause).
+  \end{proof}
+
+  \begin{theorem}[ValueSuccessor]
+    Let $s$ be an assignment.
+    Then $\val{\tsu{t}}{s} = \val{t}{s} + 1$.
+  \end{theorem}
+  \begin{proof}
+    $\tsu{t}$ is a term (by TermsAreTerms).
+    $\val{\tsu{t}}{s}$ is a natural number (by ValueNatural).
+    Take a number sequence $V$ such that $\vlc{V}{s}{\tsu{t}}{\val{\tsu{t}}{s}}$ and
+    for all terms $x$ if $x < \tsu{t}$ then $\val{x}{s} = V(x)$ (by ValueSatisfiesClause).
+    $t < \tsu{t}$ (by SubtermsSmaller).
+    Hence $\val{t}{s} = V(t)$.
+    $\val{\tsu{t}}{s} = V(t) + 1$ (by ValueClause).
+  \end{proof}
+
+  \begin{theorem}[ValuePlus]
+    Let $s$ be an assignment.
+    Then $\val{\tpl{t}{u}}{s} = \val{t}{s} + \val{u}{s}$.
+  \end{theorem}
+  \begin{proof}
+    $\tpl{t}{u}$ is a term (by TermsAreTerms).
+    $\val{\tpl{t}{u}}{s}$ is a natural number (by ValueNatural).
+    Take a number sequence $V$ such that $\vlc{V}{s}{\tpl{t}{u}}{\val{\tpl{t}{u}}{s}}$ and
+    for all terms $x$ if $x < \tpl{t}{u}$ then $\val{x}{s} = V(x)$ (by ValueSatisfiesClause).
+    $t < \tpl{t}{u}$ and $u < \tpl{t}{u}$ (by SubtermsSmaller).
+    Hence $\val{t}{s} = V(t)$ and $\val{u}{s} = V(u)$.
+    $\val{\tpl{t}{u}}{s} = V(t) + V(u)$ (by ValueClause).
+  \end{proof}
+
+  \begin{theorem}[ValueTimes]
+    Let $s$ be an assignment.
+    Then $\val{\tml{t}{u}}{s} = \val{t}{s} * \val{u}{s}$.
+  \end{theorem}
+  \begin{proof}
+    $\tml{t}{u}$ is a term (by TermsAreTerms).
+    $\val{\tml{t}{u}}{s}$ is a natural number (by ValueNatural).
+    Take a number sequence $V$ such that $\vlc{V}{s}{\tml{t}{u}}{\val{\tml{t}{u}}{s}}$ and
+    for all terms $x$ if $x < \tml{t}{u}$ then $\val{x}{s} = V(x)$ (by ValueSatisfiesClause).
+    $t < \tml{t}{u}$ and $u < \tml{t}{u}$ (by SubtermsSmaller).
+    Hence $\val{t}{s} = V(t)$ and $\val{u}{s} = V(u)$.
+    $\val{\tml{t}{u}}{s} = V(t) * V(u)$ (by ValueClause).
+  \end{proof}
+\end{forthel}
+
+
+\section{Variables that do not occur}
+
+The value of a term does not depend on the values of variables that do not occur in it.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u,r,w$ denote terms.
+
+  \begin{theorem}[ValueIrrelevance]
+    Let $s$ be an assignment.
+    For all terms $t$ if it is wrong that $\occ{i}{t}$ then $\val{t}{\upd{s}{i}{n}} = \val{t}{s}$.
+  \end{theorem}
+  \begin{proof}[by induction on $t$]
+    Let $t$ be a term. Assume that it is wrong that $\occ{i}{t}$.
+    Take an assignment $s'$ such that $s' = \upd{s}{i}{n}$ (by UpdateAt).
+    $t = \tzr$ or (there exists a natural number $l$ such that $t = \tvr{l}$) or
+    (there exists a term $x$ such that $t = \tsu{x}$) or $t$ is compound (by TermCases).
+
+    Case $t = \tzr$.
+    Hence the thesis (by ValueZero).
+    End.
+
+    Case there exists a natural number $l$ such that $t = \tvr{l}$.
+    Take a natural number $j$ such that $t = \tvr{j}$.
+    $j \neq i$ (by OccursVariable).
+    Hence $s'(j) = s(j)$ (by UpdateOther).
+    Hence the thesis (by ValueVariable).
+    End.
+
+    Case there exists a term $x$ such that $t = \tsu{x}$.
+    Take a term $x$ such that $t = \tsu{x}$.
+    $x \prec t$ (by SubtermsSmaller, InductionOrder).
+    It is wrong that $\occ{i}{x}$ (by OccursSuccessor).
+    Hence $\val{x}{s'} = \val{x}{s}$.
+    Hence the thesis (by ValueSuccessor).
+    End.
+
+    Case $t$ is compound.
+    Take terms $x,y$ such that $t = \tpl{x}{y}$ or $t = \tml{x}{y}$ (by CompoundTerm).
+    $x \prec t$ and $y \prec t$ (by SubtermsSmaller, InductionOrder).
+    It is wrong that $\occ{i}{x}$ (by OccursPlus, OccursTimes).
+    It is wrong that $\occ{i}{y}$ (by OccursPlus, OccursTimes).
+    Hence $\val{x}{s'} = \val{x}{s}$ and $\val{y}{s'} = \val{y}{s}$.
+    Hence the thesis (by ValuePlus, ValueTimes).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

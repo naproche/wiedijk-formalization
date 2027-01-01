@@ -1,0 +1,593 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 16:\\ Insolvability of General Higher Degree Equations}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 16 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the theorem of Ruffini (1799)
+and Abel (1826):
+
+\begin{plan}
+  Equations of degree $5$ or higher cannot in general be solved by radicals.
+\end{plan}
+
+\noindent
+We prove it for a concrete equation.
+\begin{itemize}
+\item \emph{AbelRuffini}: no complex root of $x^5 - 4x + 2$ is solvable by radicals.
+\item \emph{HigherDegreeEquations}: for every $n \geq 5$ there is a polynomial
+  $c_0 + c_1 z + \dots + c_n z^n$ with rational coefficients and $c_n = 1$ which has a complex root that is
+  not solvable by radicals.
+\end{itemize}
+Hence there is no formula which expresses the roots of all equations of a degree $n \geq 5$ by their coefficients, using
+the four arithmetical operations and roots of any order.
+
+\section*{Solvability by radicals}
+
+A complex subfield $R$ is a \emph{radical field} if $z \in R$ whenever $z^n \in R$ for some $n \neq 0$. A complex number is
+\emph{solvable by radicals} if it lies in all radical fields. The numbers solvable by radicals form the least set of complex
+numbers which contains the rational numbers and is closed under addition, multiplication, negatives, reciprocals and all
+roots (\path{radical-numbers}). So from a number $w$ which is solvable by radicals we may pass to each of its $n$-th roots, not only to
+a selected one.
+
+\section*{Proof plan}
+
+The proof does not use the correspondence between groups and fields of Galois theory, and no permutation groups. It goes back to an
+observation of Kronecker: if an irreducible equation of odd prime degree with rational coefficients is solvable by radicals, then exactly one or all of its roots are
+real. (For the history and for elementary proofs see J.~Brzezi\'nski and J.~Stevens, \emph{On unsolvable equations of prime degree}, arXiv 2406.14221.)
+The polynomial $x^5 - 4x + 2$ has three real roots. Our proof
+follows one property from field to field. Let $f = x^5 - 4x + 2$. We say that a field $K$ of complex numbers
+\emph{avoids} $f$ if there are no roots $a, b$ of $f$ such that $a + b$ and $a \cdot b$ both lie in $K$. The case $a = b$ is
+included, so $K$ contains no root of $f$. In other words, $f$ has no factor of degree $1$ or $2$ over $K$.
+\begin{sloppypar}
+\begin{itemize}
+\item The field of rational numbers avoids $f$. This is a descent modulo $2$
+  (\texttt{quintic-descent}, \texttt{quintic-rationals}).
+\item Let $\alpha^n \in K$ and let $K$ contain the $n$-th roots of unity, or let $\alpha$ generate the $n$-th roots of unity.
+  Then $K\langle\alpha\rangle / K$ is an \emph{abelian step}: the symmetries of $K\langle\alpha\rangle$ over $K$ commute with each other, and only elements of $K$
+  are fixed by all of them (\texttt{complex-subfields}, \texttt{field-polynomials}, \texttt{polynomial-arithmetic}, \texttt{simple-extensions}, \texttt{field-symmetries},
+  \texttt{polynomial-roots}, \texttt{abelian-steps}).
+\item If $L/K$ is an abelian step, $K$ and $L$ are closed under complex conjugation, and $K$ avoids $f$, then $L$ avoids $f$
+  (\texttt{quintic-algebra}, \texttt{quintic-pairs}, \texttt{quintic-orbits}, \texttt{quintic-conjugation}). This uses that $f$ has three real roots and two
+  roots which are not real. The real roots come from the intermediate value theorem (\texttt{quintic-real-roots}).
+\item Every number which is solvable by radicals lies in a field that is reached from the rational numbers by finitely many such steps
+  (\texttt{radical-numbers}). So it is not a root of $f$.
+\end{itemize}
+\end{sloppypar}
+This file combines these results with the fundamental theorem of algebra (Wiedijk \#2, \texttt{monic-roots}) and the
+generators of the roots of unity (\texttt{unity-generators}), and derives the two theorems.
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/radical-numbers.ftl.tex}]
+  [read \path{wiedijk/library/algebra/monic-roots.ftl.tex}]
+  [read \path{wiedijk/library/algebra/unity-generators.ftl.tex}]
+  [read \path{wiedijk/library/analysis/quintic-real-roots.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10] [checktime 10]
+
+  [synonym field/fields]
+\end{forthel}
+
+
+\section{The three real roots}
+
+\begin{forthel}
+  Let $x,y$ denote real numbers.
+  Let $z$ denote a complex number.
+
+  \begin{lemma}[RealRootInPlane]
+    Assume $\arrq{x} = 0$.
+    Then $(x,0)$ is a complex number and $\arqr{(x,0)}$ and $\arcj{(x,0)} = (x,0)$.
+  \end{lemma}
+  \begin{proof}
+    $(x,0)$ is a complex number and $\arqv{(x,0)} = (\arrq{x},0)$ (by QuinticAtReal).
+    $\czero = (0,0)$ (by ComplexConstants).
+    Hence $\arqv{(x,0)} = \czero$.
+    Hence $\arqr{(x,0)}$ (by QuinticRoot).
+    $\arcj{(x,0)} = (x,-0)$ (by ConjugateOfPair).
+    $-0 = 0$ (by NegZero).
+  \end{proof}
+
+  \begin{lemma}[DifferentInPlane]
+    Assume $x < y$.
+    Then $(x,0)$ is a complex number and $(y,0)$ is a complex number and $(x,0) \neq (y,0)$.
+  \end{lemma}
+  \begin{proof}
+    $(x,0)$ is a complex number and $(y,0)$ is a complex number (by ComplexIntro).
+    If $(x,0) = (y,0)$ then $x = y$ (by PairEquality).
+    $x \neq y$ (by LessIrreflexive).
+  \end{proof}
+
+  \begin{theorem}[QuinticBaseExists]
+    There exists a complex number $a$ such that there exists a complex number $b$ such that there exists a complex number $c$ such that $\arbs{a}{b}{c}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $r$ such that there exists a real number $s$ such that there exists a real number $t$ such that $\arrt{r}{s}{t}$ (by ThreeRealRoots).
+    Take a real number $s$ such that there exists a real number $t$ such that $\arrt{r}{s}{t}$.
+    Take a real number $t$ such that $\arrt{r}{s}{t}$.
+    $r < s$ and $s < t$ and $\arrq{r} = 0$ and $\arrq{s} = 0$ and $\arrq{t} = 0$ (by OrderedRoots).
+
+    $r < t$ (by LessTransitive).
+    $(r,0)$ is a complex number and $\arqr{(r,0)}$ and $\arcj{(r,0)} = (r,0)$ (by RealRootInPlane).
+    $(s,0)$ is a complex number and $\arqr{(s,0)}$ and $\arcj{(s,0)} = (s,0)$ (by RealRootInPlane).
+    $(t,0)$ is a complex number and $\arqr{(t,0)}$ and $\arcj{(t,0)} = (t,0)$ (by RealRootInPlane).
+    $(r,0) \neq (s,0)$ and $(r,0) \neq (t,0)$ and $(s,0) \neq (t,0)$ (by DifferentInPlane).
+
+    Take a complex number $a$ such that $a = (r,0)$.
+    Take a complex number $b$ such that $b = (s,0)$.
+    Take a complex number $c$ such that $c = (t,0)$.
+    $\arqr{a}$ and $\arqr{b}$ and $\arqr{c}$ and $a \neq b$ and $a \neq c$ and $b \neq c$.
+    $\arth{a}{b}{c}$ (by ThreeRoots).
+    $\arcj{a} = a$ and $\arcj{b} = b$ and $\arcj{c} = c$.
+    $\arrk{a}{b}{c}$ (by RealRoots).
+    For all natural numbers $k$ we have $\arhr{k}$ (by MonicRoots).
+    Hence $\arbs{a}{b}{c}$ (by QuinticBaseFacts).
+  \end{proof}
+
+  \begin{theorem}[QuinticRootsNotSolvable]
+    Assume $\arqr{z}$.
+    Then $z$ is not solvable by radicals.
+  \end{theorem}
+  \begin{proof}
+    Take a complex number $a$ such that there exists a complex number $b$ such that there exists a complex number $c$ such that $\arbs{a}{b}{c}$ (by QuinticBaseExists).
+    Take a complex number $b$ such that there exists a complex number $c$ such that $\arbs{a}{b}{c}$.
+    Take a complex number $c$ such that $\arbs{a}{b}{c}$.
+    For all natural numbers $n$ if $n \neq 0$ then there exists a complex number $x$ such that $\arug{x}{n}$ (by UnityGenerator).
+    [prover vampire]
+    Hence the thesis (by RadicalObstruction).
+    [prover eprover]
+  \end{proof}
+
+  \begin{lemma}[QuinticRootExists]
+    There exists a complex number $x$ such that $\arqr{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $a$ such that there exists a complex number $b$ such that there exists a complex number $c$ such that $\arbs{a}{b}{c}$ (by QuinticBaseExists).
+    Take a complex number $b$ such that there exists a complex number $c$ such that $\arbs{a}{b}{c}$.
+    Take a complex number $c$ such that $\arbs{a}{b}{c}$.
+    $\arrk{a}{b}{c}$ (by QuinticBaseFacts).
+    $\arth{a}{b}{c}$ (by RealRoots).
+    $\arqr{a}$ (by ThreeRoots).
+  \end{proof}
+\end{forthel}
+
+
+\section{The equation of degree five}
+
+\begin{forthel}
+  Let $z,w$ denote complex numbers.
+
+  \begin{definition}[Four]
+    $4 = 3 + 1$.
+  \end{definition}
+
+  \begin{definition}[Five]
+    $5 = 4 + 1$.
+  \end{definition}
+
+  \begin{lemma}[SmallNumbers]
+    $2$ is a natural number and $3$ is a natural number and $4$ is a natural number and $5$ is a natural number and $4 = 2 * 2$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $2$ is a natural number (by Two, SuccessorNatural).
+    $3$ is a natural number (by Three, SuccessorNatural).
+    $4$ is a natural number (by Four, SuccessorNatural).
+    $5$ is a natural number (by Five, SuccessorNatural).
+    $(2 + 1) + 1 = 2 + (1 + 1)$ (by AddAssociative).
+    $2 * 2 = 2 + 2$ (by Double).
+    $2 = 1 + 1$ and $3 = 2 + 1$ (by Two, Three).
+    Hence $4 = 2 * 2$ (by Four).
+  \end{proof}
+
+  \begin{lemma}[FifthPower]
+    $5$ is a natural number and $\cpow{z}{5} = \cmul{z}{\cmul{z}{\cmul{z}{\cmul{z}{z}}}}$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number and $2$ is a natural number and $3$ is a natural number and $4$ is a natural number and $5$ is a natural number (by OneNatural, SmallNumbers).
+    $2 = 1 + 1$ and $3 = 2 + 1$ and $4 = 3 + 1$ and $5 = 4 + 1$ (by Two, Three, Four, Five).
+    Take a complex number $A$ such that $A = \cmul{z}{z}$ (by ComplexClosed).
+    Take a complex number $B$ such that $B = \cmul{z}{A}$ (by ComplexClosed).
+    Take a complex number $C$ such that $C = \cmul{z}{B}$ (by ComplexClosed).
+    $\cpow{z}{1} = z$ (by ComplexPowerOne).
+
+    (1) $\cpow{z}{2} = A$.
+
+    Proof.
+    $\cpow{z}{1 + 1} = \cmul{\cpow{z}{1}}{z}$ (by ComplexPowerRules).
+    Qed.
+
+    (2) $\cpow{z}{3} = B$.
+
+    Proof.
+    $\cpow{z}{2 + 1} = \cmul{\cpow{z}{2}}{z}$ (by ComplexPowerRules).
+    $\cmul{A}{z} = \cmul{z}{A}$ (by ComplexProductCommutative).
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) $\cpow{z}{4} = C$.
+
+    Proof.
+    $\cpow{z}{3 + 1} = \cmul{\cpow{z}{3}}{z}$ (by ComplexPowerRules).
+    $\cmul{B}{z} = \cmul{z}{B}$ (by ComplexProductCommutative).
+    Hence the thesis (by 2).
+    Qed.
+
+    $\cpow{z}{4 + 1} = \cmul{\cpow{z}{4}}{z}$ (by ComplexPowerRules).
+    $\cmul{C}{z} = \cmul{z}{C}$ (by ComplexProductCommutative).
+    Hence $\cpow{z}{5} = \cmul{z}{C}$ (by 3).
+  \end{proof}
+
+  \begin{definition}[QuinticPolynomial]
+    $\arqf{z} = \cadd{\csub{\cpow{z}{5}}{\cmul{(4,0)}{z}}}{(2,0)}$.
+  \end{definition}
+
+  \begin{lemma}[QuinticPolynomialValue]
+    $\arqf{z} = \arqv{z}$.
+  \end{lemma}
+  \begin{proof}
+    $4$ is a natural number and $4 = 2 * 2$ (by SmallNumbers).
+    $\arcf$ is a complex number and $\arct$ is a complex number (by QuinticConstants).
+    $\arcf = (4,0)$ and $\arct = (2,0)$ (by ComplexFour, ComplexTwo).
+    Take a complex number $A$ such that $A = \cmul{z}{z}$ (by ComplexClosed).
+    Take a complex number $B$ such that $B = \cmul{z}{A}$ (by ComplexClosed).
+    Take a complex number $C$ such that $C = \cmul{z}{B}$ (by ComplexClosed).
+
+    $5$ is a natural number and $\cpow{z}{5} = \cmul{z}{C}$ (by FifthPower).
+    $\cmul{z}{\csub{C}{\arcf}} = \csub{\cmul{z}{C}}{\cmul{z}{\arcf}}$ (by DifferenceTimes).
+    $\cmul{z}{\arcf} = \cmul{\arcf}{z}$ (by ComplexProductCommutative).
+    Hence $\cmul{z}{\csub{C}{\arcf}} = \csub{\cpow{z}{5}}{\cmul{(4,0)}{z}}$.
+    $\arqv{z} = \cadd{\cmul{z}{\csub{C}{\arcf}}}{\arct}$ (by QuinticValue).
+    $\arqf{z} = \cadd{\csub{\cpow{z}{5}}{\cmul{(4,0)}{z}}}{(2,0)}$ (by QuinticPolynomial).
+  \end{proof}
+
+  \begin{theorem}[AbelRuffini]
+    Let $z$ be a complex number such that $\arqf{z} = \czero$.
+    Then $z$ is not solvable by radicals.
+  \end{theorem}
+  \begin{proof}
+    $\arqv{z} = \czero$ (by QuinticPolynomialValue).
+    $\arqr{z}$ (by QuinticRoot).
+    Hence the thesis (by QuinticRootsNotSolvable).
+  \end{proof}
+
+  \begin{theorem}[QuinticHasRoot]
+    There exists a complex number $x$ such that $\arqf{x} = \czero$ and $x$ is not solvable by radicals.
+  \end{theorem}
+  \begin{proof}
+    Take a complex number $x$ such that $\arqr{x}$ (by QuinticRootExists).
+    $\arqv{x} = \czero$ (by QuinticRoot).
+    Hence $\arqf{x} = \czero$ (by QuinticPolynomialValue).
+    $x$ is not solvable by radicals (by QuinticRootsNotSolvable).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Here $\arqf{z}$ is the value of the polynomial $x^5 - 4x + 2$ at the complex number $z$, and $(4,0)$ and $(2,0)$ are the
+numbers $4$ and $2$ as complex numbers.
+
+
+\section{Equations of all higher degrees}
+
+\noindent
+For $n \geq 5$ we take the polynomial $x^{n-5} \cdot (x^5 - 4x + 2)$. It is a monic polynomial of degree $n$ with rational coefficients, and it
+vanishes at the roots of $x^5 - 4x + 2$. In \path{field-polynomials} the coefficients of a monic polynomial are listed from
+the leading one downwards. For the theorem we turn the list around.
+
+\begin{forthel}
+  Let $z,w$ denote complex numbers.
+  Let $i,j,k,n$ denote natural numbers.
+  Let $p,q$ denote complex functions.
+
+  \begin{definition}[InsolvableDegree]
+    $\arni{n}$ iff there exists a complex function $p$ such that $\armon{p}{n}{\arrat}$ and for all complex numbers $z$ if $\arqr{z}$ then $p(z) = \czero$.
+  \end{definition}
+
+  \begin{lemma}[RationalConstants]
+    $\arrat$ is a complex subfield and $\czero \in \arrat$ and $\arct$ is a complex number and $\arct \in \arrat$
+    and $\cneg{\arcf}$ is a complex number and $\cneg{\arcf} \in \arrat$.
+  \end{lemma}
+  \begin{proof}
+    $\arrat$ is a complex subfield (by RationalFieldSubfield).
+    $\arcf$ is a complex number and $\arct$ is a complex number and $\arcf \in \arrat$ and $\arct \in \arrat$ (by QuinticConstantsInside).
+    $\czero \in \arrat$ (by FieldConstants).
+    $\cneg{\arcf}$ is a complex number (by NegativeComplex).
+    $\cneg{\arcf} \in \arrat$ (by FieldNegative).
+  \end{proof}
+
+  \begin{definition}[SuccessorOf]
+    $\arsu{n}{k}$ iff $k = n + 1$.
+  \end{definition}
+
+  \begin{definition}[HasNextMonic]
+    $\arnx{q}{w}{k}$ iff there exists a complex function $p$ such that $\armon{p}{k}{\arrat}$ and $\arhn{p}{q}{w}$.
+  \end{definition}
+
+  \begin{lemma}[NextMonic]
+    Assume $\armon{q}{n}{\arrat}$ and $\arsu{n}{k}$.
+    Let $w$ be a complex number such that $w \in \arrat$.
+    Then $\arnx{q}{w}{k}$.
+  \end{lemma}
+  \begin{proof}
+    $k = n + 1$ (by SuccessorOf).
+    $\arrat$ is a complex subfield (by RationalConstants).
+    Take a complex function $p$ such that $\arhn{p}{q}{w}$ (by HornerFunctionExists).
+    [prover vampire]
+    $\armon{p}{n + 1}{\arrat}$ (by MonicHorner).
+    [prover eprover]
+    Hence $\armon{p}{k}{\arrat}$.
+    Hence the thesis (by HasNextMonic).
+  \end{proof}
+
+  \begin{lemma}[NextDegree]
+    Assume $\arni{n}$.
+    Then $\arni{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex function $q$ such that $\armon{q}{n}{\arrat}$ and for all complex numbers $z$ if $\arqr{z}$ then $q(z) = \czero$ (by InsolvableDegree).
+    $\czero$ is a complex number and $\czero \in \arrat$ (by RationalConstants, ConstantsComplex).
+    Take a natural number $k$ such that $k = n + 1$ (by SuccessorNatural).
+    $\arsu{n}{k}$ (by SuccessorOf).
+    $\arnx{q}{\czero}{k}$ (by NextMonic).
+    Take a complex function $p$ such that $\armon{p}{k}{\arrat}$ and $\arhn{p}{q}{\czero}$ (by HasNextMonic).
+
+    (1) For all complex numbers $z$ if $\arqr{z}$ then $p(z) = \czero$.
+
+    Proof.
+    Let $z$ be a complex number.
+    Assume $\arqr{z}$.
+    $q(z) = \czero$.
+    $p(z) = \cadd{\cmul{z}{q(z)}}{\czero}$ (by HornerStepOf).
+    $\cmul{z}{\czero} = \czero$ (by ComplexZeroLaws).
+    $\cadd{\czero}{\czero} = \czero$ (by ComplexNeutral).
+    Qed.
+
+    Hence $\arni{k}$ (by InsolvableDegree, 1).
+  \end{proof}
+
+  \begin{lemma}[FourthDegree]
+    $4$ is a natural number and there exists a complex function $p$ such that $\armon{p}{4}{\arrat}$
+    and $p(z) = \csub{\cmul{z}{\cmul{z}{\cmul{z}{z}}}}{\arcf}$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    $\arrat$ is a complex subfield (by RationalConstants).
+    $0$ is a natural number and $1$ is a natural number and $2$ is a natural number and $3$ is a natural number and $4$ is a natural number (by ZeroNatural, OneNatural, SmallNumbers).
+    $0 + 1 = 1$ and $2 = 1 + 1$ and $3 = 2 + 1$ and $4 = 3 + 1$ (by ZeroAdd, Two, Three, Four).
+    $\arsu{0}{1}$ and $\arsu{1}{2}$ and $\arsu{2}{3}$ and $\arsu{3}{4}$ (by SuccessorOf).
+    $\czero$ is a complex number and $\cone$ is a complex number (by ConstantsComplex).
+    $\czero \in \arrat$ (by RationalConstants).
+
+    Take a complex function $e$ such that $e(z) = \cone$ for all complex numbers $z$ (by ConstantFunctionExists).
+    $\armon{e}{0}{\arrat}$ (by MonicConstant).
+    $\arnx{e}{\czero}{1}$ (by NextMonic).
+    Take a complex function $p$ such that $\armon{p}{1}{\arrat}$ and $\arhn{p}{e}{\czero}$ (by HasNextMonic).
+
+    (1) $p(z) = z$ for all complex numbers $z$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $p(z) = \cadd{\cmul{z}{e(z)}}{\czero}$ (by HornerStepOf).
+    $e(z) = \cone$.
+    $\cmul{z}{\cone} = z$ and $\cadd{z}{\czero} = z$ (by ComplexNeutral).
+    Qed.
+
+    $\arnx{p}{\czero}{2}$ (by NextMonic).
+    Take a complex function $q$ such that $\armon{q}{2}{\arrat}$ and $\arhn{q}{p}{\czero}$ (by HasNextMonic).
+
+    (2) $q(z) = \cmul{z}{z}$ for all complex numbers $z$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $q(z) = \cadd{\cmul{z}{p(z)}}{\czero}$ (by HornerStepOf).
+    $p(z) = z$ (by 1).
+    $\cmul{z}{z}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{z}}{\czero} = \cmul{z}{z}$ (by ComplexNeutral).
+    Qed.
+
+    $\arnx{q}{\czero}{3}$ (by NextMonic).
+    Take a complex function $r$ such that $\armon{r}{3}{\arrat}$ and $\arhn{r}{q}{\czero}$ (by HasNextMonic).
+
+    (3) $r(z) = \cmul{z}{\cmul{z}{z}}$ for all complex numbers $z$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $r(z) = \cadd{\cmul{z}{q(z)}}{\czero}$ (by HornerStepOf).
+    $q(z) = \cmul{z}{z}$ (by 2).
+    $\cmul{z}{z}$ is a complex number (by ComplexClosed).
+    $\cmul{z}{\cmul{z}{z}}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{\cmul{z}{z}}}{\czero} = \cmul{z}{\cmul{z}{z}}$ (by ComplexNeutral).
+    Qed.
+
+    $\cneg{\arcf}$ is a complex number and $\cneg{\arcf} \in \arrat$ (by RationalConstants).
+    $\arnx{r}{\cneg{\arcf}}{4}$ (by NextMonic).
+    Take a complex function $s$ such that $\armon{s}{4}{\arrat}$ and $\arhn{s}{r}{\cneg{\arcf}}$ (by HasNextMonic).
+
+    (4) $s(z) = \csub{\cmul{z}{\cmul{z}{\cmul{z}{z}}}}{\arcf}$ for all complex numbers $z$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $s(z) = \cadd{\cmul{z}{r(z)}}{\cneg{\arcf}}$ (by HornerStepOf).
+    $r(z) = \cmul{z}{\cmul{z}{z}}$ (by 3).
+    $\cmul{z}{z}$ is a complex number (by ComplexClosed).
+
+    $\cmul{z}{\cmul{z}{z}}$ is a complex number (by ComplexClosed).
+    Take a complex number $C$ such that $C = \cmul{z}{\cmul{z}{\cmul{z}{z}}}$ (by ComplexClosed).
+    $\arcf$ is a complex number (by QuinticConstants).
+    $\csub{C}{\arcf} = \cadd{C}{\cneg{\arcf}}$ (by DifferenceAsSum).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[FifthDegree]
+    $5$ is a natural number and $\arni{5}$.
+  \end{lemma}
+  \begin{proof}
+    $4$ is a natural number and $5$ is a natural number (by SmallNumbers).
+    $\arrat$ is a complex subfield and $\arct$ is a complex number and $\arct \in \arrat$ (by RationalConstants).
+    Take a complex function $q$ such that $\armon{q}{4}{\arrat}$
+    and $q(z) = \csub{\cmul{z}{\cmul{z}{\cmul{z}{z}}}}{\arcf}$ for all complex numbers $z$ (by FourthDegree).
+    $\arsu{4}{5}$ (by SuccessorOf, Five).
+    $\arnx{q}{\arct}{5}$ (by NextMonic).
+    Take a complex function $p$ such that $\armon{p}{5}{\arrat}$ and $\arhn{p}{q}{\arct}$ (by HasNextMonic).
+
+    (1) For all complex numbers $z$ if $\arqr{z}$ then $p(z) = \czero$.
+
+    Proof.
+    Let $z$ be a complex number.
+    Assume $\arqr{z}$.
+    $p(z) = \cadd{\cmul{z}{q(z)}}{\arct}$ (by HornerStepOf).
+    $q(z) = \csub{\cmul{z}{\cmul{z}{\cmul{z}{z}}}}{\arcf}$.
+    $\arqv{z} = \cadd{\cmul{z}{\csub{\cmul{z}{\cmul{z}{\cmul{z}{z}}}}{\arcf}}}{\arct}$ (by QuinticValue).
+    Hence $p(z) = \arqv{z}$.
+    $\arqv{z} = \czero$ (by QuinticRoot).
+    Qed.
+
+    Hence the thesis (by InsolvableDegree, 1).
+  \end{proof}
+
+  \begin{lemma}[AllHigherDegrees]
+    $5$ is a natural number and for all natural numbers $k$ ($5 + k$ is a natural number and $\arni{5 + k}$).
+  \end{lemma}
+  \begin{proof}
+    $5$ is a natural number and $\arni{5}$ (by FifthDegree).
+    For all natural numbers $k$ $5 + k$ is a natural number (by SumNatural).
+    Define $A = \{k \in \mathbb{N} \mid \arni{5 + k}\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $0$ is a natural number (by ZeroNatural).
+    $5 + 0 = 5$ (by AddZero).
+    Qed.
+
+    (2) For all $k \in A$ we have $k + 1 \in A$.
+
+    Proof.
+    Let $k \in A$.
+    $k$ is a natural number and $k + 1$ is a natural number (by SuccessorNatural).
+    $5 + k$ is a natural number and $\arni{5 + k}$.
+    $\arni{(5 + k) + 1}$ (by NextDegree).
+    $(5 + k) + 1 = 5 + (k + 1)$ (by AddAssociative).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+  \end{proof}
+
+  \begin{definition}[RationalPolynomialOfDegree]
+    Let $c$ be a complex sequence.
+    $\armr{c}{n}$ iff $c(n) = \cone$ and for all natural numbers $i$ if $i \leq n$ then $c(i) \in \arrat$.
+  \end{definition}
+
+  \begin{definition}[ValuesOfPowerSum]
+    Let $c$ be a complex sequence.
+    $\arpv{p}{c}{k}$ iff $p(z) = \cpsum{c}{k}{z}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{lemma}[MonicAsPowerSum]
+    Assume $\armon{p}{n}{\arrat}$.
+    Then there exists a complex sequence $c$ such that $\armr{c}{n}$ and $\arpv{p}{c}{n + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $\arrat$ is a complex subfield (by RationalConstants).
+    Take a complex sequence $a$ such that $a$ has coefficients in $\arrat$ and $a(0) = \cone$
+    and $p(z) = \cpoly{a}{n + 1}{z}$ for all complex numbers $z$ (by MonicOver).
+    Take a complex sequence $c$ such that $c$ mirrors $a$ at $n$ (by MirrorExists).
+
+    (1) $c(n) = \cone$.
+
+    Proof.
+    $0$ is a natural number (by ZeroNatural).
+    $n + 0 = n$ (by AddZero).
+    Hence $c(n) = a(0)$ (by Mirrors).
+    Qed.
+
+    (2) For all natural numbers $i$ if $i \leq n$ then $c(i) \in \arrat$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $i \leq n$.
+    Take a natural number $j$ such that $j = n - i$ (by DifferenceNatural).
+    $(n - i) + i = n$ (by SubAdd).
+
+    $i + j = j + i$ (by AddCommutative).
+    Hence $i + j = n$.
+    Hence $c(i) = a(j)$ (by Mirrors).
+    $a(j) \in \arrat$ (by CoefficientsIn).
+    Qed.
+
+    (3) $a$ mirrors $c$ at $n$.
+
+    Proof.
+    For all natural numbers $k,j$ such that $k + j = n$ we have $a(k) = c(j)$.
+
+    Proof.
+    Let $k,j$ be natural numbers.
+    Assume $k + j = n$.
+    $j + k = k + j$ (by AddCommutative).
+    Hence $c(j) = a(k)$ (by Mirrors).
+    Qed.
+
+    Hence the thesis (by Mirrors).
+    Qed.
+
+    (4) $p(z) = \cpsum{c}{n + 1}{z}$ for all complex numbers $z$.
+
+    Proof.
+    Let $z$ be a complex number.
+    $n$ is reversible at $z$ (by HornerScheme).
+    $\cpoly{a}{n + 1}{z} = \cpsum{c}{n + 1}{z}$ (by Reversible, 3).
+    $p(z) = \cpoly{a}{n + 1}{z}$.
+    Qed.
+
+    $n + 1$ is a natural number (by SuccessorNatural).
+    $\arpv{p}{c}{n + 1}$ (by ValuesOfPowerSum, 4).
+    $\armr{c}{n}$ (by RationalPolynomialOfDegree, 1, 2).
+  \end{proof}
+
+  \begin{theorem}[HigherDegreeEquations]
+    Let $n$ be a natural number such that $5 \leq n$.
+    Then there exists a complex sequence $c$ such that $\armr{c}{n}$
+    and there exists a complex number $x$ such that $\cpsum{c}{n + 1}{x} = \czero$ and $x$ is not solvable by radicals.
+  \end{theorem}
+  \begin{proof}
+    $5$ is a natural number (by SmallNumbers).
+    Take a natural number $k$ such that $k = n - 5$ (by DifferenceNatural).
+    $(n - 5) + 5 = n$ (by SubAdd).
+    $5 + k = k + 5$ (by AddCommutative).
+    Hence $5 + k = n$.
+
+    $\arni{5 + k}$ (by AllHigherDegrees).
+    Hence $\arni{n}$.
+    Take a complex function $p$ such that $\armon{p}{n}{\arrat}$ and for all complex numbers $z$ if $\arqr{z}$ then $p(z) = \czero$ (by InsolvableDegree).
+    Take a complex sequence $c$ such that $\armr{c}{n}$ and $\arpv{p}{c}{n + 1}$ (by MonicAsPowerSum).
+    $n + 1$ is a natural number (by SuccessorNatural).
+
+    Take a complex number $x$ such that $\arqr{x}$ (by QuinticRootExists).
+    $p(x) = \czero$.
+    $p(x) = \cpsum{c}{n + 1}{x}$ (by ValuesOfPowerSum).
+    Hence $\cpsum{c}{n + 1}{x} = \czero$.
+    $x$ is not solvable by radicals (by QuinticRootsNotSolvable).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Here $\armr{c}{n}$ says that $c(0), \dots, c(n)$ are rational numbers and that $c(n) = 1$, and $\cpsum{c}{n+1}{x}$ is the value
+$c(0) + c(1) x + \dots + c(n) x^n$, as in the fundamental theorem of algebra (Wiedijk \#2). By that theorem all these equations have complex
+roots. The theorem shows that for every degree $n \geq 5$ there is an equation with a root which cannot be
+expressed by radicals. For the degrees $1$ to $4$ such expressions are given by the formulas for linear and quadratic equations, by Cardano's formula
+(Wiedijk \#37) and by Ferrari's method (Wiedijk \#46).
+
+\end{document}

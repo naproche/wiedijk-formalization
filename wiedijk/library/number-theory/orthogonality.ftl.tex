@@ -1,0 +1,1124 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Orthogonality of Characters}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $q > 1$ and write $\chi_{e}$ for the character $\chr{e}{q}$ of
+$e \in \chars{q}$. This file proves the two orthogonality relations and
+their consequences for Dirichlet's theorem (Wiedijk \#48):
+\begin{itemize}
+\item \emph{OrthogonalityOne.} For a unit $u$, $\sum_{e} \chi_{e}(u)$ is
+  the number $\nch{q}$ of characters if $u = 1$, and $0$ otherwise. For
+  $u \neq 1$ take a phase map $f$ with $f(u) \neq 0$ (\emph{UnitSeparation});
+  the translation $e \mapsto \phs{e}{f}{q}$ permutes the characters, so
+  the sum $S$ satisfies $S = \chi_{f}(u) \cdot S$ with $\chi_{f}(u) \neq
+  1$.
+\item \emph{OrthogonalityResidue.} If $a a' \equiv 1$, then $\sum_{e}
+  \chi_{e}(a') \chi_{e}(n)$ is $\nch{q}$ if $n \equiv a \pmod q$ and $0$
+  otherwise.
+\item \emph{OrthogonalitySum.} For $e \neq \zph{q}$, $\sum_{n = 1}^{q}
+  \chi_{e}(n) = 0$: multiplication by a unit $u$ with $e(u) \neq 0$
+  permutes the units among $1, \dots, q$.
+\item \emph{CharacterNumber.} $\nch{q} = \totient{q}$, by summing
+  $\chi_{e}(n)$ over all characters and all $n \leq q$ in both orders.
+\item \emph{PartialSumsBounded.} For $e \neq \zph{q}$ and all $N$,
+  $\cabs{\sum_{n = 1}^{N} \chi_{e}(n)} \leq q$, because the sums over
+  blocks of $q$ consecutive numbers vanish.
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/character-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Preliminaries}
+
+\begin{forthel}
+  Let $q,k,n,N$ denote natural numbers.
+
+  \begin{lemma}[ScaleFixedZero]
+    Let $c,S$ be complex numbers.
+    Assume $\cmul{c}{S} = S$ and $c \neq \cone$.
+    Then $S = \czero$.
+  \end{lemma}
+  \begin{proof}
+    $\cone$ is a complex number (by ConstantsComplex).
+    $\csub{c}{\cone}$ is a complex number and $\cmul{\csub{c}{\cone}}{S} = \csub{\cmul{c}{S}}{\cmul{\cone}{S}}$ (by DifferenceTimes).
+    $\cmul{\cone}{S} = S$ (by ComplexNeutral).
+    $\csub{S}{S} = \czero$ (by DifferenceComplex).
+    Hence $\cmul{\csub{c}{\cone}}{S} = \czero$.
+    $\cabs{\cmul{\csub{c}{\cone}}{S}} = \cabs{\csub{c}{\cone}} * \cabs{S}$ (by ModulusProduct).
+    $\cabs{\czero} = 0$ (by ModulusOfConstants).
+
+    (1) $\csub{c}{\cone} \neq \czero$.
+
+    Proof.
+    Assume the contrary.
+    $\cadd{\csub{c}{\cone}}{\cone} = c$ (by DifferenceComplex).
+    $\cadd{\czero}{\cone} = \cone$ (by ComplexZeroLaws).
+    Hence $c = \cone$.
+    Contradiction.
+    Qed.
+
+    $0 < \cabs{\csub{c}{\cone}}$ (by 1, ModulusPositive).
+    Hence $\cabs{\csub{c}{\cone}}$ is positive.
+    $\cabs{S}$ is a real number (by ModulusReal).
+
+    (2) $\cabs{S} = 0$.
+
+    Proof.
+    Assume the contrary.
+    $0 \leq \cabs{S}$ (by ModulusReal).
+    Hence $0 < \cabs{S}$ (by LessEq).
+    Hence $\cabs{S}$ is positive.
+    Hence $\cabs{\csub{c}{\cone}} * \cabs{S}$ is positive (by PositiveProduct).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    Hence the thesis (by ModulusZero).
+  \end{proof}
+
+  \begin{lemma}[ChrRem]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\rem{n}{q}$ is a natural number and $\chr{e}{q}(\rem{n}{q}) = \chr{e}{q}(n)$.
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $\rem{n}{q}$ is a natural number and $\rem{n}{q} < q$ (by RemProperty).
+    $\rem{\rem{n}{q}}{q} = \rem{n}{q}$ (by RemSmall).
+    Hence the thesis (by CharacterSequence).
+  \end{proof}
+
+  \begin{lemma}[ChrOne]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\chr{e}{q}(1) = \cone$.
+  \end{lemma}
+  \begin{proof}
+    $1 \in \Units{q}$ (by OneUnit).
+    $\chr{e}{q}(1) = \tcis{e(1)}$ (by ChrAtUnit).
+    $e$ is a phase map modulo $q$ (by CharacterFacts, CharacterValues).
+    $e(1) = 0$ (by PhaseOne).
+    $\tcis{0} = \cone$ (by TcisZero).
+  \end{proof}
+
+  \begin{lemma}[NonzeroPhase]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then there exists $u \in \Units{q}$ such that $0 < e(u)$ and $e(u) < 1$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+
+    (9) For all $x \in \Units{q}$ we have $e(x) = \zph{q}(x)$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $e(x)$ is a real number and $0 \leq e(x)$ and $e(x) < 1$ (by CharacterFacts, CharacterValues).
+    $\zph{q}(x) = 0$ (by ZeroPhaseFacts).
+    Assume $e(x) \neq 0$.
+    Then $0 < e(x)$ (by LessEq).
+    Contradiction.
+    Qed.
+
+    $\dom(e) = \Units{q}$ and $\dom(\zph{q}) = \Units{q}$ (by CharacterFacts).
+    $e$ is a map and $\zph{q}$ is a map (by CharacterFacts, PhaseMap).
+    $\cag{e}{\zph{q}}{q}$ (by 9, AgreeOnUnits).
+    Hence $e = \zph{q}$ (by CharacterEquality).
+    Contradiction.
+  \end{proof}
+
+  \begin{lemma}[ChrNotOne]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Let $u \in \Units{q}$.
+    Assume $0 < e(u)$.
+    Then $\chr{e}{q}(u)$ is a complex number and $\chr{e}{q}(u) \neq \cone$.
+  \end{lemma}
+  \begin{proof}
+    $e(u)$ is a real number and $e(u) < 1$ (by CharacterFacts, CharacterValues).
+    $\chr{e}{q}(u) = \tcis{e(u)}$ (by ChrAtUnit).
+    $\tcis{e(u)}$ is a complex number (by TcisFacts).
+    $\tcis{e(u)} \neq \cone$ (by TcisNotOne).
+  \end{proof}
+\end{forthel}
+
+
+\section{The first orthogonality relation}
+
+\begin{forthel}
+  Let $q,k,n,N$ denote natural numbers.
+
+  \begin{definition}[CharacterValueMap]
+    Assume $1 < q$.
+    Let $u \in \Units{q}$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$.
+    $\eev{G}{u}{q}$ iff for all $e \in \chars{q}$ we have $G(e) = \chr{e}{q}(u)$.
+  \end{definition}
+
+  \begin{theorem}[OrthogonalityOne]
+    Assume $1 < q$.
+    Let $u \in \Units{q}$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$ and $\eev{G}{u}{q}$.
+    Then (if $u = 1$ then $\chsum{G}{q} = (\nch{q},0)$) and (if $u \neq 1$ then $\chsum{G}{q} = \czero$).
+  \end{theorem}
+  \begin{proof}
+    For all $e \in \chars{q}$ we have $G(e) = \chr{e}{q}(u)$ (by CharacterValueMap).
+    $\nch{q}$ is a natural number (by EnumerationFacts).
+
+    (1) If $u = 1$ then $\chsum{G}{q} = (\nch{q},0)$.
+
+    Proof.
+    Assume $u = 1$.
+    (o1) For all $e \in \chars{q}$ we have $G(e) = \cone$ (by ChrOne).
+    (o2) $\cone$ is a complex number (by ConstantsComplex).
+    (o2a) $\ecn{G}{\cone}{q}$ (by o1, ConstantOnCharacters).
+    [prover eprover]
+    (o3) $\chsum{G}{q} = (\nch{q} * \repart{\cone},\nch{q} * \impart{\cone})$ (by o2, o2a, EsumConstantAt).
+
+    [prover vampire]
+    (o4) $\cone = (1,0)$ (by ComplexOne).
+    $\repart{(1,0)} = 1$ and $\impart{(1,0)} = 0$ (by PartsOfPair).
+    $\chsum{G}{q} = (\nch{q} * 1,\nch{q} * 0)$ (by o3, o4).
+    $\nch{q} * 1 = \nch{q}$ (by MulOne).
+    $\nch{q} * 0 = 0$ (by MulZero).
+    Qed.
+
+    (2) If $u \neq 1$ then $\chsum{G}{q} = \czero$.
+
+    Proof.
+    Assume $u \neq 1$.
+    Take a phase map $f$ modulo $q$ such that $\dom(f) = \Units{q}$ and $f(u) \neq 0$ (by UnitSeparation).
+    $f \in \chars{q}$ (by CharacterIntro).
+    $0 \leq f(u)$ (by CharacterFacts, CharacterValues).
+    Hence $0 < f(u)$ (by LessEq).
+    Take a complex number $c$ such that $c = \chr{f}{q}(u)$ (by ChrNotOne).
+    $c \neq \cone$ (by ChrNotOne).
+
+    (a) For all $e \in \chars{q}$ we have $\phs{e}{f}{q} \in \chars{q}$ and $G(\phs{e}{f}{q}) = \cmul{c}{G(e)}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $\phs{e}{f}{q} \in \chars{q}$ and $\chr{\phs{e}{f}{q}}{q}(u) = \cmul{\chr{e}{q}(u)}{\chr{f}{q}(u)}$ (by ChrPhaseSum).
+    $\chr{e}{q}(u)$ is a complex number (by ChrValues).
+    $\cmul{\chr{e}{q}(u)}{c} = \cmul{c}{\chr{e}{q}(u)}$ (by ComplexProductCommutative).
+    Qed.
+
+    For all $e \in \chars{q}$ we have $\phs{e}{f}{q} \in \chars{q}$ (by PhaseSumFacts).
+    For all $e \in \chars{q}$ we have $G(\phs{e}{f}{q}) \in \mathbb{C}$ (by ComplexOnCharacters).
+    Define $H(e) = G(\phs{e}{f}{q})$ for $e$ in $\chars{q}$.
+    For all $e \in \chars{q}$ we have $e \in \dom(H)$ and $H(e) \in \mathbb{C}$.
+    $H$ is complex on characters modulo $q$ (by ComplexOnCharacters).
+    For all $e \in \chars{q}$ we have $\phs{e}{f}{q} \in \chars{q}$ and $H(e) = G(\phs{e}{f}{q})$.
+    $\etr{H}{G}{f}{q}$ (by PointwiseTranslate).
+
+    $\chsum{H}{q} = \chsum{G}{q}$ (by EsumInvariant).
+    For all $e \in \chars{q}$ we have $H(e) = \cmul{c}{G(e)}$ (by a).
+    $\escl{H}{c}{G}{q}$ (by PointwiseScale).
+    $\chsum{H}{q} = \cmul{c}{\chsum{G}{q}}$ (by EsumScale).
+    $\cmul{c}{\chsum{G}{q}} = \chsum{G}{q}$.
+    $\chsum{G}{q}$ is a complex number (by EsumFacts).
+    Hence the thesis (by ScaleFixedZero).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[ResidueMatch]
+    Assume $1 < q$.
+    Let $a,a' \in \Units{q}$.
+    Assume $\rem{a' * a}{q} = 1$.
+    Assume $\rem{n}{q} \in \Units{q}$.
+    Then $\rem{a' * n}{q} \in \Units{q}$ and ($\rem{a' * n}{q} = 1$ iff $\rem{n}{q} = a$).
+  \end{lemma}
+  \begin{proof}
+    $q \neq 0$ (by RemOne).
+    $a$ is a natural number and $a'$ is a natural number and $\rem{a'}{q} = a'$ and $\rem{a}{q} = a$ (by UnitFacts).
+    $\rem{a'}{q} \in \Units{q}$.
+    $a' * n$ is a natural number (by ProductNatural).
+    $\rem{a' * n}{q} \in \Units{q}$ and $\rem{a' * n}{q} = \rem{\rem{a'}{q} * \rem{n}{q}}{q}$ (by RemUnitProduct).
+    Take a natural number $r$ such that $r = \rem{n}{q}$ (by RemProperty).
+    $r$ is a natural number and $r < q$ (by RemProperty).
+
+    (1) If $r = a$ then $\rem{a' * n}{q} = 1$.
+
+    Proof.
+    Assume $r = a$.
+    Then $\rem{a' * n}{q} = \rem{a' * a}{q}$.
+    Qed.
+
+    (2) If $\rem{a' * n}{q} = 1$ then $r = a$.
+
+    Proof.
+    Assume $\rem{a' * n}{q} = 1$.
+    Hence $\rem{a' * r}{q} = 1$.
+    $\rem{\rem{a * a'}{q} * r}{q} = \rem{a * \rem{a' * r}{q}}{q}$ (by RemAssociative).
+    $\rem{a * a'}{q} = \rem{a' * a}{q}$ (by MulCommutative).
+    $\rem{1 * r}{q} = r$ (by OneMul, RemSmall).
+    $\rem{a * 1}{q} = a$ (by UnitFacts).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[CharacterProductMap]
+    Assume $1 < q$.
+    Let $u \in \Units{q}$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$.
+    $\eor{G}{u}{n}{q}$ iff for all $e \in \chars{q}$ we have $G(e) = \cmul{\chr{e}{q}(u)}{\chr{e}{q}(n)}$.
+  \end{definition}
+
+  \begin{definition}[InverseResidue]
+    Assume $1 < q$.
+    Let $a,b \in \Units{q}$.
+    $\invm{a}{b}{q}$ iff $\rem{b * a}{q} = 1$.
+  \end{definition}
+
+  \begin{definition}[ResidueSelection]
+    Assume $1 < q$.
+    Let $a \in \Units{q}$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$.
+    $\rsel{G}{a}{n}{q}$ iff (if $\rem{n}{q} = a$ then $\chsum{G}{q} = (\nch{q},0)$) and (if $\rem{n}{q} \neq a$ then $\chsum{G}{q} = \czero$).
+  \end{definition}
+
+  \begin{theorem}[OrthogonalityResidue]
+    Assume $1 < q$.
+    Let $a,a' \in \Units{q}$.
+    Assume $\invm{a}{a'}{q}$.
+    Let $G$ be a map such that $G$ is complex on characters modulo $q$ and $\eor{G}{a'}{n}{q}$.
+    Then $\rsel{G}{a}{n}{q}$.
+  \end{theorem}
+  \begin{proof}
+    $\rem{a' * a}{q} = 1$ (by InverseResidue).
+    For all $e \in \chars{q}$ we have $G(e) = \cmul{\chr{e}{q}(a')}{\chr{e}{q}(n)}$ (by CharacterProductMap).
+    $q \neq 0$ (by RemOne).
+    $a'$ is a natural number (by UnitFacts).
+    $a' * n$ is a natural number (by ProductNatural).
+
+    (1) For all $e \in \chars{q}$ we have $G(e) = \chr{e}{q}(\rem{a' * n}{q})$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $G(e) = \cmul{\chr{e}{q}(a')}{\chr{e}{q}(n)}$.
+    $\chr{e}{q}(a' * n) = \cmul{\chr{e}{q}(a')}{\chr{e}{q}(n)}$ (by ChrMultiplicative).
+    $\chr{e}{q}(\rem{a' * n}{q}) = \chr{e}{q}(a' * n)$ (by ChrRem).
+    Qed.
+
+    Case $\rem{n}{q} \in \Units{q}$.
+    $\rem{a' * n}{q} \in \Units{q}$ and ($\rem{a' * n}{q} = 1$ iff $\rem{n}{q} = a$) (by ResidueMatch).
+    $\eev{G}{\rem{a' * n}{q}}{q}$ (by 1, CharacterValueMap).
+    (If $\rem{a' * n}{q} = 1$ then $\chsum{G}{q} = (\nch{q},0)$) and (if $\rem{a' * n}{q} \neq 1$ then $\chsum{G}{q} = \czero$) (by OrthogonalityOne).
+    If $\rem{n}{q} = a$ then $\chsum{G}{q} = (\nch{q},0)$.
+    If $\rem{n}{q} \neq a$ then $\chsum{G}{q} = \czero$.
+    Hence $\rsel{G}{a}{n}{q}$ (by ResidueSelection).
+    End.
+
+    Case $\rem{n}{q} \notin \Units{q}$.
+
+    (2) For all $e \in \chars{q}$ we have $G(e) = \czero$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\chr{e}{q}(a')$ is a complex number (by ChrValues).
+    $\cmul{\chr{e}{q}(a')}{\czero} = \czero$ (by ComplexZeroLaws).
+    $G(e) = \cmul{\chr{e}{q}(a')}{\chr{e}{q}(n)}$.
+    Qed.
+
+    $\chsum{G}{q} = \czero$ (by 2, EsumZeroTerms).
+    $\rem{n}{q} \neq a$.
+    Hence $\rsel{G}{a}{n}{q}$ (by ResidueSelection).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The second orthogonality relation}
+
+\begin{forthel}
+  Let $q,k,n,N$ denote natural numbers.
+
+  \begin{lemma}[SegmentUnits]
+    Assume $1 < q$.
+    Let $r \in \Seq{1}{q}$.
+    Then $r$ is a natural number and (if $r \in \Units{q}$ then $\rem{r}{q} = r$) and (if $r \notin \Units{q}$ then $\rem{r}{q} \notin \Units{q}$).
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $q \neq 0$ (by RemOne).
+    $r$ is a natural number and $1 \leq r$ and $r \leq q$ (by Segment).
+    If $r \in \Units{q}$ then $\rem{r}{q} = r$ (by UnitFacts).
+
+    Let us show that if $r \notin \Units{q}$ then $\rem{r}{q} \notin \Units{q}$.
+    Assume $r \notin \Units{q}$.
+    Case $r < q$.
+    $\rem{r}{q} = r$ (by RemSmall).
+    End.
+    Case $r = q$.
+    $0$ is a natural number (by ZeroNatural).
+    $q = (q * 1) + 0$ (by MulOne, AddZero).
+
+    $1$ is a natural number (by OneNatural).
+    Hence $q$ has remainder $0$ modulo $q$ (by Remainder).
+    $0 < q$ (by RemOne, NonzeroPositive).
+    Hence $\rem{q}{q} = 0$ (by RemUnique).
+    $0 \notin \Units{q}$ (by UnitProperty).
+    End.
+    Hence the thesis (by LessEq).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ResidueShuffle]
+    Assume $1 < q$.
+    Let $w \in \Units{q}$.
+    Then there exists a bijection $\sigma$ between $\Seq{1}{q}$ and $\Seq{1}{q}$ such that for all $r \in \Seq{1}{q}$ (if $r \in \Units{q}$ then $\sigma(r) = \rem{w * r}{q}$) and (if $r \notin \Units{q}$ then $\sigma(r) = r$).
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $q \neq 0$ (by RemOne).
+    $w$ is a natural number (by UnitFacts).
+
+    (0) For all $x \in \Units{q}$ we have $x \in \Seq{1}{q}$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $x$ is a natural number and $x < q$ and $x \neq 0$ (by UnitProperty).
+    $1 \leq x$ (by NonzeroPositive).
+    $x \leq q$ (by LessEq).
+    Hence the thesis (by Segment).
+    Qed.
+
+    For all $r \in \Seq{1}{q}$ if $r \in \Units{q}$ then $\rem{w * r}{q} \in \Units{q}$ (by UnitMul).
+    Define \[ \sigma(r) = \begin{cases} \rem{w * r}{q} & : r \in \Units{q} \\ r & : r \notin \Units{q} \end{cases} \] for $r$ in $\Seq{1}{q}$.
+    $\sigma$ is a map and $\dom(\sigma) = \Seq{1}{q}$.
+
+    (4) For all $r \in \Seq{1}{q}$ we have (if $r \in \Units{q}$ then $\sigma(r) = \rem{w * r}{q}$) and (if $r \notin \Units{q}$ then $\sigma(r) = r$).
+
+    Proof.
+    Let $r \in \Seq{1}{q}$.
+    If $r \in \Units{q}$ then $\sigma(r) = \rem{w * r}{q}$.
+    If $r \notin \Units{q}$ then $\sigma(r) = r$.
+    Qed.
+
+    (5) For all $r \in \Seq{1}{q}$ we have $\sigma(r) \in \Seq{1}{q}$.
+
+    Proof.
+    Let $r \in \Seq{1}{q}$.
+    Case $r \in \Units{q}$.
+    $\sigma(r) = \rem{w * r}{q}$ (by 4).
+
+    $\rem{w * r}{q} \in \Units{q}$ (by UnitMul).
+    Hence the thesis (by 0).
+    End.
+    Case $r \notin \Units{q}$.
+    $\sigma(r) = r$ (by 4).
+    End.
+    Qed.
+
+    (1) $\sigma : \Seq{1}{q} \rightarrow \Seq{1}{q}$ (by 5, MapFromTo).
+
+    (6) For all $r,r' \in \dom(\sigma)$ if $\sigma(r) = \sigma(r')$ then $r = r'$.
+
+    Proof.
+    Let $r,r' \in \dom(\sigma)$.
+    Assume $\sigma(r) = \sigma(r')$.
+    $r \in \Seq{1}{q}$ and $r' \in \Seq{1}{q}$.
+    Case $r \in \Units{q}$ and $r' \in \Units{q}$.
+    $\sigma(r) = \rem{w * r}{q}$ and $\sigma(r') = \rem{w * r'}{q}$ (by 4).
+
+    $\rem{w * r}{q} = \rem{w * r'}{q}$.
+    $\rem{r * w}{q} = \rem{w * r}{q}$ and $\rem{r' * w}{q} = \rem{w * r'}{q}$ (by UnitCommute).
+    $\rem{r * w}{q} = \rem{r' * w}{q}$.
+    Hence the thesis (by UnitCancel).
+    End.
+    Case $r \in \Units{q}$ and $r' \notin \Units{q}$.
+    $\sigma(r) = \rem{w * r}{q}$ and $\sigma(r') = r'$ (by 4).
+
+    $\rem{w * r}{q} \in \Units{q}$ (by UnitMul).
+    $r' \in \Units{q}$.
+    Contradiction.
+    End.
+    Case $r \notin \Units{q}$ and $r' \in \Units{q}$.
+    $\sigma(r) = r$ and $\sigma(r') = \rem{w * r'}{q}$ (by 4).
+    $\rem{w * r'}{q} \in \Units{q}$ (by UnitMul).
+
+    $r \in \Units{q}$.
+    Contradiction.
+    End.
+    Case $r \notin \Units{q}$ and $r' \notin \Units{q}$.
+    $\sigma(r) = r$ and $\sigma(r') = r'$ (by 4).
+    End.
+    Qed.
+
+    (2) $\sigma$ is injective (by 6, Injective).
+
+    (7) For every $y \in \Seq{1}{q}$ there exists $x \in \dom(\sigma)$ such that $\sigma(x) = y$.
+
+    Proof.
+    Let $y \in \Seq{1}{q}$.
+    Case $y \in \Units{q}$.
+    Take $v \in \Units{q}$ such that $\rem{w * v}{q} = 1$ and $\rem{v * w}{q} = 1$ (by UnitInverse).
+    $v$ is a natural number and $y$ is a natural number (by UnitFacts).
+    $\rem{v * y}{q} \in \Units{q}$ (by UnitMul).
+    $\rem{v * y}{q} \in \Seq{1}{q}$ (by 0).
+    $\sigma(\rem{v * y}{q}) = \rem{w * \rem{v * y}{q}}{q}$ (by 4).
+
+    $\rem{\rem{w * v}{q} * y}{q} = \rem{w * \rem{v * y}{q}}{q}$ (by RemAssociative).
+    $\rem{1 * y}{q} = y$ (by UnitFacts).
+    $\sigma(\rem{v * y}{q}) = y$.
+    End.
+    Case $y \notin \Units{q}$.
+    $\sigma(y) = y$ (by 4).
+    End.
+    Qed.
+
+    (3) $\sigma$ is surjective onto $\Seq{1}{q}$ (by 7, Surjective).
+
+    $\sigma$ is a bijection between $\Seq{1}{q}$ and $\Seq{1}{q}$ (by 1, 2, 3, Bijection).
+    For all $r \in \Seq{1}{q}$ we have (if $r \in \Units{q}$ then $\sigma(r) = \rem{w * r}{q}$) and (if $r \notin \Units{q}$ then $\sigma(r) = r$) (by 4).
+  \end{proof}
+
+  \begin{definition}[ShuffleMap]
+    Assume $1 < q$.
+    Let $w \in \Units{q}$.
+    $\rsh{w}{q}$ is a bijection $\sigma$ between $\Seq{1}{q}$ and $\Seq{1}{q}$ such that for all $r \in \Seq{1}{q}$ (if $r \in \Units{q}$ then $\sigma(r) = \rem{w * r}{q}$) and (if $r \notin \Units{q}$ then $\sigma(r) = r$).
+  \end{definition}
+
+  \begin{lemma}[IdentityEnumerationExists]
+    There exists a bijection $\iota$ between $\Seq{1}{N}$ and $\Seq{1}{N}$ such that for all $r \in \Seq{1}{N}$ we have $\iota(r) = r$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Define $\iota(r) = r$ for $r$ in $\Seq{1}{N}$.
+    $\iota$ is a map and $\dom(\iota) = \Seq{1}{N}$.
+    For all $r \in \Seq{1}{N}$ we have $\iota(r) = r$.
+    For all $r \in \Seq{1}{N}$ we have $\iota(r) \in \Seq{1}{N}$.
+    $\iota : \Seq{1}{N} \rightarrow \Seq{1}{N}$ (by MapFromTo).
+
+    For all $r,r' \in \dom(\iota)$ if $\iota(r) = \iota(r')$ then $r = r'$.
+    Proof.
+    Let $r,r' \in \dom(\iota)$.
+    Assume $\iota(r) = \iota(r')$.
+    $\iota(r) = r$ and $\iota(r') = r'$.
+    Qed.
+
+    $\iota$ is injective (by Injective).
+
+    For every $y \in \Seq{1}{N}$ there exists $x \in \dom(\iota)$ such that $\iota(x) = y$.
+    Proof.
+    Let $y \in \Seq{1}{N}$.
+    $y \in \dom(\iota)$ and $\iota(y) = y$.
+    Qed.
+
+    $\iota$ is surjective onto $\Seq{1}{N}$ (by Surjective).
+    $\iota$ is a bijection between $\Seq{1}{N}$ and $\Seq{1}{N}$ (by Bijection).
+  \end{proof}
+
+  \begin{definition}[IdentityEnumeration]
+    $\idn{N}$ is a bijection $\iota$ between $\Seq{1}{N}$ and $\Seq{1}{N}$ such that for all $r \in \Seq{1}{N}$ we have $\iota(r) = r$.
+  \end{definition}
+
+  \begin{lemma}[ShuffledCharacter]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Let $w \in \Units{q}$.
+    Let $r \in \Seq{1}{q}$.
+    Then $\rsh{w}{q}(r) \in \Seq{1}{q}$ and $\rsh{w}{q}(r)$ is a natural number and $\chr{e}{q}(\rsh{w}{q}(r)) = \cmul{\chr{e}{q}(w)}{\chr{e}{q}(r)}$.
+  \end{lemma}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $r$ is a natural number (by SegmentUnits).
+    $w$ is a natural number (by UnitFacts).
+    $\rsh{w}{q}$ is a bijection between $\Seq{1}{q}$ and $\Seq{1}{q}$ (by ShuffleMap).
+    $\rsh{w}{q} : \Seq{1}{q} \rightarrow \Seq{1}{q}$ (by Bijection).
+    $\rsh{w}{q}(r) \in \Seq{1}{q}$ (by MapFromTo).
+    $\rsh{w}{q}(r)$ is a natural number (by SegmentUnits).
+    $\chr{e}{q}(w * r) = \cmul{\chr{e}{q}(w)}{\chr{e}{q}(r)}$ (by ChrMultiplicative).
+
+    Case $r \in \Units{q}$.
+    $\rsh{w}{q}(r) = \rem{w * r}{q}$ (by ShuffleMap).
+    $w * r$ is a natural number (by ProductNatural).
+    $\chr{e}{q}(\rem{w * r}{q}) = \chr{e}{q}(w * r)$ (by ChrRem).
+    End.
+
+    Case $r \notin \Units{q}$.
+    $\rsh{w}{q}(r) = r$ (by ShuffleMap).
+    $\rem{r}{q} \notin \Units{q}$ (by SegmentUnits).
+    $\chr{e}{q}(r) = \czero$ (by ChrValues).
+    $\chr{e}{q}(w)$ is a complex number (by ChrValues).
+    $\cmul{\chr{e}{q}(w)}{\czero} = \czero$ (by ComplexZeroLaws).
+    $\chr{e}{q}(\rsh{w}{q}(r)) = \czero$.
+    End.
+  \end{proof}
+
+  \begin{theorem}[OrthogonalitySum]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then $\csup{\chr{e}{q}}{q} = \czero$.
+  \end{theorem}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+    Take $w \in \Units{q}$ such that $0 < e(w)$ and $e(w) < 1$ (by NonzeroPhase).
+    $w$ is a natural number (by UnitFacts).
+    $\chr{e}{q}(w)$ is a complex number and $\chr{e}{q}(w) \neq \cone$ (by ChrNotOne).
+    $\rsh{w}{q}$ is a bijection between $\Seq{1}{q}$ and $\Seq{1}{q}$ (by ShuffleMap).
+
+    $\idn{q}$ is a bijection between $\Seq{1}{q}$ and $\Seq{1}{q}$ (by IdentityEnumeration).
+    $\rsh{w}{q}$ is a map and $\idn{q}$ is a map (by Bijection).
+    $\rsh{w}{q} : \Seq{1}{q} \rightarrow \Seq{1}{q}$ and $\idn{q} : \Seq{1}{q} \rightarrow \Seq{1}{q}$ (by Bijection).
+    $\dom(\rsh{w}{q}) = \Seq{1}{q}$ and $\dom(\idn{q}) = \Seq{1}{q}$ (by MapFromTo).
+    $\Seq{1}{q}$ is a set (by SegmentSet, OneNatural).
+    $\Seq{1}{q}$ is finite (by CardinalityCount, EquinumerousReflexive).
+
+    For all natural numbers $i$ we have $\cmul{\chr{e}{q}(w)}{\chr{e}{q}(i)} \in \mathbb{C}$.
+    Proof.
+    Let $i$ be a natural number.
+    $\chr{e}{q}(i)$ is a complex number (by ChrValues).
+    $\cmul{\chr{e}{q}(w)}{\chr{e}{q}(i)}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $z(i) = \cmul{\chr{e}{q}(w)}{\chr{e}{q}(i)}$ for $i$ in $\mathbb{N}$.
+    $z$ is a map and $\dom(z) = \mathbb{N}$.
+    For all natural numbers $i$ we have $z(i) \in \mathbb{C}$.
+    $z$ is a complex sequence (by ComplexSequence).
+    For all natural numbers $i$ if $1 \leq i$ then $z(i) = \cmul{\chr{e}{q}(w)}{\chr{e}{q}(i)}$.
+    $z$ scales $\chr{e}{q}$ by $\chr{e}{q}(w)$ (by ScaledSequence).
+    $\csup{z}{q} = \cmul{\chr{e}{q}(w)}{\csup{\chr{e}{q}}{q}}$ (by CsupScale).
+
+    For all $r \in \Seq{1}{q}$ $\repart{\chr{e}{q}(r)}$ is a real number and $\impart{\chr{e}{q}(r)}$ is a real number.
+    Proof.
+    Let $r \in \Seq{1}{q}$.
+    $r$ is a natural number (by SegmentUnits).
+    $\chr{e}{q}(r)$ is a complex number (by ChrValues).
+    Hence the thesis (by ComplexForm).
+    Qed.
+
+    Define $g(r) = \repart{\chr{e}{q}(r)}$ for $r$ in $\Seq{1}{q}$.
+    Define $h(r) = \impart{\chr{e}{q}(r)}$ for $r$ in $\Seq{1}{q}$.
+    $g$ is a map and $h$ is a map and $\dom(g) = \Seq{1}{q}$ and $\dom(h) = \Seq{1}{q}$.
+    For all objects $x$ if $x \in \Seq{1}{q}$ then $x \in \dom(g)$ and $g(x)$ is a real number.
+    For all objects $x$ if $x \in \Seq{1}{q}$ then $x \in \dom(h)$ and $h(x)$ is a real number.
+    $g$ weighs $\Seq{1}{q}$ (by Weighs).
+    $h$ weighs $\Seq{1}{q}$ (by Weighs).
+    $\cre{\chr{e}{q}}$ is a real sequence and $\cim{\chr{e}{q}}$ is a real sequence (by PartValues).
+    $\cre{z}$ is a real sequence and $\cim{z}$ is a real sequence (by PartValues).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $i \in \dom(\idn{q})$ and $\idn{q}(i) \in \dom(g)$ and $\cre{\chr{e}{q}}(i) = g(\idn{q}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    $i \in \Seq{1}{q}$ (by Segment).
+    $\idn{q}(i) = i$ (by IdentityEnumeration).
+    $\cre{\chr{e}{q}}(i) = \repart{\chr{e}{q}(i)}$ (by PartValues).
+    $g(i) = \repart{\chr{e}{q}(i)}$.
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $i \in \dom(\idn{q})$ and $\idn{q}(i) \in \dom(h)$ and $\cim{\chr{e}{q}}(i) = h(\idn{q}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    $i \in \Seq{1}{q}$ (by Segment).
+    $\idn{q}(i) = i$ (by IdentityEnumeration).
+    $\cim{\chr{e}{q}}(i) = \impart{\chr{e}{q}(i)}$ (by PartValues).
+    $h(i) = \impart{\chr{e}{q}(i)}$.
+    Qed.
+
+    (3) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $i \in \dom(\rsh{w}{q})$ and $\rsh{w}{q}(i) \in \Seq{1}{q}$ and $z(i) = \chr{e}{q}(\rsh{w}{q}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    $i \in \Seq{1}{q}$ (by Segment).
+    $\rsh{w}{q}(i) \in \Seq{1}{q}$ and $\rsh{w}{q}(i)$ is a natural number and $\chr{e}{q}(\rsh{w}{q}(i)) = \cmul{\chr{e}{q}(w)}{\chr{e}{q}(i)}$ (by ShuffledCharacter).
+    $z(i) = \cmul{\chr{e}{q}(w)}{\chr{e}{q}(i)}$.
+    Qed.
+
+    (4) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $i \in \dom(\rsh{w}{q})$ and $\rsh{w}{q}(i) \in \dom(g)$ and $\cre{z}(i) = g(\rsh{w}{q}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    $i \in \dom(\rsh{w}{q})$ and $\rsh{w}{q}(i) \in \Seq{1}{q}$ and $z(i) = \chr{e}{q}(\rsh{w}{q}(i))$ (by 3).
+    $\cre{z}(i) = \repart{z(i)}$ (by PartValues).
+    $g(\rsh{w}{q}(i)) = \repart{\chr{e}{q}(\rsh{w}{q}(i))}$.
+    Qed.
+
+    (5) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $i \in \dom(\rsh{w}{q})$ and $\rsh{w}{q}(i) \in \dom(h)$ and $\cim{z}(i) = h(\rsh{w}{q}(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    $i \in \dom(\rsh{w}{q})$ and $\rsh{w}{q}(i) \in \Seq{1}{q}$ and $z(i) = \chr{e}{q}(\rsh{w}{q}(i))$ (by 3).
+    $\cim{z}(i) = \impart{z(i)}$ (by PartValues).
+    $h(\rsh{w}{q}(i)) = \impart{\chr{e}{q}(\rsh{w}{q}(i))}$.
+    Qed.
+
+    $\cre{\chr{e}{q}}$ reads $g$ along $\idn{q}$ up to $q$ (by 1, ReadsAlong).
+    $\cim{\chr{e}{q}}$ reads $h$ along $\idn{q}$ up to $q$ (by 2, ReadsAlong).
+    $\cre{z}$ reads $g$ along $\rsh{w}{q}$ up to $q$ (by 4, ReadsAlong).
+    $\cim{z}$ reads $h$ along $\rsh{w}{q}$ up to $q$ (by 5, ReadsAlong).
+    $\sumup{\cre{\chr{e}{q}}}{q} = \sumup{\cre{z}}{q}$ (by EnumerationInvariance).
+    $\sumup{\cim{\chr{e}{q}}}{q} = \sumup{\cim{z}}{q}$ (by EnumerationInvariance).
+
+    $\csup{\chr{e}{q}}{q} = (\sumup{\cre{\chr{e}{q}}}{q},\sumup{\cim{\chr{e}{q}}}{q})$ (by ComplexUpto).
+    $\csup{z}{q} = (\sumup{\cre{z}}{q},\sumup{\cim{z}}{q})$ (by ComplexUpto).
+    $\csup{\chr{e}{q}}{q} = \csup{z}{q}$.
+    $\csup{\chr{e}{q}}{q}$ is a complex number (by CsupFacts).
+    $\cmul{\chr{e}{q}(w)}{\csup{\chr{e}{q}}{q}} = \csup{\chr{e}{q}}{q}$.
+    Hence the thesis (by ScaleFixedZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{The number of characters}
+
+\begin{forthel}
+  Let $q,k,n,N$ denote natural numbers.
+
+  \begin{lemma}[PrincipalParts]
+    Assume $1 < q$.
+    Then $\zph{q} \in \chars{q}$ and $\chr{\zph{q}}{q}$ is a complex sequence and for all natural numbers $r$ we have $\cim{\chr{\zph{q}}{q}}(r) = 0$ and (if $\rem{r}{q} \in \Units{q}$ then $\cre{\chr{\zph{q}}{q}}(r) = 1$) and (if $\rem{r}{q} \notin \Units{q}$ then $\cre{\chr{\zph{q}}{q}}(r) = 0$).
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ (by ZeroPhaseFacts).
+    $\chr{\zph{q}}{q}$ is a complex sequence (by ChrValues).
+    $\cone = (1,0)$ and $\czero = (0,0)$ (by ComplexOne, ComplexConstants).
+    $\repart{(1,0)} = 1$ and $\impart{(1,0)} = 0$ and $\repart{(0,0)} = 0$ and $\impart{(0,0)} = 0$ (by PartsOfPair).
+
+    Let us show that for all natural numbers $r$ we have $\cim{\chr{\zph{q}}{q}}(r) = 0$ and (if $\rem{r}{q} \in \Units{q}$ then $\cre{\chr{\zph{q}}{q}}(r) = 1$) and (if $\rem{r}{q} \notin \Units{q}$ then $\cre{\chr{\zph{q}}{q}}(r) = 0$).
+    Let $r$ be a natural number.
+    $\cre{\chr{\zph{q}}{q}}(r) = \repart{\chr{\zph{q}}{q}(r)}$ and $\cim{\chr{\zph{q}}{q}}(r) = \impart{\chr{\zph{q}}{q}(r)}$ (by PartValues).
+    Case $\rem{r}{q} \in \Units{q}$.
+
+    $\chr{\zph{q}}{q}(r) = \cone$ (by ChrPrincipal).
+    End.
+    Case $\rem{r}{q} \notin \Units{q}$.
+    $\chr{\zph{q}}{q}(r) = \czero$ (by ChrValues).
+    End.
+    End.
+  \end{proof}
+
+  \begin{definition}[UnitsBelow]
+    $\ubl{q}{n} = \{x \in \Units{q} \mid x \leq n\}$.
+  \end{definition}
+
+  \begin{lemma}[UnitCountAux]
+    Assume $1 < q$.
+    For all natural numbers $n$ if $n \leq q$ then $\ubl{q}{n}$ is finite and $\card{\ubl{q}{n}} = \sumup{\cre{\chr{\zph{q}}{q}}}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    $1$ is a natural number (by OneNatural).
+    Let $n$ be a natural number.
+    Assume $n \leq q$.
+    $\zph{q} \in \chars{q}$ and $\chr{\zph{q}}{q}$ is a complex sequence (by PrincipalParts).
+    $\cre{\chr{\zph{q}}{q}}$ is a real sequence (by PartValues).
+    $q \neq 0$ (by RemOne).
+
+    Case $n = 0$.
+    $\ubl{q}{0}$ has no element (by UnitsBelow, UnitProperty, NonzeroPositive, NotLessEq, ZeroLessOne, LessLessEq).
+    $\ubl{q}{0}$ is finite and $\card{\ubl{q}{0}} = 0$ (by CardinalityEmpty).
+    $\sumup{\cre{\chr{\zph{q}}{q}}}{0} = 0$ (by UptoZero).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $l$ such that $l = n - 1$ (by Predecessor).
+    Then $n = l + 1$ (by SubAdd).
+    Hence $l < n$ (by LessSuccessor).
+    Hence $l \prec n$ (by InductionOrder).
+    $l \leq q$ (by LessEq, LessLessEq).
+
+    $\ubl{q}{l}$ is a class (by UnitsBelow).
+    Take a class $V$ such that $V = \ubl{q}{l}$.
+    Hence $V$ is finite and $\card{V} = \sumup{\cre{\chr{\zph{q}}{q}}}{l}$.
+    $\sumup{\cre{\chr{\zph{q}}{q}}}{l + 1} = \sumup{\cre{\chr{\zph{q}}{q}}}{l} + \cre{\chr{\zph{q}}{q}}(l + 1)$ (by UptoStep).
+    $1 \leq l + 1$ (by NonzeroPositive, SuccessorNonzero).
+    $l + 1 \in \Seq{1}{q}$ (by Segment, SuccessorNatural).
+
+    (a) For all $x \in \Units{q}$ we have $x \leq l + 1$ iff $x \leq l$ or $x = l + 1$.
+
+    Proof.
+    Let $x \in \Units{q}$.
+    $x$ is a natural number (by UnitFacts).
+    If $x \leq l + 1$ then $x \leq l$ or $x = l + 1$ (by LessEq, LessSuccessorLessEq).
+    If $x \leq l$ then $x \leq l + 1$ (by LessSuccessor, LessEqLess, LessEq).
+    Qed.
+
+    Case $l + 1 \in \Units{q}$.
+    $\rem{l + 1}{q} = l + 1$ (by SegmentUnits).
+    Hence $\cre{\chr{\zph{q}}{q}}(l + 1) = 1$ (by PrincipalParts).
+    $\ubl{q}{l + 1} = V \cup \sing{l + 1}$ (by a, UnitsBelow).
+    $l + 1 \notin V$ (by UnitsBelow, LessSuccessor, NotLessEq).
+    $V \cup \sing{l + 1}$ is finite and $\card{V \cup \sing{l + 1}} = \card{V} + 1$ (by CardinalityAdd).
+    End.
+
+    Case $l + 1 \notin \Units{q}$.
+    $\rem{l + 1}{q} \notin \Units{q}$ (by SegmentUnits).
+    Hence $\cre{\chr{\zph{q}}{q}}(l + 1) = 0$ (by PrincipalParts).
+    $\ubl{q}{l + 1} = V$ (by a, UnitsBelow).
+    $\sumup{\cre{\chr{\zph{q}}{q}}}{l} + 0 = \sumup{\cre{\chr{\zph{q}}{q}}}{l}$ (by AddZero).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[PrincipalSum]
+    Assume $1 < q$.
+    Then $\zph{q} \in \chars{q}$ and $\csup{\chr{\zph{q}}{q}}{q} = (\totient{q},0)$.
+  \end{lemma}
+  \begin{proof}
+    $\zph{q} \in \chars{q}$ and $\chr{\zph{q}}{q}$ is a complex sequence (by PrincipalParts).
+    $q \leq q$ (by LessEqReflexive).
+    $\ubl{q}{q}$ is finite and $\card{\ubl{q}{q}} = \sumup{\cre{\chr{\zph{q}}{q}}}{q}$ (by UnitCountAux).
+    $\ubl{q}{q} = \Units{q}$ (by UnitsBelow, UnitFacts, LessEq).
+    $\card{\Units{q}} = \totient{q}$ (by TotientNatural).
+    $\cim{\chr{\zph{q}}{q}}$ is a real sequence (by PartValues).
+
+    (1) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $\cim{\chr{\zph{q}}{q}}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    Hence the thesis (by PrincipalParts).
+    Qed.
+
+    $\tcb{\cim{\chr{\zph{q}}{q}}}{0}{q}$ (by 1, TermsConstant).
+    $\sumup{\cim{\chr{\zph{q}}{q}}}{q} = q * 0$ (by UptoConstantAt).
+    $q * 0 = 0$ (by MulZero).
+    $\csup{\chr{\zph{q}}{q}}{q} = (\sumup{\cre{\chr{\zph{q}}{q}}}{q},\sumup{\cim{\chr{\zph{q}}{q}}}{q})$ (by ComplexUpto).
+    $\sumup{\cre{\chr{\zph{q}}{q}}}{q} = \totient{q}$.
+  \end{proof}
+
+  \begin{theorem}[CharacterNumber]
+    Assume $1 < q$.
+    Then $\nch{q} = \totient{q}$.
+  \end{theorem}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    $\nch{q}$ is a natural number (by EnumerationFacts).
+
+    For all $e \in \chars{q}$ and all natural numbers $n$ we have $\chr{e}{q}(n) \in \mathbb{C}$.
+    Proof.
+    Let $e \in \chars{q}$.
+    Let $n$ be a natural number.
+    $\chr{e}{q}(n)$ is a complex number (by ChrValues).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    (10) For all objects $e,n$ if $(e,n) \in \chars{q} \times \mathbb{N}$ then $e \in \chars{q}$ and $n$ is a natural number and $\chr{e}{q}(n)$ is a complex number and $\chr{e}{q}(n) \in \mathbb{C}$.
+
+    Proof.
+    Let $e,n$ be objects.
+    Assume $(e,n) \in \chars{q} \times \mathbb{N}$.
+    $e \in \chars{q}$ and $n \in \mathbb{N}$ (by ProductComponents).
+    $n$ is a natural number (by Naturals, NaturalNumber).
+    $\chr{e}{q}(n)$ is a complex number (by ChrValues).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    Define $T(e,n) = \chr{e}{q}(n)$ for $(e,n)$ in $\chars{q} \times \mathbb{N}$.
+
+    Let us show that for all $e \in \chars{q}$ and all natural numbers $i$ we have $(e,i) \in \dom(T)$ and $T(e,i) \in \mathbb{C}$.
+    Let $e \in \chars{q}$.
+    Let $i$ be a natural number.
+    $i \in \mathbb{N}$.
+    $(e,i) \in \chars{q} \times \mathbb{N}$ (by ProductElements).
+    $(e,i) \in \dom(T)$.
+    $T(e,i) = \chr{e}{q}(i)$.
+    $\chr{e}{q}(i) \in \mathbb{C}$.
+    End.
+
+    (1) $T$ is a character table modulo $q$ (by CharacterTable).
+
+    (0) For all $e \in \chars{q}$ and all natural numbers $i$ we have $T(e,i) = \chr{e}{q}(i)$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    Let $i$ be a natural number.
+    $i \in \mathbb{N}$.
+    $(e,i) \in \chars{q} \times \mathbb{N}$ (by ProductElements).
+    Qed.
+
+    $\tsm{T}{q}{q}$ is complex on characters modulo $q$ (by 1, TableMapsFacts).
+    $\zph{q} \in \chars{q}$ and $\csup{\chr{\zph{q}}{q}}{q} = (\totient{q},0)$ (by PrincipalSum).
+
+    (4) For all $e \in \chars{q}$ we have $\tsm{T}{q}{q}(e) = \csup{\chr{e}{q}}{q}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    $\trw{T}{e}{q}$ is a complex sequence and $\tsm{T}{q}{q}(e) = \csup{\trw{T}{e}{q}}{q}$ (by 1, TableValues).
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+
+    (i) For all natural numbers $i$ if $1 \leq i$ and $i \leq q$ then $\trw{T}{e}{q}(i) = \chr{e}{q}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq q$.
+    $\trw{T}{e}{q}(i) = T(e,i)$ (by 1, TableValues).
+    $T(e,i) = \chr{e}{q}(i)$ (by 0).
+    Qed.
+
+    $\trw{T}{e}{q}$ agrees with $\chr{e}{q}$ up to $q$ (by i, SumsMatch).
+    $\csup{\trw{T}{e}{q}}{q} = \csup{\chr{e}{q}}{q}$ (by CsupMatch).
+    Qed.
+
+    (5) For all $e \in \chars{q}$ if $e \neq \zph{q}$ then $\tsm{T}{q}{q}(e) = \czero$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    $\tsm{T}{q}{q}(e) = \csup{\chr{e}{q}}{q}$ (by 4).
+    $\csup{\chr{e}{q}}{q} = \czero$ (by OrthogonalitySum).
+    Qed.
+
+    $\ept{\tsm{T}{q}{q}}{\zph{q}}{q}$ (by 5, PointSupport).
+    $\chsum{\tsm{T}{q}{q}}{q} = \tsm{T}{q}{q}(\zph{q})$ (by EsumPoint).
+    $\tsm{T}{q}{q}(\zph{q}) = \csup{\chr{\zph{q}}{q}}{q}$ (by 4).
+
+    (2) $\chsum{\tsm{T}{q}{q}}{q} = (\totient{q},0)$.
+
+    $\tcsum{T}{q}$ is a complex sequence (by 1, TableColumnSums).
+
+    (6) For all natural numbers $n$ and all $e \in \chars{q}$ we have $\tcl{T}{q}{n}(e) = \chr{e}{q}(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Let $e \in \chars{q}$.
+    $\tcl{T}{q}{n}(e) = T(e,n)$ (by 1, TableValues).
+    $T(e,n) = \chr{e}{q}(n)$ (by 0).
+    Qed.
+
+    (7) $\tcsum{T}{q}(1) = (\nch{q},0)$.
+
+    Proof.
+    $1 \in \Units{q}$ (by OneUnit).
+    $\tcl{T}{q}{1}$ is complex on characters modulo $q$ (by 1, TableMapsFacts).
+    $\tcsum{T}{q}(1) = \chsum{\tcl{T}{q}{1}}{q}$ (by 1, TableColumnSums).
+    For all $e \in \chars{q}$ we have $\tcl{T}{q}{1}(e) = \chr{e}{q}(1)$ (by 6).
+    $\eev{\tcl{T}{q}{1}}{1}{q}$ (by CharacterValueMap).
+    If $1 = 1$ then $\chsum{\tcl{T}{q}{1}}{q} = (\nch{q},0)$ (by OrthogonalityOne).
+    Qed.
+
+    (8) For all natural numbers $n$ if $1 \leq n$ and $n \leq q$ and $n \neq 1$ then $\tcsum{T}{q}(n) = \czero$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $1 \leq n$ and $n \leq q$ and $n \neq 1$.
+    $n \in \Seq{1}{q}$ (by Segment).
+    $\tcl{T}{q}{n}$ is complex on characters modulo $q$ (by 1, TableMapsFacts).
+    $\tcsum{T}{q}(n) = \chsum{\tcl{T}{q}{n}}{q}$ (by 1, TableColumnSums).
+    For all $e \in \chars{q}$ we have $\tcl{T}{q}{n}(e) = \chr{e}{q}(n)$ (by 6).
+
+    Case $n \in \Units{q}$.
+    $\eev{\tcl{T}{q}{n}}{n}{q}$ (by CharacterValueMap).
+    If $n \neq 1$ then $\chsum{\tcl{T}{q}{n}}{q} = \czero$ (by OrthogonalityOne).
+    End.
+
+    Case $n \notin \Units{q}$.
+    $\rem{n}{q} \notin \Units{q}$ (by SegmentUnits).
+
+    For all $e \in \chars{q}$ we have $\tcl{T}{q}{n}(e) = \czero$.
+    Proof.
+    Let $e \in \chars{q}$.
+    $\chr{e}{q}(n) = \czero$ (by ChrValues).
+    $\tcl{T}{q}{n}(e) = \chr{e}{q}(n)$ (by 6).
+    Qed.
+
+    $\chsum{\tcl{T}{q}{n}}{q} = \czero$ (by EsumZeroTerms).
+    End.
+    Qed.
+
+    $1 \leq 1$ (by LessEqReflexive).
+    $1 \leq q$ (by LessEq).
+    $\csg{\tcsum{T}{q}}{1}{q}$ (by 8, ComplexTermsSingle).
+    $\csup{\tcsum{T}{q}}{q} = \tcsum{T}{q}(1)$ (by CsupSingle).
+
+    (3) $\csup{\tcsum{T}{q}}{q} = (\nch{q},0)$ (by 7).
+
+    $\chsum{\tsm{T}{q}{q}}{q} = \csup{\tcsum{T}{q}}{q}$ (by 1, EsumInterchange).
+    $(\totient{q},0) = (\nch{q},0)$ (by 2, 3).
+    $\totient{q}$ is a natural number (by TotientNatural).
+    Hence the thesis (by PairEquality).
+  \end{proof}
+\end{forthel}
+
+
+\section{Bounded partial sums}
+
+\begin{forthel}
+  Let $q,k,n,N$ denote natural numbers.
+
+  \begin{lemma}[ComplexAddSwap]
+    Let $A,B,C$ be complex numbers.
+    Then $\cadd{\cadd{A}{B}}{C} = \cadd{\cadd{A}{C}}{B}$.
+  \end{lemma}
+  \begin{proof}
+    $\cadd{\cadd{A}{B}}{C} = \cadd{A}{\cadd{B}{C}}$ (by ComplexSumAssociative).
+    $\cadd{B}{C} = \cadd{C}{B}$ (by ComplexSumCommutative).
+    $\cadd{A}{\cadd{C}{B}} = \cadd{\cadd{A}{C}}{B}$ (by ComplexSumAssociative).
+  \end{proof}
+
+  \begin{lemma}[ChrBlockSum]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    For all natural numbers $N$ we have $\csup{\chr{e}{q}}{N + q} = \cadd{\csup{\chr{e}{q}}{N}}{\csup{\chr{e}{q}}{q}}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+    $\csup{\chr{e}{q}}{q}$ is a complex number (by CsupFacts).
+
+    Case $N = 0$.
+    $0 + q = q$ (by ZeroAdd).
+    $\csup{\chr{e}{q}}{0} = \czero$ (by CsupZero).
+    $\cadd{\czero}{\csup{\chr{e}{q}}{q}} = \csup{\chr{e}{q}}{q}$ (by ComplexZeroLaws).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+    Hence $\csup{\chr{e}{q}}{l + q} = \cadd{\csup{\chr{e}{q}}{l}}{\csup{\chr{e}{q}}{q}}$.
+    $l + q$ is a natural number and $l + 1$ is a natural number (by SumNatural, SuccessorNatural).
+
+    $(l + 1) + q = (l + q) + 1$ (by AddRightSwap).
+    $\csup{\chr{e}{q}}{(l + q) + 1} = \cadd{\csup{\chr{e}{q}}{l + q}}{\chr{e}{q}((l + q) + 1)}$ (by CsupStep).
+    $\chr{e}{q}((l + 1) + q) = \chr{e}{q}(l + 1)$ (by ChrPeriodic).
+    $\csup{\chr{e}{q}}{l + 1} = \cadd{\csup{\chr{e}{q}}{l}}{\chr{e}{q}(l + 1)}$ (by CsupStep).
+    $\csup{\chr{e}{q}}{l}$ is a complex number and $\chr{e}{q}(l + 1)$ is a complex number (by CsupFacts, ChrValues).
+    $\cadd{\cadd{\csup{\chr{e}{q}}{l}}{\csup{\chr{e}{q}}{q}}}{\chr{e}{q}(l + 1)} = \cadd{\cadd{\csup{\chr{e}{q}}{l}}{\chr{e}{q}(l + 1)}}{\csup{\chr{e}{q}}{q}}$ (by ComplexAddSwap).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ChrSmallSums]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Then $\cabs{\csup{\chr{e}{q}}{N}} \leq N$.
+  \end{lemma}
+  \begin{proof}
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+    Define $b(i) = 1$ for $i$ in $\mathbb{N}$.
+    $b$ is a real sequence.
+    For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cabs{\chr{e}{q}(i)} \leq b(i)$ (by ChrModulus).
+    $\cabs{\csup{\chr{e}{q}}{N}} \leq \sumup{b}{N}$ (by CsupBound).
+    $\sumup{b}{N} = N * 1$ (by UptoConstant).
+    $N * 1 = N$ (by MulOne).
+  \end{proof}
+
+  \begin{theorem}[PartialSumsBounded]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    For all natural numbers $N$ we have $\cabs{\csup{\chr{e}{q}}{N}} \leq q$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+
+    Case $N < q$.
+    $\cabs{\csup{\chr{e}{q}}{N}} \leq N$ (by ChrSmallSums).
+    Hence the thesis (by LessEq, LessEqTransitive).
+    End.
+
+    Case $q \leq N$.
+    Take a natural number $M$ such that $M = N - q$ (by DifferenceNatural).
+    $M + q = N$ (by SubAdd).
+    $0 < q$ (by RemOne, NonzeroPositive).
+    $M + 0 < M + q$ (by LessAdd, AddCommutative).
+
+    $M + 0 = M$ (by AddZero).
+    Hence $M < N$.
+    Hence $M \prec N$ (by InductionOrder).
+    Hence $\cabs{\csup{\chr{e}{q}}{M}} \leq q$.
+    $\csup{\chr{e}{q}}{M + q} = \cadd{\csup{\chr{e}{q}}{M}}{\csup{\chr{e}{q}}{q}}$ (by ChrBlockSum).
+    $\csup{\chr{e}{q}}{q} = \czero$ (by OrthogonalitySum).
+    $\csup{\chr{e}{q}}{M}$ is a complex number (by CsupFacts).
+    $\cadd{\csup{\chr{e}{q}}{M}}{\czero} = \csup{\chr{e}{q}}{M}$ (by ComplexNeutral).
+    End.
+  \end{proof}
+\end{forthel}
+
+\section{A table of twisted character values}
+
+The sums over all characters in \path{character-totals} interchange a sum over
+the characters with a sum over $n$. For this they need the character table
+$(e,i) \mapsto \chi_e(b) \cdot (\chi_e(i) \cdot w(i))$ for a natural number $b$
+and a real sequence $w$. It is defined here, where the context is small; the
+predicate $\ttab{T}{b}{w}{q}$ collects its properties.
+
+\begin{forthel}
+  Let $q,k,n,N$ denote natural numbers.
+
+  \begin{definition}[TwistTable]
+    Assume $1 < q$.
+    Let $b$ be a natural number.
+    Let $w$ be a real sequence.
+    Let $T$ be a map.
+    $\ttab{T}{b}{w}{q}$ iff $T$ is a character table modulo $q$ and for all $e \in \chars{q}$ and all natural numbers $i$ we have $(e,i) \in \dom(T)$ and $T(e,i) = \cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(i)}{(w(i),0)}}$.
+  \end{definition}
+
+  \begin{lemma}[TwistTableExists]
+    Assume $1 < q$.
+    Let $b$ be a natural number.
+    Let $w$ be a real sequence.
+    Then there exists a map $T$ such that $\ttab{T}{b}{w}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (10) For all objects $e,n$ if $(e,n) \in \chars{q} \times \mathbb{N}$ then $e \in \chars{q}$ and $n$ is a natural number and $\cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(n)}{(w(n),0)}}$ is a complex number and $\cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(n)}{(w(n),0)}} \in \mathbb{C}$.
+
+    Proof.
+    Let $e,n$ be objects.
+    Assume $(e,n) \in \chars{q} \times \mathbb{N}$.
+    $e \in \chars{q}$ and $n \in \mathbb{N}$ (by ProductComponents).
+    $n$ is a natural number (by Naturals, NaturalNumber).
+    $\chr{e}{q}(b)$ is a complex number and $\chr{e}{q}(n)$ is a complex number (by ChrValues).
+
+    $w(n)$ is a real number (by RealSequence).
+    $(w(n),0)$ is a complex number (by ComplexIntro).
+    $\cmul{\chr{e}{q}(n)}{(w(n),0)}$ is a complex number (by ComplexClosed).
+    $\cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(n)}{(w(n),0)}}$ is a complex number (by ComplexClosed).
+    Hence the thesis (by ComplexNumber).
+    Qed.
+
+    [prover eprover]
+    Define $T(e,n) = \cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(n)}{(w(n),0)}}$ for $(e,n)$ in $\chars{q} \times \mathbb{N}$.
+    [prover vampire]
+
+    (2) For all $e \in \chars{q}$ and all natural numbers $i$ we have $(e,i) \in \dom(T)$ and $T(e,i) = \cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(i)}{(w(i),0)}}$ and $T(e,i) \in \mathbb{C}$.
+
+    Proof.
+    Let $e \in \chars{q}$.
+    Let $i$ be a natural number.
+    $i \in \mathbb{N}$.
+    $(e,i) \in \chars{q} \times \mathbb{N}$ (by ProductElements).
+    $(e,i) \in \dom(T)$.
+    $T(e,i) = \cmul{\chr{e}{q}(b)}{\cmul{\chr{e}{q}(i)}{(w(i),0)}}$.
+    Hence the thesis (by 10).
+    Qed.
+
+    (1) $T$ is a character table modulo $q$ (by 2, CharacterTable).
+    Hence $\ttab{T}{b}{w}{q}$ (by 1, 2, TwistTable).
+  \end{proof}
+\end{forthel}
+
+\end{document}

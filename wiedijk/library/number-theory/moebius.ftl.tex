@@ -1,0 +1,1084 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Moebius Function}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The Moebius function $\mob(n)$ is $(-1)^{\omg{n}}$ for a squarefree $n$,
+where $\omg{n}$ is the number of prime divisors of $n$, and $0$ for the
+other $n$. The proof of the prime number theorem (Wiedijk \#5) needs it in
+Selberg's formula, through the identities $\sum_{d \mid n} \mob(d) = [n = 1]$
+and $\sum_{d \mid n} \mob(d) \log(d) = -\Lambda(n)$. This file defines $\mob$
+directly (no recursion) and proves, without logarithms:
+\begin{itemize}
+\item \emph{CoprimeDivides}, \emph{CoprimePowerDivides}: if a prime $p$ does
+  not divide $d$ and $d \mid p^t M$, then $d \mid M$ (B\'ezout, as in
+  Euclid's lemma);
+\item \emph{MoebiusOne}, \emph{MoebiusPrimeStep}, \emph{MoebiusPrimeSquare},
+  \emph{MoebiusBounds}: $\mob(1) = 1$, $\mob(pe) = -\mob(e)$ if $p \nmid e$,
+  $\mob(pe) = 0$ if $p \mid e$, and $-1 \leq \mob(n) \leq 1$;
+\item \emph{MultiplesSum}: the terms of a sequence $c$ at the multiples of
+  $p$ up to $N$ have the sum $\sum_{e \leq N/p} c(pe)$;
+\item \emph{MoebiusSplit}: for $n = p^t R$ with $t \geq 1$ and $p \nmid R$
+  and any sequence $g$,
+  \[ \sum_{d \mid n} \mob(d)\, g(d)
+     = \sum_{e \mid R} \mob(e)\, g(e) - \sum_{e \mid R} \mob(e)\, g(pe), \]
+  because the divisors $d$ of $n$ with $\mob(d) \neq 0$ are the divisors
+  $e$ of $R$ and their multiples $pe$;
+\item \emph{MoebiusSum}: $\sum_{d \mid n} \mob(d)$ is $1$ for $n = 1$ and
+  $0$ for $n > 1$ ($g = 1$ in \emph{MoebiusSplit}).
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/prime-exponents.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Divisors prime to $p$}
+
+\noindent
+If the prime $p$ does not divide $d$, then $\gcd(p,d) = 1$, and B\'ezout's
+identity $px + dy = 1$ shows that $d \mid pM$ implies $d \mid M$; repeated,
+$d \mid p^t M$ implies $d \mid M$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[PowerShiftAlgebra]
+    Let $P,p,M$ be real numbers.
+    Then $(P * p) * M = p * (P * M)$.
+  \end{lemma}
+  \begin{proof}
+    $(P * p) * M = P * (p * M)$ (by MulAssociative).
+    $p * M = M * p$ (by MulCommutative).
+    $P * (M * p) = (P * M) * p$ (by MulAssociative).
+    $(P * M) * p = p * (P * M)$ (by MulCommutative).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[SpreadAlgebra]
+    Let $p,P,e,l$ be real numbers.
+    Then $p * (P * (e * l)) = (p * e) * (P * l)$.
+  \end{lemma}
+  \begin{proof}
+    $P * (e * l) = (P * e) * l$ (by MulAssociative).
+    $P * e = e * P$ (by MulCommutative).
+    $(e * P) * l = e * (P * l)$ (by MulAssociative).
+    $p * (e * (P * l)) = (p * e) * (P * l)$ (by MulAssociative).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[CoprimeAlgebra]
+    Let $p,x,d,y,M,c$ be real numbers.
+    Assume $(p * x) + (d * y) = 1$ and $p * M = d * c$.
+    Then $M = d * ((c * x) + (M * y))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $M = ((p * x) + (d * y)) * M$ (by OneMul).
+    (2) $((p * x) + (d * y)) * M = ((p * x) * M) + ((d * y) * M)$ (by DistributiveRight).
+    (3) $(p * x) * M = (p * M) * x$ (by MulAssociative, MulCommutative).
+    (4) $(p * M) * x = d * (c * x)$ (by MulAssociative).
+    (5) $(d * y) * M = d * (M * y)$ (by MulAssociative, MulCommutative).
+    (6) $(d * (c * x)) + (d * (M * y)) = d * ((c * x) + (M * y))$ (by Distributive).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[CoprimeDivides]
+    Let $p$ be a prime number.
+    Assume that $p$ does not divide $d$ and $d$ divides $p * M$.
+    Then $d$ divides $M$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number (by PrimeFacts).
+    (1) $\gcd(p,d) = 1$ (by PrimeGCD).
+    Take integers $x,y$ such that $(p * x) + (d * y) = 1$ (by 1, BezoutCoprime).
+    (2) $p * M$ is a natural number (by 0, ProductNatural).
+    Take a natural number $c$ such that $p * M = d * c$ (by 2, Divides).
+    (3) $M = d * ((c * x) + (M * y))$ (by CoprimeAlgebra).
+
+    (4) $(c * x) + (M * y)$ is an integer.
+
+    Proof.
+    $c$ is an integer and $M$ is an integer (by NaturalInteger).
+    Hence $c * x$ is an integer and $M * y$ is an integer (by ProductInteger).
+    Hence the thesis (by SumInteger).
+    Qed.
+
+    Hence the thesis (by 3, 4, IntegerCofactor).
+  \end{proof}
+
+  \begin{lemma}[CoprimePowerDivides]
+    Let $p$ be a prime number.
+    Assume that $p$ does not divide $d$.
+    For all natural numbers $t$ if $d$ divides $p^{t} * M$ then $d$ divides $M$.
+  \end{lemma}
+  \begin{proof}[by induction on $t$]
+    Let $t$ be a natural number.
+    Assume that $d$ divides $p^{t} * M$.
+    (0) $p$ is a natural number (by PrimeFacts).
+
+    Case $t = 0$.
+    $p^{0} = 1$ (by PowerZero).
+    $1 * M = M$ (by OneMul).
+    Hence the thesis.
+    End.
+
+    Case $t \neq 0$.
+    Take a natural number $s$ such that $s = t - 1$ (by Predecessor).
+    Then $t = s + 1$ (by SubAdd).
+    Hence $s < t$ (by LessSuccessor).
+    Hence $s \prec t$ (by InductionOrder).
+    (1) $p^{s}$ is a natural number and $p^{s + 1} = p^{s} * p$ (by PowerFacts).
+    (2) $p^{s} * M$ is a natural number (by 1, ProductNatural).
+
+    (3a) $d$ divides $p^{s + 1} * M$.
+    (3b) $p^{s + 1} * M = (p^{s} * p) * M$ (by 1).
+    (3) $(p^{s} * p) * M = p * (p^{s} * M)$ (by 1, PowerShiftAlgebra).
+    (4) $d$ divides $p * (p^{s} * M)$ (by 3a, 3b, 3).
+    (5) $d$ divides $p^{s} * M$ (by 2, 4, CoprimeDivides).
+    Hence the thesis (by 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PeeledCoprime]
+    Let $p$ be a prime number.
+    Assume $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Assume that $p$ does not divide $d$.
+    Then ($d$ divides $n$ iff $d$ divides $R$).
+  \end{lemma}
+  \begin{proof}
+    (1) $n = p^{t} * R$ and $p$ does not divide $R$ (by Peels).
+    (2) $p^{t}$ is a natural number (by PowerFacts).
+    (3) If $d$ divides $n$ then $d$ divides $R$ (by 1, CoprimePowerDivides).
+    (4) $R$ divides $n$ (by 1, 2, Divides, MulCommutative).
+    (5) If $d$ divides $R$ then $d$ divides $n$ (by 4, DividesTransitive).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+
+  \begin{lemma}[PeeledMultiple]
+    Let $p$ be a prime number.
+    Assume $1 \leq t$ and $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Assume that $p$ does not divide $e$.
+    Then ($p * e$ divides $n$ iff $e$ divides $R$).
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number and $p \neq 0$ (by PrimeFacts).
+    (1) $n = p^{t} * R$ and $p$ does not divide $R$ (by Peels).
+    (2) $t \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+    Take a natural number $s$ such that $s = t - 1$ (by 2, Predecessor).
+    (3) $t = s + 1$ (by SubAdd).
+
+    (4) $p^{s}$ is a natural number and $p^{s + 1} = p^{s} * p$ (by PowerFacts).
+    (5) $p^{s} * R$ is a natural number (by 4, ProductNatural).
+    (6a) $n = (p^{s} * p) * R$ (by 1, 3, 4).
+    (6b) $(p^{s} * p) * R = p * (p^{s} * R)$ (by 0, 4, PowerShiftAlgebra).
+    (6) $n = p * (p^{s} * R)$ (by 6a, 6b).
+
+    (7) If $p * e$ divides $n$ then $e$ divides $R$.
+
+    Proof.
+    Assume that $p * e$ divides $n$.
+    Take a natural number $l$ such that $n = (p * e) * l$ (by Divides, ProductNatural).
+    (8) $p * (p^{s} * R) = p * (e * l)$ (by 6, MulAssociative).
+    (9) $p$ is nonzero (by 0).
+    (10) $p^{s} * R = e * l$ (by 8, 9, MulCancel).
+    (11) $e$ divides $p^{s} * R$ (by 5, 10, Divides).
+    Hence the thesis (by 11, CoprimePowerDivides).
+    Qed.
+
+    (8) If $e$ divides $R$ then $p * e$ divides $n$.
+
+    Proof.
+    Assume that $e$ divides $R$.
+    Take a natural number $l$ such that $R = e * l$ (by Divides).
+    (9a) $n = p * (p^{s} * (e * l))$ (by 6).
+    (9) $n = (p * e) * (p^{s} * l)$ (by 4, 9a, SpreadAlgebra).
+    (10) $p^{s} * l$ is a natural number (by 4, ProductNatural).
+    Hence the thesis (by 9, 10, Divides, ProductNatural).
+    Qed.
+
+    Hence the thesis (by 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Squarefree numbers and the Moebius function}
+
+\noindent
+A natural number $n$ is \emph{squarefree} if no square $q^2$ of a prime
+divides it. The sequence $\dvs{\pin}{n}$ is $1$ at the primes dividing $n$ and $0$
+elsewhere; its sum $\omg{n}$ up to $n$ is the number of prime divisors of
+$n$. For a prime $p$ not dividing $e \neq 0$, the prime divisors of $pe$
+are those of $e$ and $p$ (\emph{OmegaStep}), and $pe$ is squarefree iff $e$
+is (\emph{SquarefreeStep}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{definition}[Squarefree]
+    $n$ is squarefree iff there is no prime number $q$ such that $q * q$ divides $n$.
+  \end{definition}
+
+  \begin{lemma}[PrimeIndicatorExists]
+    There exists a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $d$ (if $d$ is prime then $c(d) = 1$) and (if $d$ is not prime then $c(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Define \[ c(d) = \begin{cases} 1 & : d \text{ is prime} \\ 0 & : d \text{ is not prime} \end{cases} \] for $d$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $d$ we have $d \in \dom(c)$ and $c(d)$ is a real number.
+    Let $d$ be a natural number.
+    Then $d \in \mathbb{N}$.
+    Case $d$ is prime. End.
+    Case $d$ is not prime. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+
+    (1) For all natural numbers $d$ if $d$ is prime then $c(d) = 1$.
+
+    Proof.
+    Let $d$ be a natural number.
+    Assume that $d$ is prime.
+    Then $d \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    (2) For all natural numbers $d$ if $d$ is not prime then $c(d) = 0$.
+
+    Proof.
+    Let $d$ be a natural number.
+    Assume that $d$ is not prime.
+    Then $d \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[PrimeIndicatorLight]
+    $\pin$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $d$ (if $d$ is prime then $c(d) = 1$) and (if $d$ is not prime then $c(d) = 0$).
+  \end{definition}
+
+  \begin{lemma}[PinValues]
+    $\pin$ is a real sequence and (if $d$ is prime then $\pin(d) = 1$) and (if $d$ is not prime then $\pin(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $i$ (if $i$ is prime then $c(i) = 1$) and (if $i$ is not prime then $c(i) = 0$) (by PrimeIndicatorExists).
+    Hence the thesis (by PrimeIndicatorLight).
+  \end{proof}
+
+  \begin{lemma}[PdvValues]
+    $\dvs{\pin}{n}$ is a real sequence and (if $d$ is prime and $d$ divides $n$ then $\dvs{\pin}{n}(d) = 1$) and (if $d$ is not prime then $\dvs{\pin}{n}(d) = 0$) and (if $d$ does not divide $n$ then $\dvs{\pin}{n}(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) $\pin$ is a real sequence (by PinValues).
+    Hence the thesis (by 1, PinValues, DvsValues).
+  \end{proof}
+
+  \begin{definition}[Omega]
+    $\omg{n} = \sumup{\dvs{\pin}{n}}{n}$.
+  \end{definition}
+
+  \begin{lemma}[OmegaNatural]
+    $\omg{n}$ is a natural number.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dvs{\pin}{n}$ is a real sequence (by PdvValues).
+    (2) $0$ is not prime (by Prime, ZeroNatural, ZeroLessOne, NotLessEq, LessEq).
+    (3) $\dvs{\pin}{n}(0) = 0$ (by 2, PdvValues, ZeroNatural).
+    (4) $\Sum{\dvs{\pin}{n}}{n + 1} = \sumup{\dvs{\pin}{n}}{n}$ (by 1, 3, UptoFromZero).
+
+    (5) $\dvs{\pin}{n}$ has natural terms below $n + 1$.
+
+    Proof.
+    Let $i$ be a natural number such that $i < n + 1$.
+    (6) $\dvs{\pin}{n}(i) = 1$ or $\dvs{\pin}{n}(i) = 0$ (by PdvValues).
+    Hence $\dvs{\pin}{n}(i)$ is a natural number (by OneNatural, ZeroNatural).
+    Qed.
+
+    (6) $\Sum{\dvs{\pin}{n}}{n + 1}$ is a natural number (by 1, 5, NaturalSum, SuccessorNatural).
+    Hence the thesis (by 4, 6, Omega).
+  \end{proof}
+
+  \begin{lemma}[OmegaOne]
+    $\omg{1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dvs{\pin}{1}$ is a real sequence (by PdvValues).
+    (2) $1$ is not prime (by Prime, OneNatural, LessIrreflexive).
+    (3) $\dvs{\pin}{1}(1) = 0$ (by 2, PdvValues, OneNatural).
+    (4) $\sumup{\dvs{\pin}{1}}{1} = \dvs{\pin}{1}(1)$ (by 1, UptoOne).
+    (5) $\omg{1} = \sumup{\dvs{\pin}{1}}{1}$ (by Omega, OneNatural).
+    Hence the thesis (by 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[OmegaTerm]
+    Let $p$ be a prime number.
+    Assume $e \neq 0$ and $p$ does not divide $e$.
+    Then $\dvs{\pin}{p * e}(d) = \dvs{\pin}{e}(d) + \spk{p}{1}(d)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number and $p * e$ is a natural number (by PrimeFacts, ProductNatural).
+    (1) $\spk{p}{1}(p) = 1$ and (if $d \neq p$ then $\spk{p}{1}(d) = 0$) (by 0, PointValues).
+
+    Case $d$ is not prime.
+    (2) $\dvs{\pin}{p * e}(d) = 0$ and $\dvs{\pin}{e}(d) = 0$ (by 0, PdvValues).
+    (3) $d \neq p$ (by PrimeFacts, Prime).
+    Hence the thesis (by 1, 2, 3, AddZero).
+    End.
+
+    Case $d$ is prime.
+    (2) $d$ is a prime number.
+
+    Case $d = p$.
+    (3) $p$ divides $p * e$ (by 0, DividesMultiple).
+    (4) $\dvs{\pin}{p * e}(p) = 1$ and $\dvs{\pin}{e}(p) = 0$ (by 0, 3, PdvValues).
+    Hence the thesis (by 1, 4, ZeroAdd).
+    End.
+
+    Case $d \neq p$.
+    (3) $\spk{p}{1}(d) = 0$ (by 1).
+
+    (4) $d$ divides $p * e$ iff $d$ divides $e$.
+
+    Proof.
+    (5) If $d$ divides $e$ then $d$ divides $p * e$ (by 0, DividesProduct, MulCommutative).
+
+    (6) If $d$ divides $p * e$ then $d$ divides $e$.
+
+    Proof.
+    Assume that $d$ divides $p * e$.
+    Then $d$ divides $p$ or $d$ divides $e$ (by 2, EuclidsLemma).
+    Case $d$ divides $e$. End.
+    Case $d$ divides $p$.
+    Then $d = 1$ or $d = p$ (by Prime).
+    Contradiction (by 2, PrimeFacts, LessIrreflexive).
+    End.
+    Qed.
+
+    Hence the thesis (by 5, 6).
+    Qed.
+
+    (5) $\dvs{\pin}{p * e}(d) = \dvs{\pin}{e}(d)$ (by 0, 2, 4, PdvValues).
+    (6) $\dvs{\pin}{e}(d)$ is a real number (by PdvValues, RealSequence).
+    Hence the thesis (by 3, 5, 6, AddZero).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[OmegaStep]
+    Let $p$ be a prime number.
+    Assume $e \neq 0$ and $p$ does not divide $e$.
+    Then $\omg{p * e} = \omg{e} + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number and $1 \leq p$ and $p \neq 0$ (by PrimeFacts, LessEq).
+    (1) $p * e$ is a natural number and $p * e \neq 0$ (by 0, ProductNatural, ProductNonzero).
+    (2) $\dvs{\pin}{p * e}$ is a real sequence and $\dvs{\pin}{e}$ is a real sequence and $\spk{p}{1}$ is a real sequence (by 0, 1, PdvValues, PointValues).
+    (3) For all natural numbers $i$ we have $\dvs{\pin}{p * e}(i) = \dvs{\pin}{e}(i) + \spk{p}{1}(i)$ (by OmegaTerm).
+    (4) $\sumup{\dvs{\pin}{p * e}}{p * e} = \sumup{\dvs{\pin}{e}}{p * e} + \sumup{\spk{p}{1}}{p * e}$ (by 1, 2, 3, UptoAdd).
+    (5) $1 * e \leq p * e$ (by 0, NaturalNonnegative, LessEqMulRight).
+    (6) $e \leq p * e$ (by 5, OneMul).
+
+    (7) For all natural numbers $i$ if $e < i$ then $\dvs{\pin}{e}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $e < i$.
+    Then $i$ does not divide $e$ (by DivisorLessEq, NotLessEq).
+    Hence the thesis (by PdvValues).
+    Qed.
+
+    (8) $\sumup{\dvs{\pin}{e}}{p * e} = \sumup{\dvs{\pin}{e}}{e}$ (by 1, 2, 6, 7, UptoBeyondLess).
+    (9) $p$ divides $p * e$ (by 0, DividesMultiple).
+    (10) $p \leq p * e$ (by 1, 9, DivisorLessEq).
+    (11) $\sumup{\spk{p}{1}}{p * e} = 1$ (by 0, 1, 10, UptoPoint).
+    Hence the thesis (by 4, 8, 11, Omega).
+  \end{proof}
+
+  \begin{lemma}[SquarefreeNoSquare]
+    Let $q$ be a prime number.
+    Assume that $n$ is squarefree.
+    Then $q * q$ does not divide $n$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by Squarefree).
+  \end{proof}
+
+  \begin{lemma}[SquarefreeOne]
+    $1$ is squarefree.
+  \end{lemma}
+  \begin{proof}
+    Let $q$ be a prime number.
+    Assume that $q * q$ divides $1$.
+    (1) $q$ is a natural number and $1 < q$ (by PrimeFacts).
+    (2) $q * q = 1$ (by DividesOne, ProductNatural).
+    (3) $q * 1 < q * q$ (by 1, ZeroLessOne, LessTransitive, LessMul).
+    Contradiction (by 1, 2, 3, MulOne, LessTransitive, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[SquarefreeStep]
+    Let $p$ be a prime number.
+    Assume that $p$ does not divide $e$.
+    Then ($p * e$ is squarefree iff $e$ is squarefree).
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number and $p \neq 0$ (by PrimeFacts).
+
+    (1) If $p * e$ is squarefree then $e$ is squarefree.
+
+    Proof.
+    Assume that $p * e$ is squarefree.
+    Let $q$ be a prime number.
+    Assume that $q * q$ divides $e$.
+    (3) $q * q$ divides $e * p$ (by 0, DividesProduct, ProductNatural, PrimeFacts).
+
+    (4) $e * p = p * e$ (by MulCommutative).
+    (5) $q * q$ divides $p * e$ (by 3, 4).
+    (6) $p * e$ is a natural number (by 0, ProductNatural).
+    Contradiction (by 5, 6, SquarefreeNoSquare).
+    Qed.
+
+    (2) If $e$ is squarefree then $p * e$ is squarefree.
+
+    Proof.
+    Assume that $e$ is squarefree.
+    Let $q$ be a prime number.
+    Assume that $q * q$ divides $p * e$.
+    (3) $q$ is a natural number and $q * q$ is a natural number (by PrimeFacts, ProductNatural).
+
+    Case $q = p$.
+    (3a) $p * p$ divides $p * e$.
+    (3b) $p * p$ is a natural number and $p * e$ is a natural number (by 0, ProductNatural).
+    Take a natural number $l$ such that $p * e = (p * p) * l$ (by 3a, 3b, Divides).
+    (4) $p * e = p * (p * l)$ (by MulAssociative).
+    (5) $e = p * l$ (by 0, 4, MulCancel).
+    (6) $p$ divides $e$ (by 5, Divides).
+    Contradiction.
+    End.
+
+    Case $q \neq p$.
+    (4) $p$ does not divide $q * q$.
+
+    Proof.
+    Assume the contrary.
+    Then $p$ divides $q$ (by EuclidsLemma).
+    Hence $p = 1$ or $p = q$ (by Prime).
+    Contradiction (by PrimeFacts, LessIrreflexive).
+    Qed.
+
+    (5) $q * q$ divides $e$ (by 3, 4, CoprimeDivides).
+    Contradiction (by 5, SquarefreeNoSquare).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[NotSquarefreeMultiple]
+    Let $p$ be a prime number.
+    Assume that $p$ divides $e$.
+    Then $p * e$ is not squarefree.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number (by PrimeFacts).
+    Take a natural number $l$ such that $e = p * l$ (by Divides).
+    (1) $p * e = (p * p) * l$ (by MulAssociative).
+    (2) $p * p$ divides $p * e$ (by 0, 1, Divides, ProductNatural).
+    Hence the thesis (by 2, Squarefree).
+  \end{proof}
+\end{forthel}
+
+\noindent
+The Moebius function is $\mob(n) = (-1)^{\omg{n}}$ for a squarefree $n$ and
+$\mob(n) = 0$ otherwise.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[MoebiusExists]
+    There exists a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ (if $n$ is squarefree then $c(n) = (-1)^{\omg{n}}$) and (if $n$ is not squarefree then $c(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $\omg{n} \in \mathbb{N}$ and $(-1)^{\omg{n}} \in \mathbb{R}$ (by OmegaNatural).
+    Define \[ c(n) = \begin{cases} (-1)^{\omg{n}} & : n \text{ is squarefree} \\ 0 & : n \text{ is not squarefree} \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Case $n$ is squarefree. Hence the thesis (by 1). End.
+    Case $n$ is not squarefree. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+
+    (2) For all natural numbers $n$ if $n$ is squarefree then $c(n) = (-1)^{\omg{n}}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume that $n$ is squarefree.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    (3) For all natural numbers $n$ if $n$ is not squarefree then $c(n) = 0$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume that $n$ is not squarefree.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[Moebius]
+    $\mob$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ (if $n$ is squarefree then $c(n) = (-1)^{\omg{n}}$) and (if $n$ is not squarefree then $c(n) = 0$).
+  \end{definition}
+
+  \begin{lemma}[MoebiusValues]
+    $\mob$ is a real sequence and (if $n$ is squarefree then $\mob(n) = (-1)^{\omg{n}}$) and (if $n$ is not squarefree then $\mob(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $i$ (if $i$ is squarefree then $c(i) = (-1)^{\omg{i}}$) and (if $i$ is not squarefree then $c(i) = 0$) (by MoebiusExists).
+    Hence the thesis (by Moebius).
+  \end{proof}
+
+  \begin{lemma}[MoebiusOne]
+    $\mob(1) = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mob(1) = (-1)^{\omg{1}}$ (by SquarefreeOne, MoebiusValues, OneNatural).
+    (2) $\omg{1} = 0$ (by OmegaOne).
+    (3) $(-1)^{0} = 1$ (by PowerZero).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MoebiusPrimeStep]
+    Let $p$ be a prime number.
+    Assume $e \neq 0$ and $p$ does not divide $e$.
+    Then $\mob(p * e) = -\mob(e)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number and $p * e$ is a natural number (by PrimeFacts, ProductNatural).
+
+    Case $e$ is squarefree.
+    (1) $p * e$ is squarefree (by SquarefreeStep).
+    (2) $\mob(p * e) = (-1)^{\omg{p * e}}$ and $\mob(e) = (-1)^{\omg{e}}$ (by 0, 1, MoebiusValues).
+    (3) $\omg{p * e} = \omg{e} + 1$ (by OmegaStep).
+    (4) $\omg{e}$ is a natural number (by OmegaNatural).
+    (5) $(-1)^{\omg{e} + 1} = (-1)^{\omg{e}} * (-1)$ (by 4, PowerSuccessor).
+    (6) $(-1)^{\omg{e}} * (-1) = -((-1)^{\omg{e}} * 1)$ (by MulNegative).
+    Hence the thesis (by 2, 3, 5, 6, MulOne).
+    End.
+
+    Case $e$ is not squarefree.
+    (1) $p * e$ is not squarefree (by SquarefreeStep).
+    (2) $\mob(p * e) = 0$ and $\mob(e) = 0$ (by 0, 1, MoebiusValues).
+    Hence the thesis (by 2, NegZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MoebiusPrimeSquare]
+    Let $p$ be a prime number.
+    Assume that $p$ divides $e$.
+    Then $\mob(p * e) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p * e$ is a natural number (by PrimeFacts, ProductNatural).
+    (1) $p * e$ is not squarefree (by NotSquarefreeMultiple).
+    Hence the thesis (by 0, 1, MoebiusValues).
+  \end{proof}
+
+  \begin{lemma}[MoebiusSignPower]
+    For all natural numbers $k$ we have $(-1)^{k} = 1$ or $(-1)^{k} = -1$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    Hence the thesis (by PowerZero).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $s$ such that $s = k - 1$ (by Predecessor).
+    Then $k = s + 1$ (by SubAdd).
+    Hence $s < k$ (by LessSuccessor).
+    Hence $s \prec k$ (by InductionOrder).
+
+    (1) $(-1)^{s} = 1$ or $(-1)^{s} = -1$.
+    (2) $(-1)^{s + 1} = (-1)^{s} * (-1)$ (by PowerSuccessor).
+    (3) $1 * (-1) = -1$ (by OneMul).
+    (4) $(-1) * (-1) = 1$ (by MulNegNeg, MulOne).
+    Hence the thesis (by 1, 2, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[MoebiusBounds]
+    $-1 \leq \mob(n)$ and $\mob(n) \leq 1$ and $\abs{\mob(n)} \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $-1 < 0$ and $0 < 1$ (by ZeroLessOne, NegLess, NegZero).
+    (1) $\mob(n) = 1$ or $\mob(n) = -1$ or $\mob(n) = 0$.
+
+    Proof.
+    Case $n$ is squarefree.
+    (2) $\mob(n) = (-1)^{\omg{n}}$ (by MoebiusValues).
+    Hence the thesis (by 2, OmegaNatural, MoebiusSignPower).
+    End.
+    Case $n$ is not squarefree.
+    Hence the thesis (by MoebiusValues).
+    End.
+    Qed.
+
+    (2) $-1 \leq \mob(n)$ and $\mob(n) \leq 1$ (by 0, 1, LessEq, LessEqReflexive, LessTransitive).
+    (3) $-\mob(n) \leq 1$ (by 2, NegLessEq, NegNeg).
+    (4) $\abs{\mob(n)} \leq 1$ (by 2, 3, AbsLeastBound).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Sums over multiples}
+
+\noindent
+The multiples part $\mpt{c}{p}$ of a sequence $c$ keeps the terms at the
+multiples of $p$ and replaces the others by $0$. Its sum up to $N$ is
+$\sum_{e \leq N/p} c(pe)$, the sum of the weighted dilation
+$\wdil{\onev}{c}{p}$ up to $\flr{N/p}$ (\emph{MultiplesSum}, by induction on
+$N$ with the floor steps of the file on hyperbola sums).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[MultiplesPartExists]
+    Let $c$ be a real sequence.
+    Then there exists a real sequence $b$ such that for all natural numbers $d$ (if $n$ divides $d$ then $b(d) = c(d)$) and (if $n$ does not divide $d$ then $b(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Define \[ b(d) = \begin{cases} c(d) & : n \divides d \\ 0 & : n \text{ does not divide } d \end{cases} \] for $d$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $d$ we have $d \in \dom(b)$ and $b(d)$ is a real number.
+    Let $d$ be a natural number.
+    Then $d \in \mathbb{N}$.
+    Case $n$ divides $d$. $c(d)$ is a real number (by RealSequence). End.
+    Case $n$ does not divide $d$. End.
+    End.
+
+    Hence $b$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[MultiplesPart]
+    Let $c$ be a real sequence.
+    $\mpt{c}{n}$ is a real sequence $b$ such that $\dom(b) = \mathbb{N}$ and for all natural numbers $d$ (if $n$ divides $d$ then $b(d) = c(d)$) and (if $n$ does not divide $d$ then $b(d) = 0$).
+  \end{definition}
+
+  \begin{lemma}[MptValues]
+    Let $c$ be a real sequence.
+    Then $\mpt{c}{n}$ is a real sequence and (if $n$ divides $d$ then $\mpt{c}{n}(d) = c(d)$) and (if $n$ does not divide $d$ then $\mpt{c}{n}(d) = 0$).
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    Take a real sequence $b$ such that for all natural numbers $i$ (if $n$ divides $i$ then $b(i) = c(i)$) and (if $n$ does not divide $i$ then $b(i) = 0$) (by MultiplesPartExists).
+    [prover vampire]
+    Hence the thesis (by MultiplesPart).
+  \end{proof}
+
+  \begin{lemma}[MultiplesStep]
+    Let $c$ be a real sequence.
+    Assume $n \neq 0$.
+    Then $0 \leq N * (1/n)$ and $0 \leq (N + 1) * (1/n)$ and $\sumup{\wdil{\onev}{c}{n}}{\flr{(N + 1) * (1/n)}} = \sumup{\wdil{\onev}{c}{n}}{\flr{N * (1/n)}} + \mpt{c}{n}(N + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number (by SuccessorNatural).
+    (1) $0 \leq N * (1/n)$ and $0 \leq (N + 1) * (1/n)$ (by 0, FloorQuotient).
+    (2) $\onev$ is a real sequence (by OneValues).
+    (3) $\wdil{\onev}{c}{n}$ is a real sequence (by 2, WdilValues).
+    Take a natural number $q$ such that $q = \flr{N * (1/n)}$ (by FloorQuotient).
+    (4) $\sumup{\wdil{\onev}{c}{n}}{q}$ is a real number (by 3, UptoReal).
+
+    Case $n$ divides $N + 1$.
+    (5) $\flr{(N + 1) * (1/n)} = q + 1$ and $(N + 1) * (1/n) = q + 1$ (by FloorStepDivides).
+    (6) $n * (q + 1) = N + 1$ (by 0, 5, QuotientNatural).
+    (7) $\sumup{\wdil{\onev}{c}{n}}{q + 1} = \sumup{\wdil{\onev}{c}{n}}{q} + \wdil{\onev}{c}{n}(q + 1)$ (by 3, UptoStep).
+    (8) $\wdil{\onev}{c}{n}(q + 1) = \onev(q + 1) * c(n * (q + 1))$ (by 2, WdilValues, SuccessorNatural).
+
+    (9) $\onev(q + 1) = 1$ (by OneValues, SuccessorNatural).
+    (10) $\mpt{c}{n}(N + 1) = c(N + 1)$ (by 0, MptValues).
+    (11) $c(N + 1)$ is a real number (by 0, RealSequence).
+    Hence the thesis (by 1, 5, 6, 7, 8, 9, 10, 11, OneMul).
+    End.
+
+    Case $n$ does not divide $N + 1$.
+    (5) $\flr{(N + 1) * (1/n)} = q$ (by FloorStepOther).
+    (6) $\mpt{c}{n}(N + 1) = 0$ (by 0, MptValues).
+    Hence the thesis (by 1, 4, 5, 6, AddZero).
+    End.
+  \end{proof}
+
+  \begin{theorem}[MultiplesSum]
+    Let $c$ be a real sequence.
+    Assume $n \neq 0$.
+    For all natural numbers $N$ we have $0 \leq N * (1/n)$ and $\sumup{\mpt{c}{n}}{N} = \sumup{\wdil{\onev}{c}{n}}{\flr{N * (1/n)}}$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    (0) $0 \leq N * (1/n)$ (by FloorQuotient).
+    (1) $\mpt{c}{n}$ is a real sequence (by MptValues).
+    (2) $\onev$ is a real sequence (by OneValues).
+    (3) $\wdil{\onev}{c}{n}$ is a real sequence (by 2, WdilValues).
+
+    Case $N = 0$.
+    (4) $0 < n$ (by NonzeroPositive).
+    (5) $\flr{0 * (1/n)} = 0$ (by 4, FloorBeyond, ZeroNatural).
+    Hence the thesis (by 0, 1, 3, 5, UptoZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+
+    (4) $\sumup{\mpt{c}{n}}{m} = \sumup{\wdil{\onev}{c}{n}}{\flr{m * (1/n)}}$.
+    (5) $\sumup{\wdil{\onev}{c}{n}}{\flr{(m + 1) * (1/n)}} = \sumup{\wdil{\onev}{c}{n}}{\flr{m * (1/n)}} + \mpt{c}{n}(m + 1)$ (by MultiplesStep).
+    (6) $\sumup{\mpt{c}{n}}{m + 1} = \sumup{\mpt{c}{n}}{m} + \mpt{c}{n}(m + 1)$ (by 1, UptoStep).
+    Hence the thesis (by 0, 4, 5, 6).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Splitting the divisor sums at a prime}
+
+\noindent
+Let $n = p^t R$ with a prime $p$, $t \geq 1$ and $p \nmid R$. A divisor $d$
+of $n$ that $p$ does not divide is a divisor of $R$; a divisor $pe$ with
+$p \nmid e$ comes from a divisor $e$ of $R$, and $\mob(pe) = -\mob(e)$; a
+divisor $pe$ with $p \mid e$ has $\mob(pe) = 0$. Termwise this is
+\emph{SplitTermA} (the terms at the non-multiples of $p$) and
+\emph{SplitTermB} (the terms at the multiples); \emph{MultiplesSum} turns
+the sum over the multiples into a sum over $e \leq n/p$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[UptoNegAux]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $a(i) = -b(i)$.
+    For all natural numbers $N$ we have $\sumup{a}{N} = -\sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ (by UptoZero).
+    Hence the thesis (by NegZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{a}{m} = -\sumup{b}{m}$.
+
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) = -b(m + 1)$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ and $\sumup{b}{m + 1} = \sumup{b}{m} + b(m + 1)$ (by UptoStep).
+    (5) $(-\sumup{b}{m}) + (-b(m + 1)) = -(\sumup{b}{m} + b(m + 1))$ (by NegAdd, UptoReal, RealSequence, SuccessorNatural).
+    Hence the thesis (by 1, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{definition}[PointwiseEqual]
+    Let $a,b$ be real sequences.
+    $a$ is pointwise equal to $b$ iff for all natural numbers $i$ we have $a(i) = b(i)$.
+  \end{definition}
+
+  \begin{lemma}[DvsCongruence]
+    Let $a,b$ be real sequences.
+    Assume that $a$ is pointwise equal to $b$.
+    Then $\sumup{\dvs{a}{n}}{N} = \sumup{\dvs{b}{n}}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ we have $a(i) = b(i)$ (by PointwiseEqual).
+    (1) $\dvs{a}{n}$ is a real sequence and $\dvs{b}{n}$ is a real sequence (by DvsValues).
+
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\dvs{a}{n}(i) = \dvs{b}{n}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    Case $i$ divides $n$. Hence the thesis (by 0, DvsValues). End.
+    Case $i$ does not divide $n$. Hence the thesis (by DvsValues). End.
+    Qed.
+
+    Hence the thesis (by 1, 2, UptoEqual).
+  \end{proof}
+
+  \begin{lemma}[PeelBounds]
+    Let $p$ be a prime number.
+    Assume $1 \leq t$ and $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Then $R \neq 0$ and $R \leq n$ and $0 \leq n * (1/p)$ and $R \leq \flr{n * (1/p)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number and $p \neq 0$ and $1 \leq p$ (by PrimeFacts, LessEq).
+    (1) $n = p^{t} * R$ (by Peels).
+    (2) $p^{t}$ is a natural number and $p^{t} \neq 0$ (by PowerFacts).
+    (3) $R \neq 0$ (by 1, MulZero).
+    (4) $p^{1} = p$ (by 0, PowerOne).
+    (5) $p$ divides $p^{t}$ (by 4, PowerOfPrimeDivides, OneNatural).
+    (6) $p \leq p^{t}$ (by 2, 5, DivisorLessEq).
+
+    (7) $p * R \leq p^{t} * R$ (by 6, NaturalNonnegative, LessEqMulRight).
+    (8) $p * R \leq n$ (by 1, 7).
+    (9) $1 * R \leq p * R$ (by 0, NaturalNonnegative, LessEqMulRight).
+    (10) $R \leq n$ (by 8, 9, OneMul, LessEqTransitive).
+    (11) $0 \leq n * (1/p)$ (by 0, FloorQuotient).
+    (12) $R \leq n * (1/p)$ (by 0, 8, BelowQuotient).
+    (13) $R \leq \flr{n * (1/p)}$ (by 11, 12, NaturalBelowFloor).
+    Hence the thesis (by 3, 10, 11, 13).
+  \end{proof}
+
+  \begin{lemma}[SplitTermA]
+    Let $g$ be a real sequence.
+    Let $p$ be a prime number.
+    Assume $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Then $\dvs{\pmul{\mob}{g}}{n}(d) = \dvs{\pmul{\mob}{g}}{R}(d) + \mpt{\dvs{\pmul{\mob}{g}}{n}}{p}(d)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mob$ is a real sequence (by MoebiusValues).
+    (1) $\pmul{\mob}{g}$ is a real sequence (by 0, PmulValues).
+    (2) $\dvs{\pmul{\mob}{g}}{n}$ is a real sequence (by 1, DvsValues).
+    (3) $p$ is a natural number and $p$ does not divide $R$ (by PrimeFacts, Peels).
+    (4) $\dvs{\pmul{\mob}{g}}{n}(d)$ is a real number (by 2, RealSequence).
+
+    Case $p$ divides $d$.
+    (5) $\mpt{\dvs{\pmul{\mob}{g}}{n}}{p}(d) = \dvs{\pmul{\mob}{g}}{n}(d)$ (by 2, 3, MptValues).
+    (6) $d$ does not divide $R$ (by 3, DividesTransitive).
+    (7) $\dvs{\pmul{\mob}{g}}{R}(d) = 0$ (by 1, 6, DvsValues).
+    Hence the thesis (by 4, 5, 7, ZeroAdd).
+    End.
+
+    Case $p$ does not divide $d$.
+    (5) $\mpt{\dvs{\pmul{\mob}{g}}{n}}{p}(d) = 0$ (by 2, 3, MptValues).
+    (6) $d$ divides $n$ iff $d$ divides $R$ (by PeeledCoprime).
+    (7) $\dvs{\pmul{\mob}{g}}{n}(d) = \dvs{\pmul{\mob}{g}}{R}(d)$ (by 1, 6, DvsValues).
+    Hence the thesis (by 4, 5, 7, AddZero).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SplitTermB]
+    Let $g$ be a real sequence.
+    Let $p$ be a prime number.
+    Assume $1 \leq t$ and $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Assume $e \neq 0$.
+    Then $\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}(e) = -\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(e)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $\pmul{\mob}{g}$ is a real sequence and $\wdil{\onev}{g}{p}$ is a real sequence (by 0, PmulValues, WdilValues).
+    (2) $\pmul{\mob}{\wdil{\onev}{g}{p}}$ is a real sequence (by 0, 1, PmulValues).
+    (3) $\dvs{\pmul{\mob}{g}}{n}$ is a real sequence (by 1, DvsValues).
+    (4) $p$ is a natural number and $p * e$ is a natural number and $p$ does not divide $R$ (by PrimeFacts, ProductNatural, Peels).
+
+    (5) $\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}(e) = \onev(e) * \dvs{\pmul{\mob}{g}}{n}(p * e)$ (by 0, 3, WdilValues).
+    (6) $\onev(e) = 1$ (by OneValues).
+    (7) $\dvs{\pmul{\mob}{g}}{n}(p * e)$ is a real number (by 3, 4, RealSequence).
+    (8) $\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}(e) = \dvs{\pmul{\mob}{g}}{n}(p * e)$ (by 5, 6, 7, OneMul).
+    (9) $g(p * e)$ is a real number and $\mob(e)$ is a real number (by 0, 4, RealSequence).
+
+    Case $p$ divides $e$.
+    (10) $\mob(p * e) = 0$ (by MoebiusPrimeSquare).
+    (11a) $\pmul{\mob}{g}(p * e) = \mob(p * e) * g(p * e)$ (by 0, 4, PmulValues).
+    (11) $\pmul{\mob}{g}(p * e) = 0$ (by 9, 10, 11a, MulZero).
+    (12) $\dvs{\pmul{\mob}{g}}{n}(p * e) = 0$ (by 1, 4, 11, DvsValues).
+    (13) $e$ does not divide $R$ (by 4, DividesTransitive).
+    (14) $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(e) = 0$ (by 2, 13, DvsValues).
+    Hence the thesis (by 8, 12, 14, NegZero).
+    End.
+
+    Case $p$ does not divide $e$.
+    (10) $p * e$ divides $n$ iff $e$ divides $R$ (by PeeledMultiple).
+    (11) $\mob(p * e) = -\mob(e)$ (by MoebiusPrimeStep).
+
+    Case $e$ divides $R$.
+    (12) $\dvs{\pmul{\mob}{g}}{n}(p * e) = \pmul{\mob}{g}(p * e)$ (by 1, 4, 10, DvsValues).
+    (13) $\pmul{\mob}{g}(p * e) = \mob(p * e) * g(p * e)$ (by 0, 4, PmulValues).
+    (14) $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(e) = \pmul{\mob}{\wdil{\onev}{g}{p}}(e)$ (by 2, DvsValues).
+    (15) $\pmul{\mob}{\wdil{\onev}{g}{p}}(e) = \mob(e) * \wdil{\onev}{g}{p}(e)$ (by 0, 1, PmulValues).
+
+    (16) $\wdil{\onev}{g}{p}(e) = \onev(e) * g(p * e)$ (by 0, WdilValues).
+    (17) $\wdil{\onev}{g}{p}(e) = g(p * e)$ (by 6, 9, 16, OneMul).
+    (18) $(-\mob(e)) * g(p * e) = -(\mob(e) * g(p * e))$ (by 9, NegMul).
+    Hence the thesis (by 8, 11, 12, 13, 14, 15, 17, 18).
+    End.
+
+    Case $e$ does not divide $R$.
+    (12) $\dvs{\pmul{\mob}{g}}{n}(p * e) = 0$ (by 1, 4, 10, DvsValues).
+    (13) $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(e) = 0$ (by 2, DvsValues).
+    Hence the thesis (by 8, 12, 13, NegZero).
+    End.
+    End.
+  \end{proof}
+
+  \begin{theorem}[MoebiusSplit]
+    Let $g$ be a real sequence.
+    Let $p$ be a prime number.
+    Assume $1 \leq t$ and $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Then $\sumup{\dvs{\pmul{\mob}{g}}{n}}{n} = \sumup{\dvs{\pmul{\mob}{g}}{R}}{R} - \sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{R}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $\pmul{\mob}{g}$ is a real sequence and $\wdil{\onev}{g}{p}$ is a real sequence (by 0, PmulValues, WdilValues).
+    (2) $\pmul{\mob}{\wdil{\onev}{g}{p}}$ is a real sequence (by 0, 1, PmulValues).
+    (3) $\dvs{\pmul{\mob}{g}}{n}$ is a real sequence and $\dvs{\pmul{\mob}{g}}{R}$ is a real sequence and $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}$ is a real sequence (by 1, 2, DvsValues).
+    (4) $\mpt{\dvs{\pmul{\mob}{g}}{n}}{p}$ is a real sequence (by 3, MptValues).
+    (5) $p$ is a natural number and $p \neq 0$ (by PrimeFacts).
+
+    (6) $R \neq 0$ and $R \leq n$ and $0 \leq n * (1/p)$ and $R \leq \flr{n * (1/p)}$ (by PeelBounds).
+    (7) $\flr{n * (1/p)}$ is a natural number (by 6, NatFloorProperty).
+    (8) For all natural numbers $i$ we have $\dvs{\pmul{\mob}{g}}{n}(i) = \dvs{\pmul{\mob}{g}}{R}(i) + \mpt{\dvs{\pmul{\mob}{g}}{n}}{p}(i)$ (by SplitTermA).
+
+    (9) $\sumup{\dvs{\pmul{\mob}{g}}{n}}{n} = \sumup{\dvs{\pmul{\mob}{g}}{R}}{n} + \sumup{\mpt{\dvs{\pmul{\mob}{g}}{n}}{p}}{n}$ (by 3, 4, 8, UptoAdd).
+    (10) $\sumup{\dvs{\pmul{\mob}{g}}{R}}{n} = \sumup{\dvs{\pmul{\mob}{g}}{R}}{R}$ (by 1, 6, DivisorSumExtend).
+    (11) $\sumup{\mpt{\dvs{\pmul{\mob}{g}}{n}}{p}}{n} = \sumup{\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}}{\flr{n * (1/p)}}$ (by 3, 5, MultiplesSum).
+    (12) $\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}$ is a real sequence (by 0, 3, WdilValues).
+
+    (13) For all natural numbers $i$ if $1 \leq i$ then $\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}(i) = -\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    Then $i \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+    Hence the thesis (by SplitTermB).
+    Qed.
+
+    (14) $\sumup{\wdil{\onev}{\dvs{\pmul{\mob}{g}}{n}}{p}}{\flr{n * (1/p)}} = -\sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{\flr{n * (1/p)}}$ (by 3, 7, 12, 13, UptoNegAux).
+    (15) $\sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{\flr{n * (1/p)}} = \sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{R}$ (by 2, 6, 7, DivisorSumExtend).
+    (16) $\sumup{\dvs{\pmul{\mob}{g}}{R}}{R}$ is a real number and $\sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{R}$ is a real number (by 3, UptoReal).
+    Hence the thesis (by 9, 10, 11, 14, 15, 16).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The divisor sum of the Moebius function}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[MoebiusTimesOneTerm]
+    Let $p$ be a prime number.
+    Then $\pmul{\mob}{\onev}(i) = \mob(i)$ and $\pmul{\mob}{\wdil{\onev}{\onev}{p}}(i) = \mob(i)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $p$ is a natural number and $p * i$ is a natural number (by PrimeFacts, ProductNatural).
+    (2) $\wdil{\onev}{\onev}{p}$ is a real sequence and $\wdil{\onev}{\onev}{p}(i) = \onev(i) * \onev(p * i)$ (by 0, WdilValues).
+    (3) $\onev(i) = 1$ and $\onev(p * i) = 1$ (by 1, OneValues).
+    (4) $\pmul{\mob}{\onev}(i) = \mob(i) * \onev(i)$ (by 0, PmulValues).
+    (5) $\pmul{\mob}{\wdil{\onev}{\onev}{p}}(i) = \mob(i) * \wdil{\onev}{\onev}{p}(i)$ (by 0, 2, PmulValues).
+    (6) $\mob(i)$ is a real number (by 0, RealSequence).
+    Hence the thesis (by 2, 3, 4, 5, 6, MulOne).
+  \end{proof}
+
+  \begin{lemma}[MoebiusTimesOne]
+    Let $p$ be a prime number.
+    Then $\pmul{\mob}{\onev}$ is pointwise equal to $\mob$ and $\pmul{\mob}{\wdil{\onev}{\onev}{p}}$ is pointwise equal to $\mob$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $\pmul{\mob}{\onev}$ is a real sequence and $\pmul{\mob}{\wdil{\onev}{\onev}{p}}$ is a real sequence (by 0, PmulValues, WdilValues).
+    (2) For all natural numbers $i$ we have $\pmul{\mob}{\onev}(i) = \mob(i)$ (by MoebiusTimesOneTerm).
+    (3) For all natural numbers $i$ we have $\pmul{\mob}{\wdil{\onev}{\onev}{p}}(i) = \mob(i)$ (by MoebiusTimesOneTerm).
+    Hence the thesis (by 0, 1, 2, 3, PointwiseEqual).
+  \end{proof}
+
+  \begin{lemma}[MoebiusSumOne]
+    $\sumup{\dvs{\mob}{1}}{1} = 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mob$ is a real sequence (by MoebiusValues).
+    (2) $\dvs{\mob}{1}$ is a real sequence (by 1, DvsValues).
+    (3) $1$ divides $1$ (by DividesReflexive, OneNatural).
+    (4) $\dvs{\mob}{1}(1) = \mob(1)$ (by 1, 3, DvsValues, OneNatural).
+    (5) $\sumup{\dvs{\mob}{1}}{1} = \dvs{\mob}{1}(1)$ (by 2, UptoOne).
+    Hence the thesis (by 4, 5, MoebiusOne).
+  \end{proof}
+
+  \begin{lemma}[MoebiusSumLarge]
+    Assume $n \neq 0$ and $n \neq 1$.
+    Then $\sumup{\dvs{\mob}{n}}{n} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $1 < n$ (by NonzeroPositive, LessEq).
+    Take a prime number $p$ such that $p$ divides $n$ (by 1, PrimeDivisor).
+    Take natural numbers $t,R$ such that $R$ peels $n$ at $p$ by $t$ (by PrimePowerSplit).
+    (2) $n = p^{t} * R$ and $p$ does not divide $R$ (by Peels).
+
+    (3) $1 \leq t$.
+
+    Proof.
+    Assume the contrary.
+    Then $t = 0$ (by NaturalNonnegative, NonzeroPositive).
+    Hence $p^{t} = 1$ (by PowerZero).
+    Hence $n = R$ (by 2, OneMul).
+    Contradiction.
+    Qed.
+
+    (4) $\sumup{\dvs{\pmul{\mob}{\onev}}{n}}{n} = \sumup{\dvs{\pmul{\mob}{\onev}}{R}}{R} - \sumup{\dvs{\pmul{\mob}{\wdil{\onev}{\onev}{p}}}{R}}{R}$ (by 0, 3, MoebiusSplit).
+    (5) $\pmul{\mob}{\onev}$ is a real sequence and $\pmul{\mob}{\wdil{\onev}{\onev}{p}}$ is a real sequence (by 0, PmulValues, WdilValues).
+    (6) $\pmul{\mob}{\onev}$ is pointwise equal to $\mob$ (by MoebiusTimesOne).
+    (7) $\pmul{\mob}{\wdil{\onev}{\onev}{p}}$ is pointwise equal to $\mob$ (by MoebiusTimesOne).
+
+    (8) $\sumup{\dvs{\pmul{\mob}{\onev}}{n}}{n} = \sumup{\dvs{\mob}{n}}{n}$ (by 0, 5, 6, DvsCongruence).
+    (9) $\sumup{\dvs{\pmul{\mob}{\onev}}{R}}{R} = \sumup{\dvs{\mob}{R}}{R}$ (by 0, 5, 6, DvsCongruence).
+    (10) $\sumup{\dvs{\pmul{\mob}{\wdil{\onev}{\onev}{p}}}{R}}{R} = \sumup{\dvs{\mob}{R}}{R}$ (by 0, 5, 7, DvsCongruence).
+    (11) $\sumup{\dvs{\mob}{R}}{R}$ is a real number (by 0, DvsValues, UptoReal).
+    Hence the thesis (by 4, 8, 9, 10, 11, SubSelf).
+  \end{proof}
+
+  \begin{theorem}[MoebiusSum]
+    Assume $n \neq 0$.
+    Then (if $n = 1$ then $\sumup{\dvs{\mob}{n}}{n} = 1$) and (if $n \neq 1$ then $\sumup{\dvs{\mob}{n}}{n} = 0$).
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by MoebiusSumOne, MoebiusSumLarge).
+  \end{proof}
+\end{forthel}
+
+\end{document}

@@ -1,0 +1,474 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ Truth in the Natural Numbers}
+\author{Logic}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+We define when an assignment $s$ \emph{satisfies} a formula $\varphi$ in the structure of
+the natural numbers, $s \models \varphi$. By Tarski's definition of truth
+\begin{itemize}
+\item $s \models (t = u)$ iff $\val{t}{s} = \val{u}{s}$,
+\item $s \models \neg\varphi$ iff not $s \models \varphi$,
+\item $s \models (\varphi \rightarrow \psi)$ iff $s \models \varphi$ implies $s \models \psi$,
+\item $s \models \forall v_i\,\varphi$ iff $\upd{s}{i}{m} \models \varphi$ for all
+  natural numbers $m$.
+\end{itemize}
+In the last clause the satisfaction of a formula by $s$ depends on the satisfaction of a
+smaller formula by infinitely many other assignments. As for the values of terms we
+justify the recursion by tables. A \emph{truth table} below $k$ is a class $W$ of pairs
+$(\varphi,s)$ that obeys the four clauses for all formulas $\varphi < k$ and all
+assignments $s$. A formula is \emph{true} if every assignment satisfies it.
+
+\begin{forthel}
+  [read \path{wiedijk/library/logic/assignments.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Truth tables}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+  Let $W,Z$ denote classes.
+
+  \begin{lemma}[AssignmentObject]
+    Let $s$ be an assignment. Then $s$ is an object.
+  \end{lemma}
+  \begin{proof}
+    $\dom(s)$ is a set (by NumberSequence, NaturalsSet).
+    Hence $s$ is a function (by FunctionExistence).
+  \end{proof}
+
+  \begin{definition}[TruthClause]
+    Let $s$ be an assignment.
+    $\tcz{W}{s}{\varphi}$ iff
+    (for all terms $x,y$ if $\varphi = \feq{x}{y}$ then $\val{x}{s} = \val{y}{s}$) and
+    (for all formulas $x$ if $\varphi = \fneg{x}$ then $(x,s) \notin W$) and
+    (for all formulas $x,y$ if $\varphi = \fimp{x}{y}$ and $(x,s) \in W$ then $(y,s) \in W$) and
+    (for all natural numbers $l,x$ if $\varphi = \fall{l}{x}$ then
+    for all natural numbers $z$ we have $(x,\upd{s}{l}{z}) \in W$).
+  \end{definition}
+
+  \begin{lemma}[TruthClauseEquation]
+    Let $s$ be an assignment.
+    $\tcz{W}{s}{\feq{t}{u}}$ iff $\val{t}{s} = \val{u}{s}$.
+  \end{lemma}
+  \begin{proof}
+    $\feq{t}{u}$ is a formula (by FormulasAreFormulas).
+    (1) If $\tcz{W}{s}{\feq{t}{u}}$ then $\val{t}{s} = \val{u}{s}$ (by TruthClause).
+
+    (2) If $\val{t}{s} = \val{u}{s}$ then $\tcz{W}{s}{\feq{t}{u}}$.
+
+    Proof.
+    Assume $\val{t}{s} = \val{u}{s}$.
+    (a) For all terms $x,y$ if $\feq{t}{u} = \feq{x}{y}$ then $\val{x}{s} = \val{y}{s}$ (by FormulasInjective).
+    (b) For all formulas $x$ we have $\feq{t}{u} \neq \fneg{x}$ (by EquationDistinct).
+    (c) For all formulas $x,y$ we have $\feq{t}{u} \neq \fimp{x}{y}$ (by EquationDistinct).
+    (d) For all natural numbers $l,x$ we have $\feq{t}{u} \neq \fall{l}{x}$ (by EquationDistinct).
+    Hence the thesis (by a, b, c, d, TruthClause).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[TruthClauseNegation]
+    Let $s$ be an assignment.
+    $\tcz{W}{s}{\fneg{\varphi}}$ iff $(\varphi,s) \notin W$.
+  \end{lemma}
+  \begin{proof}
+    $\fneg{\varphi}$ is a formula (by FormulasAreFormulas).
+    (1) If $\tcz{W}{s}{\fneg{\varphi}}$ then $(\varphi,s) \notin W$ (by TruthClause).
+
+    (2) If $(\varphi,s) \notin W$ then $\tcz{W}{s}{\fneg{\varphi}}$.
+
+    Proof.
+    Assume $(\varphi,s) \notin W$.
+    (a) For all terms $x,y$ we have $\fneg{\varphi} \neq \feq{x}{y}$ (by EquationDistinct).
+    (b) For all formulas $x$ if $\fneg{\varphi} = \fneg{x}$ then $(x,s) \notin W$ (by FormulasInjective).
+    (c) For all formulas $x,y$ we have $\fneg{\varphi} \neq \fimp{x}{y}$ (by NegationDistinct).
+    (d) For all natural numbers $l,x$ we have $\fneg{\varphi} \neq \fall{l}{x}$ (by NegationDistinct).
+    Hence the thesis (by a, b, c, d, TruthClause).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[TruthClauseImplication]
+    Let $s$ be an assignment.
+    $\tcz{W}{s}{\fimp{\varphi}{\psi}}$ iff (if $(\varphi,s) \in W$ then $(\psi,s) \in W$).
+  \end{lemma}
+  \begin{proof}
+    $\fimp{\varphi}{\psi}$ is a formula (by FormulasAreFormulas).
+    (1) If $\tcz{W}{s}{\fimp{\varphi}{\psi}}$ and $(\varphi,s) \in W$ then $(\psi,s) \in W$ (by TruthClause).
+
+    (2) If (if $(\varphi,s) \in W$ then $(\psi,s) \in W$) then $\tcz{W}{s}{\fimp{\varphi}{\psi}}$.
+
+    Proof.
+    Assume that if $(\varphi,s) \in W$ then $(\psi,s) \in W$.
+    (a) For all terms $x,y$ we have $\fimp{\varphi}{\psi} \neq \feq{x}{y}$ (by EquationDistinct).
+    (b) For all formulas $x$ we have $\fimp{\varphi}{\psi} \neq \fneg{x}$ (by NegationDistinct).
+    (c) For all formulas $x,y$ if $\fimp{\varphi}{\psi} = \fimp{x}{y}$ and $(x,s) \in W$ then $(y,s) \in W$ (by FormulasInjective).
+    (d) For all natural numbers $l,x$ we have $\fimp{\varphi}{\psi} \neq \fall{l}{x}$ (by ImplicationDistinct).
+    Hence the thesis (by a, b, c, d, TruthClause).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[TruthClauseForall]
+    Let $s$ be an assignment.
+    $\tcz{W}{s}{\fall{i}{\varphi}}$ iff for all natural numbers $z$ we have $(\varphi,\upd{s}{i}{z}) \in W$.
+  \end{lemma}
+  \begin{proof}
+    $\fall{i}{\varphi}$ is a formula (by FormulasAreFormulas).
+    (1) If $\tcz{W}{s}{\fall{i}{\varphi}}$ then for all natural numbers $z$ we have $(\varphi,\upd{s}{i}{z}) \in W$ (by TruthClause).
+
+    (2) If for all natural numbers $z$ we have $(\varphi,\upd{s}{i}{z}) \in W$ then $\tcz{W}{s}{\fall{i}{\varphi}}$.
+
+    Proof.
+    Assume that for all natural numbers $z$ we have $(\varphi,\upd{s}{i}{z}) \in W$.
+    (a) For all terms $x,y$ we have $\fall{i}{\varphi} \neq \feq{x}{y}$ (by EquationDistinct).
+    (b) For all formulas $x$ we have $\fall{i}{\varphi} \neq \fneg{x}$ (by NegationDistinct).
+    (c) For all formulas $x,y$ we have $\fall{i}{\varphi} \neq \fimp{x}{y}$ (by ImplicationDistinct).
+
+    (d) For all natural numbers $l,x$ if $\fall{i}{\varphi} = \fall{l}{x}$ then
+    for all natural numbers $z$ we have $(x,\upd{s}{l}{z}) \in W$.
+
+    Proof.
+    Let $l,x$ be natural numbers. Assume $\fall{i}{\varphi} = \fall{l}{x}$.
+    Then $i = l$ and $\varphi = x$ (by FormulasInjective).
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by a, b, c, d, TruthClause).
+    Qed.
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Whether $W$ obeys the clause for $\varphi$ depends only on the pairs $(x,s)$ of $W$ with
+$x < \varphi$.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+  Let $W,Z$ denote classes.
+
+  \begin{definition}[TablesAgreeBelow]
+    $\agc{W}{Z}{k}$ iff for all formulas $x$ and all assignments $s$ if $x < k$ then
+    ($(x,s) \in W$ iff $(x,s) \in Z$).
+  \end{definition}
+
+  \begin{lemma}[TruthClauseTransfer]
+    Let $s$ be an assignment.
+    Assume $\agc{W}{Z}{\varphi}$.
+    Then $\tcz{W}{s}{\varphi}$ iff $\tcz{Z}{s}{\varphi}$.
+  \end{lemma}
+  \begin{proof}
+    $\varphi$ is equational or (there exists a formula $x$ such that $\varphi = \fneg{x}$) or
+    $\varphi$ is implicational or $\varphi$ is universal (by FormulaCases).
+
+    Case $\varphi$ is equational.
+    Take terms $x,y$ such that $\varphi = \feq{x}{y}$ (by FormulaKinds).
+    $\tcz{W}{s}{\feq{x}{y}}$ iff $\val{x}{s} = \val{y}{s}$ (by TruthClauseEquation).
+    $\tcz{Z}{s}{\feq{x}{y}}$ iff $\val{x}{s} = \val{y}{s}$ (by TruthClauseEquation).
+    End.
+
+    Case there exists a formula $x$ such that $\varphi = \fneg{x}$.
+    Take a formula $x$ such that $\varphi = \fneg{x}$.
+    $x < \varphi$ (by SubformulasSmaller).
+    $(x,s) \in W$ iff $(x,s) \in Z$ (by TablesAgreeBelow).
+    Hence the thesis (by TruthClauseNegation).
+    End.
+
+    Case $\varphi$ is implicational.
+    Take formulas $x,y$ such that $\varphi = \fimp{x}{y}$ (by ImplicationKind).
+    $x < \varphi$ and $y < \varphi$ (by SubformulasSmaller).
+    $(x,s) \in W$ iff $(x,s) \in Z$ (by TablesAgreeBelow).
+    $(y,s) \in W$ iff $(y,s) \in Z$ (by TablesAgreeBelow).
+    Hence the thesis (by TruthClauseImplication).
+    End.
+
+    Case $\varphi$ is universal.
+    Take natural numbers $l,x$ such that $\varphi = \fall{l}{x}$ (by ForallKind).
+    $x < \varphi$ (by SubformulasSmaller).
+    For all natural numbers $z$ $\upd{s}{l}{z}$ is an assignment (by UpdateAt).
+    For all natural numbers $z$ ($(x,\upd{s}{l}{z}) \in W$ iff $(x,\upd{s}{l}{z}) \in Z$) (by TablesAgreeBelow).
+    Hence the thesis (by TruthClauseForall).
+    End.
+  \end{proof}
+
+  \begin{definition}[TruthTable]
+    $\ttb{W}{k}$ iff for all formulas $x$ and all assignments $s$ if $x < k$ then
+    ($(x,s) \in W$ iff $\tcz{W}{s}{x}$).
+  \end{definition}
+
+  \begin{lemma}[TruthTableShorter]
+    If $\ttb{W}{k}$ and $m \leq k$ then $\ttb{W}{m}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\ttb{W}{k}$ and $m \leq k$.
+    For all formulas $x$ and all assignments $s$ if $x < m$ then
+    ($(x,s) \in W$ iff $\tcz{W}{s}{x}$) (by TruthTable, LessLessEq).
+    Hence the thesis (by TruthTable).
+  \end{proof}
+
+  \begin{lemma}[TruthTablesAgree]
+    Assume $\ttb{W}{k}$ and $\ttb{Z}{k}$.
+    For all natural numbers $m$ if $m \leq k$ then $\agc{W}{Z}{m}$.
+  \end{lemma}
+  \begin{proof}[by induction on $m$]
+    Let $m$ be a natural number. Assume $m \leq k$.
+
+    For all formulas $x$ and all assignments $s$ if $x < m$ then
+    ($(x,s) \in W$ iff $(x,s) \in Z$).
+
+    Proof.
+    Let $x$ be a formula and $s$ be an assignment. Assume $x < m$.
+    (1) $x < k$ and $x \leq k$ (by LessLessEq, LessEq).
+    $x \prec m$ (by InductionOrder).
+    Hence $\agc{W}{Z}{x}$ (by 1).
+    Hence $\tcz{W}{s}{x}$ iff $\tcz{Z}{s}{x}$ (by TruthClauseTransfer).
+    $(x,s) \in W$ iff $\tcz{W}{s}{x}$ (by 1, TruthTable).
+    $(x,s) \in Z$ iff $\tcz{Z}{s}{x}$ (by 1, TruthTable).
+    Qed.
+
+    Hence the thesis (by TablesAgreeBelow).
+  \end{proof}
+
+  \begin{definition}[ExtendedMember]
+    Let $s$ be an assignment.
+    $\etm{W}{k}{\varphi}{s}$ iff ($\varphi < k$ and $(\varphi,s) \in W$) or
+    ($\varphi = k$ and $\tcz{W}{s}{\varphi}$).
+  \end{definition}
+
+  \begin{definition}[ExtendedTable]
+    $\etb{W}{k}$ is the class of objects $z$ such that there exists a natural number $x$ such that
+    there exists a number sequence $s$ such that $z = (x,s)$ and $\etm{W}{k}{x}{s}$.
+  \end{definition}
+
+  \begin{lemma}[ExtendedTableMember]
+    Let $s$ be an assignment.
+    $(\varphi,s) \in \etb{W}{k}$ iff $\etm{W}{k}{\varphi}{s}$.
+  \end{lemma}
+  \begin{proof}
+    $s$ is an object (by AssignmentObject).
+    Take an object $z$ such that $z = (\varphi,s)$.
+    (1) If $\etm{W}{k}{\varphi}{s}$ then $z \in \etb{W}{k}$ (by ExtendedTable).
+
+    (2) If $z \in \etb{W}{k}$ then $\etm{W}{k}{\varphi}{s}$.
+
+    Proof.
+    Assume $z \in \etb{W}{k}$.
+    Take a natural number $x$ such that there exists a number sequence $s'$ such that $z = (x,s')$ and $\etm{W}{k}{x}{s'}$ (by ExtendedTable).
+    Take a number sequence $s'$ such that $z = (x,s')$ and $\etm{W}{k}{x}{s'}$.
+    $s'$ is an object (by AssignmentObject).
+    $\varphi = x$ and $s = s'$ (by OrderedPair).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[TruthTableExtended]
+    Assume $\ttb{W}{k}$. Then $\ttb{\etb{W}{k}}{k + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Take a class $Z$ such that $Z = \etb{W}{k}$.
+
+    (1) $\agc{W}{Z}{k}$.
+
+    Proof.
+    For all formulas $x$ and all assignments $s$ if $x < k$ then
+    ($(x,s) \in W$ iff $(x,s) \in Z$) (by ExtendedTableMember, ExtendedMember, LessIrreflexive).
+    Hence the thesis (by TablesAgreeBelow).
+    Qed.
+
+    (2) For all formulas $x$ and all assignments $s$ if $x < k + 1$ then
+    ($(x,s) \in Z$ iff $\tcz{Z}{s}{x}$).
+
+    Proof.
+    Let $x$ be a formula and $s$ be an assignment. Assume $x < k + 1$.
+    Then $x \leq k$ (by LessSuccessorLessEq).
+
+    (a) $\agc{W}{Z}{x}$.
+
+    Proof.
+    For all formulas $y$ and all assignments $s'$ if $y < x$ then
+    ($(y,s') \in W$ iff $(y,s') \in Z$) (by 1, TablesAgreeBelow, LessLessEq).
+    Hence the thesis (by TablesAgreeBelow).
+    Qed.
+
+    (b) $\tcz{W}{s}{x}$ iff $\tcz{Z}{s}{x}$ (by a, TruthClauseTransfer).
+
+    Case $x = k$.
+    It is wrong that $x < k$ (by LessIrreflexive).
+    $\etm{W}{k}{x}{s}$ iff $\tcz{W}{s}{x}$ (by ExtendedMember).
+    $(x,s) \in Z$ iff $\etm{W}{k}{x}{s}$ (by ExtendedTableMember).
+    Hence the thesis (by b).
+    End.
+
+    Case $x < k$.
+    $(x,s) \in Z$ iff $(x,s) \in W$ (by 1, TablesAgreeBelow).
+    $(x,s) \in W$ iff $\tcz{W}{s}{x}$ (by TruthTable).
+    Hence the thesis (by b).
+    End.
+    $x < k$ or $x = k$ (by LessEq).
+    Qed.
+
+    $k + 1$ is a natural number (by SuccessorNatural).
+    Hence $\ttb{Z}{k + 1}$ (by 2, TruthTable).
+  \end{proof}
+
+  \begin{lemma}[TruthTableExists]
+    For all natural numbers $k$ there exists a class $Z$ such that $\ttb{Z}{k}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    (1) For all formulas $x$ it is wrong that $x < 0$ (by NaturalNonnegative, NotLessEq).
+    $\ttb{\emptyset}{0}$ (by 1, TruthTable, ZeroNatural).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    (1) $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+    Take a class $W$ such that $\ttb{W}{m}$.
+    Hence $\ttb{\etb{W}{m}}{k}$ (by 1, TruthTableExtended).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Satisfaction}
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+  Let $W,Z$ denote classes.
+
+  \begin{definition}[Satisfies]
+    Let $s$ be an assignment.
+    $s \models \varphi$ iff there exists a class $W$ such that $\ttb{W}{\varphi + 1}$ and $(\varphi,s) \in W$.
+  \end{definition}
+
+  \begin{lemma}[SatisfiesByTable]
+    Let $s$ be an assignment. Assume $\ttb{W}{k}$ and $\varphi < k$.
+    Then $s \models \varphi$ iff $(\varphi,s) \in W$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\varphi + 1$ is a natural number and $\varphi + 1 \leq k$ (by SuccessorNatural, Discrete).
+    (1) $\ttb{W}{\varphi + 1}$ (by 0, TruthTableShorter).
+    (2) If $(\varphi,s) \in W$ then $s \models \varphi$ (by 1, Satisfies).
+
+    (3) If $s \models \varphi$ then $(\varphi,s) \in W$.
+
+    Proof.
+    Assume $s \models \varphi$.
+    Take a class $Z$ such that $\ttb{Z}{\varphi + 1}$ and $(\varphi,s) \in Z$ (by Satisfies).
+    $\agc{W}{Z}{\varphi + 1}$ (by 0, 1, LessEqReflexive, TruthTablesAgree).
+    $\varphi < \varphi + 1$ (by LessSuccessor).
+    Hence the thesis (by 0, TablesAgreeBelow).
+    Qed.
+  \end{proof}
+
+  \begin{lemma}[SatisfiesClause]
+    There exists a class $W$ such that
+    (for all assignments $s$ ($s \models \varphi$ iff $\tcz{W}{s}{\varphi}$)) and
+    for all formulas $x$ and all assignments $s$ if $x < \varphi$ then ($s \models x$ iff $(x,s) \in W$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\varphi + 1$ is a natural number and $\varphi < \varphi + 1$ (by SuccessorNatural, LessSuccessor).
+    Take a class $W$ such that $\ttb{W}{\varphi + 1}$ (by 0, TruthTableExists).
+    (1) For all formulas $x$ and all assignments $s$ if $x < \varphi$ then ($s \models x$ iff $(x,s) \in W$)
+    (by 0, SatisfiesByTable, LessTransitive).
+
+    (2) For all assignments $s$ ($s \models \varphi$ iff $\tcz{W}{s}{\varphi}$).
+
+    Proof.
+    Let $s$ be an assignment.
+    $s \models \varphi$ iff $(\varphi,s) \in W$ (by 0, SatisfiesByTable).
+    $(\varphi,s) \in W$ iff $\tcz{W}{s}{\varphi}$ (by 0, TruthTable).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\noindent
+Tarski's clauses.
+
+\begin{forthel}
+  Let $i,j,k,m,n$ denote natural numbers.
+  Let $t,u$ denote terms.
+  Let $\varphi,\psi,\chi$ denote formulas.
+
+  \begin{theorem}[SatisfiesEquation]
+    Let $s$ be an assignment.
+    $s \models \feq{t}{u}$ iff $\val{t}{s} = \val{u}{s}$.
+  \end{theorem}
+  \begin{proof}
+    $\feq{t}{u}$ is a formula (by FormulasAreFormulas).
+    Take a class $W$ such that
+    (for all assignments $s'$ ($s' \models \feq{t}{u}$ iff $\tcz{W}{s'}{\feq{t}{u}}$)) and
+    for all formulas $x$ and all assignments $s'$ if $x < \feq{t}{u}$ then ($s' \models x$ iff $(x,s') \in W$) (by SatisfiesClause).
+    Hence the thesis (by TruthClauseEquation).
+  \end{proof}
+
+  \begin{theorem}[SatisfiesNegation]
+    Let $s$ be an assignment.
+    $s \models \fneg{\varphi}$ iff it is wrong that $s \models \varphi$.
+  \end{theorem}
+  \begin{proof}
+    $\fneg{\varphi}$ is a formula (by FormulasAreFormulas).
+    Take a class $W$ such that
+    (for all assignments $s'$ ($s' \models \fneg{\varphi}$ iff $\tcz{W}{s'}{\fneg{\varphi}}$)) and
+    for all formulas $x$ and all assignments $s'$ if $x < \fneg{\varphi}$ then ($s' \models x$ iff $(x,s') \in W$) (by SatisfiesClause).
+    $\varphi < \fneg{\varphi}$ (by SubformulasSmaller).
+    Hence $s \models \varphi$ iff $(\varphi,s) \in W$.
+    Hence the thesis (by TruthClauseNegation).
+  \end{proof}
+
+  \begin{theorem}[SatisfiesImplication]
+    Let $s$ be an assignment.
+    $s \models \fimp{\varphi}{\psi}$ iff (if $s \models \varphi$ then $s \models \psi$).
+  \end{theorem}
+  \begin{proof}
+    $\fimp{\varphi}{\psi}$ is a formula (by FormulasAreFormulas).
+    Take a class $W$ such that
+    (for all assignments $s'$ ($s' \models \fimp{\varphi}{\psi}$ iff $\tcz{W}{s'}{\fimp{\varphi}{\psi}}$)) and
+    for all formulas $x$ and all assignments $s'$ if $x < \fimp{\varphi}{\psi}$ then ($s' \models x$ iff $(x,s') \in W$) (by SatisfiesClause).
+    $\varphi < \fimp{\varphi}{\psi}$ and $\psi < \fimp{\varphi}{\psi}$ (by SubformulasSmaller).
+    Hence ($s \models \varphi$ iff $(\varphi,s) \in W$) and ($s \models \psi$ iff $(\psi,s) \in W$).
+    Hence the thesis (by TruthClauseImplication).
+  \end{proof}
+
+  \begin{theorem}[SatisfiesForall]
+    Let $s$ be an assignment.
+    $s \models \fall{i}{\varphi}$ iff for all natural numbers $z$ we have $\upd{s}{i}{z} \models \varphi$.
+  \end{theorem}
+  \begin{proof}
+    $\fall{i}{\varphi}$ is a formula (by FormulasAreFormulas).
+    Take a class $W$ such that
+    (for all assignments $s'$ ($s' \models \fall{i}{\varphi}$ iff $\tcz{W}{s'}{\fall{i}{\varphi}}$)) and
+    for all formulas $x$ and all assignments $s'$ if $x < \fall{i}{\varphi}$ then ($s' \models x$ iff $(x,s') \in W$) (by SatisfiesClause).
+    $\varphi < \fall{i}{\varphi}$ (by SubformulasSmaller).
+    For all natural numbers $z$ $\upd{s}{i}{z}$ is an assignment (by UpdateAt).
+    Hence for all natural numbers $z$ ($\upd{s}{i}{z} \models \varphi$ iff $(\varphi,\upd{s}{i}{z}) \in W$).
+    Hence the thesis (by TruthClauseForall).
+  \end{proof}
+
+  \begin{definition}[True]
+    $\tru{\varphi}$ iff for all assignments $s$ we have $s \models \varphi$.
+  \end{definition}
+\end{forthel}
+\end{document}

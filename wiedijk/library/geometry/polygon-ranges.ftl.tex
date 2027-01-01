@@ -1,0 +1,723 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Parts and Rotations of Polygons}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+For the induction in the proof of the Jordan curve theorem for polygons,
+a polygon is cut along a diagonal into two polygons with fewer edges. The
+\emph{range} of a polygon from the vertex $i$ of length $m$ is the closed
+polygon with the vertices $P(i), \dots, P(i + m)$ and the closing edge from
+$P(i + m)$ back to $P(i)$; it has $m + 1$ edges. If a closed polygon with
+$n = j + l$ edges is cut along the diagonal from $P(0)$ to $P(j)$, then
+the two ranges from $0$ of length $j$ and from $j$ of length $l$ have the
+turning numbers of the polygon as their sum (\emph{SplitTurn}), since the
+diagonal is traversed in both directions. A \emph{rotation} renumbers the
+vertices cyclically; it does not change the turning number
+(\emph{RotationTurn}) or the boundary.
+
+The file also defines simple polygons: at least three edges, pairwise
+different vertices $P(0), \dots, P(n-1)$, and a point that lies on two
+different edges is an end point of both. Rotations of simple polygons are
+simple, and a range of a simple polygon is simple if its closing edge meets
+the boundary only in its end points (\emph{RangeSimple}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/polygon-triangles.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Ranges}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W$ denote real sequences.
+
+  \begin{definition}[RangeOf]
+    $\rng{Z}{X}{i}{m}$ iff (for all natural numbers $k$ if $k \leq m$ then $Z(k) = X(i + k)$) and $Z(m + 1) = X(i)$.
+  \end{definition}
+
+  \begin{lemma}[RangeExists]
+    There exists a real sequence $Z$ such that $\rng{Z}{X}{i}{m}$.
+  \end{lemma}
+  \begin{proof}
+    (a) For all natural numbers $k$ ($i + k$ is a natural number) and ($X(i + k)$ is a real number) and ($X(i)$ is a real number) (by SumNatural, RealSequence).
+    Define \[ Z(k) = \begin{cases} X(i + k) & : k \leq m \\ X(i) & : m < k \end{cases} \] for $k \in \mathbb{N}$.
+    (1) For all natural numbers $k$ $k \in \dom(Z)$ and $Z(k)$ is a real number (by a, LessEqTotal).
+    (2) $Z$ is a real sequence (by 1, RealSequence).
+    (3) For all natural numbers $k$ if $k \leq m$ then $Z(k) = X(i + k)$.
+    (4) $Z(m + 1) = X(i)$ (by LessSuccessor, NotLessEq, SuccessorNatural).
+    Hence the thesis (by 2, 3, 4, RangeOf).
+  \end{proof}
+
+  \begin{lemma}[RangeClosed]
+    Assume $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$.
+    Then $\cyc{Z}{W}{m + 1}$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq m$ (by NaturalNonnegative).
+    $Z(0) = X(i + 0)$ and $W(0) = Y(i + 0)$ (by RangeOf, ZeroNatural).
+    $i + 0 = i$ (by AddZero).
+    $Z(m + 1) = X(i)$ and $W(m + 1) = Y(i)$ (by RangeOf).
+    Hence the thesis (by ClosedPolygon).
+  \end{proof}
+
+  \begin{lemma}[RangeEdge]
+    Assume $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$ and $k < m$.
+    Then $Z(k) = X(i + k)$ and $W(k) = Y(i + k)$ and $Z(k + 1) = X((i + k) + 1)$ and $W(k + 1) = Y((i + k) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    $k \leq m$ and $k + 1 \leq m$ (by LessEq, Discrete).
+    $i + (k + 1) = (i + k) + 1$ (by AddAssociative).
+    Hence the thesis (by RangeOf, SuccessorNatural).
+  \end{proof}
+
+  \begin{lemma}[RangeLastEdge]
+    Assume $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$.
+    Then $Z(m) = X(i + m)$ and $W(m) = Y(i + m)$ and $Z(m + 1) = X(i)$ and $W(m + 1) = Y(i)$.
+  \end{lemma}
+  \begin{proof}
+    $m \leq m$ (by LessEqReflexive).
+    Hence the thesis (by RangeOf).
+  \end{proof}
+
+  \begin{lemma}[RangeTurnTerms]
+    Assume $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$.
+    Let $c$ be a real sequence such that $c$ trails $\tts{X}{Y}{a}{b}$ by $i$.
+    Then $\tts{Z}{W}{a}{b}$ agrees with $c$ below $m$ and $\tts{Z}{W}{a}{b}(m) = \dan{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tts{Z}{W}{a}{b}$ is a real sequence (by TurnTerms).
+    (2) $\tts{Z}{W}{a}{b}$ agrees with $c$ below $m$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < m$.
+    $Z(k) = X(i + k)$ and $W(k) = Y(i + k)$ and $Z(k + 1) = X((i + k) + 1)$ and $W(k + 1) = Y((i + k) + 1)$ (by RangeEdge).
+    $i + k$ is a natural number (by SumNatural).
+
+    $\tts{Z}{W}{a}{b}(k) = \dan{Z(k)}{W(k)}{Z(k + 1)}{W(k + 1)}{a}{b}$ (by TurnTerms).
+    $\tts{X}{Y}{a}{b}(i + k) = \dan{X(i + k)}{Y(i + k)}{X((i + k) + 1)}{Y((i + k) + 1)}{a}{b}$ (by TurnTerms).
+    $c(k) = \tts{X}{Y}{a}{b}(i + k)$ (by Trails).
+    Hence $\tts{Z}{W}{a}{b}(k) = c(k)$.
+    Qed.
+    (3) $\tts{Z}{W}{a}{b}(m) = \dan{Z(m)}{W(m)}{Z(m + 1)}{W(m + 1)}{a}{b}$ (by TurnTerms).
+    Hence the thesis (by 2, 3, RangeLastEdge).
+  \end{proof}
+
+  \begin{theorem}[RangeTurn]
+    Assume $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$.
+    Let $c$ be a real sequence such that $c$ trails $\tts{X}{Y}{a}{b}$ by $i$.
+    Then $\turn{Z}{W}{m + 1}{a}{b} = \Sum{c}{m} + \dan{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\tts{Z}{W}{a}{b}$ is a real sequence (by TurnTerms).
+    (2) $\tts{Z}{W}{a}{b}$ agrees with $c$ below $m$ and $\tts{Z}{W}{a}{b}(m) = \dan{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{a}{b}$ (by RangeTurnTerms).
+    (3) $\Sum{\tts{Z}{W}{a}{b}}{m} = \Sum{c}{m}$ (by 1, 2, SumAgree).
+    (4) $\Sum{\tts{Z}{W}{a}{b}}{m + 1} = \Sum{\tts{Z}{W}{a}{b}}{m} + \tts{Z}{W}{a}{b}(m)$ (by 1, SumSuccessor).
+    Hence the thesis (by 2, 3, 4, Turn).
+  \end{proof}
+
+  \begin{lemma}[TrailZero]
+    Let $f,c$ be real sequences.
+    Assume $c$ trails $f$ by $0$.
+    Then $c$ agrees with $f$ below $m$.
+  \end{lemma}
+  \begin{proof}
+    Let $k$ be a natural number. Assume $k < m$.
+    $c(k) = f(0 + k)$ (by Trails).
+    $0 + k = k$ (by ZeroAdd).
+    Hence $c(k) = f(k)$.
+  \end{proof}
+
+  \begin{theorem}[SplitTurn]
+    Let $Z',W'$ be real sequences.
+    Assume $\cyc{X}{Y}{n}$ and $n = j + l$.
+    Assume $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{Z'}{X}{j}{l}$ and $\rng{W'}{Y}{j}{l}$.
+    Then $\turn{X}{Y}{n}{a}{b} = \turn{Z}{W}{j + 1}{a}{b} + \turn{Z'}{W'}{l + 1}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real sequence $f$ such that $f = \tts{X}{Y}{a}{b}$ (by TurnTerms).
+    Take a real sequence $c$ such that $c$ trails $f$ by $0$ (by TrailExists).
+    Take a real sequence $c'$ such that $c'$ trails $f$ by $j$ (by TrailExists).
+    (0a) $0$ is a natural number (by ZeroNatural).
+    (0b) $c$ trails $\tts{X}{Y}{a}{b}$ by $0$ and $c'$ trails $\tts{X}{Y}{a}{b}$ by $j$.
+    (1) $\turn{Z}{W}{j + 1}{a}{b} = \Sum{c}{j} + \dan{X(0 + j)}{Y(0 + j)}{X(0)}{Y(0)}{a}{b}$ (by 0a, 0b, RangeTurn).
+    (2) $\turn{Z'}{W'}{l + 1}{a}{b} = \Sum{c'}{l} + \dan{X(j + l)}{Y(j + l)}{X(j)}{Y(j)}{a}{b}$ (by 0b, RangeTurn).
+    (3) $\Sum{c}{j} = \Sum{f}{j}$ (by TrailZero, SumAgree).
+
+    (4) $\Sum{f}{j + l} = \Sum{f}{j} + \Sum{c'}{l}$ (by SumTrailSplit).
+    (5) $0 + j = j$ (by ZeroAdd).
+    (6) $X(j + l) = X(0)$ and $Y(j + l) = Y(0)$ (by ClosedPolygon).
+    (7) $\dan{X(j)}{Y(j)}{X(0)}{Y(0)}{a}{b} + \dan{X(0)}{Y(0)}{X(j)}{Y(j)}{a}{b} = 0$ (by DiscreteAngleSwap, AddNegative, RealSequence).
+    (8) $\turn{X}{Y}{n}{a}{b} = \Sum{f}{n}$ (by Turn).
+    Take real numbers $A,B,C,D$ such that $A = \Sum{f}{j}$ and $B = \Sum{c'}{l}$ and $C = \dan{X(j)}{Y(j)}{X(0)}{Y(0)}{a}{b}$ and $D = \dan{X(0)}{Y(0)}{X(j)}{Y(j)}{a}{b}$ (by DiscreteAngleReal, RealSequence).
+    (9) $(A + C) + (B + D) = (A + B) + (C + D)$ (by AddShuffle).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8, 9, AddZero).
+  \end{proof}
+\end{forthel}
+
+
+\section{Rotations}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W$ denote real sequences.
+
+  \begin{definition}[Rotates]
+    $Z$ rotates $X$ by $j$ and $m$ iff (for all natural numbers $k$ if $k \leq m$ then $Z(k) = X(j + k)$) and (for all natural numbers $l$ if $l \leq j$ then $Z(m + l) = X(l)$).
+  \end{definition}
+
+  \begin{lemma}[RotationExists]
+    Assume $X(j + m) = X(0)$.
+    Then there exists a real sequence $Z$ such that $Z$ rotates $X$ by $j$ and $m$.
+  \end{lemma}
+  \begin{proof}
+    (a) For all natural numbers $k$ $j + k$ is a natural number and $X(j + k)$ is a real number (by SumNatural, RealSequence).
+    (b) For all natural numbers $k$ if $m < k$ then $k - m$ is a natural number and $X(k - m)$ is a real number (by LessEq, DifferenceNatural, RealSequence).
+    Define \[ Z(k) = \begin{cases} X(j + k) & : k \leq m \\ X(k - m) & : m < k \end{cases} \] for $k \in \mathbb{N}$.
+    (1) For all natural numbers $k$ $k \in \dom(Z)$ and $Z(k)$ is a real number (by a, b, LessEqTotal).
+    (2) $Z$ is a real sequence (by 1, RealSequence).
+
+    (3) For all natural numbers $k$ if $k \leq m$ then $Z(k) = X(j + k)$.
+    (4) For all natural numbers $l$ if $l \leq j$ then $Z(m + l) = X(l)$.
+    Proof.
+    Let $l$ be a natural number. Assume $l \leq j$.
+    $m + l$ is a natural number (by SumNatural).
+    Case $l = 0$.
+
+    $m + 0 = m$ and $j + m = m + j$ (by AddZero, AddCommutative).
+    $Z(m) = X(j + m)$ (by 3, LessEqReflexive).
+    Hence the thesis.
+    End.
+    Case $l \neq 0$.
+    $0 < l$ (by NonzeroPositive).
+
+    $m < m + l$ (by LessAdd, AddZero, AddCommutative).
+    $(m + l) - m = l$ (by AddSubLeft).
+    Hence the thesis (by NotLessEq).
+    End.
+    Qed.
+    Hence the thesis (by 2, 3, 4, Rotates).
+  \end{proof}
+
+  \begin{definition}[RotatesBelow]
+    Let $h,h'$ be real sequences.
+    $h'$ cycles $h$ by $j$ and $m$ iff (for all natural numbers $k$ if $k < m$ then $h'(k) = h(j + k)$) and (for all natural numbers $l$ if $l < j$ then $h'(m + l) = h(l)$).
+  \end{definition}
+
+  \begin{lemma}[CycledSum]
+    Let $h,h'$ be real sequences.
+    Assume $h'$ cycles $h$ by $j$ and $m$.
+    Then $\Sum{h'}{m + j} = \Sum{h}{j + m}$.
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k < m$ then $h'(k) = h(j + k)$) and (for all natural numbers $l$ if $l < j$ then $h'(m + l) = h(l)$) (by RotatesBelow).
+    Take a real sequence $c$ such that $c$ trails $h$ by $j$ (by TrailExists).
+    Take a real sequence $c'$ such that $c'$ trails $h'$ by $m$ (by TrailExists).
+    (1) $\Sum{h}{j + m} = \Sum{h}{j} + \Sum{c}{m}$ (by SumTrailSplit).
+    (2) $\Sum{h'}{m + j} = \Sum{h'}{m} + \Sum{c'}{j}$ (by SumTrailSplit).
+    (3) $h'$ agrees with $c$ below $m$.
+
+    Proof.
+    Let $k$ be a natural number. Assume $k < m$.
+    $h'(k) = h(j + k)$ (by 0).
+    $c(k) = h(j + k)$ (by Trails).
+    Hence $h'(k) = c(k)$.
+    Qed.
+
+    (4) $c'$ agrees with $h$ below $j$.
+    Proof.
+    Let $l$ be a natural number. Assume $l < j$.
+    $c'(l) = h'(m + l)$ (by Trails).
+
+    $h'(m + l) = h(l)$ (by 0).
+    Hence $c'(l) = h(l)$.
+    Qed.
+    (5) $\Sum{h'}{m} = \Sum{c}{m}$ (by 3, SumAgree).
+    (6) $\Sum{c'}{j} = \Sum{h}{j}$ (by 4, SumAgree).
+    Hence the thesis (by 1, 2, 5, 6, AddCommutative).
+  \end{proof}
+
+  \begin{lemma}[RotationEdge]
+    Assume $Z$ rotates $X$ by $j$ and $m$.
+    Then (for all natural numbers $k$ if $k < m$ then $Z(k) = X(j + k)$ and $Z(k + 1) = X((j + k) + 1)$) and (for all natural numbers $l$ if $l < j$ then $Z(m + l) = X(l)$ and $Z((m + l) + 1) = X(l + 1)$).
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k \leq m$ then $Z(k) = X(j + k)$) and (for all natural numbers $l$ if $l \leq j$ then $Z(m + l) = X(l)$) (by Rotates).
+    (1) For all natural numbers $k$ if $k < m$ then $Z(k) = X(j + k)$ and $Z(k + 1) = X((j + k) + 1)$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < m$.
+    $k \leq m$ and $k + 1 \leq m$ (by LessEq, Discrete).
+    $j + (k + 1) = (j + k) + 1$ (by AddAssociative).
+    Hence the thesis (by 0, SuccessorNatural).
+    Qed.
+
+    (2) For all natural numbers $l$ if $l < j$ then $Z(m + l) = X(l)$ and $Z((m + l) + 1) = X(l + 1)$.
+    Proof.
+    Let $l$ be a natural number. Assume $l < j$.
+    $l \leq j$ and $l + 1 \leq j$ (by LessEq, Discrete).
+    $(m + l) + 1 = m + (l + 1)$ (by AddAssociative).
+    Hence the thesis (by 0, SuccessorNatural).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[RotationTurn]
+    Assume $Z$ rotates $X$ by $j$ and $m$ and $W$ rotates $Y$ by $j$ and $m$.
+    Then $\turn{Z}{W}{m + j}{a}{b} = \turn{X}{Y}{j + m}{a}{b}$.
+  \end{theorem}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k < m$ then $Z(k) = X(j + k)$ and $Z(k + 1) = X((j + k) + 1)$) and (for all natural numbers $l$ if $l < j$ then $Z(m + l) = X(l)$ and $Z((m + l) + 1) = X(l + 1)$) (by RotationEdge).
+    (0a) (for all natural numbers $k$ if $k < m$ then $W(k) = Y(j + k)$ and $W(k + 1) = Y((j + k) + 1)$) and (for all natural numbers $l$ if $l < j$ then $W(m + l) = Y(l)$ and $W((m + l) + 1) = Y(l + 1)$) (by RotationEdge).
+    Take real sequences $h,h'$ such that $h = \tts{X}{Y}{a}{b}$ and $h' = \tts{Z}{W}{a}{b}$ (by TurnTerms).
+    (1) $h'$ cycles $h$ by $j$ and $m$.
+    Proof.
+    (1a) For all natural numbers $k$ if $k < m$ then $h'(k) = h(j + k)$.
+
+    Proof.
+    Let $k$ be a natural number. Assume $k < m$.
+    $j + k$ is a natural number (by SumNatural).
+    $h'(k) = \dan{Z(k)}{W(k)}{Z(k + 1)}{W(k + 1)}{a}{b}$ (by TurnTerms).
+    $h(j + k) = \dan{X(j + k)}{Y(j + k)}{X((j + k) + 1)}{Y((j + k) + 1)}{a}{b}$ (by TurnTerms).
+    Hence the thesis (by 0, 0a).
+    Qed.
+
+    (1b) For all natural numbers $l$ if $l < j$ then $h'(m + l) = h(l)$.
+    Proof.
+    Let $l$ be a natural number. Assume $l < j$.
+    $m + l$ is a natural number (by SumNatural).
+    $h'(m + l) = \dan{Z(m + l)}{W(m + l)}{Z((m + l) + 1)}{W((m + l) + 1)}{a}{b}$ (by TurnTerms).
+
+    $h(l) = \dan{X(l)}{Y(l)}{X(l + 1)}{Y(l + 1)}{a}{b}$ (by TurnTerms).
+    Hence the thesis (by 0, 0a).
+    Qed.
+    Hence the thesis (by 1a, 1b, RotatesBelow).
+    Qed.
+    (2) $\Sum{h'}{m + j} = \Sum{h}{j + m}$ (by 1, CycledSum).
+    Hence the thesis (by 2, Turn).
+  \end{proof}
+
+  \begin{lemma}[RotationBoundary]
+    Assume $Z$ rotates $X$ by $j$ and $m$ and $W$ rotates $Y$ by $j$ and $m$.
+    Then $\onb{Z}{W}{m + j}{x}{y}$ iff $\onb{X}{Y}{j + m}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k < m$ then $Z(k) = X(j + k)$ and $Z(k + 1) = X((j + k) + 1)$) and (for all natural numbers $l$ if $l < j$ then $Z(m + l) = X(l)$ and $Z((m + l) + 1) = X(l + 1)$) (by RotationEdge).
+    (0a) (for all natural numbers $k$ if $k < m$ then $W(k) = Y(j + k)$ and $W(k + 1) = Y((j + k) + 1)$) and (for all natural numbers $l$ if $l < j$ then $W(m + l) = Y(l)$ and $W((m + l) + 1) = Y(l + 1)$) (by RotationEdge).
+    (1) If $\onb{Z}{W}{m + j}{x}{y}$ then $\onb{X}{Y}{j + m}{x}{y}$.
+    Proof.
+    Assume $\onb{Z}{W}{m + j}{x}{y}$.
+
+    Take a natural number $k$ such that $k < m + j$ and $\oned{Z}{W}{k}{x}{y}$ (by OnBoundary).
+    Case $k < m$.
+    $\oned{X}{Y}{j + k}{x}{y}$ (by 0, 0a, OnEdge, SumNatural).
+    $j + k < j + m$ (by LessAdd, AddCommutative).
+    Hence the thesis (by OnBoundary, SumNatural).
+    End.
+
+    Case $m \leq k$.
+    Take a natural number $l$ such that $l = k - m$ (by DifferenceNatural).
+    $k = m + l$ (by AddSubCancel).
+    $l < j$ (by LessAdd, AddCommutative, AddSubLeft, LessEqLess, NotLessEq, LessTotal).
+    $\oned{X}{Y}{l}{x}{y}$ (by 0, 0a, OnEdge).
+
+    $l < j + m$ (by LessLessEq, LessEqAdd, AddZero, NaturalNonnegative, LessEqAddBoth).
+    Hence the thesis (by OnBoundary).
+    End.
+    Hence the thesis (by LessEqTotal).
+    Qed.
+
+    (2) If $\onb{X}{Y}{j + m}{x}{y}$ then $\onb{Z}{W}{m + j}{x}{y}$.
+    Proof.
+    Assume $\onb{X}{Y}{j + m}{x}{y}$.
+    Take a natural number $k$ such that $k < j + m$ and $\oned{X}{Y}{k}{x}{y}$ (by OnBoundary).
+    Case $k < j$.
+
+    $\oned{Z}{W}{m + k}{x}{y}$ (by 0, 0a, OnEdge, SumNatural).
+    $m + k < m + j$ (by LessAdd, AddCommutative).
+    Hence the thesis (by OnBoundary, SumNatural).
+    End.
+    Case $j \leq k$.
+
+    Take a natural number $l$ such that $l = k - j$ (by DifferenceNatural).
+    $k = j + l$ (by AddSubCancel).
+    $l < m$ (by LessAdd, AddCommutative, AddSubLeft, LessEqLess, NotLessEq, LessTotal).
+    $\oned{Z}{W}{l}{x}{y}$ (by 0, 0a, OnEdge).
+
+    $l < m + j$ (by LessLessEq, LessEqAdd, AddZero, NaturalNonnegative, LessEqAddBoth).
+    Hence the thesis (by OnBoundary).
+    End.
+    Hence the thesis (by LessEqTotal).
+    Qed.
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+
+\section{Simple polygons}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W$ denote real sequences.
+
+  \begin{definition}[EndPoint]
+    $\endpt{X}{Y}{k}{x}{y}$ iff ($x = X(k)$ and $y = Y(k)$) or ($x = X(k + 1)$ and $y = Y(k + 1)$).
+  \end{definition}
+
+  \begin{definition}[DistinctVertices]
+    $\distvx{X}{Y}{n}$ iff for all natural numbers $k,l$ if $k < n$ and $l < n$ and $X(k) = X(l)$ and $Y(k) = Y(l)$ then $k = l$.
+  \end{definition}
+
+  \begin{definition}[EdgesMeetAtEnds]
+    $\edgesmeet{X}{Y}{n}$ iff for all natural numbers $k,l$ if $k < n$ and $l < n$ and $k \neq l$ then for all real numbers $x,y$ if $\oned{X}{Y}{k}{x}{y}$ and $\oned{X}{Y}{l}{x}{y}$ then $\endpt{X}{Y}{k}{x}{y}$ and $\endpt{X}{Y}{l}{x}{y}$.
+  \end{definition}
+
+  \begin{definition}[SimplePolygon]
+    $\simple{X}{Y}{n}$ iff $3 \leq n$ and $\cyc{X}{Y}{n}$ and $\distvx{X}{Y}{n}$ and $\edgesmeet{X}{Y}{n}$.
+  \end{definition}
+
+  \begin{lemma}[EndPointOnEdge]
+    Assume $\endpt{X}{Y}{k}{x}{y}$.
+    Then $\oned{X}{Y}{k}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    $X(k)$, $Y(k)$, $X(k + 1)$ and $Y(k + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    Hence the thesis (by EndPoint, OnSegmentStart, OnSegmentEnd, OnEdge).
+  \end{proof}
+
+  \begin{theorem}[VertexOnEdge]
+    Assume $\simple{X}{Y}{n}$ and $i < n$ and $k < n$ and $\oned{X}{Y}{k}{X(i)}{Y(i)}$.
+    Then $k = i$ or $k + 1 = i$ or ($i = 0$ and $k + 1 = n$).
+  \end{theorem}
+  \begin{proof}
+    (0) $\cyc{X}{Y}{n}$ and $\distvx{X}{Y}{n}$ and $\edgesmeet{X}{Y}{n}$ (by SimplePolygon).
+    Assume $k \neq i$.
+    (1) $\oned{X}{Y}{i}{X(i)}{Y(i)}$.
+    Proof.
+    $X(i)$, $Y(i)$, $X(i + 1)$ and $Y(i + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    $\onseg{X(i)}{Y(i)}{X(i + 1)}{Y(i + 1)}{X(i)}{Y(i)}$ (by OnSegmentStart).
+    Hence the thesis (by OnEdge).
+    Qed.
+
+    (2) $\endpt{X}{Y}{k}{X(i)}{Y(i)}$ (by 0, 1, EdgesMeetAtEnds).
+    Case $X(i) = X(k)$ and $Y(i) = Y(k)$.
+    Then $k = i$ (by 0, DistinctVertices).
+    Contradiction.
+    End.
+    Case $X(i) = X(k + 1)$ and $Y(i) = Y(k + 1)$.
+
+    $k + 1 \leq n$ (by Discrete).
+    Case $k + 1 < n$.
+    $k + 1 = i$ (by 0, DistinctVertices, SuccessorNatural).
+    Hence the thesis.
+    End.
+    Case $k + 1 = n$.
+    $X(i) = X(0)$ and $Y(i) = Y(0)$ (by 0, ClosedPolygon).
+
+    $0 < n$ (by LessEqLess, NaturalNonnegative).
+    $i = 0$ (by 0, DistinctVertices, ZeroNatural).
+    Hence the thesis.
+    End.
+    Hence the thesis (by LessEq).
+    End.
+    Hence the thesis (by 2, EndPoint).
+  \end{proof}
+\end{forthel}
+
+
+\section{Simplicity of rotations and ranges}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W$ denote real sequences.
+
+  \begin{definition}[Corresponds]
+    Let $k'$ be a natural number.
+    $k'$ corresponds to $k$ under $j$ and $m$ iff ($k < m$ and $k' = j + k$) or ($m \leq k$ and $k = m + k'$).
+  \end{definition}
+
+  \begin{lemma}[CorrespondenceExists]
+    Assume $k < m + j$.
+    Then there exists a natural number $k'$ such that $k'$ corresponds to $k$ under $j$ and $m$ and $k' < j + m$.
+  \end{lemma}
+  \begin{proof}
+    Case $k < m$.
+    $j + k$ is a natural number (by SumNatural).
+    $j + k < j + m$ (by LessAdd, AddCommutative).
+    Hence the thesis (by Corresponds).
+    End.
+    Case $m \leq k$.
+    Take a natural number $l$ such that $l = k - m$ (by DifferenceNatural).
+    $k = m + l$ (by AddSubCancel).
+    $l < j$.
+
+    Proof.
+    Assume the contrary.
+    Then $j \leq l$ (by LessEqTotal).
+    $m + j \leq m + l$ (by LessEqAdd, AddCommutative).
+
+    Contradiction (by NotLessEq).
+    Qed.
+    $l < j + m$ (by LessLessEq, NaturalNonnegative, LessEqAdd, AddZero, ZeroAdd, LessEqAddBoth, AddCommutative).
+    Hence the thesis (by Corresponds).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[CorrespondenceInjective]
+    Let $k'$ be a natural number.
+    Assume $k < m + j$ and $l < m + j$.
+    Assume $k'$ corresponds to $k$ under $j$ and $m$ and $k'$ corresponds to $l$ under $j$ and $m$.
+    Then $k = l$.
+  \end{lemma}
+  \begin{proof}
+    Case $k < m$ and $l < m$.
+    $j + k = j + l$ (by Corresponds, NotLessEq).
+    Hence the thesis (by AddCancelLeft).
+    End.
+    Case $m \leq k$ and $m \leq l$.
+
+    $k = m + k'$ and $l = m + k'$ (by Corresponds, NotLessEq).
+    Hence the thesis.
+    End.
+    Case $k < m$ and $m \leq l$.
+    $k' = j + k$ and $l = m + k'$ (by Corresponds, NotLessEq).
+
+    $l = (m + j) + k$ (by AddAssociative).
+    $m + j \leq l$ (by NaturalNonnegative, LessEqAdd, AddZero, ZeroAdd, LessEqAddBoth).
+    Contradiction (by NotLessEq).
+    End.
+    Case $m \leq k$ and $l < m$.
+
+    $k' = j + l$ and $k = m + k'$ (by Corresponds, NotLessEq).
+    $k = (m + j) + l$ (by AddAssociative).
+    $m + j \leq k$ (by NaturalNonnegative, LessEqAdd, AddZero, ZeroAdd, LessEqAddBoth).
+    Contradiction (by NotLessEq).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[CorrespondingEdges]
+    Let $k'$ be a natural number.
+    Assume $Z$ rotates $X$ by $j$ and $m$.
+    Assume $k < m + j$ and $k'$ corresponds to $k$ under $j$ and $m$.
+    Then $Z(k) = X(k')$ and $Z(k + 1) = X(k' + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $i$ if $i < m$ then $Z(i) = X(j + i)$ and $Z(i + 1) = X((j + i) + 1)$) and (for all natural numbers $l$ if $l < j$ then $Z(m + l) = X(l)$ and $Z((m + l) + 1) = X(l + 1)$) (by RotationEdge).
+    Case $k < m$.
+    $k' = j + k$ (by Corresponds, NotLessEq).
+    Hence the thesis (by 0).
+    End.
+    Case $m \leq k$.
+    $k = m + k'$ (by Corresponds, NotLessEq).
+    $k' < j$.
+
+    Proof.
+    Assume the contrary.
+    Then $j \leq k'$ (by LessEqTotal).
+    $m + j \leq m + k'$ (by LessEqAdd, AddCommutative).
+    Contradiction (by NotLessEq).
+    Qed.
+    Hence the thesis (by 0).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{theorem}[RotationSimple]
+    Assume $\simple{X}{Y}{j + m}$.
+    Assume $Z$ rotates $X$ by $j$ and $m$ and $W$ rotates $Y$ by $j$ and $m$.
+    Then $\simple{Z}{W}{m + j}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $3 \leq j + m$ and $\cyc{X}{Y}{j + m}$ and $\distvx{X}{Y}{j + m}$ and $\edgesmeet{X}{Y}{j + m}$ (by SimplePolygon).
+    (1) $3 \leq m + j$ (by 0, AddCommutative).
+    (2) $\cyc{Z}{W}{m + j}$.
+    Proof.
+    $j \leq j$ and $0 \leq m$ (by LessEqReflexive, NaturalNonnegative).
+    $Z(m + j) = X(j)$ and $W(m + j) = Y(j)$ (by Rotates).
+    $Z(0) = X(j + 0)$ and $W(0) = Y(j + 0)$ (by Rotates, ZeroNatural).
+
+    $j + 0 = j$ (by AddZero).
+    Hence the thesis (by ClosedPolygon).
+    Qed.
+    (3) $\distvx{Z}{W}{m + j}$.
+    Proof.
+    Let $k,l$ be natural numbers. Assume $k < m + j$ and $l < m + j$ and $Z(k) = Z(l)$ and $W(k) = W(l)$.
+    Take a natural number $k'$ such that $k'$ corresponds to $k$ under $j$ and $m$ and $k' < j + m$ (by CorrespondenceExists).
+    Take a natural number $l'$ such that $l'$ corresponds to $l$ under $j$ and $m$ and $l' < j + m$ (by CorrespondenceExists).
+    $X(k') = X(l')$ and $Y(k') = Y(l')$ (by CorrespondingEdges).
+
+    $k' = l'$ (by 0, DistinctVertices).
+    Hence $k = l$ (by CorrespondenceInjective).
+    Qed.
+    (4) $\edgesmeet{Z}{W}{m + j}$.
+    Proof.
+    Let $k,l$ be natural numbers. Assume $k < m + j$ and $l < m + j$ and $k \neq l$.
+    Let $x,y$ be real numbers. Assume $\oned{Z}{W}{k}{x}{y}$ and $\oned{Z}{W}{l}{x}{y}$.
+    Take a natural number $k'$ such that $k'$ corresponds to $k$ under $j$ and $m$ and $k' < j + m$ (by CorrespondenceExists).
+
+    Take a natural number $l'$ such that $l'$ corresponds to $l$ under $j$ and $m$ and $l' < j + m$ (by CorrespondenceExists).
+    (a) $Z(k) = X(k')$ and $Z(k + 1) = X(k' + 1)$ and $W(k) = Y(k')$ and $W(k + 1) = Y(k' + 1)$ (by CorrespondingEdges).
+    (b) $Z(l) = X(l')$ and $Z(l + 1) = X(l' + 1)$ and $W(l) = Y(l')$ and $W(l + 1) = Y(l' + 1)$ (by CorrespondingEdges).
+    (c) $k' \neq l'$ (by CorrespondenceInjective).
+    (d) $\oned{X}{Y}{k'}{x}{y}$ and $\oned{X}{Y}{l'}{x}{y}$ (by a, b, OnEdge).
+    (e) $\endpt{X}{Y}{k'}{x}{y}$ and $\endpt{X}{Y}{l'}{x}{y}$ (by 0, c, d, EdgesMeetAtEnds).
+    Hence $\endpt{Z}{W}{k}{x}{y}$ and $\endpt{Z}{W}{l}{x}{y}$ (by a, b, e, EndPoint).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, SimplePolygon).
+  \end{proof}
+
+  \begin{definition}[DiagonalClear]
+    $\diagclear{X}{Y}{i}{m}$ iff for all natural numbers $k$ if $k < m$ then for all real numbers $x,y$ if $\onseg{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{x}{y}$ and $\oned{X}{Y}{i + k}{x}{y}$ then $\endpt{X}{Y}{i + k}{x}{y}$ and (($x = X(i + m)$ and $y = Y(i + m)$) or ($x = X(i)$ and $y = Y(i)$)).
+  \end{definition}
+
+  \begin{theorem}[RangeSimple]
+    Assume $\simple{X}{Y}{n}$ and $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$.
+    Assume $2 \leq m$ and $i + m \leq n$ and ($0 < i$ or $i + m < n$).
+    Assume $\diagclear{X}{Y}{i}{m}$.
+    Then $\simple{Z}{W}{m + 1}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $3 \leq n$ and $\cyc{X}{Y}{n}$ and $\distvx{X}{Y}{n}$ and $\edgesmeet{X}{Y}{n}$ (by SimplePolygon).
+    (0a) (for all natural numbers $k$ if $k \leq m$ then $Z(k) = X(i + k)$ and $W(k) = Y(i + k)$) and $Z(m + 1) = X(i)$ and $W(m + 1) = Y(i)$ (by RangeOf).
+    (1) $3 \leq m + 1$ (by Two, Three, LessEqAdd).
+    (2) $\cyc{Z}{W}{m + 1}$ (by RangeClosed).
+    (3) $\distvx{Z}{W}{m + 1}$.
+
+    Proof.
+    Let $k,l$ be natural numbers. Assume $k < m + 1$ and $l < m + 1$ and $Z(k) = Z(l)$ and $W(k) = W(l)$.
+    $k \leq m$ and $l \leq m$ (by LessSuccessorLessEq).
+    (a) $X(i + k) = X(i + l)$ and $Y(i + k) = Y(i + l)$ (by 0a).
+    (b) $i + k \leq n$ and $i + l \leq n$ (by LessEqAdd, AddCommutative, LessEqTransitive).
+    Case $i + k < n$ and $i + l < n$.
+
+    $i + k = i + l$ (by a, 0, DistinctVertices, SumNatural).
+    Hence $k = l$ (by AddCancelLeft).
+    End.
+    Case $i + k = n$.
+    (c) $k = m$.
+    Proof.
+
+    $i + m \leq i + k$ (by LessEqAdd, AddCommutative).
+    $k \leq m$.
+    $m \leq k$ (by LessEqAdd, AddCommutative, AddCancelLeft, LessEqAntisymmetric, LessEqTransitive).
+    Hence the thesis (by LessEqAntisymmetric).
+    Qed.
+    (d) $0 < i$ (by c, NotLessEq, LessIrreflexive).
+    Case $l = k$. End.
+
+    Case $l \neq k$.
+    $i + l < n$.
+    Proof.
+    $i + l \neq i + k$ (by AddCancelLeft).
+    Hence the thesis (by b, LessEq).
+    Qed.
+
+    $X(0) = X(i + l)$ and $Y(0) = Y(i + l)$ (by a, 0, ClosedPolygon).
+    $0 < n$ (by 0, LessEqLess, NaturalNonnegative, LessTransitive, Three, TwoPositive, LessSuccessor).
+    $0 = i + l$ (by 0, DistinctVertices, ZeroNatural, SumNatural).
+    $i \leq i + l$ (by NaturalNonnegative, LessEqAdd, AddZero, ZeroAdd, LessEqAddBoth).
+    Contradiction (by d, NotLessEq, LessLessEq, LessEq).
+    End.
+    End.
+
+    Case $i + l = n$.
+    (c) $l = m$.
+    Proof.
+    $i + m \leq i + l$ (by LessEqAdd, AddCommutative).
+
+    $m \leq l$ (by LessEqAdd, AddCommutative, AddCancelLeft, LessEqAntisymmetric, LessEqTransitive).
+    Hence the thesis (by LessEqAntisymmetric).
+    Qed.
+    (d) $0 < i$ (by c, NotLessEq, LessIrreflexive).
+    Case $l = k$. End.
+    Case $l \neq k$.
+    $i + k < n$.
+
+    Proof.
+    $i + k \neq i + l$ (by AddCancelLeft).
+    Hence the thesis (by b, LessEq).
+    Qed.
+    $X(0) = X(i + k)$ and $Y(0) = Y(i + k)$ (by a, 0, ClosedPolygon).
+    $0 < n$ (by 0, LessEqLess, NaturalNonnegative, LessTransitive, Three, TwoPositive, LessSuccessor).
+
+    $0 = i + k$ (by 0, DistinctVertices, ZeroNatural, SumNatural).
+    $i \leq i + k$ (by NaturalNonnegative, LessEqAdd, AddZero, ZeroAdd, LessEqAddBoth).
+    Contradiction (by d, NotLessEq, LessLessEq, LessEq).
+    End.
+    End.
+    Hence the thesis (by b, LessEq).
+    Qed.
+
+    (4) $\edgesmeet{Z}{W}{m + 1}$.
+    Proof.
+    (e0) For all natural numbers $k$ if $k < m$ then for all real numbers $x,y$ if $\onseg{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{x}{y}$ and $\oned{X}{Y}{i + k}{x}{y}$ then $\endpt{X}{Y}{i + k}{x}{y}$ and (($x = X(i + m)$ and $y = Y(i + m)$) or ($x = X(i)$ and $y = Y(i)$)) (by DiagonalClear).
+    (e1) For all natural numbers $k$ if $k < m$ then $Z(k) = X(i + k)$ and $W(k) = Y(i + k)$ and $Z(k + 1) = X((i + k) + 1)$ and $W(k + 1) = Y((i + k) + 1)$ (by RangeEdge).
+    (e2) $Z(m) = X(i + m)$ and $W(m) = Y(i + m)$ and $Z(m + 1) = X(i)$ and $W(m + 1) = Y(i)$ (by RangeLastEdge).
+
+    (e3) For all natural numbers $k$ if $k < m$ then $i + k < n$ (by LessAdd, AddCommutative, LessLessEq).
+    (e4) For all real numbers $x,y$ we have $\oned{Z}{W}{m}{x}{y}$ iff $\onseg{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{x}{y}$ (by e2, OnEdge).
+    (e5) For all natural numbers $k$ if $k < m$ then for all real numbers $x,y$ ($\oned{Z}{W}{k}{x}{y}$ iff $\oned{X}{Y}{i + k}{x}{y}$) and ($\endpt{Z}{W}{k}{x}{y}$ iff $\endpt{X}{Y}{i + k}{x}{y}$) (by e1, OnEdge, EndPoint).
+    (e6) For all real numbers $x,y$ we have $\endpt{Z}{W}{m}{x}{y}$ iff (($x = X(i + m)$ and $y = Y(i + m)$) or ($x = X(i)$ and $y = Y(i)$)) (by e2, EndPoint).
+    Let $k,l$ be natural numbers. Assume $k < m + 1$ and $l < m + 1$ and $k \neq l$.
+    Let $x,y$ be real numbers. Assume $\oned{Z}{W}{k}{x}{y}$ and $\oned{Z}{W}{l}{x}{y}$.
+
+    $k \leq m$ and $l \leq m$ (by LessSuccessorLessEq).
+    Case $k < m$ and $l < m$.
+    $\oned{X}{Y}{i + k}{x}{y}$ and $\oned{X}{Y}{i + l}{x}{y}$ (by e5).
+    $i + k \neq i + l$ (by AddCancelLeft).
+    $\endpt{X}{Y}{i + k}{x}{y}$ and $\endpt{X}{Y}{i + l}{x}{y}$ (by 0, e3, EdgesMeetAtEnds, SumNatural).
+    Hence the thesis (by e5).
+    End.
+
+    Case $k < m$ and $l = m$.
+    $\oned{X}{Y}{i + k}{x}{y}$ (by e5).
+    $\onseg{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{x}{y}$ (by e4).
+    Hence the thesis (by e0, e5, e6).
+    End.
+
+    Case $k = m$ and $l < m$.
+    $\oned{X}{Y}{i + l}{x}{y}$ (by e5).
+
+    $\onseg{X(i + m)}{Y(i + m)}{X(i)}{Y(i)}{x}{y}$ (by e4).
+    Hence the thesis (by e0, e5, e6).
+    End.
+    Hence the thesis (by LessEq).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, SimplePolygon).
+  \end{proof}
+\end{forthel}
+\end{document}

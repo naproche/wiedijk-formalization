@@ -1,0 +1,876 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Separating Circuits}
+\author{Graph Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+On the sphere every circuit has two sides. For dart systems this can be said
+as follows. Each dart $u$ stands for the \emph{corner} between $u$ and the next
+dart $s(u)$. If we go around a face, the corner $u$ is followed by the corner
+$a(s(u))$. A set $Q$ of darts \emph{bounds} the set $W$ of corners if $W$
+consists of all corners of certain faces, $W$ contains $x$ but not $a(x)$ for
+$x \in Q$, and for all other edges $W$ contains both $z$ and $a(z)$ or neither
+of them. So $W$ is what lies to the left of $Q$, and exactly the edges of $Q$
+have $W$ on one side only.
+
+Theorem \emph{CircuitBounds}: every circuit of a planar system bounds a set of
+corners. The proof contracts the edges of the circuit one after the other until
+a loop is left. For loops this is the separation theorem of the file
+\emph{planar systems}.
+
+\begin{forthel}
+  [read \path{wiedijk/library/graph-theory/planar-systems.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The vertices after a contraction}
+
+We compare the cycle of a dart $u$ under $p$ with its cycle under the map $q$ that bridges $x$ and $y$: only the cycles of $x$ and $y$ are united.
+
+\begin{forthel}
+  Let $x,y,z$ denote objects. Let $u,v,w$ denote objects.
+  Let $B,D,M,Y,Z$ denote classes.
+  Let $p,q$ denote maps.
+
+  \begin{lemma}[KeptBack]
+    Let $D$ be a finite class. Assume that $p$ permutes $D$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $p$. Let $u \in D$. Assume $u \in \dom(p)$ and $p(u) \in Z$. Then $u \in Z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D \setminus Z$ is kept by $p$ (by KeptComplement).
+    Assume the contrary.
+    (2) $u \in D \setminus Z$ (by Difference).
+    (3) $p(u) \in D \setminus Z$ (by 1, 2, KeptValue).
+    Hence a contradiction (by 3, Difference).
+  \end{proof}
+
+  \begin{lemma}[BridgeKeptDown]
+    Assume that $p$ permutes $D$ and $x,y \in D$ and $x \neq y$ and $q$ bridges $x$ and $y$ in $p$ on $D$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $p$.
+    Assume ($x \in Z$ and $y \in Z$) or ($x \notin Z$ and $y \notin Z$). Then $Z \setminus \unp{x}{y}$ is kept by $q$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is kept by $p$ (by PermutesKept).
+    Take a map $r$ such that $r$ exchanges $x$ and $y$ in $p$ on $D$ (by 0, ExchangeExists).
+    (1) $r$ permutes $D$ (by ExchangePermutes).
+    (2) $q$ omits $x$ and $y$ from $r$ on $D$ (by 0, BridgeOmits).
+    (3) $Z$ is kept by $r$ (by ExchangeInside, ExchangeOutside).
+    Hence the thesis (by 1, 2, 3, OmitKeptDown).
+  \end{proof}
+
+  \begin{lemma}[BridgeCycleKept]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$ and $x,y \in D$ and $y \notin \qcy{p}{x}$ and $q$ bridges $x$ and $y$ in $p$ on $D$. Let $u \in D \setminus \unp{x}{y}$.
+    Then $\qcy{q}{u} \subseteq D \setminus \unp{x}{y}$ and $u \in \qcy{q}{u}$ and ($\qcy{q}{u}$ is kept by $p$ or $\qcy{q}{u} \cup \unp{x}{y}$ is kept by $p$).
+  \end{lemma}
+  \begin{proof}
+    (0) $x \neq y$ (by CycleOfSelf).
+    (1) $q$ permutes $D \setminus \unp{x}{y}$ (by 0, BridgePermutes).
+    (2) $D \setminus \unp{x}{y}$ is kept by $q$ (by 1, PermutesKept).
+    (3) $\qcy{q}{u} \subseteq D \setminus \unp{x}{y}$ and $\qcy{q}{u}$ is kept by $q$ (by 2, CycleOfLeast, CycleOfKept).
+    [prover vampire]
+    (4) $\qcy{q}{u}$ is kept by $p$ or $\qcy{q}{u} \cup \unp{x}{y}$ is kept by $p$ (by 3, BridgeKeptUp).
+    [prover eprover]
+    Hence the thesis (by 3, 4, CycleOfSelf).
+  \end{proof}
+
+  \begin{lemma}[BridgeCycleDown]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$ and $x,y \in D$ and $y \notin \qcy{p}{x}$ and $q$ bridges $x$ and $y$ in $p$ on $D$. Let $u,v \in D \setminus \unp{x}{y}$.
+    Assume $v \in \qcy{p}{u}$. Then $v \in \qcy{q}{u}$.
+  \end{lemma}
+  \begin{proof}
+
+    [prover vampire]
+    (1) $u \in \qcy{q}{u}$ and ($\qcy{q}{u}$ is kept by $p$ or $\qcy{q}{u} \cup \unp{x}{y}$ is kept by $p$) (by BridgeCycleKept).
+    [prover eprover]
+    (2) $v \neq x$ and $v \neq y$ (by PairOutside).
+    Case $\qcy{q}{u}$ is kept by $p$.
+
+    (3) $\qcy{p}{u} \subseteq \qcy{q}{u}$ (by 1, CycleOfLeast).
+    Hence the thesis (by 3, Subclass).
+    End.
+    Case $\qcy{q}{u} \cup \unp{x}{y}$ is kept by $p$.
+    (3) $\qcy{p}{u} \subseteq \qcy{q}{u} \cup \unp{x}{y}$ (by 1, Union, CycleOfLeast).
+    Hence the thesis (by 2, 3, Subclass, Union, UnorderedPair).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BridgeCycleMerge]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$ and $x,y \in D$ and $y \notin \qcy{p}{x}$ and $q$ bridges $x$ and $y$ in $p$ on $D$. Let $u,v \in D \setminus \unp{x}{y}$.
+    Assume $u \in \qcy{p}{x}$ and $v \in \qcy{p}{y}$. Then $v \in \qcy{q}{u}$.
+  \end{lemma}
+  \begin{proof}
+
+    [prover vampire]
+    (1) $\qcy{q}{u} \subseteq D \setminus \unp{x}{y}$ and $u \in \qcy{q}{u}$ and ($\qcy{q}{u}$ is kept by $p$ or $\qcy{q}{u} \cup \unp{x}{y}$ is kept by $p$) (by BridgeCycleKept).
+    [prover eprover]
+    (2) $v \neq x$ and $v \neq y$ (by PairOutside).
+    Case $\qcy{q}{u}$ is kept by $p$.
+    (3) $\qcy{p}{u} \subseteq \qcy{q}{u}$ (by 1, CycleOfLeast).
+    (4) $\qcy{p}{u} = \qcy{p}{x}$ (by CycleOfSame).
+
+    (5) $x \in \qcy{q}{u}$ (by 3, 4, CycleOfSelf, Subclass).
+    Hence a contradiction (by 1, 5, Subclass, PairOutside).
+    End.
+    Case $\qcy{q}{u} \cup \unp{x}{y}$ is kept by $p$.
+    (3) $y \in \qcy{q}{u} \cup \unp{x}{y}$ (by Union, UnorderedPair).
+    (4) $\qcy{p}{y} \subseteq \qcy{q}{u} \cup \unp{x}{y}$ (by 3, CycleOfLeast).
+    Hence the thesis (by 2, 4, Subclass, Union, UnorderedPair).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BridgeCycleUp]
+    Let $D$ be a finite set. Assume that $p$ permutes $D$ and $x,y \in D$ and $y \notin \qcy{p}{x}$ and $q$ bridges $x$ and $y$ in $p$ on $D$. Let $u \in D \setminus \unp{x}{y}$. Let $v \in \qcy{q}{u}$.
+    Then $v \in \qcy{p}{u}$ or ($u \in \qcy{p}{x} \cup \qcy{p}{y}$ and $v \in \qcy{p}{x} \cup \qcy{p}{y}$).
+  \end{lemma}
+  \begin{proof}
+    (0) $x \neq y$ and $D$ is kept by $p$ (by CycleOfSelf, PermutesKept).
+    (1) $u \in D$ and $u \neq x$ and $u \neq y$ (by PairOutside).
+    (2) $\qcy{p}{x}$ is kept by $p$ and $\qcy{p}{y}$ is kept by $p$ and $\qcy{p}{u}$ is kept by $p$ (by 0, 1, CycleOfKept).
+    (3) $\qcy{p}{x} \subseteq D$ and $\qcy{p}{y} \subseteq D$ and $\qcy{p}{u} \subseteq D$ (by 0, 1, CycleOfLeast).
+    Case $u \in \qcy{p}{x} \cup \qcy{p}{y}$.
+    (4) $\qcy{p}{x} \cup \qcy{p}{y}$ is kept by $p$ and $\qcy{p}{x} \cup \qcy{p}{y} \subseteq D$ (by 2, 3, KeptUnion, Union, Subclass).
+    (5) $x,y \in \qcy{p}{x} \cup \qcy{p}{y}$ (by CycleOfSelf, Union).
+
+    (6) $(\qcy{p}{x} \cup \qcy{p}{y}) \setminus \unp{x}{y}$ is kept by $q$ (by 0, 4, 5, BridgeKeptDown).
+    (7) $u \in (\qcy{p}{x} \cup \qcy{p}{y}) \setminus \unp{x}{y}$ (by 1, PairOutside).
+    (8) $\qcy{q}{u} \subseteq (\qcy{p}{x} \cup \qcy{p}{y}) \setminus \unp{x}{y}$ (by 6, 7, CycleOfLeast).
+    Hence the thesis (by 8, Subclass, PairOutside).
+    End.
+    Case $u \notin \qcy{p}{x} \cup \qcy{p}{y}$.
+    (4) $x \notin \qcy{p}{u}$ and $y \notin \qcy{p}{u}$.
+
+    Proof.
+    (a) If $x \in \qcy{p}{u}$ then $\qcy{p}{x} = \qcy{p}{u}$ (by 1, CycleOfSame).
+    (b) If $y \in \qcy{p}{u}$ then $\qcy{p}{y} = \qcy{p}{u}$ (by 1, CycleOfSame).
+    Hence the thesis (by a, b, CycleOfSelf, Union).
+    Qed.
+
+    (5) $\qcy{p}{u} \setminus \unp{x}{y}$ is kept by $q$ (by 0, 2, 3, 4, BridgeKeptDown).
+    (6) $u \in \qcy{p}{u} \setminus \unp{x}{y}$ (by 1, CycleOfSelf, PairOutside).
+    (7) $\qcy{q}{u} \subseteq \qcy{p}{u} \setminus \unp{x}{y}$ (by 5, 6, CycleOfLeast).
+    Hence the thesis (by 7, Subclass, PairOutside).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Sets of darts that bound a set of corners}
+
+A dart $u$ also stands for the corner between $u$ and $s(u)$. A set $W$ of corners consists of faces if with every corner it contains the next corner of the same face. The set $Q$ bounds $W$ if exactly the edges of $Q$ separate corners in $W$ from corners outside of $W$, and the darts of $Q$ have $W$ on the same side.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $B,D,Q$ denote classes. Let $W,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,h,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[MadeOfFaces]
+    $W$ consists of faces of $D$ under $s$ and $a$ iff for all $u \in D$ ($u \in \dom(s)$ and $s(u) \in \dom(a)$ and ($u \in W$ iff $a(s(u)) \in W$)).
+  \end{definition}
+
+  \begin{definition}[CutEdges]
+    $W$ is cut along $Q$ under $a$ iff for all $x \in Q$ ($x \in W$ and $x \in \dom(a)$ and $a(x) \notin W$).
+  \end{definition}
+
+  \begin{definition}[UncutEdges]
+    $W$ is uncut off $Q$ in $D$ under $a$ iff for all $z \in D$ if $z \notin Q$ then ($z \in \dom(a)$ and (if $a(z) \notin Q$ then ($z \in W$ iff $a(z) \in W$))).
+  \end{definition}
+
+  \begin{definition}[BoundsFaces]
+    $Q$ bounds $W$ in $D$ under $s$ and $a$ iff $W \subseteq D$ and $W$ consists of faces of $D$ under $s$ and $a$ and $W$ is cut along $Q$ under $a$ and $W$ is uncut off $Q$ in $D$ under $a$.
+  \end{definition}
+
+  \begin{lemma}[BoundsEdge]
+    Assume that $Q$ bounds $W$ in $D$ under $s$ and $a$. Let $x \in Q$. Then $x \in W$ and $x \in D$ and $x \in \dom(a)$ and $a(x) \notin W$.
+  \end{lemma}
+  \begin{proof}
+    (1) $W \subseteq D$ and $W$ is cut along $Q$ under $a$ (by BoundsFaces).
+    Hence the thesis (by 1, CutEdges, Subclass).
+  \end{proof}
+
+  \begin{lemma}[BoundsTurn]
+    Assume that $Q$ bounds $W$ in $D$ under $s$ and $a$. Let $u \in D$. Then $u \in \dom(s)$ and $s(u) \in \dom(a)$ and ($u \in W$ iff $a(s(u)) \in W$).
+  \end{lemma}
+  \begin{proof}
+    (1) $W$ consists of faces of $D$ under $s$ and $a$ (by BoundsFaces).
+    Hence the thesis (by 1, MadeOfFaces).
+  \end{proof}
+
+  \begin{lemma}[BoundsCross]
+    Assume that $Q$ bounds $W$ in $D$ under $s$ and $a$. Let $z$ be an element of $D$ such that $z \notin Q$. Then $z \in \dom(a)$ and (if $a(z) \notin Q$ then ($z \in W$ iff $a(z) \in W$)).
+  \end{lemma}
+  \begin{proof}
+    (1) $W$ is uncut off $Q$ in $D$ under $a$ (by BoundsFaces).
+    Hence the thesis (by 1, UncutEdges).
+  \end{proof}
+
+  \begin{lemma}[BoundsStep]
+    Assume $\qsys{D}{s}{a}$ and $Q$ bounds $W$ in $D$ under $s$ and $a$. Let $u \in D$. Then $u \in \dom(s)$ and $s(u) \in D$ and $s(u) \in \dom(a)$
+    and (if $s(u) \notin Q$ and $a(s(u)) \notin Q$ then ($u \in W$ iff $s(u) \in W$)).
+  \end{lemma}
+  \begin{proof}
+    (1) $u \in \dom(s)$ and $s(u) \in D$ and $s(u) \in \dom(a)$ (by SystemParts, KeptValue, ReverseValue).
+    (2) $u \in W$ iff $a(s(u)) \in W$ (by BoundsTurn).
+    (3) If $s(u) \notin Q$ and $a(s(u)) \notin Q$ then ($s(u) \in W$ iff $a(s(u)) \in W$) (by 1, BoundsCross).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[LoopBounds]
+    Assume $\qpl{D}{s}{a}$. Let $e \in D$. Assume $e \in \dom(a)$ and $a(e) \in \qcy{s}{e}$. Then there exists a class $W$ such that $\sing{e}$ bounds $W$ in $D$ under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by PlanarParts).
+    (1) $a(e) \in D$ and $a(e) \in \dom(a)$ and $a(e) \neq e$ and $a(a(e)) = e$ (by 0, ReverseValue).
+    (2) $e,a(e) \in \dom(s)$ (by 0, 1, KeptValue).
+    (3) For all $u \in D$ ($u \in \dom(s)$ and $s(u) \in D$ and $s(u) \in \dom(a)$ and $a(s(u)) \in D$ and $a(a(s(u))) = s(u)$ and $u \in \dom(a)$ and $a(u) \in D$) (by 0, KeptValue, ReverseValue).
+
+    Case $s(a(e)) = e$.
+    Take a class $W$ such that $W = D \setminus \sing{a(e)}$.
+    (4) $W \subseteq D$ (by Difference, Subclass).
+    (P) For all $x \in \sing{e}$ ($x \in W$ and $x \in \dom(a)$ and $a(x) \notin W$) (by 1, Difference, Singleton).
+    (5) For all $u \in D$ ($u \in \dom(s)$ and $s(u) \in \dom(a)$ and ($u \in W$ iff $a(s(u)) \in W$)).
+
+    Proof.
+    Let $u \in D$.
+    (a) $u \in \dom(s)$ and $s(u) \in \dom(a)$ and $a(s(u)) \in D$ and $a(a(s(u))) = s(u)$ (by 3).
+    (b) If $u = a(e)$ then $a(s(u)) = a(e)$.
+    (c) If $a(s(u)) = a(e)$ then $u = a(e)$.
+
+    Proof.
+    Assume $a(s(u)) = a(e)$.
+    (c1) $s(u) = e$ (by 1, a).
+    Hence the thesis (by 0, 1, c1, PermutesInjective).
+    Qed.
+
+    Hence the thesis (by a, b, c, Difference, Singleton).
+    Qed.
+
+    (6) For all $z \in D$ if $z \notin \sing{e}$ then ($z \in \dom(a)$ and (if $a(z) \notin \sing{e}$ then ($z \in W$ iff $a(z) \in W$))).
+
+    Proof.
+    Let $z \in D$. Assume $z \notin \sing{e}$.
+    (a) $z \in \dom(a)$ and $a(z) \in D$ and $a(a(z)) = z$ (by 0, ReverseValue).
+    Hence the thesis (by 1, a, Difference, Singleton).
+    Qed.
+
+    (R) $W$ is cut along $\sing{e}$ under $a$ (by P, CutEdges).
+    (S) $W$ consists of faces of $D$ under $s$ and $a$ (by 5, MadeOfFaces).
+    (T) $W$ is uncut off $\sing{e}$ in $D$ under $a$ (by 6, UncutEdges).
+    (7) $\sing{e}$ bounds $W$ in $D$ under $s$ and $a$ (by 4, R, S, T, BoundsFaces).
+    Hence the thesis (by 7).
+    End.
+
+    Case $s(e) = a(e)$.
+    (4) $\sing{e} \subseteq D$ (by Singleton, Subclass).
+    (P) For all $x \in \sing{e}$ ($x \in \sing{e}$ and $x \in \dom(a)$ and $a(x) \notin \sing{e}$) (by 1, Singleton).
+    (5) For all $u \in D$ ($u \in \dom(s)$ and $s(u) \in \dom(a)$ and ($u \in \sing{e}$ iff $a(s(u)) \in \sing{e}$)).
+
+    Proof.
+    Let $u \in D$.
+    (a) $u \in \dom(s)$ and $s(u) \in \dom(a)$ and $a(s(u)) \in D$ and $a(a(s(u))) = s(u)$ (by 3).
+    (b) If $u = e$ then $a(s(u)) = e$ (by 1).
+    (c) If $a(s(u)) = e$ then $u = e$.
+
+    Proof.
+    Assume $a(s(u)) = e$.
+    (c1) $s(u) = a(e)$ (by a).
+    Hence the thesis (by 0, c1, PermutesInjective).
+    Qed.
+
+    Hence the thesis (by a, b, c, Singleton).
+    Qed.
+
+    (6) For all $z \in D$ if $z \notin \sing{e}$ then ($z \in \dom(a)$ and (if $a(z) \notin \sing{e}$ then ($z \in \sing{e}$ iff $a(z) \in \sing{e}$))) (by 3).
+    (R) $\sing{e}$ is cut along $\sing{e}$ under $a$ (by P, CutEdges).
+    (S) $\sing{e}$ consists of faces of $D$ under $s$ and $a$ (by 5, MadeOfFaces).
+    (T) $\sing{e}$ is uncut off $\sing{e}$ in $D$ under $a$ (by 6, UncutEdges).
+
+    (7) $\sing{e}$ bounds $\sing{e}$ in $D$ under $s$ and $a$ (by 4, R, S, T, BoundsFaces).
+    Hence the thesis (by 7).
+    End.
+    Case $s(a(e)) \neq e$ and $s(e) \neq a(e)$.
+    (4) $e$ is looping in $D$ under $s$ and $a$ (by 2, Loop).
+    Take a map $t$ such that $t$ bridges $e$ and $a(e)$ in $s$ on $D$ (by 0, 1, BridgeExists).
+
+    Take a class $B$ such that $B = D \setminus \unp{e}{a(e)}$.
+    Take a class $Z$ such that $Z$ halves $D$ at $e$ under $s$ and $a$ by $t$ (by 4, LoopSeparates).
+    (H) $Z \subseteq B$ and $s(e) \in Z$ and $s(a(e)) \notin Z$ and $Z$ is kept by $t$ and $Z$ is kept by $a$ (by HalvesAt).
+    (5) $B$ is finite and $t$ permutes $B$ and $a$ reverses $B$ and $B$ is kept by $a$ (by 0, BridgeSystem, SystemParts).
+    [prover vampire]
+
+    (6) $s(e) \neq e$ and $s(a(e)) \neq a(e)$ and $s(a(e)) \in B$ (by 0, 4, LoopTurns, PairOutside).
+    [prover eprover]
+    Take a class $W$ such that $W = Z \cup \sing{e}$.
+    (O) $W \subseteq D$ (by Union, Singleton, PairOutside, Subclass).
+    (7) For all $x \in \sing{e}$ ($x \in W$ and $x \in \dom(a)$ and $a(x) \notin W$) (by 1, Union, Singleton, PairOutside, Subclass).
+    (8) For all $z \in D$ if $z \notin \sing{e}$ then ($z \in \dom(a)$ and (if $a(z) \notin \sing{e}$ then ($z \in W$ iff $a(z) \in W$))).
+
+    Proof.
+    Let $z \in D$. Assume $z \notin \sing{e}$.
+    (a) $z \in \dom(a)$ and $a(z) \in D$ and $a(a(z)) = z$ and $z \neq e$ (by 0, ReverseValue, Singleton).
+    (b) If $z \in Z$ then $a(z) \in Z$ (by KeptValue).
+    (c) If $a(z) \in Z$ then $z \in Z$ (by a, KeptValue).
+    Hence the thesis (by a, b, c, Union, Singleton).
+    Qed.
+
+    (9) For all $u \in D$ ($u \in \dom(s)$ and $s(u) \in \dom(a)$ and ($u \in W$ iff $a(s(u)) \in W$)).
+
+    Proof.
+    Let $u \in D$.
+    (a) $u \in \dom(s)$ and $s(u) \in D$ and $s(u) \in \dom(a)$ and $a(s(u)) \in D$ and $a(a(s(u))) = s(u)$ (by 3).
+    (b) If $s(u) \in Z$ then $a(s(u)) \in Z$ (by KeptValue).
+    (c) If $a(s(u)) \in Z$ then $s(u) \in Z$ (by a, KeptValue).
+    Case $u = e$.
+    Hence the thesis (by a, b, Union, Singleton).
+    End.
+
+    Case $u = a(e)$.
+    (d) $a(s(u)) \neq e$ (by 6, a).
+    (e) $u \notin W$ (by 1, Union, Singleton, PairOutside, Subclass).
+    Hence the thesis (by a, c, d, e, Union, Singleton).
+    End.
+    Case $u \neq e$ and $u \neq a(e)$.
+    (d) $u \in B$ and $u \in \dom(t)$ and (if $s(u) \neq e$ and $s(u) \neq a(e)$ then $t(u) = s(u)$) and (if $s(u) = e$ then $t(u) = s(a(e))$) and (if $s(u) = a(e)$ then $t(u) = s(e)$) (by 2, 6, PairOutside, BridgeValue).
+    (e) If $u \in Z$ then $t(u) \in Z$ (by KeptValue).
+
+    (f) If $t(u) \in Z$ then $u \in Z$ (by 5, d, KeptBack).
+    Case $s(u) = e$.
+    (g) $u \notin W$ (by d, e, Union, Singleton).
+    (h) $a(s(u)) \notin W$ (by 7, Singleton).
+    Hence the thesis (by a, g, h).
+    End.
+    Case $s(u) = a(e)$.
+    (g) $u \in W$ (by d, f, Union).
+
+    (h) $a(s(u)) \in W$ (by 1, Union, Singleton).
+    Hence the thesis (by a, g, h).
+    End.
+    Case $s(u) \neq e$ and $s(u) \neq a(e)$.
+    (g) $a(s(u)) \neq e$ (by a).
+    Hence the thesis (by a, b, c, d, e, f, g, Union, Singleton).
+    End.
+    End.
+    Qed.
+
+    (R) $W$ is cut along $\sing{e}$ under $a$ (by 7, CutEdges).
+    (S) $W$ consists of faces of $D$ under $s$ and $a$ (by 9, MadeOfFaces).
+    (T) $W$ is uncut off $\sing{e}$ in $D$ under $a$ (by 8, UncutEdges).
+    (10) $\sing{e}$ bounds $W$ in $D$ under $s$ and $a$ (by O, R, S, T, BoundsFaces).
+    Hence the thesis (by 10).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Undoing a contraction}
+
+Suppose that $Q$ bounds $W$ after the edge of $x$ has been contracted, and that $x$ together with $Q$ is again a circuit. Then $Q \cup \sing{x}$ bounds the same corners, together with $x$ itself.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $B,D,Q$ denote classes. Let $W,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,h,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[ExtendsCircuit]
+    $x$ extends $Q$ under $s$ and $a$ iff $x \in \dom(a)$ and there exists $w \in Q$ such that $w \in \dom(a)$ and $a(w) \in \qcy{s}{x}$ and there exists $y \in Q$ such that $y \in \qcy{s}{a(x)}$
+    and for all $z \in Q$ ($z \in \dom(a)$ and $z \notin \qcy{s}{x}$ and $a(z) \notin \qcy{s}{a(x)}$).
+  \end{definition}
+
+  \begin{definition}[LiftSetting]
+    $\qls{x}{Q}{W}{t}{D}{s}{a}$ iff $\qsys{D}{s}{a}$ and $x \in D$ and $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$ and $t$ bridges $x$ and $a(x)$ in $s$ on $D$ and $x$ extends $Q$ under $s$ and $a$ and $Q$ bounds $W$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$.
+  \end{definition}
+
+  \begin{definition}[PrecedesDart]
+    $u$ precedes $x$ under $s$ iff $u \in \dom(s)$ and $s(u) = x$.
+  \end{definition}
+
+  \begin{lemma}[LiftBefore]
+    Assume $\qls{x}{Q}{W}{t}{D}{s}{a}$ and $x \in \dom(a)$. Let $u \in D \setminus \unp{x}{a(x)}$. Assume that $u$ precedes $x$ under $s$. Then $u \notin W$.
+  \end{lemma}
+  \begin{proof}
+    (S) $\qsys{D}{s}{a}$ and $x \in D$ and $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$ and $t$ bridges $x$ and $a(x)$ in $s$ on $D$ and $x$ extends $Q$ under $s$ and $a$ and $Q$ bounds $W$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$ (by LiftSetting).
+    (S0) $u \in \dom(s)$ and $s(u) = x$ (by PrecedesDart).
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    Take a class $B$ such that $B = D \setminus \unp{x}{a(x)}$.
+    (1) $\qsys{B}{t}{a}$ (by BridgeSystem).
+
+    (2) $\qcy{s}{x}$ is a cycle of $s$ and $\qcy{s}{x} \subseteq D$ and $\qcy{s}{x}$ is kept by $s$ (by 0, CycleOfCycle, CycleKept).
+    Take $w \in Q$ such that $w \in \dom(a)$ and $a(w) \in \qcy{s}{x}$ (by ExtendsCircuit).
+    (3) For all $z \in Q$ ($z \in \dom(a)$ and $z \notin \qcy{s}{x}$ and $a(z) \notin \qcy{s}{a(x)}$) (by ExtendsCircuit).
+    Assume the contrary.
+    Define $Z = \{z \in \qcy{s}{x} \mid z \notin W$ and $z \neq x \}$.
+    (4) $a(w) \in Z$.
+
+    Proof.
+    (a) $w \in B$ and $a(w) \notin W$ (by BoundsEdge).
+    (b) $a(w) \in B$ (by 1, a, SystemParts, ReverseValue).
+    Hence the thesis (by a, b, PairOutside).
+    Qed.
+
+    (5) For all $z \in Z$ ($z \in \dom(s)$ and $s(z) \in Z$).
+
+    Proof.
+    Let $z \in Z$.
+    (a) $z \in \qcy{s}{x}$ and $z \notin W$ and $z \neq x$.
+    (b) $z \in \dom(s)$ and $s(z) \in \qcy{s}{x}$ and $z \in D$ (by 2, a, KeptValue, Subclass).
+    (c) $z \neq a(x)$ and $s(z) \neq a(x)$ (by a, b).
+    (d) $s(z) \neq x$.
+
+    Proof.
+    Assume the contrary.
+    (d1) $u \in D$ (by PairOutside).
+    (d2) $z = u$ (by 0, b, d1, PermutesInjective).
+    Hence a contradiction (by a, d2).
+    Qed.
+
+    (e) $z \in B$ (by a, b, c, PairOutside).
+    (f) $t(z) = s(z)$ (by a, b, c, d, BridgeValue).
+    (g) $z \in \dom(t)$ and $t(z) \in \dom(a)$ and ($z \in W$ iff $a(t(z)) \in W$) (by e, BoundsTurn).
+    (h) $a(t(z)) \notin Q$ (by a, g, BoundsEdge).
+    (i) $t(z) \notin Q$ (by 3, b, f).
+    (j) $t(z) \notin W$ (by 1, a, e, h, i, BoundsStep).
+    Hence the thesis (by b, d, f, j).
+    Qed.
+
+    (6) $Z$ is kept by $s$ (by 5, KeptUnder).
+    (7) $\qcy{s}{x} \subseteq Z$ (by 2, 4, 6, CycleInside).
+    (8) $x \in Z$ (by 7, CycleOfSelf, Subclass).
+    Hence a contradiction (by 8).
+  \end{proof}
+
+  \begin{lemma}[LiftAfter]
+    Assume $\qls{x}{Q}{W}{t}{D}{s}{a}$ and $x \in \dom(a)$. Let $u \in D \setminus \unp{x}{a(x)}$. Assume $u \in \dom(s)$ and $s(u) = a(x)$. Then $u \in W$.
+  \end{lemma}
+  \begin{proof}
+    (S) $\qsys{D}{s}{a}$ and $x \in D$ and $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$ and $t$ bridges $x$ and $a(x)$ in $s$ on $D$ and $x$ extends $Q$ under $s$ and $a$ and $Q$ bounds $W$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$ (by LiftSetting).
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    Take a class $B$ such that $B = D \setminus \unp{x}{a(x)}$.
+    (1) $\qsys{B}{t}{a}$ and $W \subseteq B$ (by BridgeSystem, BoundsFaces).
+    (A) $a(x) \in D$ (by 0, ReverseValue).
+    (2) $\qcy{s}{a(x)}$ is a cycle of $s$ and $\qcy{s}{a(x)} \subseteq D$ and $\qcy{s}{a(x)}$ is kept by $s$ (by 0, A, CycleOfCycle, CycleKept).
+
+    (C) $x \notin \qcy{s}{a(x)}$ (by NonloopTurns).
+    Take $y \in Q$ such that $y \in \qcy{s}{a(x)}$ (by ExtendsCircuit).
+    (3) For all $z \in Q$ ($z \in \dom(a)$ and $z \notin \qcy{s}{x}$ and $a(z) \notin \qcy{s}{a(x)}$) (by ExtendsCircuit).
+    Assume the contrary.
+    Define $Z = \{z \in \qcy{s}{a(x)} \mid z \in W \}$.
+    (4) $y \in Z$ (by BoundsEdge).
+    (5) For all $z \in Z$ ($z \in \dom(s)$ and $s(z) \in Z$).
+
+    Proof.
+    Let $z \in Z$.
+    (a) $z \in \qcy{s}{a(x)}$ and $z \in W$ and $z \in B$ (by 1, Subclass).
+    (b) $z \in \dom(s)$ and $s(z) \in \qcy{s}{a(x)}$ and $z \in D$ (by 2, a, KeptValue, Subclass).
+    (c) $z \neq x$ and $z \neq a(x)$ and $s(z) \neq x$ (by C, a, b, PairOutside).
+    (d) $s(z) \neq a(x)$.
+
+    Proof.
+    Assume the contrary.
+    (d1) $u \in D$ (by PairOutside).
+    (d2) $z = u$ (by 0, b, d1, PermutesInjective).
+    Hence a contradiction (by a, d2).
+    Qed.
+
+    (e) $t(z) = s(z)$ (by b, c, d, BridgeValue).
+    (f) $z \in \dom(t)$ and $t(z) \in \dom(a)$ and ($z \in W$ iff $a(t(z)) \in W$) (by a, BoundsTurn).
+    (g) $t(z) \in B$ and $a(a(t(z))) = t(z)$ (by 1, a, SystemParts, KeptValue, ReverseValue).
+    (h) $a(t(z)) \notin Q$ (by 3, b, e, g).
+    (i) If $t(z) \notin Q$ then $t(z) \in W$ (by 1, a, h, BoundsStep).
+    (j) $t(z) \in W$ (by i, BoundsEdge).
+    Hence the thesis (by b, e, j).
+    Qed.
+
+    (6) $Z$ is kept by $s$ (by 5, KeptUnder).
+    (7) $\qcy{s}{a(x)} \subseteq Z$ (by 2, 4, 6, CycleInside).
+    (8) $a(x) \in Z$ (by 7, CycleOfSelf, Subclass).
+    Hence a contradiction (by 1, 8, PairOutside, Subclass).
+  \end{proof}
+
+  \begin{definition}[OpensInto]
+    $x$ opens into $W$ under $s$ and $a$ iff $x \in \dom(a)$ and $x,a(x) \in \dom(s)$ and $s(x),s(a(x)) \in \dom(a)$ and $s(x) \neq x$ and $s(a(x)) \neq a(x)$
+    and $a(s(x)) \in W$ and $a(s(a(x))) \notin W$ and $a(s(a(x))) \neq x$.
+  \end{definition}
+
+  \begin{lemma}[LiftTurns]
+    Assume $\qsys{D}{s}{a}$. Let $x \in D$. Assume $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$. Assume that $t$ bridges $x$ and $a(x)$ in $s$ on $D$ and $x$ extends $Q$ under $s$ and $a$
+    and $Q$ bounds $W$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$. Then $x$ opens into $W$ under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (L) $\qls{x}{Q}{W}{t}{D}{s}{a}$ (by LiftSetting).
+    [prover vampire]
+    (P) For all $u \in D \setminus \unp{x}{a(x)}$ if $u$ precedes $x$ under $s$ then $u \notin W$ (by L, LiftBefore).
+    [prover eprover]
+    [prover vampire]
+
+    (R) For all $u \in D \setminus \unp{x}{a(x)}$ if $u \in \dom(s)$ and $s(u) = a(x)$ then $u \in W$ (by L, LiftAfter).
+    [prover eprover]
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    Take a class $B$ such that $B = D \setminus \unp{x}{a(x)}$.
+    (1) $a(x) \in D$ and $a(a(x)) = x$ (by 0, ReverseValue).
+
+    (2) $\qsys{B}{t}{a}$ (by BridgeSystem).
+    (3) $x,a(x) \in \dom(s)$ and $s(a(x)) \neq x$ and $s(x) \neq a(x)$ (by NonloopTurns).
+    (4) $s(x) \in D$ and $s(a(x)) \in D$ and $s(x),s(a(x)) \in \dom(a)$ and $a(a(s(a(x)))) = s(a(x))$ (by 0, 1, KeptValue, ReverseValue).
+    Take $w \in Q$ such that $w \in \dom(a)$ and $a(w) \in \qcy{s}{x}$ (by ExtendsCircuit).
+    Take $y \in Q$ such that $y \in \qcy{s}{a(x)}$ (by ExtendsCircuit).
+
+    (5) $w \in B$ and $y \in B$ (by BoundsEdge).
+    (6) $a(w) \in B$ (by 2, 5, SystemParts, ReverseValue).
+    (7) $\qcy{s}{x}$ is a cycle of $s$ and $\qcy{s}{a(x)}$ is a cycle of $s$ (by 0, 1, CycleOfCycle).
+    (8) $s(x) \neq x$ (by 6, 7, PairOutside, CycleOfSelf, CycleMoves).
+    (9) $s(a(x)) \neq a(x)$ (by 5, 7, PairOutside, CycleOfSelf, CycleMoves).
+    (10) $a(s(x)) \in W$.
+
+    Proof.
+    Take $u \in D$ such that $s(u) = a(x)$ (by 0, 1, PermutesOnto).
+    (a) $u \in \dom(s)$ and $u \neq x$ and $u \neq a(x)$ (by 0, 3, 9, KeptValue).
+    (b) $u \in B$ and $u \in W$ (by R, a, PairOutside).
+    (c) $u \in \dom(t)$ and $t(u) = s(x)$ (by 8, a, BridgeValue).
+    Hence the thesis (by b, c, BoundsTurn).
+    Qed.
+
+    (11) $a(s(a(x))) \notin W$.
+
+    Proof.
+    Take $u \in D$ such that $s(u) = x$ (by 0, PermutesOnto).
+    (a) $u \in \dom(s)$ and $u \neq x$ and $u \neq a(x)$ (by 0, 3, 8, KeptValue).
+    (b) $u \in B$ and $u \notin W$ (by P, a, PairOutside, PrecedesDart).
+    (c) $u \in \dom(t)$ and $t(u) = s(a(x))$ (by 9, a, BridgeValue).
+    Hence the thesis (by b, c, BoundsTurn).
+    Qed.
+
+    (12) $a(s(a(x))) \neq x$ (by 4, 9).
+    Hence the thesis (by 3, 4, 8, 9, 10, 11, 12, OpensInto).
+  \end{proof}
+
+  \begin{lemma}[BoundsLift]
+    Assume $\qsys{D}{s}{a}$. Let $x \in D$. Assume $x \in \dom(a)$ and $a(x) \notin \qcy{s}{x}$. Assume that $t$ bridges $x$ and $a(x)$ in $s$ on $D$ and $x$ extends $Q$ under $s$ and $a$
+    and $Q$ bounds $W$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$. Then $Q \cup \sing{x}$ bounds $W \cup \sing{x}$ in $D$ under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (L) $\qls{x}{Q}{W}{t}{D}{s}{a}$ (by LiftSetting).
+    [prover vampire]
+    (P) For all $u \in D \setminus \unp{x}{a(x)}$ if $u$ precedes $x$ under $s$ then $u \notin W$ (by L, LiftBefore).
+    [prover eprover]
+    [prover vampire]
+    (R) For all $u \in D \setminus \unp{x}{a(x)}$ if $u \in \dom(s)$ and $s(u) = a(x)$ then $u \in W$ (by L, LiftAfter).
+    [prover eprover]
+    [prover vampire]
+
+    (S) $x$ opens into $W$ under $s$ and $a$ (by LiftTurns).
+    [prover eprover]
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    Take a class $B$ such that $B = D \setminus \unp{x}{a(x)}$.
+
+    (1) $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(a(x)) = x$ and $a(x) \neq x$ (by 0, ReverseValue).
+    (2) $\qsys{B}{t}{a}$ and $W \subseteq B$ (by BridgeSystem, BoundsFaces).
+    (3) $x,a(x) \in \dom(s)$ and $s(x),s(a(x)) \in \dom(a)$ and $s(x) \neq x$ and $s(a(x)) \neq a(x)$ and $a(s(x)) \in W$ and $a(s(a(x))) \notin W$ and $a(s(a(x))) \neq x$ (by S, OpensInto).
+    (4) $x \notin W$ and $a(x) \notin W$ (by 2, PairOutside, Subclass).
+    (5) For all $z \in Q \cup \sing{x}$ ($z \in W \cup \sing{x}$ and $z \in \dom(a)$ and $a(z) \notin W \cup \sing{x}$).
+
+    Proof.
+    Let $z \in Q \cup \sing{x}$.
+    Case $z = x$.
+    Hence the thesis (by 1, 4, Union, Singleton).
+    End.
+    Case $z \neq x$.
+
+    (a) $z \in Q$ (by Union, Singleton).
+    (b) $z \in W$ and $z \in \dom(a)$ and $a(z) \notin W$ and $z \in B$ (by a, BoundsEdge).
+    (c) $a(z) \in B$ (by 2, b, SystemParts, ReverseValue).
+    Hence the thesis (by b, c, PairOutside, Union, Singleton).
+    End.
+    Qed.
+
+    (6) For all $u \in D$ ($u \in \dom(s)$ and $s(u) \in \dom(a)$ and ($u \in W \cup \sing{x}$ iff $a(s(u)) \in W \cup \sing{x}$)).
+
+    Proof.
+    Let $u \in D$.
+    (a) $u \in \dom(s)$ and $s(u) \in D$ and $s(u) \in \dom(a)$ and $a(a(s(u))) = s(u)$ (by 0, KeptValue, ReverseValue).
+    Case $u = x$.
+    Hence the thesis (by 3, Union, Singleton).
+    End.
+
+    Case $u = a(x)$.
+    Hence the thesis (by 1, 3, 4, Union, Singleton).
+    End.
+    Case $u \neq x$ and $u \neq a(x)$.
+    (b) $u \in B$ (by PairOutside).
+    Case $s(u) = x$.
+
+    (c) $u \notin W$ (by P, a, b, PrecedesDart).
+    Hence the thesis (by 1, 4, a, c, Union, Singleton).
+    End.
+    Case $s(u) = a(x)$.
+    (c) $u \in W$ (by R, a, b).
+    Hence the thesis (by 1, a, c, Union, Singleton).
+    End.
+
+    Case $s(u) \neq x$ and $s(u) \neq a(x)$.
+    (c) $u \in \dom(t)$ and $t(u) = s(u)$ (by BridgeValue).
+    (d) $u \in W$ iff $a(s(u)) \in W$ (by b, c, BoundsTurn).
+    (e) $a(s(u)) \neq x$ (by a).
+    Hence the thesis (by a, d, e, Union, Singleton).
+    End.
+    End.
+    Qed.
+
+    (7) For all $z \in D$ if $z \notin Q \cup \sing{x}$ then ($z \in \dom(a)$ and (if $a(z) \notin Q \cup \sing{x}$ then ($z \in W \cup \sing{x}$ iff $a(z) \in W \cup \sing{x}$))).
+
+    Proof.
+    Let $z \in D$. Assume $z \notin Q \cup \sing{x}$.
+    (a) $z \in \dom(a)$ and $a(a(z)) = z$ and $z \notin Q$ and $z \neq x$ (by 0, ReverseValue, Union, Singleton).
+    (b) If $a(z) \notin Q \cup \sing{x}$ then ($z \in W \cup \sing{x}$ iff $a(z) \in W \cup \sing{x}$).
+
+    Proof.
+    Assume $a(z) \notin Q \cup \sing{x}$.
+    (b1) $a(z) \notin Q$ and $a(z) \neq x$ (by Union, Singleton).
+    (b2) $z \in B$ (by a, b1, PairOutside).
+    (b3) $z \in W$ iff $a(z) \in W$ (by a, b1, b2, BoundsCross).
+    Hence the thesis (by a, b1, b3, Union, Singleton).
+    Qed.
+
+    Hence the thesis (by a, b).
+    Qed.
+
+    (8) $W \cup \sing{x} \subseteq D$ (by 2, Union, Singleton, PairOutside, Subclass).
+    (9) $W \cup \sing{x}$ is cut along $Q \cup \sing{x}$ under $a$ (by 5, CutEdges).
+    (10) $W \cup \sing{x}$ consists of faces of $D$ under $s$ and $a$ (by 6, MadeOfFaces).
+    (11) $W \cup \sing{x}$ is uncut off $Q \cup \sing{x}$ in $D$ under $a$ (by 7, UncutEdges).
+    Hence the thesis (by 8, 9, 10, 11, BoundsFaces).
+  \end{proof}
+\end{forthel}
+
+
+\section{Circuits}
+
+The map $h$ traces $Q$ if $h$ runs once through all darts of $Q$ such that every dart ends at the vertex where the next dart begins, and no vertex is met twice. In a planar system every such circuit bounds some $W$. We contract the edges of $Q$ one by one until a loop is left; loops separate by \emph{LoopSeparates}.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $B,D,W,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,h,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[FollowsCircuit]
+    Let $Q$ be a class. $h$ follows $Q$ under $s$ and $a$ iff for all $x \in Q$ ($x \in \dom(a)$ and $x \in \dom(h)$ and $a(x) \notin Q$ and $h(x) \in \qcy{s}{a(x)}$).
+  \end{definition}
+
+  \begin{definition}[ScatteredDarts]
+    Let $Q$ be a class. $Q$ is scattered under $s$ iff for all $x,y \in Q$ if $y \in \qcy{s}{x}$ then $y = x$.
+  \end{definition}
+
+  \begin{definition}[Traces]
+    Let $Q$ be a class. $h$ traces $Q$ in $D$ under $s$ and $a$ iff $Q \subseteq D$ and $Q$ is a cycle of $h$ and $h$ permutes $Q$ and $h$ follows $Q$ under $s$ and $a$ and $Q$ is scattered under $s$.
+  \end{definition}
+
+  \begin{lemma}[TracesParts]
+    Let $Q$ be a class. Assume that $h$ traces $Q$ in $D$ under $s$ and $a$. Then $Q \subseteq D$ and $Q$ is a cycle of $h$ and $h$ permutes $Q$ and $h$ follows $Q$ under $s$ and $a$ and $Q$ is scattered under $s$.
+  \end{lemma}
+
+  \begin{lemma}[TracesNext]
+    Let $Q$ be a class. Assume that $h$ traces $Q$ in $D$ under $s$ and $a$. Let $x \in Q$. Then $x \in \dom(a)$ and $x \in \dom(h)$ and $h(x) \in Q$ and $a(x) \notin Q$ and $h(x) \in \qcy{s}{a(x)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $h$ follows $Q$ under $s$ and $a$ and $h$ permutes $Q$ (by TracesParts).
+    (2) $x \in \dom(a)$ and $x \in \dom(h)$ and $a(x) \notin Q$ and $h(x) \in \qcy{s}{a(x)}$ (by 1, FollowsCircuit).
+    (3) $h(x) \in Q$ (by 1, PermutesKept, KeptValue).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{lemma}[TracesOnce]
+    Let $Q$ be a class. Assume that $h$ traces $Q$ in $D$ under $s$ and $a$. Let $x,y \in Q$. Assume $y \in \qcy{s}{x}$. Then $y = x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Q$ is scattered under $s$ (by TracesParts).
+    Hence the thesis (by 1, ScatteredDarts).
+  \end{proof}
+
+  \begin{lemma}[TracesExtends]
+    Let $Q$ be a class. Assume $\qsys{D}{s}{a}$ and $h$ traces $Q$ in $D$ under $s$ and $a$. Let $x \in Q$. Assume $h(x) \neq x$.
+    Then $a(x) \notin \qcy{s}{x}$ and $x$ extends $Q \setminus \sing{x}$ under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by SystemParts).
+    (1) $Q \subseteq D$ and $Q$ is a cycle of $h$ and $h$ permutes $Q$ (by TracesParts).
+    (A) $Q$ is finite (by 0, 1, SubclassFinite).
+    (2) $x \in D$ and $x \in \dom(a)$ and $h(x) \in Q$ and $h(x) \in \qcy{s}{a(x)}$ and $a(x) \in D$ (by 0, 1, TracesNext, ReverseValue, Subclass).
+    (3) $a(x) \notin \qcy{s}{x}$.
+
+    Proof.
+    Assume the contrary.
+    (a) $\qcy{s}{a(x)} = \qcy{s}{x}$ (by 0, 2, CycleOfSame).
+    (b) $h(x) = x$ (by 2, a, TracesOnce).
+    Hence a contradiction.
+    Qed.
+
+    Take $w \in Q$ such that $h(w) = x$ (by 1, A, PermutesOnto).
+    (4) $w \neq x$ and $w \in \dom(a)$ and $a(w) \in D$ and $x \in \qcy{s}{a(w)}$ (by 0, 1, TracesNext, ReverseValue, Subclass).
+    (5) $a(w) \in \qcy{s}{x}$ (by 0, 4, CycleOfSame, CycleOfSelf).
+    (6) $w \in Q \setminus \sing{x}$ and $h(x) \in Q \setminus \sing{x}$ (by 2, 4, Difference, Singleton).
+    (7) For all $z \in Q \setminus \sing{x}$ ($z \in \dom(a)$ and $z \notin \qcy{s}{x}$ and $a(z) \notin \qcy{s}{a(x)}$).
+
+    Proof.
+    Let $z \in Q \setminus \sing{x}$.
+    (a) $z \in Q$ and $z \neq x$ (by Difference, Singleton).
+    (b) $z \in \dom(a)$ and $z \in \dom(h)$ and $h(z) \in Q$ and $h(z) \in \qcy{s}{a(z)}$ and $x \in \dom(h)$ (by a, TracesNext).
+    (c) $z \notin \qcy{s}{x}$ (by a, TracesOnce).
+    (d) $a(z) \notin \qcy{s}{a(x)}$.
+
+    Proof.
+    Assume the contrary.
+    (d1) $\qcy{s}{a(z)} = \qcy{s}{a(x)}$ (by 0, 2, CycleOfSame).
+    (d2) $\qcy{s}{a(x)} = \qcy{s}{h(x)}$ (by 0, 2, CycleOfSame).
+    (d3) $h(z) = h(x)$ (by 2, b, d1, d2, TracesOnce).
+    Hence a contradiction (by 1, a, d3, PermutesInjective).
+    Qed.
+
+    Hence the thesis (by b, c, d).
+    Qed.
+
+    (8) $x$ extends $Q \setminus \sing{x}$ under $s$ and $a$ (by 2, 4, 5, 6, 7, ExtendsCircuit).
+    Hence the thesis (by 3, 8).
+  \end{proof}
+
+  \begin{lemma}[TracesShorter]
+    Let $Q$ be a class. Assume $\qsys{D}{s}{a}$ and $h$ traces $Q$ in $D$ under $s$ and $a$. Let $x \in Q$. Assume $h(x) \neq x$. Assume that $x \in \dom(a)$ and $t$ bridges $x$ and $a(x)$ in $s$ on $D$
+    and $g$ skips $x$ in $h$ on $Q$. Then $g$ traces $Q \setminus \sing{x}$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by SystemParts).
+    (1) $Q \subseteq D$ and $Q$ is a cycle of $h$ and $h$ permutes $Q$ (by TracesParts).
+    (2) $x \in D$ and $x \in \dom(a)$ and $x \in \dom(h)$ and $h(x) \in Q$ and $h(x) \in \qcy{s}{a(x)}$ and $a(x) \in D$ and $a(x) \notin Q$ (by 0, 1, TracesNext, ReverseValue, Subclass).
+    (S) $Q$ is a set and $Q \subseteq Q$ (by 1, CycleKept, SubclassReflexive).
+    (R) $Q \setminus \sing{x}$ is a cycle of $g$ (by 1, 2, S, SkipCycle).
+
+    (3) $a(x) \notin \qcy{s}{x}$ (by TracesExtends).
+    [prover vampire]
+    (K) For all $u,v \in D \setminus \unp{x}{a(x)}$ if $v \in \qcy{s}{u}$ then $v \in \qcy{t}{u}$ (by 0, 2, 3, BridgeCycleDown).
+    [prover eprover]
+    [prover vampire]
+
+    (L) For all $u,v \in D \setminus \unp{x}{a(x)}$ if $u \in \qcy{s}{x}$ and $v \in \qcy{s}{a(x)}$ then $v \in \qcy{t}{u}$ (by 0, 2, 3, BridgeCycleMerge).
+    [prover eprover]
+    [prover vampire]
+    (M) For all $u \in D \setminus \unp{x}{a(x)}$ and all $v \in \qcy{t}{u}$ ($v \in \qcy{s}{u}$ or ($u \in \qcy{s}{x} \cup \qcy{s}{a(x)}$ and $v \in \qcy{s}{x} \cup \qcy{s}{a(x)}$)) (by 0, 2, 3, BridgeCycleUp).
+    [prover eprover]
+
+    Take a class $B$ such that $B = D \setminus \unp{x}{a(x)}$.
+    Take a class $R$ such that $R = Q \setminus \sing{x}$.
+    (4) $R \subseteq B$ (by 1, 2, Difference, Singleton, PairOutside, Subclass).
+    (5) $R$ is a cycle of $g$ (by R).
+    (6) $g$ permutes $R$ (by 1, SkipPermutes).
+    (7) For all $z \in R$ ($z \in \dom(a)$ and $z \in \dom(g)$ and $a(z) \notin R$ and $g(z) \in \qcy{t}{a(z)}$).
+
+    Proof.
+    Let $z \in R$.
+    (a) $z \in Q$ and $z \neq x$ and $z \in B$ and $z \in D$ (by 1, 4, Difference, Singleton, Subclass).
+    (b) $z \in \dom(a)$ and $z \in \dom(h)$ and $h(z) \in Q$ and $a(z) \notin Q$ and $h(z) \in \qcy{s}{a(z)}$ (by a, TracesNext).
+    (c) $z \in \dom(g)$ and (if $h(z) \neq x$ then $g(z) = h(z)$) and (if $h(z) = x$ then $g(z) = h(x)$) (by a, SkipValue).
+    (d) $a(z) \in B$ (by 2, a, ReverseWithout, ReverseValue).
+    (e) $h(x) \in B$ (by 2, 4, Difference, Singleton, Subclass).
+    (f) $a(z) \notin R$ (by b, Difference).
+    Case $h(z) \neq x$.
+
+    (g) $h(z) \in B$ (by 4, b, Difference, Singleton, Subclass).
+    (h) $h(z) \in \qcy{t}{a(z)}$ (by K, b, d, g).
+    Hence the thesis (by b, c, f, h).
+    End.
+    Case $h(z) = x$.
+
+    (g) $a(z) \in \qcy{s}{x}$ (by 0, a, b, ReverseValue, CycleOfSame, CycleOfSelf).
+    (h) $h(x) \in \qcy{t}{a(z)}$ (by L, d, e, g, 2).
+    Hence the thesis (by b, c, f, h).
+    End.
+    Qed.
+
+    (F) $g$ follows $R$ under $t$ and $a$ (by 7, FollowsCircuit).
+    (8) For all $y,z \in R$ if $z \in \qcy{t}{y}$ then $z = y$.
+
+    Proof.
+    Let $y,z \in R$. Assume $z \in \qcy{t}{y}$.
+    (a) $y,z \in Q$ and $y \neq x$ and $z \neq x$ and $y \in B$ (by 4, Difference, Singleton, Subclass).
+    (b) $z \in \qcy{s}{y}$ or ($y \in \qcy{s}{x} \cup \qcy{s}{a(x)}$ and $z \in \qcy{s}{x} \cup \qcy{s}{a(x)}$) (by M, a).
+    (c) $y \notin \qcy{s}{x}$ and $z \notin \qcy{s}{x}$ (by a, TracesOnce).
+    Case $z \in \qcy{s}{y}$.
+    Hence the thesis (by a, TracesOnce).
+    End.
+
+    Case $y \in \qcy{s}{x} \cup \qcy{s}{a(x)}$ and $z \in \qcy{s}{x} \cup \qcy{s}{a(x)}$.
+    (d) $y,z \in \qcy{s}{a(x)}$ (by c, Union).
+    (e) $\qcy{s}{y} = \qcy{s}{a(x)}$ (by 0, 2, d, CycleOfSame).
+    Hence the thesis (by a, d, e, TracesOnce).
+    End.
+    Qed.
+
+    (9) $R$ is scattered under $t$ (by 8, ScatteredDarts).
+    Hence the thesis (by 4, 5, 6, F, 9, Traces).
+  \end{proof}
+
+  \begin{theorem}[CircuitBounds]
+    Let $a$ be a map. For all natural numbers $n$ and all sets $D$ and all maps $s$ if $\qpl{D}{s}{a}$ then for all maps $h$ and all finite sets $Q$ if $\card{Q} = n$ and $h$ traces $Q$ in $D$ under $s$ and $a$
+    then there exists a class $W$ such that $Q$ bounds $W$ in $D$ under $s$ and $a$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Let $D$ be a set. Let $s$ be a map. Assume $\qpl{D}{s}{a}$. Let $h$ be a map. Let $Q$ be a finite set.
+    Assume that $\card{Q} = n$ and $h$ traces $Q$ in $D$ under $s$ and $a$.
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by PlanarParts).
+    (1) $Q \subseteq D$ and $Q$ is a cycle of $h$ and $h$ permutes $Q$ (by TracesParts).
+    Take an element $x$ of $Q$ (by 1, CycleKept, Nonempty).
+
+    (2) $x \in D$ and $x \in \dom(a)$ and $x \in \dom(h)$ and $h(x) \in Q$ and $h(x) \in \qcy{s}{a(x)}$ and $a(x) \in D$ and $a(x) \neq x$ and $a(x) \notin Q$ (by 0, 1, TracesNext, ReverseValue, Subclass).
+    Case $h(x) = x$.
+    (3) $\sing{x}$ is kept by $h$ (by 2, KeptUnder, Singleton).
+    (4) $\sing{x}$ is a nonempty subclass of $Q$ (by Singleton, Nonempty, Subclass).
+    (5) $Q = \sing{x}$ (by 1, 3, 4, CycleLeast).
+    (6) $a(x) \in \qcy{s}{x}$ (by 0, 2, CycleOfSame, CycleOfSelf).
+
+    Take a class $W$ such that $\sing{x}$ bounds $W$ in $D$ under $s$ and $a$ (by 2, 6, LoopBounds).
+    Hence the thesis (by 5).
+    End.
+    Case $h(x) \neq x$.
+    [prover vampire]
+
+    (3) $a(x) \notin \qcy{s}{x}$ and $x$ extends $Q \setminus \sing{x}$ under $s$ and $a$ (by 0, TracesExtends).
+    [prover eprover]
+    Take a map $t$ such that $t$ bridges $x$ and $a(x)$ in $s$ on $D$ (by 0, 2, BridgeExists).
+    [prover vampire]
+    (K) For all classes $W$ if $Q \setminus \sing{x}$ bounds $W$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$ then $(Q \setminus \sing{x}) \cup \sing{x}$ bounds $W \cup \sing{x}$ in $D$ under $s$ and $a$ (by 0, 2, 3, BoundsLift).
+    [prover eprover]
+
+    Take a map $g$ such that $g$ skips $x$ in $h$ on $Q$ (by 1, PermutesKept, SkippingExists).
+    [prover vampire]
+    (T) $g$ traces $Q \setminus \sing{x}$ in $D \setminus \unp{x}{a(x)}$ under $t$ and $a$ (by 0, 2, TracesShorter).
+    [prover eprover]
+    Take a set $B$ such that $B = D \setminus \unp{x}{a(x)}$ (by 0, IntersectionSet).
+
+    Take a set $R$ such that $R = Q \setminus \sing{x}$ (by IntersectionSet).
+    (4) $B$ is nonempty (by 1, 2, PairOutside, Nonempty, Subclass).
+    (5) $\qpl{B}{t}{a}$ (by 2, 3, 4, ContractPlanar).
+    (6) $g$ traces $R$ in $B$ under $t$ and $a$ (by T).
+    (7) $R$ is finite and $\card{R} + 1 = n$ (by CardinalityRemove).
+    Take a natural number $m$ such that $m = \card{R}$ (by 7, CardinalitySegment).
+
+    (8) $m \prec n$ (by 7, LessSuccessor, InductionOrder).
+    Take a class $W$ such that $R$ bounds $W$ in $B$ under $t$ and $a$ (by 5, 6, 7, 8).
+    (9) $R \cup \sing{x}$ bounds $W \cup \sing{x}$ in $D$ under $s$ and $a$ (by K).
+    [prover vampire]
+    (10) $R \cup \sing{x} = Q$ (by Union, Difference, Singleton).
+
+    [prover eprover]
+    Hence the thesis (by 9, 10).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

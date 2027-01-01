@@ -1,0 +1,667 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Fixed Points of Continuous Maps of a Cube}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+This file proves Brouwer's fixed point theorem for a cube
+$\tcube{n}{a}{b} = [a,b]^n$ in every Kuhn dimension $n$
+(\emph{CubeFixedPoint}): a map $f$ that sends the cube into itself and is
+continuous on it has a fixed point. The combinatorial input is the
+statement that $n$ is a Kuhn dimension (library file
+\texttt{kuhn-labellings}); the file \texttt{kuhn-plane} proves it for
+$n = 2$.
+
+Divide the cube into $p^n$ small cubes of edge $h = (b - a)/p$. The grid
+point $z \in \kgrid{n}{p}$ stands for the point $\cgp{n}{a}{h}{z}$ with
+the values $a + h z(l)$. Its label in direction $l$ is high if
+$z(l) = p$, or if $z(l) \neq 0$ and $f$ does not increase the coordinate
+$l$ of this point ($\mdown{f}{x}{l}$: $f(x)(l) \leq x(l)$). These labels
+form a Kuhn labelling (\emph{CubeLabelling}): on the face $z(l) = 0$ the
+label is low, on the face $z(l) = p$ it is high. Moreover a high label
+means $f(x)(l) \leq x(l)$ and a low label $x(l) \leq f(x)(l)$
+(\emph{HighLabel}, \emph{LowLabel}); on the two faces this holds because
+$f(x)$ lies in the cube.
+
+For $p = m + 1$ choose a cell $C(m)$ that the labelling straddles in all
+directions, and let $y(m)$ be its point. The sequence $y$ lies in the
+cube and has a cluster point $x$ there (Bolzano--Weierstrass). Let
+$e > 0$ and choose $d$ for the continuity of $f$ at $x$ with the bound
+$(e/2)^2$. If $y(m)$ is close to $x$ and $h$ is small, then all corners
+$w$ of the cell $C(m)$ give points $\cgp{n}{a}{h}{w}$ within the squared
+distance $\min(d, (e/2)^2)$ of $x$ (\emph{CornersNear}). For a direction
+$l$ take corners $r, s$ with a high and a low label. Then
+\[ f(x)(l) < f(r')(l) + e/2 \leq r'(l) + e/2 < x(l) + e, \]
+\[ x(l) < s'(l) + e/2 \leq f(s')(l) + e/2 < f(x)(l) + e \]
+for the points $r', s'$ of $r$ and $s$. As $e$ is arbitrary,
+$f(x)(l) = x(l)$ for every $l$. Only the continuity of $f$ at the cluster
+point is used.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/tuple-sequences.ftl.tex}]
+
+  [read \path{wiedijk/library/combinatorics/kuhn-labellings.ftl.tex}]
+
+  [synonym labelling/-s]
+
+  [prover vampire]
+
+  [timelimit 15]
+\end{forthel}
+
+
+\section{Cubes}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+  Let $a,b,c,h,t,u,v$ denote real numbers.
+
+  \begin{definition}[TupleCube]
+    $\tcube{n}{a}{b} = \{x \mid x \in \Rn{n}$ and for all $l \in \idx{n}$ ($a \leq x(l)$ and $x(l) \leq b$)$\}$.
+  \end{definition}
+
+  \begin{lemma}[TupleCubeFacts]
+    $\tcube{n}{a}{b} \subseteq \Rn{n}$ and for all $x \in \tcube{n}{a}{b}$ and all $l \in \idx{n}$ ($x(l)$ is a real number and $a \leq x(l)$ and $x(l) \leq b$).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by TupleCube, TupleFacts).
+  \end{proof}
+
+  \begin{lemma}[TupleCubeIntro]
+    Let $x \in \Rn{n}$. Assume that for all $l \in \idx{n}$ ($a \leq x(l)$ and $x(l) \leq b$).
+    Then $x \in \tcube{n}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by TupleCube).
+  \end{proof}
+
+  \begin{lemma}[TupleCubeWithin]
+    Let $B$ be a real number. Assume that $-B \leq a$ and $b \leq B$.
+    Then $\kbnd{n}{\tcube{n}{a}{b}}{B}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $y \in \tcube{n}{a}{b}$ and all $l \in \idx{n}$ ($-B \leq y(l)$ and $y(l) \leq B$).
+
+    Proof.
+    Let $y \in \tcube{n}{a}{b}$. Let $l \in \idx{n}$.
+    (a) $y(l)$ is a real number and $a \leq y(l)$ and $y(l) \leq b$ (by TupleCubeFacts).
+    Hence the thesis (by a, LessEqTransitive).
+    Qed.
+
+    Hence the thesis (by 1, TupleCubeFacts, ClassWithin).
+  \end{proof}
+
+  \begin{lemma}[SquaresMonotone]
+    Assume that $0 \leq u$ and $u \leq v$.
+    Then $u * u \leq v * v$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq v$ (by LessEqTransitive).
+    (2) $u * u \leq u * v$ (by LessEqMul).
+    (3) $u * v \leq v * v$ (by 1, LessEqMul, MulCommutative).
+    Hence the thesis (by 2, 3, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[TupleCubeClosed]
+    $\tclosed{n}{\tcube{n}{a}{b}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tcube{n}{a}{b} \subseteq \Rn{n}$ (by TupleCubeFacts).
+
+    (2) For all $x \in \Rn{n}$ if $x \notin \tcube{n}{a}{b}$ then there exists a positive real number $r$ such that for all $y \in \tcube{n}{a}{b}$ we have $r \leq \ipd{n}{y}{x}{y}{x}$.
+
+    Proof.
+    Let $x \in \Rn{n}$. Assume that $x \notin \tcube{n}{a}{b}$.
+    (a) There exists $l \in \idx{n}$ such that $x(l) < a$ or $b < x(l)$ (by TupleCubeIntro, LessEqTotal).
+    Take $l \in \idx{n}$ such that $x(l) < a$ or $b < x(l)$ (by a).
+    (b) $x(l)$ is a real number (by TupleFacts).
+    Case $x(l) < a$.
+    Take a real number $r$ such that $r = (a - x(l)) * (a - x(l))$.
+    (c) $0 < a - x(l)$ (by LessSub).
+    (d) $r$ is positive (by c, PositiveProduct).
+
+    Let us show that for all $y \in \tcube{n}{a}{b}$ we have $r \leq \ipd{n}{y}{x}{y}{x}$.
+    Let $y \in \tcube{n}{a}{b}$.
+    (e) $y \in \Rn{n}$ and $a \leq y(l)$ and $y(l)$ is a real number (by TupleCubeFacts).
+    (f) $a - x(l) \leq y(l) - x(l)$ (by e, LessEqAdd).
+    (g) $(a - x(l)) * (a - x(l)) \leq (y(l) - x(l)) * (y(l) - x(l))$ (by c, f, LessEq, SquaresMonotone).
+
+    (h) $(y(l) - x(l)) * (y(l) - x(l)) \leq \ipd{n}{y}{x}{y}{x}$ (by e, DistanceTerm).
+    Hence $r \leq \ipd{n}{y}{x}{y}{x}$ (by g, h, LessEqTransitive).
+    End.
+    Hence the thesis (by d).
+    End.
+
+    Case $b < x(l)$.
+    Take a real number $r$ such that $r = (x(l) - b) * (x(l) - b)$.
+    (c) $0 < x(l) - b$ (by LessSub).
+    (d) $r$ is positive (by c, PositiveProduct).
+    Let us show that for all $y \in \tcube{n}{a}{b}$ we have $r \leq \ipd{n}{y}{x}{y}{x}$.
+    Let $y \in \tcube{n}{a}{b}$.
+    (e) $y \in \Rn{n}$ and $y(l) \leq b$ and $y(l)$ is a real number (by TupleCubeFacts).
+    (f) $x(l) - b \leq x(l) - y(l)$ (by e, NegLessEq, LessEqAdd, AddCommutative).
+
+    (g) $(x(l) - b) * (x(l) - b) \leq (x(l) - y(l)) * (x(l) - y(l))$ (by c, f, LessEq, SquaresMonotone).
+    (g1) $x(l) - y(l) = -(y(l) - x(l))$ (by NegSub).
+    (g2) $(x(l) - y(l)) * (x(l) - y(l)) = (y(l) - x(l)) * (y(l) - x(l))$ (by g1, MulNegNeg).
+    (h) $(y(l) - x(l)) * (y(l) - x(l)) \leq \ipd{n}{y}{x}{y}{x}$ (by e, DistanceTerm).
+    Hence $r \leq \ipd{n}{y}{x}{y}{x}$ (by g, g2, h, LessEqTransitive).
+    End.
+    Hence the thesis (by d).
+    End.
+    Qed.
+
+    Hence the thesis (by 1, 2, ClosedClass).
+  \end{proof}
+\end{forthel}
+
+
+\section{The points of the grid}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+  Let $a,b,c,h,t,u,v$ denote real numbers.
+
+  \begin{lemma}[GridPointMapExists]
+    Let $z \in \Rn{n}$.
+    Then there exists a map $g$ such that $\dom(g) = \idx{n}$ and for all $l \in \idx{n}$ $g(l) = a + (h * z(l))$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ ($l \in \dom(z)$ and $z(l)$ is a real number) (by TupleFacts).
+    Define $g(l) = a + (h * z(l))$ for $l \in \idx{n}$.
+    (2) $\dom(g) = \idx{n}$.
+    (3) For all $l \in \idx{n}$ $g(l) = a + (h * z(l))$.
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[GridPointMap]
+    Let $z \in \Rn{n}$.
+    $\cgp{n}{a}{h}{z}$ is a map $g$ such that $\dom(g) = \idx{n}$ and for all $l \in \idx{n}$ $g(l) = a + (h * z(l))$.
+  \end{definition}
+
+  \begin{lemma}[GridPointValues]
+    Let $z \in \Rn{n}$.
+    Then $\cgp{n}{a}{h}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ ($z(l)$ is a real number and $\cgp{n}{a}{h}{z}(l) = a + (h * z(l))$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all $l \in \idx{n}$ $z(l)$ is a real number (by TupleFacts).
+    (2) $\cgp{n}{a}{h}{z}$ is a map and $\dom(\cgp{n}{a}{h}{z}) = \idx{n}$ and for all $l \in \idx{n}$ $\cgp{n}{a}{h}{z}(l) = a + (h * z(l))$ (by GridPointMap).
+    (3) For all $l \in \idx{n}$ $\cgp{n}{a}{h}{z}(l)$ is a real number (by 1, 2).
+    (4) $\cgp{n}{a}{h}{z} \in \Rn{n}$ (by 2, 3, TupleIntro).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+
+  \begin{lemma}[GridPointInCube]
+    Assume that $0 \leq h$ and $h * p = b - a$. Let $z \in \kgrid{n}{p}$.
+    Then $\cgp{n}{a}{h}{z} \in \tcube{n}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $z \in \Rn{n}$ and for all $l \in \idx{n}$ ($z(l)$ is a natural number and $z(l) \leq p$) (by GridPoints).
+    (1) $\cgp{n}{a}{h}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ $\cgp{n}{a}{h}{z}(l) = a + (h * z(l))$ (by 0, GridPointValues).
+
+    (2) For all $l \in \idx{n}$ ($a \leq \cgp{n}{a}{h}{z}(l)$ and $\cgp{n}{a}{h}{z}(l) \leq b$).
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $z(l)$ is a natural number and $0 \leq z(l)$ and $z(l) \leq p$ (by 0, NaturalNonnegative).
+    (b) $0 \leq h * z(l)$ (by a, ProductNonnegative).
+    (c) $h * z(l) \leq h * p$ (by a, LessEqMul).
+
+    (d) $a + 0 \leq a + (h * z(l))$ (by b, LessEqAdd, AddCommutative).
+    (e) $a + (h * z(l)) \leq a + (b - a)$ (by c, LessEqAdd, AddCommutative).
+    (f) $a + (b - a) = b$ (by AddSubSwap, SubAdd, AddCommutative).
+    Hence the thesis (by 1, d, e, f, AddZero).
+    Qed.
+
+    Hence the thesis (by 1, 2, TupleCubeIntro).
+  \end{proof}
+
+  \begin{lemma}[ShiftDifference]
+    $(a + u) - (a + v) = u - v$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(a + v) = (-a) + (-v)$ (by NegAdd).
+    (2) $(a + u) + ((-a) + (-v)) = (a + (-a)) + (u + (-v))$ (by AddShuffle).
+    (3) $a + (-a) = 0$ (by AddNegative).
+    Hence the thesis (by 1, 2, 3, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[CornerPointDistance]
+    Assume that $0 \leq h$. Let $z \in \Rn{n}$. Let $w \in \kcor{n}{z}$.
+    Then $\cgp{n}{a}{h}{w}, \cgp{n}{a}{h}{z} \in \Rn{n}$ and $\ipd{n}{\cgp{n}{a}{h}{w}}{\cgp{n}{a}{h}{z}}{\cgp{n}{a}{h}{w}}{\cgp{n}{a}{h}{z}} \leq n * (h * h)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $w \in \Rn{n}$ and for all $l \in \idx{n}$ ($w(l) = z(l)$ or $w(l) = z(l) + 1$) (by Corners).
+    (1) $\cgp{n}{a}{h}{w} \in \Rn{n}$ and for all $l \in \idx{n}$ ($w(l)$ is a real number and $\cgp{n}{a}{h}{w}(l) = a + (h * w(l))$) (by 0, GridPointValues).
+    (2) $\cgp{n}{a}{h}{z} \in \Rn{n}$ and for all $l \in \idx{n}$ ($z(l)$ is a real number and $\cgp{n}{a}{h}{z}(l) = a + (h * z(l))$) (by GridPointValues).
+
+    (3) For all $l \in \idx{n}$ $(\cgp{n}{a}{h}{w}(l) - \cgp{n}{a}{h}{z}(l)) * (\cgp{n}{a}{h}{w}(l) - \cgp{n}{a}{h}{z}(l)) \leq h * h$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a1) $\cgp{n}{a}{h}{w}(l) - \cgp{n}{a}{h}{z}(l) = (a + (h * w(l))) - (a + (h * z(l)))$ (by 1, 2).
+    (a2) $(a + (h * w(l))) - (a + (h * z(l))) = (h * w(l)) - (h * z(l))$ (by 1, 2, ShiftDifference).
+    (a3) $(h * w(l)) - (h * z(l)) = h * (w(l) - z(l))$ (by 1, 2, SubDistributive).
+    (a) $\cgp{n}{a}{h}{w}(l) - \cgp{n}{a}{h}{z}(l) = h * (w(l) - z(l))$ (by a1, a2, a3).
+    (b) $0 \leq h * h$ (by SquareNonnegative).
+    Case $w(l) = z(l)$.
+    (c) $h * (w(l) - z(l)) = 0$ (by 2, SubSelf, MulZero).
+
+    (d) $0 * 0 = 0$ (by MulZero).
+    Hence the thesis (by a, b, c, d).
+    End.
+    Case $w(l) = z(l) + 1$.
+    (c) $w(l) - z(l) = 1$ (by 2, AddSubLeft).
+    (d) $h * (w(l) - z(l)) = h$ (by c, MulOne).
+    Hence the thesis (by a, d, LessEqReflexive).
+    End.
+    Qed.
+
+    (4) $\ipd{n}{\cgp{n}{a}{h}{w}}{\cgp{n}{a}{h}{z}}{\cgp{n}{a}{h}{w}}{\cgp{n}{a}{h}{z}} \leq n * (h * h)$ (by 1, 2, 3, DistanceBox).
+    Hence the thesis (by 1, 2, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{The labelling of the grid}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+  Let $a,b,c,h,t,u,v$ denote real numbers.
+
+  \begin{definition}[MovesDown]
+    Let $f$ be a map. Let $x,l$ be objects.
+    $\mdown{f}{x}{l}$ iff $x \in \dom(f)$ and $f(x)$ is a map and $l \in \dom(f(x))$ and $x$ is a map and $l \in \dom(x)$ and $f(x)(l)$ is a real number and $x(l)$ is a real number and $f(x)(l) \leq x(l)$.
+  \end{definition}
+
+  \begin{definition}[CubeLabels]
+    Let $f$ be a map.
+    $\clab{n}{f}{a}{h}{p} = \{(z,l) \mid z \in \kgrid{n}{p}$ and $l \in \idx{n}$ and ($z(l) = p$ or ($z(l) \neq 0$ and $\mdown{f}{\cgp{n}{a}{h}{z}}{l}$))$\}$.
+  \end{definition}
+
+  \begin{definition}[SelfMap]
+    Let $f$ be a map.
+    $\cself{n}{f}{a}{b}$ iff $\tcube{n}{a}{b} \subseteq \dom(f)$ and for all $x \in \tcube{n}{a}{b}$ we have $f(x) \in \tcube{n}{a}{b}$.
+  \end{definition}
+
+  \begin{lemma}[CubeLabelsMember]
+    Let $f$ be a map. Let $z \in \kgrid{n}{p}$. Let $l \in \idx{n}$.
+    Then $(z,l) \in \clab{n}{f}{a}{h}{p}$ iff ($z(l) = p$ or ($z(l) \neq 0$ and $\mdown{f}{\cgp{n}{a}{h}{z}}{l}$)).
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CubeLabels, OrderedPair).
+  \end{proof}
+
+  \begin{lemma}[CubeLabelling]
+    Let $f$ be a map. Assume that $0 < p$.
+    Then $\clab{n}{f}{a}{h}{p}$ is a class and $\clab{n}{f}{a}{h}{p}$ is a Kuhn labelling of size $p$ in dimension $n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\clab{n}{f}{a}{h}{p}$ is a class (by CubeLabels).
+
+    (2) For all $w \in \kgrid{n}{p}$ and all $l \in \idx{n}$ (if $w(l) = 0$ then $(w,l) \notin \clab{n}{f}{a}{h}{p}$) and (if $w(l) = p$ then $(w,l) \in \clab{n}{f}{a}{h}{p}$).
+
+    Proof.
+    Let $w \in \kgrid{n}{p}$. Let $l \in \idx{n}$.
+    (a) If $w(l) = 0$ then $w(l) \neq p$ (by LessIrreflexive).
+    Hence the thesis (by a, CubeLabelsMember).
+    Qed.
+
+    Hence the thesis (by 1, 2, KuhnLabelling).
+  \end{proof}
+
+  \begin{lemma}[HighLabel]
+    Let $f$ be a map. Assume that $\cself{n}{f}{a}{b}$ and $0 \leq h$ and $h * p = b - a$. Let $z \in \kgrid{n}{p}$. Let $l \in \idx{n}$. Assume that $(z,l) \in \clab{n}{f}{a}{h}{p}$.
+    Then $\cgp{n}{a}{h}{z} \in \tcube{n}{a}{b}$ and $f(\cgp{n}{a}{h}{z}) \in \Rn{n}$ and $f(\cgp{n}{a}{h}{z})(l) \leq \cgp{n}{a}{h}{z}(l)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cgp{n}{a}{h}{z} \in \tcube{n}{a}{b}$ (by GridPointInCube).
+    (2) $f(\cgp{n}{a}{h}{z}) \in \tcube{n}{a}{b}$ and $f(\cgp{n}{a}{h}{z}) \in \Rn{n}$ (by 1, SelfMap, TupleCubeFacts).
+    (3) $f(\cgp{n}{a}{h}{z})(l) \leq b$ (by 2, TupleCubeFacts).
+    (4) $z \in \Rn{n}$ and $z(l)$ is a natural number (by GridPoints).
+    (5) $\cgp{n}{a}{h}{z}(l) = a + (h * z(l))$ (by 4, GridPointValues).
+    (6) $z(l) = p$ or ($z(l) \neq 0$ and $\mdown{f}{\cgp{n}{a}{h}{z}}{l}$) (by CubeLabelsMember).
+    Case $z(l) = p$.
+
+    (a) $a + (h * z(l)) = a + (b - a)$ (by a).
+    (b) $a + (b - a) = b$ (by AddSubSwap, SubAdd, AddCommutative).
+    Hence the thesis (by 1, 2, 3, 5, a, b).
+    End.
+    Case $\mdown{f}{\cgp{n}{a}{h}{z}}{l}$.
+    Hence the thesis (by 1, 2, MovesDown).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LowLabel]
+    Let $f$ be a map. Assume that $\cself{n}{f}{a}{b}$ and $0 \leq h$ and $h * p = b - a$. Let $z \in \kgrid{n}{p}$. Let $l \in \idx{n}$. Assume that $(z,l) \notin \clab{n}{f}{a}{h}{p}$.
+    Then $\cgp{n}{a}{h}{z} \in \tcube{n}{a}{b}$ and $f(\cgp{n}{a}{h}{z}) \in \Rn{n}$ and $\cgp{n}{a}{h}{z}(l) \leq f(\cgp{n}{a}{h}{z})(l)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cgp{n}{a}{h}{z} \in \tcube{n}{a}{b}$ (by GridPointInCube).
+    (2) $f(\cgp{n}{a}{h}{z}) \in \tcube{n}{a}{b}$ and $f(\cgp{n}{a}{h}{z}) \in \Rn{n}$ (by 1, SelfMap, TupleCubeFacts).
+    (3) $f(\cgp{n}{a}{h}{z})(l)$ is a real number and $a \leq f(\cgp{n}{a}{h}{z})(l)$ (by 2, TupleCubeFacts).
+    (4) $z \in \Rn{n}$ and $z(l)$ is a natural number (by GridPoints).
+    (5) $\cgp{n}{a}{h}{z} \in \Rn{n}$ and $\cgp{n}{a}{h}{z}(l) = a + (h * z(l))$ and $\cgp{n}{a}{h}{z}(l)$ is a real number (by 4, GridPointValues).
+    (6) $z(l) \neq p$ and (if $z(l) \neq 0$ then it is wrong that $\mdown{f}{\cgp{n}{a}{h}{z}}{l}$) (by CubeLabelsMember).
+    Case $z(l) = 0$.
+
+    (a) $a + (h * z(l)) = a$ (by a, MulZero, AddZero).
+    Hence the thesis (by 1, 2, 3, 5, a).
+    End.
+    Case $z(l) \neq 0$.
+    (a) It is wrong that $\mdown{f}{\cgp{n}{a}{h}{z}}{l}$ (by 6).
+
+    (b) $\cgp{n}{a}{h}{z} \in \dom(f)$ and $f(\cgp{n}{a}{h}{z})$ is a map and $l \in \dom(f(\cgp{n}{a}{h}{z}))$ (by 1, 2, SelfMap, TupleCubeFacts, TupleFacts).
+    (c) $\cgp{n}{a}{h}{z}$ is a map and $l \in \dom(\cgp{n}{a}{h}{z})$ (by 5, TupleFacts).
+    (d) It is wrong that $f(\cgp{n}{a}{h}{z})(l) \leq \cgp{n}{a}{h}{z}(l)$ (by 3, 5, a, b, c, MovesDown).
+    Hence the thesis (by 1, 2, 3, 5, d, LessEqTotal, LessEq).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Close corners}
+
+\noindent
+For $p = m + 1$ the mesh is $\cmesh{a}{b}{m} = (b - a)/(m + 1)$, and
+$n h^2 \leq n (b - a)^2/(m + 1)$ becomes small for large $m$.
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+  Let $a,b,c,h,t,u,v$ denote real numbers.
+
+  \begin{lemma}[MeshExists]
+    Then there exists a real number $h$ such that $h * (m + 1) = b - a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $m + 1$ is nonzero and $1/(m + 1)$ is positive (by ReciprocalAtMostOne).
+    Take a real number $h$ such that $h = (b - a) * (1/(m + 1))$ (by 1).
+    (2) $h * (m + 1) = b - a$ (by 1, MulAssociative, MulCommutative, MulReciprocal, MulOne).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{definition}[Mesh]
+    $\cmesh{a}{b}{m}$ is a real number $h$ such that $h * (m + 1) = b - a$.
+  \end{definition}
+
+  \begin{lemma}[MeshFacts]
+    Assume that $a \leq b$.
+    Then $\cmesh{a}{b}{m}$ is a real number and $0 \leq \cmesh{a}{b}{m}$ and $\cmesh{a}{b}{m} * (m + 1) = b - a$ and $n * (\cmesh{a}{b}{m} * \cmesh{a}{b}{m}) \leq (n * ((b - a) * (b - a))) * (1/(m + 1))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m + 1$ is positive and $m + 1$ is nonzero and $1/(m + 1)$ is positive and $1/(m + 1) \leq 1$ (by ReciprocalAtMostOne).
+    (1) $\cmesh{a}{b}{m}$ is a real number and $\cmesh{a}{b}{m} * (m + 1) = b - a$ (by Mesh).
+    (2) $\cmesh{a}{b}{m} = (b - a) * (1/(m + 1))$.
+
+    Proof.
+    (a) $(m + 1) * (1/(m + 1)) = 1$ (by 0, MulReciprocal).
+    (b) $(\cmesh{a}{b}{m} * (m + 1)) * (1/(m + 1)) = \cmesh{a}{b}{m} * ((m + 1) * (1/(m + 1)))$ (by 1, MulAssociative).
+    Hence the thesis (by 1, a, b, MulOne).
+    Qed.
+
+    (3) $0 \leq b - a$ (by LessEqAdd, SubSelf).
+    (4) $0 \leq 1/(m + 1)$ (by 0, LessEq).
+    (5) $0 \leq \cmesh{a}{b}{m}$ (by 2, 3, 4, ProductNonnegative).
+    (6) $(1/(m + 1)) * (1/(m + 1)) \leq 1/(m + 1)$ (by 0, 4, LessEqMul, MulOne, MulCommutative).
+    (7) $\cmesh{a}{b}{m} * \cmesh{a}{b}{m} = ((b - a) * (b - a)) * ((1/(m + 1)) * (1/(m + 1)))$ (by 2, MulAssociative, MulCommutative).
+    (8) $0 \leq n * ((b - a) * (b - a))$ (by NaturalNonnegative, SquareNonnegative, ProductNonnegative).
+    (9) $(n * ((b - a) * (b - a))) * ((1/(m + 1)) * (1/(m + 1))) \leq (n * ((b - a) * (b - a))) * (1/(m + 1))$ (by 6, 8, LessEqMul).
+    (10) $n * (\cmesh{a}{b}{m} * \cmesh{a}{b}{m}) = (n * ((b - a) * (b - a))) * ((1/(m + 1)) * (1/(m + 1)))$ (by 7, MulAssociative).
+    Hence the thesis (by 1, 5, 9, 10).
+  \end{proof}
+
+  \begin{definition}[ChosenCells]
+    Let $f,C,y$ be maps.
+    $\ccell{n}{f}{a}{b}{C}{y}$ iff $\dom(C) = \mathbb{N}$ and $y$ is a tuple sequence in dimension $n$ and for all natural numbers $m$ ($C(m) \in \kcells{n}{m + 1}$ and $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ straddles $C(m)$ in dimension $n$ and $y(m) = \cgp{n}{a}{\cmesh{a}{b}{m}}{C(m)}$).
+  \end{definition}
+
+  \begin{definition}[CornersClose]
+    Let $C$ be a map. Let $x$ be an object. Let $\theta$ be a real number.
+    $\cclose{n}{a}{b}{C}{x}{m}{\theta}$ iff $m \in \dom(C)$ and $x \in \Rn{n}$ and for all $w \in \kcor{n}{C(m)}$ we have $w \in \Rn{n}$ and $\cgp{n}{a}{\cmesh{a}{b}{m}}{w} \in \Rn{n}$ and $\ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x} < \theta$.
+  \end{definition}
+
+  \begin{lemma}[CornersNear]
+    Assume that $a \leq b$. Let $f,C,y$ be maps. Assume that $\ccell{n}{f}{a}{b}{C}{y}$. Let $x$ be a cluster point of $y$ in dimension $n$. Let $q$ be a positive real number. Assume that $(n * ((b - a) * (b - a))) * (1/(m + 1)) < q$ and $\ipd{n}{y(m)}{x}{y(m)}{x} < q$.
+    Then $\cclose{n}{a}{b}{C}{x}{m}{(q + q) + (q + q)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $x \in \Rn{n}$ (by ClusterPoint).
+    (2) $C(m) \in \kcells{n}{m + 1}$ and $y(m) = \cgp{n}{a}{\cmesh{a}{b}{m}}{C(m)}$ and $m \in \dom(C)$ (by ChosenCells, NaturalNumber).
+    (3) $C(m) \in \Rn{n}$ (by 2, GridCells).
+    (4) $\cmesh{a}{b}{m}$ is a real number and $0 \leq \cmesh{a}{b}{m}$ and $n * (\cmesh{a}{b}{m} * \cmesh{a}{b}{m}) \leq (n * ((b - a) * (b - a))) * (1/(m + 1))$ (by MeshFacts).
+    (4a) $m + 1$ is positive (by SuccessorNatural, NaturalNonnegative, LessSuccessor, LessEqLess).
+    (4b) $1/(m + 1)$ is positive (by 4a, ReciprocalPositive).
+    (4c) $n * (\cmesh{a}{b}{m} * \cmesh{a}{b}{m})$ and $(n * ((b - a) * (b - a))) * (1/(m + 1))$ are real numbers (by 4, 4b).
+    (5) $n * (\cmesh{a}{b}{m} * \cmesh{a}{b}{m}) < q$ (by 4, 4c, LessEqLess).
+
+    (10) For all $w \in \kcor{n}{C(m)}$ we have $w \in \Rn{n}$ and $\cgp{n}{a}{\cmesh{a}{b}{m}}{w} \in \Rn{n}$ and $\ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x} < (q + q) + (q + q)$.
+
+    Proof.
+    Let $w \in \kcor{n}{C(m)}$.
+    (5b) $w \in \Rn{n}$ (by 3, Corners).
+    (6) $\cgp{n}{a}{\cmesh{a}{b}{m}}{w} \in \Rn{n}$ and $y(m) \in \Rn{n}$ and $\ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)} \leq n * (\cmesh{a}{b}{m} * \cmesh{a}{b}{m})$ (by 2, 3, 4, CornerPointDistance).
+
+    (7) $\ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x} \leq ((2 * \ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}) + (2 * \ipd{n}{y(m)}{x}{y(m)}{x})) + (0 * \ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)})$ (by 0, 6, DistanceDouble).
+    (8) $\ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)} < q$ (by 5, 6, LessEqLess).
+    Take real numbers $A,B$ such that $A = \ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{y(m)}$ and $B = \ipd{n}{y(m)}{x}{y(m)}{x}$ (by 0, 6, ScalarFacts).
+    (9) $((2 * A) + (2 * B)) + (0 * A) < (q + q) + (q + q)$.
+
+    Proof.
+    (a) $A < q$ and $B < q$ (by 8).
+    (b) $(2 * A) + (2 * B) = (A + B) + (A + B)$ (by DoubleIsSum, AddShuffle).
+    (c) $A + B < q + q$ (by a, LessAdd, AddCommutative, LessTransitive).
+    (d0) $A + B$ and $q + q$ are real numbers.
+    (d1) $(A + B) + (A + B) < (q + q) + (A + B)$ (by c, d0, LessAdd).
+
+    (d2) $(A + B) + (q + q) < (q + q) + (q + q)$ (by c, d0, LessAdd).
+    (d3) $(q + q) + (A + B) = (A + B) + (q + q)$ (by d0, AddCommutative).
+    (d) $(A + B) + (A + B) < (q + q) + (q + q)$ (by d1, d2, d3, LessTransitive).
+    (f) $((2 * A) + (2 * B)) + (0 * A) = (2 * A) + (2 * B)$ (by MulZero, MulCommutative, AddZero).
+    Hence the thesis (by b, d, f).
+    Qed.
+
+    Hence the thesis (by 5b, 6, 7, 9, LessEqLess).
+    Qed.
+
+    Hence the thesis (by 0, 2, 10, CornersClose).
+  \end{proof}
+\end{forthel}
+
+
+\section{The fixed point}
+
+\begin{forthel}
+  Let $i,j,k,m,n,p$ denote natural numbers.
+  Let $a,b,c,h,t,u,v$ denote real numbers.
+
+  \begin{definition}[CellsChosen]
+    Let $f$ be a map.
+    $\cchosen{n}{f}{a}{b}$ iff there exists a map $C$ such that there exists a map $y$ such that $\ccell{n}{f}{a}{b}{C}{y}$.
+  \end{definition}
+
+  \begin{lemma}[ChosenCellsExist]
+    Let $n$ be a Kuhn dimension. Let $f$ be a map. Assume that $a \leq b$.
+    Then $\cchosen{n}{f}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $m$ there exists $z \in \kcells{n}{m + 1}$ such that $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ straddles $z$ in dimension $n$.
+
+    Proof.
+    Let $m$ be a natural number.
+    (a) $m + 1$ is a natural number and $0 < m + 1$ (by SuccessorNatural, NaturalNonnegative, LessSuccessor, LessEqLess).
+    (b) $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ is a class and $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ is a Kuhn labelling of size $m + 1$ in dimension $n$ (by a, CubeLabelling).
+    Hence the thesis (by a, b, KuhnDimension).
+    Qed.
+
+    Define $C(m) =$ choose $z \in \kcells{n}{m + 1}$ such that $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ straddles $z$ in dimension $n$ in $z$ for $m \in \mathbb{N}$.
+    (2) $\dom(C) = \mathbb{N}$ and for all natural numbers $m$ ($C(m) \in \kcells{n}{m + 1}$ and $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ straddles $C(m)$ in dimension $n$) (by 1, NaturalNumber).
+    (3) For all natural numbers $m$ $C(m) \in \Rn{n}$ (by 2, GridCells).
+    Define $y(m) = \cgp{n}{a}{\cmesh{a}{b}{m}}{C(m)}$ for $m \in \mathbb{N}$.
+
+    (4) $\dom(y) = \mathbb{N}$ and for all natural numbers $m$ $y(m) = \cgp{n}{a}{\cmesh{a}{b}{m}}{C(m)}$ (by NaturalNumber).
+    (5) For all natural numbers $m$ $y(m) \in \Rn{n}$ (by 3, 4, MeshFacts, GridPointValues).
+    (6) $y$ is a tuple sequence in dimension $n$ (by 4, 5, TupleSequence).
+    (7) $\ccell{n}{f}{a}{b}{C}{y}$ (by 2, 4, 6, ChosenCells).
+    Hence the thesis (by 7, CellsChosen).
+  \end{proof}
+
+  \begin{lemma}[ChosenPointsInCube]
+    Let $f$ be a map. Assume that $a \leq b$. Let $C,y$ be maps. Assume that $\ccell{n}{f}{a}{b}{C}{y}$.
+    Then for all natural numbers $m$ we have $y(m) \in \tcube{n}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Let $m$ be a natural number.
+    (1) $C(m) \in \kcells{n}{m + 1}$ and $y(m) = \cgp{n}{a}{\cmesh{a}{b}{m}}{C(m)}$ (by ChosenCells).
+    (2) $C(m) \in \kgrid{n}{m + 1}$ (by 1, CellGridPoint).
+    (3) $\cmesh{a}{b}{m}$ is a real number and $0 \leq \cmesh{a}{b}{m}$ and $\cmesh{a}{b}{m} * (m + 1) = b - a$ (by MeshFacts).
+    (4) $m + 1$ is a natural number (by SuccessorNatural).
+    (5) $\cgp{n}{a}{\cmesh{a}{b}{m}}{C(m)} \in \tcube{n}{a}{b}$ (by 2, 3, 4, GridPointInCube).
+    Hence the thesis (by 1, 5).
+  \end{proof}
+
+  \begin{lemma}[CoordinateApproach]
+    Let $F,X,A,G,e$ be real numbers. Assume that $A \leq G$ and $-e < A - F$ and $G - X < e$.
+    Then $F < X + (e + e)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F < A + e$.
+
+    Proof.
+    (a) $(-e) + F < (A - F) + F$ (by LessAdd).
+    (b) $(A - F) + F = A$ (by SubAdd).
+    (c) $F - e < A$ (by a, b, AddCommutative).
+    (d) $(F - e) + e < A + e$ (by c, LessAdd).
+    (e) $(F - e) + e = F$ (by SubAdd).
+    Hence the thesis (by d, e).
+    Qed.
+
+    (2) $G < X + e$.
+
+    Proof.
+    (a) $(G - X) + X < e + X$ (by LessAdd).
+    (b) $(G - X) + X = G$ (by SubAdd).
+    Hence the thesis (by a, b, AddCommutative).
+    Qed.
+
+    (3) $A + e \leq G + e$ (by LessEqAdd).
+    (4) $G + e < (X + e) + e$ (by 2, LessAdd).
+    (5) $(X + e) + e = X + (e + e)$ (by AddAssociative).
+    (6) $F < G + e$ (by 1, 3, LessLessEq).
+    Hence the thesis (by 4, 5, 6, LessTransitive).
+  \end{proof}
+
+  \begin{lemma}[CoordinateClose]
+    Let $X,Y \in \Rn{n}$. Let $e$ be a positive real number. Assume that $\ipd{n}{X}{Y}{X}{Y} < e * e$. Let $l \in \idx{n}$.
+    Then $X(l)$ and $Y(l)$ are real numbers and $-e < X(l) - Y(l)$ and $X(l) - Y(l) < e$.
+  \end{lemma}
+  \begin{proof}
+    (1) $X(l)$ and $Y(l)$ are real numbers and $(X(l) - Y(l)) * (X(l) - Y(l)) \leq \ipd{n}{X}{Y}{X}{Y}$ (by DistanceTerm).
+    (2) $(X(l) - Y(l)) * (X(l) - Y(l)) < e * e$ (by 1, LessEqLess).
+    Hence the thesis (by 1, 2, SquareBelowSquare).
+  \end{proof}
+
+  \begin{lemma}[FixedCoordinate]
+    Assume that $a \leq b$. Let $f$ be a map. Assume that $\cself{n}{f}{a}{b}$ and $\tcont{n}{f}{\tcube{n}{a}{b}}$. Let $C,y$ be maps. Assume that $\ccell{n}{f}{a}{b}{C}{y}$. Let $x$ be a cluster point of $y$ in dimension $n$. Assume that $x \in \tcube{n}{a}{b}$. Let $l \in \idx{n}$. Let $e$ be a positive real number.
+    Then $f(x)(l) < x(l) + e$ and $x(l) < f(x)(l) + e$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $\epsilon$ such that $\epsilon = e * (1/2)$.
+    (1) $\epsilon$ is positive and $\epsilon + \epsilon = e$ (by HalfPositive, Half).
+    (2) $\epsilon * \epsilon$ is positive (by 1, PositiveProduct).
+    (3) $x \in \Rn{n}$ and $f(x) \in \tcube{n}{a}{b}$ and $f(x) \in \Rn{n}$ (by ClusterPoint, SelfMap, TupleCubeFacts).
+
+    Take a positive real number $d$ such that for all $w \in \tcube{n}{a}{b}$ if $\ipd{n}{w}{x}{w}{x} < d$ then $\ipd{n}{f(w)}{f(x)}{f(w)}{f(x)} < \epsilon * \epsilon$ (by 2, ContinuousOnClass).
+    Take a positive real number $\theta$ such that $\theta \leq d$ and $\theta \leq \epsilon * \epsilon$ (by 2, PositiveUnderBoth).
+    (4a) $\dom(C) = \mathbb{N}$ and $y$ is a tuple sequence in dimension $n$ and for all natural numbers $m$ ($C(m) \in \kcells{n}{m + 1}$ and $C(m) \in \Rn{n}$) (by ChosenCells, GridCells).
+    Take a real number $q$ such that $q = (\theta * (1/2)) * (1/2)$.
+
+    (4c) $q$ is positive and $q + q = \theta * (1/2)$ and $(\theta * (1/2)) + (\theta * (1/2)) = \theta$ (by HalfPositive, Half).
+    Take a natural number $M$ such that for all natural numbers $k$ if $M \leq k$ then $(n * ((b - a) * (b - a))) * (1/(k + 1)) < q$ (by 4c, ReciprocalsSmall).
+    Take a natural number $m$ such that $M \leq m$ and $\ipd{n}{y(m)}{x}{y(m)}{x} < q$ (by 4c, ClusterPoint).
+    (4d) $(n * ((b - a) * (b - a))) * (1/(m + 1)) < q$.
+
+    (4e) $\cclose{n}{a}{b}{C}{x}{m}{(q + q) + (q + q)}$ (by 4c, 4d, CornersNear).
+    (4f) $(q + q) + (q + q) = \theta$ (by 4c).
+    (4b) For all $w \in \kcor{n}{C(m)}$ we have $w \in \Rn{n}$ and $\cgp{n}{a}{\cmesh{a}{b}{m}}{w} \in \Rn{n}$ and $\ipd{n}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x}{\cgp{n}{a}{\cmesh{a}{b}{m}}{w}}{x} < \theta$ (by 4a, 4e, 4f, CornersClose).
+    (5) $0 \leq \cmesh{a}{b}{m}$ and $\cmesh{a}{b}{m} * (m + 1) = b - a$ and $m + 1$ is a natural number (by MeshFacts, SuccessorNatural).
+    (6) $C(m) \in \kcells{n}{m + 1}$ and $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ straddles $C(m)$ in dimension $n$ (by ChosenCells).
+
+    (7) $\clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ straddles $C(m)$ along $l$ in dimension $n$ (by 6, Straddles).
+    Take objects $r,s$ such that $r \in \kcor{n}{C(m)}$ and $s \in \kcor{n}{C(m)}$ and $(r,l) \in \clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ and $(s,l) \notin \clab{n}{f}{a}{\cmesh{a}{b}{m}}{m + 1}$ (by 7, StraddlesAlong).
+    (8) $r \in \kgrid{n}{m + 1}$ and $s \in \kgrid{n}{m + 1}$ (by 5, 6, CornerGridPoint).
+    (9) $\cgp{n}{a}{\cmesh{a}{b}{m}}{r} \in \tcube{n}{a}{b}$ and $f(\cgp{n}{a}{\cmesh{a}{b}{m}}{r}) \in \Rn{n}$ and $f(\cgp{n}{a}{\cmesh{a}{b}{m}}{r})(l) \leq \cgp{n}{a}{\cmesh{a}{b}{m}}{r}(l)$ (by 5, 8, HighLabel).
+
+    (10) $\cgp{n}{a}{\cmesh{a}{b}{m}}{s} \in \tcube{n}{a}{b}$ and $f(\cgp{n}{a}{\cmesh{a}{b}{m}}{s}) \in \Rn{n}$ and $\cgp{n}{a}{\cmesh{a}{b}{m}}{s}(l) \leq f(\cgp{n}{a}{\cmesh{a}{b}{m}}{s})(l)$ (by 5, 8, LowLabel).
+    (10a) $\cgp{n}{a}{\cmesh{a}{b}{m}}{r} \in \Rn{n}$ and $\cgp{n}{a}{\cmesh{a}{b}{m}}{s} \in \Rn{n}$ (by 9, 10, TupleCubeFacts).
+    Take objects $R,S$ such that $R = \cgp{n}{a}{\cmesh{a}{b}{m}}{r}$ and $S = \cgp{n}{a}{\cmesh{a}{b}{m}}{s}$ (by 10a).
+    (11) $\ipd{n}{R}{x}{R}{x} < \theta$ and $\ipd{n}{S}{x}{S}{x} < \theta$ (by 4b).
+    (12) $\ipd{n}{R}{x}{R}{x} < d$ and $\ipd{n}{S}{x}{S}{x} < d$ (by 11, LessLessEq).
+
+    (13) $\ipd{n}{R}{x}{R}{x} < \epsilon * \epsilon$ and $\ipd{n}{S}{x}{S}{x} < \epsilon * \epsilon$ (by 11, LessLessEq).
+    (14) $\ipd{n}{f(R)}{f(x)}{f(R)}{f(x)} < \epsilon * \epsilon$ and $\ipd{n}{f(S)}{f(x)}{f(S)}{f(x)} < \epsilon * \epsilon$ (by 9, 10, 12).
+    (15) $f(R) \in \Rn{n}$ and $f(S) \in \Rn{n}$ and $R \in \Rn{n}$ and $S \in \Rn{n}$ (by 9, 10, SelfMap, TupleCubeFacts).
+    (16) $-\epsilon < f(R)(l) - f(x)(l)$ and $f(S)(l) - f(x)(l) < \epsilon$ (by 1, 3, 14, 15, CoordinateClose).
+
+    (17) $R(l) - x(l) < \epsilon$ and $-\epsilon < S(l) - x(l)$ (by 1, 3, 13, 15, CoordinateClose).
+    (18) $f(R)(l)$, $R(l)$, $f(x)(l)$, $x(l)$, $S(l)$ and $f(S)(l)$ are real numbers (by 3, 15, TupleFacts).
+    (19) $f(x)(l) < x(l) + (\epsilon + \epsilon)$ (by 9, 16, 17, 18, CoordinateApproach).
+    (20) $x(l) < f(x)(l) + (\epsilon + \epsilon)$ (by 10, 16, 17, 18, CoordinateApproach).
+    Hence the thesis (by 1, 19, 20).
+  \end{proof}
+
+  \begin{theorem}[CubeFixedPoint]
+    Let $n$ be a Kuhn dimension. Assume that $a \leq b$. Let $f$ be a map. Assume that $\cself{n}{f}{a}{b}$ and $\tcont{n}{f}{\tcube{n}{a}{b}}$.
+    Then there exists $x \in \tcube{n}{a}{b}$ such that $f(x) = x$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\cchosen{n}{f}{a}{b}$ (by ChosenCellsExist).
+    Take a map $C$ such that there exists a map $y$ such that $\ccell{n}{f}{a}{b}{C}{y}$ (by 0, CellsChosen).
+    Take a map $y$ such that $\ccell{n}{f}{a}{b}{C}{y}$.
+    (1) $y$ is a tuple sequence in dimension $n$ and for all natural numbers $m$ we have $y(m) \in \tcube{n}{a}{b}$ (by ChosenCells, ChosenPointsInCube).
+    Take a real number $B$ such that $B = \abs{a} + \abs{b}$.
+    (2) $-B \leq a$ and $b \leq B$.
+
+    Proof.
+    (a) $a \leq \abs{a}$ and $-a \leq \abs{a}$ and $b \leq \abs{b}$ and $0 \leq \abs{a}$ and $0 \leq \abs{b}$ (by AbsUpperBound, AbsNonnegative).
+    (b) $\abs{a} \leq B$ and $\abs{b} \leq B$ (by a, LessEqAdd, ZeroAdd, AddCommutative).
+    (c) $-B \leq -\abs{a}$ (by b, NegLessEq).
+    (d) $-\abs{a} \leq a$ (by a, NegLessEq, NegNeg).
+    Hence the thesis (by a, b, c, d, LessEqTransitive).
+    Qed.
+
+    (3) $\kbnd{n}{\tcube{n}{a}{b}}{B}$ (by 2, TupleCubeWithin).
+    (4) $\tbnd{n}{y}{B}$ (by 1, 3, SequenceWithin).
+    Take a cluster point $x$ of $y$ in dimension $n$ (by 1, 4, ClusterPointExists).
+    (5a) $\tclosed{n}{\tcube{n}{a}{b}}$ (by TupleCubeClosed).
+    (5) $x \in \tcube{n}{a}{b}$ (by 1, 5a, ClusterInClosed).
+    (5b) $x \in \dom(f)$ and $f(x) \in \tcube{n}{a}{b}$ (by 5, SelfMap).
+    (6) $x \in \Rn{n}$ and $f(x) \in \Rn{n}$ (by 5, 5b, TupleCubeFacts).
+
+    (7) For all $l \in \idx{n}$ $f(x)(l) = x(l)$.
+
+    Proof.
+    Let $l \in \idx{n}$.
+    (a) $f(x)(l)$ and $x(l)$ are real numbers (by 6, TupleFacts).
+    (b) For every positive real number $e$ we have $f(x)(l) < x(l) + e$ (by 5, FixedCoordinate).
+    (c) For every positive real number $e$ we have $x(l) < f(x)(l) + e$ (by 5, FixedCoordinate).
+    (d) $f(x)(l) \leq x(l)$ (by a, b, NearlyBelow).
+    (e) $x(l) \leq f(x)(l)$ (by a, c, NearlyBelow).
+    Hence the thesis (by d, e, LessEqAntisymmetric).
+    Qed.
+
+    [prover eprover]
+    (8) $f(x) = x$ (by 5b, 6, 7, KuhnDimension, TupleEqual).
+    [prover vampire]
+    Hence the thesis (by 5, 8).
+  \end{proof}
+\end{forthel}
+
+\end{document}

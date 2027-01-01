@@ -1,0 +1,303 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Key Inequality for the Error Term $\psi(x) - x$}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file proves the key inequality (K) of Selberg's elementary proof of the prime
+number theorem (Wiedijk \#5; Carneiro's \texttt{pntrlog2bnd}): there is a constant $K$
+with
+\[
+  \abs{\rpsi{x}} \log(x)^2 \leq 2 \sum_{n \leq x} \abs{\rpsi{x/n}} \log(n) + K x (\log(x) + 1)
+\]
+for all real $x \geq 1$, where $\rpsi{x} = \psi(x) - x$ (\emph{RemainderWeights}; such
+a $K$ is a \emph{remainder weight constant}).
+
+\paragraph{From the weights $a_n$ to $2 \log(n)$.}
+The file remainder-identities gives
+$\abs{\rpsi{x}} \log(x)^2 \leq \sum_{n \leq x} a_n b_n + O(x \log(x))$ with
+$a_n = \Lambda(n) \log(n) + (\Lambda \ast \Lambda)(n)$ and $b_n = \abs{\rpsi{x/n}}$.
+By Selberg's formula at $n$ and Stirling's estimate, the partial sums of $a_n$ and of
+$2 \log(n)$ differ by at most $(C + 8) n$ (\emph{SelbergPartialSum}). Partial
+summation (file partial-summation) bounds the difference of the two weighted sums
+by $(C + 8)$ times $\sum_{n \leq x} n \abs{b_n - b_{n+1}} + \lfloor x \rfloor b_{\lfloor x \rfloor + 1}$.
+
+\paragraph{The variation of $\abs{\rpsi{x/n}}$.}
+Since $\psi$ is increasing,
+$n \abs{b_n - b_{n+1}} \leq n (\psi(x/n) - \psi(x/(n+1))) + x/n$
+(\emph{RemainderVariationTerm}). By partial summation the first terms add up to
+$\sum_{n \leq x} \psi(x/n) = \log(\lfloor x \rfloor !)$, because
+$\psi(x/(\lfloor x \rfloor + 1)) = 0$; the second terms add up to $x$ times a
+harmonic sum. Both are $O(x \log(x))$ (\emph{RemainderVariationSum}), and
+$\lfloor x \rfloor b_{\lfloor x \rfloor + 1} \leq x$ (\emph{RemainderBeyond}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/remainder-identities.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/partial-summation.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Partial sums of the weights}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $i,j,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[SelbergPartialSum]
+    Let $C$ be a Selberg constant.
+    Assume $n \neq 0$.
+    Then $\abs{\sumup{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{n} - \sumup{\padd{\lgn}{\lgn}}{n}} \leq (C + ((2 * 2) * 2)) * n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < n$ and $1 \leq n$ (by NonzeroPositive).
+    (1) $0 \leq n$ and $\flr{n} = n$ (by NatFloorOfNatural).
+    (2) $\abs{(\sumup{\pmul{\mang}{\lgn}}{\flr{n}} + \sumup{\dconv{\mang}{\mang}}{\flr{n}}) - (2 * (n * \logn{n}))} \leq C * n$ (by 0, SelbergFormula).
+    (3) $\mang$ is a real sequence and $\lgn$ is a real sequence and $\dconv{\mang}{\mang}$ is a real sequence and $\pmul{\mang}{\lgn}$ is a real sequence (by MangoldtValues, LgnValues, ConvValues, PmulValues).
+    (4) $\sumup{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{n} = \sumup{\pmul{\mang}{\lgn}}{n} + \sumup{\dconv{\mang}{\mang}}{n}$ (by 3, UptoPadd).
+    (5) $\sumup{\padd{\lgn}{\lgn}}{n} = \sumup{\lgn}{n} + \sumup{\lgn}{n}$ (by 3, UptoPadd).
+
+    (6) $\sumup{\lgn}{n} = \Sum{\lgs}{n}$ (by LgnFactorial).
+    (7) $\abs{\Sum{\lgs}{n} - ((n * \logn{n}) - n)} \leq \logn{n} + 3$ (by LogFactorialNatural).
+    (8) $\logn{n} \leq n - 1$ (by 0, LogBelowLine).
+    (9) $\logn{n}$ is a real number and $\sumup{\pmul{\mang}{\lgn}}{n} + \sumup{\dconv{\mang}{\mang}}{n}$ is a real number and $\Sum{\lgs}{n}$ is a real number and $C$ is a real number (by 0, 3, 6, LogProperty, UptoReal, SelbergConstant).
+    (9a) $\abs{(\sumup{\pmul{\mang}{\lgn}}{n} + \sumup{\dconv{\mang}{\mang}}{n}) - (2 * (n * \logn{n}))} \leq C * n$ (by 1, 2).
+    (10) $\abs{(\sumup{\pmul{\mang}{\lgn}}{n} + \sumup{\dconv{\mang}{\mang}}{n}) - (\Sum{\lgs}{n} + \Sum{\lgs}{n})} \leq (C + ((2 * 2) * 2)) * n$ (by 0, 7, 8, 9, 9a, PartialSelbergAlgebra).
+    Hence the thesis (by 4, 5, 6, 10).
+  \end{proof}
+
+  \begin{lemma}[SelbergPartialClose]
+    Let $C$ be a Selberg constant.
+    Then $\pcls{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\padd{\lgn}{\lgn}}{C + ((2 * 2) * 2)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mang$ is a real sequence and $\lgn$ is a real sequence and $\dconv{\mang}{\mang}$ is a real sequence and $\pmul{\mang}{\lgn}$ is a real sequence (by MangoldtValues, LgnValues, ConvValues, PmulValues).
+    (2) $\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}$ is a real sequence and $\padd{\lgn}{\lgn}$ is a real sequence (by 1, PaddValues).
+
+    (3) For all natural numbers $n$ if $1 \leq n$ then $\abs{\sumup{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{n} - \sumup{\padd{\lgn}{\lgn}}{n}} \leq (C + ((2 * 2) * 2)) * n$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $1 \leq n$.
+    Then $n \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+    Hence the thesis (by SelbergPartialSum).
+    Qed.
+
+    Hence the thesis (by 2, 3, PartialSumsClose).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The variation of the error term}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $i,j,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[PsqBeyond]
+    Assume $0 \leq x$.
+    Then $\flr{x} + 1 \neq 0$ and $\psq{x}(\flr{x} + 1) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\flr{x} + 1 \neq 0$ and $0 \leq x * (1/(\flr{x} + 1))$ and $\flr{x * (1/(\flr{x} + 1))} = 0$ (by RealFloorBeyond).
+    (2) $\flr{x}$ is a natural number and $\flr{x} + 1$ is a natural number (by NatFloorProperty, SuccessorNatural).
+    (3) $\psq{x}(\flr{x} + 1) = \chpsi{x * (1/(\flr{x} + 1))}$ (by 1, 2, PsqValues).
+    (4) $\chpsi{x * (1/(\flr{x} + 1))} = \sumup{\mang}{\flr{x * (1/(\flr{x} + 1))}}$ (by 1, ChebyshevValues).
+    (5) $\sumup{\mang}{0} = 0$ (by MangoldtValues, UptoZero).
+    Hence the thesis (by 1, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[RemainderBeyond]
+    Assume $0 \leq x$.
+    Then $\flr{x} * \abs{\pab{\psr{x}}(\flr{x} + 1)} \leq x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\flr{x}$ is a natural number and $\flr{x} + 1$ is a natural number and $\flr{x} + 1 \neq 0$ (by NatFloorProperty, SuccessorNatural, SuccessorNonzero).
+    (2) $\psq{x}(\flr{x} + 1) = 0$ (by PsqBeyond).
+    (3) $\psr{x}(\flr{x} + 1) = \psq{x}(\flr{x} + 1) + ((-x) * \rcp(\flr{x} + 1))$ (by 1, PsrValues).
+    (4) $\rcp(\flr{x} + 1) = 1/(\flr{x} + 1)$ (by 1, RcpValues).
+    (5) $\psr{x}$ is a real sequence and $\pab{\psr{x}}(\flr{x} + 1) = \abs{\psr{x}(\flr{x} + 1)}$ (by PsrValues, PabValues).
+    (6) $\flr{x} * \abs{\abs{0 + ((-x) * (1/(\flr{x} + 1)))}} \leq x$ (by 1, BeyondAlgebra).
+    Hence the thesis (by 2, 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[PsqShrink]
+    Assume $0 \leq x$ and $n \neq 0$.
+    Then $\psq{x}(n + 1) \leq \psq{x}(n)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $n + 1 \neq 0$ and $0 \leq x * (1/(n + 1))$ and $x * (1/(n + 1)) \leq x * (1/n)$ (by ReciprocalShrink).
+    (2) $n + 1$ is a natural number (by SuccessorNatural).
+    (3) $\psq{x}(n + 1) = \chpsi{x * (1/(n + 1))}$ and $\psq{x}(n) = \chpsi{x * (1/n)}$ (by 1, 2, PsqValues).
+    (4) $\chpsi{x * (1/(n + 1))} \leq \chpsi{x * (1/n)}$ (by 1, PsiMonotone).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[RemainderVariationTerm]
+    Assume $0 \leq x$.
+    Then $\tbc{\pnd{\pab{\psr{x}}}}{\abl{\onev}{\psq{x}}}{x}{\rcp}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\psr{x}$ is a real sequence and $\psq{x}$ is a real sequence and $\rcp$ is a real sequence and $\onev$ is a real sequence (by PsrValues, PsqValues, RcpValues, OneValues).
+    (1) $\pab{\psr{x}}$ is a real sequence and $\pnd{\pab{\psr{x}}}$ is a real sequence and $\abl{\onev}{\psq{x}}$ is a real sequence (by 0, PabValues, PndValues, AblValues).
+
+    (2) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\pnd{\pab{\psr{x}}}(i) \leq \abl{\onev}{\psq{x}}(i) + (x * \rcp(i))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    Then $i \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive).
+    (a) $i + 1$ is a natural number and $i + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    (b) $\pnd{\pab{\psr{x}}}(i) = i * \abs{\pab{\psr{x}}(i) - \pab{\psr{x}}(i + 1)}$ (by 1, PndValues).
+    (c) $\pab{\psr{x}}(i) = \abs{\psr{x}(i)}$ and $\pab{\psr{x}}(i + 1) = \abs{\psr{x}(i + 1)}$ (by 0, a, PabValues).
+
+    (d) $\psr{x}(i) = \psq{x}(i) + ((-x) * \rcp(i))$ and $\psr{x}(i + 1) = \psq{x}(i + 1) + ((-x) * \rcp(i + 1))$ (by a, PsrValues).
+    (e) $\rcp(i) = 1/i$ and $\rcp(i + 1) = 1/(i + 1)$ (by a, RcpValues).
+    (f) $\abl{\onev}{\psq{x}}(i) = i * (\psq{x}(i) - \psq{x}(i + 1))$ (by 0, AblOnesValues).
+    (g) $\psq{x}(i + 1) \leq \psq{x}(i)$ (by PsqShrink).
+    (h) $\psq{x}(i)$ is a real number and $\psq{x}(i + 1)$ is a real number (by 0, a, RealSequence).
+    (k) $i * \abs{\abs{\psq{x}(i) + ((-x) * (1/i))} - \abs{\psq{x}(i + 1) + ((-x) * (1/(i + 1)))}} \leq (i * (\psq{x}(i) - \psq{x}(i + 1))) + (x * (1/i))$ (by g, h, VariationStepAlgebra).
+    Hence the thesis (by b, c, d, e, f, k).
+    Qed.
+
+    Hence the thesis (by 0, 1, 2, TermsBelowCombined).
+  \end{proof}
+
+  \begin{lemma}[RemainderVariationSum]
+    Assume $1 \leq x$.
+    Then $\sumup{\pnd{\pab{\psr{x}}}}{\flr{x}} \leq \Sum{\lgs}{\flr{x}} + (x * \sumup{\rcp}{\flr{x}})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 \leq x$ (by ZeroLessOne, LessLessEq, LessEq).
+    (1) $\flr{x}$ is a natural number (by 0, NatFloorProperty).
+    (2) $\psr{x}$ is a real sequence and $\psq{x}$ is a real sequence and $\rcp$ is a real sequence and $\onev$ is a real sequence (by 0, PsrValues, PsqValues, RcpValues, OneValues).
+    (3) $\pab{\psr{x}}$ is a real sequence and $\pnd{\pab{\psr{x}}}$ is a real sequence and $\abl{\onev}{\psq{x}}$ is a real sequence (by 2, PabValues, PndValues, AblValues).
+    (4) $\tbc{\pnd{\pab{\psr{x}}}}{\abl{\onev}{\psq{x}}}{x}{\rcp}{\flr{x}}$ (by 0, 1, RemainderVariationTerm).
+    (5) $\sumup{\pnd{\pab{\psr{x}}}}{\flr{x}} \leq \sumup{\abl{\onev}{\psq{x}}}{\flr{x}} + (x * \sumup{\rcp}{\flr{x}})$ (by 1, 2, 3, 4, UptoCombineBelow).
+
+    (6) $\sumup{\abl{\onev}{\psq{x}}}{\flr{x}} + (\flr{x} * \psq{x}(\flr{x} + 1)) = \sumup{\psq{x}}{\flr{x}}$ (by 1, 2, AbelOnes).
+    (7) $\psq{x}(\flr{x} + 1) = 0$ (by 0, PsqBeyond).
+    (8) $\sumup{\abl{\onev}{\psq{x}}}{\flr{x}}$ is a real number and $\flr{x} * 0 = 0$ (by 1, 3, UptoReal, MulZero).
+    (9) $\sumup{\abl{\onev}{\psq{x}}}{\flr{x}} + 0 = \sumup{\abl{\onev}{\psq{x}}}{\flr{x}}$ (by 8, AddZero).
+    (10) $\sumup{\psq{x}}{\flr{x}} = \Sum{\lgs}{\flr{x}}$ (by 0, PsiQuotientSum).
+    Hence the thesis (by 5, 6, 7, 8, 9, 10).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The key inequality}
+
+\noindent
+The constant of \emph{RemainderWeightsExplicit} is
+$K = 6 (C + 6) + 5 (C + 8)$ for a Selberg constant $C$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $i,j,M,N,R$ denote natural numbers.
+
+  \begin{theorem}[RemainderWeightsExplicit]
+    Let $C$ be a Selberg constant.
+    Assume $1 \leq x$.
+    Then $0 < x$ and $\abs{\rpsi{x}} * (\logn{x} * \logn{x}) \leq (2 * \sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}) + ((((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (\logn{x} + 1)))$.
+  \end{theorem}
+  \begin{proof}
+    (0) $0 \leq x$ and $0 < x$ (by ZeroLessOne, LessLessEq, LessEq).
+    (1) $\flr{x}$ is a natural number and $\flr{x} + 1$ is a natural number (by 0, NatFloorProperty, SuccessorNatural).
+    (2) $\mang$ is a real sequence and $\lgn$ is a real sequence and $\dconv{\mang}{\mang}$ is a real sequence and $\psr{x}$ is a real sequence and $\rcp$ is a real sequence (by 0, MangoldtValues, LgnValues, ConvValues, PsrValues, RcpValues).
+    (3) $\pmul{\mang}{\lgn}$ is a real sequence and $\pab{\psr{x}}$ is a real sequence and $\padd{\lgn}{\lgn}$ is a real sequence (by 2, PmulValues, PabValues, PaddValues).
+
+    (4) $\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}$ is a real sequence and $\pnd{\pab{\psr{x}}}$ is a real sequence and $\pmul{\lgn}{\pab{\psr{x}}}$ is a real sequence (by 2, 3, PaddValues, PndValues, PmulValues).
+    (5) $\pmul{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\pab{\psr{x}}}$ is a real sequence and $\pmul{\padd{\lgn}{\lgn}}{\pab{\psr{x}}}$ is a real sequence (by 3, 4, PmulValues).
+    (6) $\logn{x}$ is a real number and $0 \leq \logn{x}$ and $\logn{x} \leq x - 1$ (by 0, LogProperty, LogNonnegative, LogBelowLine).
+    (7) $C$ is a real number and $0 \leq C$ (by SelbergConstant).
+
+    (8) $\abs{\rpsi{x}} * (\logn{x} * \logn{x}) \leq \sumup{\pmul{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\pab{\psr{x}}}}{\flr{x}} + (((C + (2 * 3)) * x) * (\logn{x} + (\logn{x} + (2 * 3))))$ (by RemainderThird).
+    (9) $\pcls{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\padd{\lgn}{\lgn}}{C + ((2 * 2) * 2)}$ (by SelbergPartialClose).
+    (10) $0 \leq (2 * 2) * 2$ (by ConstantFacts).
+
+    (11) $C + ((2 * 2) * 2)$ is a real number and $0 \leq C + ((2 * 2) * 2)$ (by 7, 10, SumNonnegativeReals).
+    (12) $\abs{\sumup{\pmul{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\pab{\psr{x}}}}{\flr{x}} - \sumup{\pmul{\padd{\lgn}{\lgn}}{\pab{\psr{x}}}}{\flr{x}}} \leq (C + ((2 * 2) * 2)) * (\sumup{\pnd{\pab{\psr{x}}}}{\flr{x}} + (\flr{x} * \abs{\pab{\psr{x}}(\flr{x} + 1)}))$ (by 1, 3, 4, 9, 11, AbelBound).
+    (13) $\sumup{\pmul{\padd{\lgn}{\lgn}}{\pab{\psr{x}}}}{\flr{x}} = 2 * \sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}$ (by 2, 3, UptoDouble).
+
+    (14) $\sumup{\pnd{\pab{\psr{x}}}}{\flr{x}} \leq \Sum{\lgs}{\flr{x}} + (x * \sumup{\rcp}{\flr{x}})$ (by RemainderVariationSum).
+    (15) $\abs{\Sum{\lgs}{\flr{x}} - ((x * \logn{x}) - x)} \leq \logn{x} + 3$ (by LogFactorialExplicit).
+    (16) $\Sum{\lgs}{\flr{x}}$ is a real number (by 1, LgnFactorial, UptoReal).
+    (17) $\Sum{\lgs}{\flr{x}} \leq x * (\logn{x} + 2)$ (by 6, 15, 16, FactorialUpperAlgebra).
+    (18) $\sumup{\rcp}{\flr{x}} \leq \logn{\flr{x} + 1} + 1$ (by 1, HarmonicUpper).
+
+    (19) $\logn{\flr{x} + 1} \leq \logn{x} + 1$ (by LogUpperShift).
+    (20) $\sumup{\rcp}{\flr{x}}$ is a real number and $\logn{\flr{x} + 1}$ is a real number (by 1, 2, UptoReal, LogUpperShift, LogProperty).
+    (21) $\sumup{\rcp}{\flr{x}} \leq \logn{x} + 2$ (by 6, 18, 19, 20, HarmonicShiftAlgebra).
+    (22) $\sumup{\pnd{\pab{\psr{x}}}}{\flr{x}}$ is a real number (by 1, 4, UptoReal).
+    (23) $\sumup{\pnd{\pab{\psr{x}}}}{\flr{x}} \leq (2 * x) * (\logn{x} + 2)$ (by 0, 6, 14, 16, 17, 20, 21, 22, VariationTotalAlgebra).
+
+    (24) $\flr{x} * \abs{\pab{\psr{x}}(\flr{x} + 1)} \leq x$ (by 0, RemainderBeyond).
+    (25) $\flr{x} * \abs{\pab{\psr{x}}(\flr{x} + 1)}$ is a real number and $\abs{\rpsi{x}} * (\logn{x} * \logn{x})$ is a real number (by 0, 1, 3, 6, RealSequence, RpsiValues).
+    (26) $\sumup{\pmul{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\pab{\psr{x}}}}{\flr{x}}$ is a real number and $\sumup{\pmul{\padd{\lgn}{\lgn}}{\pab{\psr{x}}}}{\flr{x}}$ is a real number and $\sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}$ is a real number (by 1, 4, 5, UptoReal).
+
+    Take real numbers $r,T,U,W,P,Q$ such that $r = \abs{\rpsi{x}} * (\logn{x} * \logn{x})$ and $T = \sumup{\pmul{\padd{\pmul{\mang}{\lgn}}{\dconv{\mang}{\mang}}}{\pab{\psr{x}}}}{\flr{x}}$ and $U = \sumup{\pmul{\padd{\lgn}{\lgn}}{\pab{\psr{x}}}}{\flr{x}}$ and $W = \sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}$ and $P = \sumup{\pnd{\pab{\psr{x}}}}{\flr{x}}$ and $Q = \flr{x} * \abs{\pab{\psr{x}}(\flr{x} + 1)}$ (by 22, 25, 26).
+    (27) $r \leq T + (((C + (2 * 3)) * x) * (\logn{x} + (\logn{x} + (2 * 3))))$ (by 8).
+    (28) $\abs{T - U} \leq (C + ((2 * 2) * 2)) * (P + Q)$ (by 12).
+
+    (29) $U = 2 * W$ (by 13).
+    (30) $P \leq (2 * x) * (\logn{x} + 2)$ and $Q \leq x$ (by 23, 24).
+    (31) $(((C + (2 * 3)) * x) * (\logn{x} + (\logn{x} + (2 * 3)))) + ((C + ((2 * 2) * 2)) * (P + Q)) \leq (((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (\logn{x} + 1))$ (by 0, 6, 7, 30, KeyErrorAlgebra).
+    (32) $((C + (2 * 3)) * x) * (\logn{x} + (\logn{x} + (2 * 3)))$ is a real number and $(C + ((2 * 2) * 2)) * (P + Q)$ is a real number and $(((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (\logn{x} + 1))$ is a real number (by 6, 7, 11).
+    (33) $r \leq U + ((((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (\logn{x} + 1)))$ (by 27, 28, 31, 32, KeyAssemblyAlgebra).
+    Hence the thesis (by 0, 29, 33).
+  \end{proof}
+
+  \begin{definition}[RemainderWeightConstant]
+    A remainder weight constant is a real number $K$ such that $0 \leq K$ and for all real numbers $x$ if $1 \leq x$ then $0 < x$ and $\abs{\rpsi{x}} * (\logn{x} * \logn{x}) \leq (2 * \sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}) + (K * (x * (\logn{x} + 1)))$.
+  \end{definition}
+
+  \begin{theorem}[RemainderWeightConstantExists]
+    There exists a real number $K$ such that $K$ is a remainder weight constant.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $C$ such that $C$ is a Selberg constant (by SelbergConstantExists).
+    (1) $0 \leq C$ (by SelbergConstant).
+    (2) $((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))$ is a real number and $0 \leq ((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))$ (by 1, WeightConstantPositive).
+
+    (3) For all real numbers $x$ if $1 \leq x$ then $0 < x$ and $\abs{\rpsi{x}} * (\logn{x} * \logn{x}) \leq (2 * \sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}) + ((((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))) * (x * (\logn{x} + 1)))$.
+
+    Proof.
+    Let $x$ be a real number.
+    Assume $1 \leq x$.
+    Hence the thesis (by RemainderWeightsExplicit).
+    Qed.
+
+    (4) $((C + (2 * 3)) * (2 * 3)) + ((C + ((2 * 2) * 2)) * (2 + 3))$ is a remainder weight constant (by 2, 3, RemainderWeightConstant).
+    Hence the thesis (by 4).
+  \end{proof}
+
+  \begin{theorem}[RemainderWeights]
+    Let $K$ be a remainder weight constant.
+    Assume $1 \leq x$.
+    Then $0 < x$ and $\abs{\rpsi{x}} * (\logn{x} * \logn{x}) \leq (2 * \sumup{\pmul{\lgn}{\pab{\psr{x}}}}{\flr{x}}) + (K * (x * (\logn{x} + 1)))$.
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by RemainderWeightConstant).
+  \end{proof}
+\end{forthel}
+\end{document}

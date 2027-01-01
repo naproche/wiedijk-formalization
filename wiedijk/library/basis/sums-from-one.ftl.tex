@@ -1,0 +1,438 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Sums from One}
+\author{Basis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The finite sums of the library start at the index $0$:
+$\Sum{a}{n} = a(0) + \dots + a(n-1)$. Number theory sums over
+$1 \leq n \leq N$, and the proof of the prime number theorem (Wiedijk
+\#5) evaluates arithmetic functions $a(n)$ only for $n \geq 1$. This file
+defines
+\[ \sumup{a}{N} = \Sum{a}{N + 1} - a(0) = a(1) + \dots + a(N), \]
+so that the value $a(0)$ never matters, and proves the rules used
+later:
+\begin{itemize}
+\item \emph{UptoZero}, \emph{UptoStep}, \emph{UptoOne}: the sum up to $0$
+  is $0$, and $\sumup{a}{N+1} = \sumup{a}{N} + a(N+1)$;
+\item \emph{UptoAdd}, \emph{UptoSub}, \emph{UptoScale}: linearity;
+\item \emph{UptoCompare}, \emph{UptoCompareBelow}, \emph{UptoNonnegative},
+  \emph{UptoMonotone}, \emph{UptoAbs}: comparison of sums (termwise for all
+  $n \geq 1$, or only for $1 \leq n \leq N$);
+\item \emph{UptoConstant}: $\sum_{n=1}^{N} c = Nc$;
+\item \emph{UptoTelescope}: if $a(n+1) = b(n+1) - b(n)$ for all $n$, then
+  $\sumup{a}{N} = b(N) - b(0)$. Telescoping replaces integration in the
+  estimates of the following files.
+\end{itemize}
+
+\begin{forthel}
+  [read \path{wiedijk/library/basis/sums-and-powers.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/absolute-value.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{The sum from one}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{definition}[SumUpTo]
+    Let $a$ be a real sequence.
+    $\sumup{a}{N} = \Sum{a}{N + 1} - a(0)$.
+  \end{definition}
+
+  \begin{lemma}[UptoReal]
+    Let $a$ be a real sequence.
+    Then $\sumup{a}{N}$ is a real number.
+  \end{lemma}
+  \begin{proof}
+    $N + 1$ is a natural number (by SuccessorNatural).
+    $\Sum{a}{N + 1}$ is a real number and $a(0)$ is a real number (by RealSequence, ZeroNatural).
+    Hence the thesis (by SumUpTo).
+  \end{proof}
+
+  \begin{lemma}[UptoZero]
+    Let $a$ be a real sequence.
+    Then $\sumup{a}{0} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\Sum{a}{1} = a(0)$ (by SumOne).
+    $a(0)$ is a real number (by RealSequence, ZeroNatural).
+    $a(0) - a(0) = 0$ (by SubSelf).
+    Hence the thesis (by SumUpTo).
+  \end{proof}
+
+  \begin{lemma}[UptoStep]
+    Let $a$ be a real sequence.
+    Then $\sumup{a}{N + 1} = \sumup{a}{N} + a(N + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N + 1$ is a natural number and $(N + 1) + 1$ is a natural number (by SuccessorNatural).
+    (2) $\Sum{a}{(N + 1) + 1} = \Sum{a}{N + 1} + a(N + 1)$ (by 1, SumSuccessor).
+    Take real numbers $S,u,v$ such that $S = \Sum{a}{N + 1}$ and $u = a(N + 1)$ and $v = a(0)$ (by 1, RealSequence, ZeroNatural).
+    (3) $\sumup{a}{N + 1} = (S + u) - v$ (by 2, SumUpTo).
+    (4) $\sumup{a}{N} = S - v$ (by SumUpTo).
+    $(S + u) - v = (S - v) + u$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[UptoOne]
+    Let $a$ be a real sequence.
+    Then $\sumup{a}{1} = a(1)$.
+  \end{lemma}
+  \begin{proof}
+    $0 + 1 = 1$ (by ZeroAdd).
+    $\sumup{a}{0 + 1} = \sumup{a}{0} + a(0 + 1)$ (by ZeroNatural, UptoStep).
+    $\sumup{a}{0} = 0$ (by UptoZero).
+    $a(1)$ is a real number (by RealSequence, OneNatural).
+    Hence the thesis (by ZeroAdd).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Linearity and comparison}
+
+\noindent
+Linearity follows from the rules for $\Sum{a}{n}$; the comparisons are
+proved by induction on $N$ with \emph{UptoStep}. In the hypotheses only
+the terms with index $n \geq 1$ occur.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[UptoAdd]
+    Let $a,b,c$ be real sequences.
+    Assume that $c(i) = a(i) + b(i)$ for all natural numbers $i$.
+    Then $\sumup{c}{N} = \sumup{a}{N} + \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N + 1$ is a natural number (by SuccessorNatural).
+    (2) $\Sum{c}{N + 1} = \Sum{a}{N + 1} + \Sum{b}{N + 1}$ (by 1, SumAdd).
+    (3) $c(0) = a(0) + b(0)$ (by ZeroNatural).
+    Take real numbers $A,B,u,v$ such that $A = \Sum{a}{N + 1}$ and $B = \Sum{b}{N + 1}$ and $u = a(0)$ and $v = b(0)$ (by 1, RealSequence, ZeroNatural).
+    (4) $\sumup{c}{N} = (A + B) - (u + v)$ (by 2, 3, SumUpTo).
+
+    (5) $\sumup{a}{N} = A - u$ and $\sumup{b}{N} = B - v$ (by SumUpTo).
+    (6) $-(u + v) = (-u) + (-v)$ (by NegAdd).
+    (7) $(A + B) + ((-u) + (-v)) = (A + (-u)) + (B + (-v))$ (by AddShuffle).
+    $(A + B) - (u + v) = (A - u) + (B - v)$ (by 6, 7).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[UptoSub]
+    Let $a,b,c$ be real sequences.
+    Assume that $c(i) = a(i) - b(i)$ for all natural numbers $i$.
+    Then $\sumup{c}{N} = \sumup{a}{N} - \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N + 1$ is a natural number (by SuccessorNatural).
+    (2) $\Sum{c}{N + 1} = \Sum{a}{N + 1} - \Sum{b}{N + 1}$ (by 1, SumSub).
+    (3) $c(0) = a(0) - b(0)$ (by ZeroNatural).
+    Take real numbers $A,B,u,v$ such that $A = \Sum{a}{N + 1}$ and $B = \Sum{b}{N + 1}$ and $u = a(0)$ and $v = b(0)$ (by 1, RealSequence, ZeroNatural).
+    (4) $\sumup{c}{N} = (A - B) - (u - v)$ (by 2, 3, SumUpTo).
+
+    (5) $\sumup{a}{N} = A - u$ and $\sumup{b}{N} = B - v$ (by SumUpTo).
+    (6) $-(u - v) = (-u) + v$ (by NegAdd, NegNeg).
+    (7) $-(B - v) = (-B) + v$ (by NegAdd, NegNeg).
+    (8) $(A + (-B)) + ((-u) + v) = (A + (-u)) + ((-B) + v)$ (by AddShuffle).
+    $(A - B) - (u - v) = (A - u) - (B - v)$ (by 6, 7, 8).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[UptoScale]
+    Let $a,c$ be real sequences.
+    Assume that $c(i) = x * a(i)$ for all natural numbers $i$.
+    Then $\sumup{c}{N} = x * \sumup{a}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $N + 1$ is a natural number (by SuccessorNatural).
+    (2) $\Sum{c}{N + 1} = x * \Sum{a}{N + 1}$ (by 1, SumScale).
+    (3) $c(0) = x * a(0)$ (by ZeroNatural).
+    Take real numbers $A,u$ such that $A = \Sum{a}{N + 1}$ and $u = a(0)$ (by 1, RealSequence, ZeroNatural).
+    (4) $\sumup{c}{N} = (x * A) - (x * u)$ (by 2, 3, SumUpTo).
+    (5) $\sumup{a}{N} = A - u$ (by SumUpTo).
+    $(x * A) - (x * u) = x * (A - u)$ (by SubDistributive).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{lemma}[UptoCompare]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $a(i) \leq b(i)$.
+    For all natural numbers $N$ we have $\sumup{a}{N} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ (by UptoZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{a}{m} \leq \sumup{b}{m}$.
+
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) \leq b(m + 1)$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ and $\sumup{b}{m + 1} = \sumup{b}{m} + b(m + 1)$ (by UptoStep).
+    $\sumup{a}{m} + a(m + 1) \leq \sumup{b}{m} + b(m + 1)$ (by 1, 3, UptoReal, RealSequence, SuccessorNatural, LessEqAddBoth).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoCompareBelowAux]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i)$.
+    For all natural numbers $K$ if $K \leq N$ then $\sumup{a}{K} \leq \sumup{b}{K}$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    Assume $K \leq N$.
+
+    Case $K = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ (by UptoZero).
+    Hence the thesis (by LessEqReflexive).
+    End.
+
+    Case $K \neq 0$.
+    Take a natural number $m$ such that $m = K - 1$ (by Predecessor).
+    Then $K = m + 1$ (by SubAdd).
+    Hence $m < K$ (by LessSuccessor).
+    Hence $m \prec K$ (by InductionOrder).
+    (0) $m \leq N$ (by LessLessEq, LessEq).
+
+    (1) $\sumup{a}{m} \leq \sumup{b}{m}$ (by 0).
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) \leq b(m + 1)$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ and $\sumup{b}{m + 1} = \sumup{b}{m} + b(m + 1)$ (by UptoStep).
+    $\sumup{a}{m} + a(m + 1) \leq \sumup{b}{m} + b(m + 1)$ (by 1, 3, UptoReal, RealSequence, SuccessorNatural, LessEqAddBoth).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoCompareBelow]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $a(i) \leq b(i)$.
+    Then $\sumup{a}{N} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}
+    $N \leq N$ (by LessEqReflexive).
+    Hence the thesis (by UptoCompareBelowAux).
+  \end{proof}
+
+  \begin{lemma}[UptoNonnegative]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $0 \leq a(i)$.
+    For all natural numbers $N$ we have $0 \leq \sumup{a}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    Hence the thesis (by UptoZero, LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $0 \leq \sumup{a}{m}$.
+
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $0 \leq a(m + 1)$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ (by UptoStep).
+    $0 \leq \sumup{a}{m} + a(m + 1)$ (by 1, 3, UptoReal, RealSequence, SuccessorNatural, SumNonnegativeReals).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoMonotoneStep]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $0 \leq a(i)$.
+    For all natural numbers $k$ we have $\sumup{a}{N} \leq \sumup{a}{N + k}$.
+  \end{lemma}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number.
+
+    Case $k = 0$.
+    $N + 0 = N$ (by AddZero).
+    Hence the thesis (by UptoReal, LessEqReflexive).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $m$ such that $m = k - 1$ (by Predecessor).
+    Then $k = m + 1$ (by SubAdd).
+    Hence $m < k$ (by LessSuccessor).
+    Hence $m \prec k$ (by InductionOrder).
+
+    (1) $\sumup{a}{N} \leq \sumup{a}{N + m}$.
+    (2) $N + m$ is a natural number (by SumNatural).
+    (3) $N + k = (N + m) + 1$ (by AddAssociative).
+    (4) $\sumup{a}{(N + m) + 1} = \sumup{a}{N + m} + a((N + m) + 1)$ (by 2, UptoStep).
+    (5) $1 \leq (N + m) + 1$ (by 2, NaturalNonnegative, LessEqAdd, ZeroAdd).
+
+    (6) $0 \leq a((N + m) + 1)$ (by 2, 5, SuccessorNatural).
+    Take real numbers $S,w$ such that $S = \sumup{a}{N + m}$ and $w = a((N + m) + 1)$ (by 2, UptoReal, RealSequence, SuccessorNatural).
+    (7) $0 + S \leq w + S$ (by 6, LessEqAdd).
+    $0 + S = S$ (by ZeroAdd).
+    $w + S = S + w$ (by AddCommutative).
+
+    (8) $S \leq S + w$ (by 7).
+    (9) $\sumup{a}{N + k} = S + w$ (by 3, 4).
+    (10) $\sumup{a}{N}$ is a real number and $\sumup{a}{N} \leq S$ (by 1, UptoReal).
+    (11) $\sumup{a}{N} \leq S + w$ (by 8, 10, LessEqTransitive).
+    Hence the thesis (by 9, 11).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoMonotone]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $0 \leq a(i)$.
+    Assume $N \leq M$.
+    Then $\sumup{a}{N} \leq \sumup{a}{M}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $k$ such that $k = M - N$ (by DifferenceNatural).
+    $M = N + k$ (by AddSubCancel).
+    Hence the thesis (by UptoMonotoneStep).
+  \end{proof}
+
+  \begin{lemma}[UptoAbs]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $\abs{a(i)} \leq b(i)$.
+    For all natural numbers $N$ we have $\abs{\sumup{a}{N}} \leq \sumup{b}{N}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ (by UptoZero).
+    Hence the thesis (by AbsZero, LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+
+    (1) $\abs{\sumup{a}{m}} \leq \sumup{b}{m}$.
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $\abs{a(m + 1)} \leq b(m + 1)$ (by 2, SuccessorNatural).
+    Take real numbers $S,u,T,v$ such that $S = \sumup{a}{m}$ and $u = a(m + 1)$ and $T = \sumup{b}{m}$ and $v = b(m + 1)$ (by UptoReal, RealSequence, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = S + u$ and $\sumup{b}{m + 1} = T + v$ (by UptoStep).
+    (5) $S + u \leq T + v$.
+
+    Proof.
+    $S \leq \abs{S}$ and $u \leq \abs{u}$ (by AbsUpperBound).
+    $S \leq T$ and $u \leq v$ (by 1, 3, LessEqTransitive).
+    Hence the thesis (by LessEqAddBoth).
+    Qed.
+
+    (6) $-(S + u) \leq T + v$.
+
+    Proof.
+    $-S \leq \abs{S}$ and $-u \leq \abs{u}$ (by AbsUpperBound).
+    $-S \leq T$ and $-u \leq v$ (by 1, 3, LessEqTransitive).
+    $(-S) + (-u) \leq T + v$ (by LessEqAddBoth).
+    Hence the thesis (by NegAdd).
+    Qed.
+
+    $\abs{S + u} \leq T + v$ (by 5, 6, AbsLeastBound).
+    Hence the thesis (by 4).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Constant sums and telescoping sums}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[UptoConstant]
+    Let $a$ be a real sequence.
+    Assume that for all natural numbers $i$ if $1 \leq i$ then $a(i) = x$.
+    For all natural numbers $N$ we have $\sumup{a}{N} = N * x$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    $0 * x = 0$ (by MulZero).
+    Hence the thesis (by UptoZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{a}{m} = m * x$.
+
+    (2) $1 \leq m + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    (3) $a(m + 1) = x$ (by 2, SuccessorNatural).
+    (4) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ (by UptoStep).
+    $(m + 1) * x = (m * x) + (1 * x)$ (by DistributiveRight).
+    $1 * x = x$ (by OneMul).
+    Hence the thesis (by 1, 3, 4).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoTelescope]
+    Let $a,b$ be real sequences.
+    Assume that for all natural numbers $i$ we have $a(i + 1) = b(i + 1) - b(i)$.
+    For all natural numbers $N$ we have $\sumup{a}{N} = b(N) - b(0)$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+
+    Case $N = 0$.
+    $b(0)$ is a real number (by RealSequence, ZeroNatural).
+    $b(0) - b(0) = 0$ (by SubSelf).
+    Hence the thesis (by UptoZero).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{a}{m} = b(m) - b(0)$.
+
+    (2) $a(m + 1) = b(m + 1) - b(m)$.
+    (3) $\sumup{a}{m + 1} = \sumup{a}{m} + a(m + 1)$ (by UptoStep).
+    Take real numbers $u,v,w$ such that $u = b(m + 1)$ and $v = b(m)$ and $w = b(0)$ (by RealSequence, SuccessorNatural, ZeroNatural).
+    $(v - w) + (u - v) = u - w$ (by AddCommutative, Telescope).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

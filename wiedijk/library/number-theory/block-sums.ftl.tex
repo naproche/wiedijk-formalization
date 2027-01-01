@@ -1,0 +1,607 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Sums over Blocks for an Arbitrary Sequence}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file prepares stage D2 of the elementary proof of the prime number theorem
+(Wiedijk \#5) for an arbitrary real sequence $f$; the file remainder-blocks applies it to
+the differences $D_n = a (x/n) \log n - \log(n) \abs{R(x/n)}$. It needs neither
+logarithms nor the prime numbers, so its proofs run in a small context.
+
+\paragraph{Good blocks.}
+The sequence $f$ has a good block above $M$ (\emph{GoodBlockAbove}) if there is $m$ with
+$M < m \leq QM$ such that $g m \leq 4 f(n)$ whenever $m \leq x/n \leq (1 + \delta) m$
+and $x \leq n^2$. If moreover $f(n) \geq 0$ for $n z \leq x$, then one good block above $M$
+with $(2QM)^2 \leq x$ gives
+\[
+  g x \delta \leq 16 \sum_{x/(2QM) < n \leq x/M} f(n)
+\]
+(\emph{BlockStepGeneric}), and good blocks above all $M' \geq M$ give $J$ times this
+for the $J$ blocks between $M$ and $M (2Q)^J$ (\emph{BlockCountGeneric},
+\emph{BlockTotalGeneric}).
+
+\paragraph{The sums in the key inequality.}
+The last section combines these block sums with a lower bound for the tail of the sum
+(\emph{ImprovementSumsGeneric}). The hypotheses about $f$ are bundled in defined
+predicates: $f$ is nonnegative below $x$ over $z$ (\emph{NonnegativeBelow}), $f$ has a
+tail bound (\emph{TailBelow}) and good blocks from $N$ on (\emph{GoodBlocksFrom}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/block-algebra.ftl.tex}]
+
+  [read \path{wiedijk/library/number-theory/improvement-algebra.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/floors.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Sums with a lower bound}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,m,n,J,K,M,N,Q$ denote natural numbers.
+
+  \begin{definition}[AboveBetween]
+    Let $f$ be a real sequence.
+    Let $b,k$ be real numbers.
+    Let $U,V$ be natural numbers.
+    $\abv{f}{b}{k}{U}{V}$ iff for all natural numbers $i$ if $U < i$ and $i \leq V$ then $b \leq k * f(i)$.
+  \end{definition}
+
+  \begin{definition}[NonnegativeBelow]
+    Let $f$ be a real sequence.
+    $\nng{f}{z}{x}$ iff for all natural numbers $n$ if $n \neq 0$ and $n * z \leq x$ then $0 \leq f(n)$.
+  \end{definition}
+
+  \begin{lemma}[DoubleAboveAlgebra]
+    Assume $0 \leq y$.
+    Then $y \leq 2 * y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 + y \leq y + y$ (by LessEqReflexive, LessEqAddBoth).
+    (2) $2 * y = y + y$ (by Double).
+    Hence the thesis (by 1, 2, ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[ParameterFacts]
+    Let $a,d$ be real numbers.
+    Assume $0 < d$ and $(2 * 2) * (2 * d) \leq a$.
+    Then $0 \leq d$ and $0 < (2 * 2) * (2 * d)$ and $0 < a$ and $0 \leq a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 2$ and $0 < 2 * 2$ (by TwoPositive, PositiveProduct).
+    (2) $0 < 2 * d$ (by 1, PositiveProduct).
+    (3) $0 < (2 * 2) * (2 * d)$ (by 1, 2, PositiveProduct).
+    (4) $0 < a$ (by 3, LessLessEq).
+    Hence the thesis (by 3, 4, LessEq).
+  \end{proof}
+
+  \begin{lemma}[GoodPointAlgebra]
+    Let $s,l,m,t,a,d,E$ be real numbers.
+    Assume $s * l \leq (((2 * d) * t) * l) + (E * t)$ and $m \leq l$ and $0 < (2 * 2) * E$ and $(2 * 2) * E \leq a * m$.
+    Assume $0 < d$ and $(2 * 2) * (2 * d) \leq a$ and $0 \leq t$.
+    Then $2 * s \leq a * t$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq a$ and $0 < a$ (by ParameterFacts).
+    (2) $0 < m$ (by 1, PositiveFactorAlgebra).
+    (3) $0 < l$ (by 2, LessLessEq).
+    (4) $a * m \leq a * l$ (by 1, LessEqMul).
+    (5) $(2 * 2) * E \leq a * l$ (by 4, LessEqTransitive).
+    Hence the thesis (by 3, 5, GoodAlgebra).
+  \end{proof}
+
+  \begin{lemma}[AboveStepAlgebra]
+    Let $b,k,p,u,S,T,F$ be real numbers.
+    Assume $b * (p - u) \leq k * (S - T)$ and $b \leq k * F$.
+    Then $b * ((p + 1) - u) \leq k * ((S + F) - T)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(p + 1) - u = (p - u) + 1$.
+
+    Proof.
+    (a) $(p + 1) + (-u) = p + (1 + (-u))$ (by AddAssociative).
+    (b) $1 + (-u) = (-u) + 1$ (by AddCommutative).
+    (c) $p + ((-u) + 1) = (p + (-u)) + 1$ (by AddAssociative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (2a) $b * ((p - u) + 1) = (b * (p - u)) + (b * 1)$ (by Distributive).
+    (2) $b * ((p - u) + 1) = (b * (p - u)) + b$ (by 2a, MulOne).
+    (3) $(S + F) - T = (S - T) + F$.
+
+    Proof.
+    (a) $(S + F) + (-T) = S + (F + (-T))$ (by AddAssociative).
+    (b) $F + (-T) = (-T) + F$ (by AddCommutative).
+    (c) $S + ((-T) + F) = (S + (-T)) + F$ (by AddAssociative).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (4) $k * ((S - T) + F) = (k * (S - T)) + (k * F)$ (by Distributive).
+    (5) $(b * (p - u)) + b \leq (k * (S - T)) + (k * F)$ (by LessEqAddBoth).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[UptoAboveAux]
+    Let $f$ be a real sequence.
+    Let $b,k$ be real numbers.
+    Let $U,V$ be natural numbers.
+    Assume $\abv{f}{b}{k}{U}{V}$.
+    For all natural numbers $K$ if $U \leq K$ and $K \leq V$ then $b * (K - U) \leq k * (\sumup{f}{K} - \sumup{f}{U})$.
+  \end{lemma}
+  \begin{proof}[by induction on $K$]
+    Let $K$ be a natural number.
+    Assume $U \leq K$ and $K \leq V$.
+
+    Case $K = U$.
+    (a) $K - U = 0$ and $b * 0 = 0$ (by SubSelf, MulZero).
+    (b) $\sumup{f}{K} - \sumup{f}{U} = 0$ and $k * 0 = 0$ (by UptoReal, SubSelf, MulZero).
+    Hence the thesis (by a, b, LessEqReflexive).
+    End.
+
+    Case $K \neq U$.
+    (1) $U < K$ (by LessEq).
+    (2) $K \neq 0$ (by 1, NaturalNonnegative, LessEqLess, LessIrreflexive).
+    Take a natural number $m$ such that $m = K - 1$ (by 2, Predecessor).
+    Then $K = m + 1$ (by SubAdd).
+    Hence $m < K$ (by LessSuccessor).
+    Hence $m \prec K$ (by InductionOrder).
+    (3) $U \leq m$ (by 1, Discrete, LessSuccessorLessEq).
+
+    (4) $m \leq V$ (by LessEq, LessLessEq).
+    (5) $b * (m - U) \leq k * (\sumup{f}{m} - \sumup{f}{U})$ (by 3, 4).
+    (6) $U < m + 1$ and $m + 1 \leq V$ and $m + 1$ is a natural number (by 3, SuccessorNatural, LessSuccessor, LessEqLess).
+    (7) $b \leq k * f(m + 1)$ (by 6, AboveBetween).
+    (8) $\sumup{f}{m + 1} = \sumup{f}{m} + f(m + 1)$ (by UptoStep).
+    (9) $\sumup{f}{m}$ is a real number and $\sumup{f}{U}$ is a real number and $f(m + 1)$ is a real number (by 6, UptoReal, RealSequence).
+    (10) $b * ((m + 1) - U) \leq k * ((\sumup{f}{m} + f(m + 1)) - \sumup{f}{U})$ (by 5, 7, 9, AboveStepAlgebra).
+    Hence the thesis (by 8, 10).
+    End.
+  \end{proof}
+
+  \begin{lemma}[UptoAbove]
+    Let $f$ be a real sequence.
+    Let $b,k$ be real numbers.
+    Let $U,V$ be natural numbers.
+    Assume $\abv{f}{b}{k}{U}{V}$ and $U \leq V$.
+    Then $b * (V - U) \leq k * (\sumup{f}{V} - \sumup{f}{U})$.
+  \end{lemma}
+  \begin{proof}
+    $V \leq V$ (by LessEqReflexive).
+    Hence the thesis (by UptoAboveAux).
+  \end{proof}
+
+  \begin{lemma}[NonnegativeGrow]
+    Let $f$ be a real sequence.
+    Let $A,B$ be natural numbers.
+    Assume $\nng{f}{z}{x}$ and $0 \leq z$ and $A \leq B$ and $B * z \leq x$.
+    Then $\sumup{f}{A} \leq \sumup{f}{B}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $f$ grows between $A$ and $B$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $A < i$ and $i \leq B$.
+    (a) $0 < i$ and $i \neq 0$ (by NaturalNonnegative, LessEqLess, LessIrreflexive).
+    (b) $i * z \leq B * z$ (by LessEqMulRight).
+    (c) $i * z \leq x$ (by b, LessEqTransitive).
+    Hence $0 \leq f(i)$ (by a, c, NonnegativeBelow).
+    Qed.
+
+    Hence the thesis (by 1, UptoGrow).
+  \end{proof}
+
+  \begin{lemma}[FloorBelowScale]
+    Let $W$ be a real number.
+    Assume $0 < W$ and $0 \leq x$ and $z \leq W$ and $0 \leq z$.
+    Then $0 \leq x * (1/W)$ and $\flr{x * (1/W)}$ is a natural number and $\flr{x * (1/W)} * z \leq x$.
+  \end{lemma}
+  \begin{proof}
+    (1) $W$ is nonzero and $0 < 1/W$ (by ReciprocalPositive).
+    (2) $0 \leq x * (1/W)$ (by 1, LessEq, ProductNonnegative).
+    (3) $\flr{x * (1/W)}$ is a natural number and $\flr{x * (1/W)} \leq x * (1/W)$ (by 2, NatFloorProperty).
+    (4) $W * \flr{x * (1/W)} \leq x$ (by 3, FloorLowerAlgebra).
+    (5) $0 \leq \flr{x * (1/W)}$ (by 3, NaturalNonnegative).
+    (6) $\flr{x * (1/W)} * z \leq \flr{x * (1/W)} * W$ (by 5, LessEqMul).
+    (7) $\flr{x * (1/W)} * W = W * \flr{x * (1/W)}$ (by MulCommutative).
+    Hence the thesis (by 2, 3, 4, 6, 7, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{One block}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,m,n,J,K,M,N,Q$ denote natural numbers.
+
+  \begin{definition}[GoodWindow]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    $\gwin{f}{x}{g}{d}{m}$ iff for all natural numbers $n$ if $n \neq 0$ and $m \leq x * (1/n)$ and $x * (1/n) \leq (1 + d) * m$ and $x \leq n * n$ then $g * m \leq (2 * 2) * f(n)$.
+  \end{definition}
+
+  \begin{definition}[GoodBlockAbove]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    $\gblk{f}{x}{g}{d}{Q}{M}$ iff there exists a natural number $m$ such that $M < m$ and $m \leq Q * M$ and $\gwin{f}{x}{g}{d}{m}$.
+  \end{definition}
+
+  \begin{lemma}[GoodBlockIntro]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    Assume $M < m$ and $m \leq Q * M$ and $\gwin{f}{x}{g}{d}{m}$.
+    Then $\gblk{f}{x}{g}{d}{Q}{M}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by GoodBlockAbove).
+  \end{proof}
+
+  \begin{lemma}[BlockRange]
+    Let $d$ be a real number.
+    Assume $0 < d$ and $d \leq 1$ and $2 \leq Q$ and $1 \leq M$ and $M < m$ and $m \leq Q * M$ and $0 \leq x$.
+    Then $0 < m$ and $0 < (1 + d) * m$ and $0 < (2 * Q) * M$ and $(1 + d) * m \leq (2 * Q) * M$ and $x * (1/((2 * Q) * M)) \leq x * (1/((1 + d) * m))$ and $0 \leq x * (1/((2 * Q) * M))$ and $0 \leq x * (1/((1 + d) * m))$ and $0 \leq x * (1/m)$ and $0 \leq x * (1/M)$ and $\flr{x * (1/((2 * Q) * M))} \leq \flr{x * (1/((1 + d) * m))}$ and $\flr{x * (1/((1 + d) * m))} \leq \flr{x * (1/m)}$ and $\flr{x * (1/m)} \leq \flr{x * (1/M)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < M$ and $0 < m$ and $0 \leq d$ and $0 \leq m$ (by ZeroLessOne, LessLessEq, LessEq, LessTransitive, NaturalNonnegative).
+    (1a) $1 + 0 \leq 1 + d$ (by 0, LessEqReflexive, LessEqAddBoth).
+    (1b) $1 \leq 1 + d$ (by 1a, AddZero).
+    (1) $0 < 1 + d$ (by 1b, ZeroLessOne, LessLessEq).
+    (2) $0 < (1 + d) * m$ (by 0, 1, PositiveProduct).
+
+    (3) $0 < 2 * Q$ and $0 < (2 * Q) * M$ (by 0, TwoPositive, LessLessEq, PositiveProduct).
+    (4) $(1 + d) * m \leq 2 * m$ (by 0, LessEq, DoubleBoundAlgebra).
+    (5) $2 * m \leq 2 * (Q * M)$ (by TwoPositive, LessEq, LessEqMul).
+    (6) $2 * (Q * M) = (2 * Q) * M$ (by MulAssociative).
+    (7) $(1 + d) * m \leq (2 * Q) * M$ (by 4, 5, 6, LessEqTransitive).
+
+    (8) $x * (1/((2 * Q) * M)) \leq x * (1/((1 + d) * m))$ (by 0, 2, 7, QuotientMonotoneAlgebra).
+    (9) $1 * m \leq (1 + d) * m$ (by 0, 1b, LessEqMulRight).
+    (9a) $m \leq (1 + d) * m$ (by 9, OneMul).
+    (10) $x * (1/((1 + d) * m)) \leq x * (1/m)$ (by 0, 9a, QuotientMonotoneAlgebra).
+    (11a) $M \leq m$ (by LessEq).
+
+    (11) $x * (1/m) \leq x * (1/M)$ (by 0, 11a, QuotientMonotoneAlgebra).
+    (12) $0 \leq x * (1/((2 * Q) * M))$ and $0 \leq x * (1/((1 + d) * m))$ and $0 \leq x * (1/m)$ and $0 \leq x * (1/M)$ (by 0, 2, 3, ReciprocalPositive, LessEq, ProductNonnegative).
+    (13) $\flr{x * (1/((2 * Q) * M))} \leq \flr{x * (1/((1 + d) * m))}$ (by 8, 12, NatFloorMonotone).
+    (14) $\flr{x * (1/((1 + d) * m))} \leq \flr{x * (1/m)}$ (by 10, 12, NatFloorMonotone).
+    (15) $\flr{x * (1/m)} \leq \flr{x * (1/M)}$ (by 11, 12, NatFloorMonotone).
+    Hence the thesis (by 0, 2, 3, 7, 8, 12, 13, 14, 15).
+  \end{proof}
+
+  \begin{lemma}[BlockStepGeneric]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    Assume $0 < d$ and $d \leq 1$ and $0 \leq g$ and $2 \leq Q$ and $0 \leq z$ and $z \leq M$ and $1 \leq M$ and $2 * 2 \leq d * M$ and $0 \leq x$.
+    Assume $\nng{f}{z}{x}$ and $\gblk{f}{x}{g}{d}{Q}{M}$.
+    Assume $((2 * Q) * M) * ((2 * Q) * M) \leq x$.
+    Then $g * (x * d) \leq ((2 * 2) * (2 * 2)) * (\sumup{f}{\flr{x * (1/M)}} - \sumup{f}{\flr{x * (1/((2 * Q) * M))}})$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 \leq d$ and $0 < M$ and $0 \leq M$ (by LessEq, ZeroLessOne, LessLessEq, NaturalNonnegative).
+    Take a natural number $m$ such that $M < m$ and $m \leq Q * M$ and $\gwin{f}{x}{g}{d}{m}$ (by GoodBlockAbove).
+    (1) $0 < m$ and $0 < (1 + d) * m$ and $0 < (2 * Q) * M$ and $(1 + d) * m \leq (2 * Q) * M$ and $x * (1/((2 * Q) * M)) \leq x * (1/((1 + d) * m))$ and $0 \leq x * (1/((2 * Q) * M))$ and $0 \leq x * (1/((1 + d) * m))$ and $0 \leq x * (1/m)$ and $0 \leq x * (1/M)$ and $\flr{x * (1/((2 * Q) * M))} \leq \flr{x * (1/((1 + d) * m))}$ and $\flr{x * (1/((1 + d) * m))} \leq \flr{x * (1/m)}$ and $\flr{x * (1/m)} \leq \flr{x * (1/M)}$ (by 0, BlockRange).
+
+    (2) $\flr{x * (1/((2 * Q) * M))}$ is a natural number and $\flr{x * (1/((1 + d) * m))}$ is a natural number and $\flr{x * (1/m)}$ is a natural number and $\flr{x * (1/M)}$ is a natural number (by 1, NatFloorProperty).
+    (3) $\flr{x * (1/M)} * z \leq x$ (by 0, FloorBelowScale).
+    (4) $\flr{x * (1/((1 + d) * m))} \leq \flr{x * (1/M)}$ (by 1, 2, LessEqTransitive).
+
+    (5) $\flr{x * (1/((1 + d) * m))} * z \leq \flr{x * (1/M)} * z$ (by 2, 4, LessEqMulRight).
+    (6) $\flr{x * (1/((1 + d) * m))} * z \leq x$ (by 3, 5, LessEqTransitive).
+    (7) $\sumup{f}{\flr{x * (1/((2 * Q) * M))}} \leq \sumup{f}{\flr{x * (1/((1 + d) * m))}}$ (by 1, 2, 6, NonnegativeGrow).
+    (8) $\sumup{f}{\flr{x * (1/m)}} \leq \sumup{f}{\flr{x * (1/M)}}$ (by 1, 2, 3, NonnegativeGrow).
+    Take a real number $W$ such that $W = (2 * Q) * M$.
+    (9) $W$ is nonzero and $W \leq x * (1/W)$ and $(x * (1/W)) * W = x$ (by 1, QuotientAboveAlgebra).
+
+    (10) $\abv{f}{g * m}{2 * 2}{\flr{x * (1/((1 + d) * m))}}{\flr{x * (1/m)}}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $\flr{x * (1/((1 + d) * m))} < n$ and $n \leq \flr{x * (1/m)}$.
+    (a) $n \neq 0$ and $0 < n$ (by 2, NaturalNonnegative, LessEqLess, LessIrreflexive).
+    (b) $x * (1/((1 + d) * m)) < \flr{x * (1/((1 + d) * m))} + 1$ (by 1, NatFloorProperty).
+
+    (c) $\flr{x * (1/((1 + d) * m))} + 1 \leq n$ (by 2, Discrete).
+    (d) $x * (1/((1 + d) * m)) < n$ (by b, c, LessLessEq).
+    (e) $x * (1/n) < (1 + d) * m$ (by 1, a, d, QuotientSwapLess).
+    (f) $\flr{x * (1/m)} \leq x * (1/m)$ (by 1, NatFloorProperty).
+    (g) $n \leq x * (1/m)$ (by 2, f, LessEqTransitive).
+
+    (h) $m * n \leq x$ (by 1, g, FloorLowerAlgebra).
+    (h1) $n * m \leq x$ (by h, MulCommutative).
+    (i) $m \leq x * (1/n)$ (by a, h1, ProductQuotientAlgebra).
+    (j) $x * (1/W) < n$ (by 1, d, LessEqLess).
+    (k) $0 \leq W$ (by 1, LessEq).
+
+    (l0) $x \leq (x * (1/W)) * W$ (by 9, LessEqReflexive).
+    (l) $x \leq n * n$ (by 9, j, k, l0, SquareAboveAlgebra).
+    (q) $x * (1/n) \leq (1 + d) * m$ (by e, LessEq).
+    Hence $g * m \leq (2 * 2) * f(n)$ (by a, i, l, q, GoodWindow).
+    Qed.
+
+    (11) $(g * m) * (\flr{x * (1/m)} - \flr{x * (1/((1 + d) * m))}) \leq (2 * 2) * (\sumup{f}{\flr{x * (1/m)}} - \sumup{f}{\flr{x * (1/((1 + d) * m))}})$ (by 1, 2, 10, UptoAbove).
+    Take real numbers $P,R,S,T$ such that $P = \sumup{f}{\flr{x * (1/((2 * Q) * M))}}$ and $R = \sumup{f}{\flr{x * (1/((1 + d) * m))}}$ and $S = \sumup{f}{\flr{x * (1/m)}}$ and $T = \sumup{f}{\flr{x * (1/M)}}$ (by 2, UptoReal).
+    (12) $(g * m) * (\flr{x * (1/m)} - \flr{x * (1/((1 + d) * m))}) = g * (m * (\flr{x * (1/m)} - \flr{x * (1/((1 + d) * m))}))$ (by 2, MulAssociative).
+    (13) $g * (m * (\flr{x * (1/m)} - \flr{x * (1/((1 + d) * m))})) \leq (2 * 2) * (S - R)$ (by 11, 12).
+    (14) $x * (1/m) < \flr{x * (1/m)} + 1$ (by 1, NatFloorProperty).
+
+    (15) $x - m < m * \flr{x * (1/m)}$ (by 1, 14, FloorUpperAlgebra).
+    (16) $\flr{x * (1/((1 + d) * m))} \leq x * (1/((1 + d) * m))$ (by 1, NatFloorProperty).
+    (17) $((1 + d) * m) * \flr{x * (1/((1 + d) * m))} \leq x$ (by 1, 16, FloorLowerAlgebra).
+    (18) $0 \leq \flr{x * (1/((1 + d) * m))}$ and $0 \leq m$ (by 2, NaturalNonnegative).
+    (19) $(x * d) - (2 * m) \leq 2 * (m * (\flr{x * (1/m)} - \flr{x * (1/((1 + d) * m))}))$ (by 0, 2, 15, 17, 18, BlockCountAlgebra).
+
+    (20) $m \leq W$ and $2 * 2 \leq d * W$.
+
+    Proof.
+    (a0) $Q * M$ is a natural number and $0 \leq Q * M$ (by ProductNatural, NaturalNonnegative).
+    (a) $Q * M \leq 2 * (Q * M)$ (by a0, DoubleAboveAlgebra).
+    (b) $2 * (Q * M) = W$ (by MulAssociative).
+    (c) $m \leq W$ (by a, b, LessEqTransitive).
+    (d0) $1 \leq Q$ and $0 \leq Q$ (by TwoPositive, LessEq, LessEqTransitive, NaturalNonnegative).
+
+    (d1) $Q \leq 2 * Q$ (by d0, DoubleAboveAlgebra).
+    (d2) $1 \leq 2 * Q$ (by d0, d1, LessEqTransitive).
+    (d3) $1 * M \leq (2 * Q) * M$ (by 0, d2, LessEqMulRight).
+    (d) $M \leq W$ (by d3, OneMul).
+    (e) $d * M \leq d * W$ (by 0, d, LessEqMul).
+    Hence the thesis (by c, e, LessEqTransitive).
+    Qed.
+
+    (21) $W * W \leq x$.
+    (22) $0 \leq W$ (by 1, LessEq).
+    (23) $(2 * 2) * m \leq x * d$ (by 0, 18, 20, 21, 22, BlockWidthAlgebra).
+    (24) $g * (x * d) \leq ((2 * 2) * (2 * 2)) * (S - R)$ (by 13, 19, 23, BlockSavingAlgebra).
+    (25) $S - R \leq T - P$ (by 7, 8, SandwichDifferenceAlgebra).
+    (26) $((2 * 2) * (2 * 2)) * (S - R) \leq ((2 * 2) * (2 * 2)) * (T - P)$ (by 25, ImprovementConstantFacts, LessEqMul).
+    Hence the thesis (by 24, 26, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Many blocks}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,m,n,J,K,M,N,Q$ denote natural numbers.
+
+  \begin{definition}[GoodBlocksFrom]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    $\gbs{f}{x}{g}{d}{Q}{N}$ iff for all natural numbers $K$ if $N \leq K$ and $((2 * Q) * K) * ((2 * Q) * K) \leq x$ then $\gblk{f}{x}{g}{d}{Q}{K}$.
+  \end{definition}
+
+  \begin{lemma}[DoubleQNatural]
+    Assume $2 \leq Q$.
+    Then $2 * Q$ is a natural number and $1 \leq 2 * Q$ and $0 \leq 2 * Q$ and $1 \leq Q$.
+  \end{lemma}
+  \begin{proof}
+    (a1) $2$ is a natural number (by OneNatural, SumNatural, Two).
+    (a2) $1 \leq Q$ and $0 \leq Q$ (by TwoPositive, LessEq, LessEqTransitive, NaturalNonnegative).
+    (a3) $Q \leq 2 * Q$ (by a2, DoubleAboveAlgebra).
+    Hence the thesis (by a1, a2, a3, ProductNatural, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[BlockCountGeneric]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    Assume $0 < d$ and $d \leq 1$ and $0 \leq g$ and $2 \leq Q$ and $0 \leq z$ and $0 \leq x$.
+    Assume $\nng{f}{z}{x}$ and $\gbs{f}{x}{g}{d}{Q}{N}$.
+    Assume $z \leq N$ and $1 \leq N$ and $2 * 2 \leq d * N$.
+    For all natural numbers $J,K,Y$ if $N \leq K$ and $1 \leq K$ and $Y = K * (2 * Q)^{J}$ and $1 \leq Y$ and $Y * Y \leq x$ then $J * (g * (x * d)) \leq ((2 * 2) * (2 * 2)) * (\sumup{f}{\flr{x * (1/K)}} - \sumup{f}{\flr{x * (1/Y)}})$.
+  \end{lemma}
+  \begin{proof}[by induction on $J$]
+    Let $J,K,Y$ be natural numbers.
+    Assume $N \leq K$ and $1 \leq K$ and $Y = K * (2 * Q)^{J}$ and $1 \leq Y$ and $Y * Y \leq x$.
+    (0) $0 < K$ and $0 \leq K$ and $0 \leq d$ and $0 < Y$ (by ZeroLessOne, LessLessEq, LessEq).
+    (1a) $K$ is nonzero and $0 < 1/K$ and $Y$ is nonzero and $0 < 1/Y$ (by 0, ReciprocalPositive).
+    (1) $0 \leq x * (1/K)$ and $0 \leq x * (1/Y)$ (by 1a, LessEq, ProductNonnegative).
+    (2a) $\flr{x * (1/K)}$ is a natural number and $\flr{x * (1/Y)}$ is a natural number (by 1, NatFloorProperty).
+    (2) $\sumup{f}{\flr{x * (1/K)}}$ is a real number and $\sumup{f}{\flr{x * (1/Y)}}$ is a real number (by 2a, UptoReal).
+    Take a real number $s$ such that $s = g * (x * d)$.
+
+    Case $J = 0$.
+    (a) $(2 * Q)^{J} = 1$ and $K * 1 = K$ (by PowerZero, MulOne).
+    (b) $Y = K$ (by a).
+    (c) $\sumup{f}{\flr{x * (1/K)}} - \sumup{f}{\flr{x * (1/K)}} = 0$ (by 2, SubSelf).
+    (d) $J * s = 0$ and $((2 * 2) * (2 * 2)) * 0 = 0$ (by MulZero).
+    Hence the thesis (by b, c, d, LessEqReflexive).
+    End.
+
+    Case $J \neq 0$.
+    Take a natural number $j$ such that $j = J - 1$ (by Predecessor).
+    Then $J = j + 1$ (by SubAdd).
+    Hence $j < J$ (by LessSuccessor).
+    Hence $j \prec J$ (by InductionOrder).
+    (3) $2 * Q$ is a natural number and $1 \leq 2 * Q$ and $0 \leq 2 * Q$ (by DoubleQNatural).
+    (4) $(2 * Q)^{j}$ is a natural number and $1 \leq (2 * Q)^{j}$ (by 3, PowerNatural, PowerOneLower).
+    (5) $(2 * Q)^{j + 1} = (2 * Q)^{j} * (2 * Q)$ (by PowerSuccessor).
+
+    Take a real number $p$ such that $p = (2 * Q)^{j}$.
+    (6) $(2 * Q) * K \leq K * (p * (2 * Q))$ and $K * (p * (2 * Q)) = ((2 * Q) * K) * p$ (by 0, 3, 4, BlockPowerAlgebra).
+    (7) $Y = K * (p * (2 * Q))$ (by 5).
+    (8a) $(2 * Q) * K$ is a natural number (by 3, ProductNatural).
+    (8b) $1 * K \leq (2 * Q) * K$ (by 0, 3, LessEqMulRight).
+    (8) $K \leq (2 * Q) * K$ and $1 \leq (2 * Q) * K$ and $N \leq (2 * Q) * K$ (by 8b, OneMul, LessEqTransitive).
+    (9) $0 \leq (2 * Q) * K$ and $(2 * Q) * K \leq Y$ (by 6, 7, 8a, NaturalNonnegative).
+    (10a) $((2 * Q) * K) * ((2 * Q) * K) \leq ((2 * Q) * K) * Y$ (by 9, LessEqMul).
+
+    (10b) $0 \leq Y$ (by 0, LessEq).
+    (10c) $((2 * Q) * K) * Y \leq Y * Y$ (by 9, 10b, LessEqMulRight).
+    (11) $((2 * Q) * K) * ((2 * Q) * K) \leq x$ (by 10a, 10c, LessEqTransitive).
+    (12a) $z \leq K$ (by LessEqTransitive).
+    (12b) $d * N \leq d * K$ (by 0, LessEqMul).
+    (12) $2 * 2 \leq d * K$ (by 12b, LessEqTransitive).
+    (13) $\gblk{f}{x}{g}{d}{Q}{K}$ (by 11, GoodBlocksFrom).
+    (14) $s \leq ((2 * 2) * (2 * 2)) * (\sumup{f}{\flr{x * (1/K)}} - \sumup{f}{\flr{x * (1/((2 * Q) * K))}})$ (by 11, 12a, 12, 13, BlockStepGeneric).
+
+    (15) $Y = ((2 * Q) * K) * (2 * Q)^{j}$ (by 6, 7).
+    (16) $j * s \leq ((2 * 2) * (2 * 2)) * (\sumup{f}{\flr{x * (1/((2 * Q) * K))}} - \sumup{f}{\flr{x * (1/Y)}})$ (by 8, 8a, 15).
+    (17a) $0 < (2 * Q) * K$ and $(2 * Q) * K$ is nonzero and $0 < 1/((2 * Q) * K)$ (by 8, ZeroLessOne, LessLessEq, ReciprocalPositive).
+    (17) $0 \leq x * (1/((2 * Q) * K))$ and $\flr{x * (1/((2 * Q) * K))}$ is a natural number (by 17a, LessEq, ProductNonnegative, NatFloorProperty).
+    Take real numbers $P,R,T$ such that $P = \sumup{f}{\flr{x * (1/K)}}$ and $R = \sumup{f}{\flr{x * (1/((2 * Q) * K))}}$ and $T = \sumup{f}{\flr{x * (1/Y)}}$ (by 2, 17, UptoReal).
+    (18) $(j + 1) * s \leq ((2 * 2) * (2 * 2)) * (P - T)$ (by 14, 16, AddBlocksAlgebra).
+    Hence the thesis (by 18).
+    End.
+  \end{proof}
+
+  \begin{lemma}[BlockTotalGeneric]
+    Let $f$ be a real sequence.
+    Let $g,d$ be real numbers.
+    Let $Y$ be a natural number.
+    Assume $0 < d$ and $d \leq 1$ and $0 \leq g$ and $2 \leq Q$ and $0 \leq z$ and $0 \leq x$.
+    Assume $\nng{f}{z}{x}$ and $\gbs{f}{x}{g}{d}{Q}{N}$.
+    Assume $z \leq N$ and $1 \leq N$ and $2 * 2 \leq d * N$.
+    Assume $Y = N * (2 * Q)^{J}$ and $1 \leq Y$ and $Y * Y \leq x$.
+    Then $J * (g * (x * d)) \leq ((2 * 2) * (2 * 2)) * \sumup{f}{\flr{x * (1/N)}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $J * (g * (x * d)) \leq ((2 * 2) * (2 * 2)) * (\sumup{f}{\flr{x * (1/N)}} - \sumup{f}{\flr{x * (1/Y)}})$ (by LessEqReflexive, BlockCountGeneric).
+    (2a) $2 * Q$ is a natural number and $1 \leq 2 * Q$ (by DoubleQNatural).
+    (2b) $1 \leq (2 * Q)^{J}$ (by 2a, PowerOneLower).
+    (2c) $N * 1 \leq N * (2 * Q)^{J}$ (by 2b, NaturalNonnegative, LessEqMul).
+    (2) $N \leq Y$ (by 2c, MulOne).
+    (3) $z \leq Y$ (by 2, LessEqTransitive).
+    (4a) $0 < Y$ (by ZeroLessOne, LessLessEq).
+
+    (4) $0 \leq x * (1/Y)$ and $\flr{x * (1/Y)}$ is a natural number and $\flr{x * (1/Y)} * z \leq x$ (by 3, 4a, FloorBelowScale).
+    (5) $\sumup{f}{0} \leq \sumup{f}{\flr{x * (1/Y)}}$ (by 4, NaturalNonnegative, NonnegativeGrow).
+    (6) $0 \leq \sumup{f}{\flr{x * (1/Y)}}$ (by 5, UptoZero).
+    (7a) $0 < N$ (by ZeroLessOne, LessLessEq).
+    (7) $0 \leq x * (1/N)$ and $\flr{x * (1/N)}$ is a natural number (by 7a, ReciprocalPositive, LessEq, ProductNonnegative, NatFloorProperty).
+    (8) $\sumup{f}{\flr{x * (1/N)}}$ is a real number and $\sumup{f}{\flr{x * (1/Y)}}$ is a real number (by 4, 7, UptoReal).
+    Hence the thesis (by 1, 6, 8, DropNonnegativeAlgebra).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The tail and the middle part}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,m,n,J,K,M,N,Q$ denote natural numbers.
+
+  \begin{definition}[TailBelow]
+    Let $f$ be a real sequence.
+    Let $c$ be a real number.
+    $\tlb{f}{c}{z}{x}$ iff for all natural numbers $n$ if $n \neq 0$ and $n \leq x$ and $x * (1/n) \leq z$ then $0 \leq (1 * f(n)) + (c * 1)$.
+  \end{definition}
+
+  \begin{lemma}[TailGeneric]
+    Let $f$ be a real sequence.
+    Let $c$ be a real number.
+    Assume $0 \leq c$ and $1 \leq z$ and $0 \leq x$ and $\tlb{f}{c}{z}{x}$.
+    Then $0 \leq x * (1/z)$ and $\sumup{f}{\flr{x * (1/z)}} - (c * x) \leq \sumup{f}{\flr{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < z$ and $z$ is nonzero and $0 < 1/z$ (by ZeroLessOne, LessLessEq, ReciprocalPositive).
+    (1) $0 \leq x * (1/z)$ and $x * (1/z) \leq x$.
+
+    Proof.
+    (a) $z * (x * (1/z)) = x$ (by 0, MulReciprocalCancel).
+    (b) $0 \leq x * (1/z)$ (by 0, LessEq, ProductNonnegative).
+    (c) $1 * (x * (1/z)) \leq z * (x * (1/z))$ (by b, LessEqMulRight).
+    Hence the thesis (by a, b, c, OneMul).
+    Qed.
+
+    (2) $\flr{x * (1/z)}$ is a natural number and $\flr{x}$ is a natural number and $\flr{x} \leq x$ and $x * (1/z) < \flr{x * (1/z)} + 1$ (by 1, NatFloorProperty).
+    (3) $\flr{x * (1/z)} \leq \flr{x}$ (by 1, NatFloorMonotone).
+
+    (4) $\abv{f}{-c}{1}{\flr{x * (1/z)}}{\flr{x}}$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $\flr{x * (1/z)} < i$ and $i \leq \flr{x}$.
+    (a) $\flr{x * (1/z)} + 1 \leq i$ (by 2, Discrete).
+    (b) $x * (1/z) < i$ (by 2, a, LessLessEq).
+    (c) $0 < i$ and $i \neq 0$ (by 1, b, LessEqLess, LessIrreflexive).
+
+    (d) $x * (1/i) < z$ (by 0, b, c, QuotientSwapLess).
+    (e) $i \leq x$ (by 2, LessEqTransitive).
+    (f) $0 \leq (1 * f(i)) + (c * 1)$ (by c, d, e, LessEq, TailBelow).
+    (g) $f(i)$ is a real number (by RealSequence).
+    Hence $-c \leq 1 * f(i)$ (by f, g, ShiftBelowAlgebra).
+    Qed.
+
+    (5) $(-c) * (\flr{x} - \flr{x * (1/z)}) \leq 1 * (\sumup{f}{\flr{x}} - \sumup{f}{\flr{x * (1/z)}})$ (by 2, 3, 4, UptoAbove).
+    (6) $\sumup{f}{\flr{x * (1/z)}}$ is a real number and $\sumup{f}{\flr{x}}$ is a real number and $0 \leq \flr{x * (1/z)}$ (by 2, UptoReal, NaturalNonnegative).
+    Hence the thesis (by 1, 2, 5, 6, TailAlgebra).
+  \end{proof}
+
+  \begin{lemma}[MiddleGeneric]
+    Let $f$ be a real sequence.
+    Assume $0 < z$ and $z \leq M$ and $1 \leq M$ and $0 \leq x$ and $\nng{f}{z}{x}$.
+    Then $0 \leq x * (1/M)$ and $0 \leq x * (1/z)$ and $\sumup{f}{\flr{x * (1/M)}} \leq \sumup{f}{\flr{x * (1/z)}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < M$ and $0 \leq z$ (by ZeroLessOne, LessLessEq, LessEq).
+    (1) $0 \leq x * (1/M)$ and $\flr{x * (1/M)}$ is a natural number (by 0, FloorBelowScale).
+    (2) $0 \leq x * (1/z)$ and $\flr{x * (1/z)}$ is a natural number and $\flr{x * (1/z)} * z \leq x$ (by 0, LessEqReflexive, FloorBelowScale).
+    (3) $x * (1/M) \leq x * (1/z)$ (by QuotientMonotoneAlgebra).
+    (4) $\flr{x * (1/M)} \leq \flr{x * (1/z)}$ (by 1, 3, NatFloorMonotone).
+    (5) $\sumup{f}{\flr{x * (1/M)}} \leq \sumup{f}{\flr{x * (1/z)}}$ (by 0, 1, 2, 4, NonnegativeGrow).
+    Hence the thesis (by 1, 2, 5).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The sums in the key inequality}
+
+\noindent
+The next lemma collects what the blocks and the tail give for the sum of $f(n)$ over
+$n \leq x$: with $P = \sum_{n \leq x/N} f(n)$ we have $J a l x \delta \leq 16 P$ and
+$P - 3 l z x \leq \sum_{n \leq x} f(n)$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,m,n,J,K,M,N,Q$ denote natural numbers.
+
+  \begin{lemma}[ImprovementSumsGeneric]
+    Let $f$ be a real sequence.
+    Let $a,d,l$ be real numbers.
+    Let $Y$ be a natural number.
+    Assume $0 < d$ and $d \leq 1$ and $0 \leq a$ and $0 \leq l$ and $2 \leq Q$.
+    Assume $1 \leq z$ and $0 \leq x$ and $z \leq N$ and $1 \leq N$ and $2 * 2 \leq d * N$.
+    Assume $\nng{f}{z}{x}$ and $\tlb{f}{3 * (l * z)}{z}{x}$ and $\gbs{f}{x}{a * l}{d}{Q}{N}$.
+    Assume $Y = N * (2 * Q)^{J}$ and $1 \leq Y$ and $Y * Y \leq x$.
+    Then $0 \leq x * (1/N)$ and $J * ((a * l) * (x * d)) \leq ((2 * 2) * (2 * 2)) * \sumup{f}{\flr{x * (1/N)}}$ and $\sumup{f}{\flr{x * (1/N)}} - (3 * ((l * z) * x)) \leq \sumup{f}{\flr{x}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 < z$ and $0 \leq z$ and $0 \leq a * l$ (by ZeroLessOne, LessLessEq, LessEq, ProductNonnegative).
+    (1) $0 \leq 3 * (l * z)$ (by 0, ImprovementConstantFacts, ProductNonnegative).
+    (2) $0 \leq x * (1/z)$ and $\sumup{f}{\flr{x * (1/z)}} - ((3 * (l * z)) * x) \leq \sumup{f}{\flr{x}}$ (by 1, TailGeneric).
+    (3) $0 \leq x * (1/N)$ and $\sumup{f}{\flr{x * (1/N)}} \leq \sumup{f}{\flr{x * (1/z)}}$ (by 0, MiddleGeneric).
+    (4) $J * ((a * l) * (x * d)) \leq ((2 * 2) * (2 * 2)) * \sumup{f}{\flr{x * (1/N)}}$ (by 0, BlockTotalGeneric).
+    (5) $\flr{x}$ is a natural number and $\flr{x * (1/N)}$ is a natural number and $\flr{x * (1/z)}$ is a natural number (by 2, 3, NatFloorProperty).
+
+    Take real numbers $D,P,F$ such that $D = \sumup{f}{\flr{x}}$ and $P = \sumup{f}{\flr{x * (1/N)}}$ and $F = \sumup{f}{\flr{x * (1/z)}}$ (by 5, UptoReal).
+    (6) $(3 * (l * z)) * x = 3 * ((l * z) * x)$ (by MulAssociative).
+    (7) $P - (3 * ((l * z) * x)) \leq F - (3 * ((l * z) * x))$ (by 3, LessEqAdd).
+    (8) $F - (3 * ((l * z) * x)) \leq D$ (by 2, 6).
+    (9) $P - (3 * ((l * z) * x)) \leq D$ (by 7, 8, LessEqTransitive).
+    Hence the thesis (by 3, 4, 9).
+  \end{proof}
+\end{forthel}
+
+\end{document}

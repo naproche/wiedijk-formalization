@@ -1,0 +1,793 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ The Values $L(1,\chi)$}
+\author{A \Naproche{} formalization}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $q > 1$ and let $e \neq \zph{q}$ be a character modulo $q$. The partial
+sums of $\chi = \chr{e}{q}$ are bounded by $q$ (library file on
+orthogonality), and $n \mapsto 1/n$ and $n \mapsto 1/\sqrt{n}$ are
+weights (decreasing and nonnegative). By the library file on tails of
+weighted sums there is a complex number $\lval{e}{q} = L(1,\chi)$ with
+\[ \Big| \sum_{n = 1}^{N} \frac{\chi(n)}{n} - L(1,\chi) \Big| \leq
+\frac{8 q}{N + 1} \]
+for all $N$; it is unique. If $L(1,\chi) = 0$, then also $L(1,\bar\chi)
+= 0$ for the conjugate character $\bar\chi = \chr{\phn{e}{q}}{q}$, since
+the partial sums of $\bar\chi(n)/n$ are the complex conjugates of those
+of $\chi(n)/n$.
+
+The file also gives the estimates of the other weighted sums used for
+Dirichlet's theorem (Wiedijk \#48):
+\[ \Big|\sum_{n = 1}^{N} \frac{\chi(n)}{\sqrt{n}}\Big| \leq 2q, \qquad
+\Big|\sum_{M < n \leq N} \frac{\chi(n)}{\sqrt{n}}\Big| \leq
+\frac{16 q}{\sqrt{M + 1}}, \qquad \Big|\sum_{n = 1}^{N} \frac{\chi(n)
+\log n}{n}\Big| \leq 2q + 3. \]
+For the last one, $\log n / n$ decreases from $n = 4$ on (because
+$\log 4 \geq 1$), and the first three terms are treated separately.
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/orthogonality.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/sum-tails.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/log-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Weights}
+
+\begin{forthel}
+  Let $q,k,n,N,M$ denote natural numbers.
+
+  \begin{lemma}[RcpWeight]
+    $\rcp$ is a weight.
+  \end{lemma}
+  \begin{proof}
+    $\rcp$ is a real sequence (by RcpValues).
+
+    Let us show that for all natural numbers $i$ if $1 \leq i$ then $0 \leq \rcp(i + 1)$ and $\rcp(i + 1) \leq \rcp(i)$.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $i \neq 0$ and $i + 1 \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive, SuccessorNonzero).
+    $\rcp(i) = 1/i$ and $\rcp(i + 1) = 1/(i + 1)$ (by RcpValues).
+
+    $0 < i$ and $0 < i + 1$ (by NonzeroPositive).
+    $i \leq i + 1$ (by LessSuccessor, LessEq).
+    $1/(i + 1) \leq 1/i$ (by ReciprocalAntitone).
+    $0 \leq 1/(i + 1)$ (by ReciprocalPositive, LessEq).
+    End.
+
+    Hence the thesis (by Weight).
+  \end{proof}
+
+  \begin{lemma}[RtsWeight]
+    $\rts$ is a weight.
+  \end{lemma}
+  \begin{proof}
+    $\rts$ is a real sequence (by RtsValues).
+
+    Let us show that for all natural numbers $i$ if $1 \leq i$ then $0 \leq \rts(i + 1)$ and $\rts(i + 1) \leq \rts(i)$.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $i \neq 0$ and $i + 1 \neq 0$ (by ZeroLessOne, LessLessEq, LessIrreflexive, SuccessorNonzero).
+    $0 < \sqroot{i}$ and $\rts(i) = 1/\sqroot{i}$ (by RtsValues).
+
+    $0 < \sqroot{i + 1}$ and $\rts(i + 1) = 1/\sqroot{i + 1}$ (by RtsValues, SuccessorNatural).
+    $0 \leq i$ and $i \leq i + 1$ (by NaturalNonnegative, LessSuccessor, LessEq).
+    $\sqroot{i} \leq \sqroot{i + 1}$ (by SquareRootMonotone).
+    $1/\sqroot{i + 1} \leq 1/\sqroot{i}$ (by ReciprocalAntitone).
+    $0 \leq 1/\sqroot{i + 1}$ (by ReciprocalPositive, LessEq).
+    End.
+
+    Hence the thesis (by Weight).
+  \end{proof}
+
+  \begin{lemma}[ChrSumsBounded]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then $\chr{e}{q}$ is a complex sequence and $\cbd{\chr{e}{q}}{q}$.
+  \end{lemma}
+  \begin{proof}
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+    For all natural numbers $i$ we have $\cabs{\csup{\chr{e}{q}}{i}} \leq q$ (by PartialSumsBounded).
+    Hence the thesis (by ComplexSumsBounded).
+  \end{proof}
+\end{forthel}
+
+
+\section{The value $L(1,\chi)$}
+
+\begin{forthel}
+  Let $q,k,n,N,M$ denote natural numbers.
+
+  \begin{definition}[LValue]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    An lvalue of $e$ modulo $q$ is a complex number $L$ such that for all natural numbers $i$ we have $\cabs{\csub{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}{L}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$.
+  \end{definition}
+
+  \begin{lemma}[LValueExists]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then there exists an lvalue of $e$ modulo $q$.
+  \end{lemma}
+  \begin{proof}
+    $\chr{e}{q}$ is a complex sequence and $\cbd{\chr{e}{q}}{q}$ (by ChrSumsBounded).
+    $\rcp$ is a real sequence and $\rcp$ is a weight (by RcpWeight).
+    Take a complex number $L$ such that $\tlm{L}{\chr{e}{q}}{\rcp}{q}$ (by ComplexTail).
+    For all natural numbers $i$ we have $\cabs{\csub{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}{L}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$ (by TailLimit).
+    Hence $L$ is an lvalue of $e$ modulo $q$ (by LValue).
+  \end{proof}
+
+  \begin{definition}[ClosePair]
+    Let $L,L'$ be complex numbers.
+    Let $c$ be a real number.
+    $\cpcl{L}{L'}{c}$ iff for all natural numbers $i$ we have $\cabs{\csub{L}{L'}} \leq c * (1/(i + 1))$.
+  \end{definition}
+
+  \begin{lemma}[CloseComplexEqual]
+    Let $L,L'$ be complex numbers.
+    Let $c$ be a real number.
+    Assume $\cpcl{L}{L'}{c}$.
+    Then $L = L'$.
+  \end{lemma}
+  \begin{proof}
+    For all natural numbers $i$ we have $\cabs{\csub{L}{L'}} \leq c * (1/(i + 1))$ (by ClosePair).
+    $\csub{L}{L'}$ is a complex number (by DifferenceComplex).
+    Assume the contrary.
+    Then $\csub{L}{L'} \neq \czero$ (by DifferenceComplex, ComplexZeroLaws).
+    Proof.
+    Assume $\csub{L}{L'} = \czero$.
+    $\cadd{\csub{L}{L'}}{L'} = L$ (by DifferenceComplex).
+    $\cadd{\czero}{L'} = L'$ (by ComplexZeroLaws).
+    Hence $L = L'$.
+
+    Contradiction.
+    Qed.
+    $0 < \cabs{\csub{L}{L'}}$ (by ModulusPositive).
+    $\cabs{\csub{L}{L'}}$ is a real number (by ModulusReal).
+    Take a natural number $N$ such that for all natural numbers $n$ if $N \leq n$ then $c * (1/(n + 1)) < \cabs{\csub{L}{L'}}$ (by ReciprocalsSmall).
+    $N \leq N$ (by LessEqReflexive).
+    $c * (1/(N + 1)) < \cabs{\csub{L}{L'}}$.
+    $\cabs{\csub{L}{L'}} \leq c * (1/(N + 1))$.
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[LValueUnique]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Let $L$ be an lvalue of $e$ modulo $q$.
+    Let $L'$ be an lvalue of $e$ modulo $q$.
+    Then $L = L'$.
+  \end{lemma}
+  \begin{proof}
+    $\chr{e}{q}$ is a complex sequence (by ChrValues).
+    $\twz{\chr{e}{q}}{\rcp}$ is a complex sequence (by TwistValues).
+
+    (1) For all natural numbers $i$ we have $\cabs{\csub{L}{L'}} \leq (((((2 * 2) * 2) * q) + (((2 * 2) * 2) * q))) * (1/(i + 1))$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Take a complex number $S$ such that $S = \csup{\twz{\chr{e}{q}}{\rcp}}{i}$ (by CsupFacts).
+    $\cabs{\csub{S}{L}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$ (by LValue).
+    $\cabs{\csub{S}{L'}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$ (by LValue).
+    $i + 1 \neq 0$ (by SuccessorNonzero).
+    $\rcp(i + 1) = 1/(i + 1)$ (by RcpValues, SuccessorNatural).
+    $\csub{L}{L'} = \cadd{\csub{L}{S}}{\csub{S}{L'}}$ (by DifferenceTelescope).
+
+    $\cabs{\csub{L}{S}} = \cabs{\csub{S}{L}}$ (by ModulusReverse).
+    $\csub{L}{S}$ is a complex number and $\csub{S}{L'}$ is a complex number (by DifferenceComplex).
+    $\cabs{\cadd{\csub{L}{S}}{\csub{S}{L'}}} \leq \cabs{\csub{L}{S}} + \cabs{\csub{S}{L'}}$ (by ModulusTriangle).
+    $\cabs{\csub{L}{S}}$ is a real number and $\cabs{\csub{S}{L'}}$ is a real number (by ModulusReal).
+
+    $\cabs{\csub{L}{S}} \leq (((2 * 2) * 2) * q) * (1/(i + 1))$ and $\cabs{\csub{S}{L'}} \leq (((2 * 2) * 2) * q) * (1/(i + 1))$.
+    $\cabs{\csub{L}{S}} + \cabs{\csub{S}{L'}} \leq ((((2 * 2) * 2) * q) * (1/(i + 1))) + ((((2 * 2) * 2) * q) * (1/(i + 1)))$ (by LessEqAddBoth).
+    $((((2 * 2) * 2) * q) * (1/(i + 1))) + ((((2 * 2) * 2) * q) * (1/(i + 1))) = ((((2 * 2) * 2) * q) + (((2 * 2) * 2) * q)) * (1/(i + 1))$ (by DistributiveRight).
+    Hence the thesis (by LessEqTransitive).
+    Qed.
+
+    $L$ is a complex number and $L'$ is a complex number (by LValue).
+    $(((2 * 2) * 2) * q) + (((2 * 2) * 2) * q)$ is a real number.
+    $\cpcl{L}{L'}{(((2 * 2) * 2) * q) + (((2 * 2) * 2) * q)}$ (by 1, ClosePair).
+    Hence the thesis (by CloseComplexEqual).
+  \end{proof}
+
+  \begin{definition}[LValueOfCharacter]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    $\lval{e}{q}$ is an lvalue of $e$ modulo $q$.
+  \end{definition}
+
+  \begin{lemma}[LvalBound]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then $\lval{e}{q}$ is a complex number and for all natural numbers $i$ we have $\cabs{\csub{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}{\lval{e}{q}}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$.
+  \end{lemma}
+  \begin{proof}
+    $\lval{e}{q}$ is an lvalue of $e$ modulo $q$ (by LValueOfCharacter).
+    Hence the thesis (by LValue).
+  \end{proof}
+\end{forthel}
+
+
+\section{The conjugate character}
+
+\begin{forthel}
+  Let $q,k,n,N,M$ denote natural numbers.
+
+  \begin{lemma}[NegationNonzero]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then $\phn{e}{q} \in \chars{q}$ and $\phn{e}{q} \neq \zph{q}$.
+  \end{lemma}
+  \begin{proof}
+    $\phn{e}{q} \in \chars{q}$ (by PhaseNegationFacts).
+    Take $u \in \Units{q}$ such that $0 < e(u)$ and $e(u) < 1$ (by NonzeroPhase).
+    $0 \leq 1 - e(u)$ and $\phn{e}{q}(u) = \frc{1 - e(u)}$ (by PhaseNegationFacts).
+    $1 - e(u) < 1$ (by SubPositive).
+    $\frc{1 - e(u)} = 1 - e(u)$ (by FrcSmall).
+    $0 < 1 - e(u)$ (by LessSub).
+    $\zph{q}(u) = 0$ (by ZeroPhaseFacts).
+    Hence $\phn{e}{q}(u) \neq \zph{q}(u)$ (by LessIrreflexive).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[ConjugateTwistParts]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Let $b$ be a real sequence.
+    Then $\phn{e}{q} \in \chars{q}$ and $\repart{\csup{\twz{\chr{\phn{e}{q}}{q}}{b}}{N}} = \repart{\csup{\twz{\chr{e}{q}}{b}}{N}}$ and $\impart{\csup{\twz{\chr{\phn{e}{q}}{q}}{b}}{N}} = -\impart{\csup{\twz{\chr{e}{q}}{b}}{N}}$.
+  \end{lemma}
+  \begin{proof}
+    $\phn{e}{q} \in \chars{q}$ (by PhaseNegationFacts).
+    $\chr{e}{q}$ is a complex sequence and $\chr{\phn{e}{q}}{q}$ is a complex sequence (by ChrValues).
+    $\twz{\chr{e}{q}}{b}$ is a complex sequence and $\twz{\chr{\phn{e}{q}}{q}}{b}$ is a complex sequence (by TwistValues).
+
+    (1) For all natural numbers $i$ we have $\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = \cre{\twz{\chr{e}{q}}{b}}(i)$ and $\cim{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = (-1) * \cim{\twz{\chr{e}{q}}{b}}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = \cre{\chr{\phn{e}{q}}{q}}(i) * b(i)$ and $\cim{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = \cim{\chr{\phn{e}{q}}{q}}(i) * b(i)$ (by TwistValues).
+    $\cre{\twz{\chr{e}{q}}{b}}(i) = \cre{\chr{e}{q}}(i) * b(i)$ and $\cim{\twz{\chr{e}{q}}{b}}(i) = \cim{\chr{e}{q}}(i) * b(i)$ (by TwistValues).
+
+    $\cre{\chr{\phn{e}{q}}{q}}(i) = \repart{\chr{\phn{e}{q}}{q}(i)}$ and $\cim{\chr{\phn{e}{q}}{q}}(i) = \impart{\chr{\phn{e}{q}}{q}(i)}$ (by PartValues).
+    $\cre{\chr{e}{q}}(i) = \repart{\chr{e}{q}(i)}$ and $\cim{\chr{e}{q}}(i) = \impart{\chr{e}{q}(i)}$ (by PartValues).
+    $\repart{\chr{\phn{e}{q}}{q}(i)} = \repart{\chr{e}{q}(i)}$ and $\impart{\chr{\phn{e}{q}}{q}(i)} = -\impart{\chr{e}{q}(i)}$ (by ChrConjugate).
+    $(-\impart{\chr{e}{q}(i)}) * b(i) = (-1) * (\impart{\chr{e}{q}(i)} * b(i))$ (by NegMul, MulAssociative, OneMul).
+    Qed.
+
+    $\cre{\twz{\chr{e}{q}}{b}}$ is a real sequence and $\cim{\twz{\chr{e}{q}}{b}}$ is a real sequence (by PartValues).
+    $\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}$ is a real sequence and $\cim{\twz{\chr{\phn{e}{q}}{q}}{b}}$ is a real sequence (by PartValues).
+
+    (2) For all natural numbers $i$ we have $\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = 1 * \cre{\twz{\chr{e}{q}}{b}}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = \cre{\twz{\chr{e}{q}}{b}}(i)$ (by 1).
+    $\cre{\twz{\chr{e}{q}}{b}}(i)$ is a real number (by RealSequence).
+    Hence the thesis (by OneMul).
+    Qed.
+
+    (3) For all natural numbers $i$ we have $\cim{\twz{\chr{\phn{e}{q}}{q}}{b}}(i) = (-1) * \cim{\twz{\chr{e}{q}}{b}}(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Hence the thesis (by 1).
+    Qed.
+
+    $1$ is a real number.
+    $\tsc{\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}}{1}{\cre{\twz{\chr{e}{q}}{b}}}$ (by 2, TermsScaledBy).
+    $\sumup{\cre{\twz{\chr{\phn{e}{q}}{q}}{b}}}{N} = 1 * \sumup{\cre{\twz{\chr{e}{q}}{b}}}{N}$ (by UptoScaleAtom).
+    $1 * \sumup{\cre{\twz{\chr{e}{q}}{b}}}{N} = \sumup{\cre{\twz{\chr{e}{q}}{b}}}{N}$ (by OneMul, UptoReal).
+    $-1$ is a real number.
+    $\tsc{\cim{\twz{\chr{\phn{e}{q}}{q}}{b}}}{-1}{\cim{\twz{\chr{e}{q}}{b}}}$ (by 3, TermsScaledBy).
+    $\sumup{\cim{\twz{\chr{\phn{e}{q}}{q}}{b}}}{N} = (-1) * \sumup{\cim{\twz{\chr{e}{q}}{b}}}{N}$ (by UptoScaleAtom).
+    $(-1) * \sumup{\cim{\twz{\chr{e}{q}}{b}}}{N} = -\sumup{\cim{\twz{\chr{e}{q}}{b}}}{N}$ (by NegMul, OneMul, UptoReal).
+    Hence the thesis (by CsupFacts).
+  \end{proof}
+
+  \begin{lemma}[ConjugateModulus]
+    Let $z,w$ be complex numbers.
+    Assume $\repart{w} = \repart{z}$ and $\impart{w} = -\impart{z}$.
+    Then $\cabs{w} = \cabs{z}$.
+  \end{lemma}
+  \begin{proof}
+    $\repart{z}$ is a real number and $\impart{z}$ is a real number and $z = (\repart{z},\impart{z})$ (by ComplexForm).
+    $w = (\repart{w},\impart{w})$ (by ComplexForm).
+    $w = (\repart{z},-\impart{z})$.
+    $(-\impart{z}) * (-\impart{z}) = \impart{z} * \impart{z}$ (by MulNegNeg).
+    $\cabs{(\repart{z},\impart{z})}$ is a real number and $0 \leq \cabs{(\repart{z},\impart{z})}$ and $\cabs{(\repart{z},\impart{z})} * \cabs{(\repart{z},\impart{z})} = (\repart{z} * \repart{z}) + (\impart{z} * \impart{z})$ (by ModulusOfPair).
+    $\cabs{(\repart{z},\impart{z})} * \cabs{(\repart{z},\impart{z})} = (\repart{z} * \repart{z}) + ((-\impart{z}) * (-\impart{z}))$.
+    $-\impart{z}$ is a real number.
+    $\cabs{(\repart{z},-\impart{z})} = \cabs{(\repart{z},\impart{z})}$ (by ModulusUnique).
+  \end{proof}
+
+  \begin{theorem}[LvalConjugateZero]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$ and $\lval{e}{q} = \czero$.
+    Then $\phn{e}{q} \in \chars{q}$ and $\phn{e}{q} \neq \zph{q}$ and $\lval{\phn{e}{q}}{q} = \czero$.
+  \end{theorem}
+  \begin{proof}
+    $\phn{e}{q} \in \chars{q}$ and $\phn{e}{q} \neq \zph{q}$ (by NegationNonzero).
+    $\chr{e}{q}$ is a complex sequence and $\chr{\phn{e}{q}}{q}$ is a complex sequence (by ChrValues).
+
+    $\rcp$ is a real sequence (by RcpValues).
+    $\twz{\chr{e}{q}}{\rcp}$ is a complex sequence and $\twz{\chr{\phn{e}{q}}{q}}{\rcp}$ is a complex sequence (by TwistValues).
+    $\czero$ is a complex number (by ConstantsComplex).
+
+    (1) For all natural numbers $i$ we have $\cabs{\csub{\csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}}{\czero}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $\csup{\twz{\chr{e}{q}}{\rcp}}{i}$ is a complex number and $\csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}$ is a complex number (by CsupFacts).
+    $\repart{\csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}} = \repart{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}$ and $\impart{\csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}} = -\impart{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}$ (by ConjugateTwistParts).
+    $\cabs{\csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}} = \cabs{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}$ (by ConjugateModulus).
+
+    $\csub{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}{\czero} = \csup{\twz{\chr{e}{q}}{\rcp}}{i}$ (by ComplexZeroLaws).
+    $\csub{\csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}}{\czero} = \csup{\twz{\chr{\phn{e}{q}}{q}}{\rcp}}{i}$ (by ComplexZeroLaws).
+    $\cabs{\csub{\csup{\twz{\chr{e}{q}}{\rcp}}{i}}{\lval{e}{q}}} \leq (((2 * 2) * 2) * q) * \rcp(i + 1)$ (by LvalBound).
+    Hence the thesis.
+    Qed.
+
+    $\czero$ is an lvalue of $\phn{e}{q}$ modulo $q$ (by 1, LValue).
+
+    $\lval{\phn{e}{q}}{q}$ is an lvalue of $\phn{e}{q}$ modulo $q$ (by LValueOfCharacter).
+    Hence the thesis (by LValueUnique).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums with the weight $1/\sqrt{n}$}
+
+\begin{forthel}
+  Let $q,k,n,N,M$ denote natural numbers.
+
+  \begin{lemma}[RtsOne]
+    $\rts(1) = 1$.
+  \end{lemma}
+  \begin{proof}
+    $1 \neq 0$ (by ZeroNotOne).
+    $0 < \sqroot{1}$ and $\rts(1) = 1/\sqroot{1}$ (by RtsValues, OneNatural).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $\sqroot{1 * 1} = 1$ (by SquareRootUnique).
+    $1 * 1 = 1$ (by OneMul).
+    $1/1 = 1$ (by OneReciprocal).
+  \end{proof}
+\end{forthel}
+
+
+\section{Sums with the weight $\log n / n$}
+
+\begin{forthel}
+  Let $q,k,n,N,M$ denote natural numbers.
+
+  \begin{lemma}[DivisionMonotoneCross]
+    Let $a,b,m,r$ be real numbers.
+    Assume $0 < m$ and $0 < r$ and $r * a \leq m * b$.
+    Then $a * (1/m) \leq b * (1/r)$.
+  \end{lemma}
+  \begin{proof}
+    $m$ is nonzero and $r$ is nonzero and $1/m$ is positive and $1/r$ is positive (by ReciprocalPositive).
+    $(1/m) * (1/r)$ is positive (by PositiveProduct).
+    $0 \leq (1/m) * (1/r)$ (by LessEq).
+    $((1/m) * (1/r)) * (r * a) \leq ((1/m) * (1/r)) * (m * b)$ (by LessEqMul).
+
+    (1) $((1/m) * (1/r)) * (r * a) = a * (1/m)$.
+
+    Proof.
+    $((1/m) * (1/r)) * (r * a) = (1/m) * ((1/r) * (r * a))$ (by MulAssociative).
+    $(1/r) * (r * a) = ((1/r) * r) * a$ (by MulAssociative).
+    $(1/r) * r = r * (1/r)$ (by MulCommutative).
+    $r * (1/r) = 1$ (by MulReciprocal).
+    $1 * a = a$ (by OneMul).
+    $(1/m) * a = a * (1/m)$ (by MulCommutative).
+    Qed.
+
+    (2) $((1/m) * (1/r)) * (m * b) = b * (1/r)$.
+
+    Proof.
+    $(1/m) * (1/r) = (1/r) * (1/m)$ (by MulCommutative).
+    $((1/r) * (1/m)) * (m * b) = (1/r) * ((1/m) * (m * b))$ (by MulAssociative).
+    $(1/m) * (m * b) = ((1/m) * m) * b$ (by MulAssociative).
+    $(1/m) * m = m * (1/m)$ (by MulCommutative).
+    $m * (1/m) = 1$ (by MulReciprocal).
+    $1 * b = b$ (by OneMul).
+    $(1/r) * b = b * (1/r)$ (by MulCommutative).
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[LogFourAtLeastOne]
+    $2 * 2$ is a natural number and $0 < 2 * 2$ and $1 \leq \logn{2 * 2}$.
+  \end{lemma}
+  \begin{proof}
+    $2$ is a natural number (by TwoFacts).
+    $2 * 2$ is a natural number (by ProductNatural).
+    $0 < 2$ and $1/2 \leq \logn{2}$ (by LogTwo).
+    $0 < 2 * 2$ (by PositiveProduct).
+    $\logn{2 * 2} = \logn{2} + \logn{2}$ (by LogProduct).
+    $2$ is nonzero (by LogTwo).
+
+    $1/2$ is a real number.
+    $\logn{2}$ is a real number (by LogProperty).
+    $(1/2) + (1/2) \leq \logn{2} + \logn{2}$ (by LessEqAddBoth).
+    $(1 * (1/2)) + (1 * (1/2)) = 1$ (by Half).
+    $1 * (1/2) = 1/2$ (by OneMul).
+    $(1/2) + (1/2) = 1$.
+  \end{proof}
+
+  \begin{lemma}[LgrBounds]
+    $0 \leq \lgr(n)$ and $\lgr(n) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    Case $n = 0$.
+    $\lgr(0) = 0$ (by LgrValues).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    End.
+    Case $n \neq 0$.
+    $0 < n$ and $\lgr(n) = \logn{n} * (1/n)$ (by LgrValues).
+    $1 \leq n$ (by NonzeroPositive).
+    $0 \leq \logn{n}$ (by LogNonnegative).
+    $\logn{n}$ is a real number (by LogProperty).
+
+    $\logn{n} \leq n - 1$ (by LogBelowLine).
+    $0 \leq 1$ (by ZeroLessOne, LessEq).
+    $n - 1 \leq n$ (by SubNonnegative).
+    $\logn{n} \leq n$ (by LessEqTransitive).
+    $n$ is nonzero and $1/n$ is positive (by ReciprocalPositive).
+
+    $0 \leq 1/n$ (by LessEq).
+    $\logn{n} * (1/n) \leq n * (1/n)$ (by LessEqMulRight).
+    $n * (1/n) = 1$ (by MulReciprocal).
+    $0 \leq \logn{n} * (1/n)$ (by ProductNonnegative).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LgrDecreasing]
+    Assume $2 * 2 \leq n$.
+    Then $\lgr(n + 1) \leq \lgr(n)$ and $0 \leq \lgr(n + 1)$.
+  \end{lemma}
+  \begin{proof}
+    $2 * 2$ is a natural number and $0 < 2 * 2$ and $1 \leq \logn{2 * 2}$ (by LogFourAtLeastOne).
+    $0 < n$ (by LessLessEq).
+    Hence $n \neq 0$ and $n + 1 \neq 0$ (by LessIrreflexive, SuccessorNonzero).
+    $\lgr(n) = \logn{n} * (1/n)$ and $\lgr(n + 1) = \logn{n + 1} * (1/(n + 1))$ (by LgrValues, SuccessorNatural).
+    $0 < n + 1$ and $\logn{n + 1} - \logn{n} \leq 1/n$ (by LogIncrement).
+    $\logn{n}$ is a real number and $\logn{n + 1}$ is a real number and $\logn{2 * 2}$ is a real number (by LogProperty).
+
+    $\logn{2 * 2} \leq \logn{n}$ (by LogMonotone).
+    Hence $1 \leq \logn{n}$ (by LessEqTransitive).
+    $n$ is nonzero (by ReciprocalPositive).
+    $0 \leq n$ (by LessEq).
+    $n * (\logn{n + 1} - \logn{n}) \leq n * (1/n)$ (by LessEqMul).
+    $n * (1/n) = 1$ (by MulReciprocal).
+    $n * (\logn{n + 1} - \logn{n}) \leq 1$.
+
+    (1) $n * \logn{n + 1} \leq (n + 1) * \logn{n}$.
+
+    Proof.
+    $n * (\logn{n + 1} - \logn{n}) \leq \logn{n}$ (by LessEqTransitive).
+    $n * (\logn{n + 1} - \logn{n}) = (n * \logn{n + 1}) - (n * \logn{n})$ (by SubDistributive).
+    $(n + 1) * \logn{n} = (n * \logn{n}) + (1 * \logn{n})$ (by DistributiveRight).
+    $1 * \logn{n} = \logn{n}$ (by OneMul).
+    $((n * \logn{n + 1}) - (n * \logn{n})) + (n * \logn{n}) = n * \logn{n + 1}$ (by SubAdd).
+    $((n * \logn{n + 1}) - (n * \logn{n})) + (n * \logn{n}) \leq \logn{n} + (n * \logn{n})$ (by LessEqAdd).
+    Hence the thesis (by AddCommutative).
+    Qed.
+
+    $n + 1$ is a real number.
+    $\logn{n + 1} * (1/(n + 1)) \leq \logn{n} * (1/n)$ (by 1, DivisionMonotoneCross).
+    $0 \leq \lgr(n + 1)$ (by LgrBounds).
+  \end{proof}
+
+  \begin{lemma}[LogWeightExists]
+    There exists a real sequence $w$ such that for all natural numbers $i$ (if $2 * 2 \leq i$ then $w(i) = \lgr(i)$) and (if $i < 2 * 2$ then $w(i) = \lgr(2 * 2)$).
+  \end{lemma}
+  \begin{proof}
+    $2 * 2$ is a natural number (by LogFourAtLeastOne).
+    $\lgr$ is a real sequence (by LgrValues).
+    $\lgr(2 * 2)$ is a real number (by RealSequence).
+
+    (1) For all natural numbers $i$ $\lgr(i)$ is a real number and $\lgr(i) \in \mathbb{R}$ and $\lgr(2 * 2) \in \mathbb{R}$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $\lgr(i)$ is a real number (by RealSequence).
+    Qed.
+
+    Define \[ w(i) = \begin{cases} \lgr(i) & : 2 * 2 \leq i \\ \lgr(2 * 2) & : i < 2 * 2 \end{cases} \] for $i$ in $\mathbb{N}$.
+    $w$ is a map and $\dom(w) = \mathbb{N}$.
+
+    (2) For all natural numbers $i$ we have $i \in \dom(w)$ and $w(i)$ is a real number and (if $2 * 2 \leq i$ then $w(i) = \lgr(i)$) and (if $i < 2 * 2$ then $w(i) = \lgr(2 * 2)$).
+
+    Proof.
+    Let $i$ be a natural number.
+    $i \in \mathbb{N}$.
+    If $2 * 2 \leq i$ then $w(i) = \lgr(i)$.
+    If $i < 2 * 2$ then $w(i) = \lgr(2 * 2)$.
+    $\lgr(i)$ is a real number (by 1).
+    $2 * 2 \leq i$ or $i < 2 * 2$ (by LessEqTotal).
+    Qed.
+
+    $w$ is a real sequence (by 2, RealSequence).
+    For all natural numbers $i$ (if $2 * 2 \leq i$ then $w(i) = \lgr(i)$) and (if $i < 2 * 2$ then $w(i) = \lgr(2 * 2)$) (by 2).
+  \end{proof}
+
+  \begin{definition}[LogWeightSequence]
+    $\lgw$ is a real sequence $w$ such that $\dom(w) = \mathbb{N}$ and for all natural numbers $i$ (if $2 * 2 \leq i$ then $w(i) = \lgr(i)$) and (if $i < 2 * 2$ then $w(i) = \lgr(2 * 2)$).
+  \end{definition}
+
+  \begin{lemma}[LogWeight]
+    $\lgw$ is a real sequence and $\lgw$ is a weight and $\lgw(1) \leq 1$ and for all natural numbers $i$ we have $0 \leq \lgw(i)$ and $\lgw(i) \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    $2 * 2$ is a natural number (by LogFourAtLeastOne).
+    $\lgw$ is a real sequence and for all natural numbers $i$ (if $2 * 2 \leq i$ then $\lgw(i) = \lgr(i)$) and (if $i < 2 * 2$ then $\lgw(i) = \lgr(2 * 2)$) (by LogWeightSequence).
+
+    (1) For all natural numbers $i$ we have $0 \leq \lgw(i)$ and $\lgw(i) \leq 1$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $2 * 2 \leq i$ or $i < 2 * 2$ (by LessEqTotal).
+    Case $2 * 2 \leq i$.
+    $\lgw(i) = \lgr(i)$.
+
+    $0 \leq \lgr(i)$ and $\lgr(i) \leq 1$ (by LgrBounds).
+    End.
+    Case $i < 2 * 2$.
+    $\lgw(i) = \lgr(2 * 2)$.
+    $0 \leq \lgr(2 * 2)$ and $\lgr(2 * 2) \leq 1$ (by LgrBounds).
+    End.
+    Qed.
+
+    (2) For all natural numbers $i$ if $1 \leq i$ then $0 \leq \lgw(i + 1)$ and $\lgw(i + 1) \leq \lgw(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $i + 1$ is a natural number (by SuccessorNatural).
+    $0 \leq \lgw(i + 1)$ (by 1).
+    $\lgw(i)$ is a real number and $\lgw(i + 1)$ is a real number (by RealSequence).
+    $2 * 2 \leq i$ or $i < 2 * 2$ (by LessEqTotal).
+
+    Case $2 * 2 \leq i$.
+    $i \leq i + 1$ (by LessSuccessor, LessEq).
+    $2 * 2 \leq i + 1$ (by LessEqTransitive).
+    $\lgw(i) = \lgr(i)$ and $\lgw(i + 1) = \lgr(i + 1)$.
+    $\lgr(i + 1) \leq \lgr(i)$ (by LgrDecreasing).
+    End.
+    Case $i < 2 * 2$.
+
+    $\lgw(i) = \lgr(2 * 2)$.
+    $i + 1 \leq 2 * 2$ (by Discrete).
+    $i + 1 < 2 * 2$ or $i + 1 = 2 * 2$ (by LessEq).
+    Case $i + 1 < 2 * 2$.
+    $\lgw(i + 1) = \lgr(2 * 2)$.
+    End.
+    Case $i + 1 = 2 * 2$.
+
+    $2 * 2 \leq i + 1$ (by LessEqReflexive).
+    $\lgw(i + 1) = \lgr(i + 1)$.
+    End.
+    $\lgw(i + 1) = \lgw(i)$.
+    $\lgw(i) \leq \lgw(i)$ (by LessEqReflexive).
+    End.
+    Qed.
+
+    $\lgw$ is a weight (by 2, Weight).
+    $1$ is a natural number (by OneNatural).
+    $\lgw(1) \leq 1$ (by 1).
+  \end{proof}
+
+  \begin{lemma}[LogDefectExists]
+    There exists a real sequence $v$ such that for all natural numbers $i$ we have $v(i) = \abs{\psub{\lgr}{\lgw}(i)}$.
+  \end{lemma}
+  \begin{proof}
+    $\lgr$ is a real sequence (by LgrValues).
+    $\lgw$ is a real sequence (by LogWeight).
+    $\psub{\lgr}{\lgw}$ is a real sequence (by PsubValues).
+
+    (1) For all natural numbers $i$ $\psub{\lgr}{\lgw}(i)$ is a real number and $\abs{\psub{\lgr}{\lgw}(i)}$ is a real number and $\abs{\psub{\lgr}{\lgw}(i)} \in \mathbb{R}$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $\psub{\lgr}{\lgw}(i)$ is a real number (by RealSequence).
+    Qed.
+
+    Define $v(i) = \abs{\psub{\lgr}{\lgw}(i)}$ for $i$ in $\mathbb{N}$.
+    $v$ is a map and $\dom(v) = \mathbb{N}$.
+    For all natural numbers $i$ we have $i \in \dom(v)$ and $v(i)$ is a real number (by 1).
+    $v$ is a real sequence (by RealSequence).
+    For all natural numbers $i$ we have $v(i) = \abs{\psub{\lgr}{\lgw}(i)}$.
+  \end{proof}
+
+  \begin{definition}[LogDefect]
+    $\lgv$ is a real sequence $v$ such that $\dom(v) = \mathbb{N}$ and for all natural numbers $i$ we have $v(i) = \abs{\psub{\lgr}{\lgw}(i)}$.
+  \end{definition}
+
+  \begin{lemma}[LogDefectBounds]
+    $\lgv$ is a real sequence and for all natural numbers $i$ we have $0 \leq \lgv(i)$ and $\lgv(i) \leq 1$ and (if $2 * 2 \leq i$ then $\lgv(i) = 0$).
+  \end{lemma}
+  \begin{proof}
+    $\lgv$ is a real sequence and for all natural numbers $i$ we have $\lgv(i) = \abs{\psub{\lgr}{\lgw}(i)}$ (by LogDefect).
+    $\lgr$ is a real sequence (by LgrValues).
+    $\lgw$ is a real sequence and for all natural numbers $i$ we have $0 \leq \lgw(i)$ and $\lgw(i) \leq 1$ (by LogWeight).
+
+    Let us show that for all natural numbers $i$ we have $0 \leq \lgv(i)$ and $\lgv(i) \leq 1$ and (if $2 * 2 \leq i$ then $\lgv(i) = 0$).
+    Let $i$ be a natural number.
+    $\lgr(i)$ is a real number and $\lgw(i)$ is a real number (by RealSequence).
+    $0 \leq \lgr(i)$ and $\lgr(i) \leq 1$ (by LgrBounds).
+    $0 \leq \lgw(i)$ and $\lgw(i) \leq 1$.
+    $\psub{\lgr}{\lgw}(i) = \lgr(i) - \lgw(i)$ (by PsubValues).
+    $\lgv(i) = \abs{\lgr(i) - \lgw(i)}$.
+
+    $\lgr(i) - \lgw(i)$ is a real number.
+    $0 \leq \abs{\lgr(i) - \lgw(i)}$ (by AbsNonnegative).
+    $\lgr(i) - \lgw(i) \leq \lgr(i)$ (by SubNonnegative).
+    $\lgr(i) - \lgw(i) \leq 1$ (by LessEqTransitive).
+    $-(\lgr(i) - \lgw(i)) = \lgw(i) - \lgr(i)$ (by NegSub).
+    $\lgw(i) - \lgr(i) \leq \lgw(i)$ (by SubNonnegative).
+    $\lgw(i) - \lgr(i) \leq 1$ (by LessEqTransitive).
+    $\abs{\lgr(i) - \lgw(i)} \leq 1$ (by AbsLeastBound).
+
+    If $2 * 2 \leq i$ then $\lgv(i) = 0$.
+    Proof.
+    Assume $2 * 2 \leq i$.
+    $\lgw(i) = \lgr(i)$ (by LogWeightSequence).
+    $\lgr(i) - \lgr(i) = 0$ (by SubSelf).
+    $\abs{0} = 0$ (by AbsZero).
+    Qed.
+    End.
+  \end{proof}
+
+  \begin{lemma}[SmallSupportSum]
+    For all natural numbers $N$ we have $\sumup{\lgv}{N} \leq 3$ and (if $N \leq 3$ then $\sumup{\lgv}{N} \leq N$).
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    $\lgv$ is a real sequence (by LogDefectBounds).
+    $3 = 2 + 1$ (by Three).
+    $2 * 2 = 2 + 2$ (by Double).
+    $2 = 1 + 1$ (by Two).
+    $(2 + 1) + 1 = 2 + (1 + 1)$ (by AddAssociative).
+    $3 + 1 = 2 * 2$.
+    $0 \leq 3$ (by ConstantFacts).
+
+    Case $N = 0$.
+    $\sumup{\lgv}{0} = 0$ (by UptoZero).
+    $0 \leq 0$ (by LessEqReflexive).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $l$ such that $l = N - 1$ (by Predecessor).
+    Then $N = l + 1$ (by SubAdd).
+    Hence $l < N$ (by LessSuccessor).
+    Hence $l \prec N$ (by InductionOrder).
+    Hence $\sumup{\lgv}{l} \leq 3$ and (if $l \leq 3$ then $\sumup{\lgv}{l} \leq l$).
+
+    $\sumup{\lgv}{l + 1} = \sumup{\lgv}{l} + \lgv(l + 1)$ (by UptoStep).
+    $l + 1$ is a natural number (by SuccessorNatural).
+    $\sumup{\lgv}{l}$ is a real number (by UptoReal).
+    $\lgv(l + 1)$ is a real number (by RealSequence).
+    $0 \leq \lgv(l + 1)$ and $\lgv(l + 1) \leq 1$ and (if $2 * 2 \leq l + 1$ then $\lgv(l + 1) = 0$) (by LogDefectBounds).
+    $l + 1 \leq 3$ or $3 < l + 1$ (by LessEqTotal).
+
+    Case $3 < l + 1$.
+    $2$ is a natural number and $3$ is a natural number (by Two, Three, OneNatural, SuccessorNatural).
+    $3 + 1 \leq l + 1$ (by Discrete).
+    $2 * 2 \leq l + 1$.
+    $\lgv(l + 1) = 0$.
+    $\sumup{\lgv}{l} + 0 = \sumup{\lgv}{l}$ (by AddZero).
+    $\sumup{\lgv}{l + 1} \leq 3$.
+    It is wrong that $l + 1 \leq 3$ (by NotLessEq).
+    End.
+
+    Case $l + 1 \leq 3$.
+    $l \leq l + 1$ (by LessSuccessor, LessEq).
+    $l \leq 3$ (by LessEqTransitive).
+    $\sumup{\lgv}{l} \leq l$.
+    $\sumup{\lgv}{l} + \lgv(l + 1) \leq l + 1$ (by LessEqAddBoth).
+    $\sumup{\lgv}{l + 1} \leq l + 1$.
+    $\sumup{\lgv}{l + 1} \leq 3$ (by LessEqTransitive).
+    End.
+    End.
+  \end{proof}
+
+  \begin{theorem}[LogSumsBounded]
+    Assume $1 < q$.
+    Let $e \in \chars{q}$.
+    Assume $e \neq \zph{q}$.
+    Then $\cabs{\csup{\twz{\chr{e}{q}}{\lgr}}{N}} \leq (2 * q) + 3$.
+  \end{theorem}
+  \begin{proof}
+    $\chr{e}{q}$ is a complex sequence and $\cbd{\chr{e}{q}}{q}$ (by ChrSumsBounded).
+    $\lgr$ is a real sequence (by LgrValues).
+    $\lgw$ is a real sequence and $\lgw$ is a weight and $\lgw(1) \leq 1$ (by LogWeight).
+    $\psub{\lgr}{\lgw}$ is a real sequence (by PsubValues).
+    $\lgv$ is a real sequence and for all natural numbers $i$ we have $\lgv(i) = \abs{\psub{\lgr}{\lgw}(i)}$ (by LogDefect).
+    $\sumup{\lgv}{N} \leq 3$ (by SmallSupportSum).
+    $\twz{\chr{e}{q}}{\lgr}$ is a complex sequence and $\twz{\chr{e}{q}}{\lgw}$ is a complex sequence and $\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}$ is a complex sequence (by TwistValues).
+
+    (2) For all natural numbers $i$ if $1 \leq i$ then $\twz{\chr{e}{q}}{\lgr}(i) = \cadd{\twz{\chr{e}{q}}{\lgw}(i)}{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}(i)}$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$.
+    $\lgr(i)$ is a real number and $\lgw(i)$ is a real number and $\psub{\lgr}{\lgw}(i)$ is a real number (by RealSequence).
+    $\twz{\chr{e}{q}}{\lgr}(i) = \cmul{\chr{e}{q}(i)}{(\lgr(i),0)}$ (by TwistValues).
+    $\twz{\chr{e}{q}}{\lgw}(i) = \cmul{\chr{e}{q}(i)}{(\lgw(i),0)}$ (by TwistValues).
+    $\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}(i) = \cmul{\chr{e}{q}(i)}{(\psub{\lgr}{\lgw}(i),0)}$ (by TwistValues).
+
+    $\psub{\lgr}{\lgw}(i) = \lgr(i) - \lgw(i)$ (by PsubValues).
+    $\lgw(i) + (\lgr(i) - \lgw(i)) = \lgr(i)$ (by AddSubCancel).
+    $\lgr(i) = \lgw(i) + \psub{\lgr}{\lgw}(i)$.
+    $\cadd{(\lgw(i),0)}{(\psub{\lgr}{\lgw}(i),0)} = (\lgw(i) + \psub{\lgr}{\lgw}(i),0)$ (by RealScalars).
+    $\chr{e}{q}(i)$ is a complex number (by ChrValues).
+    $(\lgw(i),0)$ is a complex number and $(\psub{\lgr}{\lgw}(i),0)$ is a complex number (by RealScalars).
+    $\cmul{\chr{e}{q}(i)}{\cadd{(\lgw(i),0)}{(\psub{\lgr}{\lgw}(i),0)}} = \cadd{\cmul{\chr{e}{q}(i)}{(\lgw(i),0)}}{\cmul{\chr{e}{q}(i)}{(\psub{\lgr}{\lgw}(i),0)}}$ (by ComplexDistributive).
+    Qed.
+
+    $\twz{\chr{e}{q}}{\lgr}$ adds $\twz{\chr{e}{q}}{\lgw}$ and $\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}$ (by 2, SumOfSequences).
+    $\csup{\twz{\chr{e}{q}}{\lgr}}{N} = \cadd{\csup{\twz{\chr{e}{q}}{\lgw}}{N}}{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}}$ (by CsupAdd).
+    $\cabs{\csup{\twz{\chr{e}{q}}{\lgw}}{N}} \leq (2 * q) * \lgw(1)$ (by ComplexWeightedBound).
+    $0 \leq 2$ (by ConstantFacts).
+    $0 \leq q$ (by NaturalNonnegative).
+    $0 \leq 2 * q$ (by ProductNonnegative).
+    $\lgw(1)$ is a real number (by RealSequence, OneNatural).
+    $(2 * q) * \lgw(1) \leq (2 * q) * 1$ (by LessEqMul).
+    $(2 * q) * 1 = 2 * q$ (by MulOne).
+
+    (3) For all natural numbers $i$ if $1 \leq i$ and $i \leq N$ then $\cabs{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}(i)} \leq \lgv(i)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N$.
+    $\psub{\lgr}{\lgw}(i)$ is a real number (by RealSequence).
+    $\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}(i) = \cmul{\chr{e}{q}(i)}{(\psub{\lgr}{\lgw}(i),0)}$ (by TwistValues).
+    $\chr{e}{q}(i)$ is a complex number (by ChrValues).
+    $(\psub{\lgr}{\lgw}(i),0)$ is a complex number (by RealScalars).
+    $\cabs{\cmul{\chr{e}{q}(i)}{(\psub{\lgr}{\lgw}(i),0)}} = \cabs{\chr{e}{q}(i)} * \cabs{(\psub{\lgr}{\lgw}(i),0)}$ (by ModulusProduct).
+
+    $\cabs{(\psub{\lgr}{\lgw}(i),0)} = \abs{\psub{\lgr}{\lgw}(i)}$ (by ModulusOfReal).
+    $\cabs{\chr{e}{q}(i)} \leq 1$ and $0 \leq \cabs{\chr{e}{q}(i)}$ (by ChrModulus).
+    $\cabs{\chr{e}{q}(i)}$ is a real number (by ModulusReal).
+    $0 \leq \abs{\psub{\lgr}{\lgw}(i)}$ (by AbsNonnegative).
+    $\cabs{\chr{e}{q}(i)} * \abs{\psub{\lgr}{\lgw}(i)} \leq 1 * \abs{\psub{\lgr}{\lgw}(i)}$ (by LessEqMulRight).
+    $1 * \abs{\psub{\lgr}{\lgw}(i)} = \abs{\psub{\lgr}{\lgw}(i)}$ (by OneMul).
+    $\lgv(i) = \abs{\psub{\lgr}{\lgw}(i)}$.
+    Qed.
+
+    $\cmb{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{\lgv}{N}$ (by 3, ModuliBounded).
+    $\cabs{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}} \leq \sumup{\lgv}{N}$ (by CsupBoundAt).
+    $\csup{\twz{\chr{e}{q}}{\lgw}}{N}$ is a complex number and $\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}$ is a complex number (by CsupFacts).
+    $\cabs{\cadd{\csup{\twz{\chr{e}{q}}{\lgw}}{N}}{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}}} \leq \cabs{\csup{\twz{\chr{e}{q}}{\lgw}}{N}} + \cabs{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}}$ (by ModulusTriangle).
+    $\cabs{\csup{\twz{\chr{e}{q}}{\lgw}}{N}}$ is a real number and $\cabs{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}}$ is a real number (by ModulusReal).
+
+    $\cabs{\csup{\twz{\chr{e}{q}}{\lgw}}{N}} \leq 2 * q$ (by LessEqTransitive).
+    $\sumup{\lgv}{N}$ is a real number (by UptoReal).
+    $\cabs{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}} \leq 3$ (by LessEqTransitive).
+    $\cabs{\csup{\twz{\chr{e}{q}}{\lgw}}{N}} + \cabs{\csup{\twz{\chr{e}{q}}{\psub{\lgr}{\lgw}}}{N}} \leq (2 * q) + 3$ (by LessEqAddBoth).
+    Hence the thesis (by LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+\end{document}

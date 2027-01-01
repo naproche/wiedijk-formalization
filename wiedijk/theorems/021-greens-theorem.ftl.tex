@@ -1,0 +1,305 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 21:\\ Green's Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 21 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is Green's theorem in the plane
+(G.~Green, 1828). It relates the integral of a vector field along the
+boundary of a plane region to an integral over the region:
+
+\begin{plan}
+  Let $D$ be a region in the plane that lies between the graphs of two
+  continuous functions both over the $x$-axis and over the $y$-axis, and
+  let its boundary be traversed counterclockwise by a continuously
+  differentiable path $(u,v) \colon [s,t] \to \mathbb{R}^2$. Let $P$ and
+  $Q$ be continuous on $D$ with continuous partial derivatives
+  $p = \partial P / \partial y$ and $q = \partial Q / \partial x$. Then
+  \[ \int_s^t \bigl( P(u,v)\,u' + Q(u,v)\,v' \bigr) \;=\;
+     \iint_D (q - p) \, d\lambda^2 . \]
+\end{plan}
+
+
+\section*{The statement}
+
+A region $\vreg{D}{g}{h}{a}{b}$ is the set of points $(x,y)$ with
+$a \leq x \leq b$ and $g(x) \leq y \leq h(x)$ for continuous maps
+$g \leq h$ on $\Icc{a}{b}$, and $\hreg{D}{k}{l}{c}{d}$ is the same with the
+roles of the coordinates exchanged (library file \emph{planar-maps}). The
+partial derivatives are taken along the vertical and horizontal sections
+of $D$: $\vdr{p}{P}$ says that $p(x,y)$ is a derivative of
+$y \mapsto P(x,y)$ at $y$, relative to the section, and $\hdr{q}{Q}$ that
+$q(x,y)$ is a derivative of $x \mapsto Q(x,y)$ at $x$. All maps on $D$
+are jointly continuous. The double integral is the Lebesgue integral of
+the extension $f$ of $q - p$ by zero for the product measure
+$\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ of the library.
+
+The path is given by real maps $u,v$ on $\Icc{s}{t}$ with continuous
+derivatives $U,V$ ($\cpath{u}{v}{U}{V}{s}{t}$) that stay in $D$
+($\pins{u}{v}{D}{s}{t}$). That it runs around $D$ counterclockwise is said
+twice, once for each description of $D$:
+
+\begin{itemize}
+\item $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$: the interval $\Icc{s}{t}$ splits at
+  $\alpha \leq \beta \leq \gamma$ such that the path starts at the point
+  $(a, g(a))$, runs along the lower graph to $x = b$ with $u$ increasing,
+  then vertically ($u$ constant), back along the upper graph with $u$
+  decreasing, and finally vertically again ($u$ constant);
+\item $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$: it splits at
+  $\delta \leq \epsilon \leq \zeta \leq \eta$ such that the path runs
+  down along the left graph $x = k(y)$ to $y = c$, horizontally,
+  up along the right graph to $y = d$, horizontally ($v$ constant), and
+  down along the left graph back to its starting height.
+\end{itemize}
+
+\noindent
+The monotone pieces may be reparametrized freely, and the pieces where a
+coordinate is constant may be empty. The two predicates are defined in the
+library file \emph{path-chains} (\emph{XBoundary}, \emph{YBoundary}). The formalization does not use
+orientation or winding numbers: the two splittings are what makes the
+path ``counterclockwise around $D$''.
+
+
+\section*{Where the proof is}
+
+The proof follows the textbook proof (e.g.\ Apostol, \emph{Calculus II},
+Section 11.19). The library files read below provide:
+
+\begin{itemize}
+\item \emph{VerticalPart} (file \emph{band-integrals}): $\iint_D p =
+  \int_a^b P(x,h(x))\,dx - \int_a^b P(x,g(x))\,dx$, by Fubini's theorem
+  and the fundamental theorem of calculus on each vertical section.
+  Its ingredients are that a jointly continuous map on $D$ is bounded
+  (\emph{BandBounded}), that its extension by zero is Borel measurable
+  (\emph{ExtensionMeasurable}, by way of open sets of the plane) and
+  integrable, and that the Lebesgue integral of a continuous map over an
+  interval is the integral of the library (\emph{LineTransfer}).
+\item \emph{HorizontalPart} (file \emph{plane-swap}): the same for $q$,
+  by reflecting the plane in the diagonal; the reflection preserves the
+  product measure (\emph{SwapMeasure}).
+\item \emph{XLineIntegral} and \emph{YLineIntegral} (file
+  \emph{boundary-paths}): $\int_s^t P(u,v)\,u' = \int_a^b P(x,g(x))\,dx -
+  \int_a^b P(x,h(x))\,dx$ and $\int_s^t Q(u,v)\,v' = \int_c^d Q(l(y),y)\,dy
+  - \int_c^d Q(k(y),y)\,dy$, by substitution on each piece of the
+  splitting (file \emph{substitution}); on the pieces where $u$ (resp.\
+  $v$) is constant the integrand vanishes. File \emph{path-chains}
+  restates them for paths that run around $D$ (\emph{LineIntegralOfP},
+  \emph{LineIntegralOfQ}).
+\end{itemize}
+
+\noindent
+The theorem adds these up. The proof is written as the lemma
+\emph{GreenCellForm}, in which the hypotheses are bundled:
+$\gcl{D}{u}{v}{U}{V}{s}{t}$ (\emph{GreenCell}, file \emph{path-chains})
+says that $D$ is an elementary region and that the path runs around it as
+above, for some $g,h,a,b$ and $k,l,c,d$; $\gfd{P}{Q}{p}{q}{G}{D}$ collects
+the hypotheses on the maps (domain $D$, joint continuity, the partial
+derivatives and $G = q - p$); and $\gtc{m}{f}{s}{t}$ collects the
+conclusions. The theorem follows by unfolding these predicates. The
+bundled form is the one that is applied to the cells of a region in the
+companion file \emph{021a}; it also keeps the proof tasks small enough for
+the provers.
+
+
+\section*{What is imported}
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/plane-swap.ftl.tex}]
+  [read \path{wiedijk/library/analysis/path-chains.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 20] [checktime 20]
+\end{forthel}
+
+
+\section*{The theorem}
+
+\begin{forthel}
+  Let $a,b,c,d,s,t$ denote real numbers.
+
+  [prover vampire] [timelimit 30] [checktime 25]
+  \begin{lemma}[PlaneNegativeIntegral]
+    Let $e$ be a signed map on $\mathbb{R} \times \mathbb{R}$ that is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$.
+    Then $\rneg{e}$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $\rneg{e}$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\rneg{e}}{\mathbb{R} \times \mathbb{R}} = -\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{e}{\mathbb{R} \times \mathbb{R}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mathbb{R} \times \mathbb{R}$ is a set and $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ is a sigma algebra on $\mathbb{R} \times \mathbb{R}$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a measure on $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by PlaneMeasureData).
+    Hence the thesis (by 1, IntegralNegative).
+  \end{proof}
+
+  \begin{lemma}[PlaneIntegralSum]
+    Let $o,r$ be signed maps on $\mathbb{R} \times \mathbb{R}$ that are integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$.
+    Then $\rsum{o}{r}$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $\rsum{o}{r}$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\rsum{o}{r}}{\mathbb{R} \times \mathbb{R}} = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{o}{\mathbb{R} \times \mathbb{R}} + \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{r}{\mathbb{R} \times \mathbb{R}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\mathbb{R} \times \mathbb{R}$ is a set and $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ is a sigma algebra on $\mathbb{R} \times \mathbb{R}$ and $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ is a measure on $\dom(\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}})$ (by PlaneMeasureData).
+    Hence the thesis (by 1, SignedIntegralSum).
+  \end{proof}
+
+  \begin{definition}[GreenFieldData]
+    Let $\Omega$ be a class. Let $P,Q,p,q,G$ be planar maps.
+    $\gfd{P}{Q}{p}{q}{G}{\Omega}$ iff $\dom(P) = \Omega$ and $\dom(Q) = \Omega$ and $\dom(p) = \Omega$ and $\dom(q) = \Omega$ and $\dom(G) = \Omega$ and $P$ is jointly continuous and $Q$ is jointly continuous and $p$ is jointly continuous and $q$ is jointly continuous and $\vdr{p}{P}$ and $\hdr{q}{Q}$ and $\pdf{G}{q}{p}$.
+  \end{definition}
+
+  \begin{definition}[GreenCellTotal]
+    Let $m$ be a real map. Let $f$ be a map.
+    $\gtc{m}{f}{s}{t}$ iff $f$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $f$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $s \leq t$ and $\Icc{s}{t} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{s}{t} = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{f}{\mathbb{R} \times \mathbb{R}}$.
+  \end{definition}
+
+  [prover vampire] [timelimit 30] [checktime 25]
+  \begin{lemma}[GreenCellForm]
+    Let $D$ be a class. Let $u,v,U,V$ be real maps such that $\gcl{D}{u}{v}{U}{V}{s}{t}$.
+    Let $P,Q,p,q,G$ be planar maps such that $\gfd{P}{Q}{p}{q}{G}{D}$.
+    Let $m$ be a real map such that $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$.
+    Let $f$ be a map such that $\zx{f}{G}$.
+    Then $\gtc{m}{f}{s}{t}$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover] [timelimit 20] [checktime 20]
+    (0) $\dom(P) = D$ and $\dom(Q) = D$ and $\dom(p) = D$ and $\dom(q) = D$ and $\dom(G) = D$ and $P$ is jointly continuous and $Q$ is jointly continuous and $p$ is jointly continuous and $q$ is jointly continuous and $\vdr{p}{P}$ and $\hdr{q}{Q}$ and $\pdf{G}{q}{p}$ (by GreenFieldData).
+    [prover vampire] [timelimit 30] [checktime 25]
+
+    (0b) $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$ (by GreenCell).
+    Take a real map $g$ such that there exists a real map $h$ such that there exists a real number $a$ such that there exists a real number $b$ such that $\vreg{D}{g}{h}{a}{b}$ and $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$ (by GreenCell).
+    Take a real map $h$ such that there exists a real number $a$ such that there exists a real number $b$ such that $\vreg{D}{g}{h}{a}{b}$ and $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$.
+    Take a real number $a$ such that there exists a real number $b$ such that $\vreg{D}{g}{h}{a}{b}$ and $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$.
+
+    Take a real number $b$ such that $\vreg{D}{g}{h}{a}{b}$ and $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$.
+    Take a real map $k$ such that there exists a real map $l$ such that there exists a real number $c$ such that there exists a real number $d$ such that $\hreg{D}{k}{l}{c}{d}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$ (by GreenCell).
+    Take a real map $l$ such that there exists a real number $c$ such that there exists a real number $d$ such that $\hreg{D}{k}{l}{c}{d}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$.
+    Take a real number $c$ such that there exists a real number $d$ such that $\hreg{D}{k}{l}{c}{d}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$.
+
+    Take a real number $d$ such that $\hreg{D}{k}{l}{c}{d}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$.
+    (1) $\cfld{P}{D}{g}{h}{a}{b}$ and $\cfld{p}{D}{g}{h}{a}{b}$ (by ContinuousField).
+    Take a map $e$ such that $\zx{e}{p}$ (by ZeroExtensionExists).
+    Take a map $o$ such that $\zx{o}{q}$ (by ZeroExtensionExists).
+
+    (2a) $\vpf{e}{P}{g}{h}{a}{b}$ (by 1, VerticalPart).
+    [prover eprover] [timelimit 20] [checktime 20]
+    (3h) $\hfd{Q}{q}{D}{k}{l}{c}{d}$ (by HorizontalFieldData).
+    [prover vampire] [timelimit 30] [checktime 25]
+
+    (3a) $\hpf{o}{Q}{k}{l}{c}{d}$ (by 3h, HorizontalPart).
+    [prover eprover] [timelimit 20] [checktime 20]
+
+    (2) $a \leq b$ and $\gev{P}{g}$ is continuous and $\gev{P}{h}$ is continuous and $\Icc{a}{b} \subseteq \dom(\gev{P}{g})$ and $\Icc{a}{b} \subseteq \dom(\gev{P}{h})$ and $e$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $e$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{e}{\mathbb{R} \times \mathbb{R}} = \Int{\gev{P}{h}}{a}{b} - \Int{\gev{P}{g}}{a}{b}$ (by 2a, VerticalPartFacts).
+    (3) $c \leq d$ and $\gevs{Q}{k}$ is continuous and $\gevs{Q}{l}$ is continuous and $\Icc{c}{d} \subseteq \dom(\gevs{Q}{k})$ and $\Icc{c}{d} \subseteq \dom(\gevs{Q}{l})$ and $o$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $o$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{o}{\mathbb{R} \times \mathbb{R}} = \Int{\gevs{Q}{l}}{c}{d} - \Int{\gevs{Q}{k}}{c}{d}$ (by 3a, HorizontalPartFacts).
+
+    [prover eprover] [timelimit 20] [checktime 20]
+    (4d) $\edd{p}{q}{G}{D}$ (by DifferenceData).
+    [prover vampire] [timelimit 30] [checktime 25]
+    (4) $f = \rsum{o}{\rneg{e}}$ (by 4d, ExtensionDifference).
+
+    [prover eprover] [timelimit 20] [checktime 20]
+    (6) $\rneg{e}$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $\rneg{e}$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\rneg{e}}{\mathbb{R} \times \mathbb{R}} = -\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{e}{\mathbb{R} \times \mathbb{R}}$ (by 2, PlaneNegativeIntegral).
+
+    (7) $f$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $f$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{f}{\mathbb{R} \times \mathbb{R}} = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{o}{\mathbb{R} \times \mathbb{R}} + \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{\rneg{e}}{\mathbb{R} \times \mathbb{R}}$ (by 3, 4, 6, PlaneIntegralSum).
+    [prover vampire] [timelimit 30] [checktime 25]
+
+    (8) $s \leq t$ and $\Icc{s}{t} \subseteq \dom(U)$ and $\Icc{s}{t} \subseteq \dom(V)$ (by PathUse).
+    (9) $\pins{u}{v}{\dom(P)}{s}{t}$ and $\pins{u}{v}{\dom(Q)}{s}{t}$ (by PathInside).
+    Take a real map $\varphi$ such that $\lig{\varphi}{P}{u}{v}{U}{s}{t}$ (by 8, 9, LineIntegrandExists).
+    Take a real map $\chi$ such that $\lig{\chi}{Q}{u}{v}{V}{s}{t}$ (by 8, 9, LineIntegrandExists).
+    [prover eprover] [timelimit 20] [checktime 20]
+    (9b) $\frg{P}{D}{g}{h}{a}{b}$ and $\frh{Q}{D}{k}{l}{c}{d}$ and $\pir{u}{v}{U}{V}{D}{s}{t}$ (by FieldOnRegion, FieldOnSideRegion, PathInRegion).
+
+    [prover vampire] [timelimit 30] [checktime 25]
+    (10a) $\gxi{\varphi}{P}{g}{h}{a}{b}{s}{t}$ (by 9b, LineIntegralOfP).
+    (11a) $\gyi{\chi}{Q}{k}{l}{c}{d}{s}{t}$ (by 9b, LineIntegralOfQ).
+
+    [prover eprover] [timelimit 20] [checktime 20]
+    (10) $\varphi$ is continuous and $a \leq b$ and $\gev{P}{g}$ is continuous and $\gev{P}{h}$ is continuous and $\Icc{a}{b} \subseteq \dom(\gev{P}{g})$ and $\Icc{a}{b} \subseteq \dom(\gev{P}{h})$ and $\Int{\varphi}{s}{t} = \Int{\gev{P}{g}}{a}{b} - \Int{\gev{P}{h}}{a}{b}$ (by 10a, GreenXIntegral).
+    (11) $\chi$ is continuous and $c \leq d$ and $\gevs{Q}{k}$ is continuous and $\gevs{Q}{l}$ is continuous and $\Icc{c}{d} \subseteq \dom(\gevs{Q}{k})$ and $\Icc{c}{d} \subseteq \dom(\gevs{Q}{l})$ and $\Int{\chi}{s}{t} = \Int{\gevs{Q}{l}}{c}{d} - \Int{\gevs{Q}{k}}{c}{d}$ (by 11a, GreenYIntegral).
+
+    (12) $m$ is a pointwise sum of $\varphi$ and $\chi$.
+
+    Proof.
+    (m) $\dom(m) = \Icc{s}{t}$ and for all $w \in \Icc{s}{t}$ ($w \in \dom(u)$ and $w \in \dom(v)$ and $w \in \dom(U)$ and $w \in \dom(V)$ and $(u(w),v(w)) \in \dom(P)$ and $(u(w),v(w)) \in \dom(Q)$ and $m(w) = (P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$) (by GreenIntegrand).
+    (a) $\dom(\varphi) = \Icc{s}{t}$ and $\dom(\chi) = \Icc{s}{t}$ (by LineIntegrand).
+    (b) For all $w \in \Icc{s}{t}$ ($\varphi(w) = P(u(w),v(w)) * U(w)$ and $\chi(w) = Q(u(w),v(w)) * V(w)$) (by LineIntegrand).
+    (c) For all $w \in \dom(m)$ $m(w) = \varphi(w) + \chi(w)$.
+
+    Proof.
+    Let $w \in \dom(m)$.
+    (c1) $w \in \Icc{s}{t}$ (by m).
+    (c2) $(u(w),v(w)) \in \dom(P)$ and $(u(w),v(w)) \in \dom(Q)$ and $m(w) = (P(u(w),v(w)) * U(w)) + (Q(u(w),v(w)) * V(w))$ (by m, c1).
+    (c3) $\varphi(w) = P(u(w),v(w)) * U(w)$ and $\chi(w) = Q(u(w),v(w)) * V(w)$ (by b, c1).
+    Hence the thesis (by c2, c3).
+    Qed.
+
+    Hence the thesis (by a, c, m, PointwiseSum).
+    Qed.
+
+    (12b) $\dom(m) = \Icc{s}{t}$ and $\Icc{s}{t} \subseteq \dom(m)$ (by GreenIntegrand, SubclassReflexive).
+    [prover vampire] [timelimit 30] [checktime 25]
+
+    (13) $m$ is continuous and $\Int{m}{s}{t} = \Int{\varphi}{s}{t} + \Int{\chi}{s}{t}$ (by 8, 10, 11, 12, IntegralSum).
+
+    (14a) $\Int{\gev{P}{g}}{a}{b}$ is a real number (by 10, IntegralReal).
+    (14b) $\Int{\gev{P}{h}}{a}{b}$ is a real number (by 10, IntegralReal).
+    (14c) $\Int{\gevs{Q}{l}}{c}{d}$ is a real number (by 11, IntegralReal).
+    (14d) $\Int{\gevs{Q}{k}}{c}{d}$ is a real number (by 11, IntegralReal).
+    Take real numbers $A,B$ such that $A = \Int{\gev{P}{g}}{a}{b}$ and $B = \Int{\gev{P}{h}}{a}{b}$ (by 14a, 14b).
+    Take real numbers $C,E$ such that $C = \Int{\gevs{Q}{l}}{c}{d}$ and $E = \Int{\gevs{Q}{k}}{c}{d}$ (by 14c, 14d).
+
+    (14) $-(B - A) = A - B$ (by NegSub).
+    (15) $\sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{f}{\mathbb{R} \times \mathbb{R}} = (C - E) + (A - B)$ (by 2, 3, 6, 7, 14).
+    (16) $(C - E) + (A - B) = (A - B) + (C - E)$ (by AddCommutative).
+    (17) $\Int{m}{s}{t} = (A - B) + (C - E)$ (by 10, 11, 13).
+    (18) $f$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $f$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $s \leq t$ and $\Icc{s}{t} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{s}{t} = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{f}{\mathbb{R} \times \mathbb{R}}$ (by 7, 8, 12b, 13, 15, 16, 17).
+    [prover eprover] [timelimit 20] [checktime 20]
+    Hence the thesis (by 18, GreenCellTotal).
+  \end{proof}
+
+  [prover vampire] [timelimit 30] [checktime 25]
+  \begin{theorem}[GreensTheorem]
+    Let $D$ be a class. Let $g,h,k,l$ be real maps.
+    Assume $\vreg{D}{g}{h}{a}{b}$ and $\hreg{D}{k}{l}{c}{d}$.
+    Let $P,Q,p,q$ be planar maps.
+    Assume $\dom(P) = D$ and $\dom(Q) = D$ and $\dom(p) = D$ and $\dom(q) = D$.
+    Assume that $P$ is jointly continuous and $Q$ is jointly continuous and $p$ is jointly continuous and $q$ is jointly continuous.
+    Assume $\vdr{p}{P}$ and $\hdr{q}{Q}$.
+    Let $u,v,U,V$ be real maps.
+    Assume $\cpath{u}{v}{U}{V}{s}{t}$ and $\pins{u}{v}{D}{s}{t}$.
+    Assume $\xbd{u}{v}{g}{h}{a}{b}{s}{t}$ and $\ybd{u}{v}{k}{l}{c}{d}{s}{t}$.
+    Let $m$ be a real map such that $\gin{m}{P}{Q}{u}{v}{U}{V}{s}{t}$.
+    Let $G$ be a planar map such that $\dom(G) = D$ and $\pdf{G}{q}{p}$.
+    Let $f$ be a map such that $\zx{f}{G}$.
+    Then $f$ is a signed map on $\mathbb{R} \times \mathbb{R}$ and $f$ is integrable under $\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}$ and $s \leq t$ and $\Icc{s}{t} \subseteq \dom(m)$ and $m$ is continuous and $\Int{m}{s}{t} = \sint{\pmeas{\lam}{\lam}{\mathbb{R}}{\mathbb{R}}}{f}{\mathbb{R} \times \mathbb{R}}$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\gcl{D}{u}{v}{U}{V}{s}{t}$ (by GreenCell).
+    [prover eprover] [timelimit 20] [checktime 20]
+    (2) $\gfd{P}{Q}{p}{q}{G}{D}$ (by GreenFieldData).
+    [prover vampire] [timelimit 30] [checktime 25]
+    (3) $\gtc{m}{f}{s}{t}$ (by 1, 2, GreenCellForm).
+    [prover eprover] [timelimit 20] [checktime 20]
+    Hence the thesis (by 3, GreenCellTotal).
+  \end{proof}
+\end{forthel}
+
+\noindent
+Not formalized here: regions that are not elementary; they are treated in
+the companion file \emph{021a} by cutting a region into elementary
+pieces whose common boundary arcs cancel.
+
+
+\section*{Sources}
+
+\begin{itemize}
+\item G. Green: \emph{An Essay on the Application of Mathematical Analysis
+  to the Theories of Electricity and Magnetism} (Nottingham, 1828).
+\item T. M. Apostol: \emph{Calculus}, Vol.~II, 2nd ed., Sections 11.19--11.21.
+\end{itemize}
+
+\end{document}

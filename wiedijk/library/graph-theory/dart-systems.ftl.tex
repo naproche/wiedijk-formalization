@@ -1,0 +1,379 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Dart Systems}
+\author{Graph Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+A graph that is drawn on a surface can be described without any geometry.
+Every edge has two directions; an edge with a direction is a \emph{dart}. Let
+$D$ be the set of the darts. For a dart $x$ let $a(x)$ be the same edge in
+the opposite direction, and $s(x)$ the next dart in the rotation around the
+vertex from which $x$ starts. Then $s$ is a permutation of $D$, and
+$a(a(x)) = x \neq a(x)$. Conversely, every such triple $(D,s,a)$ is a
+\emph{dart system}. Its \emph{vertices} are the cycles of $s$, its edges the
+pairs $\{x, a(x)\}$, and its \emph{faces} the cycles of the \emph{face map}
+$f(x) = s(a(x))$. Loops (edges from a vertex to itself) and several edges
+between two vertices are allowed.
+
+Exchanging $s$ and $f$ gives the \emph{dual} system: the faces become the
+vertices, and the vertices the faces, since $f(a(x)) = s(x)$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/combinatorics/pair-removal.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{Dart systems and their face maps}
+
+The face map $f$ sends $x$ to $s(a(x))$. The faces of $D$ are the cycles of $f$. If we exchange the roles of $s$ and $f$, then we obtain the dual system, and its face map is $s$ again.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[ReversesDarts]
+    $a$ reverses $D$ iff $D \subseteq \dom(a)$ and for all $x \in D$ ($a(x) \in D$ and $a(x) \neq x$ and $a(a(x)) = x$).
+  \end{definition}
+
+  \begin{lemma}[ReverseValue]
+    Assume that $a$ reverses $D$. Let $x \in D$. Then $x \in \dom(a)$ and $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(x) \neq x$ and $a(a(x)) = x$.
+  \end{lemma}
+
+  \begin{lemma}[ReversePermutes]
+    Assume that $a$ reverses $D$. Then $a$ permutes $D$ and $D$ is kept by $a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D$ is kept by $a$ (by ReverseValue, KeptUnder).
+    (2) For all $x,y \in D$ if $a(x) = a(y)$ then $x = y$.
+
+    Proof.
+    Let $x,y \in D$. Assume $a(x) = a(y)$.
+    (a) $x \in \dom(a)$ and $a(x) \in \dom(a)$ and $a(a(x)) = x$ (by ReverseValue).
+    (b) $y \in \dom(a)$ and $a(y) \in \dom(a)$ and $a(a(y)) = y$ (by ReverseValue).
+    Hence the thesis (by a, b).
+    Qed.
+
+    Hence the thesis (by 1, 2, PermutesClass).
+  \end{proof}
+
+  \begin{lemma}[ReversePart]
+    Assume that $a$ reverses $D$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $a$. Then $a$ reverses $Z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Z \subseteq \dom(a)$ (by KeptValue, Subclass).
+    (2) For all $x \in Z$ ($a(x) \in Z$ and $a(x) \neq x$ and $a(a(x)) = x$) (by KeptValue, ReverseValue, Subclass).
+    Hence the thesis (by 1, 2, ReversesDarts).
+  \end{proof}
+
+  \begin{lemma}[ReverseComplement]
+    Assume that $a$ reverses $D$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $a$. Then $D \setminus Z$ is kept by $a$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $x \in D \setminus Z$ ($x \in \dom(a)$ and $a(x) \in D \setminus Z$).
+
+    Proof.
+    Let $x \in D \setminus Z$.
+    (a) $x \in D$ and $x \notin Z$ (by Difference).
+    (b) $x \in \dom(a)$ and $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(a(x)) = x$ (by a, ReverseValue).
+    (c) $a(x) \notin Z$ (by a, b, KeptValue).
+    Hence the thesis (by b, c, Difference).
+    Qed.
+
+    Hence the thesis (by 1, KeptUnder).
+  \end{proof}
+
+  \begin{lemma}[ReverseWithout]
+    Assume that $a$ reverses $D$. Let $e \in D$. Then $e \in \dom(a)$ and $a$ reverses $D \setminus \unp{e}{a(e)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $e \in \dom(a)$ and $a(e) \in D$ and $a(e) \in \dom(a)$ and $a(e) \neq e$ and $a(a(e)) = e$ (by ReverseValue).
+    (1) $D \setminus \unp{e}{a(e)} \subseteq \dom(a)$ (by PairOutside, ReverseValue, Subclass).
+    (2) For all $x \in D \setminus \unp{e}{a(e)}$ ($a(x) \in D \setminus \unp{e}{a(e)}$ and $a(x) \neq x$ and $a(a(x)) = x$).
+
+    Proof.
+    Let $x \in D \setminus \unp{e}{a(e)}$.
+    (a) $x \in D$ and $x \neq e$ and $x \neq a(e)$ (by PairOutside).
+    (b) $x \in \dom(a)$ and $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(x) \neq x$ and $a(a(x)) = x$ (by a, ReverseValue).
+    (c) $a(x) \neq e$ and $a(x) \neq a(e)$ (by 0, a, b).
+    Hence the thesis (by b, c, PairOutside).
+    Qed.
+
+    Hence the thesis (by 0, 1, 2, ReversesDarts).
+  \end{proof}
+
+  \begin{definition}[DartSystem]
+    $\qsys{D}{s}{a}$ iff $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$.
+  \end{definition}
+
+  \begin{lemma}[SystemParts]
+    Assume $\qsys{D}{s}{a}$. Then $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ and $D$ is kept by $a$.
+  \end{lemma}
+
+  \begin{lemma}[SystemPart]
+    Assume $\qsys{D}{s}{a}$. Let $Z$ be a subclass of $D$ such that $Z$ is kept by $s$ and $Z$ is kept by $a$. Then $\qsys{Z}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by DartSystem).
+    (1) $Z$ is a set (by 0, Separation).
+    (2) $Z$ is finite (by 0, SubclassFinite).
+    (3) $s$ permutes $Z$ (by 0, PermutesPart).
+    (4) $a$ reverses $Z$ (by 0, ReversePart).
+    Hence the thesis (by 1, 2, 3, 4, DartSystem).
+  \end{proof}
+
+  \begin{definition}[FaceMap]
+    $\qfm{f}{D}{s}{a}$ iff for all $x \in D$ ($x \in \dom(f)$ and $x \in \dom(a)$ and $a(x) \in \dom(s)$ and $f(x) = s(a(x))$).
+  \end{definition}
+
+  \begin{lemma}[FaceMapValue]
+    Assume $\qfm{f}{D}{s}{a}$. Let $x \in D$. Then $x \in \dom(f)$ and $x \in \dom(a)$ and $a(x) \in \dom(s)$ and $f(x) = s(a(x))$.
+  \end{lemma}
+
+  \begin{lemma}[FaceMapExists]
+    Assume $\qsys{D}{s}{a}$. Then there exists a map $f$ such that $\qfm{f}{D}{s}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all $x \in D$ ($x \in \dom(a)$ and $a(x) \in \dom(s)$) (by SystemParts, ReverseValue, KeptValue).
+    Define $f(x) = s(a(x))$ for $x \in D$.
+    (1) $\qfm{f}{D}{s}{a}$ (by 0, FaceMap).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[FaceMapPermutes]
+    Assume $\qsys{D}{s}{a}$ and $\qfm{f}{D}{s}{a}$. Then $f$ permutes $D$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ and $D$ is kept by $a$ (by SystemParts).
+    (1) For all $x \in D$ ($x \in \dom(f)$ and $f(x) \in D$) (by 0, FaceMapValue, KeptValue).
+    (2) $D$ is kept by $f$ (by 1, KeptUnder).
+    (3) For all $x,y \in D$ if $f(x) = f(y)$ then $x = y$.
+
+    Proof.
+    Let $x,y \in D$. Assume $f(x) = f(y)$.
+    (a) $a(x),a(y) \in D$ and $a(x),a(y) \in \dom(s)$ and $s(a(x)) = s(a(y))$ (by 0, FaceMapValue, KeptValue).
+    (b) $a(x) = a(y)$ (by 0, a, PermutesInjective).
+    (c) $a$ permutes $D$ (by 0, ReversePermutes).
+    Hence the thesis (by b, c, PermutesInjective).
+    Qed.
+
+    Hence the thesis (by 2, 3, PermutesClass).
+  \end{proof}
+
+  \begin{lemma}[FaceMapsAgree]
+    Assume $\qfm{f}{D}{s}{a}$ and $\qfm{g}{D}{s}{a}$. Then $g$ copies $f$ on $D$.
+  \end{lemma}
+
+  \begin{lemma}[DualSystem]
+    Assume $\qsys{D}{s}{a}$ and $\qfm{f}{D}{s}{a}$. Then $\qsys{D}{f}{a}$ and $\qfm{s}{D}{f}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ and $D$ is kept by $a$ (by SystemParts).
+    (1) $f$ permutes $D$ (by FaceMapPermutes).
+    (2) $\qsys{D}{f}{a}$ (by 0, 1, DartSystem).
+    (3) For all $x \in D$ ($x \in \dom(s)$ and $x \in \dom(a)$ and $a(x) \in \dom(f)$ and $s(x) = f(a(x))$).
+
+    Proof.
+    Let $x \in D$.
+    (a) $x \in \dom(a)$ and $a(x) \in D$ and $a(x) \in \dom(a)$ and $a(a(x)) = x$ (by 0, ReverseValue).
+    (b) $a(x) \in \dom(f)$ and $f(a(x)) = s(a(a(x)))$ (by a, FaceMapValue).
+    (c) $x \in \dom(s)$ (by 0, KeptValue).
+    Hence the thesis (by a, b, c).
+    Qed.
+
+    (4) $\qfm{s}{D}{f}{a}$ (by 3, FaceMap).
+    Hence the thesis (by 2, 4).
+  \end{proof}
+
+  \begin{definition}[HasFaces]
+    $D$ has $n$ faces under $s$ and $a$ iff for all maps $f$ if $\qfm{f}{D}{s}{a}$ then $D$ has $n$ cycles under $f$.
+  \end{definition}
+
+  \begin{lemma}[FacesIntro]
+    Assume $\qfm{f}{D}{s}{a}$ and $D$ has $n$ cycles under $f$. Then $D$ has $n$ faces under $s$ and $a$.
+  \end{lemma}
+
+  \begin{lemma}[FacesNumber]
+    Assume $\qsys{D}{s}{a}$. Then there exists a natural number $n$ such that $D$ has $n$ faces under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+    (1) $f$ permutes $D$ and $D$ is a finite set (by FaceMapPermutes, SystemParts).
+    Take a natural number $n$ such that $D$ has $n$ cycles under $f$ (by 1, CyclesNumber).
+    (2) $D$ has $n$ faces under $s$ and $a$ (by FacesIntro).
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[VerticesNumber]
+    Assume $\qsys{D}{s}{a}$. Then there exists a natural number $n$ such that $D$ has $n$ cycles under $s$.
+  \end{lemma}
+\end{forthel}
+
+
+\section{Contracting and deleting an edge}
+
+If the pair $e, a(e)$ is bridged in $s$, then it is omitted from the face map,
+and conversely.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[BridgeSystem]
+    Assume $\qsys{D}{s}{a}$. Let $e \in D$. Assume that $e \in \dom(a)$ and $t$ bridges $e$ and $a(e)$ in $s$ on $D$. Then $\qsys{D \setminus \unp{e}{a(e)}}{t}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ (by 0, ReverseValue).
+    (2) $D \setminus \unp{e}{a(e)}$ is a set (by 0, IntersectionSet).
+    (3) $D \setminus \unp{e}{a(e)}$ is finite (by 0, SubclassFinite).
+    (4) $t$ permutes $D \setminus \unp{e}{a(e)}$ (by 0, 1, BridgePermutes).
+    (5) $a$ reverses $D \setminus \unp{e}{a(e)}$ (by 0, ReverseWithout).
+    Hence the thesis (by 2, 3, 4, 5, DartSystem).
+  \end{proof}
+
+  \begin{lemma}[OmitSystem]
+    Assume $\qsys{D}{s}{a}$. Let $e \in D$. Assume that $e \in \dom(a)$ and $t$ omits $e$ and $a(e)$ from $s$ on $D$. Then $\qsys{D \setminus \unp{e}{a(e)}}{t}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ (by 0, ReverseValue).
+    (2) $D \setminus \unp{e}{a(e)}$ is a set (by 0, IntersectionSet).
+    (3) $D \setminus \unp{e}{a(e)}$ is finite (by 0, SubclassFinite).
+    (4) $t$ permutes $D \setminus \unp{e}{a(e)}$ (by 0, 1, OmitPermutes).
+    (5) $a$ reverses $D \setminus \unp{e}{a(e)}$ (by 0, ReverseWithout).
+    Hence the thesis (by 2, 3, 4, 5, DartSystem).
+  \end{proof}
+
+  \begin{lemma}[BridgeFaceMap]
+    Assume $\qsys{D}{s}{a}$ and $\qfm{f}{D}{s}{a}$. Let $e \in D$. Assume that $e \in \dom(a)$ and $t$ bridges $e$ and $a(e)$ in $s$ on $D$ and
+    $\qfm{g}{D \setminus \unp{e}{a(e)}}{t}{a}$. Then $g$ omits $e$ and $a(e)$ from $f$ on $D$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ and $a(e) \in \dom(a)$ and $a(a(e)) = e$ (by 0, ReverseValue).
+    (2) $e,a(e) \in \dom(f)$ and $e,a(e) \in \dom(s)$ and $f(e) = s(a(e))$ and $f(a(e)) = s(e)$ (by 1, FaceMapValue).
+    (3) For all $u \in D$ if $u \neq e$ and $u \neq a(e)$ then ($u \in \dom(f)$ and $u \in \dom(g)$ and
+    (if $f(u) \neq e$ and $f(u) \neq a(e)$ then $g(u) = f(u)$) and
+    (if $f(u) = e$ and $f(e) \neq a(e)$ then $g(u) = f(e)$) and
+    (if $f(u) = e$ and $f(e) = a(e)$ then $g(u) = f(a(e))$) and
+    (if $f(u) = a(e)$ and $f(a(e)) \neq e$ then $g(u) = f(a(e))$) and
+    (if $f(u) = a(e)$ and $f(a(e)) = e$ then $g(u) = f(e)$)).
+
+    Proof.
+    Let $u \in D$. Assume $u \neq e$ and $u \neq a(e)$.
+    (a) $u \in D \setminus \unp{e}{a(e)}$ (by PairOutside).
+    (b) $u \in \dom(f)$ and $u \in \dom(g)$ and $u \in \dom(a)$ and $a(u) \in \dom(s)$ and $a(u) \in \dom(t)$ and $f(u) = s(a(u))$ and $g(u) = t(a(u))$ (by a, FaceMapValue).
+    (c) $a(u) \in D$ and $a(u) \neq e$ and $a(u) \neq a(e)$ (by 0, 1, ReverseValue).
+    (d) (If $s(a(u)) \neq e$ and $s(a(u)) \neq a(e)$ then $t(a(u)) = s(a(u))$) and
+
+    (if $s(a(u)) = e$ and $s(a(e)) \neq a(e)$ then $t(a(u)) = s(a(e))$) and
+    (if $s(a(u)) = e$ and $s(a(e)) = a(e)$ then $t(a(u)) = s(e)$) and
+    (if $s(a(u)) = a(e)$ and $s(e) \neq e$ then $t(a(u)) = s(e)$) and
+    (if $s(a(u)) = a(e)$ and $s(e) = e$ then $t(a(u)) = s(a(e))$) (by c, BridgeValue).
+    Hence the thesis (by 2, b, d).
+    Qed.
+
+    Hence the thesis (by 2, 3, OmitsPair).
+  \end{proof}
+
+  \begin{lemma}[OmitFaceMap]
+    Assume $\qsys{D}{s}{a}$ and $\qfm{f}{D}{s}{a}$. Let $e \in D$. Assume that $e \in \dom(a)$ and $t$ omits $e$ and $a(e)$ from $s$ on $D$ and
+    $\qfm{g}{D \setminus \unp{e}{a(e)}}{t}{a}$. Then $g$ bridges $e$ and $a(e)$ in $f$ on $D$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ and $a(e) \in \dom(a)$ and $a(a(e)) = e$ (by 0, ReverseValue).
+    (2) $e,a(e) \in \dom(f)$ and $e,a(e) \in \dom(s)$ and $f(e) = s(a(e))$ and $f(a(e)) = s(e)$ (by 1, FaceMapValue).
+    (3) For all $u \in D$ if $u \neq e$ and $u \neq a(e)$ then ($u \in \dom(f)$ and $u \in \dom(g)$ and
+    (if $f(u) \neq e$ and $f(u) \neq a(e)$ then $g(u) = f(u)$) and
+    (if $f(u) = e$ and $f(a(e)) \neq a(e)$ then $g(u) = f(a(e))$) and
+    (if $f(u) = e$ and $f(a(e)) = a(e)$ then $g(u) = f(e)$) and
+    (if $f(u) = a(e)$ and $f(e) \neq e$ then $g(u) = f(e)$) and
+    (if $f(u) = a(e)$ and $f(e) = e$ then $g(u) = f(a(e))$)).
+
+    Proof.
+    Let $u \in D$. Assume $u \neq e$ and $u \neq a(e)$.
+    (a) $u \in D \setminus \unp{e}{a(e)}$ (by PairOutside).
+    (b) $u \in \dom(f)$ and $u \in \dom(g)$ and $u \in \dom(a)$ and $a(u) \in \dom(s)$ and $a(u) \in \dom(t)$ and $f(u) = s(a(u))$ and $g(u) = t(a(u))$ (by a, FaceMapValue).
+    (c) $a(u) \in D$ and $a(u) \neq e$ and $a(u) \neq a(e)$ (by 0, 1, ReverseValue).
+    (d) (If $s(a(u)) \neq e$ and $s(a(u)) \neq a(e)$ then $t(a(u)) = s(a(u))$) and
+
+    (if $s(a(u)) = e$ and $s(e) \neq a(e)$ then $t(a(u)) = s(e)$) and
+    (if $s(a(u)) = e$ and $s(e) = a(e)$ then $t(a(u)) = s(a(e))$) and
+    (if $s(a(u)) = a(e)$ and $s(a(e)) \neq e$ then $t(a(u)) = s(a(e))$) and
+    (if $s(a(u)) = a(e)$ and $s(a(e)) = e$ then $t(a(u)) = s(e)$) (by c, OmitValue).
+    Hence the thesis (by 2, b, d).
+    Qed.
+
+    Hence the thesis (by 2, 3, BridgesPair).
+  \end{proof}
+\end{forthel}
+
+An edge is \emph{firm} if it is not the only edge of a component and no face
+consists of one of its darts alone. Bridging a firm edge does not change the
+number of faces.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $D,Y,Z$ denote classes.
+  Let $s,a,f,g,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[Firm]
+    $e$ is firm in $s$ and $a$ iff $e \in \dom(a)$ and $e,a(e) \in \dom(s)$ and $s(a(e)) \neq e$ and $s(e) \neq a(e)$ and ($s(e) \neq e$ or $s(a(e)) \neq a(e)$).
+  \end{definition}
+
+  \begin{lemma}[BridgeFaces]
+    Assume $\qsys{D}{s}{a}$. Let $e \in D$. Assume that $e \in \dom(a)$ and $t$ bridges $e$ and $a(e)$ in $s$ on $D$ and $e$ is firm in $s$ and $a$.
+    Assume that $D$ has $n$ faces under $s$ and $a$. Then $D \setminus \unp{e}{a(e)}$ has $n$ faces under $t$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $a$ reverses $D$ (by SystemParts).
+    (1) $a(e) \in D$ and $a(e) \neq e$ and $a(a(e)) = e$ and $a(e) \in \dom(a)$ (by 0, ReverseValue).
+    Take a map $f$ such that $\qfm{f}{D}{s}{a}$ (by FaceMapExists).
+    (2) $f$ permutes $D$ (by FaceMapPermutes).
+    (3) $D$ has $n$ cycles under $f$ (by HasFaces).
+    (4) $\qsys{D \setminus \unp{e}{a(e)}}{t}{a}$ (by BridgeSystem).
+
+    Take a map $g$ such that $\qfm{g}{D \setminus \unp{e}{a(e)}}{t}{a}$ (by 4, FaceMapExists).
+    (5) $g$ omits $e$ and $a(e)$ from $f$ on $D$ (by BridgeFaceMap).
+    (6) $f(e) = s(a(e))$ and $f(a(e)) = s(e)$ and $e,a(e) \in \dom(f)$ (by 1, FaceMapValue).
+    (7) $f$ escapes from $e$ and $a(e)$ (by 1, 6, Firm, EscapesFrom).
+    (8) $D \setminus \unp{e}{a(e)}$ has $n$ cycles under $g$ (by 0, 1, 2, 3, 5, 7, OmitCount).
+    Hence the thesis (by 8, FacesIntro).
+  \end{proof}
+\end{forthel}
+
+
+\section{Vertices with many darts}
+
+These two abbreviations say that $P$ contains a fourth or a fifth dart in addition to those that are named.
+
+\begin{forthel}
+  Let $P$ denote classes. Let $u,x,y,z,w$ denote objects.
+
+  \begin{definition}[FourthDart]
+    $\qea{P}{x}{y}{z}$ iff there exists $u \in P$ such that $u \neq x$ and $u \neq y$ and $u \neq z$.
+  \end{definition}
+
+  \begin{definition}[FifthDart]
+    $\qeb{P}{x}{y}{z}{w}$ iff there exists $u \in P$ such that $u \neq x$ and $u \neq y$ and $u \neq z$ and $u \neq w$.
+  \end{definition}
+\end{forthel}
+\end{document}

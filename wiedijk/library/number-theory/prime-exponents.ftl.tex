@@ -1,0 +1,652 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Exponents of the Primes below a Number}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+For a prime $p$ and $N \geq 1$ let $e_p(N) = \expo{p}{N}$ be the exponent
+with $p^{e} \leq N < p^{e+1}$, the number of powers $p^k$ ($k \geq 1$) up
+to $N$. This file proves, for an arbitrary weight sequence $w$ on the
+primes and the prime power weight $\ppw{w}$ of the file on prime power
+sums,
+\[ \sum_{n \leq N} \ppw{w}(n) = \sum_{p \leq N} e_p(N)\, w(p)
+   \qquad (\text{\emph{PrimePowerCount}}). \]
+With $w(p) = \log(p)$ this is the formula
+$\psi(N) = \sum_{p \leq N} e_p(N) \log(p)$ for Chebyshev's function
+(Wiedijk \#5, file chebyshev-functions). The proof is an induction on $N$:
+going from $N$ to $N + 1$, the exponent $e_p$ grows by one exactly when
+$N + 1$ is primary over $p$ (\emph{ExpoStepPower}, \emph{ExpoStepOther}),
+and then $\ppw{w}(N+1) = w(p)$. Besides, $e_p(N) \leq 1$ if $N < p^2$
+(\emph{ExpoAtMostOne}) and $e_p(N) = 0$ if $N < p$ (\emph{ExpoBelowBase}),
+and there are at most $K$ numbers $n$ with $n^2 \leq N$ if
+$K \leq N < (K+1)^2$ (\emph{SquareCountBound}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/prime-power-sums.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{The exponent of a prime below a number}
+
+\noindent
+For a prime $p$ and $N \geq 1$ there is a unique exponent
+$e = \expo{p}{N}$ with $p^{e} \leq N < p^{e+1}$ (\emph{ExpoExists},
+\emph{ExpoUnique}). It grows by one from $N$ to $N + 1$ if $N + 1$ is
+primary over $p$, and stays the same otherwise.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,i,j,k,l,m,n,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[SuccessorTimes]
+    $(x + 1) * y = (x * y) + y$.
+  \end{lemma}
+  \begin{proof}
+    $(x + 1) * y = (x * y) + (1 * y)$ (by DistributiveRight).
+    Hence the thesis (by OneMul).
+  \end{proof}
+
+  \begin{lemma}[PowerMonotonePrime]
+    Let $p$ be a prime number.
+    Assume $i \leq j$.
+    Then $p^{i} \leq p^{j}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $p^{i}$ divides $p^{j}$ (by PowerOfPrimeDivides).
+    (2) $p^{j}$ is a natural number and $p^{j} \neq 0$ and $p^{i}$ is a natural number (by PowerFacts).
+    Hence the thesis (by 1, 2, DivisorLessEq).
+  \end{proof}
+
+  \begin{lemma}[PowerStrictPrime]
+    Let $p$ be a prime number.
+    Assume $i < j$.
+    Then $p^{i} < p^{j}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $i + 1 \leq j$ (by Discrete).
+    (2) $p^{i + 1} \leq p^{j}$ (by 1, PowerMonotonePrime, SuccessorNatural).
+    (3) $p$ is a natural number and $1 < p$ (by PrimeFacts).
+    (4) $p^{i}$ is a natural number and $p^{i} \neq 0$ and $p^{i + 1} = p^{i} * p$ (by PowerFacts).
+    (5) $0 < p^{i}$ (by 4, NonzeroPositive).
+    (6) $p^{i} * 1 < p^{i} * p$ (by 3, 5, LessMul).
+    (7) $p^{i} < p^{i + 1}$ (by 4, 6, MulOne).
+    Hence the thesis (by 2, 7, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[ExpoExists]
+    Let $p$ be a prime number.
+    For all natural numbers $N$ if $N \neq 0$ then there exists a natural number $e$ such that $p^{e} \leq N$ and $N < p^{e + 1}$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Assume $N \neq 0$.
+    (0) $p$ is a natural number and $1 < p$ (by PrimeFacts).
+
+    Case $N = 1$.
+    (1a) $p$ is a natural number (by PrimeFacts).
+    (1b) $p^{0} = 1$ (by 1a, PowerZero).
+    (1c) $p^{0 + 1} = p^{0} * p$ (by 1a, ZeroNatural, PowerSuccessor).
+    (1) $p^{0} = 1$ and $p^{0 + 1} = p$ (by 1a, 1b, 1c, OneMul).
+
+    (2) $p^{0} \leq N$ (by 1, LessEqReflexive).
+    [prover eprover]
+    Hence the thesis (by 0, 1, 2, ZeroNatural).
+    [prover vampire]
+    End.
+
+    Case $N \neq 1$.
+    (1) $1 < N$ (by NonzeroPositive, LessEq).
+    Take a natural number $M$ such that $M = N - 1$ (by Predecessor).
+    (2) $N = M + 1$ (by SubAdd).
+    (3) $M \neq 0$ (by 1, 2, ZeroAdd, LessIrreflexive).
+
+    (4) $M < N$ (by 2, LessSuccessor).
+    Hence $M \prec N$ (by InductionOrder).
+    Take a natural number $e$ such that $p^{e} \leq M$ and $M < p^{e + 1}$ (by 3).
+    (5) $p^{e + 1}$ is a natural number (by PowerFacts, SuccessorNatural).
+    (6) $N \leq p^{e + 1}$ (by 2, 5, Discrete).
+    (7) $N < p^{e + 1}$ or $N = p^{e + 1}$ (by 6, LessEq).
+
+    Case $N < p^{e + 1}$.
+    (8) $p^{e} \leq N$ (by 2, 4, LessEqLess, LessEq).
+    Hence the thesis.
+    End.
+
+    Case $N = p^{e + 1}$.
+    (8) $p^{e + 1} \leq N$ (by 5, LessEqReflexive).
+    (9) $e + 1 < (e + 1) + 1$ (by LessSuccessor).
+    (10) $p^{e + 1} < p^{(e + 1) + 1}$ (by 9, PowerStrictPrime, SuccessorNatural).
+    Hence the thesis (by 8, 10, SuccessorNatural).
+    End.
+    End.
+  \end{proof}
+
+  \begin{definition}[ExponentBelow]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$.
+    $\expo{p}{N}$ is a natural number $e$ such that $p^{e} \leq N$ and $N < p^{e + 1}$.
+  \end{definition}
+
+  \begin{lemma}[ExpoProperty]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$.
+    Then $\expo{p}{N}$ is a natural number and $p^{\expo{p}{N}} \leq N$ and $N < p^{\expo{p}{N} + 1}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by ExpoExists, ExponentBelow).
+  \end{proof}
+
+  \begin{lemma}[ExpoUnique]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$ and $p^{e} \leq N$ and $N < p^{e + 1}$.
+    Then $\expo{p}{N} = e$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $f$ such that $f = \expo{p}{N}$ (by ExpoProperty).
+    (1) $p^{f} \leq N$ and $N < p^{f + 1}$ (by ExpoProperty).
+
+    (2) It is wrong that $e < f$.
+
+    Proof.
+    Assume $e < f$.
+    Then $e + 1 \leq f$ (by Discrete).
+    Hence $p^{e + 1} \leq p^{f}$ (by PowerMonotonePrime, SuccessorNatural).
+    Hence $p^{e + 1} \leq N$ (by 1, LessEqTransitive, PowerFacts, SuccessorNatural).
+    Contradiction (by NotLessEq).
+    Qed.
+
+    (3) It is wrong that $f < e$.
+
+    Proof.
+    Assume $f < e$.
+    Then $f + 1 \leq e$ (by Discrete).
+    Hence $p^{f + 1} \leq p^{e}$ (by PowerMonotonePrime, SuccessorNatural).
+    Hence $p^{f + 1} \leq N$ (by LessEqTransitive, PowerFacts, SuccessorNatural).
+    Contradiction (by 1, NotLessEq).
+    Qed.
+
+    Hence the thesis (by 2, 3, LessTotal).
+  \end{proof}
+
+  \begin{lemma}[ExpoStepPower]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$.
+    Assume that $N + 1$ is primary over $p$.
+    Then $N + 1 \neq 0$ and $\expo{p}{N + 1} = \expo{p}{N} + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N + 1 \neq 0$ and $N < N + 1$ (by SuccessorNatural, SuccessorNonzero, LessSuccessor).
+    Take a natural number $e$ such that $e = \expo{p}{N}$ (by ExpoProperty).
+    (1) $p^{e} \leq N$ and $N < p^{e + 1}$ (by ExpoProperty).
+    (2) $p^{e + 1}$ is a natural number (by PowerFacts, SuccessorNatural).
+    (3) $N + 1 \leq p^{e + 1}$ (by 1, 2, Discrete).
+    Take a natural number $j$ such that $1 \leq j$ and $N + 1 = p^{j}$ (by PowerOfPrime).
+
+    (4) $e < j$.
+
+    Proof.
+    Assume the contrary.
+    Then $j \leq e$ (by LessEqTotal).
+    Hence $p^{j} \leq p^{e}$ (by PowerMonotonePrime).
+    Hence $N + 1 \leq N$ (by 1, LessEqTransitive, PowerFacts).
+    Contradiction (by 0, NotLessEq).
+    Qed.
+
+    (5) $e + 1 \leq j$ (by 4, Discrete).
+
+    (6) $j \leq e + 1$.
+
+    Proof.
+    Assume the contrary.
+    Then $e + 1 < j$ (by LessEqTotal, SuccessorNatural).
+    Hence $p^{e + 1} < p^{j}$ (by PowerStrictPrime, SuccessorNatural).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+
+    (7) $j = e + 1$ (by 5, 6, LessEqAntisymmetric).
+    (8) $N + 1 = p^{e + 1}$ (by 7).
+    (9) $p^{e + 1} \leq N + 1$ (by 8, 2, LessEqReflexive).
+    (10) $e + 1 < (e + 1) + 1$ (by LessSuccessor).
+    (11) $p^{e + 1} < p^{(e + 1) + 1}$ (by 10, PowerStrictPrime, SuccessorNatural).
+
+    (12) $N + 1 < p^{(e + 1) + 1}$ (by 8, 11).
+    [prover eprover]
+    (13) $\expo{p}{N + 1} = e + 1$ (by 0, 9, 12, ExpoUnique, SuccessorNatural).
+    [prover vampire]
+    Hence the thesis (by 0, 13).
+  \end{proof}
+
+  \begin{lemma}[ExpoStepOther]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$.
+    Assume that $N + 1$ is not primary over $p$.
+    Then $N + 1 \neq 0$ and $\expo{p}{N + 1} = \expo{p}{N}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N + 1 \neq 0$ and $N < N + 1$ (by SuccessorNatural, SuccessorNonzero, LessSuccessor).
+    Take a natural number $e$ such that $e = \expo{p}{N}$ (by ExpoProperty).
+    (1) $p^{e} \leq N$ and $N < p^{e + 1}$ (by ExpoProperty).
+    (2) $p^{e + 1}$ is a natural number (by PowerFacts, SuccessorNatural).
+    (3) $N + 1 \leq p^{e + 1}$ (by 1, 2, Discrete).
+
+    (4) $N + 1 \neq p^{e + 1}$.
+
+    Proof.
+    Assume the contrary.
+    (5) $1 \leq e + 1$ (by NaturalNonnegative, LessEqAdd, ZeroAdd).
+    [prover eprover]
+    Then $N + 1$ is primary over $p$ (by 5, PowerOfPrime, SuccessorNatural).
+    [prover vampire]
+    Contradiction.
+    Qed.
+
+    (5) $N + 1 < p^{e + 1}$ (by 3, 4, LessEq).
+    (6) $p^{e} \leq N + 1$ (by 0, 1, LessEqLess, LessEq).
+    [prover eprover]
+    (7) $\expo{p}{N + 1} = e$ (by 0, 5, 6, ExpoUnique).
+    [prover vampire]
+    Hence the thesis (by 0, 7).
+  \end{proof}
+
+  \begin{lemma}[ExpoAtMostOne]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$ and $N < p * p$.
+    Then $\expo{p}{N} \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $e$ such that $e = \expo{p}{N}$ (by ExpoProperty).
+    (1) $p^{e} \leq N$ (by ExpoProperty).
+    (2) $p$ is a natural number (by PrimeFacts).
+    (3) $p^{1} = p$ (by 2, PowerOne).
+    (4) $p^{1 + 1} = p^{1} * p$ (by 2, OneNatural, PowerSuccessor).
+    (5) $p^{1 + 1} = p * p$ (by 3, 4).
+
+    Assume the contrary.
+    Then $1 < e$ (by LessEqTotal, OneNatural).
+    Hence $1 + 1 \leq e$ (by Discrete, OneNatural).
+    Hence $p^{1 + 1} \leq p^{e}$ (by PowerMonotonePrime, OneNatural, SuccessorNatural).
+    Hence $p * p \leq N$ (by 1, 5, LessEqTransitive, PowerFacts, ProductNatural).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[ExpoBelowBase]
+    Let $p$ be a prime number.
+    Assume $N \neq 0$ and $N < p$.
+    Then $\expo{p}{N} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1a) $p$ is a natural number (by PrimeFacts).
+    (1b) $p^{0} = 1$ (by 1a, PowerZero).
+    (1c) $p^{0 + 1} = p^{0} * p$ (by 1a, ZeroNatural, PowerSuccessor).
+    (1) $p^{0} = 1$ and $p^{0 + 1} = p$ (by 1a, 1b, 1c, OneMul).
+    (2) $1 \leq N$ (by NonzeroPositive).
+    [prover eprover]
+    Hence the thesis (by 1, 2, ExpoUnique, ZeroNatural).
+    [prover vampire]
+  \end{proof}
+
+\end{forthel}
+
+
+
+\section{Sums of the exponents}
+
+\noindent
+For $N \geq 1$ let $\cpw{w}{N}(n) = e_n(N)\, w(n)$ for a prime $n$ and
+$\cpw{w}{N}(n) = 0$ otherwise. From $N$ to $N + 1$ the sequence changes
+only at the base $p$ of $N + 1$, if $N + 1$ is a prime power, and there by
+$w(p) = \ppw{w}(N+1)$ (\emph{CpwStepPower}, \emph{CpwStepOther}).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,i,j,k,l,m,n,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[PrimeExponentsExist]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    Then there exists a real sequence $c$ such that for all natural numbers $n$ (if $n$ is prime then $c(n) = \expo{n}{N} * w(n)$) and (if $n$ is not prime then $c(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ if $n$ is prime then $n$ is a prime number and $\expo{n}{N} * w(n) \in \mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume that $n$ is prime.
+    Then $n$ is a prime number.
+    (2) $\expo{n}{N}$ is a natural number (by ExpoProperty).
+    (3) $w(n)$ is a real number (by RealSequence).
+    Hence the thesis (by 2, 3).
+    Qed.
+
+    Define \[ c(n) = \begin{cases} \expo{n}{N} * w(n) & : n \text{ is prime} \\ 0 & : n \text{ is not prime} \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Case $n$ is prime. Hence the thesis (by 1). End.
+    Case $n$ is not prime. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+
+    (2) For all natural numbers $n$ if $n$ is prime then $c(n) = \expo{n}{N} * w(n)$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume that $n$ is prime.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    Qed.
+
+    (3) For all natural numbers $n$ if $n$ is not prime then $c(n) = 0$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume that $n$ is not prime.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[PrimeExponents]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    $\cpw{w}{N}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ (if $n$ is prime then $c(n) = \expo{n}{N} * w(n)$) and (if $n$ is not prime then $c(n) = 0$).
+  \end{definition}
+
+  \begin{lemma}[CpwValues]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    Then $\cpw{w}{N}$ is a real sequence and (if $n$ is prime then $\cpw{w}{N}(n) = \expo{n}{N} * w(n)$) and (if $n$ is not prime then $\cpw{w}{N}(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $c$ such that for all natural numbers $i$ (if $i$ is prime then $c(i) = \expo{i}{N} * w(i)$) and (if $i$ is not prime then $c(i) = 0$) (by PrimeExponentsExist).
+    Hence the thesis (by PrimeExponents).
+  \end{proof}
+
+  \begin{lemma}[CpwLastTerm]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    Then $\cpw{w}{N}(N + 1) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N < N + 1$ (by SuccessorNatural, LessSuccessor).
+
+    Case $N + 1$ is prime.
+    (1) $N + 1$ is a prime number.
+    (2) $\cpw{w}{N}(N + 1) = \expo{N + 1}{N} * w(N + 1)$ (by 0, CpwValues).
+    (3) $\expo{N + 1}{N} = 0$ (by 0, 1, ExpoBelowBase).
+    (4) $w(N + 1)$ is a real number (by 0, RealSequence).
+    Hence the thesis (by 2, 3, 4, MulZero).
+    End.
+
+    Case $N + 1$ is not prime.
+    Hence the thesis (by 0, CpwValues).
+    End.
+  \end{proof}
+
+  \begin{lemma}[CpwStepPower]
+    Let $w$ be a real sequence.
+    Let $p$ be a prime number.
+    Assume $N \neq 0$.
+    Assume that $N + 1$ is primary over $p$.
+    Then $N + 1 \neq 0$ and $\cpw{w}{N + 1}(n) = \cpw{w}{N}(n) + \spk{p}{w(p)}(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    (1) $p$ is a natural number (by PrimeFacts).
+    (2) $w(p)$ is a real number (by 1, RealSequence).
+    (3) $\spk{p}{w(p)}$ is a real sequence and $\spk{p}{w(p)}(p) = w(p)$ (by 1, 2, PointValues).
+
+    Case $n$ is not prime.
+    (4) $\cpw{w}{N + 1}(n) = 0$ and $\cpw{w}{N}(n) = 0$ (by 0, CpwValues).
+    (5) $n \neq p$ (by Prime, PrimeFacts).
+    (6) $\spk{p}{w(p)}(n) = 0$ (by 1, 2, 5, PointValues).
+    Hence the thesis (by 0, 4, 6, AddZero).
+    End.
+
+    Case $n$ is prime.
+    (4) $n$ is a prime number.
+    (5) $\cpw{w}{N + 1}(n) = \expo{n}{N + 1} * w(n)$ and $\cpw{w}{N}(n) = \expo{n}{N} * w(n)$ (by 0, 4, CpwValues).
+    (6) $\expo{n}{N}$ is a natural number and $w(n)$ is a real number (by 4, ExpoProperty, RealSequence).
+
+    Case $n = p$.
+    (7) $\expo{p}{N + 1} = \expo{p}{N} + 1$ (by ExpoStepPower).
+    (8) $\expo{p}{N}$ is a natural number (by ExpoProperty).
+    [prover eprover]
+    (9) $(\expo{p}{N} + 1) * w(p) = (\expo{p}{N} * w(p)) + w(p)$ (by 2, 8, SuccessorTimes).
+    [prover vampire]
+    Hence the thesis (by 0, 1, 3, 5, 7, 9).
+    End.
+
+    Case $n \neq p$.
+    (7) $N + 1$ is not primary over $n$ (by 4, BaseUnique, SuccessorNatural).
+    (8) $\expo{n}{N + 1} = \expo{n}{N}$ (by 4, 7, ExpoStepOther).
+    (9) $\spk{p}{w(p)}(n) = 0$ (by 1, 2, PointValues).
+    (10) $\expo{n}{N} * w(n)$ is a real number (by 6).
+    Hence the thesis (by 5, 8, 9, 10, AddZero).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[CpwStepOther]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    Assume that $N + 1$ is not primary.
+    Then $N + 1 \neq 0$ and $\cpw{w}{N + 1}(n) = \cpw{w}{N}(n)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+
+    Case $n$ is not prime.
+    Hence the thesis (by 0, CpwValues).
+    End.
+
+    Case $n$ is prime.
+    (1) $n$ is a prime number.
+    (2) $N + 1$ is not primary over $n$ (by 0, 1, PrimePower).
+    (3) $\expo{n}{N + 1} = \expo{n}{N}$ (by 1, 2, ExpoStepOther).
+    (4) $\cpw{w}{N + 1}(n) = \expo{n}{N + 1} * w(n)$ (by 0, 1, CpwValues).
+    (5) $\cpw{w}{N}(n) = \expo{n}{N} * w(n)$ (by 1, CpwValues).
+    Hence the thesis (by 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{lemma}[PrimePowerCountStep]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    Then $N + 1 \neq 0$ and $\sumup{\cpw{w}{N + 1}}{N + 1} = \sumup{\cpw{w}{N}}{N} + \ppw{w}(N + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N + 1$ is a natural number and $N + 1 \neq 0$ (by SuccessorNatural, SuccessorNonzero).
+    (1) $\cpw{w}{N}$ is a real sequence and $\cpw{w}{N + 1}$ is a real sequence (by 0, CpwValues).
+    (2) $\sumup{\cpw{w}{N}}{N + 1} = \sumup{\cpw{w}{N}}{N} + \cpw{w}{N}(N + 1)$ (by 1, UptoStep).
+    (3) $\cpw{w}{N}(N + 1) = 0$ (by CpwLastTerm).
+    (4) $\sumup{\cpw{w}{N}}{N + 1} = \sumup{\cpw{w}{N}}{N}$ (by 1, 2, 3, UptoReal, AddZero).
+
+    Case $N + 1$ is primary.
+    Take a prime number $p$ such that $N + 1$ is primary over $p$ (by 0, PrimePower).
+    (5) $p$ is a natural number (by PrimeFacts).
+    (6) $w(p)$ is a real number (by 5, RealSequence).
+    (7) $\spk{p}{w(p)}$ is a real sequence (by 5, 6, PointValues).
+    (8) For all natural numbers $i$ we have $\cpw{w}{N + 1}(i) = \cpw{w}{N}(i) + \spk{p}{w(p)}(i)$ (by CpwStepPower).
+
+    (9) $\sumup{\cpw{w}{N + 1}}{N + 1} = \sumup{\cpw{w}{N}}{N + 1} + \sumup{\spk{p}{w(p)}}{N + 1}$ (by 0, 1, 7, 8, UptoAdd).
+    (10) $p$ divides $N + 1$ and $1 \leq p$ (by 0, PrimePowerFacts, PrimeFacts, LessEq).
+    (11) $p \leq N + 1$ (by 0, 10, DivisorLessEq).
+    (12) $\sumup{\spk{p}{w(p)}}{N + 1} = w(p)$ (by 0, 5, 6, 10, 11, UptoPoint).
+    (13) $\ppw{w}(N + 1) = w(p)$ (by 0, PpwValues).
+    Hence the thesis (by 0, 4, 9, 12, 13).
+    End.
+
+    Case $N + 1$ is not primary.
+    (5) $\cpw{w}{N + 1}$ matches $\cpw{w}{N}$ up to $N + 1$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $1 \leq i$ and $i \leq N + 1$.
+    Hence $\cpw{w}{N + 1}(i) = \cpw{w}{N}(i)$ (by CpwStepOther).
+    Qed.
+
+    (6) $\sumup{\cpw{w}{N + 1}}{N + 1} = \sumup{\cpw{w}{N}}{N + 1}$ (by 0, 1, 5, UptoMatch).
+    (7) $\ppw{w}(N + 1) = 0$ (by 0, PpwValues).
+    Hence the thesis (by 0, 4, 6, 7, UptoReal, AddZero).
+    End.
+  \end{proof}
+
+  \begin{theorem}[PrimePowerCountAux]
+    Let $w$ be a real sequence.
+    For all natural numbers $N$ if $N \neq 0$ then $\sumup{\ppw{w}}{N} = \sumup{\cpw{w}{N}}{N}$.
+  \end{theorem}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    Assume $N \neq 0$.
+    (0) $\ppw{w}$ is a real sequence and $\ppw{w}(1) = 0$ (by PpwValues, ZeroNotPrimePower, OneNatural).
+
+    Case $N = 1$.
+    (1) $\cpw{w}{1}$ is a real sequence (by CpwValues, OneNatural, ZeroLessOne, LessIrreflexive).
+    (2) $1$ is not prime (by Prime, OneNatural, LessIrreflexive).
+    (3) $\cpw{w}{1}(1) = 0$ (by 2, CpwValues, OneNatural, ZeroLessOne, LessIrreflexive).
+    (4) $\sumup{\cpw{w}{1}}{1} = \cpw{w}{1}(1)$ and $\sumup{\ppw{w}}{1} = \ppw{w}(1)$ (by 0, 1, UptoOne).
+    Hence the thesis (by 0, 3, 4).
+    End.
+
+    Case $N \neq 1$.
+    (1) $1 < N$ (by NonzeroPositive, LessEq).
+    Take a natural number $M$ such that $M = N - 1$ (by Predecessor).
+    (2) $N = M + 1$ (by SubAdd).
+    (3) $M \neq 0$ (by 1, 2, ZeroAdd, LessIrreflexive).
+
+    (4) $M < N$ (by 2, LessSuccessor).
+    Hence $M \prec N$ (by InductionOrder).
+    (5) $\sumup{\ppw{w}}{M} = \sumup{\cpw{w}{M}}{M}$ (by 3).
+    (6) $\sumup{\cpw{w}{M + 1}}{M + 1} = \sumup{\cpw{w}{M}}{M} + \ppw{w}(M + 1)$ (by 3, PrimePowerCountStep).
+    (7) $\sumup{\ppw{w}}{M + 1} = \sumup{\ppw{w}}{M} + \ppw{w}(M + 1)$ (by 0, UptoStep).
+    Hence the thesis (by 2, 5, 6, 7).
+    End.
+  \end{proof}
+
+  \begin{theorem}[PrimePowerCount]
+    Let $w$ be a real sequence.
+    Assume $N \neq 0$.
+    Then $\sumup{\ppw{w}}{N} = \sumup{\cpw{w}{N}}{N}$.
+  \end{theorem}
+  \begin{proof}
+    Hence the thesis (by PrimePowerCountAux).
+  \end{proof}
+\end{forthel}
+
+
+\section{Counting squares}
+
+\noindent
+The sequence $\sqi{N}$ is $1$ at the $n$ with $n^2 \leq N$ and $0$ elsewhere.
+If $K \leq N < (K+1)^2$, it has at most $K$ nonzero terms
+(\emph{SquareCountBound}); with $K = \flr{\sqrt{N}}$ this bounds the
+number of $n$ with $n^2 \leq N$ by $\sqrt{N}$ (file chebyshev-functions).
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,i,j,k,l,m,n,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[SquareIndicatorExists]
+    There exists a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ (if $n * n \leq N$ then $c(n) = 1$) and (if $N < n * n$ then $c(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    Define \[ c(n) = \begin{cases} 1 & : n * n \leq N \\ 0 & : N < n * n \end{cases} \] for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    $n * n$ is a real number.
+    Case $n * n \leq N$. End.
+    Case $N < n * n$. End.
+    End.
+
+    Hence $c$ is a real sequence (by RealSequence).
+
+    (1) For all natural numbers $n$ if $n * n \leq N$ then $c(n) = 1$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $n * n \leq N$.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    (2) For all natural numbers $n$ if $N < n * n$ then $c(n) = 0$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $N < n * n$.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis.
+    Qed.
+
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{definition}[SquareIndicator]
+    $\sqi{N}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ (if $n * n \leq N$ then $c(n) = 1$) and (if $N < n * n$ then $c(n) = 0$).
+  \end{definition}
+
+  \begin{lemma}[SqiValues]
+    $\sqi{N}$ is a real sequence and $0 \leq \sqi{N}(n)$ and $\sqi{N}(n) \leq 1$ and (if $n * n \leq N$ then $\sqi{N}(n) = 1$) and (if $N < n * n$ then $\sqi{N}(n) = 0$).
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    Take a real sequence $c$ such that for all natural numbers $i$ (if $i * i \leq N$ then $c(i) = 1$) and (if $N < i * i$ then $c(i) = 0$) (by SquareIndicatorExists).
+    [prover vampire]
+    (1) $\sqi{N}$ is a real sequence and for all natural numbers $i$ (if $i * i \leq N$ then $\sqi{N}(i) = 1$) and (if $N < i * i$ then $\sqi{N}(i) = 0$) (by SquareIndicator).
+    (2) $n * n \leq N$ or $N < n * n$ (by LessEqTotal).
+    (3) $0 \leq \sqi{N}(n)$ and $\sqi{N}(n) \leq 1$ (by 1, 2, ZeroLessOne, LessEq, LessEqReflexive).
+    Hence the thesis (by 1, 3).
+  \end{proof}
+
+  \begin{lemma}[SquareCountBound]
+    Assume $K \leq N$ and $N < (K + 1) * (K + 1)$.
+    Then $\sumup{\sqi{N}}{N} \leq K$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\sqi{N}$ is a real sequence (by SqiValues).
+
+    (2) For all natural numbers $i$ if $K < i$ then $\sqi{N}(i) = 0$.
+
+    Proof.
+    Let $i$ be a natural number.
+    Assume $K < i$.
+    (3) $K + 1 \leq i$ (by Discrete).
+    (4) $0 \leq K + 1$ (by NaturalNonnegative, SuccessorNatural).
+    (5) $(K + 1) * (K + 1) \leq i * i$ (by 3, 4, ProductMonotone).
+    (6) $N < i * i$ (by 5, LessLessEq).
+    Hence the thesis (by 6, SqiValues).
+    Qed.
+
+    (3) $\sumup{\sqi{N}}{N} = \sumup{\sqi{N}}{K}$ (by 1, 2, UptoBeyondLess).
+    (4) $\onev$ is a real sequence and for all natural numbers $i$ we have $\onev(i) = 1$ (by OneValues).
+    (5) For all natural numbers $i$ if $1 \leq i$ and $i \leq K$ then $\sqi{N}(i) \leq \onev(i)$ (by 4, SqiValues).
+    (6) $\sumup{\sqi{N}}{K} \leq \sumup{\onev}{K}$ (by 1, 4, 5, UptoCompareBelow).
+    (7) For all natural numbers $i$ if $1 \leq i$ then $\onev(i) = 1$ (by 4).
+    (8) $\sumup{\onev}{K} = K * 1$ (by 4, 7, UptoConstant).
+    Hence the thesis (by 3, 6, 8, MulOne).
+  \end{proof}
+\end{forthel}
+
+\end{document}

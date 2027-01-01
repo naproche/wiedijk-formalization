@@ -1,0 +1,504 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Turning Numbers along Segments}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+The turning number of a closed polygon is the same at the two end points
+of every segment that does not meet the polygon (\emph{SegmentConstancy}).
+This is the basic tool for the Jordan curve theorem for polygons.
+
+The proof uses the product form of the discrete angle (file
+\texttt{discrete-angles}): the term of the $k$-th edge at a point $Q$ is
+$(s_k - s_{k+1}) \beta_k$, where $s_k = \sgn{X(k) - q_1}$ and $\beta_k$ is
+$1$ if $Q$ lies below the line of the edge and $-1$ if it lies above it.
+For a vertical segment the signs $s_k$ do not change, and each $\beta_k$
+that matters keeps its value, since otherwise the segment would cross the
+edge (\emph{SideConstant}, which rests on the fact that the determinant
+$\dt{u}{v}{w}{z}{x}{y}$ is an affine function of the point $(x,y)$).
+For a slanted segment from $(a,b)$ to $(c,d)$ we replace each $\beta_k$
+by a number $B_k$ that does not depend on the point of the segment: if the
+abscissa of the vertex $k$ lies between $a$ and $c$, then $B_k$ is the
+side of the line through the segment on which the vertex lies, otherwise
+the side of the vertex $k + 1$ if its abscissa lies between $a$ and $c$,
+and otherwise the value of $\beta_k$ at $(a,b)$ (\emph{HatTerm}). Abel's
+partial summation turns the sum into $\sum_k s_k (B_k - B_{k-1})$
+(\emph{TurnAbelForm}); here $B_k = B_{k-1}$ whenever the segment passes the
+vertical line through the vertex $k$ (\emph{HatShift}), and otherwise
+$s_k$ is the same at both end points.
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/winding-numbers.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Vertical segments}
+
+\noindent
+A polygon \emph{avoids} the segment from $(a,b)$ to $(c,d)$, written
+$\avd{X}{Y}{n}{a}{b}{c}{d}$, if no point of the segment lies on the
+boundary of the polygon.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{definition}[Avoids]
+    $\avd{X}{Y}{n}{a}{b}{c}{d}$ iff for all real numbers $x,y$ if $\onseg{a}{b}{c}{d}{x}{y}$ then it is wrong that $\onb{X}{Y}{n}{x}{y}$.
+  \end{definition}
+
+  \begin{lemma}[AvoidsEdges]
+    Assume $\avd{X}{Y}{n}{a}{b}{c}{d}$ and $k < n$.
+    Assume $u = X(k)$ and $v = Y(k)$ and $w = X(k + 1)$ and $z = Y(k + 1)$.
+    Assume $\onseg{a}{b}{c}{d}{p}{q}$ and $\onseg{a}{b}{c}{d}{r}{s}$.
+    Then $\misses{p}{q}{r}{s}{u}{v}{w}{z}$.
+  \end{lemma}
+  \begin{proof}
+    For all real numbers $x,y$ if $\onseg{p}{q}{r}{s}{x}{y}$ then it is wrong that $\onseg{u}{v}{w}{z}{x}{y}$.
+    Proof.
+    Let $x,y$ be real numbers. Assume $\onseg{p}{q}{r}{s}{x}{y}$.
+    $\onseg{a}{b}{c}{d}{x}{y}$ (by OnSegmentSub).
+    It is wrong that $\onb{X}{Y}{n}{x}{y}$ (by Avoids).
+    Hence it is wrong that $\oned{X}{Y}{k}{x}{y}$ (by OnBoundary).
+    Hence the thesis (by OnEdge).
+    Qed.
+    Hence the thesis (by Misses).
+  \end{proof}
+
+  \begin{lemma}[VerticalTerm]
+    Assume $\misses{a}{b}{a}{d}{u}{v}{w}{z}$.
+    Then $\dan{u}{v}{w}{z}{a}{b} = \dan{u}{v}{w}{z}{a}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dan{u}{v}{w}{z}{a}{b} = (\sgn{u - a} - \sgn{w - a}) * \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}}$ (by DiscreteAngleProduct).
+    (2) $\dan{u}{v}{w}{z}{a}{d} = (\sgn{u - a} - \sgn{w - a}) * \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{d}}$ (by DiscreteAngleProduct).
+    Case $\sgn{u - a} = \sgn{w - a}$.
+    $\sgn{u - a} - \sgn{w - a} = 0$ (by SubSelf).
+    Hence the thesis (by 1, 2, MulZero).
+    End.
+
+    Case $\sgn{u - a} \neq \sgn{w - a}$.
+    $u - a \neq w - a$ and $(u - a) * (w - a) \leq 0$ (by SignsDiffer).
+    $u \neq w$.
+    $\btw{u}{a}{w}$ (by Between).
+    $\sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}} = \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{d}}$ (by SideConstantBelow).
+    Hence the thesis (by 1, 2).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TurnVertical]
+    Assume $\avd{X}{Y}{n}{a}{b}{a}{d}$.
+    Then $\turn{X}{Y}{n}{a}{b} = \turn{X}{Y}{n}{a}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\tts{X}{Y}{a}{b}$ and $\tts{X}{Y}{a}{d}$ are real sequences (by TurnTerms).
+    (2) For all natural numbers $k$ if $k < n$ then $\tts{X}{Y}{a}{b}(k) = \tts{X}{Y}{a}{d}(k)$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+    $X(k)$, $Y(k)$, $X(k + 1)$ and $Y(k + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    $\onseg{a}{b}{a}{d}{a}{b}$ and $\onseg{a}{b}{a}{d}{a}{d}$ (by OnSegmentStart, OnSegmentEnd).
+    $\misses{a}{b}{a}{d}{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}$ (by AvoidsEdges, RealSequence, SuccessorNatural).
+
+    $\dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b} = \dan{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{d}$ (by VerticalTerm).
+    Hence the thesis (by TurnTerms).
+    Qed.
+    (3) $\tts{X}{Y}{a}{b}$ agrees with $\tts{X}{Y}{a}{d}$ below $n$.
+    Proof.
+
+    Let $i$ be a natural number. Assume $i < n$.
+    Hence $\tts{X}{Y}{a}{b}(i) = \tts{X}{Y}{a}{d}(i)$ (by 2).
+    Qed.
+    $\Sum{\tts{X}{Y}{a}{b}}{n} = \Sum{\tts{X}{Y}{a}{d}}{n}$ (by 1, 3, SumAgree).
+    Hence the thesis (by Turn).
+  \end{proof}
+\end{forthel}
+
+
+\section{Slanted segments}
+
+\noindent
+Let the segment from $(a,b)$ to $(c,d)$ with $a \neq c$ avoid the polygon.
+Where the segment passes the vertical line through a vertex
+$(u,v)$ of an edge from $(u,v)$ to $(w,z)$ with $u \neq w$, at a point
+$(u,y)$, the edge term $\sgn{(u - w) \dt{u}{v}{w}{z}{u}{y}}$ equals
+$\sgn{(c - a) \dt{a}{b}{c}{d}{u}{v}}$, the side of the line of the segment
+on which the vertex lies: both are $\sgn{v - y}$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{definition}[HatSequence]
+    Let $B$ be a real sequence.
+    $\hatseq{B}{X}{Y}{a}{b}{c}{d}$ iff for all natural numbers $k$ we have (if $\btw{a}{X(k)}{c}$ then $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}}$) and (if $\nbtw{a}{X(k)}{c}$ and $\btw{a}{X(k + 1)}{c}$ then $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k + 1)}{Y(k + 1)}}$) and (if $\nbtw{a}{X(k)}{c}$ and $\nbtw{a}{X(k + 1)}{c}$ then $B(k) = \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}}$).
+  \end{definition}
+
+  \begin{lemma}[HatTerm]
+    Let $B$ be a real sequence.
+    Assume $\hatseq{B}{X}{Y}{a}{b}{c}{d}$.
+    Assume $a \neq c$ and $\avd{X}{Y}{n}{a}{b}{c}{d}$ and $k < n$.
+    Assume $\onseg{a}{b}{c}{d}{x}{y}$ and $\sgn{X(k) - x} \neq \sgn{X(k + 1) - x}$.
+    Then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{x}{y}} = B(k)$.
+  \end{lemma}
+  \begin{proof}
+    $k + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $u,v,w,z$ such that $u = X(k)$ and $v = Y(k)$ and $w = X(k + 1)$ and $z = Y(k + 1)$ (by RealSequence).
+    (1) $u - x \neq w - x$ and $(u - x) * (w - x) \leq 0$ (by SignsDiffer).
+    (2) $u \neq w$ and $\btw{u}{x}{w}$ (by 1, Between).
+
+    Case $\btw{a}{u}{c}$.
+    (3) $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{u}{v}}$ (by HatSequence).
+    Take a real number $y'$ such that $\onseg{a}{b}{c}{d}{u}{y'}$ (by CrossingPoint).
+    (4) $\sgn{(u - w) * \dt{u}{v}{w}{z}{u}{y'}} = \sgn{(c - a) * \dt{a}{b}{c}{d}{u}{v}}$ (by CrossValueStart).
+    (5a) For all real numbers $\xi,\eta$ if $\onseg{x}{y}{u}{y'}{\xi}{\eta}$ then it is wrong that $\onseg{u}{v}{w}{z}{\xi}{\eta}$.
+    Proof.
+    Let $\xi,\eta$ be real numbers. Assume $\onseg{x}{y}{u}{y'}{\xi}{\eta}$.
+    $\onseg{a}{b}{c}{d}{\xi}{\eta}$ (by OnSegmentSub).
+
+    It is wrong that $\onb{X}{Y}{n}{\xi}{\eta}$ (by Avoids).
+    Hence it is wrong that $\oned{X}{Y}{k}{\xi}{\eta}$ (by OnBoundary).
+    Hence it is wrong that $\onseg{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{\xi}{\eta}$ (by OnEdge).
+    Hence the thesis.
+    Qed.
+
+    (5) $\misses{x}{y}{u}{y'}{u}{v}{w}{z}$ (by 5a, Misses).
+    (6) $\btw{u}{u}{w}$ (by BetweenStart).
+    (7) $\sgn{(u - w) * \dt{u}{v}{w}{z}{x}{y}} = \sgn{(u - w) * \dt{u}{v}{w}{z}{u}{y'}}$ (by 2, 5, 6, SideConstantBelow).
+    Hence the thesis (by 3, 4, 7).
+    End.
+
+    Case $\nbtw{a}{u}{c}$ and $\btw{a}{w}{c}$.
+    (3) $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{w}{z}}$ (by HatSequence).
+    Take a real number $y'$ such that $\onseg{a}{b}{c}{d}{w}{y'}$ (by CrossingPoint).
+    (4) $\sgn{(u - w) * \dt{u}{v}{w}{z}{w}{y'}} = \sgn{(c - a) * \dt{a}{b}{c}{d}{w}{z}}$ (by CrossValueEnd).
+    (5a) For all real numbers $\xi,\eta$ if $\onseg{x}{y}{w}{y'}{\xi}{\eta}$ then it is wrong that $\onseg{u}{v}{w}{z}{\xi}{\eta}$.
+    Proof.
+    Let $\xi,\eta$ be real numbers. Assume $\onseg{x}{y}{w}{y'}{\xi}{\eta}$.
+    $\onseg{a}{b}{c}{d}{\xi}{\eta}$ (by OnSegmentSub).
+
+    It is wrong that $\onb{X}{Y}{n}{\xi}{\eta}$ (by Avoids).
+    Hence it is wrong that $\oned{X}{Y}{k}{\xi}{\eta}$ (by OnBoundary).
+    Hence it is wrong that $\onseg{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{\xi}{\eta}$ (by OnEdge).
+    Hence the thesis.
+    Qed.
+
+    (5) $\misses{x}{y}{w}{y'}{u}{v}{w}{z}$ (by 5a, Misses).
+    (6) $\btw{u}{w}{w}$ (by BetweenEnd).
+    (7) $\sgn{(u - w) * \dt{u}{v}{w}{z}{x}{y}} = \sgn{(u - w) * \dt{u}{v}{w}{z}{w}{y'}}$ (by 2, 5, 6, SideConstantBelow).
+    Hence the thesis (by 3, 4, 7).
+    End.
+
+    Case $\nbtw{a}{u}{c}$ and $\nbtw{a}{w}{c}$.
+    (3) $B(k) = \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}}$ (by HatSequence).
+    (4) $\btw{a}{x}{c}$ (by BetweenOnSegment).
+    (5) $\btw{u}{a}{w}$ (by 2, 4, RangeNest).
+    (6) $\onseg{a}{b}{c}{d}{a}{b}$ (by OnSegmentStart).
+    (7a) For all real numbers $\xi,\eta$ if $\onseg{x}{y}{a}{b}{\xi}{\eta}$ then it is wrong that $\onseg{u}{v}{w}{z}{\xi}{\eta}$.
+    Proof.
+    Let $\xi,\eta$ be real numbers. Assume $\onseg{x}{y}{a}{b}{\xi}{\eta}$.
+    $\onseg{a}{b}{c}{d}{\xi}{\eta}$ (by 6, OnSegmentSub).
+
+    It is wrong that $\onb{X}{Y}{n}{\xi}{\eta}$ (by Avoids).
+    Hence it is wrong that $\oned{X}{Y}{k}{\xi}{\eta}$ (by OnBoundary).
+    Hence it is wrong that $\onseg{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{\xi}{\eta}$ (by OnEdge).
+    Hence the thesis.
+    Qed.
+
+    (7) $\misses{x}{y}{a}{b}{u}{v}{w}{z}$ (by 7a, Misses).
+    (8) $\sgn{(u - w) * \dt{u}{v}{w}{z}{x}{y}} = \sgn{(u - w) * \dt{u}{v}{w}{z}{a}{b}}$ (by 2, 5, 7, SideConstantBelow).
+    Hence the thesis (by 3, 8).
+    End.
+    Hence the thesis (by BetweenOrNot).
+  \end{proof}
+
+  \begin{lemma}[HatShift]
+    Let $B$ be a real sequence.
+    Assume $\hatseq{B}{X}{Y}{a}{b}{c}{d}$.
+    Assume $a \neq c$ and $\avd{X}{Y}{n}{a}{b}{c}{d}$ and $j < n$.
+    Assume $\btw{a}{X(j + 1)}{c}$.
+    Then $B(j) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(j + 1)}{Y(j + 1)}}$.
+  \end{lemma}
+  \begin{proof}
+    $j + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $u,v,w,z$ such that $u = X(j)$ and $v = Y(j)$ and $w = X(j + 1)$ and $z = Y(j + 1)$ (by RealSequence).
+    Case $\btw{a}{u}{c}$.
+    (1) $B(j) = \sgn{(c - a) * \dt{a}{b}{c}{d}{u}{v}}$ (by HatSequence).
+    (2) $\misses{u}{v}{w}{z}{a}{b}{c}{d}$.
+
+    Proof.
+    For all real numbers $e,f$ if $\onseg{u}{v}{w}{z}{e}{f}$ then it is wrong that $\onseg{a}{b}{c}{d}{e}{f}$.
+    Proof.
+    Let $e,f$ be real numbers. Assume $\onseg{u}{v}{w}{z}{e}{f}$.
+    $\oned{X}{Y}{j}{e}{f}$ (by OnEdge).
+
+    $\onb{X}{Y}{n}{e}{f}$ (by OnBoundary).
+    Hence the thesis (by Avoids).
+    Qed.
+    Hence the thesis (by Misses).
+    Qed.
+
+    (3) $\sgn{(c - a) * \dt{a}{b}{c}{d}{u}{v}} = \sgn{(c - a) * \dt{a}{b}{c}{d}{w}{z}}$ (by 2, SideConstantBelow).
+    Hence the thesis (by 1, 3).
+    End.
+    Case $\nbtw{a}{u}{c}$.
+    Hence the thesis (by HatSequence).
+    End.
+    Hence the thesis (by BetweenOrNot).
+  \end{proof}
+
+  \begin{definition}[SideSequence]
+    Let $B$ be a real sequence.
+    $\sideseq{B}{X}{Y}{x}{y}{n}$ iff for all natural numbers $k$ if $k < n$ and $\sgn{X(k) - x} \neq \sgn{X(k + 1) - x}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{x}{y}} = B(k)$.
+  \end{definition}
+
+  \begin{definition}[AbelForm]
+    Let $B,C,H$ be real sequences.
+    $\abelf{H}{X}{B}{C}{x}$ iff for all natural numbers $i$ $H(i) = \sgn{X(i) - x} * (B(i) - C(i))$.
+  \end{definition}
+
+  \begin{lemma}[TurnAbelForm]
+    Let $B,C,H$ be real sequences.
+    Assume $n \neq 0$ and $\cyc{X}{Y}{n}$.
+    Assume $C$ shifts $B$ cyclically at $n$.
+    Assume $\sideseq{B}{X}{Y}{x}{y}{n}$.
+    Assume $\abelf{H}{X}{B}{C}{x}$.
+    Then $\turn{X}{Y}{n}{x}{y} = \Sum{H}{n}$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $k$ if $k < n$ and $\sgn{X(k) - x} \neq \sgn{X(k + 1) - x}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{x}{y}} = B(k)$ (by SideSequence).
+    (0a) For all natural numbers $i$ $H(i) = \sgn{X(i) - x} * (B(i) - C(i))$ (by AbelForm).
+    (a) For all $i \in \mathbb{N}$ $i + 1 \in \mathbb{N}$ and $X(i)$, $X(i + 1)$, $Y(i)$, $Y(i + 1)$ and $B(i)$ are real numbers (by SuccessorNatural, RealSequence).
+    Define $s(i) = \sgn{X(i) - x}$ for $i \in \mathbb{N}$.
+
+    (a1) For all $i \in \mathbb{N}$ $s(i) = \sgn{X(i) - x}$ and $s(i + 1) = \sgn{X(i + 1) - x}$ and $s(i)$ and $s(i + 1)$ are real numbers (by a).
+    Define $F(i) = (s(i) - s(i + 1)) * B(i)$ for $i \in \mathbb{N}$.
+    (b) $s$ and $F$ are real sequences (by a, a1, RealSequence).
+    (1) $\tts{X}{Y}{x}{y}$ is a real sequence (by TurnTerms).
+
+    (2) For all natural numbers $k$ if $k < n$ then $\tts{X}{Y}{x}{y}(k) = F(k)$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < n$.
+    Take real numbers $e,g$ such that $e = \sgn{X(k) - x} - \sgn{X(k + 1) - x}$ and $g = \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{x}{y}}$.
+    (c1) $\tts{X}{Y}{x}{y}(k) = e * g$ (by a, TurnTerms, DiscreteAngleProduct).
+    (c2) $F(k) = e * B(k)$ (by a1).
+    Case $\sgn{X(k) - x} = \sgn{X(k + 1) - x}$.
+    $e = 0$ (by SubSelf).
+
+    $e * g = 0$ and $e * B(k) = 0$ (by MulZero).
+    Hence the thesis (by c1, c2).
+    End.
+    Case $\sgn{X(k) - x} \neq \sgn{X(k + 1) - x}$.
+    $g = B(k)$ (by 0).
+    Hence the thesis (by c1, c2).
+    End.
+    Qed.
+    (2a) $\tts{X}{Y}{x}{y}$ agrees with $F$ below $n$.
+
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    Hence $\tts{X}{Y}{x}{y}(i) = F(i)$ (by 2).
+    Qed.
+    (3) $\Sum{\tts{X}{Y}{x}{y}}{n} = \Sum{F}{n}$ (by 1, b, 2a, SumAgree).
+
+    (4) $s(n) = s(0)$ (by ClosedPolygon, ZeroNatural).
+    (5) $\difser{F}{s}{B}$ (by DifferenceSeries).
+    (6) $\dualser{H}{s}{B}{C}$ (by 0a, DualSeries).
+    (7) $\Sum{F}{n} = \Sum{H}{n}$ (by 4, 5, 6, CyclicAbel).
+    Hence the thesis (by 3, 7, Turn).
+  \end{proof}
+\end{forthel}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{lemma}[HatSequenceExists]
+    Assume $a \neq c$.
+    Then there exists a real sequence $B$ such that $\hatseq{B}{X}{Y}{a}{b}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (a) For all $k \in \mathbb{N}$ $k + 1 \in \mathbb{N}$ and $X(k)$, $X(k + 1)$, $Y(k)$ and $Y(k + 1)$ are real numbers (by SuccessorNatural, RealSequence).
+    Define \[ B(k) = \begin{cases} \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}} & : (a - X(k)) * (c - X(k)) \leq 0 \\ \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k + 1)}{Y(k + 1)}} & : 0 < (a - X(k)) * (c - X(k)) \wedge (a - X(k + 1)) * (c - X(k + 1)) \leq 0 \\ \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}} & : 0 < (a - X(k)) * (c - X(k)) \wedge 0 < (a - X(k + 1)) * (c - X(k + 1)) \end{cases} \] for $k \in \mathbb{N}$.
+    (1) For all natural numbers $k$ $k \in \dom(B)$ and $B(k)$ is a real number.
+    Proof.
+
+    Let $k$ be a natural number.
+    (1a) $k \in \dom(B)$.
+    (1b) $X(k)$, $X(k + 1)$, $Y(k)$ and $Y(k + 1)$ are real numbers (by a).
+    (1c) $\sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}}$ and $\sgn{(c - a) * \dt{a}{b}{c}{d}{X(k + 1)}{Y(k + 1)}}$ and $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}}$ are real numbers (by 1b, AngleDeterminantReal, SignOf).
+
+    Case $(a - X(k)) * (c - X(k)) \leq 0$.
+    Then $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}}$.
+    Hence the thesis (by 1a, 1c).
+    End.
+    Case $0 < (a - X(k)) * (c - X(k))$ and $(a - X(k + 1)) * (c - X(k + 1)) \leq 0$.
+    Then $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k + 1)}{Y(k + 1)}}$.
+    Hence the thesis (by 1a, 1c).
+    End.
+
+    Case $0 < (a - X(k)) * (c - X(k))$ and $0 < (a - X(k + 1)) * (c - X(k + 1))$.
+    Then $B(k) = \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}}$.
+    Hence the thesis (by 1a, 1c).
+    End.
+    Hence the thesis (by LessEqTotal).
+    Qed.
+    (2) $B$ is a real sequence (by 1, RealSequence).
+    (3) For all natural numbers $k$ we have (if $\btw{a}{X(k)}{c}$ then $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}}$) and (if $\nbtw{a}{X(k)}{c}$ and $\btw{a}{X(k + 1)}{c}$ then $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k + 1)}{Y(k + 1)}}$) and (if $\nbtw{a}{X(k)}{c}$ and $\nbtw{a}{X(k + 1)}{c}$ then $B(k) = \sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}}$).
+
+    Proof.
+    Let $k$ be a natural number.
+    (b1) $\btw{a}{X(k)}{c}$ iff $(a - X(k)) * (c - X(k)) \leq 0$ (by Between).
+    (b2) $\btw{a}{X(k + 1)}{c}$ iff $(a - X(k + 1)) * (c - X(k + 1)) \leq 0$ (by Between).
+    (b3) $\nbtw{a}{X(k)}{c}$ iff $0 < (a - X(k)) * (c - X(k))$ (by NotBetween).
+    (b4) $\nbtw{a}{X(k + 1)}{c}$ iff $0 < (a - X(k + 1)) * (c - X(k + 1))$ (by NotBetween).
+    Hence the thesis (by b1, b2, b3, b4).
+    Qed.
+    Hence the thesis (by 2, 3, HatSequence).
+  \end{proof}
+
+  \begin{lemma}[TurnSlanted]
+    Assume $a \neq c$ and $n \neq 0$ and $\cyc{X}{Y}{n}$ and $\avd{X}{Y}{n}{a}{b}{c}{d}$.
+    Then $\turn{X}{Y}{n}{a}{b} = \turn{X}{Y}{n}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $B$ such that $\hatseq{B}{X}{Y}{a}{b}{c}{d}$ (by HatSequenceExists).
+    Take a natural number $n'$ such that $n' = n - 1$ (by Predecessor).
+    (a) $n = n' + 1$ and $n' < n$ (by SubAdd, LessSuccessor).
+    (b) For all $i \in \mathbb{N}$ $i + 1 \in \mathbb{N}$ and $X(i)$ and $B(i)$ are real numbers (by SuccessorNatural, RealSequence).
+    Define \[ C(i) = \begin{cases} B(n') & : i = 0 \\ B(i - 1) & : i \neq 0 \end{cases} \] for $i \in \mathbb{N}$.
+
+    (1) $C$ is a real sequence and $C(0) = B(n')$ and for all natural numbers $i$ $C(i + 1) = B(i)$.
+    Proof.
+    For all natural numbers $i$ $i \in \dom(C)$ and $C(i)$ is a real number (by Predecessor, RealSequence).
+    $C$ is a real sequence (by RealSequence).
+    $C(0) = B(n')$.
+
+    For all natural numbers $i$ $C(i + 1) = B(i)$ (by SuccessorNonzero, AddSub).
+    Hence the thesis.
+    Qed.
+    (1b) For all natural numbers $m$ if $m + 1 = n$ then $C(0) = B(m)$.
+    Proof.
+
+    Let $m$ be a natural number. Assume $m + 1 = n$.
+    $m + 1 = n' + 1$ (by a).
+    $m = n'$ (by AddCancel).
+    Hence the thesis (by 1).
+    Qed.
+
+    (1a) $C$ shifts $B$ cyclically at $n$ (by 1, 1b, CyclicShift).
+    Define $H(i) = \sgn{X(i) - a} * (B(i) - C(i))$ for $i \in \mathbb{N}$.
+    Define $G(i) = \sgn{X(i) - c} * (B(i) - C(i))$ for $i \in \mathbb{N}$.
+    (2) $H$ and $G$ are real sequences (by 1, b, RealSequence).
+    (2a) $\abelf{H}{X}{B}{C}{a}$ (by AbelForm).
+    (2b) $\abelf{G}{X}{B}{C}{c}$ (by AbelForm).
+    (3) $\onseg{a}{b}{c}{d}{a}{b}$ and $\onseg{a}{b}{c}{d}{c}{d}$ (by OnSegmentStart, OnSegmentEnd).
+    (4) $\turn{X}{Y}{n}{a}{b} = \Sum{H}{n}$.
+    Proof.
+
+    For all natural numbers $k$ if $k < n$ and $\sgn{X(k) - a} \neq \sgn{X(k + 1) - a}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{a}{b}} = B(k)$ (by 3, HatTerm).
+    Hence $\sideseq{B}{X}{Y}{a}{b}{n}$ (by SideSequence).
+    Hence the thesis (by 1, 1a, 2, 2a, TurnAbelForm).
+    Qed.
+    (5) $\turn{X}{Y}{n}{c}{d} = \Sum{G}{n}$.
+    Proof.
+
+    For all natural numbers $k$ if $k < n$ and $\sgn{X(k) - c} \neq \sgn{X(k + 1) - c}$ then $\sgn{(X(k) - X(k + 1)) * \dt{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{c}{d}} = B(k)$ (by 3, HatTerm).
+    Hence $\sideseq{B}{X}{Y}{c}{d}{n}$ (by SideSequence).
+    Hence the thesis (by 1, 1a, 2, 2b, TurnAbelForm).
+    Qed.
+    (6) For all natural numbers $k$ if $k < n$ then $H(k) = G(k)$.
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < n$.
+    Case $\btw{a}{X(k)}{c}$.
+    (c1) $B(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}}$ (by HatSequence).
+    (c2) $C(k) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(k)}{Y(k)}}$.
+    Proof.
+    Case $k = 0$.
+    $C(0) = B(n')$ (by 1, a).
+    $X(n' + 1) = X(0)$ and $Y(n' + 1) = Y(0)$ (by a, ClosedPolygon).
+    $\btw{a}{X(n' + 1)}{c}$.
+
+    $B(n') = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(n' + 1)}{Y(n' + 1)}}$ (by a, HatShift).
+    Hence the thesis.
+    End.
+    Case $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    $k = j + 1$ and $j < n$ (by SubAdd, LessSuccessor, LessTransitive).
+
+    $C(k) = B(j)$ (by 1).
+    $B(j) = \sgn{(c - a) * \dt{a}{b}{c}{d}{X(j + 1)}{Y(j + 1)}}$ (by HatShift).
+    Hence the thesis.
+    End.
+    Qed.
+    $B(k) - C(k) = 0$ (by c1, c2, SubSelf).
+
+    $H(k) = 0$ and $G(k) = 0$ (by MulZero).
+    Hence the thesis.
+    End.
+    Case $\nbtw{a}{X(k)}{c}$.
+    $0 < (a - X(k)) * (c - X(k))$ (by NotBetween).
+    $X(k)$ is a real number (by RealSequence).
+    $a - X(k) = -(X(k) - a)$ and $c - X(k) = -(X(k) - c)$ (by NegSub).
+    $(-(X(k) - a)) * (-(X(k) - c)) = (X(k) - a) * (X(k) - c)$ (by MulNegNeg).
+    $(a - X(k)) * (c - X(k)) = (X(k) - a) * (X(k) - c)$.
+
+    $\sgn{X(k) - a} = \sgn{X(k) - c}$ (by SameSign).
+    Hence the thesis.
+    End.
+    Hence the thesis (by BetweenOrNot).
+    Qed.
+    (7) $H$ agrees with $G$ below $n$.
+
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    Hence $H(i) = G(i)$ (by 6).
+    Qed.
+    $\Sum{H}{n} = \Sum{G}{n}$ (by 2, 7, SumAgree).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{theorem}[SegmentConstancy]
+    Assume $n \neq 0$ and $\cyc{X}{Y}{n}$ and $\avd{X}{Y}{n}{a}{b}{c}{d}$.
+    Then $\turn{X}{Y}{n}{a}{b} = \turn{X}{Y}{n}{c}{d}$.
+  \end{theorem}
+  \begin{proof}
+    Case $a = c$.
+    Hence the thesis (by TurnVertical).
+    End.
+
+    Case $a \neq c$.
+    Hence the thesis (by TurnSlanted).
+    End.
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+\end{document}

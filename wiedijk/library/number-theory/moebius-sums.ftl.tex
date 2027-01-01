@@ -1,0 +1,237 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Moebius Sums of Shifted Weights}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Selberg's formula in the proof of the prime number theorem (Wiedijk \#5)
+uses the divisor sums $\sum_{d \mid k} \mob(d) \log(x/d)$, which are
+$\log(x)$ for $k = 1$ and $\Lambda(k)$ for $k > 1$. The reason is a property
+of the weight $g(d) = \log(x/d)$ that needs no logarithms to state: going
+from $e$ to $pe$ changes it by the same amount $v = -\log(p)$ for every
+$e \geq 1$. This file proves, for every weight $g$ that \emph{shifts by $v$
+at $p$} in this sense,
+\begin{itemize}
+\item \emph{MoebiusShift}: if $k = p^t R$ with $t \geq 1$ and $p \nmid R$,
+  then $\sum_{d \mid k} \mob(d)\, g(d) = -v \sum_{e \mid R} \mob(e)$, which is
+  $-v$ if $R = 1$ and $0$ otherwise (\emph{MoebiusSplit} and
+  \emph{MoebiusSum} of the file on the Moebius function);
+\item \emph{PeelPrimary}: $R = 1$ exactly when $k$ is a power of $p$, and
+  $k$ is not a prime power at all if $R \neq 1$.
+\end{itemize}
+The file on the Tatuzawa--Iseki identity applies this to
+$g(d) = \log(x/d)$. Besides, the file has the rule $1/(ab) = (1/a)(1/b)$
+(\emph{ReciprocalOfProduct}, \emph{QuotientSplit}) and the predicate
+$\tce{a}{b}{x}{c}$ (termwise $a(i) = b(i) + x\, c(i)$ for $i \geq 1$), which
+states the hypothesis of \emph{UptoCombine} as a single atom for files with
+large contexts (\emph{UptoCombineAtom}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/moebius.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Weights that shift at a prime}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $d,e,k,l,m,n,s,t$ denote natural numbers.
+  Let $i,j,K,M,N,R$ denote natural numbers.
+
+  \begin{lemma}[DistribAlgebra]
+    Let $m,g,v$ be real numbers.
+    Then $m * (g + v) = (m * g) + (v * m)$.
+  \end{lemma}
+  \begin{proof}
+    $m * (g + v) = (m * g) + (m * v)$ (by Distributive).
+    $m * v = v * m$ (by MulCommutative).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[SubSumAlgebra]
+    Let $A,w$ be real numbers.
+    Then $A - (A + w) = -w$.
+  \end{lemma}
+  \begin{proof}
+    $A - (A + w) = A + ((-A) + (-w))$ (by NegAdd).
+    $A + ((-A) + (-w)) = (A + (-A)) + (-w)$ (by AddAssociative).
+    $A + (-A) = 0$ (by AddNegative).
+    Hence the thesis (by ZeroAdd).
+  \end{proof}
+
+  \begin{lemma}[ReciprocalOfProduct]
+    Let $a,b$ be real numbers.
+    Assume that $a$ is nonzero and $b$ is nonzero.
+    Then $a * b$ is nonzero and $1/(a * b) = (1/a) * (1/b)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a * (1/a) = 1$ and $b * (1/b) = 1$ (by MulReciprocal).
+
+    (2) $a * b$ is nonzero.
+
+    Proof.
+    Assume the contrary.
+    Then $a * b = 0$.
+    (3) $(1/a) * (a * b) = ((1/a) * a) * b$ (by MulAssociative).
+    (4) $(1/a) * a = 1$ (by 1, MulCommutative).
+    (5) $(1/a) * 0 = 0$ (by MulZero).
+    Hence $b = 0$ (by 3, 4, 5, OneMul).
+    Contradiction.
+    Qed.
+
+    (3) $(a * b) * ((1/a) * (1/b)) = (a * (1/a)) * (b * (1/b))$ (by MulShuffle).
+    (4) $(a * b) * ((1/a) * (1/b)) = 1$ (by 1, 3, MulOne).
+    Hence the thesis (by 2, 4, ReciprocalUnique).
+  \end{proof}
+
+  \begin{lemma}[QuotientSplit]
+    Let $a,b$ be real numbers.
+    Assume that $a$ is nonzero and $b$ is nonzero.
+    Then $a * b$ is nonzero and $x * (1/(a * b)) = (x * (1/b)) * (1/a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a * b$ is nonzero and $1/(a * b) = (1/a) * (1/b)$ (by ReciprocalOfProduct).
+    (2) $x * ((1/a) * (1/b)) = x * ((1/b) * (1/a))$ (by MulCommutative).
+    (3) $x * ((1/b) * (1/a)) = (x * (1/b)) * (1/a)$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[TermsCombine]
+    Let $a,b,c$ be real sequences.
+    $\tce{a}{b}{x}{c}$ iff for all natural numbers $i$ if $1 \leq i$ then $a(i) = b(i) + (x * c(i))$.
+  \end{definition}
+
+  \begin{lemma}[UptoCombineAtom]
+    Let $a,b,c$ be real sequences.
+    Assume $\tce{a}{b}{x}{c}$.
+    Then $\sumup{a}{N} = \sumup{b}{N} + (x * \sumup{c}{N})$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $i$ if $1 \leq i$ then $a(i) = b(i) + (x * c(i))$ (by TermsCombine).
+    Hence the thesis (by 1, UptoCombine).
+  \end{proof}
+
+  \begin{definition}[ShiftsBy]
+    Let $g$ be a real sequence.
+    Let $v$ be a real number.
+    $g$ shifts by $v$ at $n$ iff for all natural numbers $e$ if $1 \leq e$ then $g(n * e) = g(e) + v$.
+  \end{definition}
+
+  \begin{lemma}[ShiftTerm]
+    Let $g$ be a real sequence.
+    Let $v$ be a real number.
+    Let $p$ be a prime number.
+    Assume that $g$ shifts by $v$ at $p$.
+    Assume $1 \leq e$.
+    Then $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(e) = \dvs{\pmul{\mob}{g}}{R}(e) + (v * \dvs{\mob}{R}(e))$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $\pmul{\mob}{g}$ is a real sequence and $\wdil{\onev}{g}{p}$ is a real sequence (by 0, PmulValues, WdilValues).
+    (2) $\pmul{\mob}{\wdil{\onev}{g}{p}}$ is a real sequence (by 0, 1, PmulValues).
+    (3) $p$ is a natural number and $p * e$ is a natural number (by PrimeFacts, ProductNatural).
+    (4) $g(p * e) = g(e) + v$ (by ShiftsBy).
+    (5) $\wdil{\onev}{g}{p}(e) = \onev(e) * g(p * e)$ (by 0, WdilValues).
+
+    (6) $\onev(e) = 1$ (by OneValues).
+    (7) $g(e)$ is a real number and $g(p * e)$ is a real number and $\mob(e)$ is a real number (by 0, 3, RealSequence).
+    (8) $\wdil{\onev}{g}{p}(e) = g(e) + v$ (by 4, 5, 6, 7, OneMul).
+    (9) $\pmul{\mob}{\wdil{\onev}{g}{p}}(e) = \mob(e) * \wdil{\onev}{g}{p}(e)$ (by 0, 1, PmulValues).
+    (10) $\pmul{\mob}{g}(e) = \mob(e) * g(e)$ (by 0, PmulValues).
+    (11) $\mob(e) * (g(e) + v) = (\mob(e) * g(e)) + (v * \mob(e))$ (by 7, DistribAlgebra).
+    (12) $\pmul{\mob}{\wdil{\onev}{g}{p}}(e) = \pmul{\mob}{g}(e) + (v * \mob(e))$ (by 8, 9, 10, 11).
+
+    Case $e$ divides $R$.
+    Hence the thesis (by 0, 1, 2, 12, DvsValues).
+    End.
+
+    Case $e$ does not divide $R$.
+    (13) $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(e) = 0$ and $\dvs{\pmul{\mob}{g}}{R}(e) = 0$ and $\dvs{\mob}{R}(e) = 0$ (by 0, 1, 2, DvsValues).
+    Hence the thesis (by 13, MulZero, AddZero).
+    End.
+  \end{proof}
+
+  \begin{theorem}[MoebiusShift]
+    Let $g$ be a real sequence.
+    Let $v$ be a real number.
+    Let $p$ be a prime number.
+    Assume that $g$ shifts by $v$ at $p$.
+    Assume $1 \leq t$ and $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Then $\sumup{\dvs{\pmul{\mob}{g}}{n}}{n} = -(v * \sumup{\dvs{\mob}{R}}{R})$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\mob$ is a real sequence and $\onev$ is a real sequence (by MoebiusValues, OneValues).
+    (1) $\pmul{\mob}{g}$ is a real sequence and $\wdil{\onev}{g}{p}$ is a real sequence (by 0, PmulValues, WdilValues).
+    (2) $\pmul{\mob}{\wdil{\onev}{g}{p}}$ is a real sequence (by 0, 1, PmulValues).
+    (3) $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}$ is a real sequence and $\dvs{\pmul{\mob}{g}}{R}$ is a real sequence and $\dvs{\mob}{R}$ is a real sequence (by 0, 1, 2, DvsValues).
+    (4) For all natural numbers $i$ if $1 \leq i$ then $\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}(i) = \dvs{\pmul{\mob}{g}}{R}(i) + (v * \dvs{\mob}{R}(i))$ (by ShiftTerm).
+
+    (5) $\sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{R} = \sumup{\dvs{\pmul{\mob}{g}}{R}}{R} + (v * \sumup{\dvs{\mob}{R}}{R})$ (by 3, 4, UptoCombine).
+    (6) $\sumup{\dvs{\pmul{\mob}{g}}{n}}{n} = \sumup{\dvs{\pmul{\mob}{g}}{R}}{R} - \sumup{\dvs{\pmul{\mob}{\wdil{\onev}{g}{p}}}{R}}{R}$ (by MoebiusSplit).
+    Take real numbers $A,B$ such that $A = \sumup{\dvs{\pmul{\mob}{g}}{R}}{R}$ and $B = \sumup{\dvs{\mob}{R}}{R}$ (by 3, UptoReal).
+    (7) $A - (A + (v * B)) = -(v * B)$ (by SubSumAlgebra).
+    Hence the thesis (by 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[PeelPrimary]
+    Let $p$ be a prime number.
+    Assume $1 \leq t$ and $n \neq 0$ and $R$ peels $n$ at $p$ by $t$.
+    Then (if $R = 1$ then $n$ is primary over $p$) and (if $R \neq 1$ then $n$ is not primary).
+  \end{lemma}
+  \begin{proof}
+    (0) $p$ is a natural number (by PrimeFacts).
+    (1) $n = p^{t} * R$ and $p$ does not divide $R$ (by Peels).
+    (2) $p^{t}$ is a natural number (by PowerFacts).
+
+    (3) If $R = 1$ then $n$ is primary over $p$.
+
+    Proof.
+    Assume $R = 1$.
+    Then $n = p^{t}$ (by 1, 2, MulOne).
+    Hence the thesis (by PowerOfPrime).
+    Qed.
+
+    (4) If $R \neq 1$ then $n$ is not primary.
+
+    Proof.
+    Assume $R \neq 1$.
+    Assume that $n$ is primary.
+    Take a prime number $q$ such that $n$ is primary over $q$ (by PrimePower).
+    Take a natural number $j$ such that $1 \leq j$ and $n = q^{j}$ (by PowerOfPrime).
+    (5) $R \neq 0$ (by 1, MulZero).
+    (6) $1 < R$ (by 5, NonzeroPositive, LessEq).
+    Take a prime number $r$ such that $r$ divides $R$ (by 6, PrimeDivisor).
+    (7) $R$ divides $n$ (by 1, 2, Divides, MulCommutative).
+
+    (8) $r$ divides $n$ (by 7, DividesTransitive, PrimeFacts).
+    (9) $r = q$ (by 8, PrimeDividesPrimePower).
+    (10) $p^{t}$ is primary over $p$ (by PowerOfPrime).
+    (11) $p$ divides $p^{t}$ (by 10, PrimePowerFacts).
+    (12) $p^{t}$ divides $n$ (by 1, 2, Divides).
+
+    (13) $p$ divides $n$ (by 0, 2, 11, 12, DividesTransitive).
+    (14) $p = q$ (by 13, PrimeDividesPrimePower).
+    (15) $p$ divides $R$ (by 9, 14).
+    Contradiction (by 1, 15).
+    Qed.
+
+    Hence the thesis (by 3, 4).
+  \end{proof}
+\end{forthel}
+
+\end{document}

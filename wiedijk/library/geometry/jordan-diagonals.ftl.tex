@@ -1,0 +1,3209 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Splitting a Polygon along a Diagonal}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $P$ be a simple polygon with $l + 2$ edges whose vertex $v = P(0)$ is
+leftmost, and let $a = P(l+1)$, $b = P(1)$ and $T = (a,v,b)$ be its corner,
+$D = \det T \neq 0$ (see the previous file). Assume now that some vertex
+$P(k)$, $2 \leq k \leq l$, lies in the closed triangle, and let $c = P(j)$ be
+such a vertex that is \emph{deepest}, that is, closest to $v$: it maximizes
+$\delta = D \cdot \det(b,a,\cdot)$, which is $D^2$ at $v$ and $0$ on the
+line $ab$.
+
+The \emph{diagonal} $[v,c]$ meets the polygon only in $v$ and $c$
+(\emph{DiagonalOff}, \emph{DiagonalSides}): a point of the diagonal other
+than $c$ has $\delta > \delta(c)$, so an edge through it would have to enter
+the region of the closed triangle above the level of $c$, which contains no
+vertex, through one of the sides $[a,v]$, $[v,b]$. Hence the diagonal
+splits $P$ into the simple polygons $P_1 = (P(0), \dots, P(j))$ and $P_2 =
+(P(j), \dots, P(l+1), P(0))$, whose turning numbers add up to that of $P$
+(\emph{SplitTurn}). Since $v$ is leftmost and $c$ lies strictly inside the
+angle at $v$, $c$ lies strictly right of $v$ (\emph{ApexRight}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/jordan-ears.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 15]
+\end{forthel}
+
+
+\section{The deepest vertex}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W$ denote real sequences.
+
+  \begin{definition}[Leftmost]
+    $\leftmost{X}{n}$ iff for all natural numbers $k$ if $k \leq n$ then $X(0) \leq X(k)$.
+  \end{definition}
+
+  \begin{definition}[DeepestVertex]
+    $\deepvx{X}{Y}{l}{j}$ iff $2 \leq j$ and $j \leq l$ and $\sctri{X(l + 1)}{Y(l + 1)}{X(0)}{Y(0)}{X(1)}{Y(1)}{X(j)}{Y(j)}$ and for all natural numbers $k$ if $2 \leq k$ and $k \leq l$ and $\sctri{X(l + 1)}{Y(l + 1)}{X(0)}{Y(0)}{X(1)}{Y(1)}{X(k)}{Y(k)}$ then $\dt{X(l + 1)}{Y(l + 1)}{X(0)}{Y(0)}{X(1)}{Y(1)} * \dt{X(1)}{Y(1)}{X(l + 1)}{Y(l + 1)}{X(k)}{Y(k)} \leq \dt{X(l + 1)}{Y(l + 1)}{X(0)}{Y(0)}{X(1)}{Y(1)} * \dt{X(1)}{Y(1)}{X(l + 1)}{Y(l + 1)}{X(j)}{Y(j)}$.
+  \end{definition}
+
+  \begin{definition}[DiagonalPosition]
+    $\diagpos{X}{Y}{l}{j}{c}{d}$ iff $\deepvx{X}{Y}{l}{j}$ and $\leftmost{X}{l + 2}$ and $c = X(j)$ and $d = Y(j)$.
+  \end{definition}
+
+  \begin{lemma}[DiagFacts]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Then $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and $\sctri{p}{q}{u}{v}{w}{z}{c}{d}$ and (for all natural numbers $k$ if $2 \leq k$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{c}{d}$) and (for all natural numbers $k$ if $k \leq l + 2$ then $u \leq X(k)$).
+  \end{lemma}
+  \begin{proof}
+    (1) $p = X(l + 1)$ and $q = Y(l + 1)$ and $u = X(0)$ and $v = Y(0)$ and $w = X(1)$ and $z = Y(1)$ (by CornerPosition).
+    (2) $\deepvx{X}{Y}{l}{j}$ and $\leftmost{X}{l + 2}$ and $c = X(j)$ and $d = Y(j)$ (by DiagonalPosition).
+    Hence the thesis (by 1, 2, DeepestVertex, Leftmost).
+  \end{proof}
+
+  \begin{lemma}[ClosedSegmentInTriangle]
+    Assume $\sctri{u}{v}{w}{z}{p}{q}{e}{f}$ and $\sctri{u}{v}{w}{z}{p}{q}{g}{h}$.
+    Assume $0 \leq r$ and $r \leq 1$.
+    Then $\sctri{u}{v}{w}{z}{p}{q}{e + (r * (g - e))}{f + (r * (h - f))}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take real numbers $x,y$ such that $x = e + (r * (g - e))$ and $y = f + (r * (h - f))$.
+    (10) $D * \dt{u}{v}{w}{z}{e + (r * (g - e))}{f + (r * (h - f))} = (D * \dt{u}{v}{w}{z}{e}{f}) + (r * ((D * \dt{u}{v}{w}{z}{g}{h}) - (D * \dt{u}{v}{w}{z}{e}{f})))$ (by ProductAlongSegment).
+
+    (1) $D * \dt{u}{v}{w}{z}{x}{y} = (D * \dt{u}{v}{w}{z}{e}{f}) + (r * ((D * \dt{u}{v}{w}{z}{g}{h}) - (D * \dt{u}{v}{w}{z}{e}{f})))$ (by 10).
+    (20) $D * \dt{w}{z}{p}{q}{e + (r * (g - e))}{f + (r * (h - f))} = (D * \dt{w}{z}{p}{q}{e}{f}) + (r * ((D * \dt{w}{z}{p}{q}{g}{h}) - (D * \dt{w}{z}{p}{q}{e}{f})))$ (by ProductAlongSegment).
+    (2) $D * \dt{w}{z}{p}{q}{x}{y} = (D * \dt{w}{z}{p}{q}{e}{f}) + (r * ((D * \dt{w}{z}{p}{q}{g}{h}) - (D * \dt{w}{z}{p}{q}{e}{f})))$ (by 20).
+    (30) $D * \dt{p}{q}{u}{v}{e + (r * (g - e))}{f + (r * (h - f))} = (D * \dt{p}{q}{u}{v}{e}{f}) + (r * ((D * \dt{p}{q}{u}{v}{g}{h}) - (D * \dt{p}{q}{u}{v}{e}{f})))$ (by ProductAlongSegment).
+
+    (3) $D * \dt{p}{q}{u}{v}{x}{y} = (D * \dt{p}{q}{u}{v}{e}{f}) + (r * ((D * \dt{p}{q}{u}{v}{g}{h}) - (D * \dt{p}{q}{u}{v}{e}{f})))$ (by 30).
+    (4) $0 \leq D * \dt{u}{v}{w}{z}{e}{f}$ and $0 \leq D * \dt{w}{z}{p}{q}{e}{f}$ and $0 \leq D * \dt{p}{q}{u}{v}{e}{f}$ (by SignClosedTriangle).
+    (5) $0 \leq D * \dt{u}{v}{w}{z}{g}{h}$ and $0 \leq D * \dt{w}{z}{p}{q}{g}{h}$ and $0 \leq D * \dt{p}{q}{u}{v}{g}{h}$ (by SignClosedTriangle).
+    (6) $0 \leq D * \dt{u}{v}{w}{z}{x}{y}$ (by 1, 4, 5, ConvexLower).
+    (7) $0 \leq D * \dt{w}{z}{p}{q}{x}{y}$ (by 2, 4, 5, ConvexLower).
+    (8) $0 \leq D * \dt{p}{q}{u}{v}{x}{y}$ (by 3, 4, 5, ConvexLower).
+    Hence the thesis (by 6, 7, 8, SignClosedTriangle).
+  \end{proof}
+
+  \begin{lemma}[NonnegativeSumZero]
+    Assume $0 \leq x$ and $0 \leq y$ and $x + y = 0$.
+    Then $x = 0$ and $y = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \leq 0$.
+    Proof.
+    $x + 0 \leq x + y$ (by LessEqAdd, AddCommutative).
+    Hence the thesis (by AddZero).
+    Qed.
+
+    (2) $y \leq 0$.
+    Proof.
+    $0 + y \leq x + y$ (by LessEqAdd).
+    Hence the thesis (by ZeroAdd).
+    Qed.
+    Hence the thesis (by 1, 2, LessEqAntisymmetric).
+  \end{proof}
+
+  \begin{lemma}[DeltaRange]
+    Assume $\dt{p}{q}{u}{v}{w}{z} \neq 0$ and $\sctri{p}{q}{u}{v}{w}{z}{x}{y}$.
+    Then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{x}{y} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{p}{q}{u}{v}{w}{z}$ and (if $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{x}{y} = \dt{p}{q}{u}{v}{w}{z} * \dt{p}{q}{u}{v}{w}{z}$ then $x = u$ and $y = v$).
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    Take real numbers $A,B,C$ such that $A = D * \dt{p}{q}{u}{v}{x}{y}$ and $B = D * \dt{u}{v}{w}{z}{x}{y}$ and $C = D * \dt{w}{z}{p}{q}{x}{y}$.
+    (1) $(\dt{p}{q}{u}{v}{x}{y} + \dt{u}{v}{w}{z}{x}{y}) + \dt{w}{z}{p}{q}{x}{y} = D$ (by TriangleSum).
+    (2) $(A + B) + C = D * D$ (by 1, Distributive).
+    (3) $0 \leq A$ and $0 \leq B$ and $0 \leq C$ (by SignClosedTriangle).
+
+    (4) $0 \leq A + B$ (by 3, SumNonnegativeReals).
+    (5) $C \leq D * D$.
+    Proof.
+    $0 + C \leq (A + B) + C$ (by 4, LessEqAdd).
+    Hence the thesis (by 2, ZeroAdd).
+    Qed.
+
+    (6) If $C = D * D$ then $x = u$ and $y = v$.
+    Proof.
+    Assume $C = D * D$.
+    (a) $(A + B) + C = 0 + C$ (by 2, ZeroAdd).
+    (b) $A + B = 0$ (by a, AddCancel).
+    (c) $A = 0$ and $B = 0$ (by b, 3, NonnegativeSumZero).
+
+    (d) $\dt{p}{q}{u}{v}{x}{y} = 0$ and $\dt{u}{v}{w}{z}{x}{y} = 0$ (by c, RealZeroProduct).
+    (e) $\onseg{p}{q}{u}{v}{x}{y}$ and $\onseg{u}{v}{w}{z}{x}{y}$ (by d, SideFromLine).
+    (f) $\dt{u}{v}{w}{z}{p}{q} = D$ (by DetCyclic).
+    Hence the thesis (by e, f, SidesMeet).
+    Qed.
+    Hence the thesis (by 5, 6).
+  \end{proof}
+
+  \begin{lemma}[ApexFacts]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Then $0 < \dt{p}{q}{u}{v}{w}{z} * \dt{p}{q}{u}{v}{c}{d}$ and $0 < \dt{p}{q}{u}{v}{w}{z} * \dt{u}{v}{w}{z}{c}{d}$ and $0 \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{c}{d}$ and $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{c}{d} < \dt{p}{q}{u}{v}{w}{z} * \dt{p}{q}{u}{v}{w}{z}$ and it is wrong that ($\onseg{p}{q}{u}{v}{c}{d}$ or $\onseg{u}{v}{w}{z}{c}{d}$ or ($c = u$ and $d = v$)).
+  \end{lemma}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and $\sctri{p}{q}{u}{v}{w}{z}{c}{d}$ (by DiagFacts).
+    (0a) $\simple{X}{Y}{l + 2}$ and $\distvx{X}{Y}{l + 2}$ (by CornerBasics, CornerPosition).
+    (0b) $l < l + 1$ and $l + 1 < l + 2$ and $0 < l + 2$ and $(l + 1) + 1 = l + 2$ (by 0, LessEqTransitive, EarIndices).
+    (0c) $j < l + 2$ and $j \neq 0$ and $j \neq 1$ and $j \neq l + 1$ and $j \neq l + 2$ (by 0, 0b, Two, LessSuccessor, LessLessEq, LessEqLess, LessTransitive, LessIrreflexive, ZeroLessOne, SuccessorInjective).
+    (0d) $l + 1$ and $l + 2$ are natural numbers (by SuccessorNatural, SumNatural, TwoNatural).
+    (1) It is wrong that $\onseg{p}{q}{u}{v}{c}{d}$.
+
+    Proof.
+    Assume $\onseg{p}{q}{u}{v}{c}{d}$.
+    (1a) $\oned{X}{Y}{l + 1}{X(j)}{Y(j)}$ (by 0, CornerEdges).
+    (1b) $l + 1 = j$ or $(l + 1) + 1 = j$ or ($j = 0$ and $(l + 1) + 1 = l + 2$) (by 0a, 0b, 0c, 0d, 1a, VertexOnEdge).
+    Contradiction (by 0b, 0c, 1b).
+    Qed.
+
+    (2) It is wrong that $\onseg{u}{v}{w}{z}{c}{d}$.
+    Proof.
+    Assume $\onseg{u}{v}{w}{z}{c}{d}$.
+    (2a) $\oned{X}{Y}{0}{X(j)}{Y(j)}$ (by 0, CornerEdges).
+    (2b) $0 < l + 2$ and $0$ is a natural number (by 0b, ZeroNatural).
+    (2c) $0 = j$ or $0 + 1 = j$ or ($j = 0$ and $0 + 1 = l + 2$) (by 0a, 0c, 0d, 2a, 2b, VertexOnEdge).
+
+    Contradiction (by 0c, 2c, ZeroAdd).
+    Qed.
+    (3) It is wrong that ($c = u$ and $d = v$).
+    Proof.
+    Assume $c = u$ and $d = v$.
+    $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    Then $j = 0$ (by 0, 0a, 0b, 0c, DistinctVertices, ZeroNatural).
+
+    Contradiction (by 0c).
+    Qed.
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0e) $D \neq 0$ (by CornerBasics).
+    (4) $0 < D * \dt{p}{q}{u}{v}{c}{d}$.
+    Proof.
+
+    $0 \leq D * \dt{p}{q}{u}{v}{c}{d}$ (by 0, SignClosedTriangle).
+    $\dt{p}{q}{u}{v}{c}{d} \neq 0$ (by 0, 0e, 1, SideFromLine).
+    $D * \dt{p}{q}{u}{v}{c}{d} \neq 0$ (by 0e, ProductNonzeroReal).
+    Hence the thesis (by LessEq).
+    Qed.
+    (5) $0 < D * \dt{u}{v}{w}{z}{c}{d}$.
+
+    Proof.
+    $0 \leq D * \dt{u}{v}{w}{z}{c}{d}$ (by 0, SignClosedTriangle).
+    $\dt{u}{v}{w}{z}{c}{d} \neq 0$ (by 0, 0e, 2, SideFromLine).
+    $D * \dt{u}{v}{w}{z}{c}{d} \neq 0$ (by 0e, ProductNonzeroReal).
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (6) $0 \leq D * \dt{w}{z}{p}{q}{c}{d}$ (by 0, SignClosedTriangle).
+    (7) $D * \dt{w}{z}{p}{q}{c}{d} < D * D$.
+    Proof.
+    $D * \dt{w}{z}{p}{q}{c}{d} \leq D * D$ and (if $D * \dt{w}{z}{p}{q}{c}{d} = D * D$ then $c = u$ and $d = v$) (by 0, 0e, DeltaRange).
+    Hence the thesis (by 3, LessEq).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[ApexRight]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Then $u < c$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and for all natural numbers $k$ if $k \leq l + 2$ then $u \leq X(k)$ (by DiagFacts).
+    (0a) $D \neq 0$ and $p = X(l + 1)$ and $w = X(1)$ (by CornerBasics, CornerPosition).
+    (0b) $l + 1 \leq l + 2$ and $1 \leq l + 2$ and $j \leq l + 2$ (by 0, EarIndices, LessEq, LessEqTransitive).
+    (1) $u \leq c$ and $u \leq p$ and $u \leq w$ (by 0, 0a, 0b, OneNatural, SuccessorNatural).
+    (2) $0 < D * \dt{p}{q}{u}{v}{c}{d}$ and $0 < D * \dt{u}{v}{w}{z}{c}{d}$ (by ApexFacts).
+
+    Assume the contrary.
+    (3) $c = u$ (by 1, LessEq, LessTotal).
+    (4) $((\dt{u}{v}{w}{z}{c}{d} * (p - c)) + (\dt{w}{z}{p}{q}{c}{d} * (u - c))) + (\dt{p}{q}{u}{v}{c}{d} * (w - c)) = 0$ (by Barycentric).
+    (5) $u - c = 0$ (by 3, SubSelf).
+    (6) $(\dt{u}{v}{w}{z}{c}{d} * (p - c)) + (\dt{p}{q}{u}{v}{c}{d} * (w - c)) = 0$ (by 4, 5, MulZero, AddZero).
+    (7) $((D * \dt{u}{v}{w}{z}{c}{d}) * (p - c)) + ((D * \dt{p}{q}{u}{v}{c}{d}) * (w - c)) = 0$.
+
+    Proof.
+    $D * ((\dt{u}{v}{w}{z}{c}{d} * (p - c)) + (\dt{p}{q}{u}{v}{c}{d} * (w - c))) = D * 0$ (by 6).
+    Hence the thesis (by Distributive, MulAssociative, MulZero).
+    Qed.
+    (8) $0 \leq p - c$ and $0 \leq w - c$ (by 1, 3, LessEqSub).
+    (9) $0 \leq (D * \dt{u}{v}{w}{z}{c}{d}) * (p - c)$ and $0 \leq (D * \dt{p}{q}{u}{v}{c}{d}) * (w - c)$ (by 2, 8, LessEq, ProductNonnegative).
+
+    (10) $(D * \dt{u}{v}{w}{z}{c}{d}) * (p - c) = 0$ and $(D * \dt{p}{q}{u}{v}{c}{d}) * (w - c) = 0$ (by 7, 9, NonnegativeSumZero).
+    (11) $p - c = 0$ and $w - c = 0$ (by 2, 10, LessIrreflexive, RealZeroProduct).
+    (12) $p = u$ and $w = u$ (by 3, 11, SubZeroEq).
+    (13) $D = ((p - w) * (v - z)) - ((q - z) * (u - w))$ (by AngleDeterminant).
+    (14) $p - w = 0$ and $u - w = 0$ (by 12, SubSelf).
+    (15) $D = 0$ (by 13, 14, MulZero, MulZero, SubSelf).
+    Contradiction (by 0a, 15).
+  \end{proof}
+\end{forthel}
+
+
+\section{The diagonal}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W$ denote real sequences.
+
+  \begin{lemma}[ShiftValue]
+    Let $P,Q$ be real numbers.
+    Then $(P + (t * (Q - P))) - Q = (P - Q) + (t * (0 - (P - Q)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $Q - P = 0 - (P - Q)$ (by NegSub, ZeroAdd).
+    (2) $(P + (t * (Q - P))) - Q = (P - Q) + (t * (Q - P))$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[EndpointDelta]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $1 \leq i$ and $i \leq l + 1$.
+    Assume $\sctri{p}{q}{u}{v}{w}{z}{X(i)}{Y(i)}$.
+    Then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(i)}{Y(i)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and for all natural numbers $k$ if $2 \leq k$ and $k \leq l$ and $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $D * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq D * \dt{w}{z}{p}{q}{c}{d}$ (by DiagFacts).
+    (0a) $p = X(l + 1)$ and $q = Y(l + 1)$ and $w = X(1)$ and $z = Y(1)$ (by CornerPosition).
+    (0b) $0 \leq D * \dt{w}{z}{p}{q}{c}{d}$ (by ApexFacts).
+    Case $i = 1$.
+    $\dt{w}{z}{p}{q}{w}{z} = 0$ (by DetAtStart).
+    Hence the thesis (by 0a, 0b, MulZero).
+    End.
+    Case $i = l + 1$.
+
+    $\dt{w}{z}{p}{q}{p}{q} = 0$ (by DetAtEnd).
+    Hence the thesis (by 0a, 0b, MulZero).
+    End.
+    Case $i \neq 1$ and $i \neq l + 1$.
+    (a) $2 \leq i$ (by Two, Discrete, LessEq, OneNatural).
+    (b) $i \leq l$ (by LessEq, LessSuccessorLessEq).
+    Hence the thesis (by a, b, 0).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[DiagonalOff]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $1 \leq k$ and $k \leq l$.
+    Assume $\oned{X}{Y}{k}{x}{y}$ and $\onseg{u}{v}{c}{d}{x}{y}$.
+    Then $x = c$ and $y = d$.
+  \end{theorem}
+  \begin{proof}
+    (0b) $2 \leq l$ (by CornerPosition).
+    (0c) $\sctri{p}{q}{u}{v}{w}{z}{c}{d}$ (by DiagFacts).
+    (0d) $\sctri{p}{q}{u}{v}{w}{z}{u}{v}$ (by OnSegmentEnd, TriangleBoundary, BoundaryClosed).
+    (0e) For all real numbers $t'$ if $0 \leq t'$ and $t' \leq 1$ then $\sctri{p}{q}{u}{v}{w}{z}{u + (t' * (c - u))}{v + (t' * (d - v))}$ (by 0c, 0d, ClosedSegmentInTriangle).
+
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (c - u))$ and $y = v + (t * (d - v))$ (by OnSegment).
+    (4) $\sctri{p}{q}{u}{v}{w}{z}{x}{y}$ (by 0e).
+    Take real numbers $e,f,g,h$ such that $e = X(k)$ and $f = Y(k)$ and $g = X(k + 1)$ and $h = Y(k + 1)$ (by RealSequence, SuccessorNatural).
+    (5) $1 \leq k + 1$ and $k + 1 \leq l + 1$ and $k \leq l + 1$ (by LessEqAdd, NaturalNonnegative, ZeroAdd, AddCommutative, LessEqTransitive, LessEq, LessSuccessor).
+    (5a) $k + 1$ is a natural number (by SuccessorNatural).
+
+    (6a) If $\sctri{p}{q}{u}{v}{w}{z}{X(k)}{Y(k)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k)}{Y(k)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{c}{d}$ (by 5, EndpointDelta).
+    (7a) If $\sctri{p}{q}{u}{v}{w}{z}{X(k + 1)}{Y(k + 1)}$ then $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{X(k + 1)}{Y(k + 1)} \leq \dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{c}{d}$ (by 5, 5a, EndpointDelta).
+    (9) $\onseg{e}{f}{g}{h}{x}{y}$ and $\onseg{g}{h}{e}{f}{x}{y}$ (by OnEdge, OnSegmentSwap).
+    [prover eprover]
+
+    (11) If it is wrong that $\sctri{p}{q}{u}{v}{w}{z}{e}{f}$ then ($x = g$ and $y = h$) or $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{e}{f} < 0$ (by 4, 9, CornerHalfEdge).
+    (12) If it is wrong that $\sctri{p}{q}{u}{v}{w}{z}{g}{h}$ then ($x = e$ and $y = f$) or $\dt{p}{q}{u}{v}{w}{z} * \dt{w}{z}{p}{q}{g}{h} < 0$ (by 4, 9, CornerHalfEdge).
+    [prover vampire]
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    Take a real number $\delta$ such that $\delta = D * \dt{w}{z}{p}{q}{c}{d}$.
+
+    (0) $D \neq 0$ and $\dt{w}{z}{p}{q}{u}{v} = D$ (by CornerBasics).
+    (0a) $0 \leq \delta$ and $\delta < D * D$ (by ApexFacts).
+    Case $t = 1$.
+    Hence the thesis (by OneMul, AddSubCancel).
+    End.
+    Case $t \neq 1$.
+    (1) $t < 1$ (by LessEq).
+    (2) $D * \dt{w}{z}{p}{q}{x}{y} = (D * D) + (t * (\delta - (D * D)))$.
+    Proof.
+
+    $D * \dt{w}{z}{p}{q}{u + (t * (c - u))}{v + (t * (d - v))} = (D * \dt{w}{z}{p}{q}{u}{v}) + (t * ((D * \dt{w}{z}{p}{q}{c}{d}) - (D * \dt{w}{z}{p}{q}{u}{v})))$ (by ProductAlongSegment).
+    Then $D * \dt{w}{z}{p}{q}{x}{y} = (D * \dt{w}{z}{p}{q}{u}{v}) + (t * ((D * \dt{w}{z}{p}{q}{c}{d}) - (D * \dt{w}{z}{p}{q}{u}{v})))$.
+    Hence the thesis (by 0).
+    Qed.
+    (3) $\delta < D * \dt{w}{z}{p}{q}{x}{y}$.
+    Proof.
+    (a) $((D * D) + (t * (\delta - (D * D)))) - \delta = ((D * D) - \delta) + (t * (0 - ((D * D) - \delta)))$ (by ShiftValue).
+    (b) $0 < (D * D) - \delta$ (by 0a, LessSub).
+    (c) $0 \leq 0$ (by LessEqReflexive).
+
+    (d) $0 < ((D * D) - \delta) + (t * (0 - ((D * D) - \delta)))$ (by 1, b, c, ConvexPositiveLeft).
+    (e) $0 < (D * \dt{w}{z}{p}{q}{x}{y}) - \delta$ (by 2, a, d).
+    Hence the thesis (by e, SubLess).
+    Qed.
+    (6) If $\sctri{p}{q}{u}{v}{w}{z}{e}{f}$ then $D * \dt{w}{z}{p}{q}{e}{f} \leq \delta$ (by 6a).
+    (7) If $\sctri{p}{q}{u}{v}{w}{z}{g}{h}$ then $D * \dt{w}{z}{p}{q}{g}{h} \leq \delta$ (by 7a).
+    Take a real number $t'$ such that $0 \leq t'$ and $t' \leq 1$ and $x = e + (t' * (g - e))$ and $y = f + (t' * (h - f))$ (by 9, OnSegment).
+    (80) $D * \dt{w}{z}{p}{q}{e + (t' * (g - e))}{f + (t' * (h - f))} = (D * \dt{w}{z}{p}{q}{e}{f}) + (t' * ((D * \dt{w}{z}{p}{q}{g}{h}) - (D * \dt{w}{z}{p}{q}{e}{f})))$ (by ProductAlongSegment).
+
+    (8) $D * \dt{w}{z}{p}{q}{x}{y} = (D * \dt{w}{z}{p}{q}{e}{f}) + (t' * ((D * \dt{w}{z}{p}{q}{g}{h}) - (D * \dt{w}{z}{p}{q}{e}{f})))$ (by 80).
+    (10) $\delta < D * \dt{w}{z}{p}{q}{e}{f}$ or $\delta < D * \dt{w}{z}{p}{q}{g}{h}$.
+    Proof.
+    Assume the contrary.
+    Then $D * \dt{w}{z}{p}{q}{e}{f} \leq \delta$ and $D * \dt{w}{z}{p}{q}{g}{h} \leq \delta$ (by LessTotal, LessEq).
+    Then $D * \dt{w}{z}{p}{q}{x}{y} \leq \delta$ (by 8, ConvexUpper).
+    Contradiction (by 3, NotLessEq).
+    Qed.
+    Case $\delta < D * \dt{w}{z}{p}{q}{e}{f}$.
+
+    (a) It is wrong that $\sctri{p}{q}{u}{v}{w}{z}{e}{f}$ (by 6, NotLessEq).
+    (b) ($x = g$ and $y = h$) or $D * \dt{w}{z}{p}{q}{e}{f} < 0$ (by a, 11).
+    (c) $0 < D * \dt{w}{z}{p}{q}{e}{f}$ (by 0a, LessEqLess).
+    (d) $x = g$ and $y = h$ (by b, c, LessTransitive, LessIrreflexive).
+    (e) $D * \dt{w}{z}{p}{q}{g}{h} \leq \delta$ (by d, 4, 7).
+    Contradiction (by d, e, 3, NotLessEq).
+    End.
+    Case $\delta < D * \dt{w}{z}{p}{q}{g}{h}$.
+    (a) It is wrong that $\sctri{p}{q}{u}{v}{w}{z}{g}{h}$ (by 7, NotLessEq).
+
+    (b) ($x = e$ and $y = f$) or $D * \dt{w}{z}{p}{q}{g}{h} < 0$ (by a, 12).
+    (c) $0 < D * \dt{w}{z}{p}{q}{g}{h}$ (by 0a, LessEqLess).
+    (d) $x = e$ and $y = f$ (by b, c, LessTransitive, LessIrreflexive).
+    (e) $D * \dt{w}{z}{p}{q}{e}{f} \leq \delta$ (by d, 4, 6).
+    Contradiction (by d, e, 3, NotLessEq).
+    End.
+    Hence the thesis (by 10).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[DiagonalSides]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\onseg{u}{v}{c}{d}{x}{y}$.
+    Then (if $\onseg{u}{v}{w}{z}{x}{y}$ then $x = u$ and $y = v$) and (if $\onseg{p}{q}{u}{v}{x}{y}$ then $x = u$ and $y = v$).
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0) $0 < D * \dt{p}{q}{u}{v}{c}{d}$ and $0 < D * \dt{u}{v}{w}{z}{c}{d}$ (by ApexFacts).
+    (0a) $\dt{p}{q}{u}{v}{c}{d} \neq 0$ and $\dt{u}{v}{w}{z}{c}{d} \neq 0$ (by 0, MulZero, LessIrreflexive).
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = u + (t * (c - u))$ and $y = v + (t * (d - v))$ (by OnSegment).
+    (1) $\dt{u}{v}{w}{z}{x}{y} = t * \dt{u}{v}{w}{z}{c}{d}$.
+    Proof.
+    $\dt{u}{v}{w}{z}{x}{y} = \dt{u}{v}{w}{z}{u}{v} + (t * (\dt{u}{v}{w}{z}{c}{d} - \dt{u}{v}{w}{z}{u}{v}))$ (by DetAffine).
+
+    $\dt{u}{v}{w}{z}{u}{v} = 0$ (by DetAtStart).
+    Hence the thesis (by ZeroAdd, SubZero).
+    Qed.
+    (2) $\dt{p}{q}{u}{v}{x}{y} = t * \dt{p}{q}{u}{v}{c}{d}$.
+    Proof.
+    $\dt{p}{q}{u}{v}{x}{y} = \dt{p}{q}{u}{v}{u}{v} + (t * (\dt{p}{q}{u}{v}{c}{d} - \dt{p}{q}{u}{v}{u}{v}))$ (by DetAffine).
+    $\dt{p}{q}{u}{v}{u}{v} = 0$ (by DetAtEnd).
+    Hence the thesis (by ZeroAdd, SubZero).
+    Qed.
+
+    (3) If $t = 0$ then $x = u$ and $y = v$ (by MulZero, AddZero).
+    (4) If $\onseg{u}{v}{w}{z}{x}{y}$ then $x = u$ and $y = v$.
+    Proof.
+    Assume $\onseg{u}{v}{w}{z}{x}{y}$.
+    Then $\dt{u}{v}{w}{z}{x}{y} = 0$ (by DetOnSegment).
+    Then $t = 0$ (by 0a, 1, RealZeroProduct, MulCommutative).
+    Hence the thesis (by 3).
+    Qed.
+
+    (5) If $\onseg{p}{q}{u}{v}{x}{y}$ then $x = u$ and $y = v$.
+    Proof.
+    Assume $\onseg{p}{q}{u}{v}{x}{y}$.
+    Then $\dt{p}{q}{u}{v}{x}{y} = 0$ (by DetOnSegment).
+    Then $t = 0$ (by 0a, 2, RealZeroProduct, MulCommutative).
+    Hence the thesis (by 3).
+    Qed.
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{theorem}[DiagonalClearFirst]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Then $\diagclear{X}{Y}{0}{j}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    (0b) $j < l + 2$ (by 0, 0a, EarIndices, LessEqLess, LessTransitive).
+    (0c) $0 + j = j$ (by ZeroAdd).
+    (1) For all natural numbers $k$ if $k < j$ then for all real numbers $x,y$ if $\onseg{X(0 + j)}{Y(0 + j)}{X(0)}{Y(0)}{x}{y}$ and $\oned{X}{Y}{0 + k}{x}{y}$ then $\endpt{X}{Y}{0 + k}{x}{y}$ and (($x = X(0 + j)$ and $y = Y(0 + j)$) or ($x = X(0)$ and $y = Y(0)$)).
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < j$.
+    Let $x,y$ be real numbers. Assume $\onseg{X(0 + j)}{Y(0 + j)}{X(0)}{Y(0)}{x}{y}$ and $\oned{X}{Y}{0 + k}{x}{y}$.
+    (a) $\onseg{u}{v}{c}{d}{x}{y}$ (by 0, 0a, 0c, OnSegmentSwap).
+    (b) $0 + k = k$ (by ZeroAdd).
+    (c) $\oned{X}{Y}{k}{x}{y}$ (by b).
+    Case $k = 0$.
+    (d) $\onseg{u}{v}{w}{z}{x}{y}$ (by c, CornerEdges).
+
+    (e) $x = u$ and $y = v$ (by a, d, DiagonalSides).
+    Hence the thesis (by 0a, b, e, EndPoint).
+    End.
+    Case $k \neq 0$.
+    (d) $1 \leq k$ and $k \leq l$ (by NonzeroPositive, 0, LessEq, LessEqTransitive).
+    (e) $x = c$ and $y = d$ (by a, c, d, DiagonalOff).
+    (f) $k < l + 2$ (by 0b, LessTransitive).
+    (f1) $\oned{X}{Y}{k}{X(j)}{Y(j)}$ (by 0, c, e).
+
+    (f2) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (g) $k = j$ or $k + 1 = j$ or ($j = 0$ and $k + 1 = l + 2$) (by 0a, 0b, f, f1, f2, VertexOnEdge).
+    (h) $k + 1 = j$ (by g, LessIrreflexive, 0, Two, ZeroLessOne, LessLessEq).
+    Hence the thesis (by 0, 0c, b, e, h, EndPoint).
+    End.
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, DiagonalClear).
+  \end{proof}
+
+  \begin{theorem}[DiagonalClearSecond]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $m = (l + 2) - j$.
+    Then $m$ is a natural number and $j + m = l + 2$ and $2 \leq m$ and $\diagclear{X}{Y}{j}{m}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    (0b) $X(l + 2) = u$ and $Y(l + 2) = v$ (by CornerBasics).
+    (0c) $j < l + 2$ and $l + 1 < l + 2$ and $l + 2 = (l + 1) + 1$ (by 0, 0a, EarIndices, LessEqLess, LessTransitive).
+    (1) $m$ is a natural number (by 0c, LessEq, DifferenceNatural).
+
+    (2) $j + m = l + 2$ (by AddSubCancel).
+    (3) $2 \leq m$.
+    Proof.
+    (a) $j + 2 \leq l + 2$ (by 0, LessEqAdd).
+    (b) $0 \leq (l + 2) - (j + 2)$ (by a, LessEqSub).
+
+    (c) $(l + 2) - (j + 2) = m - 2$ (by SubSub).
+    Hence the thesis (by b, c, SubLessEq).
+    Qed.
+    (4) For all natural numbers $k$ if $k < m$ then for all real numbers $x,y$ if $\onseg{X(j + m)}{Y(j + m)}{X(j)}{Y(j)}{x}{y}$ and $\oned{X}{Y}{j + k}{x}{y}$ then $\endpt{X}{Y}{j + k}{x}{y}$ and (($x = X(j + m)$ and $y = Y(j + m)$) or ($x = X(j)$ and $y = Y(j)$)).
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < m$.
+    Let $x,y$ be real numbers. Assume $\onseg{X(j + m)}{Y(j + m)}{X(j)}{Y(j)}{x}{y}$ and $\oned{X}{Y}{j + k}{x}{y}$.
+    (a) $\onseg{u}{v}{c}{d}{x}{y}$ (by 0, 0b, 2).
+    (b) $j + k < l + 2$ (by 2, LessAdd, AddCommutative).
+    (c) $j + k \leq l + 1$ (by b, 0c, LessSuccessorLessEq, SumNatural).
+
+    Case $j + k = l + 1$.
+    (d) $\onseg{p}{q}{u}{v}{x}{y}$ (by CornerEdges).
+    (e) $x = u$ and $y = v$ (by a, d, DiagonalSides).
+    (f) $(j + k) + 1 = l + 2$ (by 0c).
+    Hence the thesis (by 0b, 2, e, f, EndPoint).
+    End.
+
+    Case $j + k \neq l + 1$.
+    (d) $j + k \leq l$ (by c, LessEq, LessSuccessorLessEq, SumNatural).
+    (e0) $j + 0 \leq j + k$ (by NaturalNonnegative, LessEqAdd, AddCommutative).
+    (e0a) $j \leq j + k$ (by e0, AddZero).
+    (e0b) $1 < 1 + 1$ and $1 + 1 = 2$ (by LessSuccessor, Two).
+    (e) $1 \leq j + k$ (by 0, e0a, e0b, LessEq, LessEqTransitive).
+    (e1) $j + k$ is a natural number (by SumNatural).
+
+    (f) $x = c$ and $y = d$ (by a, d, e, e1, DiagonalOff).
+    (f1) $\oned{X}{Y}{j + k}{X(j)}{Y(j)}$ (by 0, f).
+    (f2) $l + 2$ and $j + k$ are natural numbers (by SumNatural, TwoNatural).
+    (g) $j + k = j$ or $(j + k) + 1 = j$ or ($j = 0$ and $(j + k) + 1 = l + 2$) (by 0a, 0c, b, f1, f2, VertexOnEdge).
+
+    (h1) It is wrong that $(j + k) + 1 = j$.
+    Proof.
+    Assume $(j + k) + 1 = j$.
+    $j + k < (j + k) + 1$ (by LessSuccessor).
+    Then $j + k < j$.
+    Contradiction (by e0a, LessEqLess, LessIrreflexive).
+    Qed.
+    (h2) $j \neq 0$.
+    Proof.
+
+    $0 < 2$ (by TwoPositive).
+    $0 < j$ (by 0, LessLessEq).
+    Hence the thesis (by LessIrreflexive).
+    Qed.
+
+    (h) $j + k = j$ (by g, h1, h2).
+    Hence the thesis (by 0, f, h, EndPoint).
+    End.
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, DiagonalClear).
+  \end{proof}
+\end{forthel}
+
+
+\section{The two parts}
+
+\noindent
+The first part $P_1 = (Z,W)$ consists of the edges $0, \dots, j-1$ of $P$
+and the diagonal from $c$ back to $v$; the second part $P_2 = (U,V)$ of the
+edges $j, \dots, l+1$ and the diagonal from $v$ to $c$. We write
+$\chain{X}{Y}{i}{i'}{x}{y}$ if $(x,y)$ lies on one of the edges $i, \dots,
+i'-1$ of $P$. The two chains meet each other and the diagonal only in $v$ and
+$c$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{definition}[DiagonalParts]
+    $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$ iff $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ and $m = (l + 2) - j$.
+  \end{definition}
+
+  \begin{definition}[Chain]
+    $\chain{X}{Y}{i}{n}{x}{y}$ iff there exists a natural number $k$ such that $i \leq k$ and $k < n$ and $\oned{X}{Y}{k}{x}{y}$.
+  \end{definition}
+
+  \begin{lemma}[PartsFacts]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $j + m = l + 2$ and $2 \leq m$ and $2 \leq j$ and $j + 1 < l + 2$ and $m + 1 < l + 2$ and $\simple{Z}{W}{j + 1}$ and $\simple{U}{V}{m + 1}$ and $\cyc{X}{Y}{l + 2}$ and $\cyc{Z}{W}{j + 1}$ and $\cyc{U}{V}{m + 1}$ and $j + 1 \neq 0$ and $m + 1 \neq 0$ and $l + 2 \neq 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ and $m = (l + 2) - j$ (by DiagonalParts).
+    (1) $2 \leq j$ and $j \leq l$ (by DiagFacts).
+    (2) $m$ is a natural number and $j + m = l + 2$ and $2 \leq m$ and $\diagclear{X}{Y}{j}{m}$ (by 0, DiagonalClearSecond).
+    (3) $\diagclear{X}{Y}{0}{j}$ (by DiagonalClearFirst).
+    (4) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ (by CornerPosition).
+    (5) $\cyc{X}{Y}{l + 2}$ (by 4, SimplePolygon).
+
+    (6) $l < l + 1$ and $l + 1 < l + 2$ (by 4, EarIndices).
+    (7) $j + 1 \leq l + 1$ and $j + 1 < l + 2$ (by 1, 6, LessEqAdd, LessEqLess).
+    (8) $m + 1 < l + 2$.
+    Proof.
+    $m + 2 \leq m + j$ (by 1, LessEqAdd, AddCommutative).
+    $m + 2 = (m + 1) + 1$ (by Two, AddAssociative).
+
+    $(m + 1) + 1 \leq l + 2$ (by 2, AddCommutative).
+    Hence the thesis (by LessSuccessor, LessLessEq).
+    Qed.
+    (9) $0 + j \leq l + 2$ and $0 + j < l + 2$ (by 7, ZeroAdd, LessTransitive, LessSuccessor, LessEq).
+    (9a) $l + 2$ and $0$ are natural numbers (by SumNatural, TwoNatural, ZeroNatural).
+    (9b) $0 < 0$ or $0 + j < l + 2$ (by 9).
+
+    (10) $\simple{Z}{W}{j + 1}$ (by 0, 1, 3, 4, 9, 9a, 9b, RangeSimple).
+    (11) $0 < j$ and $j + m \leq l + 2$ (by 1, Two, ZeroLessOne, LessSuccessor, LessTransitive, LessLessEq, 2, LessEqReflexive).
+    (11a) $0 < j$ or $j + m < l + 2$ (by 11).
+    (12) $\simple{U}{V}{m + 1}$ (by 0, 2, 4, 9a, 11, 11a, RangeSimple).
+    (13) $\cyc{Z}{W}{j + 1}$ and $\cyc{U}{V}{m + 1}$ (by 10, 12, SimplePolygon).
+    (14) $j + 1 \neq 0$ and $m + 1 \neq 0$ and $l + 2 \neq 0$ (by SuccessorNonzero, 4, EarIndices).
+    Hence the thesis (by 1, 2, 5, 7, 8, 10, 12, 13, 14).
+  \end{proof}
+
+  \begin{lemma}[PartsTurn]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $\turn{X}{Y}{l + 2}{x}{y} = \turn{Z}{W}{j + 1}{x}{y} + \turn{U}{V}{m + 1}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ (by DiagonalParts).
+    (1) $\cyc{X}{Y}{l + 2}$ and $j + m = l + 2$ and $m$ is a natural number (by PartsFacts, DiagonalParts, DiagonalClearSecond).
+    (1a) $l + 2$ is a natural number and $l + 2 = j + m$ (by 1, SumNatural, TwoNatural).
+    Hence the thesis (by 0, 1, 1a, SplitTurn).
+  \end{proof}
+
+  \begin{lemma}[RangeShoelace]
+    Assume $\rng{Z}{X}{i}{m}$ and $\rng{W}{Y}{i}{m}$.
+    Let $c$ be a real sequence such that $c$ trails $\shterms{X}{Y}$ by $i$.
+    Then $\shoe{Z}{W}{m + 1} = \Sum{c}{m} + ((X(i + m) - X(i)) * (Y(i + m) + Y(i)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\shterms{Z}{W}$ is a real sequence (by ShoelaceTerms).
+    (2) $\shterms{Z}{W}$ agrees with $c$ below $m$ and $\shterms{Z}{W}(m) = (X(i + m) - X(i)) * (Y(i + m) + Y(i))$ (by RangeShoelaceTerms).
+    (3) $\Sum{\shterms{Z}{W}}{m} = \Sum{c}{m}$ (by 1, 2, SumAgree).
+    (4) $\Sum{\shterms{Z}{W}}{m + 1} = \Sum{\shterms{Z}{W}}{m} + \shterms{Z}{W}(m)$ (by 1, SumSuccessor).
+    Hence the thesis (by 2, 3, 4, Shoelace).
+  \end{proof}
+
+  \begin{lemma}[PartsShoelace]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $\shoe{X}{Y}{l + 2} = \shoe{Z}{W}{j + 1} + \shoe{U}{V}{m + 1}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ (by DiagonalParts).
+    (1) $\cyc{X}{Y}{l + 2}$ and $j + m = l + 2$ and $m$ is a natural number (by PartsFacts, DiagonalParts, DiagonalClearSecond).
+    (2) $X(j + m) = X(0)$ and $Y(j + m) = Y(0)$ (by 1, ClosedPolygon).
+    Take a real sequence $f$ such that $f = \shterms{X}{Y}$ (by ShoelaceTerms).
+    Take a real sequence $g'$ such that $g'$ trails $f$ by $0$ (by TrailExists, ZeroNatural).
+
+    Take a real sequence $c'$ such that $c'$ trails $f$ by $j$ (by TrailExists).
+    (3) $\shoe{Z}{W}{j + 1} = \Sum{g'}{j} + ((X(0 + j) - X(0)) * (Y(0 + j) + Y(0)))$ (by 0, RangeShoelace, ZeroNatural).
+    (4) $\shoe{U}{V}{m + 1} = \Sum{c'}{m} + ((X(j + m) - X(j)) * (Y(j + m) + Y(j)))$ (by 0, RangeShoelace).
+    (5) $\Sum{g'}{j} = \Sum{f}{j}$ (by TrailZero, SumAgree).
+    (6) $\Sum{f}{j + m} = \Sum{f}{j} + \Sum{c'}{m}$ (by SumTrailSplit).
+    (7) $0 + j = j$ (by ZeroAdd).
+
+    Take real numbers $A,B,C,E$ such that $A = \Sum{f}{j}$ and $B = \Sum{c'}{m}$ and $C = (X(j) - X(0)) * (Y(j) + Y(0))$ and $E = (X(0) - X(j)) * (Y(0) + Y(j))$ (by RealSequence).
+    (8) $C + E = 0$.
+    Proof.
+    $X(0) - X(j) = -(X(j) - X(0))$ (by NegSub, RealSequence).
+    $Y(0) + Y(j) = Y(j) + Y(0)$ (by AddCommutative).
+
+    $E = -C$ (by NegMul).
+    Hence the thesis (by AddNegative).
+    Qed.
+    (9) $(A + C) + (B + E) = (A + B) + (C + E)$ (by AddShuffle).
+    (10) $\shoe{X}{Y}{l + 2} = \Sum{f}{j + m}$ (by 1, Shoelace).
+    Hence the thesis (by 2, 3, 4, 5, 6, 7, 8, 9, 10, AddZero).
+  \end{proof}
+
+  \begin{lemma}[PartsEdges]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then (for all natural numbers $k$ if $k < j$ then ($\oned{Z}{W}{k}{x}{y}$ iff $\oned{X}{Y}{k}{x}{y}$)) and ($\oned{Z}{W}{j}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$) and (for all natural numbers $i$ if $i < m$ then ($\oned{U}{V}{i}{x}{y}$ iff $\oned{X}{Y}{j + i}{x}{y}$)) and ($\oned{U}{V}{m}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$).
+  \end{lemma}
+  \begin{proof}
+    (0) $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ (by DiagonalParts).
+    (0a) $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0b) $u = X(0)$ and $v = Y(0)$ and $X(l + 2) = u$ and $Y(l + 2) = v$ (by CornerPosition, CornerBasics).
+    (0c) $j + m = l + 2$ and $m$ is a natural number (by PartsFacts, DiagonalParts, DiagonalClearSecond).
+    (0d) $0 + j = j$ (by ZeroAdd).
+    (1) For all natural numbers $k$ if $k < j$ then ($\oned{Z}{W}{k}{x}{y}$ iff $\oned{X}{Y}{k}{x}{y}$).
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < j$.
+    $Z(k) = X(0 + k)$ and $W(k) = Y(0 + k)$ and $Z(k + 1) = X((0 + k) + 1)$ and $W(k + 1) = Y((0 + k) + 1)$ (by 0, RangeEdge, ZeroNatural).
+    $0 + k = k$ (by ZeroAdd).
+    Hence the thesis (by OnEdge).
+    Qed.
+    (2) $\oned{Z}{W}{j}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$.
+    Proof.
+    $Z(j) = X(0 + j)$ and $W(j) = Y(0 + j)$ and $Z(j + 1) = X(0)$ and $W(j + 1) = Y(0)$ (by 0, RangeLastEdge, ZeroNatural).
+
+    $\oned{Z}{W}{j}{x}{y}$ iff $\onseg{c}{d}{u}{v}{x}{y}$ (by 0a, 0b, 0d, OnEdge).
+    Hence the thesis (by OnSegmentSwap).
+    Qed.
+    (3) For all natural numbers $i$ if $i < m$ then ($\oned{U}{V}{i}{x}{y}$ iff $\oned{X}{Y}{j + i}{x}{y}$).
+    Proof.
+    Let $i$ be a natural number. Assume $i < m$.
+    $U(i) = X(j + i)$ and $V(i) = Y(j + i)$ and $U(i + 1) = X((j + i) + 1)$ and $V(i + 1) = Y((j + i) + 1)$ (by 0, 0c, RangeEdge).
+
+    $j + i$ is a natural number (by SumNatural).
+    Hence the thesis (by OnEdge).
+    Qed.
+    (4) $\oned{U}{V}{m}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$.
+    Proof.
+    $U(m) = X(j + m)$ and $V(m) = Y(j + m)$ and $U(m + 1) = X(j)$ and $V(m + 1) = Y(j)$ (by 0, 0c, RangeLastEdge).
+    Hence the thesis (by 0a, 0b, 0c, OnEdge).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[PartsBoundaryFirst]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $\onb{Z}{W}{j + 1}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$).
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k < j$ then ($\oned{Z}{W}{k}{x}{y}$ iff $\oned{X}{Y}{k}{x}{y}$)) and ($\oned{Z}{W}{j}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$) and (for all natural numbers $i$ if $i < m$ then ($\oned{U}{V}{i}{x}{y}$ iff $\oned{X}{Y}{j + i}{x}{y}$)) and ($\oned{U}{V}{m}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$) (by PartsEdges).
+    (0a) $j + m = l + 2$ and $m$ is a natural number and $j < l + 2$ (by PartsFacts, DiagonalParts, DiagonalClearSecond, LessSuccessor, LessTransitive).
+    (1) $\onb{Z}{W}{j + 1}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$).
+    Proof.
+
+    (a) If $\onb{Z}{W}{j + 1}{x}{y}$ then $\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$.
+    Proof.
+    Assume $\onb{Z}{W}{j + 1}{x}{y}$.
+    Take a natural number $k$ such that $k < j + 1$ and $\oned{Z}{W}{k}{x}{y}$ (by OnBoundary).
+    $k \leq j$ (by LessSuccessorLessEq).
+
+    Case $k < j$.
+    $\oned{X}{Y}{k}{x}{y}$ (by 0).
+    Hence the thesis (by Chain, NaturalNonnegative).
+    End.
+    Case $k = j$.
+    Hence the thesis (by 0).
+    End.
+    Hence the thesis (by LessEq).
+    Qed.
+
+    (b) If $\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$ then $\onb{Z}{W}{j + 1}{x}{y}$.
+    Proof.
+    Assume $\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$.
+    Case $\chain{X}{Y}{0}{j}{x}{y}$.
+    Take a natural number $k$ such that $0 \leq k$ and $k < j$ and $\oned{X}{Y}{k}{x}{y}$ (by Chain).
+    $\oned{Z}{W}{k}{x}{y}$ (by 0).
+    $k < j + 1$ (by LessSuccessor, LessTransitive).
+    Hence the thesis (by OnBoundary).
+    End.
+
+    Case $\onseg{u}{v}{c}{d}{x}{y}$.
+    $\oned{Z}{W}{j}{x}{y}$ (by 0).
+
+    $j < j + 1$ (by LessSuccessor).
+    Hence the thesis (by OnBoundary).
+    End.
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[PartsBoundarySecond]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $\onb{U}{V}{m + 1}{x}{y}$ iff ($\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$).
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k < j$ then ($\oned{Z}{W}{k}{x}{y}$ iff $\oned{X}{Y}{k}{x}{y}$)) and ($\oned{Z}{W}{j}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$) and (for all natural numbers $i$ if $i < m$ then ($\oned{U}{V}{i}{x}{y}$ iff $\oned{X}{Y}{j + i}{x}{y}$)) and ($\oned{U}{V}{m}{x}{y}$ iff $\onseg{u}{v}{c}{d}{x}{y}$) (by PartsEdges).
+    (0a) $j + m = l + 2$ and $m$ is a natural number and $j < l + 2$ (by PartsFacts, DiagonalParts, DiagonalClearSecond, LessSuccessor, LessTransitive).
+    (2) $\onb{U}{V}{m + 1}{x}{y}$ iff ($\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$).
+    Proof.
+    (a) If $\onb{U}{V}{m + 1}{x}{y}$ then $\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$.
+
+    Proof.
+    Assume $\onb{U}{V}{m + 1}{x}{y}$.
+    Take a natural number $i$ such that $i < m + 1$ and $\oned{U}{V}{i}{x}{y}$ (by OnBoundary).
+    $i \leq m$ (by LessSuccessorLessEq).
+    Case $i < m$.
+
+    $\oned{X}{Y}{j + i}{x}{y}$ (by 0).
+    $j \leq j + i$ (by NaturalNonnegative, LessEqAdd, AddZero, AddCommutative).
+    $j + i < l + 2$ (by 0a, LessAdd, AddCommutative).
+    Hence the thesis (by Chain, SumNatural).
+    End.
+
+    Case $i = m$.
+    Hence the thesis (by 0).
+    End.
+    Hence the thesis (by LessEq).
+    Qed.
+    (b) If $\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$ then $\onb{U}{V}{m + 1}{x}{y}$.
+
+    Proof.
+    Assume $\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$.
+    Case $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+    Take a natural number $k$ such that $j \leq k$ and $k < l + 2$ and $\oned{X}{Y}{k}{x}{y}$ (by Chain).
+    Take a natural number $i$ such that $i = k - j$ (by DifferenceNatural).
+
+    $j + i = k$ (by AddSubCancel).
+    $i < m$ (by 0a, LessAdd, AddCommutative, AddSubLeft, LessEqLess, NotLessEq, LessTotal).
+    $\oned{U}{V}{i}{x}{y}$ (by 0).
+    $i < m + 1$ (by LessSuccessor, LessTransitive).
+    Hence the thesis (by OnBoundary).
+    End.
+
+    Case $\onseg{u}{v}{c}{d}{x}{y}$.
+    $\oned{U}{V}{m}{x}{y}$ (by 0).
+
+    $m < m + 1$ (by LessSuccessor).
+    Hence the thesis (by OnBoundary).
+    End.
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+    Hence the thesis (by 2).
+  \end{proof}
+
+  \begin{lemma}[PartsBoundaryWhole]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $\onb{X}{Y}{l + 2}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$).
+  \end{lemma}
+  \begin{proof}
+    (0a) $j + m = l + 2$ and $m$ is a natural number and $j < l + 2$ (by PartsFacts, DiagonalParts, DiagonalClearSecond, LessSuccessor, LessTransitive).
+    (3) $\onb{X}{Y}{l + 2}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$).
+    Proof.
+    (a) If $\onb{X}{Y}{l + 2}{x}{y}$ then $\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+    Proof.
+    Assume $\onb{X}{Y}{l + 2}{x}{y}$.
+    Take a natural number $k$ such that $k < l + 2$ and $\oned{X}{Y}{k}{x}{y}$ (by OnBoundary).
+    Hence the thesis (by Chain, NaturalNonnegative, LessTotal, LessEq).
+    Qed.
+
+    (b) If $\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$ then $\onb{X}{Y}{l + 2}{x}{y}$.
+    Proof.
+    Assume $\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+    Take a natural number $k$ such that $\oned{X}{Y}{k}{x}{y}$ and ($k < j$ or $k < l + 2$) (by Chain).
+
+    $k < l + 2$ (by 0a, LessTransitive).
+    Hence the thesis (by OnBoundary).
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[PartsBoundaries]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then ($\onb{Z}{W}{j + 1}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$)) and ($\onb{U}{V}{m + 1}{x}{y}$ iff ($\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$)) and ($\onb{X}{Y}{l + 2}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$)).
+  \end{lemma}
+  \begin{proof}
+    (1) $\onb{Z}{W}{j + 1}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$) (by PartsBoundaryFirst).
+    (2) $\onb{U}{V}{m + 1}{x}{y}$ iff ($\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$) (by PartsBoundarySecond).
+    (3) $\onb{X}{Y}{l + 2}{x}{y}$ iff ($\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$) (by PartsBoundaryWhole).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{definition}[OneOfTwo]
+    $\twopt{x}{y}{a}{b}{c}{d}$ iff ($x = a$ and $y = b$) or ($x = c$ and $y = d$).
+  \end{definition}
+
+  \begin{lemma}[CommonVertex]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Let $i,i'$ be natural numbers.
+    Assume $i \leq j$ and $j \leq i'$ and $i' \leq l + 2$.
+    Assume $X(i) = X(i')$ and $Y(i) = Y(i')$.
+    Then $\twopt{X(i)}{Y(i)}{u}{v}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $\distvx{X}{Y}{l + 2}$ and $X(l + 2) = u$ and $Y(l + 2) = v$ (by CornerBasics).
+    (0b) $2 \leq l$ (by CornerPosition).
+    (0c) $j < l + 2$ (by 0, 0b, EarIndices, LessEqLess, LessTransitive).
+    Case $i' = l + 2$.
+    Hence the thesis (by 0a, OneOfTwo).
+    End.
+
+    Case $i' \neq l + 2$.
+    (a) $i' < l + 2$ and $i < l + 2$ (by 0c, LessEq, LessEqLess).
+    (b) $i = i'$ (by a, 0a, DistinctVertices).
+    (c) $i = j$ (by b, LessEqAntisymmetric).
+    Hence the thesis (by 0, c, OneOfTwo).
+    End.
+    Hence the thesis (by OneOfTwo).
+  \end{proof}
+
+  \begin{theorem}[ChainsMeet]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume ($\chain{X}{Y}{0}{j}{x}{y}$ and $\chain{X}{Y}{j}{l + 2}{x}{y}$) or ($\chain{X}{Y}{0}{j}{x}{y}$ and $\onseg{u}{v}{c}{d}{x}{y}$) or ($\chain{X}{Y}{j}{l + 2}{x}{y}$ and $\onseg{u}{v}{c}{d}{x}{y}$).
+    Then $\twopt{x}{y}{u}{v}{c}{d}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ (by DiagFacts).
+    (0a) $\edgesmeet{X}{Y}{l + 2}$ (by CornerBasics).
+    (0b) $2 \leq l$ (by CornerPosition).
+    (0c) $j < l + 2$ and $l < l + 1$ and $l + 1 < l + 2$ and $l + 2 = (l + 1) + 1$ (by 0, 0b, EarIndices, LessEqLess, LessTransitive).
+    (0x) For all natural numbers $r',r''$ if $r' \leq j$ and $j \leq r''$ and $r'' \leq l + 2$ and $X(r') = X(r'')$ and $Y(r') = Y(r'')$ then $\twopt{X(r')}{Y(r')}{u}{v}{c}{d}$ (by CommonVertex).
+    Case $\chain{X}{Y}{0}{j}{x}{y}$ and $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+
+    Take a natural number $k$ such that $0 \leq k$ and $k < j$ and $\oned{X}{Y}{k}{x}{y}$ (by Chain).
+    Take a natural number $i$ such that $j \leq i$ and $i < l + 2$ and $\oned{X}{Y}{i}{x}{y}$ (by Chain).
+    (a) $k \neq i$ and $k < l + 2$ (by LessLessEq, LessIrreflexive, 0c, LessTransitive).
+    (b) $\endpt{X}{Y}{k}{x}{y}$ and $\endpt{X}{Y}{i}{x}{y}$ (by a, 0a, EdgesMeetAtEnds).
+    (c) $k \leq j$ and $k + 1 \leq j$ (by LessEq, Discrete).
+    (d) $j \leq i + 1$ and $i \leq l + 2$ and $i + 1 \leq l + 2$ (by LessEq, LessSuccessor, LessEqTransitive, Discrete).
+
+    (e) There exists a natural number $k'$ such that $k' \leq j$ and $x = X(k')$ and $y = Y(k')$ (by b, c, EndPoint, SuccessorNatural).
+    (f) There exists a natural number $i'$ such that $j \leq i'$ and $i' \leq l + 2$ and $x = X(i')$ and $y = Y(i')$ (by b, d, EndPoint, SuccessorNatural).
+    Take a natural number $k'$ such that $k' \leq j$ and $x = X(k')$ and $y = Y(k')$ (by e).
+    Take a natural number $i'$ such that $j \leq i'$ and $i' \leq l + 2$ and $x = X(i')$ and $y = Y(i')$ (by f).
+    (g) $X(k') = X(i')$ and $Y(k') = Y(i')$.
+
+    (h) $\twopt{X(k')}{Y(k')}{u}{v}{c}{d}$ (by g, 0x).
+    Hence the thesis (by h, OneOfTwo).
+    End.
+    Case $\chain{X}{Y}{0}{j}{x}{y}$ and $\onseg{u}{v}{c}{d}{x}{y}$.
+    Take a natural number $k$ such that $0 \leq k$ and $k < j$ and $\oned{X}{Y}{k}{x}{y}$ (by Chain).
+    Case $k = 0$.
+
+    $\onseg{u}{v}{w}{z}{x}{y}$ (by CornerEdges).
+    Hence the thesis (by DiagonalSides, OneOfTwo).
+    End.
+    Case $k \neq 0$.
+
+    $1 \leq k$ and $k \leq l$ (by NonzeroPositive, 0, LessEq, LessEqTransitive).
+    Hence the thesis (by DiagonalOff, OneOfTwo).
+    End.
+    Hence the thesis (by OneOfTwo).
+    End.
+    Case $\chain{X}{Y}{j}{l + 2}{x}{y}$ and $\onseg{u}{v}{c}{d}{x}{y}$.
+    Take a natural number $i$ such that $j \leq i$ and $i < l + 2$ and $\oned{X}{Y}{i}{x}{y}$ (by Chain).
+    Case $i = l + 1$.
+
+    $\onseg{p}{q}{u}{v}{x}{y}$ (by CornerEdges).
+    Hence the thesis (by DiagonalSides, OneOfTwo).
+    End.
+    Case $i \neq l + 1$.
+    (a) $i \leq l + 1$ (by 0c, LessSuccessorLessEq, SuccessorNatural).
+    (b) $i \leq l$ (by a, LessEq, LessSuccessorLessEq).
+
+    (c) $1 \leq i$ (by 0, Two, LessSuccessor, LessLessEq, LessEqTransitive, LessEq, OneNatural).
+    Hence the thesis (by b, c, DiagonalOff, OneOfTwo).
+    End.
+    Hence the thesis (by OneOfTwo).
+    End.
+    Hence the thesis (by OneOfTwo).
+  \end{proof}
+
+  \begin{lemma}[PartsVertices]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then (if $\isvx{Z}{W}{j + 1}{x}{y}$ then $\isvx{X}{Y}{l + 2}{x}{y}$) and (if $\isvx{U}{V}{m + 1}{x}{y}$ then $\isvx{X}{Y}{l + 2}{x}{y}$) and $\isvx{Z}{W}{j + 1}{u}{v}$ and $\isvx{Z}{W}{j + 1}{c}{d}$ and $\isvx{U}{V}{m + 1}{u}{v}$ and $\isvx{U}{V}{m + 1}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ (by DiagonalParts).
+    (0a) $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0b) $u = X(0)$ and $v = Y(0)$ and $X(l + 2) = u$ and $Y(l + 2) = v$ (by CornerPosition, CornerBasics).
+    (0c) $j + m = l + 2$ and $m$ is a natural number and $j + 1 < l + 2$ and $m + 1 < l + 2$ (by PartsFacts, DiagonalParts, DiagonalClearSecond).
+    (0d) $0 + j = j$ and $0 + 0 = 0$ and $j + 0 = j$ (by ZeroAdd, AddZero).
+
+    (1) If $\isvx{Z}{W}{j + 1}{x}{y}$ then $\isvx{X}{Y}{l + 2}{x}{y}$.
+    Proof.
+    Assume $\isvx{Z}{W}{j + 1}{x}{y}$.
+    Take a natural number $k$ such that $k < j + 1$ and $x = Z(k)$ and $y = W(k)$ (by IsVertex).
+    $k \leq j$ (by LessSuccessorLessEq).
+    $Z(k) = X(0 + k)$ and $W(k) = Y(0 + k)$ (by 0, RangeOf, ZeroNatural).
+
+    $0 + k = k$ (by ZeroAdd).
+    $k < l + 2$ (by 0c, LessTransitive).
+    Hence the thesis (by IsVertex).
+    Qed.
+    (2) If $\isvx{U}{V}{m + 1}{x}{y}$ then $\isvx{X}{Y}{l + 2}{x}{y}$.
+    Proof.
+
+    Assume $\isvx{U}{V}{m + 1}{x}{y}$.
+    Take a natural number $i$ such that $i < m + 1$ and $x = U(i)$ and $y = V(i)$ (by IsVertex).
+    $i \leq m$ (by LessSuccessorLessEq).
+    $U(i) = X(j + i)$ and $V(i) = Y(j + i)$ (by 0, 0c, RangeOf).
+    Case $i = m$.
+    Then $x = u$ and $y = v$ (by 0b, 0c).
+
+    $0 < l + 2$ (by 0c, NaturalNonnegative, LessEqLess, LessTransitive, LessSuccessor).
+    Hence the thesis (by 0b, IsVertex, ZeroNatural).
+    End.
+    Case $i \neq m$.
+    $i < m$ (by LessEq).
+
+    $j + i < l + 2$ (by 0c, LessAdd, AddCommutative).
+    Hence the thesis (by IsVertex, SumNatural).
+    End.
+    Hence the thesis.
+    Qed.
+    (3) $\isvx{Z}{W}{j + 1}{u}{v}$ and $\isvx{Z}{W}{j + 1}{c}{d}$.
+
+    Proof.
+    $Z(0) = X(0 + 0)$ and $W(0) = Y(0 + 0)$ and $Z(j) = X(0 + j)$ and $W(j) = Y(0 + j)$ (by 0, RangeOf, ZeroNatural, NaturalNonnegative, LessEqReflexive).
+    $0 < j + 1$ and $j < j + 1$ (by NaturalNonnegative, LessSuccessor, LessEqLess).
+    Hence the thesis (by 0a, 0b, 0d, IsVertex, ZeroNatural).
+    Qed.
+    (4) $\isvx{U}{V}{m + 1}{u}{v}$ and $\isvx{U}{V}{m + 1}{c}{d}$.
+
+    Proof.
+    $U(0) = X(j + 0)$ and $V(0) = Y(j + 0)$ and $U(m) = X(j + m)$ and $V(m) = Y(j + m)$ (by 0, 0c, RangeOf, ZeroNatural, NaturalNonnegative, LessEqReflexive).
+    $0 < m + 1$ and $m < m + 1$ (by NaturalNonnegative, LessSuccessor, LessEqLess).
+    Hence the thesis (by 0a, 0b, 0c, 0d, IsVertex, ZeroNatural).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+\section{Near the leftmost vertex}
+
+\noindent
+The point $a$ lies on the side of the diagonal line where $D \cdot
+\det(v,c,\cdot) > 0$, the point $b$ on the other side (\emph{SideSigns}).
+Near $v$, the boundary of $P_1$ consists of the side $[v,b]$ and the diagonal,
+so a point near $v$ on the side of $a$ is not on $P_1$; similarly for $P_2$
+and the side of $b$ (\emph{SectorFreeFirst}, \emph{SectorFreeSecond}). Moving
+such a point in the direction $v - c$ keeps it on its side of the diagonal
+line and brings it strictly left of $v$, where the turning number vanishes
+(\emph{ZeroNearVertex}).
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{definition}[WeaklyLeft]
+    $u$ lies weakly left of $Z$ up to $n$ iff for all natural numbers $k$ if $k \leq n$ then $u \leq Z(k)$.
+  \end{definition}
+
+  \begin{definition}[VertexBoxOff]
+    $\vboxoff{X}{Y}{l}{r}$ iff $0 < r$ and for all natural numbers $k$ if $1 \leq k$ and $k \leq l$ then $\boxoff{X(0)}{Y(0)}{r}{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}$.
+  \end{definition}
+
+  \begin{definition}[SectorFree]
+    $\sectorfree{Z}{W}{n}{u}{v}{c}{d}{r}{s}$ iff for all real numbers $x,y$ if $\near{u}{v}{r}{x}{y}$ and $0 < s * \dt{u}{v}{c}{d}{x}{y}$ then it is wrong that $\onb{Z}{W}{n}{x}{y}$.
+  \end{definition}
+
+  \begin{lemma}[SideSigns]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Then $0 < \dt{p}{q}{u}{v}{w}{z} * \dt{u}{v}{c}{d}{p}{q}$ and $\dt{p}{q}{u}{v}{w}{z} * \dt{u}{v}{c}{d}{w}{z} < 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (1) $0 < D * \dt{p}{q}{u}{v}{c}{d}$ and $0 < D * \dt{u}{v}{w}{z}{c}{d}$ (by ApexFacts).
+    (2) $\dt{u}{v}{c}{d}{p}{q} = \dt{p}{q}{u}{v}{c}{d}$ (by DetCyclic).
+    (3) $\dt{u}{v}{c}{d}{w}{z} = \dt{w}{z}{u}{v}{c}{d}$ (by DetCyclic).
+    (4) $\dt{w}{z}{u}{v}{c}{d} = -\dt{u}{v}{w}{z}{c}{d}$ (by DeterminantSwap).
+    (5) $D * \dt{u}{v}{c}{d}{w}{z} = -(D * \dt{u}{v}{w}{z}{c}{d})$ (by 3, 4, MulNegative).
+    (6) $-(D * \dt{u}{v}{w}{z}{c}{d}) < -0$ (by 1, NegLess).
+    Hence the thesis (by 1, 2, 5, 6, NegZero).
+  \end{proof}
+
+  \begin{lemma}[VertexBox]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$.
+    Then there exists a real number $r$ such that $\vboxoff{X}{Y}{l}{r}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ (by CornerPosition).
+    (0a) $l < l + 1$ and $l + 1 < l + 2$ and $0 < l + 2$ and $l + 2 = (l + 1) + 1$ (by 0, EarIndices).
+    (0b) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (0b1) $X(0)$ and $Y(0)$ are real numbers (by RealSequence, ZeroNatural).
+    Take a real number $r$ such that $0 < r$ and $\boxonly{X}{Y}{l + 2}{X(0)}{Y(0)}{r}$ (by 0b, 0b1, BoxClearance).
+
+    (1) For all natural numbers $k$ if $1 \leq k$ and $k \leq l$ then $\boxoff{X(0)}{Y(0)}{r}{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}$.
+    Proof.
+    Let $k$ be a natural number. Assume $1 \leq k$ and $k \leq l$.
+    (a) $k < l + 2$ (by 0a, LessEqLess, LessTransitive).
+    (b) It is wrong that $\oned{X}{Y}{k}{X(0)}{Y(0)}$.
+
+    Proof.
+    Assume $\oned{X}{Y}{k}{X(0)}{Y(0)}$.
+    (b1) $l + 2$ and $0$ are natural numbers (by SumNatural, TwoNatural, ZeroNatural).
+    Then $k = 0$ or $k + 1 = 0$ or ($0 = 0$ and $k + 1 = l + 2$) (by 0, 0a, a, b1, VertexOnEdge).
+    Then $k + 1 = (l + 1) + 1$ (by 0a, ZeroLessOne, NotLessEq, SuccessorNonzero).
+
+    Then $k = l + 1$ (by SuccessorInjective).
+    Contradiction (by 0a, LessEqLess, LessIrreflexive).
+    Qed.
+    Hence the thesis (by a, b, BoxMeetsOnly).
+    Qed.
+    Hence the thesis (by 1, VertexBoxOff).
+  \end{proof}
+
+  \begin{lemma}[SectorFreeFirst]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$ and $\vboxoff{X}{Y}{l}{r}$.
+    Then $\sectorfree{Z}{W}{j + 1}{u}{v}{c}{d}{r}{\dt{p}{q}{u}{v}{w}{z}}$.
+  \end{lemma}
+  \begin{proof}
+    (0z) For all real numbers $e,f$ if $\onb{Z}{W}{j + 1}{e}{f}$ then $\chain{X}{Y}{0}{j}{e}{f}$ or $\onseg{u}{v}{c}{d}{e}{f}$ (by PartsBoundaryFirst).
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0) $D * \dt{u}{v}{c}{d}{w}{z} < 0$ (by SideSigns).
+    (0a) $2 \leq j$ and $j \leq l$ (by DiagFacts).
+    (0b) $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    (0c) For all natural numbers $k$ if $1 \leq k$ and $k \leq l$ then $\boxoff{u}{v}{r}{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}$ (by 0b, VertexBoxOff).
+    (1) For all real numbers $e,f$ if $\near{u}{v}{r}{e}{f}$ and $0 < D * \dt{u}{v}{c}{d}{e}{f}$ then it is wrong that $\onb{Z}{W}{j + 1}{e}{f}$.
+
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{u}{v}{r}{e}{f}$ and $0 < D * \dt{u}{v}{c}{d}{e}{f}$.
+    Assume $\onb{Z}{W}{j + 1}{e}{f}$.
+    (a) $\chain{X}{Y}{0}{j}{e}{f}$ or $\onseg{u}{v}{c}{d}{e}{f}$ (by 0z).
+    (b) It is wrong that $\onseg{u}{v}{c}{d}{e}{f}$ (by DetOnSegment, MulZero, LessIrreflexive).
+    Take a natural number $k$ such that $0 \leq k$ and $k < j$ and $\oned{X}{Y}{k}{e}{f}$ (by a, b, Chain).
+    Case $k = 0$.
+    (c) $\onseg{u}{v}{w}{z}{e}{f}$ (by CornerEdges).
+
+    Take a real number $\lambda$ such that $0 \leq \lambda$ and $\lambda \leq 1$ and $e = u + (\lambda * (w - u))$ and $f = v + (\lambda * (z - v))$ (by c, OnSegment).
+    (d0) $D * \dt{u}{v}{c}{d}{u + (\lambda * (w - u))}{v + (\lambda * (z - v))} = (D * \dt{u}{v}{c}{d}{u}{v}) + (\lambda * ((D * \dt{u}{v}{c}{d}{w}{z}) - (D * \dt{u}{v}{c}{d}{u}{v})))$ (by ProductAlongSegment).
+    (d) $D * \dt{u}{v}{c}{d}{e}{f} = (D * \dt{u}{v}{c}{d}{u}{v}) + (\lambda * ((D * \dt{u}{v}{c}{d}{w}{z}) - (D * \dt{u}{v}{c}{d}{u}{v})))$ (by d0).
+    (e) $D * \dt{u}{v}{c}{d}{u}{v} = 0$ (by DetAtStart, MulZero).
+
+    (f) $D * \dt{u}{v}{c}{d}{e}{f} = \lambda * (D * \dt{u}{v}{c}{d}{w}{z})$ (by d, e, ZeroAdd, SubZero).
+    (g) $D * \dt{u}{v}{c}{d}{e}{f} \leq 0$ (by 0, f, LessEq, NonpositiveProduct, MulCommutative).
+    Contradiction (by g, NotLessEq).
+    End.
+
+    Case $k \neq 0$.
+    (c) $1 \leq k$ and $k \leq l$ (by NonzeroPositive, 0a, LessEq, LessEqTransitive).
+    (d) $\boxoff{u}{v}{r}{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}$ (by c, 0c).
+    Contradiction (by d, BoxOff, OnEdge).
+    End.
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, SectorFree).
+  \end{proof}
+
+  \begin{lemma}[SectorFreeSecond]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$ and $\vboxoff{X}{Y}{l}{r}$.
+    Then $\sectorfree{U}{V}{m + 1}{u}{v}{c}{d}{r}{-\dt{p}{q}{u}{v}{w}{z}}$.
+  \end{lemma}
+  \begin{proof}
+    (0z) For all real numbers $e,f$ if $\onb{U}{V}{m + 1}{e}{f}$ then $\chain{X}{Y}{j}{l + 2}{e}{f}$ or $\onseg{u}{v}{c}{d}{e}{f}$ (by PartsBoundarySecond).
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0) $0 < D * \dt{u}{v}{c}{d}{p}{q}$ (by SideSigns).
+    (0a) $2 \leq j$ and $j \leq l$ (by DiagFacts).
+    (0b) $u = X(0)$ and $v = Y(0)$ and $2 \leq l$ (by CornerPosition).
+    (0c) For all natural numbers $k$ if $1 \leq k$ and $k \leq l$ then $\boxoff{u}{v}{r}{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}$ (by 0b, VertexBoxOff).
+    (0d) $l + 2 = (l + 1) + 1$ (by 0b, EarIndices).
+    (1) For all real numbers $e,f$ if $\near{u}{v}{r}{e}{f}$ and $0 < (-D) * \dt{u}{v}{c}{d}{e}{f}$ then it is wrong that $\onb{U}{V}{m + 1}{e}{f}$.
+
+    Proof.
+    Let $e,f$ be real numbers. Assume $\near{u}{v}{r}{e}{f}$ and $0 < (-D) * \dt{u}{v}{c}{d}{e}{f}$.
+    Assume $\onb{U}{V}{m + 1}{e}{f}$.
+    (a) $\chain{X}{Y}{j}{l + 2}{e}{f}$ or $\onseg{u}{v}{c}{d}{e}{f}$ (by 0z).
+    (b) It is wrong that $\onseg{u}{v}{c}{d}{e}{f}$ (by DetOnSegment, MulZero, LessIrreflexive).
+    Take a natural number $i$ such that $j \leq i$ and $i < l + 2$ and $\oned{X}{Y}{i}{e}{f}$ (by a, b, Chain).
+    Case $i = l + 1$.
+    (c) $\onseg{p}{q}{u}{v}{e}{f}$ (by CornerEdges).
+    Take a real number $\lambda$ such that $0 \leq \lambda$ and $\lambda \leq 1$ and $e = p + (\lambda * (u - p))$ and $f = q + (\lambda * (v - q))$ (by c, OnSegment).
+
+    (d0) $D * \dt{u}{v}{c}{d}{p + (\lambda * (u - p))}{q + (\lambda * (v - q))} = (D * \dt{u}{v}{c}{d}{p}{q}) + (\lambda * ((D * \dt{u}{v}{c}{d}{u}{v}) - (D * \dt{u}{v}{c}{d}{p}{q})))$ (by ProductAlongSegment).
+    (d) $D * \dt{u}{v}{c}{d}{e}{f} = (D * \dt{u}{v}{c}{d}{p}{q}) + (\lambda * ((D * \dt{u}{v}{c}{d}{u}{v}) - (D * \dt{u}{v}{c}{d}{p}{q})))$ (by d0).
+    (e) $D * \dt{u}{v}{c}{d}{u}{v} = 0$ (by DetAtStart, MulZero).
+    (f) $0 \leq D * \dt{u}{v}{c}{d}{e}{f}$ (by 0, d, e, LessEq, LessEqReflexive, ConvexLower).
+    (g) $(-D) * \dt{u}{v}{c}{d}{e}{f} = -(D * \dt{u}{v}{c}{d}{e}{f})$ (by NegMul).
+    (h) $-(D * \dt{u}{v}{c}{d}{e}{f}) \leq -0$ (by f, NegLessEq).
+    Contradiction (by g, h, NegZero, NotLessEq).
+    End.
+    Case $i \neq l + 1$.
+
+    (c) $i \leq l + 1$ (by 0d, LessSuccessorLessEq, SuccessorNatural).
+    (d) $i \leq l$ (by c, LessEq, LessSuccessorLessEq).
+    (e) $1 \leq i$ (by 0a, Two, LessSuccessor, LessLessEq, LessEqTransitive, LessEq, OneNatural).
+    (f) $\boxoff{u}{v}{r}{X(i)}{Y(i)}{X(i + 1)}{Y(i + 1)}$ (by d, e, 0c).
+    Contradiction (by f, BoxOff, OnEdge).
+    End.
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, SectorFree).
+  \end{proof}
+
+  \begin{lemma}[DetAlongDirection]
+    $\dt{u}{v}{c}{d}{x + (g * (c - u))}{y + (g * (d - v))} = \dt{u}{v}{c}{d}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $A,B$ such that $A = g * (c - u)$ and $B = g * (d - v)$.
+    (1) $\dt{u}{v}{c}{d}{x + A}{y + B} = \dt{u}{v}{c}{d}{x}{y} + ((A * (v - d)) + (B * (c - u)))$ (by DetShift).
+    (2) $B * (c - u) = A * (d - v)$ (by MulAssociative, MulCommutative).
+    (3) $(A * (v - d)) + (A * (d - v)) = A * ((v - d) + (d - v))$ (by Distributive).
+    (4) $(v - d) + (d - v) = 0$ (by NegSub, AddNegative).
+    Hence the thesis (by 1, 2, 3, 4, MulZero, AddZero).
+  \end{proof}
+
+  \begin{lemma}[NearShiftBound]
+    Let $\rho,h,h',k$ be real numbers.
+    Assume $\near{u}{v}{\rho}{x}{y}$ and $\abs{h} \leq k$ and $\abs{h'} \leq k$ and $\rho + k \leq r$.
+    Then $\near{u}{v}{r}{x + h}{y + h'}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x - u \leq \rho$ and $u - x \leq \rho$ and $y - v \leq \rho$ and $v - y \leq \rho$ (by Near).
+    (2) $h \leq k$ and $-h \leq k$ and $h' \leq k$ and $-h' \leq k$ (by AbsUpperBound, LessEqTransitive).
+    (3) $(x + h) - u = (x - u) + h$ and $(y + h') - v = (y - v) + h'$ (by AddAssociative, AddCommutative).
+    (4) $u - (x + h) = (u - x) + (-h)$ and $v - (y + h') = (v - y) + (-h')$ (by NegAdd, AddAssociative).
+    (5) $(x - u) + h \leq \rho + k$ and $(u - x) + (-h) \leq \rho + k$ (by 1, 2, LessEqAddBoth).
+    (6) $(y - v) + h' \leq \rho + k$ and $(v - y) + (-h') \leq \rho + k$ (by 1, 2, LessEqAddBoth).
+    Hence the thesis (by 3, 4, 5, 6, LessEqTransitive, Near).
+  \end{proof}
+
+  \begin{definition}[ZeroNear]
+    Let $\rho$ be a real number.
+    $\zeronear{Z}{W}{n}{u}{v}{c}{d}{s}{\rho}$ iff for all real numbers $x,y$ if $\near{u}{v}{\rho}{x}{y}$ and $0 < s * \dt{u}{v}{c}{d}{x}{y}$ then $\turn{Z}{W}{n}{x}{y} = 0$.
+  \end{definition}
+
+  \begin{definition}[ZeroNearPremises]
+    $\znprem{Z}{W}{n}{u}{v}{c}{d}{r}{s}$ iff $n \neq 0$ and $\cyc{Z}{W}{n}$ and $u$ lies weakly left of $Z$ up to $n$ and $u < c$ and $0 < r$ and $\sectorfree{Z}{W}{n}{u}{v}{c}{d}{r}{s}$.
+  \end{definition}
+
+  \begin{theorem}[ZeroNearVertex]
+    Assume $\znprem{Z}{W}{n}{u}{v}{c}{d}{r}{s}$.
+    Then there exists a real number $\rho$ such that $0 < \rho$ and $\zeronear{Z}{W}{n}{u}{v}{c}{d}{s}{\rho}$.
+  \end{theorem}
+  \begin{proof}
+    (0p) $n \neq 0$ and $\cyc{Z}{W}{n}$ and $u$ lies weakly left of $Z$ up to $n$ and $u < c$ and $0 < r$ and $\sectorfree{Z}{W}{n}{u}{v}{c}{d}{r}{s}$ (by ZeroNearPremises).
+    Take a real number $K$ such that $K = (\abs{c - u} + \abs{d - v}) + 1$.
+    (1) $0 < K$ and $\abs{c - u} \leq K$ and $\abs{d - v} \leq K$.
+    Proof.
+    (1a) $0 \leq \abs{c - u}$ and $0 \leq \abs{d - v}$ and $0 \leq 1$ (by AbsNonnegative, ZeroLessOne, LessEq).
+    (1b) $0 \leq \abs{d - v} + 1$ and $0 \leq \abs{c - u} + 1$ (by 1a, SumNonnegativeReals).
+
+    (1c) $\abs{c - u} + 0 \leq \abs{c - u} + (\abs{d - v} + 1)$ and $\abs{d - v} + 0 \leq \abs{d - v} + (\abs{c - u} + 1)$ (by 1b, LessEqAdd, AddCommutative).
+    (1d) $\abs{c - u} + (\abs{d - v} + 1) = K$ and $\abs{d - v} + (\abs{c - u} + 1) = K$ (by AddAssociative, AddCommutative).
+    (1e) $0 < K$ (by 1a, SumNonnegativeReals, LessSuccessor, LessEqLess).
+    Hence the thesis (by 1c, 1d, 1e, AddZero).
+    Qed.
+
+    (2) $0 < c - u$ and $c - u \neq 0$ (by LessSub, LessIrreflexive).
+    Take a real number $\theta$ such that $\theta = \frac{2}{c - u}$.
+    (3) $(c - u) * \theta = 2$ (by 2, FractionMul).
+    (4) $0 < \theta$ (by 2, 3, TwoPositive, LessEq, PositiveFactor, MulZero, LessIrreflexive).
+    Take a real number $L$ such that $L = 1 + (\theta * K)$.
+    (5) $0 < L$ and $L \neq 0$ (by 1, 4, PositiveProduct, ZeroLessOne, LessAdd, ZeroAdd, LessTransitive, LessIrreflexive).
+    Take a real number $\rho$ such that $\rho = \frac{r}{L}$.
+    (6) $L * \rho = r$ (by 5, FractionMul).
+
+    (7) $0 < \rho$ (by 5, 6, LessEq, PositiveFactor, MulZero, LessIrreflexive).
+    Take a real number $g$ such that $g = \rho * \theta$.
+    (8) $0 \leq g$ and $g * (c - u) = 2 * \rho$ (by 3, 4, 7, PositiveProduct, LessEq, MulAssociative, MulCommutative).
+    (9) $\rho + (g * K) = r$.
+    Proof.
+    $\rho + (g * K) = \rho * (1 + (\theta * K))$ (by Distributive, MulOne, MulAssociative).
+    Hence the thesis (by 6, MulCommutative).
+    Qed.
+    (10) $\rho \leq r$ (by 1, 8, 9, ProductNonnegative, LessEq, LessEqAdd, AddZero, AddCommutative).
+
+    (11) For all real numbers $x,y$ if $\near{u}{v}{\rho}{x}{y}$ and $0 < s * \dt{u}{v}{c}{d}{x}{y}$ then $\turn{Z}{W}{n}{x}{y} = 0$.
+    Proof.
+    Let $x,y$ be real numbers. Assume $\near{u}{v}{\rho}{x}{y}$ and $0 < s * \dt{u}{v}{c}{d}{x}{y}$.
+    (a) $\abs{(-g) * (c - u)} \leq g * K$ and $\abs{(-g) * (d - v)} \leq g * K$.
+
+    Proof.
+    $\abs{-g} = g$ (by 8, AbsNeg, AbsNonnegativeArgument).
+    $\abs{(-g) * (c - u)} = g * \abs{c - u}$ and $\abs{(-g) * (d - v)} = g * \abs{d - v}$ (by AbsMul).
+    Hence the thesis (by 1, 8, LessEqMul).
+    Qed.
+
+    (b0) $\rho + (g * K) \leq r$ (by 9, LessEqReflexive).
+    (b0a) $(-g) * (c - u)$, $(-g) * (d - v)$ and $g * K$ are real numbers.
+    (b1) $\near{u}{v}{r}{x + ((-g) * (c - u))}{y + ((-g) * (d - v))}$ (by a, b0, b0a, NearShiftBound).
+    Take real numbers $x',y'$ such that $x' = x + ((-g) * (c - u))$ and $y' = y + ((-g) * (d - v))$.
+    (b) $\near{u}{v}{r}{x'}{y'}$ (by b1).
+
+    (c) $\near{u}{v}{r}{x}{y}$ (by 10, NearSmaller).
+    (d) $x' < u$.
+    Proof.
+    (d1) $(-g) * (c - u) = -(2 * \rho)$ (by 8, NegMul).
+    (d2) $x \leq u + \rho$ (by Near, BoundAbove).
+
+    (d2a) $x' = x + (-(2 * \rho))$ (by d1).
+    (d2b) $x + (-(2 * \rho)) \leq (u + \rho) + (-(2 * \rho))$ (by d2, LessEqAdd).
+    (d3) $x' \leq (u + \rho) - (2 * \rho)$ (by d2a, d2b).
+    (d4) $(u + \rho) - (2 * \rho) = u - \rho$ (by Double, SubSub, AddSub).
+    (d5a) $-\rho < 0$ (by 7, NegLess, NegZero).
+    (d5b) $(-\rho) + u < 0 + u$ (by d5a, LessAdd).
+
+    (d5c) $(-\rho) + u = u - \rho$ and $0 + u = u$ (by AddCommutative, ZeroAdd).
+    (d5) $u - \rho < u$ (by d5b, d5c).
+    Hence the thesis (by d3, d4, d5, LessEqLess).
+    Qed.
+    (e) $\avd{Z}{W}{n}{x}{y}{x'}{y'}$.
+    Proof.
+
+    Let $x'',y''$ be real numbers. Assume $\onseg{x}{y}{x'}{y'}{x''}{y''}$.
+    Take a real number $\lambda$ such that $0 \leq \lambda$ and $\lambda \leq 1$ and $x'' = x + (\lambda * (x' - x))$ and $y'' = y + (\lambda * (y' - y))$ (by OnSegment).
+    (e1) $x' - x = (-g) * (c - u)$ and $y' - y = (-g) * (d - v)$ (by AddSubLeft).
+    (e2) $x'' = x + ((\lambda * (-g)) * (c - u))$ and $y'' = y + ((\lambda * (-g)) * (d - v))$ (by e1, MulAssociative).
+    (e3) $\dt{u}{v}{c}{d}{x''}{y''} = \dt{u}{v}{c}{d}{x}{y}$ (by e2, DetAlongDirection).
+    (e4) $\near{u}{v}{r}{x''}{y''}$ (by b, c, NearConvex).
+    Hence it is wrong that $\onb{Z}{W}{n}{x''}{y''}$ (by e3, e4, SectorFree).
+    Qed.
+    (f) $\turn{Z}{W}{n}{x}{y} = \turn{Z}{W}{n}{x'}{y'}$ (by e, SegmentConstancy, Avoids).
+
+    (g) $x'$ lies left of $Z$ up to $n$.
+    Proof.
+    Let $k$ be a natural number. Assume $k \leq n$.
+
+    $u \leq Z(k)$ (by WeaklyLeft).
+    Hence $x' < Z(k)$ (by d, LessLessEq).
+    Qed.
+    Hence the thesis (by f, g, TurnLeft).
+    Qed.
+    (12) $\zeronear{Z}{W}{n}{u}{v}{c}{d}{s}{\rho}$ (by 11, ZeroNear).
+    Hence the thesis (by 7, 12).
+  \end{proof}
+\end{forthel}
+
+
+\section{Each chain lies outside the other part}
+
+\noindent
+The points of the first chain other than $v$ and $c$ do not lie on $P_2$, so
+the turning number of $P_2$ is constant along the first chain without its
+end points (\emph{WalkFirst}); near $v$ it vanishes (\emph{ZeroNearVertex}),
+so it vanishes on the whole chain (\emph{ChainZeroFirst}). In the same way the
+turning number of $P_1$ vanishes on the second chain (\emph{ChainZeroSecond}).
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{lemma}[SegmentEndInside]
+    Assume $\onseg{e}{f}{g}{h}{x}{y}$ and $\onseg{e}{f}{x}{y}{g}{h}$.
+    Then $x = g$ and $y = h$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $x = e + (t * (g - e))$ and $y = f + (t * (h - f))$ (by OnSegment).
+    Take a real number $r$ such that $0 \leq r$ and $r \leq 1$ and $g = e + (r * (x - e))$ and $h = f + (r * (y - f))$ (by OnSegment).
+    Hence the thesis (by SubsegmentEnd).
+  \end{proof}
+
+  \begin{lemma}[VertexOffMiddle]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$.
+    Assume $1 \leq k$ and $k \leq l$.
+    Then it is wrong that $\oned{X}{Y}{k}{u}{v}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    (0a) $l < l + 1$ and $l + 1 < l + 2$ and $0 < l + 2$ and $l + 2 = (l + 1) + 1$ (by 0, EarIndices).
+    (1) $k < l + 2$ (by 0a, LessEqLess, LessTransitive).
+    Assume $\oned{X}{Y}{k}{u}{v}$.
+    (1a) $\oned{X}{Y}{k}{X(0)}{Y(0)}$ (by 0).
+
+    (1b) $l + 2$ and $0$ are natural numbers (by SumNatural, TwoNatural, ZeroNatural).
+    Then $k = 0$ or $k + 1 = 0$ or ($0 = 0$ and $k + 1 = l + 2$) (by 0, 0a, 1, 1a, 1b, VertexOnEdge).
+    Then $k + 1 = (l + 1) + 1$ (by 0a, ZeroLessOne, NotLessEq, SuccessorNonzero).
+    Then $k = l + 1$ (by SuccessorInjective).
+    Contradiction (by 0a, LessEqLess, LessIrreflexive).
+  \end{proof}
+
+  \begin{lemma}[ApexOnEdge]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $k < l + 2$ and $\oned{X}{Y}{k}{c}{d}$.
+    Then $k = j$ or $k + 1 = j$.
+  \end{lemma}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ (by CornerPosition).
+    (0b) $j < l + 2$ and $j \neq 0$ (by 0, 0a, EarIndices, LessEqLess, LessTransitive, Two, ZeroLessOne, LessSuccessor, LessLessEq, LessIrreflexive).
+    (0c) $\oned{X}{Y}{k}{X(j)}{Y(j)}$ (by 0).
+    (0d) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (1) $k = j$ or $k + 1 = j$ or ($j = 0$ and $k + 1 = l + 2$) (by 0a, 0b, 0c, 0d, VertexOnEdge).
+    Hence the thesis (by 0b, 1).
+  \end{proof}
+
+  \begin{lemma}[ChainOffFirst]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\chain{X}{Y}{0}{j}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    Then it is wrong that $\onb{U}{V}{m + 1}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\onb{U}{V}{m + 1}{x}{y}$.
+    Then $\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$ (by PartsBoundarySecond).
+    Then $\twopt{x}{y}{u}{v}{c}{d}$ (by ChainsMeet).
+    Contradiction (by OneOfTwo).
+  \end{proof}
+
+  \begin{lemma}[ChainOffSecond]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\chain{X}{Y}{j}{l + 2}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    Then it is wrong that $\onb{Z}{W}{j + 1}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Assume $\onb{Z}{W}{j + 1}{x}{y}$.
+    Then $\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$ (by PartsBoundaryFirst).
+    Then $\twopt{x}{y}{u}{v}{c}{d}$ (by ChainsMeet).
+    Contradiction (by OneOfTwo).
+  \end{proof}
+
+  \begin{theorem}[WalkFirst]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    For all natural numbers $k$ if $k < j$ then for all real numbers $x,y$ if $\oned{X}{Y}{k}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ then $\turn{U}{V}{m + 1}{x}{y} = \turn{U}{V}{m + 1}{w}{z}$.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $u = X(0)$ and $v = Y(0)$ and $w = X(1)$ and $z = Y(1)$ (by CornerPosition).
+    (0b) $\cyc{U}{V}{m + 1}$ and $m + 1 \neq 0$ (by PartsFacts).
+    (0c) $\distvx{X}{Y}{l + 2}$ (by CornerBasics).
+    (0d) $j < l + 2$ (by 0, 0a, EarIndices, LessEqLess, LessTransitive).
+
+    (0e) It is wrong that $\onseg{u}{v}{w}{z}{c}{d}$ (by ApexFacts).
+    Let $k$ be a natural number. Assume $k < j$.
+    Let $x,y$ be real numbers. Assume $\oned{X}{Y}{k}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    (1) $\chain{X}{Y}{0}{j}{x}{y}$ (by Chain, NaturalNonnegative).
+    Case $k = 0$.
+
+    (a) $\onseg{u}{v}{w}{z}{x}{y}$ (by CornerEdges).
+    (b) $\avd{U}{V}{m + 1}{w}{z}{x}{y}$.
+    Proof.
+    Let $x',y'$ be real numbers. Assume $\onseg{w}{z}{x}{y}{x'}{y'}$.
+    (b1) $\onseg{u}{v}{w}{z}{x'}{y'}$ (by a, OnSegmentEnd, OnSegmentSub).
+
+    (b2) $\oned{X}{Y}{0}{x'}{y'}$ (by b1, CornerEdges).
+    (b3) $\chain{X}{Y}{0}{j}{x'}{y'}$ (by b2, 0, Chain, ZeroNatural, NaturalNonnegative, Two, ZeroLessOne, LessSuccessor, LessTransitive, LessLessEq, LessEqReflexive).
+    (b4) It is wrong that ($x' = c$ and $y' = d$) (by b1, 0e).
+    (b5) It is wrong that ($x' = u$ and $y' = v$).
+    Proof.
+
+    Assume $x' = u$ and $y' = v$.
+    (c1) $\onseg{w}{z}{u}{v}{x}{y}$ (by a, OnSegmentSwap).
+    (c2) $\onseg{w}{z}{x}{y}{u}{v}$ (by c1).
+    Then $x = u$ and $y = v$ (by c1, c2, SegmentEndInside).
+
+    Contradiction.
+    Qed.
+    (b6) It is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ (by b4, b5, OneOfTwo).
+    Hence it is wrong that $\onb{U}{V}{m + 1}{x'}{y'}$ (by b3, b6, ChainOffFirst).
+    Qed.
+    Hence the thesis (by b, 0b, SegmentConstancy, Avoids).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $i$ such that $i = k - 1$ (by Predecessor).
+    (a) $k = i + 1$ and $i < k$ (by SubAdd, LessSuccessor).
+    (b) $i \prec k$ (by a, InductionOrder).
+    (c) $i < j$ (by a, LessTransitive).
+
+    (d) $1 \leq k$ and $k \leq l$ (by NonzeroPositive, 0, LessEq, LessEqTransitive).
+    (e) $k < l + 2$ (by 0d, LessTransitive).
+    (f) $\oned{X}{Y}{i}{X(k)}{Y(k)}$ (by a, OnEdge, OnSegmentEnd, RealSequence).
+    (g) It is wrong that $\twopt{X(k)}{Y(k)}{u}{v}{c}{d}$.
+    Proof.
+
+    Assume $\twopt{X(k)}{Y(k)}{u}{v}{c}{d}$.
+    (g0) ($X(k) = u$ and $Y(k) = v$) or ($X(k) = c$ and $Y(k) = d$) (by OneOfTwo).
+    Case $X(k) = u$ and $Y(k) = v$.
+    (g1) $X(k) = X(0)$ and $Y(k) = Y(0)$ (by 0a).
+    (g2) $0 < l + 2$ and $0$ is a natural number (by 0d, NaturalNonnegative, LessEqLess, ZeroNatural).
+
+    (g3) $k = 0$ (by 0c, e, g1, g2, DistinctVertices).
+    Contradiction.
+    End.
+    Case $X(k) = c$ and $Y(k) = d$.
+    (g1) $X(k) = X(j)$ and $Y(k) = Y(j)$ (by 0).
+
+    (g3) $k = j$ (by 0c, 0d, e, g1, DistinctVertices).
+    Contradiction (by LessIrreflexive).
+    End.
+    Hence the thesis.
+    Qed.
+
+    (h) $\turn{U}{V}{m + 1}{X(k)}{Y(k)} = \turn{U}{V}{m + 1}{w}{z}$ (by b, c, f, g, RealSequence).
+    (i) $\avd{U}{V}{m + 1}{X(k)}{Y(k)}{x}{y}$.
+    Proof.
+    Let $x',y'$ be real numbers. Assume $\onseg{X(k)}{Y(k)}{x}{y}{x'}{y'}$.
+    (i1) $\onseg{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{x}{y}$ (by OnEdge).
+
+    (i2) $\onseg{X(k)}{Y(k)}{X(k + 1)}{Y(k + 1)}{x'}{y'}$ (by i1, OnSegmentStart, OnSegmentSub, RealSequence, SuccessorNatural).
+    (i3) $\oned{X}{Y}{k}{x'}{y'}$ (by i2, OnEdge).
+    (i4) $\chain{X}{Y}{0}{j}{x'}{y'}$ (by i3, Chain, NaturalNonnegative).
+    (i5) It is wrong that ($x' = u$ and $y' = v$) (by d, i3, VertexOffMiddle).
+    (i6) It is wrong that ($x' = c$ and $y' = d$).
+
+    Proof.
+    Assume $x' = c$ and $y' = d$.
+    (j1) $k = j$ or $k + 1 = j$ (by e, i3, ApexOnEdge).
+    (j2) $k + 1 = j$ (by j1, LessIrreflexive).
+    (j3) $c = X(k + 1)$ and $d = Y(k + 1)$ (by 0, j2).
+
+    (j4) $\onseg{X(k)}{Y(k)}{x}{y}{X(k + 1)}{Y(k + 1)}$ (by j3).
+    Then $x = X(k + 1)$ and $y = Y(k + 1)$ (by i1, j4, SegmentEndInside, RealSequence, SuccessorNatural).
+    Contradiction (by j3).
+    Qed.
+    (i7) It is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ (by i5, i6, OneOfTwo).
+    Hence it is wrong that $\onb{U}{V}{m + 1}{x'}{y'}$ (by i4, i7, ChainOffFirst).
+    Qed.
+
+    (j) $\turn{U}{V}{m + 1}{X(k)}{Y(k)} = \turn{U}{V}{m + 1}{x}{y}$ (by i, 0b, SegmentConstancy, Avoids, RealSequence).
+    Hence the thesis (by h, j).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{theorem}[WalkSecond]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    For all natural numbers $i$ if $j + i \leq l + 1$ then for all real numbers $x,y$ if $\oned{X}{Y}{j + i}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ then $\turn{Z}{W}{j + 1}{x}{y} = \turn{Z}{W}{j + 1}{X(j + 1)}{Y(j + 1)}$.
+  \end{theorem}
+  \begin{proof}[by induction on $i$]
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $\simple{X}{Y}{l + 2}$ and $2 \leq l$ and $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    (0b) $\cyc{Z}{W}{j + 1}$ and $j + 1 \neq 0$ (by PartsFacts).
+    (0c) $\distvx{X}{Y}{l + 2}$ and $X(l + 2) = u$ and $Y(l + 2) = v$ (by CornerBasics).
+    (0d) $j < l + 2$ and $l < l + 1$ and $l + 1 < l + 2$ and $l + 2 = (l + 1) + 1$ (by 0, 0a, EarIndices, LessEqLess, LessTransitive).
+    (0e) $1 \leq j$ (by 0, Two, LessSuccessor, LessLessEq, LessEq, OneNatural).
+
+    Let $i$ be a natural number. Assume $j + i \leq l + 1$.
+    Let $x,y$ be real numbers. Assume $\oned{X}{Y}{j + i}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    (1) $j + i < l + 2$ (by 0d, LessEqLess).
+    (1a0) $j + 0 \leq j + i$ (by NaturalNonnegative, LessEqAdd, AddCommutative).
+    (1a) $j \leq j + i$ and $j + i$ is a natural number (by 1a0, AddZero, SumNatural).
+    (2) $\chain{X}{Y}{j}{l + 2}{x}{y}$ (by 1, 1a, Chain).
+    Case $i = 0$.
+
+    (a) $j + 0 = j$ (by AddZero).
+    (b) $\oned{X}{Y}{j}{x}{y}$ (by a).
+    (c) $\onseg{c}{d}{X(j + 1)}{Y(j + 1)}{x}{y}$ (by 0, b, OnEdge).
+    (d) $\avd{Z}{W}{j + 1}{X(j + 1)}{Y(j + 1)}{x}{y}$.
+    Proof.
+    Let $x',y'$ be real numbers. Assume $\onseg{X(j + 1)}{Y(j + 1)}{x}{y}{x'}{y'}$.
+
+    (d1) $\onseg{X(j + 1)}{Y(j + 1)}{c}{d}{x}{y}$ (by c, OnSegmentSwap).
+    (d2) $\onseg{X(j + 1)}{Y(j + 1)}{c}{d}{x'}{y'}$ (by d1, OnSegmentStart, OnSegmentSub, RealSequence, SuccessorNatural).
+    (d3) $\oned{X}{Y}{j}{x'}{y'}$ (by 0, d2, OnSegmentSwap, OnEdge).
+    (d4) $\chain{X}{Y}{j}{l + 2}{x'}{y'}$ (by d3, 0d, Chain, LessEqReflexive).
+    (d5) It is wrong that ($x' = u$ and $y' = v$) (by 0, 0e, d3, VertexOffMiddle).
+    (d6) It is wrong that ($x' = c$ and $y' = d$).
+    Proof.
+
+    Assume $x' = c$ and $y' = d$.
+    (e1) $\onseg{X(j + 1)}{Y(j + 1)}{x}{y}{c}{d}$.
+    Then $x = c$ and $y = d$ (by d1, e1, SegmentEndInside, RealSequence, SuccessorNatural).
+
+    Contradiction.
+    Qed.
+    (d7) It is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ (by d5, d6, OneOfTwo).
+    Hence it is wrong that $\onb{Z}{W}{j + 1}{x'}{y'}$ (by d4, d7, ChainOffSecond).
+    Qed.
+    Hence the thesis (by d, 0b, SegmentConstancy, Avoids, RealSequence, SuccessorNatural).
+    End.
+
+    Case $i \neq 0$.
+    Take a natural number $i'$ such that $i' = i - 1$ (by Predecessor).
+    (a) $i = i' + 1$ and $i' < i$ (by SubAdd, LessSuccessor).
+    (b) $i' \prec i$ (by a, InductionOrder).
+
+    (c) $j + i = (j + i') + 1$ (by a, AddAssociative).
+    (d) $j + i' \leq l + 1$ (by c, LessSuccessor, LessLessEq, LessEq).
+    (e) $\oned{X}{Y}{j + i'}{X(j + i)}{Y(j + i)}$ (by c, OnEdge, OnSegmentEnd, RealSequence, SumNatural).
+    (f) It is wrong that $\twopt{X(j + i)}{Y(j + i)}{u}{v}{c}{d}$.
+    Proof.
+    Assume $\twopt{X(j + i)}{Y(j + i)}{u}{v}{c}{d}$.
+
+    (g0) ($X(j + i) = u$ and $Y(j + i) = v$) or ($X(j + i) = c$ and $Y(j + i) = d$) (by OneOfTwo).
+    (f1) $j + i \neq j$ (by a, AddCancelLeft, SuccessorNonzero, AddZero).
+    (f2a) $j \leq j + i$ (by NaturalNonnegative, LessEqAdd, AddZero).
+    (f2b) $1 \leq j + i$ (by 0e, f2a, LessEqTransitive).
+    (f2) $j + i \neq 0$ (by f2b, ZeroLessOne, NotLessEq).
+    Case $X(j + i) = u$ and $Y(j + i) = v$.
+    (h1) $X(j + i) = X(0)$ and $Y(j + i) = Y(0)$ (by 0a).
+
+    (h2) $0 < l + 2$ (by 0d, NaturalNonnegative, LessEqLess).
+    (h2a) $0$ and $j + i$ are natural numbers (by ZeroNatural, SumNatural).
+    (h3) $j + i = 0$ (by 0c, 1, h1, h2, h2a, DistinctVertices).
+    Contradiction (by f2, h3).
+    End.
+    Case $X(j + i) = c$ and $Y(j + i) = d$.
+
+    (h1) $X(j + i) = X(j)$ and $Y(j + i) = Y(j)$ (by 0).
+    (h2) $j + i$ is a natural number (by SumNatural).
+    (h3) $j + i = j$ (by 0c, 0d, 1, h1, h2, DistinctVertices).
+    Contradiction (by f1, h3).
+    End.
+    Hence the thesis.
+    Qed.
+
+    (g) $\turn{Z}{W}{j + 1}{X(j + i)}{Y(j + i)} = \turn{Z}{W}{j + 1}{X(j + 1)}{Y(j + 1)}$ (by b, d, e, f, RealSequence, SumNatural).
+    (h) $\avd{Z}{W}{j + 1}{X(j + i)}{Y(j + i)}{x}{y}$.
+    Proof.
+    Let $x',y'$ be real numbers. Assume $\onseg{X(j + i)}{Y(j + i)}{x}{y}{x'}{y'}$.
+    (h1) $\onseg{X(j + i)}{Y(j + i)}{X((j + i) + 1)}{Y((j + i) + 1)}{x}{y}$ (by OnEdge).
+    (h1a) $\onseg{X(j + i)}{Y(j + i)}{X((j + i) + 1)}{Y((j + i) + 1)}{X(j + i)}{Y(j + i)}$ (by OnSegmentStart, RealSequence, SumNatural, SuccessorNatural).
+
+    (h1b) $X(j + i)$, $Y(j + i)$, $X((j + i) + 1)$ and $Y((j + i) + 1)$ are real numbers (by RealSequence, SumNatural, SuccessorNatural).
+    (h2) $\onseg{X(j + i)}{Y(j + i)}{X((j + i) + 1)}{Y((j + i) + 1)}{x'}{y'}$ (by h1, h1a, h1b, OnSegmentSub).
+    (h3) $\oned{X}{Y}{j + i}{x'}{y'}$ (by h2, OnEdge).
+    (h4) $\chain{X}{Y}{j}{l + 2}{x'}{y'}$ (by h3, 1, 1a, Chain).
+    (h5) It is wrong that ($x' = c$ and $y' = d$).
+    Proof.
+    Assume $x' = c$ and $y' = d$.
+
+    (h5a) $\oned{X}{Y}{j + i}{c}{d}$ (by h3).
+    Then $j + i = j$ or $(j + i) + 1 = j$ (by 1, 1a, h5a, ApexOnEdge).
+    Contradiction (by a, AddCancelLeft, SuccessorNonzero, AddZero, LessAdd, NaturalNonnegative, LessEqLess, LessIrreflexive, LessSuccessor, LessTransitive).
+    Qed.
+    (h6) It is wrong that ($x' = u$ and $y' = v$).
+    Proof.
+
+    Assume $x' = u$ and $y' = v$.
+    Case $j + i \leq l$.
+    (k0) $1 \leq j + i$ (by 0e, 1a, LessEqTransitive).
+    (k1) $\oned{X}{Y}{j + i}{u}{v}$ (by h3).
+    Contradiction (by 1a, k0, k1, VertexOffMiddle).
+    End.
+    Case $j + i = l + 1$.
+
+    (k1) $X((j + i) + 1) = u$ and $Y((j + i) + 1) = v$ (by 0c, 0d).
+    (k2) $\onseg{X(j + i)}{Y(j + i)}{x}{y}{X((j + i) + 1)}{Y((j + i) + 1)}$ (by k1).
+    Then $x = X((j + i) + 1)$ and $y = Y((j + i) + 1)$ (by h1, k2, SegmentEndInside, RealSequence, SumNatural, SuccessorNatural).
+
+    Contradiction (by k1).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq, SumNatural).
+    Qed.
+    (h7) It is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ (by h5, h6, OneOfTwo).
+    Hence it is wrong that $\onb{Z}{W}{j + 1}{x'}{y'}$ (by h4, h7, ChainOffSecond).
+    Qed.
+
+    (i) $\turn{Z}{W}{j + 1}{X(j + i)}{Y(j + i)} = \turn{Z}{W}{j + 1}{x}{y}$ (by h, 0b, SegmentConstancy, Avoids, RealSequence, SumNatural).
+    Hence the thesis (by g, i).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[SmallStep]
+    Let $K$ be a real number.
+    Assume $1 \leq K$ and $0 < r$.
+    Then there exists a real number $t$ such that $0 < t$ and $t < 1$ and $t \leq 1$ and $t * K \leq r$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 1$ (by ZeroLessOne).
+    Take a real number $r'$ such that $0 < r'$ and $r' < r$ and $r' < 1$ (by 1, PositiveBelowBoth).
+    (2) $0 < K$ and $K \neq 0$ (by 1, LessLessEq, LessIrreflexive).
+    Take a real number $t$ such that $t = \frac{r'}{K}$.
+    (3) $K * t = r'$ (by 2, FractionMul).
+    (4) $0 < t$ (by 2, 3, LessEq, PositiveFactor, MulZero, LessIrreflexive).
+    (5) $t < 1$.
+    Proof.
+
+    Assume the contrary.
+    Then $1 \leq t$ (by LessTotal, LessEq).
+    $K * 1 \leq K * t$ (by 2, LessEq, LessEqMul).
+    $1 \leq K * 1$ (by MulOne).
+    Then $1 \leq r'$ (by 3, LessEqTransitive).
+    Contradiction (by NotLessEq).
+    Qed.
+    (6) $t * K \leq r$ (by 3, MulCommutative, LessEq).
+    Hence the thesis (by 4, 5, 6, LessEq).
+  \end{proof}
+
+  \begin{theorem}[ChainZeroFirst]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\chain{X}{Y}{0}{j}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    Then $\turn{U}{V}{m + 1}{x}{y} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and (for all natural numbers $k$ if $k \leq l + 2$ then $u \leq X(k)$) (by DiagFacts).
+    (0a) $\rng{U}{X}{j}{m}$ and $j + m = l + 2$ and $m$ is a natural number (by DiagonalParts, PartsFacts, DiagonalClearSecond).
+    (0b) $\cyc{U}{V}{m + 1}$ and $m + 1 \neq 0$ (by PartsFacts).
+    (0c) $u < c$ (by ApexRight).
+    (0e) $\distvx{X}{Y}{l + 2}$ and $u = X(0)$ and $v = Y(0)$ and $w = X(1)$ and $z = Y(1)$ and $2 \leq l$ (by CornerBasics, CornerPosition).
+    (0f) It is wrong that $\onseg{u}{v}{w}{z}{c}{d}$ (by ApexFacts).
+    (1) $u$ lies weakly left of $U$ up to $m + 1$.
+    Proof.
+
+    Let $i$ be a natural number. Assume $i \leq m + 1$.
+    Case $i \leq m$.
+    $U(i) = X(j + i)$ (by 0a, RangeOf).
+    $j + i \leq l + 2$ (by 0a, LessEqAdd, AddCommutative).
+    $j + i$ is a natural number (by SumNatural).
+    Then $u \leq X(j + i)$ (by 0).
+    Hence $u \leq U(i)$.
+    End.
+    Case $i = m + 1$.
+
+    $U(m + 1) = X(j)$ (by 0a, RangeOf).
+    (q1) $j + 0 \leq j + m$ (by 0a, NaturalNonnegative, LessEqAdd, AddCommutative).
+    (q2) $j \leq l + 2$ (by 0a, q1, AddZero).
+    Hence $u \leq U(i)$ (by 0, q2).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq).
+    Qed.
+    Take a real number $r$ such that $\vboxoff{X}{Y}{l}{r}$ (by VertexBox).
+    (2) $0 < r$ (by VertexBoxOff).
+
+    (3) $\sectorfree{U}{V}{m + 1}{u}{v}{c}{d}{r}{-\dt{p}{q}{u}{v}{w}{z}}$ (by SectorFreeSecond).
+    (zn1a) $-\dt{p}{q}{u}{v}{w}{z}$ is a real number.
+    (zn1b) $m + 1$ is a natural number.
+    (zn1p) $\znprem{U}{V}{m + 1}{u}{v}{c}{d}{r}{-\dt{p}{q}{u}{v}{w}{z}}$ (by 0b, 0c, 1, 2, 3, zn1a, zn1b, ZeroNearPremises).
+    Take a real number $\rho$ such that $0 < \rho$ and $\zeronear{U}{V}{m + 1}{u}{v}{c}{d}{-\dt{p}{q}{u}{v}{w}{z}}{\rho}$ (by zn1p, ZeroNearVertex).
+    (zn1) For all real numbers $x',y'$ if $\near{u}{v}{\rho}{x'}{y'}$ and $0 < (-\dt{p}{q}{u}{v}{w}{z}) * \dt{u}{v}{c}{d}{x'}{y'}$ then $\turn{U}{V}{m + 1}{x'}{y'} = 0$ (by ZeroNear).
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0d) $D * \dt{u}{v}{c}{d}{w}{z} < 0$ (by SideSigns).
+
+    (3b) For all real numbers $x',y'$ if $\near{u}{v}{\rho}{x'}{y'}$ and $0 < (-D) * \dt{u}{v}{c}{d}{x'}{y'}$ then $\turn{U}{V}{m + 1}{x'}{y'} = 0$.
+    Take a real number $K$ such that $K = (\abs{w - u} + \abs{z - v}) + 1$.
+    (4) $1 \leq K$ (by AbsNonnegative, SumNonnegativeReals, LessEqAdd, ZeroAdd).
+    Take a real number $t$ such that $0 < t$ and $t \leq 1$ and $t * K \leq \rho$ (by 4, SmallStep).
+    Take real numbers $e,f$ such that $e = u + (t * (w - u))$ and $f = v + (t * (z - v))$.
+
+    (5) $\near{u}{v}{\rho}{e}{f}$ (by NearStep, LessEq).
+    (6) $\onseg{u}{v}{w}{z}{e}{f}$ (by OnSegment, LessEq).
+    (7) $0 < (-D) * \dt{u}{v}{c}{d}{e}{f}$.
+    Proof.
+    $D * \dt{u}{v}{c}{d}{u + (t * (w - u))}{v + (t * (z - v))} = (D * \dt{u}{v}{c}{d}{u}{v}) + (t * ((D * \dt{u}{v}{c}{d}{w}{z}) - (D * \dt{u}{v}{c}{d}{u}{v})))$ (by ProductAlongSegment).
+    Then $D * \dt{u}{v}{c}{d}{e}{f} = (D * \dt{u}{v}{c}{d}{u}{v}) + (t * ((D * \dt{u}{v}{c}{d}{w}{z}) - (D * \dt{u}{v}{c}{d}{u}{v})))$.
+    $D * \dt{u}{v}{c}{d}{u}{v} = 0$ (by DetAtStart, MulZero).
+    $D * \dt{u}{v}{c}{d}{e}{f} = t * (D * \dt{u}{v}{c}{d}{w}{z})$ (by ZeroAdd, SubZero).
+
+    $0 < t * (-(D * \dt{u}{v}{c}{d}{w}{z}))$ (by 0d, NegNegative, PositiveProduct).
+    Hence the thesis (by NegMul, MulNegative).
+    Qed.
+    (8) $\turn{U}{V}{m + 1}{e}{f} = 0$ (by 3b, 5, 7).
+    (9) It is wrong that $\twopt{e}{f}{u}{v}{c}{d}$.
+    Proof.
+    (a) It is wrong that ($e = c$ and $f = d$) (by 0f, 6).
+    (b) It is wrong that ($e = u$ and $f = v$).
+    Proof.
+
+    Assume $e = u$ and $f = v$.
+    Then $t * (w - u) = 0$ and $t * (z - v) = 0$ (by AddCancelLeft, AddZero).
+    Then $w - u = 0$ and $z - v = 0$ (by RealZeroProduct, LessIrreflexive).
+    Then $w = u$ and $z = v$ (by SubZeroEq).
+    (b1) $X(1) = X(0)$ and $Y(1) = Y(0)$ (by 0e).
+    (b2) $1$ and $0$ are natural numbers (by OneNatural, ZeroNatural).
+    (b2a) $1 < l + 2$ and $0 < l + 2$ (by 0e, EarIndices).
+    (b3) $1 = 0$ (by 0e, b1, b2, b2a, DistinctVertices).
+
+    Contradiction (by b3, ZeroNotOne).
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+    (10) $\oned{X}{Y}{0}{e}{f}$ (by 6, CornerEdges).
+
+    (11) $0 < j$ (by 0, Two, ZeroLessOne, LessSuccessor, LessTransitive, LessLessEq).
+    (12) $\turn{U}{V}{m + 1}{e}{f} = \turn{U}{V}{m + 1}{w}{z}$ (by 9, 10, 11, WalkFirst, ZeroNatural).
+    Take a natural number $k$ such that $0 \leq k$ and $k < j$ and $\oned{X}{Y}{k}{x}{y}$ (by Chain).
+    (13) $\turn{U}{V}{m + 1}{x}{y} = \turn{U}{V}{m + 1}{w}{z}$ (by WalkFirst).
+    Hence the thesis (by 8, 12, 13).
+  \end{proof}
+
+  \begin{theorem}[ChainZeroSecond]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\chain{X}{Y}{j}{l + 2}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    Then $\turn{Z}{W}{j + 1}{x}{y} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and (for all natural numbers $k$ if $k \leq l + 2$ then $u \leq X(k)$) (by DiagFacts).
+    (0a) $\rng{Z}{X}{0}{j}$ and $j + 1 < l + 2$ (by DiagonalParts, PartsFacts).
+    (0b) $\cyc{Z}{W}{j + 1}$ and $j + 1 \neq 0$ (by PartsFacts).
+    (0c) $u < c$ (by ApexRight).
+
+    (0e) $\distvx{X}{Y}{l + 2}$ and $u = X(0)$ and $v = Y(0)$ and $p = X(l + 1)$ and $q = Y(l + 1)$ and $2 \leq l$ (by CornerBasics, CornerPosition).
+    (0w) For all natural numbers $i'$ if $j + i' \leq l + 1$ then for all real numbers $x',y'$ if $\oned{X}{Y}{j + i'}{x'}{y'}$ and it is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ then $\turn{Z}{W}{j + 1}{x'}{y'} = \turn{Z}{W}{j + 1}{X(j + 1)}{Y(j + 1)}$ (by WalkSecond).
+    (0f) It is wrong that $\onseg{p}{q}{u}{v}{c}{d}$ (by ApexFacts).
+    (0g) $l < l + 1$ and $l + 1 < l + 2$ and $j < l + 2$ (by 0, 0e, EarIndices, LessEqLess, LessTransitive).
+    (1) $u$ lies weakly left of $Z$ up to $j + 1$.
+
+    Proof.
+    Let $k$ be a natural number. Assume $k \leq j + 1$.
+    Case $k \leq j$.
+    $Z(k) = X(0 + k)$ (by 0a, RangeOf, ZeroNatural).
+    $0 + k = k$ (by ZeroAdd).
+    $k \leq l + 2$ (by 0g, LessEq, LessEqTransitive).
+    Hence $u \leq Z(k)$ (by 0).
+    End.
+    Case $k = j + 1$.
+
+    $Z(j + 1) = X(0)$ (by 0a, RangeOf, ZeroNatural).
+    Hence $u \leq Z(k)$ (by 0e, LessEqReflexive).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq).
+    Qed.
+    Take a real number $r$ such that $\vboxoff{X}{Y}{l}{r}$ (by VertexBox).
+
+    (2) $0 < r$ (by VertexBoxOff).
+    (3) $\sectorfree{Z}{W}{j + 1}{u}{v}{c}{d}{r}{\dt{p}{q}{u}{v}{w}{z}}$ (by SectorFreeFirst).
+    (zn2a) $\dt{p}{q}{u}{v}{w}{z}$ is a real number.
+    (zn2b) $j + 1$ is a natural number.
+    (zn2p) $\znprem{Z}{W}{j + 1}{u}{v}{c}{d}{r}{\dt{p}{q}{u}{v}{w}{z}}$ (by 0b, 0c, 1, 2, 3, zn2a, zn2b, ZeroNearPremises).
+    Take a real number $\rho$ such that $0 < \rho$ and $\zeronear{Z}{W}{j + 1}{u}{v}{c}{d}{\dt{p}{q}{u}{v}{w}{z}}{\rho}$ (by zn2p, ZeroNearVertex).
+    (zn2) For all real numbers $x',y'$ if $\near{u}{v}{\rho}{x'}{y'}$ and $0 < \dt{p}{q}{u}{v}{w}{z} * \dt{u}{v}{c}{d}{x'}{y'}$ then $\turn{Z}{W}{j + 1}{x'}{y'} = 0$ (by ZeroNear).
+
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (0d) $0 < D * \dt{u}{v}{c}{d}{p}{q}$ (by SideSigns).
+    (3b) For all real numbers $x',y'$ if $\near{u}{v}{\rho}{x'}{y'}$ and $0 < D * \dt{u}{v}{c}{d}{x'}{y'}$ then $\turn{Z}{W}{j + 1}{x'}{y'} = 0$.
+    Take a real number $K$ such that $K = (\abs{p - u} + \abs{q - v}) + 1$.
+    (4) $1 \leq K$ (by AbsNonnegative, SumNonnegativeReals, LessEqAdd, ZeroAdd).
+
+    Take a real number $t$ such that $0 < t$ and $t \leq 1$ and $t * K \leq \rho$ (by 4, SmallStep).
+    Take real numbers $e,f$ such that $e = u + (t * (p - u))$ and $f = v + (t * (q - v))$.
+    (5) $\near{u}{v}{\rho}{e}{f}$ (by NearStep, LessEq).
+    (6) $\onseg{p}{q}{u}{v}{e}{f}$ (by OnSegment, LessEq, OnSegmentSwap).
+    (7) $0 < D * \dt{u}{v}{c}{d}{e}{f}$.
+
+    Proof.
+    $D * \dt{u}{v}{c}{d}{u + (t * (p - u))}{v + (t * (q - v))} = (D * \dt{u}{v}{c}{d}{u}{v}) + (t * ((D * \dt{u}{v}{c}{d}{p}{q}) - (D * \dt{u}{v}{c}{d}{u}{v})))$ (by ProductAlongSegment).
+    Then $D * \dt{u}{v}{c}{d}{e}{f} = (D * \dt{u}{v}{c}{d}{u}{v}) + (t * ((D * \dt{u}{v}{c}{d}{p}{q}) - (D * \dt{u}{v}{c}{d}{u}{v})))$.
+    $D * \dt{u}{v}{c}{d}{u}{v} = 0$ (by DetAtStart, MulZero).
+    $D * \dt{u}{v}{c}{d}{e}{f} = t * (D * \dt{u}{v}{c}{d}{p}{q})$ (by ZeroAdd, SubZero).
+    Hence the thesis (by 0d, PositiveProduct).
+    Qed.
+    (8) $\turn{Z}{W}{j + 1}{e}{f} = 0$ (by 3b, 5, 7).
+    (9) It is wrong that $\twopt{e}{f}{u}{v}{c}{d}$.
+
+    Proof.
+    (a) It is wrong that ($e = c$ and $f = d$) (by 0f, 6).
+    (b) It is wrong that ($e = u$ and $f = v$).
+    Proof.
+    Assume $e = u$ and $f = v$.
+    Then $t * (p - u) = 0$ and $t * (q - v) = 0$ (by AddCancelLeft, AddZero).
+    Then $p - u = 0$ and $q - v = 0$ (by RealZeroProduct, LessIrreflexive).
+    Then $p = u$ and $q = v$ (by SubZeroEq).
+    (b1) $X(l + 1) = X(0)$ and $Y(l + 1) = Y(0)$ (by 0e).
+
+    (b2) $l + 1$ and $0$ are natural numbers (by SuccessorNatural, ZeroNatural).
+    (b2a) $0 < l + 2$ (by 0g, NaturalNonnegative, LessEqLess).
+    (b3) $l + 1 = 0$ (by 0e, 0g, b1, b2, b2a, DistinctVertices).
+    Contradiction (by b3, SuccessorNonzero).
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+
+    (9a0) $l + 2 = (l + 1) + 1$ (by Two, AddAssociative).
+    (9a) $j \leq l + 1$ (by 0g, 9a0, LessSuccessorLessEq, SuccessorNatural).
+    (9b) $l + 1$ is a natural number (by SuccessorNatural).
+    Take a natural number $\iota$ such that $\iota = (l + 1) - j$ (by 9a, 9b, DifferenceNatural).
+    (10) $j + \iota = l + 1$ (by AddSubCancel).
+
+    (11) $\oned{X}{Y}{j + \iota}{e}{f}$ (by 6, 10, CornerEdges).
+    (11a) $j + \iota \leq l + 1$ (by 10, LessEqReflexive).
+    (11b) $\iota$ is a natural number.
+    (11c) $e$ and $f$ are real numbers.
+    (12) $\turn{Z}{W}{j + 1}{e}{f} = \turn{Z}{W}{j + 1}{X(j + 1)}{Y(j + 1)}$ (by 9, 11, 11a, 11b, 11c, 0w).
+    Take a natural number $k$ such that $j \leq k$ and $k < l + 2$ and $\oned{X}{Y}{k}{x}{y}$ (by Chain).
+    Take a natural number $i$ such that $i = k - j$ (by DifferenceNatural).
+
+    (13) $j + i = k$ (by AddSubCancel).
+    (14) $j + i \leq l + 1$ (by 13, 0e, EarIndices, LessSuccessorLessEq, SuccessorNatural).
+    (14a) $\oned{X}{Y}{j + i}{x}{y}$ (by 13).
+    (15) $\turn{Z}{W}{j + 1}{x}{y} = \turn{Z}{W}{j + 1}{X(j + 1)}{Y(j + 1)}$ (by 14, 14a, 0w).
+    Hence the thesis (by 8, 12, 15).
+  \end{proof}
+\end{forthel}
+
+
+\section{The two parts have the same orientation}
+
+\noindent
+At a point $(g,h)$ of the open diagonal, the turning numbers of both parts
+jump when one moves vertically across the diagonal (\emph{VerticalJump}):
+the diagonal runs from $c$ to $v$ in $P_1$ and from $v$ to $c$ in $P_2$.
+Near $v$, one of the two vertical neighbours lies on the side of $a$, where
+the turning number of $P_1$ vanishes, and the other on the side of $b$, where
+that of $P_2$ vanishes. Both parts therefore have the orientation $\sgn{D}$
+(\emph{SameOrientation}).
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{lemma}[DiagonalPointOff]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\onseg{u}{v}{c}{d}{g}{h}$.
+    Assume that it is wrong that $\twopt{g}{h}{u}{v}{c}{d}$.
+    Then $\oned{Z}{W}{j}{g}{h}$ and $\oned{U}{V}{m}{g}{h}$ and (for all natural numbers $k$ if $k < j$ then it is wrong that $\oned{Z}{W}{k}{g}{h}$) and (for all natural numbers $i$ if $i < m$ then it is wrong that $\oned{U}{V}{i}{g}{h}$) and it is wrong that ($\onb{X}{Y}{l + 2}{g}{h}$ or $\isvx{Z}{W}{j + 1}{g}{h}$ or $\isvx{U}{V}{m + 1}{g}{h}$).
+  \end{lemma}
+  \begin{proof}
+    (0) (for all natural numbers $k$ if $k < j$ then ($\oned{Z}{W}{k}{g}{h}$ iff $\oned{X}{Y}{k}{g}{h}$)) and ($\oned{Z}{W}{j}{g}{h}$ iff $\onseg{u}{v}{c}{d}{g}{h}$) and (for all natural numbers $i$ if $i < m$ then ($\oned{U}{V}{i}{g}{h}$ iff $\oned{X}{Y}{j + i}{g}{h}$)) and ($\oned{U}{V}{m}{g}{h}$ iff $\onseg{u}{v}{c}{d}{g}{h}$) (by PartsEdges).
+    (0a) $j + m = l + 2$ and $m$ is a natural number (by PartsFacts, DiagonalParts, DiagonalClearSecond).
+    (1) It is wrong that $\onb{X}{Y}{l + 2}{g}{h}$.
+    Proof.
+    Assume $\onb{X}{Y}{l + 2}{g}{h}$.
+    (1a) $\chain{X}{Y}{0}{j}{g}{h}$ or $\chain{X}{Y}{j}{l + 2}{g}{h}$ (by PartsBoundaryWhole).
+    Case $\chain{X}{Y}{0}{j}{g}{h}$.
+    Then $\twopt{g}{h}{u}{v}{c}{d}$ (by ChainsMeet).
+
+    Contradiction.
+    End.
+    Case $\chain{X}{Y}{j}{l + 2}{g}{h}$.
+    Then $\twopt{g}{h}{u}{v}{c}{d}$ (by ChainsMeet).
+    Contradiction.
+    End.
+    Hence the thesis (by 1a).
+    Qed.
+
+    (2) For all natural numbers $k$ if $k < j$ then it is wrong that $\oned{Z}{W}{k}{g}{h}$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < j$.
+    Assume $\oned{Z}{W}{k}{g}{h}$.
+    Then $\oned{X}{Y}{k}{g}{h}$ (by 0).
+
+    Then $\chain{X}{Y}{0}{j}{g}{h}$ (by Chain, NaturalNonnegative).
+    Then $\onb{X}{Y}{l + 2}{g}{h}$ (by PartsBoundaryWhole).
+    Contradiction (by 1).
+    Qed.
+    (3) For all natural numbers $i$ if $i < m$ then it is wrong that $\oned{U}{V}{i}{g}{h}$.
+
+    Proof.
+    Let $i$ be a natural number. Assume $i < m$.
+    Assume $\oned{U}{V}{i}{g}{h}$.
+    Then $\oned{X}{Y}{j + i}{g}{h}$ (by 0).
+    $j \leq j + i$ and $j + i < l + 2$ (by 0a, NaturalNonnegative, LessEqAdd, AddZero, AddCommutative, LessAdd).
+    Then $\chain{X}{Y}{j}{l + 2}{g}{h}$ (by Chain, SumNatural).
+    Then $\onb{X}{Y}{l + 2}{g}{h}$ (by PartsBoundaryWhole).
+    Contradiction (by 1).
+    Qed.
+
+    (4) It is wrong that ($\isvx{Z}{W}{j + 1}{g}{h}$ or $\isvx{U}{V}{m + 1}{g}{h}$).
+    Proof.
+    Assume $\isvx{Z}{W}{j + 1}{g}{h}$ or $\isvx{U}{V}{m + 1}{g}{h}$.
+    Then $\isvx{X}{Y}{l + 2}{g}{h}$ (by PartsVertices).
+    Take a natural number $k$ such that $k < l + 2$ and $g = X(k)$ and $h = Y(k)$ (by IsVertex).
+
+    Then $\oned{X}{Y}{k}{g}{h}$ (by OnEdge, OnSegmentStart, RealSequence, SuccessorNatural).
+    Then $\onb{X}{Y}{l + 2}{g}{h}$ (by OnBoundary).
+    Contradiction (by 1).
+    Qed.
+    Hence the thesis (by 0, 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[DiagonalInterior]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $0 < t$ and $t < 1$.
+    Assume $g = u + (t * (c - u))$ and $h = v + (t * (d - v))$.
+    Then $\onseg{u}{v}{c}{d}{g}{h}$ and $(c - g) * (u - g) < 0$ and it is wrong that $\twopt{g}{h}{u}{v}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $u < c$ (by ApexRight).
+    (1) $0 < c - u$ (by 0, LessSub).
+    (2) $\onseg{u}{v}{c}{d}{g}{h}$ (by OnSegment, LessEq).
+    (3) $g - u = t * (c - u)$ (by AddSubLeft).
+    (4) $0 < g - u$ (by 1, 3, PositiveProduct).
+
+    (5) $c - g = (1 - t) * (c - u)$.
+    Proof.
+    $c - g = (c - u) - (t * (c - u))$ (by SubSub, AddCommutative).
+    Hence the thesis (by MulOneMinus, MulCommutative).
+    Qed.
+
+    (6) $0 < c - g$ (by 1, 5, LessSub, PositiveProduct).
+    (7) $u - g < 0$ (by 4, NegSub, NegLess, NegZero).
+    (8) $(c - g) * (u - g) < 0$.
+    Proof.
+    $0 < (c - g) * (-(u - g))$ (by 6, 7, NegNegative, PositiveProduct).
+
+    $(c - g) * (-(u - g)) = -((c - g) * (u - g))$ (by MulNegative).
+    Hence the thesis (by NegLess, NegNeg, NegZero).
+    Qed.
+    (9) $g \neq u$ and $g \neq c$ (by 4, 6, SubSelf, LessIrreflexive).
+    Hence the thesis (by 2, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[DiagonalInteriorPoint]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $0 < t$ and $t < 1$.
+    Then $\onseg{u}{v}{c}{d}{u + (t * (c - u))}{v + (t * (d - v))}$ and $(c - (u + (t * (c - u)))) * (u - (u + (t * (c - u)))) < 0$ and it is wrong that $\twopt{u + (t * (c - u))}{v + (t * (d - v))}{u}{v}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by DiagonalInterior).
+  \end{proof}
+
+  \begin{definition}[JumpsBelow]
+    Let $\eta$ be a real number.
+    $\djump{Z}{W}{U}{V}{j}{m}{g}{h}{\eta}$ iff for all real numbers $e$ if $0 < e$ and $e \leq \eta$ then ($\turn{Z}{W}{j + 1}{g}{h - e} - \turn{Z}{W}{j + 1}{g}{h + e} = 4$ and $\turn{Z}{W}{j + 1}{g}{h - e} + \turn{Z}{W}{j + 1}{g}{h + e} = 2 * \turn{Z}{W}{j + 1}{g}{h}$ and $\turn{U}{V}{m + 1}{g}{h - e} - \turn{U}{V}{m + 1}{g}{h + e} = -4$ and $\turn{U}{V}{m + 1}{g}{h - e} + \turn{U}{V}{m + 1}{g}{h + e} = 2 * \turn{U}{V}{m + 1}{g}{h}$).
+  \end{definition}
+
+  \begin{definition}[JumpReady]
+    $\jready{X}{Y}{Z}{W}{U}{V}{l}{j}{m}{p}{q}{u}{v}{w}{z}{c}{d}{g}{h}$ iff $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$ and $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$ and $\onseg{u}{v}{c}{d}{g}{h}$ and $(c - g) * (u - g) < 0$ and it is wrong that $\twopt{g}{h}{u}{v}{c}{d}$.
+  \end{definition}
+
+  \begin{theorem}[DiagonalJumps]
+    Assume $\jready{X}{Y}{Z}{W}{U}{V}{l}{j}{m}{p}{q}{u}{v}{w}{z}{c}{d}{g}{h}$.
+    Then there exists a real number $\eta$ such that $0 < \eta$ and $\djump{Z}{W}{U}{V}{j}{m}{g}{h}{\eta}$.
+  \end{theorem}
+  \begin{proof}
+    (0r) $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$ and $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$ and $\onseg{u}{v}{c}{d}{g}{h}$ and $(c - g) * (u - g) < 0$ and it is wrong that $\twopt{g}{h}{u}{v}{c}{d}$ (by JumpReady).
+    (0) $\oned{Z}{W}{j}{g}{h}$ and $\oned{U}{V}{m}{g}{h}$ and (for all natural numbers $k$ if $k < j$ then it is wrong that $\oned{Z}{W}{k}{g}{h}$) and (for all natural numbers $i$ if $i < m$ then it is wrong that $\oned{U}{V}{i}{g}{h}$) (by DiagonalPointOff).
+    (0a) $\rng{Z}{X}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $j + m = l + 2$ and $m$ is a natural number (by DiagonalParts, PartsFacts, DiagonalClearSecond).
+
+    (0b) $c = X(j)$ and $u = X(0)$ and $X(l + 2) = u$ (by DiagFacts, CornerPosition, CornerBasics).
+    (0c) $Z(j) = c$ and $Z(j + 1) = u$ and $U(m) = u$ and $U(m + 1) = c$.
+    Proof.
+    $Z(j) = X(0 + j)$ and $Z(j + 1) = X(0)$ (by 0a, RangeLastEdge, ZeroNatural).
+
+    $U(m) = X(j + m)$ and $U(m + 1) = X(j)$ (by 0a, RangeLastEdge).
+    Hence the thesis (by 0a, 0b, ZeroAdd).
+    Qed.
+    (0d) $u < c$ (by ApexRight).
+    (0e) $\sgn{c - u} = 1$ and $\sgn{u - c} = -1$ (by 0d, LessSub, NegSub, NegLess, NegZero, SignOneIff).
+    (0f) $c \neq u$ and $(u - g) * (c - g) < 0$ (by 0d, LessIrreflexive, MulCommutative).
+    (bc) $j + 1$ and $m + 1$ are natural numbers (by SuccessorNatural).
+    Take a real number $r'$ such that $0 < r'$ and $\boxonly{Z}{W}{j + 1}{g}{h}{r'}$ (by bc, BoxClearance).
+
+    Take a real number $r''$ such that $0 < r''$ and $\boxonly{U}{V}{m + 1}{g}{h}{r''}$ (by bc, BoxClearance).
+    Take a real number $\eta$ such that $0 < \eta$ and $\eta < r'$ and $\eta < r''$ (by PositiveBelowBoth).
+    (1) For all real numbers $e$ if $0 < e$ and $e \leq \eta$ then $\vclear{Z}{W}{j + 1}{j}{g}{h}{e}$ and $\vclear{U}{V}{m + 1}{m}{g}{h}{e}$.
+    Proof.
+    Let $e$ be a real number. Assume $0 < e$ and $e \leq \eta$.
+    (a) $e \leq r'$ and $e \leq r''$ (by LessEq, LessEqTransitive).
+    (b) For all real numbers $x,y$ if $\onseg{g}{h - e}{g}{h + e}{x}{y}$ then $\near{g}{h}{r'}{x}{y}$ and $\near{g}{h}{r''}{x}{y}$.
+
+    Proof.
+    Let $x,y$ be real numbers. Assume $\onseg{g}{h - e}{g}{h + e}{x}{y}$.
+    (b1) $\abs{0} \leq e$ and $\abs{-e} \leq e$ and $\abs{e} \leq e$ (by AbsZero, AbsNeg, AbsNonnegativeArgument, LessEq).
+    (b2) $\near{g}{h}{0}{g}{h}$ (by NearCentre, LessEqReflexive).
+    (b3) $0 + e = e$ (by ZeroAdd).
+    (b3a) $-e$ is a real number.
+    (b4) $\near{g}{h}{e}{g + 0}{h + (-e)}$ and $\near{g}{h}{e}{g + 0}{h + e}$ (by b1, b2, b3, b3a, LessEqReflexive, NearShiftBound).
+    (b5) $g + 0 = g$ (by AddZero).
+
+    (b6) $\near{g}{h}{e}{x}{y}$ (by b4, b5, NearConvex).
+    Hence the thesis (by a, b6, NearSmaller).
+    Qed.
+    (c) For all natural numbers $k$ if $k < j + 1$ and $k \neq j$ then $\misses{g}{h - e}{g}{h + e}{Z(k)}{W(k)}{Z(k + 1)}{W(k + 1)}$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < j + 1$ and $k \neq j$.
+    (c1) $k < j$ (by LessSuccessorLessEq, LessEq).
+
+    (c2) $\boxoff{g}{h}{r'}{Z(k)}{W(k)}{Z(k + 1)}{W(k + 1)}$ (by c1, 0, BoxMeetsOnly, OnEdge).
+    Hence the thesis (by b, c2, BoxOff, Misses).
+    Qed.
+    (d) For all natural numbers $i$ if $i < m + 1$ and $i \neq m$ then $\misses{g}{h - e}{g}{h + e}{U(i)}{V(i)}{U(i + 1)}{V(i + 1)}$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < m + 1$ and $i \neq m$.
+    (d1) $i < m$ (by LessSuccessorLessEq, LessEq).
+
+    (d2) $\boxoff{g}{h}{r''}{U(i)}{V(i)}{U(i + 1)}{V(i + 1)}$ (by d1, 0, BoxMeetsOnly, OnEdge).
+    Hence the thesis (by b, d2, BoxOff, Misses).
+    Qed.
+    Hence the thesis (by c, d, VerticalClear).
+    Qed.
+    (2) For all real numbers $e$ if $0 < e$ and $e \leq \eta$ then ($\turn{Z}{W}{j + 1}{g}{h - e} - \turn{Z}{W}{j + 1}{g}{h + e} = 4$ and $\turn{Z}{W}{j + 1}{g}{h - e} + \turn{Z}{W}{j + 1}{g}{h + e} = 2 * \turn{Z}{W}{j + 1}{g}{h}$ and $\turn{U}{V}{m + 1}{g}{h - e} - \turn{U}{V}{m + 1}{g}{h + e} = -4$ and $\turn{U}{V}{m + 1}{g}{h - e} + \turn{U}{V}{m + 1}{g}{h + e} = 2 * \turn{U}{V}{m + 1}{g}{h}$).
+    Proof.
+    Let $e$ be a real number. Assume $0 < e$ and $e \leq \eta$.
+
+    (a) $\vclear{Z}{W}{j + 1}{j}{g}{h}{e}$ and $\vclear{U}{V}{m + 1}{m}{g}{h}{e}$ (by 1).
+    (b) $j < j + 1$ and $m < m + 1$ (by LessSuccessor).
+    (c) $\turn{Z}{W}{j + 1}{g}{h - e} - \turn{Z}{W}{j + 1}{g}{h + e} = 4 * \sgn{Z(j) - Z(j + 1)}$ and $\turn{Z}{W}{j + 1}{g}{h - e} + \turn{Z}{W}{j + 1}{g}{h + e} = 2 * \turn{Z}{W}{j + 1}{g}{h}$ (by a, b, 0, 0c, 0f, VerticalJump).
+    (d) $\turn{U}{V}{m + 1}{g}{h - e} - \turn{U}{V}{m + 1}{g}{h + e} = 4 * \sgn{U(m) - U(m + 1)}$ and $\turn{U}{V}{m + 1}{g}{h - e} + \turn{U}{V}{m + 1}{g}{h + e} = 2 * \turn{U}{V}{m + 1}{g}{h}$ (by a, b, 0, 0c, 0f, VerticalJump).
+
+    (e) $4 * 1 = 4$ and $4 * (-1) = -4$ (by MulOne, MulNegative).
+    Hence the thesis (by c, d, e, 0c, 0e).
+    Qed.
+    (3) $\djump{Z}{W}{U}{V}{j}{m}{g}{h}{\eta}$ (by 2, JumpsBelow).
+    Hence the thesis (by 3).
+  \end{proof}
+
+  \begin{lemma}[FourTimes]
+    (If $4 = 4 * s$ then $s = 1$) and (if $-4 = 4 * s$ then $s = -1$).
+  \end{lemma}
+  \begin{proof}
+    (1) $4 \neq 0$.
+    Proof.
+    $0 + 2 < 2 + 2$ (by TwoPositive, LessAdd).
+    $0 < 2 + 2$ (by TwoPositive, ZeroAdd, LessTransitive).
+    Hence the thesis (by Four, LessIrreflexive).
+    Qed.
+
+    (2) $4 * 1 = 4$ and $4 * (-1) = -4$ (by MulOne, MulNegative).
+    (3) If $4 = 4 * s$ then $s = 1$.
+    Proof.
+    Assume $4 = 4 * s$.
+
+    Then $4 * 1 = 4 * s$ (by 2).
+    Hence the thesis (by 1, MulCancel).
+    Qed.
+    (4) If $-4 = 4 * s$ then $s = -1$.
+    Proof.
+
+    Assume $-4 = 4 * s$.
+    Then $4 * (-1) = 4 * s$ (by 2).
+    Hence the thesis (by 1, MulCancel).
+    Qed.
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{theorem}[SameOrientation]
+    Let $s'$ be a real number.
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\jtwo{Z}{W}{j + 1}{s}$ and $\jtwo{U}{V}{m + 1}{s'}$.
+    Then $s = \sgn{\dt{p}{q}{u}{v}{w}{z}}$ and $s' = \sgn{\dt{p}{q}{u}{v}{w}{z}}$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\dt{p}{q}{u}{v}{w}{z} \neq 0$ (by CornerBasics).
+    (0a) $u < c$ (by ApexRight).
+    (0b) $\cyc{Z}{W}{j + 1}$ and $j + 1 \neq 0$ and $\cyc{U}{V}{m + 1}$ and $m + 1 \neq 0$ (by PartsFacts).
+    (0c) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ and (for all natural numbers $k$ if $k \leq l + 2$ then $u \leq X(k)$) (by DiagFacts).
+
+    (0d) $\rng{Z}{X}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $j + m = l + 2$ and $m$ is a natural number and $j + 1 < l + 2$ (by DiagonalParts, PartsFacts, DiagonalClearSecond).
+    (0e) $u = X(0)$ and $2 \leq l$ (by CornerPosition).
+    (0j) For all real numbers $g',h'$ if $\jready{X}{Y}{Z}{W}{U}{V}{l}{j}{m}{p}{q}{u}{v}{w}{z}{c}{d}{g'}{h'}$ then there exists a real number $\eta'$ such that $0 < \eta'$ and $\djump{Z}{W}{U}{V}{j}{m}{g'}{h'}{\eta'}$ (by DiagonalJumps).
+    (1) $u$ lies weakly left of $Z$ up to $j + 1$ and $u$ lies weakly left of $U$ up to $m + 1$.
+
+    Proof.
+    (a) $u$ lies weakly left of $Z$ up to $j + 1$.
+    Proof.
+    Let $k$ be a natural number. Assume $k \leq j + 1$.
+    Case $k \leq j$.
+    $Z(k) = X(0 + k)$ (by 0d, RangeOf, ZeroNatural).
+    $0 + k = k$ (by ZeroAdd).
+
+    $k \leq l + 2$ (by 0d, LessSuccessor, LessTransitive, LessEq, LessEqLess).
+    Hence $u \leq Z(k)$ (by 0c).
+    End.
+    Case $k = j + 1$.
+    $Z(j + 1) = X(0)$ (by 0d, RangeOf, ZeroNatural).
+    Hence $u \leq Z(k)$ (by 0e, LessEqReflexive).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq).
+    Qed.
+
+    (b) $u$ lies weakly left of $U$ up to $m + 1$.
+    Proof.
+    Let $i$ be a natural number. Assume $i \leq m + 1$.
+    Case $i \leq m$.
+    $U(i) = X(j + i)$ (by 0d, RangeOf).
+
+    $j + i \leq l + 2$ (by 0d, LessEqAdd, AddCommutative).
+    $j + i$ is a natural number (by SumNatural).
+    Then $u \leq X(j + i)$ (by 0c).
+    Hence $u \leq U(i)$.
+    End.
+    Case $i = m + 1$.
+    $U(m + 1) = X(j)$ (by 0d, RangeOf).
+
+    (b1a) $0 \leq m$ (by 0d, NaturalNonnegative).
+    (b1b) $0 + j \leq m + j$ (by b1a, LessEqAdd).
+    (b1) $j \leq l + 2$ (by 0d, b1b, ZeroAdd, AddCommutative).
+
+    (b2) $u \leq X(j)$ (by b1, 0c).
+    Hence $u \leq U(i)$ (by b2).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq).
+    Qed.
+    Hence the thesis (by a, b).
+    Qed.
+
+    Take a real number $r$ such that $\vboxoff{X}{Y}{l}{r}$ (by VertexBox).
+    (2) $0 < r$ (by VertexBoxOff).
+    (3) $\sectorfree{Z}{W}{j + 1}{u}{v}{c}{d}{r}{\dt{p}{q}{u}{v}{w}{z}}$ (by SectorFreeFirst).
+
+    (3a) $\sectorfree{U}{V}{m + 1}{u}{v}{c}{d}{r}{-\dt{p}{q}{u}{v}{w}{z}}$ (by SectorFreeSecond).
+    (zn3a) $\dt{p}{q}{u}{v}{w}{z}$ is a real number.
+    (zn3b) $j + 1$ is a natural number.
+    (zn3c) $u$ lies weakly left of $Z$ up to $j + 1$ (by 1).
+    (zn3d) $\cyc{Z}{W}{j + 1}$ and $j + 1 \neq 0$ (by 0b).
+    (zn3p) $\znprem{Z}{W}{j + 1}{u}{v}{c}{d}{r}{\dt{p}{q}{u}{v}{w}{z}}$ (by 0a, zn3d, zn3c, 2, 3, zn3a, zn3b, ZeroNearPremises).
+    Take a real number $\rho''$ such that $0 < \rho''$ and $\zeronear{Z}{W}{j + 1}{u}{v}{c}{d}{\dt{p}{q}{u}{v}{w}{z}}{\rho''}$ (by zn3p, ZeroNearVertex).
+
+    (zn3) For all real numbers $x,y$ if $\near{u}{v}{\rho''}{x}{y}$ and $0 < \dt{p}{q}{u}{v}{w}{z} * \dt{u}{v}{c}{d}{x}{y}$ then $\turn{Z}{W}{j + 1}{x}{y} = 0$ (by ZeroNear).
+    (zn4a) $-\dt{p}{q}{u}{v}{w}{z}$ is a real number.
+    (zn4b) $m + 1$ is a natural number.
+
+    (zn4p) $\znprem{U}{V}{m + 1}{u}{v}{c}{d}{r}{-\dt{p}{q}{u}{v}{w}{z}}$ (by 0a, 0b, 1, 2, 3a, zn4a, zn4b, ZeroNearPremises).
+    Take a real number $\rho'''$ such that $0 < \rho'''$ and $\zeronear{U}{V}{m + 1}{u}{v}{c}{d}{-\dt{p}{q}{u}{v}{w}{z}}{\rho'''}$ (by zn4p, ZeroNearVertex).
+    (zn4) For all real numbers $x,y$ if $\near{u}{v}{\rho'''}{x}{y}$ and $0 < (-\dt{p}{q}{u}{v}{w}{z}) * \dt{u}{v}{c}{d}{x}{y}$ then $\turn{U}{V}{m + 1}{x}{y} = 0$ (by ZeroNear).
+    Take a real number $\rho$ such that $0 < \rho$ and $\rho < \rho''$ and $\rho < \rho'''$ (by PositiveBelowBoth).
+
+    Take a real number $\rho'$ such that $\rho' = \frac{\rho}{2}$.
+    (4) $2 * \rho' = \rho$ and $0 < \rho'$ and $\rho' + \rho' = \rho$ (by FractionMul, TwoPositive, LessEq, PositiveFactor, LessIrreflexive, Double, MulZero).
+    Take a real number $K$ such that $K = (\abs{c - u} + \abs{d - v}) + 1$.
+
+    (5) $1 \leq K$ (by AbsNonnegative, SumNonnegativeReals, LessEqAdd, ZeroAdd).
+    Take a real number $t$ such that $0 < t$ and $t < 1$ and $t \leq 1$ and $t * K \leq \rho'$ (by 4, 5, SmallStep).
+    Take real numbers $g,h$ such that $g = u + (t * (c - u))$ and $h = v + (t * (d - v))$.
+    (6a) $\onseg{u}{v}{c}{d}{u + (t * (c - u))}{v + (t * (d - v))}$ and $(c - (u + (t * (c - u)))) * (u - (u + (t * (c - u)))) < 0$ and it is wrong that $\twopt{u + (t * (c - u))}{v + (t * (d - v))}{u}{v}{c}{d}$ (by DiagonalInteriorPoint).
+
+    (6) $\onseg{u}{v}{c}{d}{g}{h}$ and $(c - g) * (u - g) < 0$ and it is wrong that $\twopt{g}{h}{u}{v}{c}{d}$ (by 6a).
+    (7) $\near{u}{v}{\rho'}{g}{h}$ (by NearStep, LessEq).
+    (7r) $\jready{X}{Y}{Z}{W}{U}{V}{l}{j}{m}{p}{q}{u}{v}{w}{z}{c}{d}{g}{h}$ (by 6, JumpReady).
+    Take a real number $\eta$ such that $0 < \eta$ and $\djump{Z}{W}{U}{V}{j}{m}{g}{h}{\eta}$ (by 7r, 0j).
+
+    Take a real number $e$ such that $0 < e$ and $e < \eta$ and $e < \rho'$ (by 4, PositiveBelowBoth).
+    (8) $\turn{Z}{W}{j + 1}{g}{h - e} - \turn{Z}{W}{j + 1}{g}{h + e} = 4$ and $\turn{Z}{W}{j + 1}{g}{h - e} + \turn{Z}{W}{j + 1}{g}{h + e} = 2 * \turn{Z}{W}{j + 1}{g}{h}$ and $\turn{U}{V}{m + 1}{g}{h - e} - \turn{U}{V}{m + 1}{g}{h + e} = -4$ and $\turn{U}{V}{m + 1}{g}{h - e} + \turn{U}{V}{m + 1}{g}{h + e} = 2 * \turn{U}{V}{m + 1}{g}{h}$ (by LessEq, JumpsBelow).
+    (9) $\turn{Z}{W}{j + 1}{g}{h} = 2 * s$ and $\turn{U}{V}{m + 1}{g}{h} = 2 * s'$.
+    Proof.
+
+    (a) $\oned{Z}{W}{j}{g}{h}$ and $\oned{U}{V}{m}{g}{h}$ and it is wrong that ($\onb{X}{Y}{l + 2}{g}{h}$ or $\isvx{Z}{W}{j + 1}{g}{h}$ or $\isvx{U}{V}{m + 1}{g}{h}$) (by 6, DiagonalPointOff).
+    (b) $\onb{Z}{W}{j + 1}{g}{h}$ and $\onb{U}{V}{m + 1}{g}{h}$ (by a, LessSuccessor, OnBoundary).
+    Hence the thesis (by a, b, JordanTwo).
+    Qed.
+    (10) $\near{u}{v}{\rho''}{g}{h + e}$ and $\near{u}{v}{\rho''}{g}{h - e}$ and $\near{u}{v}{\rho'''}{g}{h + e}$ and $\near{u}{v}{\rho'''}{g}{h - e}$.
+    Proof.
+    (a) $\abs{0} \leq e$ and $\abs{e} \leq e$ and $\abs{-e} \leq e$ (by AbsZero, AbsNeg, AbsNonnegativeArgument, LessEq).
+
+    (b) $\rho' + e \leq \rho$ (by 4, LessEqAdd, LessEq, AddCommutative).
+    (c0) $-e$ is a real number.
+    (c) $\near{u}{v}{\rho}{g + 0}{h + e}$ and $\near{u}{v}{\rho}{g + 0}{h + (-e)}$ (by 7, a, b, c0, NearShiftBound).
+    (d) $g + 0 = g$ (by AddZero).
+    Hence the thesis (by c, d, LessEq, NearSmaller).
+    Qed.
+    Take a real number $D$ such that $D = \dt{p}{q}{u}{v}{w}{z}$.
+    (3b) $D \neq 0$ and (for all real numbers $x,y$ if $\near{u}{v}{\rho''}{x}{y}$ and $0 < D * \dt{u}{v}{c}{d}{x}{y}$ then $\turn{Z}{W}{j + 1}{x}{y} = 0$) and (for all real numbers $x,y$ if $\near{u}{v}{\rho'''}{x}{y}$ and $0 < (-D) * \dt{u}{v}{c}{d}{x}{y}$ then $\turn{U}{V}{m + 1}{x}{y} = 0$).
+
+    (11) $\dt{u}{v}{c}{d}{g}{h} = 0$ (by 6, DetOnSegment).
+    (12) $\dt{u}{v}{c}{d}{g}{h + e} = e * (c - u)$ and $\dt{u}{v}{c}{d}{g}{h + (-e)} = (-e) * (c - u)$ (by 11, DetShiftY, ZeroAdd).
+    (13) $0 < e * (c - u)$ (by 0a, LessSub, PositiveProduct).
+    Case $0 < D$.
+    (a) $0 < D * \dt{u}{v}{c}{d}{g}{h + e}$ (by 12, 13, PositiveProduct).
+    (b) $0 < (-D) * \dt{u}{v}{c}{d}{g}{h - e}$.
+    Proof.
+
+    $(-D) * ((-e) * (c - u)) = D * (e * (c - u))$ (by MulAssociative, MulNegNeg).
+    Hence the thesis (by 12, 13, PositiveProduct).
+    Qed.
+    (c1) $\turn{Z}{W}{j + 1}{g}{h + e} = 0$ (by a, 3b, 10).
+    (c2) $\turn{U}{V}{m + 1}{g}{h - e} = 0$ (by b, 3b, 10).
+    (c) $\turn{Z}{W}{j + 1}{g}{h + e} = 0$ and $\turn{U}{V}{m + 1}{g}{h - e} = 0$ (by c1, c2).
+    (d) $\turn{Z}{W}{j + 1}{g}{h - e} = 4$ and $\turn{U}{V}{m + 1}{g}{h + e} = 4$ (by c, 8, SubZero, ZeroAdd, NegSub, NegNeg).
+
+    (e) $4 = 4 * s$ and $4 = 4 * s'$ (by c, d, 8, 9, AddZero, ZeroAdd, Double, Four, MulAssociative).
+    (f) $s = 1$ and $s' = 1$ (by e, FourTimes).
+    (g) $\sgn{D} = 1$ (by SignOneIff).
+    Hence the thesis (by f, g).
+    End.
+    Case $D < 0$.
+    (a) $0 < (-D) * \dt{u}{v}{c}{d}{g}{h + e}$ (by 12, 13, NegNegative, PositiveProduct).
+
+    (b) $0 < D * \dt{u}{v}{c}{d}{g}{h - e}$.
+    Proof.
+    $D * ((-e) * (c - u)) = (-D) * (e * (c - u))$ (by MulAssociative, MulNegative, NegMul).
+    Hence the thesis (by 12, 13, NegNegative, PositiveProduct).
+    Qed.
+    (c1) $\turn{U}{V}{m + 1}{g}{h + e} = 0$ (by a, 3b, 10).
+    (c2) $\turn{Z}{W}{j + 1}{g}{h - e} = 0$ (by b, 3b, 10).
+
+    (c) $\turn{U}{V}{m + 1}{g}{h + e} = 0$ and $\turn{Z}{W}{j + 1}{g}{h - e} = 0$ (by c1, c2).
+    (d1) $-\turn{Z}{W}{j + 1}{g}{h + e} = 4$ (by c, 8, ZeroAdd).
+    (d2) $\turn{Z}{W}{j + 1}{g}{h + e} = -4$ (by d1, NegNeg).
+    (d3) $\turn{U}{V}{m + 1}{g}{h - e} = -4$ (by c, 8, SubZero).
+    (d) $\turn{Z}{W}{j + 1}{g}{h + e} = -4$ and $\turn{U}{V}{m + 1}{g}{h - e} = -4$ (by d2, d3).
+
+    (e) $-4 = 4 * s$ and $-4 = 4 * s'$ (by c, d, 8, 9, AddZero, ZeroAdd, Double, Four, MulAssociative).
+    (f) $s = -1$ and $s' = -1$ (by e, FourTimes).
+    (g) $\sgn{D} = -1$ (by SignOneIff).
+    Hence the thesis (by f, g).
+    End.
+    Hence the thesis (by 0, LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{The interiors of the parts are disjoint}
+
+\noindent
+Suppose that a point off both parts lies inside both. Moving it slightly to
+the side, we may assume that no vertex lies on the vertical line through it.
+Go up along this line until it first meets $P_1$, at height $h'$, and
+$P_2$, at height $h''$ (\emph{FirstHit}); without a hit the turning number
+would vanish. If $h' < h''$, the first hit lies on the first chain, where
+the turning number of $P_2$ vanishes, but it has not changed on the way up.
+The case $h'' < h'$ is symmetric. If $h' = h''$, the hit lies on the
+diagonal, and the two jumps there (\emph{DiagonalJumps}) give $\sigma = 1$
+and $\sigma = -1$ (\emph{PartsDisjoint}).
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{lemma}[FreeSegment]
+    Let $h'$ be a real number.
+    Assume $y \leq h'$ and $h' < h$ and $\freeup{Z}{W}{n}{a}{y}{h}$.
+    Then $\avd{Z}{W}{n}{a}{y}{a}{h'}$.
+  \end{lemma}
+  \begin{proof}
+    Let $x',y'$ be real numbers. Assume $\onseg{a}{y}{a}{h'}{x'}{y'}$.
+    Take a real number $\lambda$ such that $0 \leq \lambda$ and $\lambda \leq 1$ and $x' = a + (\lambda * (a - a))$ and $y' = y + (\lambda * (h' - y))$ (by OnSegment).
+    (1) $x' = a$ (by SubSelf, MulZero, AddZero).
+    (2) $y \leq y'$ (by ConvexLower, LessEqReflexive).
+    (3) $y' \leq h'$ (by ConvexUpper, LessEqReflexive).
+    (4) $y' < h$ (by 3, LessEqLess).
+    (5) For all natural numbers $k$ if $k < n$ then it is wrong that $\oned{Z}{W}{k}{a}{y'}$ (by 2, 4, FreeAbove).
+    Hence it is wrong that $\onb{Z}{W}{n}{x'}{y'}$ (by 1, 5, OnBoundary).
+  \end{proof}
+
+  \begin{theorem}[PartsDisjoint]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\jordan{Z}{W}{j + 1}{s}$ and $\jordan{U}{V}{m + 1}{s}$.
+    Assume that it is wrong that ($\onb{Z}{W}{j + 1}{x}{y}$ or $\onb{U}{V}{m + 1}{x}{y}$).
+    Then $\turn{Z}{W}{j + 1}{x}{y} = 0$ or $\turn{U}{V}{m + 1}{x}{y} = 0$.
+  \end{theorem}
+  \begin{proof}
+    (0) ($s = 1$ or $s = -1$) and $\jone{Z}{W}{j + 1}{s}$ and $\jtwo{Z}{W}{j + 1}{s}$ and $\jone{U}{V}{m + 1}{s}$ and $\jtwo{U}{V}{m + 1}{s}$ (by JordanProperty).
+    (0a) $\cyc{Z}{W}{j + 1}$ and $j + 1 \neq 0$ and $\cyc{U}{V}{m + 1}$ and $m + 1 \neq 0$ and $j + m = l + 2$ (by PartsFacts).
+    (0b1) $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+
+    (0b2) $u = X(0)$ and $v = Y(0)$ (by CornerPosition).
+    (0b) $c = X(j)$ and $d = Y(j)$ and $u = X(0)$ and $v = Y(0)$ (by 0b1, 0b2).
+    (0j) For all real numbers $\beta,\gamma$ if $\jready{X}{Y}{Z}{W}{U}{V}{l}{j}{m}{p}{q}{u}{v}{w}{z}{c}{d}{\beta}{\gamma}$ then there exists a real number $\eta'$ such that $0 < \eta'$ and $\djump{Z}{W}{U}{V}{j}{m}{\beta}{\gamma}{\eta'}$ (by DiagonalJumps).
+
+    (0d1) $l + 3 = (l + 2) + 1$ (by Three, AddAssociative).
+    (0d2) $l + 2 < l + 3$ (by 0d1, LessSuccessor).
+    (0d3a) $0 \leq m$ (by NaturalNonnegative).
+    (0d3b) $0 + j \leq m + j$ (by 0d3a, LessEqAdd).
+    (0d3) $j \leq j + m$ (by 0d3b, ZeroAdd, AddCommutative).
+    (0d4) $j \leq l + 2$ (by 0a, 0d3).
+    (0d5) $0 \leq l + 2$ (by NaturalNonnegative, SumNatural, TwoNatural).
+
+    (0d) $0 < l + 3$ and $j < l + 3$ (by 0d2, 0d4, 0d5, LessEqLess).
+    (pa0) $\rng{Z}{X}{0}{j}$ and $\rng{W}{Y}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ (by DiagonalParts).
+    (pa1) $m$ is a natural number (by PartsFacts, DiagonalParts).
+    (0c1) For all natural numbers $k$ if $k \leq j + 1$ then there exists a natural number $k'$ such that $k' < l + 3$ and $Z(k) = X(k')$ and $W(k) = Y(k')$.
+    Proof.
+    Let $k$ be a natural number. Assume $k \leq j + 1$.
+    Case $k \leq j$.
+    $Z(k) = X(0 + k)$ and $W(k) = Y(0 + k)$ (by pa0, RangeOf, ZeroNatural).
+
+    $0 + k = k$ (by ZeroAdd).
+    $k < l + 3$ (by 0d, LessEqLess).
+    Hence the thesis.
+    End.
+    Case $k = j + 1$.
+
+    $Z(j + 1) = X(0)$ and $W(j + 1) = Y(0)$ (by pa0, RangeOf, ZeroNatural).
+    Hence the thesis (by 0d, ZeroNatural).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq).
+    Qed.
+
+    (0c2) For all natural numbers $i$ if $i \leq m + 1$ then there exists a natural number $i'$ such that $i' < l + 3$ and $U(i) = X(i')$ and $V(i) = Y(i')$.
+    Proof.
+    Let $i$ be a natural number. Assume $i \leq m + 1$.
+    Case $i \leq m$.
+    $U(i) = X(j + i)$ and $V(i) = Y(j + i)$ (by pa0, RangeOf).
+    $j + i \leq l + 2$ (by 0a, LessEqAdd, AddCommutative).
+    $j + i < l + 3$ (by 0d2, LessEqLess).
+    Hence the thesis (by SumNatural).
+    End.
+
+    Case $i = m + 1$.
+    $U(m + 1) = X(j)$ and $V(m + 1) = Y(j)$ (by pa0, RangeOf).
+    Hence the thesis (by 0d).
+    End.
+    Hence the thesis (by LessEq, LessSuccessorLessEq).
+    Qed.
+    (0e) $4 * s \neq 0$ and $1 \neq -1$.
+
+    Proof.
+    $0 + 2 < 2 + 2$ (by TwoPositive, LessAdd).
+    $0 < 4$ (by Four, TwoPositive, ZeroAdd, LessTransitive).
+    $4 * 1 = 4$ and $4 * (-1) = -4$ (by MulOne, MulNegative).
+    $-4 < 0$ and $-1 < 0$ and $0 < 1$ (by ZeroLessOne, NegLess, NegZero).
+    Hence the thesis (by 0, LessIrreflexive, LessTransitive).
+    Qed.
+
+    Assume the contrary.
+    (1) $\turn{Z}{W}{j + 1}{x}{y} = 4 * s$ and $\turn{U}{V}{m + 1}{x}{y} = 4 * s$ (by 0, JordanOne).
+    (bc) $j + 1$ and $m + 1$ are natural numbers (by SuccessorNatural).
+    Take a real number $r'$ such that $0 < r'$ and $\boxonly{Z}{W}{j + 1}{x}{y}{r'}$ (by bc, BoxClearance).
+    Take a real number $r''$ such that $0 < r''$ and $\boxonly{U}{V}{m + 1}{x}{y}{r''}$ (by bc, BoxClearance).
+    Take a real number $\rho$ such that $0 < \rho$ and $\rho < r'$ and $\rho < r''$ (by PositiveBelowBoth).
+
+    (2) For all real numbers $x',y'$ if $\near{x}{y}{\rho}{x'}{y'}$ then it is wrong that ($\onb{Z}{W}{j + 1}{x'}{y'}$ or $\onb{U}{V}{m + 1}{x'}{y'}$).
+    Proof.
+    Let $x',y'$ be real numbers. Assume $\near{x}{y}{\rho}{x'}{y'}$.
+    (a) $\near{x}{y}{r'}{x'}{y'}$ and $\near{x}{y}{r''}{x'}{y'}$ (by LessEq, NearSmaller).
+    (b) For all natural numbers $k$ if $k < j + 1$ then it is wrong that $\oned{Z}{W}{k}{x'}{y'}$.
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < j + 1$.
+    It is wrong that $\oned{Z}{W}{k}{x}{y}$ (by OnBoundary).
+    Then $\boxoff{x}{y}{r'}{Z(k)}{W(k)}{Z(k + 1)}{W(k + 1)}$ (by BoxMeetsOnly).
+    Hence the thesis (by a, BoxOff, OnEdge).
+    Qed.
+    (c) For all natural numbers $i$ if $i < m + 1$ then it is wrong that $\oned{U}{V}{i}{x'}{y'}$.
+    Proof.
+
+    Let $i$ be a natural number. Assume $i < m + 1$.
+    It is wrong that $\oned{U}{V}{i}{x}{y}$ (by OnBoundary).
+    Then $\boxoff{x}{y}{r''}{U(i)}{V(i)}{U(i + 1)}{V(i + 1)}$ (by BoxMeetsOnly).
+    Hence the thesis (by a, BoxOff, OnEdge).
+    Qed.
+    Hence the thesis (by b, c, OnBoundary).
+    Qed.
+
+    (3a) $-\rho < 0$ and $0 < \rho$ (by NegLess, NegZero).
+    (3b) $(-\rho) + x < 0 + x$ and $0 + x < \rho + x$ (by 3a, LessAdd).
+    (3c) $(-\rho) + x = x - \rho$ and $0 + x = x$ and $\rho + x = x + \rho$ (by AddCommutative, ZeroAdd).
+    (3) $x - \rho < x + \rho$ (by 3b, 3c, LessTransitive).
+    (3d) $l + 3$ is a natural number (by SumNatural, TwoNatural).
+    Take real numbers $p',q'$ such that $x - \rho \leq p'$ and $p' < q'$ and $q' \leq x + \rho$ and $\gapfree{X}{l + 3}{p'}{q'}$ (by 3, 3d, AvoidFinite).
+    Take a real number $r'''$ such that $0 < r'''$ and $r''' < q' - p'$ (by LessSub, HalfPositive).
+
+    Take a real number $\alpha$ such that $\alpha = p' + r'''$.
+    (4) $p' < \alpha$ and $\alpha < q'$ (by LessAdd, AddZero, AddCommutative, SubAdd).
+    (5) For all natural numbers $k$ if $k < l + 3$ then $\alpha \neq X(k)$ (by 4, GapFree).
+    (6) $\alpha \neq u$ and $\alpha \neq c$ (by 0b, 0d, 5, ZeroNatural).
+    (7) $\near{x}{y}{\rho}{\alpha}{y}$.
+    Proof.
+
+    (7a) $\alpha < x + \rho$ (by 4, LessLessEq).
+    (7b) $x - \rho < \alpha$ (by 4, LessEqLess).
+    (7c) $\alpha - x < (x + \rho) - x$ (by 7a, LessAdd).
+    (7d) $(x + \rho) - x = \rho$ (by AddSubLeft).
+    (7e) $\alpha - x \leq \rho$ (by 7c, 7d, LessEq).
+    (7f) $(x - \rho) + \rho < \alpha + \rho$ (by 7b, LessAdd).
+    (7g) $x < \alpha + \rho$ (by 7f, SubAdd).
+
+    (7h) $x - \alpha < (\alpha + \rho) - \alpha$ (by 7g, LessAdd).
+    (7i) $(\alpha + \rho) - \alpha = \rho$ (by AddSubLeft).
+    (7j) $x - \alpha \leq \rho$ (by 7h, 7i, LessEq).
+    (7k) $y - y \leq \rho$ (by SubSelf, LessEq).
+    Hence the thesis (by Near).
+    Qed.
+    (8) $\turn{Z}{W}{j + 1}{\alpha}{y} = 4 * s$ and $\turn{U}{V}{m + 1}{\alpha}{y} = 4 * s$ and it is wrong that ($\onb{Z}{W}{j + 1}{\alpha}{y}$ or $\onb{U}{V}{m + 1}{\alpha}{y}$).
+
+    Proof.
+    (a) $\near{x}{y}{\rho}{x}{y}$ (by NearCentre, LessEq).
+    (b) For all real numbers $x',y'$ if $\onseg{x}{y}{\alpha}{y}{x'}{y'}$ then $\near{x}{y}{\rho}{x'}{y'}$ (by a, 7, NearConvex).
+    (c) $\avd{Z}{W}{j + 1}{x}{y}{\alpha}{y}$ and $\avd{U}{V}{m + 1}{x}{y}{\alpha}{y}$ (by b, 2, Avoids).
+    (d) It is wrong that ($\onb{Z}{W}{j + 1}{\alpha}{y}$ or $\onb{U}{V}{m + 1}{\alpha}{y}$) (by 2, 7).
+    Hence the thesis (by 0a, 1, c, d, SegmentConstancy).
+    Qed.
+
+    (9) $\novx{Z}{j + 1}{\alpha}$ and $\novx{U}{m + 1}{\alpha}$.
+    Proof.
+    (a) For all natural numbers $k$ if $k \leq j + 1$ then $Z(k) - \alpha \neq 0$.
+    Proof.
+    Let $k$ be a natural number. Assume $k \leq j + 1$.
+    Take a natural number $k'$ such that $k' < l + 3$ and $Z(k) = X(k')$ (by 0c1).
+    Hence the thesis (by 5, SubZeroEq).
+    Qed.
+
+    (b) For all natural numbers $i$ if $i \leq m + 1$ then $U(i) - \alpha \neq 0$.
+    Proof.
+    Let $i$ be a natural number. Assume $i \leq m + 1$.
+    Take a natural number $i'$ such that $i' < l + 3$ and $U(i) = X(i')$ (by 0c2).
+    Hence the thesis (by 5, SubZeroEq).
+    Qed.
+
+    (c) For all natural numbers $k$ if $k < j + 1$ then $(Z(k) - \alpha) * (Z(k + 1) - \alpha) \neq 0$ (by a, LessEq, Discrete, ProductNonzeroReal).
+    (d) For all natural numbers $i$ if $i < m + 1$ then $(U(i) - \alpha) * (U(i + 1) - \alpha) \neq 0$ (by b, LessEq, Discrete, ProductNonzeroReal).
+    Hence the thesis (by c, d, NoVertexAbscissa).
+    Qed.
+
+    (11a) $j + 1$ and $m + 1$ are natural numbers (by SuccessorNatural).
+    (12) It is wrong that $\sideof{Z}{W}{j + 1}{\alpha}{y}{-1}$ (by 0a, 0e, 8, TurnUniformSide).
+    (13) It is wrong that $\sideof{U}{V}{m + 1}{\alpha}{y}{-1}$ (by 0a, 0e, 8, TurnUniformSide).
+    (14) There exists a real number $h$ such that $\hitat{Z}{W}{j + 1}{\alpha}{y}{h}$.
+    Proof.
+
+    (a) $\sideof{Z}{W}{j + 1}{\alpha}{y}{-1}$ or there exists a real number $h$ such that $\hitat{Z}{W}{j + 1}{\alpha}{y}{h}$ (by 8, 9, 11a, FirstHitOff).
+    Hence the thesis (by a, 12).
+    Qed.
+    (15) There exists a real number $h$ such that $\hitat{U}{V}{m + 1}{\alpha}{y}{h}$.
+    Proof.
+
+    (a) $\sideof{U}{V}{m + 1}{\alpha}{y}{-1}$ or there exists a real number $h$ such that $\hitat{U}{V}{m + 1}{\alpha}{y}{h}$ (by 8, 9, 11a, FirstHitOff).
+    Hence the thesis (by a, 13).
+    Qed.
+    Take a real number $h'$ such that $\hitat{Z}{W}{j + 1}{\alpha}{y}{h'}$ (by 14).
+
+    Take a real number $h''$ such that $\hitat{U}{V}{m + 1}{\alpha}{y}{h''}$ (by 15).
+    (16) $y < h'$ and $\freeup{Z}{W}{j + 1}{\alpha}{y}{h'}$ and there exists a natural number $k$ such that $k < j + 1$ and $\oned{Z}{W}{k}{\alpha}{h'}$ (by FirstHitAt).
+    (17) $y < h''$ and $\freeup{U}{V}{m + 1}{\alpha}{y}{h''}$ and there exists a natural number $i$ such that $i < m + 1$ and $\oned{U}{V}{i}{\alpha}{h''}$ (by FirstHitAt).
+    (18) $\onb{Z}{W}{j + 1}{\alpha}{h'}$ and $\onb{U}{V}{m + 1}{\alpha}{h''}$ (by 16, 17, OnBoundary).
+
+    (19) It is wrong that $\twopt{\alpha}{h'}{u}{v}{c}{d}$ and it is wrong that $\twopt{\alpha}{h''}{u}{v}{c}{d}$ (by 6).
+    Case $h' < h''$.
+    (a0) $y \leq h'$ and $\freeup{U}{V}{m + 1}{\alpha}{y}{h''}$ (by 16, 17, LessEq).
+    (a) $\avd{U}{V}{m + 1}{\alpha}{y}{\alpha}{h'}$ (by a0, FreeSegment).
+    (b) It is wrong that $\onb{U}{V}{m + 1}{\alpha}{h'}$ (by a, OnSegmentEnd, Avoids).
+    (c1) $\chain{X}{Y}{0}{j}{\alpha}{h'}$ or $\onseg{u}{v}{c}{d}{\alpha}{h'}$ (by 18, PartsBoundaryFirst).
+
+    (c2) It is wrong that $\onseg{u}{v}{c}{d}{\alpha}{h'}$ (by b, PartsBoundarySecond).
+    (c) $\chain{X}{Y}{0}{j}{\alpha}{h'}$ (by c1, c2).
+    (d0) It is wrong that $\twopt{\alpha}{h'}{u}{v}{c}{d}$ (by 19).
+    (d) $\turn{U}{V}{m + 1}{\alpha}{h'} = 0$ (by c, d0, ChainZeroFirst).
+    (e) $\turn{U}{V}{m + 1}{\alpha}{y} = \turn{U}{V}{m + 1}{\alpha}{h'}$ (by a, 0a, SegmentConstancy).
+    Contradiction (by d, e, 8, 0e).
+    End.
+
+    Case $h'' < h'$.
+    (a0) $y \leq h''$ and $\freeup{Z}{W}{j + 1}{\alpha}{y}{h'}$ (by 16, 17, LessEq).
+    (a) $\avd{Z}{W}{j + 1}{\alpha}{y}{\alpha}{h''}$ (by a0, FreeSegment).
+    (b) It is wrong that $\onb{Z}{W}{j + 1}{\alpha}{h''}$ (by a, OnSegmentEnd, Avoids).
+    (c1) $\chain{X}{Y}{j}{l + 2}{\alpha}{h''}$ or $\onseg{u}{v}{c}{d}{\alpha}{h''}$ (by 18, PartsBoundarySecond).
+    (c2) It is wrong that $\onseg{u}{v}{c}{d}{\alpha}{h''}$ (by b, PartsBoundaryFirst).
+
+    (c) $\chain{X}{Y}{j}{l + 2}{\alpha}{h''}$ (by c1, c2).
+    (d0) It is wrong that $\twopt{\alpha}{h''}{u}{v}{c}{d}$ (by 19).
+    (d) $\turn{Z}{W}{j + 1}{\alpha}{h''} = 0$ (by c, d0, ChainZeroSecond).
+    (e) $\turn{Z}{W}{j + 1}{\alpha}{y} = \turn{Z}{W}{j + 1}{\alpha}{h''}$ (by a, 0a, SegmentConstancy).
+    Contradiction (by d, e, 8, 0e).
+    End.
+    Case $h' = h''$.
+
+    (a) $\onb{Z}{W}{j + 1}{\alpha}{h'}$ and $\onb{U}{V}{m + 1}{\alpha}{h'}$ (by 18).
+    (b) It is wrong that $\twopt{\alpha}{h'}{u}{v}{c}{d}$ (by 19).
+    (c) $\onseg{u}{v}{c}{d}{\alpha}{h'}$.
+    Proof.
+    Assume the contrary.
+    Then $\chain{X}{Y}{0}{j}{\alpha}{h'}$ (by a, PartsBoundaryFirst).
+    Then it is wrong that $\onb{U}{V}{m + 1}{\alpha}{h'}$ (by b, ChainOffFirst).
+
+    Contradiction (by a).
+    Qed.
+    (d) $(c - \alpha) * (u - \alpha) < 0$.
+    Proof.
+    $\btw{u}{\alpha}{c}$ (by c, BetweenOnSegment).
+    $(u - \alpha) * (c - \alpha) \leq 0$ (by Between).
+    $u - \alpha \neq 0$ and $c - \alpha \neq 0$ (by 6, SubZeroEq).
+
+    $(u - \alpha) * (c - \alpha) \neq 0$ (by ProductNonzeroReal).
+    Hence the thesis (by LessEq, MulCommutative).
+    Qed.
+
+    (dr) $\jready{X}{Y}{Z}{W}{U}{V}{l}{j}{m}{p}{q}{u}{v}{w}{z}{c}{d}{\alpha}{h'}$ (by b, c, d, JumpReady).
+    Take a real number $\eta$ such that $0 < \eta$ and $\djump{Z}{W}{U}{V}{j}{m}{\alpha}{h'}{\eta}$ (by dr, 0j).
+    Take a real number $e$ such that $0 < e$ and $e < \eta$ and $e < h' - y$ (by 16, LessSub, PositiveBelowBoth).
+    (e) $\turn{Z}{W}{j + 1}{\alpha}{h' - e} - \turn{Z}{W}{j + 1}{\alpha}{h' + e} = 4$ and $\turn{Z}{W}{j + 1}{\alpha}{h' - e} + \turn{Z}{W}{j + 1}{\alpha}{h' + e} = 2 * \turn{Z}{W}{j + 1}{\alpha}{h'}$ and $\turn{U}{V}{m + 1}{\alpha}{h' - e} - \turn{U}{V}{m + 1}{\alpha}{h' + e} = -4$ and $\turn{U}{V}{m + 1}{\alpha}{h' - e} + \turn{U}{V}{m + 1}{\alpha}{h' + e} = 2 * \turn{U}{V}{m + 1}{\alpha}{h'}$ (by LessEq, JumpsBelow).
+    (f) $y \leq h' - e$ and $h' - e < h'$.
+
+    Proof.
+    (f1) $e < h' - y$ and $0 < e$.
+    (f2) $e + y < (h' - y) + y$ (by f1, LessAdd).
+    (f3) $(h' - y) + y = h'$ (by SubAdd).
+    (f4) $e + y < h'$ (by f2, f3).
+    (f5) $(e + y) - e < h' - e$ (by f4, LessAdd).
+    (f6) $(e + y) - e = y$ (by AddSubLeft).
+
+    (f7) $y < h' - e$ (by f5, f6).
+    (f8) $-e < 0$ (by f1, NegLess, NegZero).
+    (f9) $(-e) + h' < 0 + h'$ (by f8, LessAdd).
+    (f10) $(-e) + h' = h' - e$ and $0 + h' = h'$ (by AddCommutative, ZeroAdd).
+    (f11) $h' - e < h'$ (by f9, f10).
+    Hence the thesis (by f7, f11, LessEq).
+    Qed.
+
+    (g) $\turn{Z}{W}{j + 1}{\alpha}{h' - e} = 4 * s$ and $\turn{U}{V}{m + 1}{\alpha}{h' - e} = 4 * s$.
+    Proof.
+    $\avd{Z}{W}{j + 1}{\alpha}{y}{\alpha}{h' - e}$ (by f, 16, FreeSegment).
+    $\avd{U}{V}{m + 1}{\alpha}{y}{\alpha}{h' - e}$ (by f, 17, FreeSegment).
+    Hence the thesis (by 0a, 8, SegmentConstancy).
+    Qed.
+    (hz) $\turn{Z}{W}{j + 1}{\alpha}{h'} = 2 * s$ and $\turn{U}{V}{m + 1}{\alpha}{h'} = 2 * s$.
+
+    Proof.
+    (h1) It is wrong that $\isvx{Z}{W}{j + 1}{\alpha}{h'}$.
+    Proof.
+    Assume $\isvx{Z}{W}{j + 1}{\alpha}{h'}$.
+    Take a natural number $k$ such that $k < j + 1$ and $\alpha = Z(k)$ and $h' = W(k)$ (by IsVertex).
+    Take a natural number $k'$ such that $k' < l + 3$ and $Z(k) = X(k')$ (by 0c1, LessEq).
+
+    Contradiction (by 5).
+    Qed.
+    (h2) It is wrong that $\isvx{U}{V}{m + 1}{\alpha}{h'}$.
+    Proof.
+    Assume $\isvx{U}{V}{m + 1}{\alpha}{h'}$.
+    Take a natural number $i$ such that $i < m + 1$ and $\alpha = U(i)$ and $h' = V(i)$ (by IsVertex).
+    Take a natural number $i'$ such that $i' < l + 3$ and $U(i) = X(i')$ (by 0c2, LessEq).
+
+    Contradiction (by 5).
+    Qed.
+    Hence the thesis (by a, h1, h2, 0, JordanTwo).
+    Qed.
+    (i) $\turn{Z}{W}{j + 1}{\alpha}{h' + e} = 0$ and $\turn{U}{V}{m + 1}{\alpha}{h' + e} = 0$.
+    Proof.
+    $(4 * s) + \turn{Z}{W}{j + 1}{\alpha}{h' + e} = (4 * s) + 0$ (by e, g, hz, Double, Four, MulAssociative, AddZero).
+
+    $(4 * s) + \turn{U}{V}{m + 1}{\alpha}{h' + e} = (4 * s) + 0$ (by e, g, hz, Double, Four, MulAssociative, AddZero).
+    Hence the thesis (by AddCancelLeft, TurnReal).
+    Qed.
+    (j) $4 * s = 4$ and $4 * s = -4$ (by e, g, i, SubZero).
+    (k) $s = 1$ and $s = -1$ (by j, FourTimes).
+    Contradiction (by k, 0e).
+    End.
+    Hence the thesis (by LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{The Jordan property of the split polygon}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y,Z,W,U,V$ denote real sequences.
+
+  \begin{definition}[TurnValues]
+    Let $F$ be a real sequence. Let $N$ be a natural number.
+    $\turnvals{F}{Z}{W}{N}{X}{Y}$ iff for all natural numbers $k$ we have $F(k) = \turn{Z}{W}{N}{X(k)}{Y(k)}$.
+  \end{definition}
+
+  \begin{definition}[SumValues]
+    Let $F,G,H$ be real sequences.
+    $\sumvals{H}{F}{G}$ iff for all natural numbers $k$ we have $H(k) = F(k) + G(k)$.
+  \end{definition}
+
+  \begin{lemma}[SumValuesExist]
+    Let $F,G$ be real sequences.
+    Then there exists a real sequence $H$ such that $\sumvals{H}{F}{G}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real sequence $H$ such that for all natural numbers $k$ we have $H(k) = F(k) + G(k)$ (by SumSequenceExists).
+    Hence the thesis (by SumValues).
+  \end{proof}
+
+  \begin{lemma}[OtherTurnsExist]
+    Let $N$ be a natural number.
+    Then there exists a real sequence $f$ such that $\turnvals{f}{Z}{W}{N}{X}{Y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $k \in \mathbb{N}$ ($X(k)$ is a real number) and ($Y(k)$ is a real number) and ($\turn{Z}{W}{N}{X(k)}{Y(k)}$ is a real number) (by RealSequence, TurnReal).
+    Define $f(k) = \turn{Z}{W}{N}{X(k)}{Y(k)}$ for $k \in \mathbb{N}$.
+    (2) For all natural numbers $k$ $k \in \mathbb{N}$.
+    (3) For all natural numbers $k$ $k \in \dom(f)$ and $f(k)$ is a real number (by 1, 2).
+    (4) $f$ is a real sequence (by 3, RealSequence).
+    (5) For all natural numbers $k$ we have $f(k) = \turn{Z}{W}{N}{X(k)}{Y(k)}$ (by 2).
+    (6) $\turnvals{f}{Z}{W}{N}{X}{Y}$ (by 5, TurnValues).
+    Hence the thesis (by 4, 6).
+  \end{proof}
+
+  \begin{lemma}[DiagonalPointValues]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\jtwo{Z}{W}{j + 1}{s}$ and $\jtwo{U}{V}{m + 1}{s}$.
+    Assume $\onseg{u}{v}{c}{d}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    Then $\turn{Z}{W}{j + 1}{x}{y} = 2 * s$ and $\turn{U}{V}{m + 1}{x}{y} = 2 * s$ and $\onb{Z}{W}{j + 1}{x}{y}$ and $\onb{U}{V}{m + 1}{x}{y}$ and it is wrong that $\onb{X}{Y}{l + 2}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\oned{Z}{W}{j}{x}{y}$ and $\oned{U}{V}{m}{x}{y}$ and it is wrong that ($\onb{X}{Y}{l + 2}{x}{y}$ or $\isvx{Z}{W}{j + 1}{x}{y}$ or $\isvx{U}{V}{m + 1}{x}{y}$) (by DiagonalPointOff).
+    (2) $\onb{Z}{W}{j + 1}{x}{y}$ and $\onb{U}{V}{m + 1}{x}{y}$ (by 1, LessSuccessor, OnBoundary).
+    Hence the thesis (by 1, 2, JordanTwo).
+  \end{proof}
+
+  \begin{lemma}[EndsOnBoundary]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Then $\onb{X}{Y}{l + 2}{u}{v}$ and $\onb{X}{Y}{l + 2}{c}{d}$ and $\onb{Z}{W}{j + 1}{u}{v}$ and $\onb{Z}{W}{j + 1}{c}{d}$ and $\onb{U}{V}{m + 1}{u}{v}$ and $\onb{U}{V}{m + 1}{c}{d}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $2 \leq j$ and $j \leq l$ and $c = X(j)$ and $d = Y(j)$ (by DiagFacts).
+    (0a) $u = X(0)$ and $v = Y(0)$ and $2 \leq l$ (by CornerPosition).
+    (0b) $j < l + 2$ and $0 < l + 2$ (by 0, 0a, EarIndices, LessEqLess, LessTransitive).
+    (1) $\oned{X}{Y}{0}{u}{v}$ and $\oned{X}{Y}{j}{c}{d}$ (by 0, 0a, OnEdge, OnSegmentStart, RealSequence, SuccessorNatural, ZeroNatural).
+    (2) $\onb{X}{Y}{l + 2}{u}{v}$ and $\onb{X}{Y}{l + 2}{c}{d}$ (by 0b, 1, OnBoundary, ZeroNatural).
+
+    (3) $\onseg{u}{v}{c}{d}{u}{v}$ and $\onseg{u}{v}{c}{d}{c}{d}$ (by OnSegmentStart, OnSegmentEnd).
+    (4a) $\onb{Z}{W}{j + 1}{u}{v}$ (by 3, PartsBoundaryFirst).
+    (4b) $\onb{Z}{W}{j + 1}{c}{d}$ (by 3, PartsBoundaryFirst).
+    (5a) $\onb{U}{V}{m + 1}{u}{v}$ (by 3, PartsBoundarySecond).
+    (5b) $\onb{U}{V}{m + 1}{c}{d}$ (by 3, PartsBoundarySecond).
+    Hence the thesis (by 2, 4a, 4b, 5a, 5b).
+  \end{proof}
+
+  \begin{lemma}[SameVertexIndex]
+    Assume $\distvx{X}{Y}{n}$ and $k < n$ and $i < n$ and $X(k) = X(i)$ and $Y(k) = Y(i)$.
+    Then $k = i$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by DistinctVertices).
+  \end{proof}
+
+  \begin{theorem}[DiagonalThree]
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\jordan{Z}{W}{j + 1}{s}$ and $\jordan{U}{V}{m + 1}{s}$.
+    Then $\jthree{X}{Y}{l + 2}{s}$.
+  \end{theorem}
+  \begin{proof}
+    (0) ($s = 1$ or $s = -1$) and $\jone{Z}{W}{j + 1}{s}$ and $\jtwo{Z}{W}{j + 1}{s}$ and $\jthree{Z}{W}{j + 1}{s}$ (by JordanProperty).
+    (0a) $\jone{U}{V}{m + 1}{s}$ and $\jtwo{U}{V}{m + 1}{s}$ and $\jthree{U}{V}{m + 1}{s}$ (by JordanProperty).
+    (0d) For all real numbers $x,y$ $\turn{X}{Y}{l + 2}{x}{y} = \turn{Z}{W}{j + 1}{x}{y} + \turn{U}{V}{m + 1}{x}{y}$ (by PartsTurn).
+
+    (cz1) For all real numbers $x',y'$ if $\chain{X}{Y}{j}{l + 2}{x'}{y'}$ and it is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ then $\turn{Z}{W}{j + 1}{x'}{y'} = 0$ (by ChainZeroSecond).
+    (cz2) For all real numbers $x',y'$ if $\chain{X}{Y}{0}{j}{x'}{y'}$ and it is wrong that $\twopt{x'}{y'}{u}{v}{c}{d}$ then $\turn{U}{V}{m + 1}{x'}{y'} = 0$ (by ChainZeroFirst).
+    (a) $j + m = l + 2$ and $m$ is a natural number and $2 \leq j$ and $2 \leq m$ and $j \leq l$ and $\rng{Z}{X}{0}{j}$ and $\rng{U}{X}{j}{m}$ and $\rng{V}{Y}{j}{m}$ and $\rng{W}{Y}{0}{j}$ (by PartsFacts, DiagonalParts, DiagonalClearSecond, DiagFacts).
+
+    (b) $u = X(0)$ and $v = Y(0)$ and $X(l + 2) = u$ and $Y(l + 2) = v$ and $c = X(j)$ and $d = Y(j)$ and $\distvx{X}{Y}{l + 2}$ and $2 \leq l$ (by CornerPosition, CornerBasics, DiagFacts).
+    Take real sequences $V',V'',V'''$ such that $V' = \vturns{X}{Y}{l + 2}$ and $V'' = \vturns{Z}{W}{j + 1}$ and $V''' = \vturns{U}{V}{m + 1}$ (by VertexTurns).
+    (b0) $j + 1$ and $m + 1$ are natural numbers (by a, SuccessorNatural).
+    Take a real sequence $A$ such that $\turnvals{A}{Z}{W}{j + 1}{X}{Y}$ (by b0, OtherTurnsExist).
+
+    Take a real sequence $B$ such that $\turnvals{B}{U}{V}{m + 1}{X}{Y}$ (by b0, OtherTurnsExist).
+    (c) $\Sum{V'}{l + 2} = \Sum{A}{l + 2} + \Sum{B}{l + 2}$.
+    Proof.
+    Take a real sequence $C'$ such that $\sumvals{C'}{A}{B}$ (by SumValuesExist).
+    (c1) $V'$ agrees with $C'$ below $l + 2$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < l + 2$.
+    (c2) $X(k)$ and $Y(k)$ are real numbers (by RealSequence).
+
+    (c3) $V'(k) = \turn{X}{Y}{l + 2}{X(k)}{Y(k)}$ (by VertexTurns).
+    (c4) $\turn{X}{Y}{l + 2}{X(k)}{Y(k)} = \turn{Z}{W}{j + 1}{X(k)}{Y(k)} + \turn{U}{V}{m + 1}{X(k)}{Y(k)}$ (by c2, 0d).
+    Hence $V'(k) = C'(k)$ (by c3, c4, TurnValues, SumValues).
+    Qed.
+    (c5) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (c6) $\Sum{V'}{l + 2} = \Sum{C'}{l + 2}$ (by c1, c5, SumAgree).
+    (c7) $\Sum{C'}{l + 2} = \Sum{A}{l + 2} + \Sum{B}{l + 2}$ (by c5, SumValues, SumAdd).
+    Hence the thesis (by c6, c7).
+    Qed.
+
+    (c0) $j \leq l + 1$ and $j \neq 0$ (by a, LessEqTransitive, LessSuccessor, LessEq, Two, ZeroLessOne, LessSuccessor, LessTransitive, LessLessEq, LessIrreflexive).
+    Take a natural number $i$ such that $i = (l + 1) - j$ (by c0, DifferenceNatural, SuccessorNatural).
+    Take a natural number $i'$ such that $i' = j - 1$ (by c0, Predecessor).
+    (d) $(j + 1) + i = l + 2$ and $i' + m = l + 1$ and $1 + i' = j$.
+    Proof.
+    (d1) $j + i = l + 1$ (by AddSubCancel).
+    (d2) $(j + 1) + i = (j + i) + 1$ (by AddAssociative, AddCommutative).
+    (d3) $(l + 1) + 1 = l + 2$ (by b, EarIndices).
+
+    (d4) $1 + i' = j$ (by AddSubCancel).
+    (d5) $i' + m = (i' + m) + 0$ (by AddZero).
+    (d6) $1 + (i' + m) = j + m$ (by d4, AddAssociative).
+    (d7) $1 + (i' + m) = 1 + (l + 1)$ (by a, d6, b, EarIndices, AddCommutative).
+    (d8) $i' + m = l + 1$ (by d7, AddCancelLeft).
+    Hence the thesis (by d1, d2, d3, d4, d8).
+    Qed.
+
+    (e) $\Sum{A}{l + 2} = (2 * s) * ((j + 1) - 2)$.
+    Proof.
+    Take a real sequence $A'$ such that $A'$ trails $A$ by $j + 1$ (by TrailExists, SuccessorNatural).
+    (e1) $\Sum{A}{(j + 1) + i} = \Sum{A}{j + 1} + \Sum{A'}{i}$ (by SumTrailSplit, SuccessorNatural).
+    (e2) $A'$ vanishes below $i$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < i$.
+
+    (e20) $(j + 1) + k$ is a natural number (by SumNatural, SuccessorNatural).
+    (e20a) $X((j + 1) + k)$ and $Y((j + 1) + k)$ are real numbers (by e20, RealSequence).
+    (e21) $A'(k) = A((j + 1) + k)$ (by Trails).
+    (e22) $(j + 1) + k < l + 2$ and $j < (j + 1) + k$ (by d, LessAdd, AddCommutative, LessSuccessor, NaturalNonnegative, LessEqAdd, AddZero, LessLessEq).
+    (e23) $\oned{X}{Y}{(j + 1) + k}{X((j + 1) + k)}{Y((j + 1) + k)}$ (by OnEdge, OnSegmentStart, RealSequence, SumNatural, SuccessorNatural).
+    (e24) $\chain{X}{Y}{j}{l + 2}{X((j + 1) + k)}{Y((j + 1) + k)}$ (by e22, e23, Chain, LessEq, SumNatural, SuccessorNatural).
+    (e25) It is wrong that $\twopt{X((j + 1) + k)}{Y((j + 1) + k)}{u}{v}{c}{d}$.
+
+    Proof.
+    Assume the contrary.
+    (e25a) ($X((j + 1) + k) = u$ and $Y((j + 1) + k) = v$) or ($X((j + 1) + k) = c$ and $Y((j + 1) + k) = d$) (by OneOfTwo).
+    (e25b) $(j + 1) + k$ is a natural number (by SumNatural, SuccessorNatural).
+    (e25c) $0 \leq j$ and $0 < l + 2$ and $j < l + 2$ (by e22, NaturalNonnegative, LessEqLess, LessTransitive).
+
+    Case $X((j + 1) + k) = u$ and $Y((j + 1) + k) = v$.
+    (e25d) $X((j + 1) + k) = X(0)$ and $Y((j + 1) + k) = Y(0)$ (by b).
+    (e25f) $\distvx{X}{Y}{l + 2}$ (by b).
+    (e25g) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (e25e) $(j + 1) + k = 0$ (by e20, e22, e25c, e25d, e25f, e25g, ZeroNatural, SameVertexIndex).
+
+    Contradiction (by e22, e25c, e25e, LessEqLess, LessIrreflexive).
+    End.
+    Case $X((j + 1) + k) = c$ and $Y((j + 1) + k) = d$.
+    (e25d) $X((j + 1) + k) = X(j)$ and $Y((j + 1) + k) = Y(j)$ (by b).
+    (e25f) $\distvx{X}{Y}{l + 2}$ (by b).
+    (e25g) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (e25e) $(j + 1) + k = j$ (by e20, e22, e25c, e25d, e25f, e25g, SameVertexIndex).
+
+    Contradiction (by e22, e25e, LessIrreflexive).
+    End.
+    Hence the thesis (by e25a).
+    Qed.
+    (e26) $A((j + 1) + k) = \turn{Z}{W}{j + 1}{X((j + 1) + k)}{Y((j + 1) + k)}$ (by e20, TurnValues).
+    (e27) $\turn{Z}{W}{j + 1}{X((j + 1) + k)}{Y((j + 1) + k)} = 0$ (by e20a, e24, e25, cz1).
+    Hence $A'(k) = 0$ (by e21, e26, e27).
+    Qed.
+    (e3) $\Sum{A'}{i} = 0$ (by e2, SumZeroTerms).
+
+    (e4) $V''$ agrees with $A$ below $j + 1$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < j + 1$.
+    $k \leq j$ (by LessSuccessorLessEq).
+    $Z(k) = X(0 + k)$ and $W(k) = Y(0 + k)$ (by a, RangeOf, ZeroNatural).
+    $0 + k = k$ (by ZeroAdd).
+    Hence $V''(k) = A(k)$ (by VertexTurns, TurnValues).
+    Qed.
+
+    (e5) $\Sum{V''}{j + 1} = (2 * s) * ((j + 1) - 2)$ (by 0, JordanThree).
+    (e6) $\Sum{V''}{j + 1} = \Sum{A}{j + 1}$ (by e4, SumAgree, SuccessorNatural).
+    (e7) $\Sum{A}{l + 2} = \Sum{A}{j + 1} + 0$ (by d, e1, e3).
+    Hence the thesis (by e5, e6, e7, AddZero, Sum).
+    Qed.
+    (f) $\Sum{B}{l + 2} = (2 * s) * ((m + 1) - 2)$.
+    Proof.
+
+    Take a real sequence $B'$ such that $B'$ trails $B$ by $1$ (by TrailExists, OneNatural).
+    Take a real sequence $B''$ such that $B''$ trails $B'$ by $i'$ (by TrailExists).
+    (f1) $\Sum{B}{1 + (l + 1)} = \Sum{B}{1} + \Sum{B'}{l + 1}$ (by SumTrailSplit, SuccessorNatural, OneNatural).
+    (f2) $1 + (l + 1) = l + 2$ and $\Sum{B}{1} = B(0)$ (by b, EarIndices, SumOne).
+    (f3) $\Sum{B'}{i' + m} = \Sum{B'}{i'} + \Sum{B''}{m}$ (by SumTrailSplit).
+    (f4) $B'$ vanishes below $i'$.
+    Proof.
+
+    Let $k$ be a natural number. Assume $k < i'$.
+    (f40) $1 + k$ is a natural number (by SumNatural, OneNatural).
+    (f40a) $X(1 + k)$ and $Y(1 + k)$ are real numbers (by f40, RealSequence).
+    (f41) $B'(k) = B(1 + k)$ (by Trails).
+    (f42a) $k + 1 < i' + 1$ (by LessAdd).
+    (f42b) $1 + k < 1 + i'$ (by f42a, AddCommutative).
+    (f42c) $1 + k < j$ (by d, f42b).
+
+    (f42d) $0 + 1 \leq k + 1$ (by NaturalNonnegative, LessEqAdd).
+    (f42e) $1 \leq 1 + k$ (by f42d, ZeroAdd, AddCommutative).
+    (f42) $1 + k < j$ and $1 \leq 1 + k$ (by f42c, f42e).
+    (f43) $\oned{X}{Y}{1 + k}{X(1 + k)}{Y(1 + k)}$ (by OnEdge, OnSegmentStart, RealSequence, SumNatural, OneNatural, SuccessorNatural).
+    (f44) $\chain{X}{Y}{0}{j}{X(1 + k)}{Y(1 + k)}$ (by f42, f43, Chain, NaturalNonnegative, SumNatural, OneNatural).
+    (f45) It is wrong that $\twopt{X(1 + k)}{Y(1 + k)}{u}{v}{c}{d}$.
+    Proof.
+
+    Assume the contrary.
+    (f45a) ($X(1 + k) = u$ and $Y(1 + k) = v$) or ($X(1 + k) = c$ and $Y(1 + k) = d$) (by OneOfTwo).
+    (g1) $1 + k < l + 2$ and $j < l + 2$ (by f42, a, b, EarIndices, LessTransitive, LessEqLess).
+    (g2) $1 + k$ is a natural number (by SumNatural, OneNatural).
+    (g3) $0 < l + 2$ (by g1, NaturalNonnegative, LessEqLess).
+
+    Case $X(1 + k) = u$ and $Y(1 + k) = v$.
+    (g4) $X(1 + k) = X(0)$ and $Y(1 + k) = Y(0)$ (by b).
+    (g5a) $\distvx{X}{Y}{l + 2}$ (by b).
+    (g5b) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (g5) $1 + k = 0$ (by f40, g1, g3, g4, g5a, g5b, ZeroNatural, SameVertexIndex).
+
+    Contradiction (by f42, g5, ZeroLessOne, NotLessEq).
+    End.
+    Case $X(1 + k) = c$ and $Y(1 + k) = d$.
+    (g4) $X(1 + k) = X(j)$ and $Y(1 + k) = Y(j)$ (by b).
+    (g5a) $\distvx{X}{Y}{l + 2}$ (by b).
+    (g5b) $l + 2$ is a natural number (by SumNatural, TwoNatural).
+    (g5) $1 + k = j$ (by f40, g1, g4, g5a, g5b, SameVertexIndex).
+
+    Contradiction (by f42, g5, LessIrreflexive).
+    End.
+    Hence the thesis (by f45a).
+    Qed.
+    (f46) $B(1 + k) = \turn{U}{V}{m + 1}{X(1 + k)}{Y(1 + k)}$ (by f40, TurnValues).
+
+    (f47) $\turn{U}{V}{m + 1}{X(1 + k)}{Y(1 + k)} = 0$ (by f40a, f44, f45, cz2).
+    Hence $B'(k) = 0$ (by f41, f46, f47).
+    Qed.
+    (f5) $\Sum{B'}{i'} = 0$ (by f4, SumZeroTerms).
+    (f6) $V'''$ agrees with $B''$ below $m$ and $V'''(m) = B(0)$.
+
+    Proof.
+    (f61) For all natural numbers $k$ if $k \leq m$ then $U(k) = X(j + k)$ and $V(k) = Y(j + k)$ (by a, RangeOf).
+    (f62) For all natural numbers $k$ $B''(k) = B(1 + (i' + k))$ (by Trails, SumNatural).
+    (f63) For all natural numbers $k$ $1 + (i' + k) = j + k$ (by d, AddAssociative).
+    (f64) $V'''$ agrees with $B''$ below $m$.
+    Proof.
+    Let $k$ be a natural number. Assume $k < m$.
+
+    $U(k) = X(j + k)$ and $V(k) = Y(j + k)$ (by f61, LessEq).
+    (f64a) $V'''(k) = \turn{U}{V}{m + 1}{U(k)}{V(k)}$ (by VertexTurns).
+    (f64b) $B''(k) = B(j + k)$ (by f62, f63).
+    (f64c) $B(j + k) = \turn{U}{V}{m + 1}{X(j + k)}{Y(j + k)}$ (by SumNatural, TurnValues).
+    Hence $V'''(k) = B''(k)$ (by f64a, f64b, f64c).
+    Qed.
+    (f65) $V'''(m) = \turn{U}{V}{m + 1}{U(m)}{V(m)}$ (by VertexTurns).
+    (f66) $U(m) = u$ and $V(m) = v$ (by a, b, f61, LessEqReflexive).
+
+    (f67) $B(0) = \turn{U}{V}{m + 1}{u}{v}$ (by b, ZeroNatural, TurnValues).
+    Hence the thesis (by f64, f65, f66, f67).
+    Qed.
+    (f7) $\Sum{V'''}{m + 1} = \Sum{V'''}{m} + V'''(m)$ (by SumSuccessor).
+    (f8) $\Sum{V'''}{m} = \Sum{B''}{m}$ (by f6, SumAgree).
+    (f9) $\Sum{V'''}{m + 1} = (2 * s) * ((m + 1) - 2)$ (by 0a, JordanThree).
+    (f10) $\Sum{B}{l + 2} = B(0) + \Sum{B'}{l + 1}$ (by f1, f2).
+
+    (f11) $\Sum{B'}{l + 1} = 0 + \Sum{B''}{m}$ (by d, f3, f5).
+    (f12) $\Sum{V'''}{m + 1} = \Sum{B''}{m} + B(0)$ (by f6, f7, f8).
+    (f13) $\Sum{B}{l + 2} = B(0) + \Sum{B''}{m}$ (by f10, f11, ZeroAdd, Sum).
+    Hence the thesis (by f9, f12, f13, AddCommutative, Sum, RealSequence, ZeroNatural).
+    Qed.
+    (g) $((2 * s) * ((j + 1) - 2)) + ((2 * s) * ((m + 1) - 2)) = (2 * s) * ((l + 2) - 2)$.
+    Proof.
+    (g1) $((j + 1) - 2) + ((m + 1) - 2) = (j + m) - 2$.
+
+    Proof.
+    (g11) $(j + 1) - 2 = ((j + 1) - 1) - 1$ and $(m + 1) - 2 = ((m + 1) - 1) - 1$ (by Two, SubSub).
+    (g12) $(j + 1) - 1 = j$ and $(m + 1) - 1 = m$ (by AddSub).
+    [prover eprover]
+    (g13) $(j - 1) + (m - 1) = (j + m) + ((-1) + (-1))$ (by AddShuffle).
+    (g14) $(-1) + (-1) = -(1 + 1)$ (by NegAdd).
+    Hence the thesis (by g11, g12, g13, g14, Two).
+    Qed.
+    [prover vampire]
+
+    (g2) $((j + 1) - 2) + ((m + 1) - 2) = (l + 2) - 2$ (by a, g1).
+    (g3) $(j + 1) - 2$ and $(m + 1) - 2$ are real numbers.
+    (g4) For all real numbers $\alpha',\beta'$ we have $((2 * s) * \alpha') + ((2 * s) * \beta') = (2 * s) * (\alpha' + \beta')$ (by Distributive).
+    (g4b) $((2 * s) * ((j + 1) - 2)) + ((2 * s) * ((m + 1) - 2)) = (2 * s) * (((j + 1) - 2) + ((m + 1) - 2))$ (by g3, g4).
+    Hence the thesis (by g2, g4b).
+    Qed.
+    [prover vampire]
+    Hence the thesis (by c, e, f, g, JordanThree).
+  \end{proof}
+
+  \begin{theorem}[DiagonalJordan]
+    Let $s'$ be a real number.
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\jordan{Z}{W}{j + 1}{s}$ and $\jordan{U}{V}{m + 1}{s'}$.
+    Then $s' = s$ and $\jordan{X}{Y}{l + 2}{s}$.
+  \end{theorem}
+  \begin{proof}
+    (0) ($s = 1$ or $s = -1$) and $\jone{Z}{W}{j + 1}{s}$ and $\jtwo{Z}{W}{j + 1}{s}$ and $\jthree{Z}{W}{j + 1}{s}$ (by JordanProperty).
+    (0a) $\jone{U}{V}{m + 1}{s'}$ and $\jtwo{U}{V}{m + 1}{s'}$ and $\jthree{U}{V}{m + 1}{s'}$ (by JordanProperty).
+    (0b1) $s = \sgn{\dt{p}{q}{u}{v}{w}{z}}$ and $s' = \sgn{\dt{p}{q}{u}{v}{w}{z}}$ (by 0, 0a, SameOrientation).
+    (0b) $s' = s$ (by 0b1).
+    (0c) $\jordan{U}{V}{m + 1}{s}$ (by 0b).
+    (0d) For all real numbers $x,y$ $\turn{X}{Y}{l + 2}{x}{y} = \turn{Z}{W}{j + 1}{x}{y} + \turn{U}{V}{m + 1}{x}{y}$ (by PartsTurn).
+
+    (0e) $\onb{X}{Y}{l + 2}{u}{v}$ and $\onb{X}{Y}{l + 2}{c}{d}$ (by EndsOnBoundary).
+    (1) $\jone{X}{Y}{l + 2}{s}$.
+    Proof.
+    Let $x,y$ be real numbers. Assume that it is wrong that $\onb{X}{Y}{l + 2}{x}{y}$.
+    Case $\onseg{u}{v}{c}{d}{x}{y}$.
+    (a) It is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ (by 0e).
+    (b) $\turn{Z}{W}{j + 1}{x}{y} = 2 * s$ and $\turn{U}{V}{m + 1}{x}{y} = 2 * s$ (by 0, 0a, 0b, a, DiagonalPointValues).
+
+    (c) $(2 * s) + (2 * s) = 4 * s$ (by Four, DistributiveRight).
+    Hence the thesis (by b, c, 0d).
+    End.
+    Case it is wrong that $\onseg{u}{v}{c}{d}{x}{y}$.
+    (a) It is wrong that ($\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$) (by PartsBoundaryWhole).
+    (b) It is wrong that ($\onb{Z}{W}{j + 1}{x}{y}$ or $\onb{U}{V}{m + 1}{x}{y}$) (by a, PartsBoundaryFirst, PartsBoundarySecond).
+    (c) $\turn{Z}{W}{j + 1}{x}{y} = 0$ or $\turn{U}{V}{m + 1}{x}{y} = 0$ (by 0c, b, PartsDisjoint).
+
+    (d) ($\turn{Z}{W}{j + 1}{x}{y} = 0$ or $\turn{Z}{W}{j + 1}{x}{y} = 4 * s$) and ($\turn{U}{V}{m + 1}{x}{y} = 0$ or $\turn{U}{V}{m + 1}{x}{y} = 4 * s$) (by 0, 0a, 0b, b, JordanOne).
+    (e) $\turn{X}{Y}{l + 2}{x}{y} = \turn{Z}{W}{j + 1}{x}{y} + \turn{U}{V}{m + 1}{x}{y}$ (by 0d).
+    Case $\turn{Z}{W}{j + 1}{x}{y} = 0$.
+    (f) $\turn{X}{Y}{l + 2}{x}{y} = \turn{U}{V}{m + 1}{x}{y}$ (by e, ZeroAdd, TurnReal).
+    Hence the thesis (by d, f).
+    End.
+    Case $\turn{U}{V}{m + 1}{x}{y} = 0$.
+
+    (f) $\turn{X}{Y}{l + 2}{x}{y} = \turn{Z}{W}{j + 1}{x}{y}$ (by e, AddZero, TurnReal).
+    Hence the thesis (by d, f).
+    End.
+    Hence the thesis (by c).
+    End.
+    Hence the thesis.
+    Qed.
+    (2) $\jtwo{X}{Y}{l + 2}{s}$.
+
+    Proof.
+    Let $x,y$ be real numbers. Assume $\onb{X}{Y}{l + 2}{x}{y}$ and it is wrong that $\isvx{X}{Y}{l + 2}{x}{y}$.
+    (a) It is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    Proof.
+    $\isvx{Z}{W}{j + 1}{u}{v}$ and $\isvx{Z}{W}{j + 1}{c}{d}$ (by PartsVertices).
+    Then $\isvx{X}{Y}{l + 2}{u}{v}$ and $\isvx{X}{Y}{l + 2}{c}{d}$ (by PartsVertices).
+    Hence the thesis.
+    Qed.
+
+    (b) It is wrong that ($\isvx{Z}{W}{j + 1}{x}{y}$ or $\isvx{U}{V}{m + 1}{x}{y}$) (by PartsVertices).
+    Case $\chain{X}{Y}{0}{j}{x}{y}$.
+    (c) $\onb{Z}{W}{j + 1}{x}{y}$ (by PartsBoundaryFirst).
+    (d) $\turn{Z}{W}{j + 1}{x}{y} = 2 * s$ (by 0, b, c, JordanTwo).
+    (e) $\turn{U}{V}{m + 1}{x}{y} = 0$ (by a, ChainZeroFirst).
+    Hence the thesis (by d, e, 0d, AddZero).
+    End.
+
+    Case $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+    (c) $\onb{U}{V}{m + 1}{x}{y}$ (by PartsBoundarySecond).
+    (d) $\turn{U}{V}{m + 1}{x}{y} = 2 * s$ (by 0a, 0b, b, c, JordanTwo).
+    (e) $\turn{Z}{W}{j + 1}{x}{y} = 0$ (by a, ChainZeroSecond).
+    Hence the thesis (by d, e, 0d, ZeroAdd).
+    End.
+    Hence the thesis (by PartsBoundaryWhole).
+    Qed.
+
+    (3) $\jthree{X}{Y}{l + 2}{s}$ (by 0c, DiagonalThree).
+    Hence the thesis (by 0, 0b, 1, 2, 3, JordanProperty).
+  \end{proof}
+
+  \begin{lemma}[PointSegment]
+    $\onseg{u}{v}{u}{v}{x}{y}$ iff $x = u$ and $y = v$.
+  \end{lemma}
+  \begin{proof}
+    (1) If $\onseg{u}{v}{u}{v}{x}{y}$ then $x = u$ and $y = v$.
+    Proof.
+    Assume $\onseg{u}{v}{u}{v}{x}{y}$.
+    Take a real number $t$ such that $x = u + (t * (u - u))$ and $y = v + (t * (v - v))$ (by OnSegment).
+    Hence the thesis (by SubSelf, MulZero, AddZero).
+    Qed.
+    (2) If $x = u$ and $y = v$ then $\onseg{u}{v}{u}{v}{x}{y}$ (by OnSegmentStart).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{theorem}[DiagonalArea]
+    Let $s'$ be a real number.
+    Assume $\cornerpos{X}{Y}{l}{p}{q}{u}{v}{w}{z}$ and $\diagpos{X}{Y}{l}{j}{c}{d}$.
+    Assume $\diagparts{X}{Y}{Z}{W}{U}{V}{l}{j}{m}$.
+    Assume $\jordan{Z}{W}{j + 1}{s}$ and $\jordan{U}{V}{m + 1}{s'}$.
+    Assume $\jarea{Z}{W}{j + 1}{s}$ and $\jarea{U}{V}{m + 1}{s'}$.
+    Then $\jarea{X}{Y}{l + 2}{s}$.
+  \end{theorem}
+  \begin{proof}
+    (0) ($s = 1$ or $s = -1$) and $\jtwo{Z}{W}{j + 1}{s}$ and $\jtwo{U}{V}{m + 1}{s'}$ (by JordanProperty).
+    (0a) $s' = s$ and $\jordan{X}{Y}{l + 2}{s}$ (by DiagonalJordan).
+    (0b) $\jordan{U}{V}{m + 1}{s}$ and $\jarea{U}{V}{m + 1}{s}$ (by 0a).
+    (0c) For all real numbers $x,y$ $\turn{X}{Y}{l + 2}{x}{y} = \turn{Z}{W}{j + 1}{x}{y} + \turn{U}{V}{m + 1}{x}{y}$ (by PartsTurn).
+    (0d) $\onb{X}{Y}{l + 2}{u}{v}$ and $\onb{X}{Y}{l + 2}{c}{d}$ and $\onb{Z}{W}{j + 1}{u}{v}$ and $\onb{Z}{W}{j + 1}{c}{d}$ and $\onb{U}{V}{m + 1}{u}{v}$ and $\onb{U}{V}{m + 1}{c}{d}$ (by EndsOnBoundary).
+
+    (0e) $(2 * s) + (2 * s) \neq 0$.
+    Proof.
+    $(2 * s) + (2 * s) = 4 * s$ (by Four, DistributiveRight).
+    $0 + 2 < 2 + 2$ (by TwoPositive, LessAdd).
+    $0 < 4$ (by Four, TwoPositive, ZeroAdd, LessTransitive).
+
+    $4 * 1 = 4$ and $4 * (-1) = -4$ (by MulOne, MulNegative).
+    $-4 < 0$ (by NegLess, NegZero).
+    Hence the thesis (by 0, LessIrreflexive).
+    Qed.
+    (1) For all real numbers $x,y$ if $\inpt{X}{Y}{l + 2}{x}{y}$ then ($\onseg{u}{v}{c}{d}{x}{y}$ or $\inpt{Z}{W}{j + 1}{x}{y}$ or $\inpt{U}{V}{m + 1}{x}{y}$).
+
+    Proof.
+    Let $x,y$ be real numbers. Assume $\inpt{X}{Y}{l + 2}{x}{y}$.
+    Assume that it is wrong that $\onseg{u}{v}{c}{d}{x}{y}$.
+    (a) $\turn{X}{Y}{l + 2}{x}{y} \neq 0$ and it is wrong that $\onb{X}{Y}{l + 2}{x}{y}$ (by InsidePoint).
+    (b0) It is wrong that ($\chain{X}{Y}{0}{j}{x}{y}$ or $\chain{X}{Y}{j}{l + 2}{x}{y}$) (by a, PartsBoundaryWhole).
+
+    (b1) It is wrong that $\onb{Z}{W}{j + 1}{x}{y}$ (by b0, PartsBoundaryFirst).
+    (b2) It is wrong that $\onb{U}{V}{m + 1}{x}{y}$ (by b0, PartsBoundarySecond).
+    (b) It is wrong that ($\onb{Z}{W}{j + 1}{x}{y}$ or $\onb{U}{V}{m + 1}{x}{y}$) (by b1, b2).
+    (c) $\turn{Z}{W}{j + 1}{x}{y} \neq 0$ or $\turn{U}{V}{m + 1}{x}{y} \neq 0$ (by a, 0c, AddZero).
+    Hence $\inpt{Z}{W}{j + 1}{x}{y}$ or $\inpt{U}{V}{m + 1}{x}{y}$ (by b, c, InsidePoint).
+    Qed.
+
+    (2) For all real numbers $x,y$ if $\inpt{Z}{W}{j + 1}{x}{y}$ then $\inpt{X}{Y}{l + 2}{x}{y}$ and it is wrong that ($\onseg{u}{v}{c}{d}{x}{y}$ or $\inpt{U}{V}{m + 1}{x}{y}$).
+    Proof.
+    Let $x,y$ be real numbers. Assume $\inpt{Z}{W}{j + 1}{x}{y}$.
+    (a) $\turn{Z}{W}{j + 1}{x}{y} \neq 0$ and it is wrong that $\onb{Z}{W}{j + 1}{x}{y}$ (by InsidePoint).
+
+    (b) It is wrong that ($\chain{X}{Y}{0}{j}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$) (by a, PartsBoundaryFirst).
+    (c) It is wrong that $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+    Proof.
+    Assume $\chain{X}{Y}{j}{l + 2}{x}{y}$.
+    (c1) It is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ (by 0d, a, OneOfTwo).
+
+    Then $\turn{Z}{W}{j + 1}{x}{y} = 0$ (by c1, ChainZeroSecond).
+    Contradiction (by a).
+    Qed.
+    (d) It is wrong that $\onb{X}{Y}{l + 2}{x}{y}$ (by b, c, PartsBoundaryWhole).
+    (e) It is wrong that $\onb{U}{V}{m + 1}{x}{y}$ (by b, c, PartsBoundarySecond).
+
+    (f0) It is wrong that ($\onb{Z}{W}{j + 1}{x}{y}$ or $\onb{U}{V}{m + 1}{x}{y}$) (by a, e).
+    (f1) $\turn{Z}{W}{j + 1}{x}{y} = 0$ or $\turn{U}{V}{m + 1}{x}{y} = 0$ (by f0, 0b, PartsDisjoint).
+    (f) $\turn{U}{V}{m + 1}{x}{y} = 0$ (by a, f1).
+    (g) $\turn{X}{Y}{l + 2}{x}{y} \neq 0$ (by a, f, 0c, AddZero, TurnReal).
+    (h) $\inpt{X}{Y}{l + 2}{x}{y}$ (by d, g, InsidePoint).
+
+    (i) It is wrong that $\inpt{U}{V}{m + 1}{x}{y}$ (by f, InsidePoint).
+    Hence the thesis (by b, h, i).
+    Qed.
+    (3) For all real numbers $x,y$ if $\inpt{U}{V}{m + 1}{x}{y}$ then $\inpt{X}{Y}{l + 2}{x}{y}$ and it is wrong that $\onseg{u}{v}{c}{d}{x}{y}$.
+    Proof.
+
+    Let $x,y$ be real numbers. Assume $\inpt{U}{V}{m + 1}{x}{y}$.
+    (a) $\turn{U}{V}{m + 1}{x}{y} \neq 0$ and it is wrong that $\onb{U}{V}{m + 1}{x}{y}$ (by InsidePoint).
+    (b) It is wrong that ($\chain{X}{Y}{j}{l + 2}{x}{y}$ or $\onseg{u}{v}{c}{d}{x}{y}$) (by a, PartsBoundarySecond).
+    (c) It is wrong that $\chain{X}{Y}{0}{j}{x}{y}$.
+    Proof.
+
+    Assume $\chain{X}{Y}{0}{j}{x}{y}$.
+    (c1) It is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ (by 0d, a, OneOfTwo).
+    Then $\turn{U}{V}{m + 1}{x}{y} = 0$ (by c1, ChainZeroFirst).
+    Contradiction (by a).
+    Qed.
+
+    (d) It is wrong that $\onb{X}{Y}{l + 2}{x}{y}$ (by b, c, PartsBoundaryWhole).
+    (e) It is wrong that $\onb{Z}{W}{j + 1}{x}{y}$ (by b, c, PartsBoundaryFirst).
+    (f0) It is wrong that ($\onb{Z}{W}{j + 1}{x}{y}$ or $\onb{U}{V}{m + 1}{x}{y}$) (by a, e).
+    (f1) $\turn{Z}{W}{j + 1}{x}{y} = 0$ or $\turn{U}{V}{m + 1}{x}{y} = 0$ (by f0, 0b, PartsDisjoint).
+    (f) $\turn{Z}{W}{j + 1}{x}{y} = 0$ (by a, f1).
+
+    (g) $\turn{X}{Y}{l + 2}{x}{y} \neq 0$ (by a, f, 0c, ZeroAdd, TurnReal).
+    Hence the thesis (by b, d, g, InsidePoint).
+    Qed.
+    (4) For all real numbers $x,y$ if $\onseg{u}{v}{c}{d}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ then $\inpt{X}{Y}{l + 2}{x}{y}$.
+    Proof.
+
+    Let $x,y$ be real numbers. Assume $\onseg{u}{v}{c}{d}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$.
+    (a) $\turn{Z}{W}{j + 1}{x}{y} = 2 * s$ and $\turn{U}{V}{m + 1}{x}{y} = 2 * s$ and it is wrong that $\onb{X}{Y}{l + 2}{x}{y}$ (by 0, 0a, DiagonalPointValues).
+    Hence the thesis (by a, 0c, 0e, InsidePoint).
+    Qed.
+    Take classes $B,B',B'',S,S'$ such that $B = \intr{X}{Y}{l + 2}$ and $B' = \intr{Z}{W}{j + 1}$ and $B'' = \intr{U}{V}{m + 1}$ and $S = \segset{u}{v}{c}{d}$ and $S' = \segset{u}{v}{u}{v} \cup \segset{c}{d}{c}{d}$.
+
+    (5) For all real numbers $x,y$ ($(x,y) \in B$ iff $\inpt{X}{Y}{l + 2}{x}{y}$) and ($(x,y) \in B'$ iff $\inpt{Z}{W}{j + 1}{x}{y}$) and ($(x,y) \in B''$ iff $\inpt{U}{V}{m + 1}{x}{y}$) (by InteriorMember, InteriorIntro, OrderedPair).
+    (6a) For all real numbers $x,y$ ($(x,y) \in S$ iff $\onseg{u}{v}{c}{d}{x}{y}$) (by SegmentSet, OrderedPair, Reals).
+
+    (6b) For all real numbers $x,y$ ($(x,y) \in \segset{u}{v}{u}{v}$ iff $\onseg{u}{v}{u}{v}{x}{y}$) and ($(x,y) \in \segset{c}{d}{c}{d}$ iff $\onseg{c}{d}{c}{d}{x}{y}$) (by SegmentSet, OrderedPair, Reals).
+    (6c) For all real numbers $x,y$ ($(x,y) \in S'$ iff ($\onseg{u}{v}{u}{v}{x}{y}$ or $\onseg{c}{d}{c}{d}{x}{y}$)) (by 6b, Union).
+    (6) For all real numbers $x,y$ ($(x,y) \in S$ iff $\onseg{u}{v}{c}{d}{x}{y}$) and ($(x,y) \in S'$ iff (($x = u$ and $y = v$) or ($x = c$ and $y = d$))) (by 6a, 6c, PointSegment).
+
+    (7) For all objects $o$ if $o \in B$ or $o \in B'$ or $o \in B''$ or $o \in S$ or $o \in S'$ then there exist real numbers $\xi,\eta$ such that $o = (\xi,\eta)$ (by InteriorMember, InteriorIntro, SegmentSet, Union).
+    (8) $B = (B' \cup B'') \cup (S \setminus S')$.
+    Proof.
+    (a) $B \subseteq (B' \cup B'') \cup (S \setminus S')$.
+    Proof.
+
+    Let $o \in B$.
+    Take real numbers $x,y$ such that $o = (x,y)$ (by 7).
+    $\inpt{X}{Y}{l + 2}{x}{y}$ (by 5).
+    Case $\onseg{u}{v}{c}{d}{x}{y}$.
+    It is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ (by 0d, InsidePoint).
+
+    Then $o \in S$ and $o \notin S'$ (by 6).
+    Hence the thesis (by Union, Difference).
+    End.
+    Case it is wrong that $\onseg{u}{v}{c}{d}{x}{y}$.
+    $\inpt{Z}{W}{j + 1}{x}{y}$ or $\inpt{U}{V}{m + 1}{x}{y}$ (by 1).
+
+    Then $o \in B'$ or $o \in B''$ (by 5).
+    Hence the thesis (by Union).
+    End.
+    Hence the thesis.
+    Qed.
+
+    (b) $(B' \cup B'') \cup (S \setminus S') \subseteq B$.
+    Proof.
+    Let $o \in (B' \cup B'') \cup (S \setminus S')$.
+    Case $o \in B'$.
+    Take real numbers $x,y$ such that $o = (x,y)$ (by 7).
+    $\inpt{X}{Y}{l + 2}{x}{y}$ (by 2, 5).
+    Hence the thesis (by 5).
+    End.
+
+    Case $o \in B''$.
+    Take real numbers $x,y$ such that $o = (x,y)$ (by 7).
+    $\inpt{X}{Y}{l + 2}{x}{y}$ (by 3, 5).
+    Hence the thesis (by 5).
+    End.
+    Case $o \in S \setminus S'$.
+    $o \in S$ and $o \notin S'$ (by Difference).
+    Take real numbers $x,y$ such that $o = (x,y)$ (by 7).
+    $\onseg{u}{v}{c}{d}{x}{y}$ and it is wrong that $\twopt{x}{y}{u}{v}{c}{d}$ (by 6).
+
+    $\inpt{X}{Y}{l + 2}{x}{y}$ (by 4).
+    Hence the thesis (by 5).
+    End.
+    Hence the thesis (by Union).
+    Qed.
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (9) $B'$ is disjoint from $B''$.
+    Proof.
+    Assume the contrary.
+    Take an object $o$ such that $o \in B'$ and $o \in B''$ (by Disjoint).
+
+    Take real numbers $x,y$ such that $o = (x,y)$ (by 7).
+    $\inpt{Z}{W}{j + 1}{x}{y}$ and $\inpt{U}{V}{m + 1}{x}{y}$ (by 5).
+    Contradiction (by 2).
+    Qed.
+    (10) $B' \cup B''$ is disjoint from $S \setminus S'$.
+
+    Proof.
+    Assume the contrary.
+    Take an object $o$ such that $o \in B' \cup B''$ and $o \in S \setminus S'$ (by Disjoint).
+    Take real numbers $x,y$ such that $o = (x,y)$ (by 7, Union).
+    $\onseg{u}{v}{c}{d}{x}{y}$ (by 6, Difference).
+    $\inpt{Z}{W}{j + 1}{x}{y}$ or $\inpt{U}{V}{m + 1}{x}{y}$ (by 5, Union).
+
+    Contradiction (by 2, 3).
+    Qed.
+    (11) $S \setminus S' \subseteq S$ (by Difference).
+    (12) $\shoe{X}{Y}{l + 2} = \shoe{Z}{W}{j + 1} + \shoe{U}{V}{m + 1}$ (by PartsShoelace).
+    (13) For every area content $\mu$ we have $B \in \dom(\mu)$ and $2 * \mu(B) = s * \shoe{X}{Y}{l + 2}$.
+
+    Proof.
+    Let $\mu$ be an area content.
+    (a) $B' \in \dom(\mu)$ and $2 * \mu(B') = s * \shoe{Z}{W}{j + 1}$ (by AreaProperty).
+    (b) $B'' \in \dom(\mu)$ and $2 * \mu(B'') = s * \shoe{U}{V}{m + 1}$ (by 0b, AreaProperty).
+    (c) $S \in \dom(\mu)$ and $\mu(S) = 0$ and $S' \in \dom(\mu)$ (by ContentSegment, NullUnion).
+    (d) $S \setminus S' \in \dom(\mu)$ and $\mu(S \setminus S') = 0$ (by c, 11, ContentUnion, NullPart).
+
+    (e) $B' \cup B'' \in \dom(\mu)$ and $\mu(B' \cup B'') = \mu(B') + \mu(B'')$ (by a, b, 9, ContentUnion, ContentAdd).
+    (f) $B \in \dom(\mu)$ and $\mu(B) = \mu(B' \cup B'') + \mu(S \setminus S')$ (by d, e, 8, 10, ContentUnion, ContentAdd).
+    (g) $2 * \mu(B) = (2 * \mu(B')) + (2 * \mu(B''))$ (by d, e, f, AddZero, Distributive).
+
+    (h) $s * \shoe{X}{Y}{l + 2} = (s * \shoe{Z}{W}{j + 1}) + (s * \shoe{U}{V}{m + 1})$ (by 12, Distributive).
+    Hence the thesis (by a, b, f, g, h).
+    Qed.
+    Hence the thesis (by 13, AreaProperty).
+  \end{proof}
+\end{forthel}
+\end{document}

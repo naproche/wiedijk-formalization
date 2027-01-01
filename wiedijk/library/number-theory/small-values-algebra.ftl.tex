@@ -1,0 +1,484 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ Real Arithmetic for Small Values of the Error Term}
+\author{Number Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+This file prepares stage D1 of the elementary proof of the prime number theorem
+(Wiedijk \#5) and needs no logarithm. The file remainder-small-values shows that
+$\abs{\rpsi{m}} \leq \delta m$ for some $m$ in every interval $(y, Q y]$ once $y$
+and $Q$ are large. If not, $\rpsi{m}$ keeps one sign there, because consecutive
+values differ by $\Lambda(m+1) - 1 \in [-1, \log(m+1) - 1]$
+(\emph{SignUpAlgebra}, \emph{SignDownAlgebra}), and the averages
+$\rpsi{m} (1/m - 1/(m+1))$ are then at least $\delta/(2m)$ in absolute value
+(\emph{AverageUpAlgebra}, \emph{AverageDownAlgebra}), which contradicts the bound $18$
+of remainder-averages.
+
+The last section introduces linear combinations $\plc{x}{a}{y}{b}$ of two real
+sequences, with $\sum_{n \leq N} (x a_n + y b_n) = x \sum_{n \leq N} a_n + y \sum_{n \leq N} b_n$
+(\emph{UptoLinear}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/number-theory/partial-summation.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Jumps of the error term}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[JumpOneAlgebra]
+    Let $d,u$ be real numbers.
+    Assume $0 < d$ and $d \leq 1$ and $0 \leq u$ and $1 \leq d * (d * u)$.
+    Then $1 \leq d * ((u + u) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq d$ (by LessEq).
+    (2) $0 \leq d * u$ (by 1, ProductNonnegative).
+    (3) $d * (d * u) \leq 1 * (d * u)$ (by 2, LessEqMulRight).
+    (4) $1 * (d * u) = d * u$ (by OneMul).
+    (5) $u \leq (u + u) + 1$.
+
+    Proof.
+    (a) $0 \leq u + 1$ (by ZeroLessOne, LessEq, SumNonnegativeReals).
+    (b) $u + 0 \leq u + (u + 1)$ (by a, LessEqAdd, AddCommutative).
+    (c) $u + (u + 1) = (u + u) + 1$ (by AddAssociative).
+    Hence the thesis (by b, c, AddZero).
+    Qed.
+
+    (6) $d * u \leq d * ((u + u) + 1)$ (by 1, 5, LessEqMul).
+    Hence the thesis (by 3, 4, 6, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[JumpLogAlgebra]
+    Let $d,u$ be real numbers.
+    Assume $0 < d$ and $d \leq 1$ and $1 \leq d * (d * u)$.
+    Then $d$ is nonzero and $((d * (u + 1)) - 1) + ((1/d) - 1) \leq d * ((u + u) + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d$ is nonzero and $1/d$ is positive (by ReciprocalPositive).
+    (2) $0 \leq 1/d$ (by 1, LessEq).
+    (3) $(1/d) * 1 \leq (1/d) * (d * (d * u))$ (by 2, LessEqMul).
+    (4) $(1/d) * (d * (d * u)) = ((1/d) * d) * (d * u)$ (by MulAssociative).
+    (5) $(1/d) * d = 1$ (by 1, MulReciprocal, MulCommutative).
+    (6) $1/d \leq d * u$ (by 3, 4, 5, MulOne, OneMul).
+    Take real numbers $a,b$ such that $a = d * (u + 1)$ and $b = 1/d$.
+    (7) $(a - 1) + (b - 1) \leq a + b$.
+
+    Proof.
+    (a) $(a - 1) + (b - 1) = (a + b) + ((-1) + (-1))$ (by AddShuffle).
+    (b1) $-1 \leq 0$ (by ZeroLessOne, LessEq, NegLessEq, NegZero).
+    (b2) $(-1) + (-1) \leq 0 + 0$ (by b1, LessEqAddBoth).
+    (b) $(-1) + (-1) \leq 0$ (by b2, AddZero).
+    (c) $(a + b) + ((-1) + (-1)) \leq (a + b) + 0$ (by b, LessEqAdd, AddCommutative).
+    Hence the thesis (by a, c, AddZero).
+    Qed.
+
+    (8) $a + b \leq a + (d * u)$ (by 6, LessEqAdd, AddCommutative).
+    (9a) $(d * (u + 1)) + (d * u) = d * ((u + 1) + u)$ (by Distributive).
+    (9) $a + (d * u) = d * ((u + 1) + u)$ (by 9a).
+    (10) $(u + 1) + u = (u + u) + 1$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1, 7, 8, 9, 10, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[SignUpAlgebra]
+    Let $r,L,d,u$ be real numbers.
+    Assume $d * u < r$ and $0 \leq L$ and $1 \leq d * ((u + u) + 1)$.
+    Then $-(d * (u + 1)) < (r + L) - 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r + (-1) \leq (r + L) + (-1)$.
+
+    Proof.
+    (a) $r + 0 \leq r + L$ (by LessEqAdd, AddCommutative).
+    Hence the thesis (by a, AddZero, LessEqAdd).
+    Qed.
+
+    (2) $(d * u) + (-1) < r + (-1)$ (by LessAdd).
+    (3) $-(d * ((u + u) + 1)) \leq -1$ (by NegLessEq).
+    (4) $(d * u) + (-(d * ((u + u) + 1))) \leq (d * u) + (-1)$ (by 3, LessEqAdd, AddCommutative).
+    (5) $d * ((u + u) + 1) = (d * u) + (d * (u + 1))$ (by AddAssociative, Distributive).
+    (6) $(d * u) + (-((d * u) + (d * (u + 1)))) = -(d * (u + 1))$.
+
+    Proof.
+    (a) $-((d * u) + (d * (u + 1))) = (-(d * u)) + (-(d * (u + 1)))$ (by NegAdd).
+    (b) $(d * u) + ((-(d * u)) + (-(d * (u + 1)))) = ((d * u) + (-(d * u))) + (-(d * (u + 1)))$ (by AddAssociative).
+    (c) $(d * u) + (-(d * u)) = 0$ (by AddNegative).
+    Hence the thesis (by a, b, c, ZeroAdd).
+    Qed.
+
+    Hence the thesis (by 1, 2, 4, 5, 6, LessEqLess, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[SignDownAlgebra]
+    Let $r,L,l,d,u$ be real numbers.
+    Assume $r < -(d * u)$ and $L \leq l$ and $l \leq d * ((u + u) + 1)$.
+    Then $(r + L) - 1 < d * (u + 1)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $r + L < (-(d * u)) + L$ (by LessAdd).
+    (2) $(-(d * u)) + L \leq (-(d * u)) + (d * ((u + u) + 1))$ (by LessEqTransitive, LessEqAdd, AddCommutative).
+    (3) $d * ((u + u) + 1) = (d * u) + (d * (u + 1))$ (by AddAssociative, Distributive).
+    (4) $(-(d * u)) + ((d * u) + (d * (u + 1))) = d * (u + 1)$.
+
+    Proof.
+    (a) $(-(d * u)) + ((d * u) + (d * (u + 1))) = ((-(d * u)) + (d * u)) + (d * (u + 1))$ (by AddAssociative).
+    (b) $(-(d * u)) + (d * u) = 0$ (by AddNegative, AddCommutative).
+    Hence the thesis (by a, b, ZeroAdd).
+    Qed.
+
+    (5) $(r + L) - 1 \leq r + L$ (by ZeroLessOne, LessEq, SubNonnegative).
+    Hence the thesis (by 1, 2, 3, 4, 5, LessEqLess, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[AbsAboveUp]
+    Let $s,t$ be real numbers.
+    Assume $t < \abs{s}$ and $-t < s$.
+    Then $t < s$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq s$.
+    Then $\abs{s} = s$ (by AbsNonnegativeArgument).
+    Hence the thesis.
+    End.
+
+    Case $s < 0$.
+    (1) $\abs{s} = -s$ (by LessEq, AbsNegativeArgument).
+    (2) $t < -s$ (by 1).
+    (3) $-(-s) < -t$ (by 2, NegLess).
+    (4) $s < -t$ (by 3, NegNeg).
+    Hence a contradiction (by 4, LessTransitive, LessIrreflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[AbsAboveDown]
+    Let $s,t$ be real numbers.
+    Assume $t < \abs{s}$ and $s < t$.
+    Then $s < -t$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq s$.
+    Then $\abs{s} = s$ (by AbsNonnegativeArgument).
+    Hence a contradiction (by LessTransitive, LessIrreflexive).
+    End.
+
+    Case $s < 0$.
+    (1) $\abs{s} = -s$ (by LessEq, AbsNegativeArgument).
+    (2) $t < -s$ (by 1).
+    (3) $-(-s) < -t$ (by 2, NegLess).
+    Hence the thesis (by 3, NegNeg).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SquareScaleMonotone]
+    Let $d,u,v$ be real numbers.
+    Assume $0 \leq d$ and $u \leq v$ and $1 \leq d * (d * u)$.
+    Then $1 \leq d * (d * v)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d * u \leq d * v$ (by LessEqMul).
+    (2) $d * (d * u) \leq d * (d * v)$ (by 1, LessEqMul).
+    Hence the thesis (by 2, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Averages with one sign}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[AverageUpAlgebra]
+    Let $r,d,u,w$ be real numbers.
+    Assume $0 < u$ and $0 \leq d$ and $0 \leq w$ and $d * u \leq r$ and $1/u \leq 2 * w$.
+    Then $u$ is nonzero and $d * (1/u) \leq 2 * (r * ((1/u) * w))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $u$ is nonzero and $1/u$ is positive (by ReciprocalPositive).
+    (2) $0 \leq (1/u) * w$ (by 1, LessEq, ProductNonnegative).
+    (3) $(d * u) * ((1/u) * w) \leq r * ((1/u) * w)$ (by 2, LessEqMulRight).
+    (4) $(d * u) * ((1/u) * w) = (d * (u * (1/u))) * w$ (by MulAssociative).
+    (5) $u * (1/u) = 1$ (by 1, MulReciprocal).
+
+    (6) $(d * 1) * w = d * w$ (by MulOne).
+    (7) $d * w \leq r * ((1/u) * w)$ (by 3, 4, 5, 6).
+    (8) $d * (1/u) \leq d * (2 * w)$ (by LessEqMul).
+    (9) $d * (2 * w) = 2 * (d * w)$ (by MulAssociative, MulCommutative).
+    (10) $2 * (d * w) \leq 2 * (r * ((1/u) * w))$ (by 7, TwoPositive, LessEq, LessEqMul).
+    Hence the thesis (by 1, 8, 9, 10, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[AverageDownAlgebra]
+    Let $r,d,u,w$ be real numbers.
+    Assume $0 < u$ and $0 \leq d$ and $0 \leq w$ and $r \leq -(d * u)$ and $1/u \leq 2 * w$.
+    Then $u$ is nonzero and $(d * (1/u)) + (2 * (r * ((1/u) * w))) \leq 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d * u \leq -r$ (by NegLessEq, NegNeg).
+    (2) $u$ is nonzero and $d * (1/u) \leq 2 * ((-r) * ((1/u) * w))$ (by 1, AverageUpAlgebra).
+    (3) $(-r) * ((1/u) * w) = -(r * ((1/u) * w))$ (by NegMul).
+    (4) $2 * (-(r * ((1/u) * w))) = -(2 * (r * ((1/u) * w)))$ (by MulNegative).
+    (5) $d * (1/u) \leq -(2 * (r * ((1/u) * w)))$ (by 2, 3, 4).
+    (6) $(d * (1/u)) + (2 * (r * ((1/u) * w))) \leq (-(2 * (r * ((1/u) * w)))) + (2 * (r * ((1/u) * w)))$ (by 5, LessEqAdd).
+    (7) $(-(2 * (r * ((1/u) * w)))) + (2 * (r * ((1/u) * w))) = 0$ (by AddNegative, AddCommutative).
+    Hence the thesis (by 2, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[HarmonicBlockAlgebra]
+    Let $A,B,q,w$ be real numbers.
+    Assume $q + w \leq A$ and $B \leq (w + 1) + 1$.
+    Then $q - 2 \leq A - B$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(w + 1) + 1 = w + 2$ (by AddAssociative, Two).
+    (2) $-(w + 2) \leq -B$ (by 1, NegLessEq).
+    (3) $(q + w) + (-(w + 2)) \leq A + (-B)$ (by 2, LessEqAddBoth).
+    (4) $(q + w) + (-(w + 2)) = q - 2$.
+
+    Proof.
+    (a) $-(w + 2) = (-w) + (-2)$ (by NegAdd).
+    (b) $(q + w) + ((-w) + (-2)) = q + ((w + (-w)) + (-2))$ (by AddAssociative).
+    (c) $w + (-w) = 0$ (by AddNegative).
+    Hence the thesis (by a, b, c, ZeroAdd).
+    Qed.
+
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[AverageContradictionUp]
+    Let $D,h$ be real numbers.
+    Assume $\abs{D} \leq ((2 * 3) + 3) + ((2 * 3) + 3)$ and $h \leq 2 * D$.
+    Then $h \leq 2 * (((2 * 3) + 3) + ((2 * 3) + 3))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $D \leq ((2 * 3) + 3) + ((2 * 3) + 3)$ (by AbsUpperBound, LessEqTransitive).
+    (2) $2 * D \leq 2 * (((2 * 3) + 3) + ((2 * 3) + 3))$ (by 1, TwoPositive, LessEq, LessEqMul).
+    Hence the thesis (by 2, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[AverageContradictionDown]
+    Let $D,h$ be real numbers.
+    Assume $\abs{D} \leq ((2 * 3) + 3) + ((2 * 3) + 3)$ and $h + (2 * D) \leq 0$.
+    Then $h \leq 2 * (((2 * 3) + 3) + ((2 * 3) + 3))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-D \leq ((2 * 3) + 3) + ((2 * 3) + 3)$ (by AbsUpperBound, LessEqTransitive).
+    (2) $2 * (-D) \leq 2 * (((2 * 3) + 3) + ((2 * 3) + 3))$ (by 1, TwoPositive, LessEq, LessEqMul).
+    (3) $2 * (-D) = -(2 * D)$ (by MulNegative).
+    (4) $(h + (2 * D)) + (-(2 * D)) \leq 0 + (-(2 * D))$ (by LessEqAdd).
+    (5) $(h + (2 * D)) + (-(2 * D)) = h$ (by AddAssociative, AddNegative, AddZero).
+    (6) $h \leq -(2 * D)$ (by 4, 5, ZeroAdd).
+    Hence the thesis (by 2, 3, 6, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[RemainderStepAlgebra]
+    Let $P,L,u$ be real numbers.
+    Then $(P + L) - (u + 1) = ((P - u) + L) - 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-(u + 1) = (-u) + (-1)$ (by NegAdd).
+    (2) $(P + L) + ((-u) + (-1)) = ((P + L) + (-u)) + (-1)$ (by AddAssociative).
+    (3) $(P + L) + (-u) = (P + (-u)) + L$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ScaleCancelAlgebra]
+    Let $d,u$ be real numbers.
+    Assume $d$ is nonzero.
+    Then $(d * u) * (1/d) = u$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(d * u) * (1/d) = (u * d) * (1/d)$ (by MulCommutative).
+    (2) $(u * d) * (1/d) = u * (d * (1/d))$ (by MulAssociative).
+    (3) $d * (1/d) = 1$ (by MulReciprocal).
+    Hence the thesis (by 1, 2, 3, MulOne).
+  \end{proof}
+
+  \begin{lemma}[IntervalLengthAlgebra]
+    Let $q,u$ be real numbers.
+    Assume $2 \leq q$ and $1 \leq u$.
+    Then $u + 1 \leq q * u$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq u$ (by ZeroLessOne, LessLessEq, LessEq).
+    (2) $2 * u \leq q * u$ (by 1, LessEqMulRight).
+    (3) $2 * u = u + u$ (by Double).
+    (4) $u + 1 \leq u + u$ (by LessEqAdd, AddCommutative).
+    Hence the thesis (by 2, 3, 4, LessEqTransitive).
+  \end{proof}
+
+  \begin{lemma}[PlcUpAlgebra]
+    Let $a,b$ be real numbers.
+    Assume $a \leq 2 * b$.
+    Then $a + ((-2) * b) \leq 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-2) * b = -(2 * b)$ (by NegMul).
+    (2) $a + (-(2 * b)) \leq (2 * b) + (-(2 * b))$ (by LessEqAdd).
+    (3) $(2 * b) + (-(2 * b)) = 0$ (by AddNegative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ShrinkUpAlgebra]
+    Let $d,A,S,B,T$ be real numbers.
+    Assume $(d * A) + ((-2) * S) \leq (d * B) + ((-2) * T)$.
+    Then $d * (A - B) \leq 2 * (S - T)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-2) * S = -(2 * S)$ and $(-2) * T = -(2 * T)$ (by NegMul).
+    (2) $((d * A) + (-(2 * S))) + ((2 * S) + (-(d * B))) \leq ((d * B) + (-(2 * T))) + ((2 * S) + (-(d * B)))$ (by 1, LessEqAdd).
+    (3) $((d * A) + (-(2 * S))) + ((2 * S) + (-(d * B))) = (d * A) + (-(d * B))$.
+
+    Proof.
+    (a) $((d * A) + (-(2 * S))) + ((2 * S) + (-(d * B))) = (d * A) + (((-(2 * S)) + (2 * S)) + (-(d * B)))$ (by AddAssociative).
+    (b) $(-(2 * S)) + (2 * S) = 0$ (by AddNegative, AddCommutative).
+    Hence the thesis (by a, b, ZeroAdd).
+    Qed.
+
+    (4) $((d * B) + (-(2 * T))) + ((2 * S) + (-(d * B))) = (2 * S) + (-(2 * T))$.
+
+    Proof.
+    (a) $((d * B) + (-(2 * T))) + ((2 * S) + (-(d * B))) = ((d * B) + (-(d * B))) + ((-(2 * T)) + (2 * S))$ (by AddShuffle, AddCommutative).
+    (b) $(d * B) + (-(d * B)) = 0$ (by AddNegative).
+    Hence the thesis (by a, b, ZeroAdd, AddCommutative).
+    Qed.
+
+    (5) $d * (A - B) = (d * A) - (d * B)$ and $2 * (S - T) = (2 * S) - (2 * T)$ (by SubDistributive).
+    Hence the thesis (by 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[ShrinkDownAlgebra]
+    Let $d,A,S,B,T$ be real numbers.
+    Assume $(d * A) + (2 * S) \leq (d * B) + (2 * T)$.
+    Then $(d * (A - B)) + (2 * (S - T)) \leq 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((d * A) + (2 * S)) + (-((d * B) + (2 * T))) \leq ((d * B) + (2 * T)) + (-((d * B) + (2 * T)))$ (by LessEqAdd).
+    (2) $((d * B) + (2 * T)) + (-((d * B) + (2 * T))) = 0$ (by AddNegative).
+    (3) $-((d * B) + (2 * T)) = (-(d * B)) + (-(2 * T))$ (by NegAdd).
+    (4) $((d * A) + (2 * S)) + ((-(d * B)) + (-(2 * T))) = ((d * A) + (-(d * B))) + ((2 * S) + (-(2 * T)))$ (by AddShuffle).
+    (5) $d * (A - B) = (d * A) - (d * B)$ and $2 * (S - T) = (2 * S) - (2 * T)$ (by SubDistributive).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SmallValuesClash]
+    Let $q,G,d$ be real numbers.
+    Assume $0 \leq d$ and $q - 2 \leq G$ and $d * G \leq 2 * (((2 * 3) + 3) + ((2 * 3) + 3))$.
+    Then $d * (q - 2) \leq 2 * (((2 * 3) + 3) + ((2 * 3) + 3))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d * (q - 2) \leq d * G$ (by LessEqMul).
+    Hence the thesis (by 1, LessEqTransitive).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Linear combinations of sequences}
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,m,n,M,N$ denote natural numbers.
+
+  \begin{lemma}[PlcExists]
+    Let $a,b$ be real sequences.
+    Then there exists a real sequence $c$ such that for all natural numbers $n$ we have $c(n) = (x * a(n)) + (y * b(n))$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $n$ we have $(x * a(n)) + (y * b(n)) \in \mathbb{R}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    $a(n)$ is a real number and $b(n)$ is a real number (by RealSequence).
+    Hence the thesis.
+    Qed.
+
+    Define $c(n) = (x * a(n)) + (y * b(n))$ for $n$ in $\mathbb{N}$.
+
+    Let us show that for every natural number $n$ we have $n \in \dom(c)$ and $c(n)$ is a real number.
+    Let $n$ be a natural number.
+    Then $n \in \mathbb{N}$.
+    Hence the thesis (by 1).
+    End.
+    Hence $c$ is a real sequence (by RealSequence).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{definition}[LinearCombination]
+    Let $a,b$ be real sequences.
+    $\plc{x}{a}{y}{b}$ is a real sequence $c$ such that $\dom(c) = \mathbb{N}$ and for all natural numbers $n$ we have $c(n) = (x * a(n)) + (y * b(n))$.
+  \end{definition}
+
+  \begin{lemma}[PlcValues]
+    Let $a,b$ be real sequences.
+    Then $\plc{x}{a}{y}{b}$ is a real sequence and $\plc{x}{a}{y}{b}(n) = (x * a(n)) + (y * b(n))$.
+  \end{lemma}
+  \begin{proof}
+    [prover eprover]
+    Take a real sequence $c$ such that for all natural numbers $i$ we have $c(i) = (x * a(i)) + (y * b(i))$ (by PlcExists).
+    [prover vampire]
+    Hence the thesis (by LinearCombination).
+  \end{proof}
+
+  \begin{lemma}[LinearStepAlgebra]
+    Let $A,B,u,v$ be real numbers.
+    Then $((x * A) + (y * B)) + ((x * u) + (y * v)) = (x * (A + u)) + (y * (B + v))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((x * A) + (y * B)) + ((x * u) + (y * v)) = ((x * A) + (x * u)) + ((y * B) + (y * v))$ (by AddShuffle).
+    (2) $(x * A) + (x * u) = x * (A + u)$ (by Distributive).
+    (3) $(y * B) + (y * v) = y * (B + v)$ (by Distributive).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[UptoLinear]
+    Let $a,b$ be real sequences.
+    For all natural numbers $N$ we have $\sumup{\plc{x}{a}{y}{b}}{N} = (x * \sumup{a}{N}) + (y * \sumup{b}{N})$.
+  \end{lemma}
+  \begin{proof}[by induction on $N$]
+    Let $N$ be a natural number.
+    (0) $\plc{x}{a}{y}{b}$ is a real sequence (by PlcValues).
+
+    Case $N = 0$.
+    (1) $\sumup{\plc{x}{a}{y}{b}}{0} = 0$ and $\sumup{a}{0} = 0$ and $\sumup{b}{0} = 0$ (by 0, UptoZero).
+    (2) $x * 0 = 0$ and $y * 0 = 0$ and $0 + 0 = 0$ (by MulZero, AddZero).
+    Hence the thesis (by 1, 2).
+    End.
+
+    Case $N \neq 0$.
+    Take a natural number $m$ such that $m = N - 1$ (by Predecessor).
+    Then $N = m + 1$ (by SubAdd).
+    Hence $m < N$ (by LessSuccessor).
+    Hence $m \prec N$ (by InductionOrder).
+    (1) $\sumup{\plc{x}{a}{y}{b}}{m} = (x * \sumup{a}{m}) + (y * \sumup{b}{m})$.
+    (2) $m + 1$ is a natural number (by SuccessorNatural).
+    Take real numbers $A,B,u,v$ such that $A = \sumup{a}{m}$ and $B = \sumup{b}{m}$ and $u = a(m + 1)$ and $v = b(m + 1)$ (by 2, UptoReal, RealSequence).
+    (3) $\sumup{\plc{x}{a}{y}{b}}{m + 1} = \sumup{\plc{x}{a}{y}{b}}{m} + \plc{x}{a}{y}{b}(m + 1)$ (by 0, UptoStep).
+    (4a) $\plc{x}{a}{y}{b}(m + 1) = (x * a(m + 1)) + (y * b(m + 1))$ (by 0, 2, PlcValues).
+    (4) $\plc{x}{a}{y}{b}(m + 1) = (x * u) + (y * v)$ (by 4a).
+    (5) $\sumup{a}{m + 1} = A + u$ and $\sumup{b}{m + 1} = B + v$ (by UptoStep).
+    (6) $((x * A) + (y * B)) + ((x * u) + (y * v)) = (x * (A + u)) + (y * (B + v))$ (by LinearStepAlgebra).
+    Hence the thesis (by 1, 3, 4, 5, 6).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

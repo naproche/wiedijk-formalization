@@ -1,0 +1,449 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Newton's Method with Descending Heights}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+Let $a_0 + a_1 Y + \dots$ be a polynomial over the power series in $t$ that
+has the height $k \neq 0$: $a_i(0) = 0$ for $i < k$ and $a_k(0) \neq 0$. This
+file proves by induction on $k$ that there are a natural number $m \neq 0$
+and a power series $F$ with $F(0) = 0$ and
+\[ \textstyle\sum_i a_i(t^m) \cdot F^i = 0. \]
+
+One step of the induction has three parts.
+First, the polynomial is shifted by a simple root $c$ of its derivative of
+order $k - 1$ (divided by the factorial). In the new polynomial the
+coefficient $b_{k - 1}$ is $0$. If all $b_i$ with $i < k$ are $0$, then $c$
+is a root. Second, the polynomial is rescaled according to its least slope,
+and third, it is shifted by a root $r$ of the complex polynomial of its
+constant terms. The result has a height $h$ with $0 < h < k$, so that the
+induction hypothesis applies; its root is transported back.
+
+That complex polynomials have roots enters as a hypothesis: a natural number
+$n$ is called \emph{rooted} if every complex polynomial of degree $n$ has a
+root. The fundamental theorem of algebra says that every $n \neq 0$ is rooted.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/order-drop.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Substitutions and Taylor's formula}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,p,q$ denote natural numbers.
+
+  \begin{lemma}[FamilyEquality]
+    Let $f,g$ be series families such that $f(i) = g(i)$ for all natural numbers $i$.
+    Then $f = g$.
+  \end{lemma}
+  \begin{proof}
+    $\dom(f) = \mathbb{N}$ and $\dom(g) = \mathbb{N}$ (by SeriesFamily).
+    Hence the thesis (by MapExtensionality).
+  \end{proof}
+
+  \begin{lemma}[FamilySubstitutionTwice]
+    Let $a$ be a series family. Assume $m \neq 0$ and $l \neq 0$.
+    Then $m * l$ is a natural number and $m * l \neq 0$ and $\fsbt{a}{m}$ is a series family and $\fsbt{\fsbt{a}{m}}{l} = \fsbt{a}{m * l}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m * l$ is a natural number and $m * l \neq 0$ (by ProductNatural, ProductNonzero).
+    (1) $\fsbt{a}{m}$ is a series family and $\fsbt{a}{m * l}$ is a series family (by 0, FamilySubstitutionFacts).
+    (2) $\fsbt{\fsbt{a}{m}}{l}$ is a series family (by 1, FamilySubstitutionFacts).
+    (3) $\fsbt{\fsbt{a}{m}}{l}(i) = \fsbt{a}{m * l}(i)$ for all natural numbers $i$.
+    Proof.
+    Let $i$ be a natural number.
+
+    (4) $a(i)$ is a complex sequence and $\fsbt{a}{m}(i) = \sbst{a(i)}{m}$ and $\fsbt{a}{m * l}(i) = \sbst{a(i)}{m * l}$ (by 0, FamilySubstitutionFacts).
+    (5) $\fsbt{\fsbt{a}{m}}{l}(i) = \sbst{\fsbt{a}{m}(i)}{l}$ (by 1, FamilySubstitutionFacts).
+    (6) $\sbst{\sbst{a(i)}{m}}{l} = \sbst{a(i)}{m * l}$ (by 4, SubstitutionTwice).
+    Hence the thesis (by 4, 5, 6).
+    Qed.
+    Hence the thesis (by 0, 1, 2, 3, FamilyEquality).
+  \end{proof}
+
+  \begin{lemma}[FamilySubstitutionOne]
+    Let $a$ be a series family.
+    Then $1$ is a natural number and $1 \neq 0$ and $\fsbt{a}{1} = a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $1$ is a natural number and $1 \neq 0$ (by OneNatural, ZeroNotOne).
+    (1) $\fsbt{a}{1}$ is a series family (by 0, FamilySubstitutionFacts).
+    (2) $\fsbt{a}{1}(i) = a(i)$ for all natural numbers $i$.
+    Proof.
+    Let $i$ be a natural number.
+    $a(i)$ is a complex sequence and $\fsbt{a}{1}(i) = \sbst{a(i)}{1}$ (by 0, FamilySubstitutionFacts).
+    Hence the thesis (by SubstitutionOne).
+    Qed.
+    Hence the thesis (by 0, 1, 2, FamilyEquality).
+  \end{proof}
+
+  \begin{lemma}[FamilySubstitutionEnds]
+    Let $a$ be a series family such that $a$ ends at $n$. Assume $m \neq 0$.
+    Then $\fsbt{a}{m}$ is a series family and $\fsbt{a}{m}$ ends at $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\fsbt{a}{m}$ is a series family (by FamilySubstitutionFacts).
+    (1) $\sbst{\ccon{\czero}}{m} = \ccon{\czero}$ (by ConstantsComplex, SubstitutionConstant).
+    (2) $\fsbt{a}{m}(i) = \ccon{\czero}$ for all natural numbers $i$ such that $n \leq i$ (by 1, FamilyEndValue, FamilySubstitutionFacts).
+    Hence the thesis (by 0, 2, EndsAt).
+  \end{proof}
+
+  \begin{lemma}[DerivedSubstitution]
+    Let $a$ be a series family. Assume $m \neq 0$.
+    Then $\hsf{a}{l}$ is a series family and $\fsbt{a}{m}$ is a series family and $\fsbt{\hsf{a}{l}}{m} = \hsf{\fsbt{a}{m}}{l}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\hsf{a}{l}$ is a series family and $\fsbt{a}{m}$ is a series family (by DerivedFamilyFacts, FamilySubstitutionFacts).
+    (1) $\fsbt{\hsf{a}{l}}{m}$ is a series family and $\hsf{\fsbt{a}{m}}{l}$ is a series family (by 0, DerivedFamilyFacts, FamilySubstitutionFacts).
+    (2) $\fsbt{\hsf{a}{l}}{m}(i) = \hsf{\fsbt{a}{m}}{l}(i)$ for all natural numbers $i$.
+    Proof.
+
+    Let $i$ be a natural number.
+    (3) $i + l$ is a natural number and $a(i + l)$ is a complex sequence and $(\Binom{i}{l},0)$ is a complex number and $\hsf{a}{l}(i) = \cconv{\ccon{(\Binom{i}{l},0)}}{a(i + l)}$ (by DerivedFamilyFacts).
+    (4) $\fsbt{\hsf{a}{l}}{m}(i) = \sbst{\hsf{a}{l}(i)}{m}$ (by 0, FamilySubstitutionFacts).
+    (5) $\sbst{\cconv{\ccon{(\Binom{i}{l},0)}}{a(i + l)}}{m} = \cconv{\ccon{(\Binom{i}{l},0)}}{\sbst{a(i + l)}{m}}$ (by 3, SubstitutionScalar).
+    (6) $\hsf{\fsbt{a}{m}}{l}(i) = \cconv{\ccon{(\Binom{i}{l},0)}}{\fsbt{a}{m}(i + l)}$ (by 0, DerivedFamilyFacts).
+
+    (7) $\fsbt{a}{m}(i + l) = \sbst{a(i + l)}{m}$ (by 3, FamilySubstitutionFacts).
+    Hence the thesis (by 3, 4, 5, 6, 7).
+    Qed.
+    Hence the thesis (by 0, 1, 2, FamilyEquality).
+  \end{proof}
+
+  \begin{lemma}[TaylorSubstitution]
+    Let $a$ be a series family. Let $F$ be a complex sequence. Assume $m \neq 0$.
+    Then $\tay{a}{n}{F}$ is a series family and $\fsbt{a}{m}$ is a series family and $\sbst{F}{m}$ is a complex sequence and $\fsbt{\tay{a}{n}{F}}{m} = \tay{\fsbt{a}{m}}{n}{\sbst{F}{m}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\tay{a}{n}{F}$ is a series family and $\fsbt{a}{m}$ is a series family and $\sbst{F}{m}$ is a complex sequence (by TaylorFamilyFacts, FamilySubstitutionFacts, SubstitutionAtZero).
+    (1) $\fsbt{\tay{a}{n}{F}}{m}$ is a series family and $\tay{\fsbt{a}{m}}{n}{\sbst{F}{m}}$ is a series family (by 0, TaylorFamilyFacts, FamilySubstitutionFacts).
+    (2) $\fsbt{\tay{a}{n}{F}}{m}(i) = \tay{\fsbt{a}{m}}{n}{\sbst{F}{m}}(i)$ for all natural numbers $i$.
+    Proof.
+
+    Let $i$ be a natural number.
+    (3) $\hsf{a}{i}$ is a series family and $\tay{a}{n}{F}(i) = \sevl{\hsf{a}{i}}{n}{F}$ (by TaylorFamilyFacts).
+    (4) $\fsbt{\tay{a}{n}{F}}{m}(i) = \sbst{\tay{a}{n}{F}(i)}{m}$ (by 0, FamilySubstitutionFacts).
+    (5) $\sbst{\sevl{\hsf{a}{i}}{n}{F}}{m} = \sevl{\fsbt{\hsf{a}{i}}{m}}{n}{\sbst{F}{m}}$ (by 3, ValueSubstitution).
+    (6) $\fsbt{\hsf{a}{i}}{m} = \hsf{\fsbt{a}{m}}{i}$ (by DerivedSubstitution).
+
+    (7) $\tay{\fsbt{a}{m}}{n}{\sbst{F}{m}}(i) = \sevl{\hsf{\fsbt{a}{m}}{i}}{n}{\sbst{F}{m}}$ (by 0, TaylorFamilyFacts).
+    Hence the thesis (by 3, 4, 5, 6, 7).
+    Qed.
+    Hence the thesis (by 0, 1, 2, FamilyEquality).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Transport of roots}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[AnnihilatesFamily]
+    Let $a$ be a series family. Let $F$ be a complex sequence.
+    $F$ annihilates $a$ at $m$ below $n$ iff $m \neq 0$ and $\sevl{\fsbt{a}{m}}{n}{F} = \ccon{\czero}$.
+  \end{definition}
+
+  \begin{theorem}[RootShiftBack]
+    Let $a$ be a series family such that $a$ ends at $n$. Let $F,G$ be complex sequences.
+    Assume that $G$ annihilates $\tay{a}{n}{F}$ at $m$ below $n$.
+    Then $m \neq 0$ and $\sbst{F}{m}$ is a complex sequence and $\cplus{\sbst{F}{m}}{G}$ is a complex sequence and $\cplus{\sbst{F}{m}}{G}$ annihilates $a$ at $m$ below $n$.
+  \end{theorem}
+  \begin{proof}
+    (0) $\tay{a}{n}{F}$ is a series family (by TaylorFamilyFacts).
+    (1) $m \neq 0$ and $\sevl{\fsbt{\tay{a}{n}{F}}{m}}{n}{G} = \ccon{\czero}$ (by 0, AnnihilatesFamily).
+    (2) $\sbst{F}{m}$ is a complex sequence and $\cplus{\sbst{F}{m}}{G}$ is a complex sequence (by 1, SubstitutionAtZero, SeriesClosed).
+    (3) $\fsbt{a}{m}$ is a series family and $\fsbt{a}{m}$ ends at $n$ (by 1, FamilySubstitutionEnds).
+    (4) $\sevl{\fsbt{a}{m}}{n}{\cplus{\sbst{F}{m}}{G}} = \sevl{\tay{\fsbt{a}{m}}{n}{\sbst{F}{m}}}{n}{G}$ (by 2, 3, SeriesTaylorFormula).
+    (5) $\fsbt{\tay{a}{n}{F}}{m} = \tay{\fsbt{a}{m}}{n}{\sbst{F}{m}}$ (by 1, TaylorSubstitution).
+    (6) $\sevl{\fsbt{a}{m}}{n}{\cplus{\sbst{F}{m}}{G}} = \ccon{\czero}$ (by 1, 4, 5).
+    Hence the thesis (by 1, 2, 6, AnnihilatesFamily).
+  \end{proof}
+
+  \begin{lemma}[RescaleSubstitution]
+    Let $a,B$ be series families. Let $s$ be a natural number. Assume $l \neq 0$.
+    Assume that $B$ rescales $a$ by $\smono{p}$ and $\smono{s}$ below $n$.
+    Then $l * p$ is a natural number and $l * s$ is a natural number and $\fsbt{a}{l}$ is a series family and $\fsbt{B}{l}$ is a series family and $\fsbt{B}{l}$ rescales $\fsbt{a}{l}$ by $\smono{l * p}$ and $\smono{l * s}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $l * p$ is a natural number and $l * s$ is a natural number (by ProductNatural).
+    (1) $\fsbt{a}{l}$ is a series family and $\fsbt{B}{l}$ is a series family (by FamilySubstitutionFacts).
+    (2) $\smono{p}$ is a complex sequence and $\smono{s}$ is a complex sequence and $\smono{l * p}$ is a complex sequence and $\smono{l * s}$ is a complex sequence (by 0, MonomialFacts).
+    (3) For all natural numbers $i$ if $i < n$ then $\cconv{\fsbt{a}{l}(i)}{\spw{\smono{l * p}}{i}} = \cconv{\smono{l * s}}{\fsbt{B}{l}(i)}$.
+
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+    (4) $\cconv{a(i)}{\spw{\smono{p}}{i}} = \cconv{\smono{s}}{B(i)}$ (by 2, RescalesFamily).
+    (5) $a(i)$ is a complex sequence and $\fsbt{a}{l}(i) = \sbst{a(i)}{l}$ (by FamilySubstitutionFacts).
+    (6) $B(i)$ is a complex sequence and $\fsbt{B}{l}(i) = \sbst{B(i)}{l}$ (by FamilySubstitutionFacts).
+
+    (7) $\sbst{\smono{p}}{l} = \smono{l * p}$ and $\sbst{\smono{s}}{l} = \smono{l * s}$ (by SubstitutionMonomial).
+    (8) $\spw{\smono{p}}{i}$ is a complex sequence and $\sbst{\spw{\smono{p}}{i}}{l} = \spw{\sbst{\smono{p}}{l}}{i}$ (by 2, PowerSubstitution).
+    (9) $\sbst{\cconv{a(i)}{\spw{\smono{p}}{i}}}{l} = \cconv{\sbst{a(i)}{l}}{\sbst{\spw{\smono{p}}{i}}{l}}$ (by 5, 8, SubstitutionProduct).
+    (10) $\sbst{\cconv{\smono{s}}{B(i)}}{l} = \cconv{\sbst{\smono{s}}{l}}{\sbst{B(i)}{l}}$ (by 2, 6, SubstitutionProduct).
+    Hence the thesis (by 4, 5, 6, 7, 8, 9, 10).
+    Qed.
+    (11) $\fsbt{B}{l}$ rescales $\fsbt{a}{l}$ by $\smono{l * p}$ and $\smono{l * s}$ below $n$ (by 1, 2, 3, RescalesFamily).
+    Hence the thesis (by 0, 1, 11).
+  \end{proof}
+
+  \begin{theorem}[RootScaleBack]
+    Let $b,B$ be series families. Let $s$ be a natural number. Let $G$ be a complex sequence.
+    Assume that $B$ straightens $b$ by $p$ and $q$ and $s$ below $n$.
+    Assume that $G$ annihilates $B$ at $l$ below $n$.
+    Then $q * l$ is a natural number and $l * p$ is a natural number and $l * p \neq 0$ and $\cconv{\smono{l * p}}{G}$ is a complex sequence and $\cconv{\smono{l * p}}{G}$ annihilates $b$ at $q * l$ below $n$.
+  \end{theorem}
+  \begin{proof}
+    (0) $q \neq 0$ and $p \neq 0$ (by Straightens).
+    (1) $l \neq 0$ and $\sevl{\fsbt{B}{l}}{n}{G} = \ccon{\czero}$ (by AnnihilatesFamily).
+    (2) $\fsbt{b}{q}$ is a series family (by 0, FamilySubstitutionFacts).
+    (3) $B$ rescales $\fsbt{b}{q}$ by $\smono{p}$ and $\smono{s}$ below $n$ (by Straightens).
+
+    (4) $l * p$ is a natural number and $l * s$ is a natural number and $\fsbt{\fsbt{b}{q}}{l}$ is a series family and $\fsbt{B}{l}$ is a series family and $\fsbt{B}{l}$ rescales $\fsbt{\fsbt{b}{q}}{l}$ by $\smono{l * p}$ and $\smono{l * s}$ below $n$ (by 1, 2, 3, RescaleSubstitution).
+    (5) $\smono{l * p}$ is a complex sequence and $\smono{l * s}$ is a complex sequence (by 4, MonomialFacts).
+    (6) $\cconv{\smono{l * p}}{G}$ is a complex sequence and $\sevl{\fsbt{\fsbt{b}{q}}{l}}{n}{\cconv{\smono{l * p}}{G}} = \cconv{\smono{l * s}}{\sevl{\fsbt{B}{l}}{n}{G}}$ (by 4, 5, ValueRescaled).
+    (7) $\cconv{\smono{l * s}}{\ccon{\czero}} = \ccon{\czero}$ (by 5, ZeroConvRight).
+
+    (8) $q * l$ is a natural number and $q * l \neq 0$ and $\fsbt{\fsbt{b}{q}}{l} = \fsbt{b}{q * l}$ (by 0, 1, FamilySubstitutionTwice).
+    (9) $\sevl{\fsbt{b}{q * l}}{n}{\cconv{\smono{l * p}}{G}} = \ccon{\czero}$ (by 1, 6, 7, 8).
+    (10) $\cconv{\smono{l * p}}{G}$ annihilates $b$ at $q * l$ below $n$ (by 6, 8, 9, AnnihilatesFamily).
+    (11) $l * p \neq 0$ (by 0, 1, ProductNonzero).
+    Hence the thesis (by 4, 6, 8, 10, 11).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The induction}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n,p,q$ denote natural numbers.
+
+  \begin{definition}[RootedNumber]
+    $n$ is rooted iff for all complex sequences $c$ if $c(n) \neq \czero$ then there exists a complex number $z$ such that $\cpsum{c}{n + 1}{z} = \czero$.
+  \end{definition}
+
+  \begin{definition}[Soluble]
+    Let $a$ be a series family.
+    $a$ is soluble below $n$ iff there exists a complex sequence $F$ such that there exists a natural number $i$ such that $F(0) = \czero$ and $F$ annihilates $a$ at $i$ below $n$.
+  \end{definition}
+
+  \begin{lemma}[HeadsSum]
+    Let $F,G$ be complex sequences such that $F(0) = \czero$ and $G(0) = \czero$.
+    Then $\cplus{F}{G}$ is a complex sequence and $\cplus{F}{G}(0) = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cplus{F}{G}$ is a complex sequence and $\cplus{F}{G}(0) = \cadd{F(0)}{G(0)}$ (by ZeroNatural, SeriesSumValue).
+    (2) $\cadd{\czero}{\czero} = \czero$ (by ConstantsComplex, ComplexNeutral).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+
+  \begin{lemma}[HeightLength]
+    Let $a$ be a series family such that $a$ ends at $n$ and $a$ has height $k$.
+    Then $k < n$.
+  \end{lemma}
+  \begin{proof}
+    (1) $a(k)(0) \neq \czero$ (by FamilyHeight).
+    (2) It is wrong that $n \leq k$ (by 1, FamilyEndValue, ZeroNatural, ZeroSeries).
+    Hence the thesis (by 2, LessEqTotal).
+  \end{proof}
+
+  \begin{definition}[Levellable]
+    Let $a$ be a series family.
+    $a$ is levellable at $k$ below $n$ iff there exists a complex sequence $F$ such that $F(0) = \czero$ and $\tay{a}{n}{F}(k) = \ccon{\czero}$.
+  \end{definition}
+
+  \begin{lemma}[ShiftRoot]
+    Let $a$ be a series family such that $a$ ends at $n$ and $a$ has height $k + 1$.
+    Then $a$ is levellable at $k$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number and $k + 1 < n$ and $k < k + 1$ (by SuccessorNatural, LessSuccessor, HeightLength).
+    (1) $n \neq 0$ (by 0, NaturalNonnegative, NotLessEq).
+    Take a natural number $j$ such that $j = n - 1$ (by 1, Predecessor).
+    (2) $n = j + 1$ (by SubAdd).
+    (3) $k + 1 \leq j$ (by 0, 2, LessSuccessorLessEq).
+    (4) $j \neq 0$ (by 0, 3, LessLessEq, NaturalNonnegative, LessEqLess, LessIrreflexive).
+
+    (5) $\hsf{a}{k}$ is a series family (by DerivedFamilyFacts).
+    (6) $\hsf{a}{k}(0)(0) = \czero$.
+    Proof.
+    $\hsf{a}{k}(0) = a(k)$ (by DerivedFirst).
+    Hence the thesis (by 0, FamilyHeight).
+    Qed.
+
+    (7) $\hsf{a}{k}(1)(0) \neq \czero$.
+    Proof.
+    (8) $\hds{\hsf{a}{k}}(1) = \cmul{(\Binom{1}{k},0)}{a(1 + k)(0)}$ and $a(1 + k)(0)$ is a complex number (by OneNatural, DerivedHead).
+    (9) $a(1 + k)(0) \neq \czero$ (by 0, AddCommutative, FamilyHeight).
+    (10) $(\Binom{1}{k},0)$ is a complex number and $(\Binom{1}{k},0) \neq \czero$ (by OneNatural, BinomialComplexNonzero).
+
+    (11) $\hds{\hsf{a}{k}}(1) = \hsf{a}{k}(1)(0)$ (by 5, OneNatural, HeadsFacts).
+    Hence the thesis (by 8, 9, 10, 11, ComplexFactorZero).
+    Qed.
+    (11a) $\hsf{a}{k}$ is resolvable below $j + 1$ (by 4, 5, 6, 7, SimpleRoot).
+    Take a complex sequence $F$ such that $F(0) = \czero$ and $\sevl{\hsf{a}{k}}{j + 1}{F} = \ccon{\czero}$ (by 0, 2, 5, 11a, Resolvable).
+    (12) $\tay{a}{n}{F}(k) = \sevl{\hsf{a}{k}}{n}{F}$ (by TaylorFamilyFacts).
+    (13) $\tay{a}{n}{F}(k) = \ccon{\czero}$ (by 2, 12).
+    Hence the thesis (by 13, Levellable).
+  \end{proof}
+
+  \begin{lemma}[ShiftedHeight]
+    Let $a$ be a series family such that $a$ ends at $n$ and $a$ has height $k$. Let $F$ be a complex sequence such that $F(0) = \czero$.
+    Then $\tay{a}{n}{F}$ is a series family and $\tay{a}{n}{F}$ has height $k$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\tay{a}{n}{F}$ is a series family (by TaylorFamilyFacts).
+    (1) $n \neq 0$ (by HeightLength, NaturalNonnegative, NotLessEq).
+    (2) $\tay{a}{n}{F}(k)(0) \neq \czero$ (by 1, TaylorAtZero, FamilyHeight).
+    (3) $\tay{a}{n}{F}(i)(0) = \czero$ for all natural numbers $i$ such that $i < k$ (by 1, TaylorAtZero, FamilyHeight).
+    Hence the thesis (by 0, 2, 3, FamilyHeight).
+  \end{proof}
+
+  \begin{lemma}[ReducedRoot]
+    Let $B$ be a series family such that $B$ ends at $n$ and $B$ is peaked at $k$. Assume that $k + 1$ is rooted.
+    Then there exists a complex number $r$ such that $\cpsum{\hds{B}}{n}{r} = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number and $k + 1 < n$ (by PeakLength).
+    (1) $(k + 1) + 1$ is a natural number and $(k + 1) + 1 \leq n$ (by 0, SuccessorNatural, Discrete).
+    (2) $\hds{B}$ is a complex sequence (by HeadsFacts).
+    (3) $\hds{B}(k + 1) \neq \czero$ (by 0, HeadsFacts, PeakedAt).
+    Take a complex number $r$ such that $\cpsum{\hds{B}}{(k + 1) + 1}{r} = \czero$ (by 0, 2, 3, RootedNumber).
+    (4) $\hds{B}(i) = \czero$ for all natural numbers $i$ such that $(k + 1) + 1 \leq i$.
+
+    Proof.
+    Let $i$ be a natural number such that $(k + 1) + 1 \leq i$.
+    $k + 1 < i$ (by LessSuccessor, LessLessEq).
+    $B(i)(0) = \czero$ (by PeakedAt).
+    Hence the thesis (by HeadsFacts).
+    Qed.
+
+    Take a natural number $j$ such that $j = n - ((k + 1) + 1)$ (by 1, DifferenceNatural).
+    (5) $n = ((k + 1) + 1) + j$ (by SubAdd, AddCommutative).
+    (5a) $\hds{B}$ terminates before $(k + 1) + 1$ (by 1, 2, 4, Terminates).
+    (6) $\cpsum{\hds{B}}{((k + 1) + 1) + j}{r} = \cpsum{\hds{B}}{(k + 1) + 1}{r}$ (by 1, 2, 5a, PowerSumShort).
+    (7) $\cpsum{\hds{B}}{n}{r} = \czero$ (by 5, 6).
+    Hence the thesis (by 7).
+  \end{proof}
+
+  \begin{definition}[Conquered]
+    $k$ is conquered iff for all natural numbers $n$ and all series families $a$ if $a$ ends at $n$ and $a$ has height $k$ then $a$ is soluble below $n$.
+  \end{definition}
+
+  \begin{lemma}[PeakedSoluble]
+    Let $B$ be a series family such that $B$ ends at $n$ and $B$ is peaked at $k$ and $B$ is uneven up to $k$.
+    Assume that $k + 1$ is rooted. Assume that $h$ is conquered for all natural numbers $h$ such that $h \neq 0$ and $h < k + 1$.
+    Then there exists a complex sequence $G$ such that there exists a natural number $i$ such that $G$ annihilates $B$ at $i$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $r$ such that $\cpsum{\hds{B}}{n}{r} = \czero$ (by ReducedRoot).
+    (1) $\ccon{r}$ is a complex sequence (by CConFacts).
+    (2) $\tay{B}{n}{\ccon{r}}$ is a series family and $\tay{B}{n}{\ccon{r}}$ ends at $n$ (by 1, TaylorEnds).
+    (2a) $k + 1$ is a natural number and $\tay{B}{n}{\ccon{r}}$ drops below $k + 1$ (by HeightDrop).
+    Take a natural number $h$ such that $h \neq 0$ and $h < k + 1$ and $\tay{B}{n}{\ccon{r}}$ has height $h$ (by 2, 2a, DropsBelow).
+
+    (3) $h$ is conquered.
+    (4) $\tay{B}{n}{\ccon{r}}$ is soluble below $n$ (by 2, 3, Conquered).
+    Take a complex sequence $F$ such that there exists a natural number $i$ such that $F(0) = \czero$ and $F$ annihilates $\tay{B}{n}{\ccon{r}}$ at $i$ below $n$ (by 2, 4, Soluble).
+    Take a natural number $i$ such that $F(0) = \czero$ and $F$ annihilates $\tay{B}{n}{\ccon{r}}$ at $i$ below $n$.
+    (5) $i \neq 0$ and $\sbst{\ccon{r}}{i}$ is a complex sequence and $\cplus{\sbst{\ccon{r}}{i}}{F}$ is a complex sequence and $\cplus{\sbst{\ccon{r}}{i}}{F}$ annihilates $B$ at $i$ below $n$ (by 1, RootShiftBack).
+    Hence the thesis (by 5).
+  \end{proof}
+
+  \begin{lemma}[DescentStep]
+    Let $a$ be a series family such that $a$ ends at $n$ and $a$ has height $k + 1$.
+    Assume that $k + 1$ is rooted. Assume that $h$ is conquered for all natural numbers $h$ such that $h \neq 0$ and $h < k + 1$.
+    Then $a$ is soluble below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $k + 1$ is a natural number (by SuccessorNatural).
+    (0a) $a$ is levellable at $k$ below $n$ (by ShiftRoot).
+    Take a complex sequence $C$ such that $C(0) = \czero$ and $\tay{a}{n}{C}(k) = \ccon{\czero}$ (by 0a, Levellable).
+    Take a series family $b$ such that $b = \tay{a}{n}{C}$ (by TaylorFamilyFacts).
+    (1) $b$ ends at $n$ (by TaylorEnds).
+
+    (2) $b$ has height $k + 1$ (by 0, ShiftedHeight).
+    (3) $b(k) = \ccon{\czero}$.
+    Case it is wrong that $b$ is bumpy up to $k$.
+    (4) $b(0) = \ccon{\czero}$ (by ZeroNatural, NaturalNonnegative, Bumpy).
+    (5) $\tay{a}{n}{C}(0) = \sevl{\hsf{a}{0}}{n}{C}$ and $\hsf{a}{0} = a$ (by ZeroNatural, TaylorFamilyFacts, DerivedZero).
+
+    (6) $1$ is a natural number and $1 \neq 0$ and $\fsbt{a}{1} = a$ (by FamilySubstitutionOne).
+    (7) $\sevl{\fsbt{a}{1}}{n}{C} = \ccon{\czero}$ (by 4, 5, 6).
+    (8) $C$ annihilates $a$ at $1$ below $n$ (by 6, 7, AnnihilatesFamily).
+    Hence the thesis (by 6, 8, Soluble).
+    End.
+
+    Case $b$ is bumpy up to $k$.
+    (3a) $b$ is improvable at $k$ below $n$ (by 1, 2, 3, SlopeStep).
+    Take a series family $B$ such that $B$ simplifies $b$ below $n$ and $B$ is peaked at $k$ and $B$ is uneven up to $k$ (by 3a, Improvable).
+    Take natural numbers $u,v,s$ such that $B$ straightens $b$ by $u$ and $v$ and $s$ below $n$ (by Simplifies).
+    (4) $B$ ends at $n$ (by Straightens).
+
+    Take a complex sequence $G$ such that there exists a natural number $i$ such that $G$ annihilates $B$ at $i$ below $n$ (by 4, PeakedSoluble).
+    Take a natural number $i$ such that $G$ annihilates $B$ at $i$ below $n$.
+    (5) $v * i$ is a natural number and $i * u$ is a natural number and $i * u \neq 0$ and $\cconv{\smono{i * u}}{G}$ is a complex sequence and $\cconv{\smono{i * u}}{G}$ annihilates $b$ at $v * i$ below $n$ (by RootScaleBack).
+    Take a complex sequence $W$ such that $W = \cconv{\smono{i * u}}{G}$ (by 5).
+    (6) $W$ annihilates $\tay{a}{n}{C}$ at $v * i$ below $n$ (by 5).
+
+    (7) $W(0) = \czero$.
+    Proof.
+    $\cconv{\smono{i * u}}{G}$ starts at $i * u$ (by 5, MonomialShift).
+    $0 < i * u$ (by 5, NonzeroPositive).
+    Hence the thesis (by 5, ZeroNatural, StartValue).
+    Qed.
+
+    (8) $v * i \neq 0$ and $\sbst{C}{v * i}$ is a complex sequence and $\cplus{\sbst{C}{v * i}}{W}$ is a complex sequence and $\cplus{\sbst{C}{v * i}}{W}$ annihilates $a$ at $v * i$ below $n$ (by 5, 6, RootShiftBack).
+    (9) $\sbst{C}{v * i}(0) = \czero$ (by 5, 8, SubstitutionAtZero).
+    (11) $\cplus{\sbst{C}{v * i}}{W}(0) = \czero$ (by 7, 8, 9, HeadsSum).
+    Hence the thesis (by 5, 8, 11, Soluble).
+    End.
+  \end{proof}
+
+  \begin{theorem}[NewtonDescent]
+    Assume that $i$ is rooted for all natural numbers $i$ such that $i \neq 0$.
+    For all natural numbers $k$ if $k \neq 0$ then $k$ is conquered.
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number. Assume $k \neq 0$.
+    (0) $h$ is conquered for all natural numbers $h$ such that $h \neq 0$ and $h < k$.
+    Proof.
+    Let $h$ be a natural number such that $h \neq 0$ and $h < k$.
+
+    $h \prec k$ (by InductionOrder).
+    Hence the thesis.
+    Qed.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    (1) $k = j + 1$ (by SubAdd).
+    (2) $j + 1$ is rooted (by 1).
+    (3) $h$ is conquered for all natural numbers $h$ such that $h \neq 0$ and $h < j + 1$ (by 0, 1).
+
+    (4) For all natural numbers $n$ and all series families $a$ if $a$ ends at $n$ and $a$ has height $k$ then $a$ is soluble below $n$.
+    Proof.
+    Let $n$ be a natural number. Let $a$ be a series family. Assume that $a$ ends at $n$ and $a$ has height $k$.
+    $a$ has height $j + 1$ (by 1).
+    Hence the thesis (by 2, 3, DescentStep).
+    Qed.
+    Hence the thesis (by 4, Conquered).
+  \end{proof}
+\end{forthel}
+
+\end{document}

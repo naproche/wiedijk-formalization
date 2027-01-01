@@ -1,0 +1,639 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Wiedijk Library:\\ The Logarithm}
+\author{Analysis}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+The natural logarithm $\log(x)$ of a positive real number $x$ is the
+number $y$ with $\exp(y) = x$. This file shows that it exists and is
+unique and proves the rules and estimates that the proof of the prime
+number theorem (Wiedijk \#5) uses:
+\begin{itemize}
+\item \emph{ExpPositive}, \emph{ExpAboveLine}, \emph{ExpStrict}:
+  $\exp(x) > 0$, $1 + x \leq \exp(x)$ for every real number $x$, and
+  $\exp$ is strictly increasing;
+\item \emph{LogExists}: for $x > 0$ there is a $y$ with
+  $\exp(y) = x$ (by the intermediate value theorem, \#79);
+\item \emph{LogProduct}, \emph{LogReciprocal}, \emph{LogQuotient},
+  \emph{LogPower}, \emph{LogProd}: $\log(xy) = \log(x) + \log(y)$,
+  $\log(1/x) = -\log(x)$, $\log(x^n) = n\log(x)$, and the logarithm of a
+  finite product is the sum of the logarithms;
+\item \emph{LogStrict}, \emph{LogMonotone}: $\log$ is strictly
+  increasing;
+\item \emph{LogBelowLine}, \emph{LogAboveHyperbola}:
+  $1 - 1/x \leq \log(x) \leq x - 1$;
+\item \emph{LogSqrtBound}, \emph{LogSquareBound}:
+  $\log(x) \leq 2\sqrt{x}$ and, for $x \geq 1$,
+  $\log(x)^2 \leq 16\sqrt{x}$;
+\item \emph{LogUnbounded}: $\log(n)$ exceeds every real number for some
+  natural number $n$.
+\end{itemize}
+The two inequalities $1 + x \leq \exp(x)$ and
+$1 - 1/x \leq \log(x) \leq x - 1$ replace all differential calculus:
+the later files estimate sums of logarithms by telescoping, as in the
+Isabelle formalization of the prime number theorem by Avigad, Donnelly,
+Gray and Raff.
+
+\begin{forthel}
+  [read \path{wiedijk/library/analysis/exponential-bounds.ftl.tex}]
+
+  [read \path{wiedijk/library/analysis/roots.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{The exponential function is positive and increasing}
+
+\noindent
+Since $\exp(x) = \exp(x/2)^2$ and $\exp(x)\exp(-x) = 1$, the value
+$\exp(x)$ is positive. For $x \geq 0$ the series gives
+$1 + x \leq \exp(x)$; for $-1 \leq x < 0$ the estimate
+$(1 - y)\exp(y) \leq 1$ for $y = -x \in [0,1]$ of the file on
+exponential bounds gives the same, and for $x < -1$ it is clear. Then
+$\exp(y) = \exp(x)\exp(y - x) > \exp(x)$ for $x < y$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  \begin{lemma}[ExpPositive]
+    $0 < \exp(x)$ and $\exp(x)$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    (1) $\exp(x) * \exp(-x) = 1$ and $\exp(x)$ is nonzero (by ExpNegative).
+    Take a real number $h$ such that $h = x * (1/2)$.
+    $h + h = x$ (by Half).
+    $\exp(x) = \exp(h) * \exp(h)$ (by ExpAdd).
+    Hence $0 \leq \exp(x)$ (by SquareNonnegative).
+    Hence $0 < \exp(x)$ (by 1, LessEq).
+  \end{proof}
+
+  \begin{lemma}[ExpAboveLine]
+    $1 + x \leq \exp(x)$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq x$.
+    Hence the thesis (by ExpLowerLinear).
+    End.
+
+    Case $x < 0$.
+    Take a real number $y$ such that $y = -x$.
+    $0 < y$ (by NegNegative).
+    (1) $\exp(x) * \exp(y) = 1$ (by ExpNegative).
+    (2) $0 < \exp(x)$ (by ExpPositive).
+
+    Case $y \leq 1$.
+    $0 \leq y$ (by LessEq).
+    (3) $(1 - y) * \exp(y) \leq 1$ (by ExpReciprocalBound).
+    Take real numbers $u,E,F$ such that $u = 1 - y$ and $E = \exp(x)$ and $F = \exp(y)$.
+    (4) $E * (u * F) \leq E * 1$ (by 2, 3, LessEqMul, LessEq).
+    (5) $E * (u * F) = (E * u) * F$ (by MulAssociative).
+    (6) $E * u = u * E$ (by MulCommutative).
+
+    (7) $(u * E) * F = u * (E * F)$ (by MulAssociative).
+    $E * (u * F) = u * 1$ (by 1, 5, 6, 7).
+    Hence $u * 1 \leq E * 1$ (by 4).
+    Hence $1 - y \leq \exp(x)$ (by MulOne).
+    $1 - y = 1 + x$ (by NegNeg).
+    Hence the thesis.
+    End.
+
+    Case $1 < y$.
+    $1 + x = 1 - y$ (by NegNeg).
+    $0 < y - 1$ (by LessSub).
+    $-(y - 1) < -0$ (by NegLess).
+    $-0 = 0$ (by NegZero).
+
+    $-(y - 1) = 1 - y$ (by NegSub).
+    Hence $1 - y < 0$.
+    Hence $1 + x < \exp(x)$ (by 2, LessTransitive).
+    Hence the thesis (by LessEq).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[ExpAboveOne]
+    Assume $0 < x$. Then $1 < \exp(x)$.
+  \end{lemma}
+  \begin{proof}
+    $1 + x \leq \exp(x)$ (by ExpAboveLine).
+    $1 < 1 + x$ (by LessAdd, ZeroAdd, AddCommutative).
+    Hence the thesis (by LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[ExpStrict]
+    Assume $x < y$. Then $\exp(x) < \exp(y)$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $d$ such that $d = y - x$.
+    $0 < d$ (by LessSub).
+    $x + d = y$ (by AddSubCancel).
+    (1) $\exp(y) = \exp(x) * \exp(d)$ (by ExpAdd).
+    (2) $1 < \exp(d)$ (by ExpAboveOne).
+    (3) $0 < \exp(x)$ (by ExpPositive).
+    $\exp(x) * 1 < \exp(x) * \exp(d)$ (by 2, 3, LessMul).
+    Hence the thesis (by 1, MulOne).
+  \end{proof}
+
+  \begin{lemma}[ExpMonotoneAll]
+    Assume $x \leq y$. Then $\exp(x) \leq \exp(y)$.
+  \end{lemma}
+  \begin{proof}
+    Case $x = y$. Hence the thesis (by LessEqReflexive). End.
+    Case $x < y$. Hence the thesis (by ExpStrict, LessEq). End.
+  \end{proof}
+
+  \begin{lemma}[ExpInjective]
+    Assume $\exp(x) = \exp(y)$. Then $x = y$.
+  \end{lemma}
+  \begin{proof}
+    Assume the contrary.
+    Then $x < y$ or $y < x$ (by LessTotal).
+    Case $x < y$. Then $\exp(x) < \exp(y)$ (by ExpStrict). Contradiction (by LessIrreflexive). End.
+    Case $y < x$. Then $\exp(y) < \exp(x)$ (by ExpStrict). Contradiction (by LessIrreflexive). End.
+  \end{proof}
+
+  \begin{lemma}[ExpOfNegative]
+    $\exp(-x) = 1/\exp(x)$.
+  \end{lemma}
+  \begin{proof}
+    $\exp(x)$ is nonzero (by ExpPositive).
+    $\exp(x) * \exp(-x) = 1$ (by ExpNegative).
+    Hence the thesis (by ReciprocalUnique).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Existence and uniqueness of the logarithm}
+
+\noindent
+For $x \geq 1$ the restriction of $\exp$ to $[0,x]$ is continuous with
+$\exp(0) = 1 \leq x \leq 1 + x \leq \exp(x)$, so it takes the value $x$
+by the intermediate value theorem. For $0 < x < 1$ take $z$ with
+$\exp(z) = 1/x$; then $\exp(-z) = x$.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+
+  [prover vampire]
+
+  \begin{lemma}[ExpPieceContinuous]
+    Let $g$ be a real map such that $g(t) = \exp(t)$ for all $t \in \dom(g)$.
+    Then $g$ is continuous.
+  \end{lemma}
+  \begin{proof}
+    (1) $\exp$ is continuous and $\dom(\exp) = \mathbb{R}$ (by ElementaryContinuous, ExpValue).
+
+    Let us show that $g$ is continuous at every element of $\dom(g)$.
+
+    Let $p \in \dom(g)$.
+    $p$ is a real number (by RealMapValue).
+    Then $p \in \dom(\exp)$ (by 1, Reals).
+    $\exp$ is continuous at $p$ (by 1, Continuous).
+
+    Let us show that for every positive real number $e$ there exists a positive real number $d$ such that for all $t \in \dom(g)$ if $\abs{t - p} < d$ then $\abs{g(t) - g(p)} < e$.
+
+    Let $e$ be a positive real number.
+    Take a positive real number $d$ such that for all $t \in \dom(\exp)$ if $\abs{t - p} < d$ then $\abs{\exp(t) - \exp(p)} < e$ (by ContinuousAt).
+
+    Let us show that for all $t \in \dom(g)$ if $\abs{t - p} < d$ then $\abs{g(t) - g(p)} < e$.
+
+    Let $t \in \dom(g)$.
+    Assume $\abs{t - p} < d$.
+    $t$ is a real number (by RealMapValue).
+    $t \in \dom(\exp)$ (by 1, Reals).
+    $g(t) = \exp(t)$ and $g(p) = \exp(p)$.
+    Hence $\abs{g(t) - g(p)} < e$.
+    End.
+    End.
+
+    Hence $g$ is continuous at $p$ (by ContinuousAt).
+    End.
+
+    Hence the thesis (by Continuous).
+  \end{proof}
+
+  [prover eprover]
+
+  \begin{lemma}[LogExistsLarge]
+    Assume $1 \leq x$.
+    Then there exists a real number $y$ such that $0 \leq y$ and $\exp(y) = x$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    (0) $0 \leq x$ (by LessLessEq, LessEq).
+
+    (1) For all $u \in \Icc{0}{x}$ we have $\exp(u) \in \mathbb{R}$.
+
+    Proof.
+    Let $u \in \Icc{0}{x}$.
+    $u$ is a real number (by IntervalBounds).
+    Hence $\exp(u)$ is a real number (by ExpValue).
+    Hence the thesis (by Reals).
+    Qed.
+
+    Define $g(u) = \exp(u)$ for $u$ in $\Icc{0}{x}$.
+
+    Let us show that every element of $\dom(g)$ is an element of $\mathbb{R}$.
+
+    Let $u \in \dom(g)$.
+    $u$ is a real number (by IntervalBounds).
+    Hence $u \in \mathbb{R}$ (by Reals).
+    End.
+
+    Hence $\dom(g) \subseteq \mathbb{R}$ (by Subclass).
+    $g(u)$ is a real number for all $u \in \dom(g)$ (by 1).
+    Hence $g$ is a real map (by RealMap).
+    $g(t) = \exp(t)$ for all $t \in \dom(g)$.
+    (2) $g$ is a real map and $g$ is continuous (by ExpPieceContinuous).
+    $0 \leq 0$ and $x \leq x$ (by LessEqReflexive).
+    $0 \in \Icc{0}{x}$ and $x \in \Icc{0}{x}$ (by 0, IntervalElement).
+    (4) $\dom(g) = \Icc{0}{x}$.
+    $g(0) = \exp(0)$.
+
+    $\exp(0) = 1$ (by ValuesAtZero).
+    $g(x) = \exp(x)$.
+    $1 + x \leq \exp(x)$ (by ExpAboveLine).
+    $x \leq 1 + x$ (by LessSuccessor, AddCommutative, LessEq).
+    (3) $g(0) \leq x$ and $x \leq g(x)$ (by LessEqTransitive).
+    Take $c \in \Icc{0}{x}$ such that $g(c) = x$ (by IntermediateValue, 0, 2, 3, 4).
+    $c$ is a real number and $0 \leq c$ (by IntervalBounds).
+    $g(c) = \exp(c)$.
+    Hence $\exp(c) = x$.
+  \end{proof}
+
+  \begin{lemma}[LogExists]
+    Assume $0 < x$.
+    Then there exists a real number $y$ such that $\exp(y) = x$.
+  \end{lemma}
+  \begin{proof}
+    Case $1 \leq x$.
+    Hence the thesis (by LogExistsLarge).
+    End.
+
+    Case $x < 1$.
+    (1) $x$ is nonzero and $1/x$ is positive (by ReciprocalPositive).
+    $x \leq 1$ (by LessEq).
+    $1/1 \leq 1/x$ (by ReciprocalAntitone).
+    $1 * 1 = 1$ (by MulOne).
+    $1/1 = 1$ (by ReciprocalUnique).
+    Hence $1 \leq 1/x$.
+    Take a real number $z$ such that $\exp(z) = 1/x$ (by LogExistsLarge).
+
+    (2) $\exp(-z) * \exp(-(-z)) = 1$ (by ExpNegative).
+    $-(-z) = z$ (by NegNeg).
+    Hence $\exp(-z) * (1/x) = 1$.
+    (3) $x * (1/x) = 1$ (by MulReciprocal).
+    $(1/x) * \exp(-z) = (1/x) * x$ (by MulCommutative).
+    $1/x$ is nonzero (by ReciprocalPositive).
+    Hence $\exp(-z) = x$ (by MulCancel).
+    Hence the thesis.
+    End.
+  \end{proof}
+
+  \begin{definition}[Logarithm]
+    Assume $0 < x$.
+    $\logn{x}$ is a real number $y$ such that $\exp(y) = x$.
+  \end{definition}
+
+  \begin{lemma}[LogProperty]
+    Assume $0 < x$.
+    Then $\logn{x}$ is a real number and $\exp(\logn{x}) = x$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $y$ such that $\exp(y) = x$ (by LogExists).
+    Hence the thesis (by Logarithm).
+  \end{proof}
+
+  \begin{lemma}[LogUnique]
+    Assume $0 < x$ and $\exp(y) = x$.
+    Then $\logn{x} = y$.
+  \end{lemma}
+  \begin{proof}
+    $\exp(\logn{x}) = x$ (by LogProperty).
+    Hence the thesis (by ExpInjective).
+  \end{proof}
+
+  \begin{lemma}[LogOfExp]
+    $0 < \exp(y)$ and $\logn{\exp(y)} = y$.
+  \end{lemma}
+  \begin{proof}
+    $0 < \exp(y)$ (by ExpPositive).
+    Hence the thesis (by LogUnique).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Rules for the logarithm}
+
+\noindent
+Each rule follows from the corresponding rule for $\exp$ and the
+uniqueness of the logarithm.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LogOne]
+    $\logn{1} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    $\exp(0) = 1$ (by ValuesAtZero).
+    Hence the thesis (by LogUnique).
+  \end{proof}
+
+  \begin{lemma}[LogProduct]
+    Assume $0 < x$ and $0 < y$.
+    Then $0 < x * y$ and $\logn{x * y} = \logn{x} + \logn{y}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < x * y$ (by PositiveProduct).
+    (1) $\exp(\logn{x}) = x$ and $\exp(\logn{y}) = y$ (by LogProperty).
+    $\exp(\logn{x} + \logn{y}) = \exp(\logn{x}) * \exp(\logn{y})$ (by ExpAdd).
+    Hence $\exp(\logn{x} + \logn{y}) = x * y$ (by 1).
+    Hence the thesis (by LogUnique).
+  \end{proof}
+
+  \begin{lemma}[LogReciprocal]
+    Assume $0 < x$.
+    Then $x$ is nonzero and $0 < 1/x$ and $\logn{1/x} = -\logn{x}$.
+  \end{lemma}
+  \begin{proof}
+    $x$ is nonzero and $0 < 1/x$ (by ReciprocalPositive).
+    (1) $\exp(\logn{x}) = x$ (by LogProperty).
+    $\exp(-\logn{x}) = 1/\exp(\logn{x})$ (by ExpOfNegative).
+    Hence $\exp(-\logn{x}) = 1/x$ (by 1).
+    Hence the thesis (by LogUnique).
+  \end{proof}
+
+  \begin{lemma}[LogQuotient]
+    Assume $0 < x$ and $0 < y$.
+    Then $y$ is nonzero and $0 < x * (1/y)$ and $\logn{x * (1/y)} = \logn{x} - \logn{y}$.
+  \end{lemma}
+  \begin{proof}
+    $y$ is nonzero and $0 < 1/y$ and $\logn{1/y} = -\logn{y}$ (by LogReciprocal).
+    Hence the thesis (by LogProduct).
+  \end{proof}
+
+  \begin{lemma}[LogStrict]
+    Assume $0 < x$ and $x < y$.
+    Then $0 < y$ and $\logn{x} < \logn{y}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < y$ (by LessTransitive).
+    (1) $\exp(\logn{x}) = x$ and $\exp(\logn{y}) = y$ (by LogProperty).
+    Assume the contrary.
+    Then $\logn{y} \leq \logn{x}$ (by LessEqTotal).
+    Hence $\exp(\logn{y}) \leq \exp(\logn{x})$ (by ExpMonotoneAll).
+    Hence $y \leq x$ (by 1).
+    Contradiction (by NotLessEq).
+  \end{proof}
+
+  \begin{lemma}[LogMonotone]
+    Assume $0 < x$ and $x \leq y$.
+    Then $0 < y$ and $\logn{x} \leq \logn{y}$.
+  \end{lemma}
+  \begin{proof}
+    Case $x = y$. Hence the thesis (by LessEqReflexive). End.
+    Case $x < y$. Hence the thesis (by LogStrict, LessEq). End.
+  \end{proof}
+
+  \begin{lemma}[LogNonnegative]
+    Assume $1 \leq x$.
+    Then $0 < x$ and $0 \leq \logn{x}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    $0 < x$ (by LessLessEq).
+    $\logn{1} \leq \logn{x}$ (by LogMonotone).
+    Hence the thesis (by LogOne).
+  \end{proof}
+
+  \begin{lemma}[LogPositive]
+    Assume $1 < x$.
+    Then $0 < x$ and $0 < \logn{x}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < 1$ (by ZeroLessOne).
+    $0 < x$ (by LessTransitive).
+    $\logn{1} < \logn{x}$ (by LogStrict).
+    Hence the thesis (by LogOne).
+  \end{proof}
+
+  \begin{lemma}[LogPower]
+    Assume $0 < x$.
+    For all natural numbers $n$ we have $0 < x^{n}$ and $\logn{x^{n}} = n * \logn{x}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\logn{x}$ is a real number (by LogProperty).
+
+    Case $n = 0$.
+    $x^{0} = 1$ (by PowerZero).
+    $0 < 1$ (by ZeroLessOne).
+    $0 * \logn{x} = 0$ (by MulZero).
+    Hence the thesis (by LogOne).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    (1) $0 < x^{m}$ and $\logn{x^{m}} = m * \logn{x}$.
+
+    (2) $x^{n} = x^{m} * x$ (by PowerSuccessor).
+    (3) $0 < x^{n}$ and $\logn{x^{n}} = \logn{x^{m}} + \logn{x}$ (by 1, 2, LogProduct).
+    $(m + 1) * \logn{x} = (m * \logn{x}) + (1 * \logn{x})$ (by DistributiveRight).
+    $1 * \logn{x} = \logn{x}$ (by OneMul).
+    Hence the thesis (by 1, 3).
+    End.
+  \end{proof}
+
+  \begin{lemma}[LogBelowLine]
+    Assume $0 < x$.
+    Then $\logn{x} \leq x - 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\logn{x}$ is a real number and $\exp(\logn{x}) = x$ (by LogProperty).
+    $1 + \logn{x} \leq \exp(\logn{x})$ (by ExpAboveLine).
+    Hence $1 + \logn{x} \leq x$ (by 1).
+    $(1 + \logn{x}) - 1 \leq x - 1$ (by LessEqAdd).
+    $(1 + \logn{x}) - 1 = \logn{x}$ (by AddSubLeft).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[LogAboveHyperbola]
+    Assume $0 < x$.
+    Then $x$ is nonzero and $1 - (1/x) \leq \logn{x}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x$ is nonzero and $0 < 1/x$ and $\logn{1/x} = -\logn{x}$ (by LogReciprocal).
+    $\logn{1/x} \leq (1/x) - 1$ (by LogBelowLine).
+    Hence $-\logn{x} \leq (1/x) - 1$ (by 1).
+    $-((1/x) - 1) \leq -(-\logn{x})$ (by NegLessEq).
+    $-((1/x) - 1) = 1 - (1/x)$ (by NegSub).
+    $-(-\logn{x}) = \logn{x}$ (by NegNeg).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[LogSqrtBound]
+    Assume $0 < x$.
+    Then $\logn{x} \leq 2 * \sqroot{x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $s$ such that $s = \sqroot{x}$.
+    (1) $0 \leq s$ and $s * s = x$ (by SquareRootProperty, LessEq).
+    $s \neq 0$.
+
+    Proof.
+    Assume $s = 0$.
+    Then $s * s = 0$ (by MulZero).
+    Contradiction (by 1, LessIrreflexive).
+    Qed.
+
+    (2) $0 < s$ (by 1, LessEq).
+    (3) $\logn{s * s} = \logn{s} + \logn{s}$ (by 2, LogProduct).
+    $\logn{s} \leq s - 1$ (by 2, LogBelowLine).
+    $s - 1 \leq s$ (by SubNonnegative, ZeroLessOne, LessEq).
+    (4) $\logn{s} \leq s$ (by LessEqTransitive).
+    $\logn{s} + \logn{s} \leq s + s$ (by 4, LessEqAddBoth).
+    $s + s = 2 * s$ (by Double).
+    Hence $\logn{x} \leq 2 * s$ (by 1, 3).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[LogSquareBound]
+    Assume $1 \leq x$.
+    Then $0 \leq \logn{x}$ and $\logn{x} * \logn{x} \leq ((2 * 2) * (2 * 2)) * \sqroot{x}$.
+  \end{lemma}
+  \begin{proof}
+    $0 < x$ and $0 \leq \logn{x}$ (by LogNonnegative).
+    Take a real number $s$ such that $s = \sqroot{x}$.
+    (1) $0 \leq s$ and $s * s = x$ (by SquareRootProperty, LessEq).
+    $s \neq 0$.
+
+    Proof.
+    Assume $s = 0$.
+    Then $s * s = 0$ (by MulZero).
+    Hence $x = 0$ (by 1).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (2) $0 < s$ (by 1, LessEq).
+    (3) $\logn{x} = \logn{s} + \logn{s}$ (by 1, 2, LogProduct).
+    (4) $\logn{s} \leq 2 * \sqroot{s}$ (by 2, LogSqrtBound).
+    Take a real number $r$ such that $r = \sqroot{s}$.
+    (5) $0 \leq r$ and $r * r = s$ (by 1, SquareRootProperty).
+    (6) $\logn{x} \leq (2 * r) + (2 * r)$ (by 3, 4, LessEqAddBoth).
+    Take a real number $t$ such that $t = 2 * 2$.
+    $0 \leq t$ (by TwoPositive, ProductNonnegative, LessEq).
+
+    $(2 * r) + (2 * r) = (2 * 2) * r$ (by Double, MulAssociative).
+    Take a real number $q$ such that $q = t * r$.
+    (7) $\logn{x} \leq q$ (by 6).
+    $0 \leq q$ (by 5, ProductNonnegative).
+    (8) $\logn{x} * \logn{x} \leq q * q$ (by 7, ProductMonotone).
+    (9) $(t * r) * (t * r) = (t * t) * (r * r)$ (by MulShuffle).
+    Hence $q * q = (t * t) * s$ (by 5).
+    Hence $\logn{x} * \logn{x} \leq (t * t) * s$ (by 8).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[LogTwo]
+    $0 < 2$ and $2$ is nonzero and $0 < \logn{2}$ and $\logn{2} \leq 1$ and $1/2 \leq \logn{2}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < 2$ and $1 < 2$ (by TwoPositive).
+    $0 < \logn{2}$ (by 1, LogPositive).
+    $\logn{2} \leq 2 - 1$ (by 1, LogBelowLine).
+    $2 - 1 = 1$ (by Two, AddSub).
+    $2$ is nonzero and $1 - (1/2) \leq \logn{2}$ (by 1, LogAboveHyperbola).
+    $(1 * (1/2)) + (1 * (1/2)) = 1$ (by Half).
+    $1 * (1/2) = 1/2$ (by OneMul).
+    $1 - (1/2) = 1/2$ (by AddSub).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[LogUnbounded]
+    Let $b$ be a real number.
+    Then there exists a natural number $n$ such that $0 < n$ and $b < \logn{n}$.
+  \end{lemma}
+  \begin{proof}
+    Take a natural number $m$ such that $2 * b < m$ (by Archimedean).
+    (1) $0 < 2$ and $2$ is nonzero and $0 < \logn{2}$ and $1/2 \leq \logn{2}$ (by LogTwo).
+    (2) $0 < 2^{m}$ and $\logn{2^{m}} = m * \logn{2}$ (by LogPower).
+    $2^{m}$ is a natural number (by PowerNatural, TwoFacts).
+    (0) $0 \leq m$ (by NaturalNonnegative).
+    (3) $m * (1/2) \leq m * \logn{2}$ (by 0, 1, LessEqMul).
+
+    $0 < 1/2$ (by 1, ReciprocalPositive).
+    $(2 * b) * (1/2) < m * (1/2)$ (by LessMulRight).
+    $(2 * b) * (1/2) = b$ (by MulCommutative, MulAssociative, MulReciprocal, MulOne).
+    Hence $b < m * \logn{2}$ (by 3, LessLessEq).
+    Hence $b < \logn{2^{m}}$ (by 2).
+    Hence the thesis.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{The logarithm of a finite product}
+
+\noindent
+By induction on $n$: the product of the first $n$ terms of a sequence
+of positive numbers is positive, and its logarithm is the sum of the
+logarithms of the terms.
+
+\begin{forthel}
+  Let $x,y,z$ denote real numbers.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[LogProd]
+    Let $f,g$ be real sequences.
+    Assume that for all natural numbers $i$ we have $0 < f(i)$ and $g(i) = \logn{f(i)}$.
+    For all natural numbers $n$ we have $0 < \Prod{f}{n}$ and $\logn{\Prod{f}{n}} = \Sum{g}{n}$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+
+    Case $n = 0$.
+    $\Prod{f}{0} = 1$ (by ProdZero).
+    $\Sum{g}{0} = 0$ (by SumZero).
+    $0 < 1$ (by ZeroLessOne).
+    Hence the thesis (by LogOne).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    Then $n = m + 1$ (by SubAdd).
+    Hence $m < n$ (by LessSuccessor).
+    Hence $m \prec n$ (by InductionOrder).
+    (1) $0 < \Prod{f}{m}$ and $\logn{\Prod{f}{m}} = \Sum{g}{m}$.
+
+    (2) $\Prod{f}{n} = \Prod{f}{m} * f(m)$ (by ProdSuccessor).
+    (3) $\Sum{g}{n} = \Sum{g}{m} + g(m)$ (by SumSuccessor).
+    (4) $0 < f(m)$ and $g(m) = \logn{f(m)}$.
+    $0 < \Prod{f}{m} * f(m)$ and $\logn{\Prod{f}{m} * f(m)} = \logn{\Prod{f}{m}} + \logn{f(m)}$ (by 1, 4, LogProduct).
+    Hence the thesis (by 1, 2, 3, 4).
+    End.
+  \end{proof}
+\end{forthel}
+
+\end{document}

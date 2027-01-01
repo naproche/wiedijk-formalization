@@ -1,0 +1,421 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\title{Wiedijk Library:\\ The Well-Ordering Theorem}
+\author{Set theory}
+\date{}
+\longterms
+
+\begin{document}
+\maketitle
+
+\noindent
+Every set is the field of a ranking (\emph{WellOrderingTheorem}). We follow Zermelo's second proof (1908) in the form of a union of a chain. Fix a
+\emph{selector} $G$ of the set $D$, which chooses an element of $D \setminus A$ for every proper subset $A$ of $D$. Consider the
+rankings in which every element is the one that $G$ chooses for the set of its predecessors. Any two of them are comparable, so their
+union is again a ranking of this kind, and it exhausts $D$, because otherwise one more element could be put on top.
+
+\begin{forthel}
+  [read \path{wiedijk/library/set-theory/end-extensions.ftl.tex}]
+
+  [read \path{wiedijk/library/basis/functions.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [synonym selector/-s]
+\end{forthel}
+
+
+\section{Selectors}
+
+A selector is given as a class of pairs $(A,z)$. It exists by the axiom of choice.
+
+\begin{forthel}
+  Let $x,y,z,u,v,b,c,d$ denote objects.
+  Let $A,B,G,K,R,S,T,U$ denote classes.
+
+  \begin{definition}[Selector]
+    Let $D$ be a set. A selector of $D$ is a class $G$ such that
+    (for all objects $a,z$ if $(a,z) \in G$ then $a \in \Pow{D}$ and $z \in D$ and $z \notin a$) and
+    (for all objects $a,z,w$ if $(a,z) \in G$ and $(a,w) \in G$ then $z = w$) and
+    (for all $a \in \Pow{D}$ if $a \neq D$ then there exists an object $z$ such that $(a,z) \in G$).
+  \end{definition}
+
+  \begin{lemma}[SelectorExists]
+    Let $D$ be a set. There exists a class $G$ such that $G$ is a selector of $D$.
+  \end{lemma}
+  \begin{proof}
+    Define $C = \{ a \mid a \in \Pow{D} \text{ and } a \neq D \}$.
+
+    For all $a \in C$ $D \setminus a$ has an element.
+
+    Proof.
+    Let $a \in C$.
+    $a$ is a set and $a \subseteq D$ (by PowerClass).
+    Assume the contrary.
+    $D \subseteq a$ (by Subclass, Difference).
+    Contradiction (by Extensionality).
+    Qed.
+
+    Define $f(a) =$ choose an element $z$ of $D \setminus a$ in $z$ for $a$ in $C$.
+    Define $G = \{ (a,z) \mid a \in C \text{ and } z \in D \text{ and } z = f(a) \}$.
+
+    (1) For all objects $a,z$ if $(a,z) \in G$ then $a \in C$ and $z = f(a)$.
+
+    Proof.
+    Let $a,z$ be objects. Assume $(a,z) \in G$.
+    Take $e \in C$ and $w \in D$ such that $(a,z) = (e,w)$ and $w = f(e)$.
+    $a = e$ and $z = w$ (by OrderedPair).
+    Hence the thesis.
+    Qed.
+
+    (2) For all $a \in C$ $f(a) \in D$ and $f(a) \notin a$ and $(a,f(a)) \in G$.
+
+    Proof.
+    Let $a \in C$.
+    $f(a)$ is an element of $D \setminus a$.
+    $f(a) \in D$ and $f(a) \notin a$ (by Difference).
+    Hence the thesis.
+    Qed.
+
+    (3) For all objects $a,z$ if $(a,z) \in G$ then $a \in \Pow{D}$ and $z \in D$ and $z \notin a$ (by 1, 2).
+    (4) For all objects $a,z,w$ if $(a,z) \in G$ and $(a,w) \in G$ then $z = w$ (by 1).
+    (5) For all $a \in \Pow{D}$ if $a \neq D$ then there exists an object $z$ such that $(a,z) \in G$ (by 2).
+    $G$ is a selector of $D$ (by 3, 4, 5, Selector).
+  \end{proof}
+\end{forthel}
+
+
+\section{Rankings that follow a selector}
+
+$R$ follows $G$ if every $x$ in the field of $R$ is the element that $G$ chooses for the set $\zbel{R}{x}$ of the elements strictly below $x$ in $R$.
+The key is that two such rankings $R$ and $S$ agree as long as possible: $\zagd{R}{S}$ consists of the $x$ in both fields below which $R$ and $S$ are the same.
+
+\begin{forthel}
+  Let $x,y,z,u,v,b,c,d$ denote objects.
+  Let $A,B,G,K,R,S,T,U$ denote classes.
+
+  \begin{definition}[StrictlyBelow]
+    $\zbel{R}{x} = \{ y \mid y \text{ is an object} \text{ and } (y,x) \in R \text{ and } y \neq x \}$.
+  \end{definition}
+
+  \begin{definition}[FollowsSelector]
+    $R$ follows $G$ iff for all $x \in \zfld{R}$ there exists a set $a$ such that $a = \zbel{R}{x}$ and $(a,x) \in G$.
+  \end{definition}
+
+  \begin{definition}[Agreement]
+    $\zagd{R}{S} = \{ x \mid x \in \zfld{R} \text{ and } x \in \zfld{S} \text{ and for all objects } y,z \text{ }
+    (((y,z) \in R \text{ and } (z,x) \in R) \text{ iff } ((y,z) \in S \text{ and } (z,x) \in S)) \}$.
+  \end{definition}
+
+  \begin{lemma}[AgreementSymmetric]
+    Let $x \in \zagd{R}{S}$. Then $x \in \zagd{S}{R}$.
+  \end{lemma}
+  \begin{proof}
+    $x \in \zfld{R}$ and $x \in \zfld{S}$ (by Agreement).
+    (1) For all objects $y,z$ (($(y,z) \in S$ and $(z,x) \in S$) iff ($(y,z) \in R$ and $(z,x) \in R$)) (by Agreement).
+    Hence the thesis (by 1, Agreement).
+  \end{proof}
+
+  \begin{lemma}[AgreementClosed]
+    Let $R,S$ be rankings. Let $x \in \zagd{R}{S}$. Assume $(u,x) \in R$. Then $u \in \zagd{R}{S}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all objects $y,z$ (($(y,z) \in R$ and $(z,x) \in R$) iff ($(y,z) \in S$ and $(z,x) \in S$)) (by Agreement).
+    $u \in \zfld{R}$ and $(u,u) \in R$ (by RankingField, Field).
+    (2) $(u,u) \in S$ and $(u,x) \in S$ (by 1).
+    $u \in \zfld{S}$ (by Field).
+
+    (3) For all objects $y,z$ if $(y,z) \in R$ and $(z,u) \in R$ then $(y,z) \in S$ and $(z,u) \in S$.
+
+    Proof.
+    Let $y,z$ be objects. Assume $(y,z) \in R$ and $(z,u) \in R$.
+    $(z,x) \in R$ (by RankingTransitive).
+    Hence the thesis (by 1).
+    Qed.
+
+    (4) For all objects $y,z$ if $(y,z) \in S$ and $(z,u) \in S$ then $(y,z) \in R$ and $(z,u) \in R$.
+
+    Proof.
+    Let $y,z$ be objects. Assume $(y,z) \in S$ and $(z,u) \in S$.
+    $(z,x) \in S$ (by 2, RankingTransitive).
+    Hence the thesis (by 1, 2).
+    Qed.
+
+    Hence the thesis (by 3, 4, Agreement).
+  \end{proof}
+
+  \begin{lemma}[AgreementContinues]
+    Let $R,S$ be rankings. Assume $\zfld{R} \subseteq \zagd{R}{S}$. Then $S$ continues $R$.
+  \end{lemma}
+  \begin{proof}
+    For all $d \in R$ $d \in S$.
+
+    Proof.
+    Let $d \in R$.
+    Take $a \in \zfld{R}$ and $e \in \zfld{R}$ such that $d = (a,e)$ (by RankingPairs).
+    $e \in \zagd{R}{S}$ and $(e,e) \in R$ (by Subclass, Field).
+    Hence the thesis (by Agreement).
+    Qed.
+
+    $R \subseteq S$ (by Subclass).
+
+    For all objects $x,y$ if $(x,y) \in S$ and $y \in \zfld{R}$ then $(x,y) \in R$.
+
+    Proof.
+    Let $x,y$ be objects. Assume $(x,y) \in S$ and $y \in \zfld{R}$.
+    $y \in \zagd{R}{S}$ and $(y,y) \in S$ (by Subclass, Agreement, Field).
+    Hence the thesis (by Agreement).
+    Qed.
+
+    Hence the thesis (by EndExtension).
+  \end{proof}
+\end{forthel}
+
+If $R$ has an element outside $\zagd{R}{S}$, take the least one, $x$. The elements of $R$ below $x$ are exactly the elements of $\zagd{R}{S}$. If $S$ also had
+elements outside, then the least one would be chosen by $G$ for the same set and hence would be $x$, and $R$ and $S$ would agree at $x$.
+
+\begin{forthel}
+  \begin{lemma}[LeastOutside]
+    Let $R,S$ be rankings. Assume $a \in \zfld{R}$ and $a \notin \zagd{R}{S}$.
+    Assume that for all $x \in \zfld{R}$ if $x \notin \zagd{R}{S}$ then $(a,x) \in R$.
+    Then $\zbel{R}{a} = \zagd{R}{S}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $y \in \zbel{R}{a}$ $y \in \zagd{R}{S}$.
+
+    Proof.
+    Let $y \in \zbel{R}{a}$.
+    $(y,a) \in R$ and $y \neq a$ (by StrictlyBelow).
+    $y \in \zfld{R}$ (by RankingField).
+    Assume the contrary.
+    $(a,y) \in R$.
+    Contradiction (by RankingAntisymmetric).
+    Qed.
+
+    (2) For all $y \in \zagd{R}{S}$ $y \in \zbel{R}{a}$.
+
+    Proof.
+    Let $y \in \zagd{R}{S}$.
+    $y \in \zfld{R}$ and $y \neq a$ (by Agreement).
+    $(y,a) \in R$ or $(a,y) \in R$ (by RankingLinear).
+    It is wrong that $(a,y) \in R$ (by AgreementClosed).
+    Hence the thesis (by StrictlyBelow).
+    Qed.
+
+    Hence the thesis (by 1, 2, Subclass, Extensionality).
+  \end{proof}
+
+  \begin{lemma}[AgreementAbove]
+    Let $R,S$ be rankings. Assume $a \in \zfld{R}$ and $a \in \zfld{S}$.
+    Assume $\zbel{R}{a} = \zagd{R}{S}$ and $\zbel{S}{a} = \zagd{R}{S}$. Then $a \in \zagd{R}{S}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(a,a) \in R$ and $(a,a) \in S$ (by Field).
+
+    (2) For all objects $y$ $((y,a) \in R$ iff $(y,a) \in S)$.
+
+    Proof.
+    Let $y$ be an object.
+
+    Case $y = a$. Hence the thesis (by 1). End.
+
+    Case $y \neq a$.
+    $y \in \zbel{R}{a}$ iff $y \in \zbel{S}{a}$.
+    Hence the thesis (by StrictlyBelow).
+    End.
+    Qed.
+
+    (3) For all objects $y,z$ if $(z,a) \in R$ then ($(y,z) \in R$ iff $(y,z) \in S$).
+
+    Proof.
+    Let $y,z$ be objects. Assume $(z,a) \in R$.
+
+    Case $z = a$. Hence the thesis (by 2). End.
+
+    Case $z \neq a$.
+    $z \in \zbel{R}{a}$ (by StrictlyBelow).
+    $z \in \zagd{R}{S}$.
+    $(z,z) \in R$ and $(z,z) \in S$ (by Agreement, Field).
+    Hence the thesis (by Agreement).
+    End.
+    Qed.
+
+    (4) For all objects $y,z$ (($(y,z) \in R$ and $(z,a) \in R$) iff ($(y,z) \in S$ and $(z,a) \in S$)) (by 2, 3).
+    Hence the thesis (by 4, Agreement).
+  \end{proof}
+
+  \begin{theorem}[FollowersComparable]
+    Let $D$ be a set. Let $G$ be a selector of $D$. Let $R,S$ be rankings. Assume $R$ follows $G$ and $S$ follows $G$.
+    Then $S$ continues $R$ or $R$ continues $S$.
+  \end{theorem}
+  \begin{proof}
+    Assume the contrary.
+    It is wrong that $\zfld{R} \subseteq \zagd{R}{S}$ (by AgreementContinues).
+    It is wrong that $\zfld{S} \subseteq \zagd{S}{R}$ (by AgreementContinues).
+    Define $B = \{ x \mid x \in \zfld{R} \text{ and } x \notin \zagd{R}{S} \}$.
+    Define $C = \{ x \mid x \in \zfld{S} \text{ and } x \notin \zagd{S}{R} \}$.
+
+    $B$ has an element (by Subclass).
+    $C$ has an element (by Subclass).
+    $B \subseteq \zfld{R}$ and $C \subseteq \zfld{S}$ (by Subclass).
+    Take an object $a$ such that $a$ leads $B$ under $R$ (by RankingLeast).
+    Take an object $b$ such that $b$ leads $C$ under $S$ (by RankingLeast).
+    (1) $a \in \zfld{R}$ and $a \notin \zagd{R}{S}$ (by LeastIn).
+
+    (2) $b \in \zfld{S}$ and $b \notin \zagd{S}{R}$ (by LeastIn).
+    For all $x \in \zfld{R}$ if $x \notin \zagd{R}{S}$ then $(a,x) \in R$ (by LeastIn).
+    (3) $\zbel{R}{a} = \zagd{R}{S}$ (by 1, LeastOutside).
+    For all $x \in \zfld{S}$ if $x \notin \zagd{S}{R}$ then $(b,x) \in S$ (by LeastIn).
+    (4) $\zbel{S}{b} = \zagd{S}{R}$ (by 2, LeastOutside).
+    (5) $\zagd{R}{S} = \zagd{S}{R}$ (by AgreementSymmetric, Subclass, Extensionality).
+
+    Take a set $c$ such that $c = \zbel{R}{a}$ and $(c,a) \in G$ (by 1, FollowsSelector).
+    Take a set $d$ such that $d = \zbel{S}{b}$ and $(d,b) \in G$ (by 2, FollowsSelector).
+    $c = d$ (by 3, 4, 5).
+    (6) $a = b$ (by Selector).
+    (7) $\zbel{S}{a} = \zagd{R}{S}$ and $a \in \zfld{S}$ (by 2, 4, 5, 6).
+    Contradiction (by 1, 3, 7, AgreementAbove).
+  \end{proof}
+\end{forthel}
+
+
+\section{The theorem}
+
+\begin{forthel}
+  Let $x,y,z,u,v,b,c,d$ denote objects.
+  Let $A,B,G,K,R,S,T,U$ denote classes.
+
+  \begin{lemma}[FollowerField]
+    Let $D$ be a set. Let $G$ be a selector of $D$. Let $R$ be a ranking. Assume $R$ follows $G$.
+    Then $\zfld{R} \subseteq D$ and $R$ is a set.
+  \end{lemma}
+  \begin{proof}
+    For all $x \in \zfld{R}$ $x \in D$ (by FollowsSelector, Selector).
+    $\zfld{R} \subseteq D$ (by Subclass).
+
+    For all $d \in R$ $d \in D \times D$.
+
+    Proof.
+    Let $d \in R$.
+    Take $a \in \zfld{R}$ and $e \in \zfld{R}$ such that $d = (a,e)$ (by RankingPairs).
+    Hence the thesis (by Subclass, Product).
+    Qed.
+
+    $R \subseteq D \times D$ (by Subclass).
+    $R$ is a set (by ProductSet, Separation).
+  \end{proof}
+
+  \begin{theorem}[WellOrderingTheorem]
+    Let $D$ be a set. There exists a set $R$ such that $R$ is a ranking and $\zfld{R} = D$.
+  \end{theorem}
+  \begin{proof}
+    Take a class $G$ such that $G$ is a selector of $D$ (by SelectorExists).
+    Define $K = \{ R \mid R \text{ is a set} \text{ and } R \text{ is a ranking} \text{ and } R \text{ follows } G \}$.
+
+    (1) $K$ is a chain.
+
+    Proof.
+    Every element of $K$ is a ranking.
+    For all $R \in K$ and all $S \in K$ ($S$ continues $R$ or $R$ continues $S$) (by FollowersComparable).
+    Hence the thesis (by ChainOfRankings).
+    Qed.
+
+    Take a class $U$ such that $U = \zcun{K}$.
+    (2) $U$ is a ranking (by 1, ChainUnionRanking).
+
+    (3) $U$ follows $G$.
+
+    Proof.
+
+    For all $x \in \zfld{U}$ there exists a set $a$ such that $a = \zbel{U}{x}$ and $(a,x) \in G$.
+
+    Proof.
+    Let $x \in \zfld{U}$.
+    $(x,x) \in U$ (by Field).
+    Take $R \in K$ such that $(x,x) \in R$ (by 1, ChainUnion).
+    $x \in \zfld{R}$ and $R$ follows $G$ (by Field).
+    $U$ continues $R$ (by 1, ChainUnionContinues).
+
+    $\zbel{U}{x} = \zbel{R}{x}$.
+
+    Proof.
+    For all $y \in \zbel{U}{x}$ $y \in \zbel{R}{x}$ (by StrictlyBelow, EndExtension).
+    For all $y \in \zbel{R}{x}$ $y \in \zbel{U}{x}$ (by StrictlyBelow, EndExtension, Subclass).
+    Hence the thesis (by Subclass, Extensionality).
+    Qed.
+
+    Hence the thesis (by FollowsSelector).
+    Qed.
+
+    Hence the thesis (by FollowsSelector).
+    Qed.
+
+    (4) $\zfld{U} \subseteq D$ and $U$ is a set (by 2, 3, FollowerField).
+    Let us show that $\zfld{U} = D$.
+    Assume the contrary.
+    $\zfld{U}$ is a set (by 4, Separation).
+    $\zfld{U} \in \Pow{D}$ (by 4, PowerClass).
+
+    Take an object $z$ such that $(\zfld{U},z) \in G$ (by Selector).
+    (5) $z \in D$ and $z \notin \zfld{U}$ (by Selector).
+    Take a class $V$ such that $V = \ztpx{U}{z}$.
+    (6) $V$ is a ranking and $V$ continues $U$ (by 2, 5, TopRanking, TopContinues).
+    (7) For all objects $x,y$ $(x,y) \in V$ iff $(x,y) \in U$ or ($y = z$ and ($x \in \zfld{U}$ or $x = z$)) (by TopMember).
+    (8) For all objects $x$ $x \in \zfld{V}$ iff $x \in \zfld{U}$ or $x = z$ (by TopField).
+
+    (9) $V$ follows $G$.
+
+    Proof.
+
+    For all $x \in \zfld{V}$ there exists a set $a$ such that $a = \zbel{V}{x}$ and $(a,x) \in G$.
+
+    Proof.
+    Let $x \in \zfld{V}$.
+
+    Case $x = z$.
+
+    $\zbel{V}{z} = \zfld{U}$.
+
+    Proof.
+    For all $y \in \zbel{V}{z}$ $y \in \zfld{U}$ (by 7, StrictlyBelow, 2, RankingField).
+    For all $y \in \zfld{U}$ $y \in \zbel{V}{z}$ (by 5, 7, StrictlyBelow).
+    Hence the thesis (by Subclass, Extensionality).
+    Qed.
+
+    Hence the thesis.
+    End.
+
+    Case $x \neq z$.
+    $x \in \zfld{U}$ (by 8).
+
+    $\zbel{V}{x} = \zbel{U}{x}$.
+
+    Proof.
+    For all $y \in \zbel{V}{x}$ $y \in \zbel{U}{x}$ (by 7, StrictlyBelow).
+    For all $y \in \zbel{U}{x}$ $y \in \zbel{V}{x}$ (by 7, StrictlyBelow).
+    Hence the thesis (by Subclass, Extensionality).
+    Qed.
+
+    Hence the thesis (by 3, FollowsSelector).
+    End.
+    Qed.
+
+    Hence the thesis (by FollowsSelector).
+    Qed.
+
+    $V$ is a set (by 6, 9, FollowerField).
+    $V \in K$.
+    $V \subseteq U$ (by 1, ChainUnionAbove).
+    $z \in \zfld{V}$ (by 8).
+    $z \in \zfld{U}$ (by FieldMonotone, Subclass).
+    Contradiction (by 5).
+    End.
+
+    Hence the thesis (by 2, 4).
+  \end{proof}
+\end{forthel}
+\end{document}

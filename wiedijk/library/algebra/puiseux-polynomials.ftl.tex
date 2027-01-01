@@ -1,0 +1,834 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Polynomials over the Puiseux Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+A polynomial over the Puiseux series is given by the family
+$a(0), a(1), \dots$ of its coefficients. Its value
+\[ \pzval{a}{n}{y} = a(0) + a(1) \cdot y + \dots + a(n - 1) \cdot y^{n - 1} \]
+is defined by recursion with the sum and the product of Puiseux series.
+
+This file translates such values into values of polynomials over the power
+series. Finitely many Puiseux series can be presented with the same $m$ and
+$e$. If $a(i) = \pzs{A(i)}{m}{e}$ for $i \leq n$ and $y = \pzs{z}{m}{d}$,
+then the value of $a$ at $y$ is presented by the power series
+$\sum_{i \leq n} t^{d (n - i)} A(i) \circledast z^i$. For large $d$ the
+coefficients $t^{d (n - i)} A(i)$ are divisible by the lowest power of $t$ in
+$A(n)$, and after the division Newton's method (file \path{newton-descent})
+applies with the height $n$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/puiseux-field.ftl.tex}]
+
+  [read \path{wiedijk/library/algebra/newton-descent.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Powers and values}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[PuiseuxClass]
+    $\PSq = \{ f \mid f$ is a Puiseux series $\}$.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxElement]
+    Let $f$ be a Puiseux series. Then $f \in \PSq$.
+  \end{lemma}
+  \begin{proof}
+    $f$ is an exponent map (by PuiseuxSeries).
+    $\dom(f) = \mathbb{Q}$ (by ExponentMap).
+    $\dom(f)$ is a set (by RationalsSet).
+    $f$ is a function (by FunctionExistence).
+    $f$ is an object.
+    Hence the thesis (by PuiseuxClass).
+  \end{proof}
+
+  \begin{definition}[PuiseuxFamily]
+    A Puiseux family is a map $a$ such that $\dom(a) = \mathbb{N}$ and for all natural numbers $c$ $a(c)$ is a Puiseux series.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxTerm]
+    Let $a$ be a Puiseux family. Then $a(k)$ is a Puiseux series.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by PuiseuxFamily).
+  \end{proof}
+
+  \begin{definition}[PuiseuxPowerLadder]
+    Let $y$ be a Puiseux series. Let $P$ be a Puiseux family.
+    $P$ raises $y$ iff $P(0) = \pzone$ and for all natural numbers $c$ $P(c + 1) = \pzmul{P(c)}{y}$.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxPowersExist]
+    Let $y$ be a Puiseux series.
+    Then there exists a Puiseux family $P$ such that $P$ raises $y$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $X \in \PSq$ $X$ is a Puiseux series (by PuiseuxClass).
+    (2) For all Puiseux series $X$ ($\pzmul{X}{y}$ is a Puiseux series and $\pzmul{X}{y} \in \PSq$) (by PuiseuxProductType, PuiseuxElement).
+    (3) For all objects $c,X$ such that $(c,X) \in \mathbb{N} \times \PSq$ ($c$ is a natural number and $X$ is a Puiseux series).
+    Proof.
+    Let $c,X$ be objects such that $(c,X) \in \mathbb{N} \times \PSq$.
+
+    Take objects $u,v$ such that $(c,X) = (u,v)$ and $u \in \mathbb{N}$ and $v \in \PSq$ (by Product).
+    $c = u$ and $X = v$ (by OrderedPair).
+    $c$ is a natural number.
+    Hence the thesis (by 1).
+    Qed.
+
+    Define $h(c,X) = \pzmul{X}{y}$ for $(c,X)$ in $\mathbb{N} \times \PSq$.
+    (4) For all $c \in \mathbb{N}$ and all $X \in \PSq$ we have $(c,X) \in \dom(h)$ and $h(c,X) \in \PSq$.
+    Proof.
+    Let $c \in \mathbb{N}$ and $X \in \PSq$.
+    $(c,X) \in \mathbb{N} \times \PSq$ (by ProductElements).
+    $h(c,X) = \pzmul{X}{y}$.
+    Hence the thesis (by 1, 2).
+    Qed.
+    (5) $h$ is a step map on $\PSq$ (by 4, StepMap).
+
+    (6) $\pzone$ is a Puiseux series and $\pzone \in \PSq$ (by PuiseuxNeutral, PuiseuxElement).
+    Take a recursion $P$ from $\pzone$ via $h$ in $\PSq$ (by 5, 6, ClassRecursion).
+    (7) $\dom(P) = \mathbb{N}$ and $P(0) = \pzone$ and for all $c \in \mathbb{N}$ we have $P(c) \in \PSq$ and $P(c + 1) = h(c,P(c))$ (by 5, 6, Recursion).
+    (8) For all natural numbers $c$ ($P(c)$ is a Puiseux series and $P(c + 1) = \pzmul{P(c)}{y}$).
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+    $P(c) \in \PSq$ and $P(c + 1) = h(c,P(c))$ (by 7).
+    $P(c)$ is a Puiseux series (by 1).
+
+    $(c,P(c)) \in \mathbb{N} \times \PSq$ (by ProductElements).
+    $h(c,P(c)) = \pzmul{P(c)}{y}$.
+    Hence the thesis.
+    Qed.
+    (9) $P$ is a Puiseux family (by 7, 8, PuiseuxFamily).
+    $P$ raises $y$ (by 7, 8, 9, PuiseuxPowerLadder).
+    Hence the thesis (by 9).
+  \end{proof}
+
+  \begin{lemma}[PuiseuxPowersUnique]
+    Let $y$ be a Puiseux series. Let $P,Q$ be Puiseux families such that $P$ raises $y$ and $Q$ raises $y$.
+    For all natural numbers $n$ we have $P(n) = Q(n)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    Hence the thesis (by PuiseuxPowerLadder).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+
+    (1) $n = j + 1$ (by SubAdd).
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $P(j) = Q(j)$.
+    (3) $P(j + 1) = \pzmul{P(j)}{y}$ and $Q(j + 1) = \pzmul{Q(j)}{y}$ (by PuiseuxPowerLadder).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{definition}[PuiseuxPowers]
+    Let $y$ be a Puiseux series.
+    $\pzpws{y}$ is a Puiseux family $P$ such that $P$ raises $y$.
+  \end{definition}
+
+  \begin{definition}[PuiseuxPower]
+    Let $y$ be a Puiseux series.
+    $\pzpow{y}{n} = \pzpws{y}(n)$.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxPowerRules]
+    Let $y$ be a Puiseux series.
+    Then $\pzpow{y}{n}$ is a Puiseux series and $\pzpow{y}{0} = \pzone$ and $\pzpow{y}{n + 1} = \pzmul{\pzpow{y}{n}}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pzpws{y}$ is a Puiseux family and $\pzpws{y}$ raises $y$ (by PuiseuxPowers, PuiseuxPowersExist).
+    (2) $\pzpws{y}(n)$ is a Puiseux series and $\pzpws{y}(0) = \pzone$ and $\pzpws{y}(n + 1) = \pzmul{\pzpws{y}(n)}{y}$ (by 1, PuiseuxTerm, PuiseuxPowerLadder).
+    (3) $\pzpow{y}{n} = \pzpws{y}(n)$ and $\pzpow{y}{0} = \pzpws{y}(0)$ and $\pzpow{y}{n + 1} = \pzpws{y}(n + 1)$ (by ZeroNatural, SuccessorNatural, PuiseuxPower).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+
+  \begin{definition}[PuiseuxValueLadder]
+    Let $y$ be a Puiseux series. Let $a,S$ be Puiseux families.
+    $S$ evaluates $a$ at $y$ iff $S(0) = \pzzero$ and for all natural numbers $c$ $S(c + 1) = \pzadd{S(c)}{\pzmul{a(c)}{\pzpow{y}{c}}}$.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxTermsExist]
+    Let $y$ be a Puiseux series. Let $a$ be a Puiseux family.
+    Then there exists a Puiseux family $b$ such that $b(c) = \pzmul{a(c)}{\pzpow{y}{c}}$ for all natural numbers $c$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all natural numbers $c$ ($a(c)$ is a Puiseux series and $\pzpow{y}{c}$ is a Puiseux series and $\pzmul{a(c)}{\pzpow{y}{c}}$ is a Puiseux series and $\pzmul{a(c)}{\pzpow{y}{c}} \in \PSq$) (by PuiseuxTerm, PuiseuxPowerRules, PuiseuxProductType, PuiseuxElement).
+    Define $b(c) = \pzmul{a(c)}{\pzpow{y}{c}}$ for $c \in \mathbb{N}$.
+    (2) $b$ is a map such that $\dom(b) = \mathbb{N}$.
+    (3) For all natural numbers $c$ $b(c)$ is a Puiseux series (by 1).
+    (4) $b$ is a Puiseux family (by 2, 3, PuiseuxFamily).
+    (5) $b(c) = \pzmul{a(c)}{\pzpow{y}{c}}$ for all natural numbers $c$.
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[PuiseuxSumLadder]
+    Let $b,S$ be Puiseux families.
+    $S$ accrues $b$ iff $S(0) = \pzzero$ and for all natural numbers $c$ $S(c + 1) = \pzadd{S(c)}{b(c)}$.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxSumsExist]
+    Let $b$ be a Puiseux family.
+    Then there exists a Puiseux family $S$ such that $S$ accrues $b$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $X \in \PSq$ $X$ is a Puiseux series (by PuiseuxClass).
+    (2) For all Puiseux series $X$ and all natural numbers $c$ ($\pzadd{X}{b(c)}$ is a Puiseux series and $\pzadd{X}{b(c)} \in \PSq$) (by PuiseuxTerm, PuiseuxSumType, PuiseuxElement).
+    (3) For all objects $c,X$ such that $(c,X) \in \mathbb{N} \times \PSq$ ($c$ is a natural number and $X$ is a Puiseux series and $b(c)$ is a Puiseux series and $X$ is an exponent map and $b(c)$ is an exponent map and $\pzadd{X}{b(c)} \in \PSq$).
+    Proof.
+    Let $c,X$ be objects such that $(c,X) \in \mathbb{N} \times \PSq$.
+    Take objects $u,v$ such that $(c,X) = (u,v)$ and $u \in \mathbb{N}$ and $v \in \PSq$ (by Product).
+
+    $c = u$ and $X = v$ (by OrderedPair).
+    $c$ is a natural number and $X$ is a Puiseux series (by 1).
+    $b(c)$ is a Puiseux series (by PuiseuxTerm).
+    $\pzadd{X}{b(c)} \in \PSq$ (by 2).
+    Hence the thesis (by PuiseuxSeries).
+    Qed.
+
+    Define $h(c,X) = \pzadd{X}{b(c)}$ for $(c,X)$ in $\mathbb{N} \times \PSq$.
+    (4) For all $c \in \mathbb{N}$ and all $X \in \PSq$ we have $(c,X) \in \dom(h)$ and $h(c,X) \in \PSq$.
+    Proof.
+    Let $c \in \mathbb{N}$ and $X \in \PSq$.
+    $(c,X) \in \mathbb{N} \times \PSq$ (by ProductElements).
+
+    $h(c,X) = \pzadd{X}{b(c)}$.
+    $c$ is a natural number.
+    Hence the thesis (by 1, 2).
+    Qed.
+    (5) $h$ is a step map on $\PSq$ (by 4, StepMap).
+
+    (6) $\pzzero$ is a Puiseux series and $\pzzero \in \PSq$ (by ZeroPresented, PuiseuxElement).
+    Take a recursion $S$ from $\pzzero$ via $h$ in $\PSq$ (by 5, 6, ClassRecursion).
+    (7) $\dom(S) = \mathbb{N}$ and $S(0) = \pzzero$ and for all $c \in \mathbb{N}$ we have $S(c) \in \PSq$ and $S(c + 1) = h(c,S(c))$ (by 5, 6, Recursion).
+    (8) For all natural numbers $c$ ($S(c)$ is a Puiseux series and $S(c + 1) = \pzadd{S(c)}{b(c)}$).
+    Proof.
+    Let $c$ be a natural number.
+    $c \in \mathbb{N}$.
+    $S(c) \in \PSq$ and $S(c + 1) = h(c,S(c))$ (by 7).
+    $S(c)$ is a Puiseux series (by 1).
+
+    $(c,S(c)) \in \mathbb{N} \times \PSq$ (by ProductElements).
+    $h(c,S(c)) = \pzadd{S(c)}{b(c)}$.
+    Hence the thesis.
+    Qed.
+    (9) $S$ is a Puiseux family (by 7, 8, PuiseuxFamily).
+    $S$ accrues $b$ (by 7, 8, 9, PuiseuxSumLadder).
+    Hence the thesis (by 9).
+  \end{proof}
+
+  \begin{lemma}[PuiseuxValuesExist]
+    Let $y$ be a Puiseux series. Let $a$ be a Puiseux family.
+    Then there exists a Puiseux family $S$ such that $S$ evaluates $a$ at $y$.
+  \end{lemma}
+  \begin{proof}
+    Take a Puiseux family $b$ such that $b(c) = \pzmul{a(c)}{\pzpow{y}{c}}$ for all natural numbers $c$ (by PuiseuxTermsExist).
+    Take a Puiseux family $S$ such that $S$ accrues $b$ (by PuiseuxSumsExist).
+    (0) $S(0) = \pzzero$ and for all natural numbers $c$ $S(c + 1) = \pzadd{S(c)}{b(c)}$ (by PuiseuxSumLadder).
+    (1) For all natural numbers $c$ $S(c + 1) = \pzadd{S(c)}{\pzmul{a(c)}{\pzpow{y}{c}}}$.
+    $S$ evaluates $a$ at $y$ (by 0, 1, PuiseuxValueLadder).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[PuiseuxValuesUnique]
+    Let $y$ be a Puiseux series. Let $a,S,T$ be Puiseux families such that $S$ evaluates $a$ at $y$ and $T$ evaluates $a$ at $y$.
+    For all natural numbers $n$ we have $S(n) = T(n)$.
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    Hence the thesis (by PuiseuxValueLadder).
+    End.
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+
+    (1) $n = j + 1$ (by SubAdd).
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $S(j) = T(j)$.
+    (3) $S(j + 1) = \pzadd{S(j)}{\pzmul{a(j)}{\pzpow{y}{j}}}$ and $T(j + 1) = \pzadd{T(j)}{\pzmul{a(j)}{\pzpow{y}{j}}}$ (by PuiseuxValueLadder).
+    Hence the thesis (by 1, 2, 3).
+    End.
+  \end{proof}
+
+  \begin{definition}[PuiseuxValues]
+    Let $y$ be a Puiseux series. Let $a$ be a Puiseux family.
+    $\pzvls{a}{y}$ is a Puiseux family $S$ such that $S$ evaluates $a$ at $y$.
+  \end{definition}
+
+  \begin{definition}[PuiseuxValue]
+    Let $y$ be a Puiseux series. Let $a$ be a Puiseux family.
+    $\pzval{a}{n}{y} = \pzvls{a}{y}(n)$.
+  \end{definition}
+
+  \begin{lemma}[PuiseuxValueRules]
+    Let $y$ be a Puiseux series. Let $a$ be a Puiseux family.
+    Then $\pzval{a}{n}{y}$ is a Puiseux series and $\pzval{a}{0}{y} = \pzzero$ and $\pzval{a}{n + 1}{y} = \pzadd{\pzval{a}{n}{y}}{\pzmul{a(n)}{\pzpow{y}{n}}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\pzvls{a}{y}$ is a Puiseux family and $\pzvls{a}{y}$ evaluates $a$ at $y$ (by PuiseuxValues, PuiseuxValuesExist).
+    (2) $\pzvls{a}{y}(n)$ is a Puiseux series and $\pzvls{a}{y}(0) = \pzzero$ and $\pzvls{a}{y}(n + 1) = \pzadd{\pzvls{a}{y}(n)}{\pzmul{a(n)}{\pzpow{y}{n}}}$ (by 1, PuiseuxTerm, PuiseuxValueLadder).
+    (3) $\pzval{a}{n}{y} = \pzvls{a}{y}(n)$ and $\pzval{a}{0}{y} = \pzvls{a}{y}(0)$ and $\pzval{a}{n + 1}{y} = \pzvls{a}{y}(n + 1)$ (by ZeroNatural, SuccessorNatural, PuiseuxValue).
+    Hence the thesis (by 2, 3).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Presented polynomials}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[PresentedPower]
+    Let $F$ be a complex sequence. Assume $m \neq 0$.
+    For all natural numbers $n$ ($\pzs{F}{m}{d}$ is a Puiseux series and $\spw{F}{n}$ is a complex sequence and $d * n$ is a natural number and $\pzpow{\pzs{F}{m}{d}}{n} = \pzs{\spw{F}{n}}{m}{d * n}$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\pzs{F}{m}{d}$ is a Puiseux series and $\spw{F}{n}$ is a complex sequence and $d * n$ is a natural number (by PresentedPuiseux, PowerRules, ProductNatural).
+    Case $n = 0$.
+    (1) $\pzpow{\pzs{F}{m}{d}}{0} = \pzone$ (by 0, PuiseuxPowerRules).
+    (2) $\spw{F}{0} = \smono{0}$ (by PowerRules, MonomialZero).
+
+    (3) $\pzs{\smono{0}}{m}{0} = \pzone$ (by ZeroNatural, OnePresented).
+    (4) $d * 0 = 0$ (by MulZero).
+    Hence the thesis (by 0, 1, 2, 3, 4).
+    End.
+    Case $n \neq 0$.
+
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1a) $d * (j + 1) = (d * j) + d$ (by Distributive, MulOne).
+    (1) $n = j + 1$ (by SubAdd).
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+    (2) $\spw{F}{j}$ is a complex sequence and $d * j$ is a natural number and $\pzpow{\pzs{F}{m}{d}}{j} = \pzs{\spw{F}{j}}{m}{d * j}$.
+
+    (3) $\pzpow{\pzs{F}{m}{d}}{j + 1} = \pzmul{\pzpow{\pzs{F}{m}{d}}{j}}{\pzs{F}{m}{d}}$ (by 0, PuiseuxPowerRules).
+    (4) $\pzmul{\pzs{\spw{F}{j}}{m}{d * j}}{\pzs{F}{m}{d}} = \pzs{\cconv{\spw{F}{j}}{F}}{m}{(d * j) + d}$ (by 2, PresentedProduct).
+    (5) $\spw{F}{j + 1} = \cconv{\spw{F}{j}}{F}$ (by PowerRules).
+    Hence the thesis (by 0, 1, 1a, 2, 3, 4, 5).
+    End.
+  \end{proof}
+
+  \begin{definition}[PresentsFamily]
+    Let $a$ be a Puiseux family. Let $A$ be a series family.
+    $A$ presents $a$ by $m$ and $e$ below $n$ iff $m \neq 0$ and $A$ ends at $n$ and for all natural numbers $i$ if $i < n$ then $a(i) = \pzs{A(i)}{m}{e}$.
+  \end{definition}
+
+  \begin{definition}[Homogenizes]
+    Let $A,C$ be series families.
+    $C$ homogenizes $A$ by $d$ at $n$ iff $C$ ends at $n + 1$ and for all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ below $n$ by $d$ then $C(i) = \cconv{\smono{s}}{A(i)}$.
+  \end{definition}
+
+  \begin{lemma}[ClearedValueStep]
+    Let $a$ be a Puiseux family. Let $A,C$ be series families. Let $F$ be a complex sequence.
+    Assume that $A$ presents $a$ by $m$ and $e$ below $n + 1$ and $C$ homogenizes $A$ by $d$ at $n$. Assume $k \leq n$.
+    Then $\pzs{F}{m}{d}$ is a Puiseux series and $a(k)$ is a Puiseux series and $\pzpow{\pzs{F}{m}{d}}{k}$ is a Puiseux series and $C(k)$ is a complex sequence and $\spw{F}{k}$ is a complex sequence and $\cconv{C(k)}{\spw{F}{k}}$ is a complex sequence and $e + (d * n)$ is a natural number and $\pzmul{a(k)}{\pzpow{\pzs{F}{m}{d}}{k}} = \pzs{\cconv{C(k)}{\spw{F}{k}}}{m}{e + (d * n)}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $m \neq 0$ (by SuccessorNatural, PresentsFamily).
+    (1) $\pzs{F}{m}{d}$ is a Puiseux series and $a(k)$ is a Puiseux series and $\pzpow{\pzs{F}{m}{d}}{k}$ is a Puiseux series (by 0, PresentedPuiseux, PuiseuxTerm, PuiseuxPowerRules).
+    (2) $C(k)$ is a complex sequence and $A(k)$ is a complex sequence and $\spw{F}{k}$ is a complex sequence (by FamilyTerm, PowerRules).
+    (3) $\cconv{C(k)}{\spw{F}{k}}$ is a complex sequence and $\cconv{A(k)}{\spw{F}{k}}$ is a complex sequence (by 2, SeriesClosed).
+    (4) $d * k$ is a natural number and $e + (d * k)$ is a natural number and $e + (d * n)$ is a natural number (by ProductNatural, SumNatural).
+    (5) $k < n + 1$ (by 0, LessSuccessor, LessEqLess).
+    (6) $a(k) = \pzs{A(k)}{m}{e}$ (by 0, 5, PresentsFamily).
+
+    (7) $\pzpow{\pzs{F}{m}{d}}{k} = \pzs{\spw{F}{k}}{m}{d * k}$ (by 0, PresentedPower).
+    (8) $\pzmul{\pzs{A(k)}{m}{e}}{\pzs{\spw{F}{k}}{m}{d * k}} = \pzs{\cconv{A(k)}{\spw{F}{k}}}{m}{e + (d * k)}$ (by 0, 2, 4, PresentedProduct).
+    Take natural numbers $s,r$ such that $s$ fits $k$ and $r$ below $n$ by $d$ (by FitBelowExists).
+    (9) $k + r = n$ and $s = d * r$ (by FitsBelow).
+    (10) $C(k) = \cconv{\smono{s}}{A(k)}$ (by Homogenizes).
+    (11) $\pzs{\cconv{\smono{s}}{\cconv{A(k)}{\spw{F}{k}}}}{m}{(e + (d * k)) + s} = \pzs{\cconv{A(k)}{\spw{F}{k}}}{m}{e + (d * k)}$ (by 3, 4, PresentationShifted).
+    (12) $\smono{s}$ is a complex sequence and $\cconv{\smono{s}}{\cconv{A(k)}{\spw{F}{k}}} = \cconv{\cconv{\smono{s}}{A(k)}}{\spw{F}{k}}$ (by 2, MonomialFacts, ComplexAssociative).
+
+    (13) $(e + (d * k)) + s = e + (d * n)$.
+    Proof.
+    $d * (k + r) = (d * k) + (d * r)$ (by Distributive).
+    $(e + (d * k)) + (d * r) = e + ((d * k) + (d * r))$ (by AddAssociative).
+    Hence the thesis (by 9).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13).
+  \end{proof}
+
+  \begin{theorem}[ClearedValue]
+    Let $a$ be a Puiseux family. Let $A,C$ be series families. Let $F$ be a complex sequence.
+    Assume that $A$ presents $a$ by $m$ and $e$ below $n + 1$ and $C$ homogenizes $A$ by $d$ at $n$.
+    For all natural numbers $k$ if $k \leq n + 1$ then ($\pzs{F}{m}{d}$ is a Puiseux series and $\sevl{C}{k}{F}$ is a complex sequence and $e + (d * n)$ is a natural number and $\pzval{a}{k}{\pzs{F}{m}{d}} = \pzs{\sevl{C}{k}{F}}{m}{e + (d * n)}$).
+  \end{theorem}
+  \begin{proof}[by induction on $k$]
+    Let $k$ be a natural number. Assume $k \leq n + 1$.
+    (0) $m \neq 0$ and $n + 1$ is a natural number (by SuccessorNatural, PresentsFamily).
+    (1) $\pzs{F}{m}{d}$ is a Puiseux series and $\sevl{C}{k}{F}$ is a complex sequence and $e + (d * n)$ is a natural number (by 0, PresentedPuiseux, ValueRules, ProductNatural, SumNatural).
+    Case $k = 0$.
+    (2) $\pzval{a}{0}{\pzs{F}{m}{d}} = \pzzero$ and $\sevl{C}{0}{F} = \ccon{\czero}$ (by 1, PuiseuxValueRules, ValueRules).
+
+    (3) $\pzs{\ccon{\czero}}{m}{e + (d * n)} = \pzzero$ (by 1, ZeroPresented).
+    Hence the thesis (by 1, 2, 3).
+    End.
+    Case $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    (1a) $\sevl{C}{j + 1}{F} = \cplus{\sevl{C}{j}{F}}{\cconv{C(j)}{\spw{F}{j}}}$ (by ValueRules).
+
+    (2) $k = j + 1$ (by SubAdd).
+    (3) $j < k$ (by 2, LessSuccessor).
+    Hence $j \prec k$ (by InductionOrder).
+    (4) $j < n + 1$ and $j \leq n + 1$ and $j \leq n$ (by 0, 3, LessLessEq, LessEq, LessSuccessorLessEq).
+
+    (5) $\sevl{C}{j}{F}$ is a complex sequence and $\pzval{a}{j}{\pzs{F}{m}{d}} = \pzs{\sevl{C}{j}{F}}{m}{e + (d * n)}$ (by 4).
+    (6) $\cconv{C(j)}{\spw{F}{j}}$ is a complex sequence and $\pzmul{a(j)}{\pzpow{\pzs{F}{m}{d}}{j}} = \pzs{\cconv{C(j)}{\spw{F}{j}}}{m}{e + (d * n)}$ (by 4, ClearedValueStep).
+    (7) $\pzval{a}{j + 1}{\pzs{F}{m}{d}} = \pzadd{\pzval{a}{j}{\pzs{F}{m}{d}}}{\pzmul{a(j)}{\pzpow{\pzs{F}{m}{d}}{j}}}$ (by 1, PuiseuxValueRules).
+    (8) $\pzadd{\pzs{\sevl{C}{j}{F}}{m}{e + (d * n)}}{\pzs{\cconv{C(j)}{\spw{F}{j}}}{m}{e + (d * n)}} = \pzs{\cplus{\sevl{C}{j}{F}}{\cconv{C(j)}{\spw{F}{j}}}}{m}{e + (d * n)}$ (by 1, 5, 6, PresentedSum).
+
+    (9) $\pzval{a}{j + 1}{\pzs{F}{m}{d}} = \pzs{\sevl{C}{j + 1}{F}}{m}{e + (d * n)}$ (by 1a, 5, 6, 7, 8).
+    Hence the thesis (by 1, 2, 9).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Common presentations of families}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{definition}[Presentable]
+    Let $a$ be a Puiseux family.
+    $a$ is presentable below $n$ iff there exists a series family $A$ such that there exist natural numbers $i,j$ such that $A$ presents $a$ by $i$ and $j$ below $n$.
+  \end{definition}
+
+  \begin{definition}[EnlargesFamily]
+    Let $A,B$ be series families. Let $F$ be a complex sequence.
+    $B$ enlarges $A$ with $F$ at $n$ by $d$ and $l$ iff $l \neq 0$ and $B(n) = F$ and for all natural numbers $i$ if $i \neq n$ then $B(i) = \cconv{\smono{d}}{\sbst{A(i)}{l}}$.
+  \end{definition}
+
+  \begin{lemma}[EnlargedFamilyExists]
+    Let $A$ be a series family. Let $F$ be a complex sequence. Assume $l \neq 0$.
+    Then there exists a series family $B$ such that $B$ enlarges $A$ with $F$ at $n$ by $d$ and $l$.
+  \end{lemma}
+  \begin{proof}
+    (0) $F \in \CSq$ (by ComplexSequencesElements).
+    (1) For all natural numbers $i$ ($A(i)$ is a complex sequence and $\sbst{A(i)}{l}$ is a complex sequence and $\cconv{\smono{d}}{\sbst{A(i)}{l}}$ is a complex sequence and $\cconv{\smono{d}}{\sbst{A(i)}{l}} \in \CSq$).
+    Proof.
+    Let $i$ be a natural number.
+    (2) $A(i)$ is a complex sequence (by FamilyTerm).
+
+    (3) $\sbst{A(i)}{l}$ is a complex sequence (by 2, SubstitutionAtZero).
+    (4) $\cconv{\smono{d}}{\sbst{A(i)}{l}}$ is a complex sequence (by 3, MonomialShift).
+    Hence the thesis (by 2, 3, ComplexSequencesElements).
+    Qed.
+    Define \[ B(i) = \begin{cases} F & : i = n \\ \cconv{\smono{d}}{\sbst{A(i)}{l}} & : i \neq n \end{cases} \] for $i \in \mathbb{N}$.
+
+    (5) $B$ is a map such that $\dom(B) = \mathbb{N}$.
+    (6) For all natural numbers $i$ $B(i)$ is a complex sequence.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i = n$.
+    $B(i) = F$.
+    Hence the thesis.
+    End.
+
+    Case $i \neq n$.
+    $B(i) = \cconv{\smono{d}}{\sbst{A(i)}{l}}$.
+    Hence the thesis (by 1).
+    End.
+    Qed.
+
+    (7) $B$ is a series family (by 5, 6, SeriesFamily).
+    (8) $B(n) = F$.
+    (9) For all natural numbers $i$ if $i \neq n$ then $B(i) = \cconv{\smono{d}}{\sbst{A(i)}{l}}$.
+    (10) $B$ enlarges $A$ with $F$ at $n$ by $d$ and $l$ (by 7, 8, 9, EnlargesFamily).
+    Hence the thesis (by 7, 10).
+  \end{proof}
+
+  \begin{lemma}[ClearStep]
+    Let $a$ be a Puiseux family. Let $A$ be a series family. Let $F$ be a complex sequence.
+    Assume that $A$ presents $a$ by $m$ and $e$ below $n$. Assume $l \neq 0$ and $a(n) = \pzs{F}{l}{d}$.
+    Then $n + 1$ is a natural number and $a$ is presentable below $n + 1$.
+  \end{lemma}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $m \neq 0$ (by SuccessorNatural, PresentsFamily).
+    (1) $m * l$ is a natural number and $e * l$ is a natural number and $d * m$ is a natural number and $(e * l) + (d * m)$ is a natural number and $m * l \neq 0$ (by 0, ProductNatural, SumNatural, ProductNonzero).
+    (2) $\cconv{\smono{e * l}}{\sbst{F}{m}}$ is a complex sequence and $\pzs{\cconv{\smono{e * l}}{\sbst{F}{m}}}{l * m}{(d * m) + (e * l)} = \pzs{F}{l}{d}$ (by 0, 1, RefinedPresentation).
+
+    (3) $l * m = m * l$ and $(d * m) + (e * l) = (e * l) + (d * m)$ (by MulCommutative, AddCommutative).
+    Take a complex sequence $G$ such that $G = \cconv{\smono{e * l}}{\sbst{F}{m}}$ (by 2).
+    Take a series family $B$ such that $B$ enlarges $A$ with $G$ at $n$ by $d * m$ and $l$ (by 1, EnlargedFamilyExists).
+    (3a) $B(n) = G$ and for all natural numbers $i$ if $i \neq n$ then $B(i) = \cconv{\smono{d * m}}{\sbst{A(i)}{l}}$ (by 1, EnlargesFamily).
+
+    (4) For all natural numbers $i$ if $i < n + 1$ then $a(i) = \pzs{B(i)}{m * l}{(e * l) + (d * m)}$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n + 1$.
+    Case $i = n$.
+    Hence the thesis (by 2, 3, 3a).
+    End.
+    Case $i \neq n$.
+
+    $i \leq n$ (by LessSuccessorLessEq).
+    (5) $i < n$ (by LessEq).
+    (6) $A(i)$ is a complex sequence and $a(i) = \pzs{A(i)}{m}{e}$ (by 5, FamilyTerm, PresentsFamily).
+    (6a) $B(i) = \cconv{\smono{d * m}}{\sbst{A(i)}{l}}$ (by 3a).
+    (7) $\pzs{\cconv{\smono{d * m}}{\sbst{A(i)}{l}}}{m * l}{(e * l) + (d * m)} = \pzs{A(i)}{m}{e}$ (by 1, 6, RefinedPresentation).
+    Hence the thesis (by 6, 6a, 7).
+    End.
+    Qed.
+
+    (8) $B(i) = \ccon{\czero}$ for all natural numbers $i$ such that $n + 1 \leq i$.
+    Proof.
+    Let $i$ be a natural number such that $n + 1 \leq i$.
+    (9) $n < i$ (by 0, LessSuccessor, LessLessEq).
+    (10) $i \neq n$ and $n \leq i$ (by 9, LessIrreflexive, LessEq).
+    (11) $A$ ends at $n$ (by PresentsFamily).
+
+    (12) $A(i) = \ccon{\czero}$ (by 10, 11, FamilyEndValue).
+    (13) $\sbst{\ccon{\czero}}{l} = \ccon{\czero}$ (by ConstantsComplex, SubstitutionConstant).
+    (14) $\cconv{\smono{d * m}}{\ccon{\czero}} = \ccon{\czero}$ (by 1, MonomialFacts, ZeroConvRight).
+    Hence the thesis (by 3a, 10, 12, 13, 14).
+    Qed.
+    (15) $B$ ends at $n + 1$ (by 0, 8, EndsAt).
+    Take natural numbers $i,j$ such that $i = m * l$ and $j = (e * l) + (d * m)$ (by 1).
+
+    (16) $B$ presents $a$ by $i$ and $j$ below $n + 1$ (by 0, 1, 4, 15, PresentsFamily).
+    Hence the thesis (by 0, 16, Presentable).
+  \end{proof}
+
+  \begin{theorem}[FamilyPresentable]
+    Let $a$ be a Puiseux family.
+    For all natural numbers $n$ $a$ is presentable below $n$.
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    Case $n = 0$.
+    (0) $\ccon{\czero}$ is a complex sequence (by ZeroSeries).
+    (1) $\cfm{\ccon{\czero}}$ is a series family and $\cfm{\ccon{\czero}}(i) = \ccon{\czero}$ for all natural numbers $i$ (by 0, ConstantFamily, ConstantFamilyExists).
+    (2) $\cfm{\ccon{\czero}}$ ends at $n$ (by 1, EndsAt).
+
+    (3) $1$ is a natural number and $1 \neq 0$ and $0$ is a natural number (by OneNatural, ZeroNotOne, ZeroNatural).
+    (4) For all natural numbers $i$ if $i < n$ then $a(i) = \pzs{\cfm{\ccon{\czero}}(i)}{1}{0}$ (by NaturalNonnegative, NotLessEq).
+    (5) $\cfm{\ccon{\czero}}$ presents $a$ by $1$ and $0$ below $n$ (by 1, 2, 3, 4, PresentsFamily).
+    Hence the thesis (by 1, 3, 5, Presentable).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $j$ such that $j = n - 1$ (by Predecessor).
+    (1) $n = j + 1$ (by SubAdd).
+    $j < n$ (by 1, LessSuccessor).
+    Hence $j \prec n$ (by InductionOrder).
+
+    (2) $a$ is presentable below $j$.
+    Take a series family $A$ such that there exist natural numbers $r,s$ such that $A$ presents $a$ by $r$ and $s$ below $j$ (by 2, Presentable).
+    Take natural numbers $r,s$ such that $A$ presents $a$ by $r$ and $s$ below $j$.
+    (3) $a(j)$ is a Puiseux series and $a(j)$ is an exponent map (by PuiseuxTerm, PuiseuxSeries).
+    Take natural numbers $u,v$ such that $a(j)$ is expandable by $u$ and $v$ (by 3, PuiseuxSeries).
+    (4) $u \neq 0$ (by 3, Expandable).
+
+    Take a complex sequence $F$ such that $a(j) = \pzs{F}{u}{v}$ (by 3, Expandable).
+    (5) $a$ is presentable below $j + 1$ (by 4, ClearStep).
+    Hence the thesis (by 1, 5).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Roots of homogenized polynomials}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[HomogenizedExists]
+    Let $A$ be a series family.
+    Then there exists a series family $C$ such that $C$ homogenizes $A$ by $d$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{\czero} \in \CSq$ and $\ccon{\czero}$ is a complex sequence (by ZeroSeries, ComplexSequencesElements).
+    Define \[ u(i) = \begin{cases} d * (n - i) & : i \leq n \\ 0 & : n < i \end{cases} \] for $i \in \mathbb{N}$.
+    (1) For all natural numbers $i$ $u(i)$ is a natural number.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq n$.
+    $n - i$ is a natural number (by DifferenceNatural).
+    $d * (n - i)$ is a natural number (by ProductNatural).
+
+    $u(i) = d * (n - i)$.
+    Hence the thesis.
+    End.
+    Case $n < i$.
+    $u(i) = 0$.
+    Hence the thesis (by ZeroNatural).
+    End.
+    Qed.
+
+    (2) For all natural numbers $i$ ($A(i)$ is a complex sequence and $\cconv{\smono{u(i)}}{A(i)}$ is a complex sequence and $\cconv{\smono{u(i)}}{A(i)} \in \CSq$).
+    Proof.
+    Let $i$ be a natural number.
+    (3) $A(i)$ is a complex sequence (by FamilyTerm).
+    (4) $\cconv{\smono{u(i)}}{A(i)}$ is a complex sequence (by 1, 3, MonomialShift).
+    Hence the thesis (by 3, ComplexSequencesElements).
+    Qed.
+    Define \[ C(i) = \begin{cases} \cconv{\smono{u(i)}}{A(i)} & : i \leq n \\ \ccon{\czero} & : n < i \end{cases} \] for $i \in \mathbb{N}$.
+
+    (5) $C$ is a map such that $\dom(C) = \mathbb{N}$.
+    (6) For all natural numbers $i$ $C(i)$ is a complex sequence.
+    Proof.
+    Let $i$ be a natural number.
+    Case $i \leq n$.
+    $C(i) = \cconv{\smono{u(i)}}{A(i)}$.
+    Hence the thesis (by 2).
+    End.
+    Case $n < i$.
+
+    $C(i) = \ccon{\czero}$.
+    Hence the thesis (by 0).
+    End.
+    Qed.
+    (7) $C$ is a series family (by 5, 6, SeriesFamily).
+    (8) $n + 1$ is a natural number and $n < n + 1$ (by SuccessorNatural, LessSuccessor).
+
+    (9) $C(i) = \ccon{\czero}$ for all natural numbers $i$ such that $n + 1 \leq i$.
+    Proof.
+    Let $i$ be a natural number such that $n + 1 \leq i$.
+    $n < i$ (by 8, LessLessEq).
+    Hence the thesis.
+    Qed.
+    (10) $C$ ends at $n + 1$ (by 7, 8, 9, EndsAt).
+
+    (11) For all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ below $n$ by $d$ then $C(i) = \cconv{\smono{s}}{A(i)}$.
+    Proof.
+    Let $i,r,s$ be natural numbers. Assume that $s$ fits $i$ and $r$ below $n$ by $d$.
+    (11a) $i + r = n$ and $s = d * r$ (by FitsBelow).
+    $i \leq n$ (by 11a, NaturalNonnegative, LessEqAddBoth, LessEqReflexive, AddZero).
+    $n - i = r$ (by 11a, AddSubLeft).
+
+    $u(i) = s$ (by 11a).
+    $C(i) = \cconv{\smono{u(i)}}{A(i)}$.
+    Hence the thesis.
+    Qed.
+    (12) $C$ homogenizes $A$ by $d$ at $n$ (by 7, 10, 11, Homogenizes).
+    Hence the thesis (by 7, 12).
+  \end{proof}
+
+  \begin{lemma}[HomogenizedSubstitution]
+    Let $A,C$ be series families such that $C$ homogenizes $A$ by $d$ at $n$. Assume $l \neq 0$.
+    Then $l * d$ is a natural number and $\fsbt{A}{l}$ is a series family and $\fsbt{C}{l}$ is a series family and $\fsbt{C}{l}$ homogenizes $\fsbt{A}{l}$ by $l * d$ at $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $l * d$ is a natural number and $\fsbt{A}{l}$ is a series family and $\fsbt{C}{l}$ is a series family and $n + 1$ is a natural number (by ProductNatural, FamilySubstitutionFacts, SuccessorNatural).
+    (1) $C$ ends at $n + 1$ (by Homogenizes).
+    (2) $\fsbt{C}{l}$ ends at $n + 1$ (by 0, 1, FamilySubstitutionEnds).
+    (3) For all natural numbers $i,r,s$ if $s$ fits $i$ and $r$ below $n$ by $l * d$ then $\fsbt{C}{l}(i) = \cconv{\smono{s}}{\fsbt{A}{l}(i)}$.
+    Proof.
+
+    Let $i,r,s$ be natural numbers. Assume that $s$ fits $i$ and $r$ below $n$ by $l * d$.
+    (4) $i + r = n$ and $s = (l * d) * r$ (by 0, FitsBelow).
+    Take a natural number $v$ such that $v = d * r$ (by ProductNatural).
+    (5) $v$ fits $i$ and $r$ below $n$ by $d$ (by 4, FitsBelow).
+    (6) $C(i) = \cconv{\smono{v}}{A(i)}$ (by 5, Homogenizes).
+    (7) $s = l * v$ (by 4, MulAssociative).
+
+    (8) $A(i)$ is a complex sequence and $\fsbt{A}{l}(i) = \sbst{A(i)}{l}$ (by FamilySubstitutionFacts).
+    (9) $\fsbt{C}{l}(i) = \sbst{C(i)}{l}$ (by FamilySubstitutionFacts).
+    (10) $\smono{v}$ is a complex sequence and $\sbst{\smono{v}}{l} = \smono{l * v}$ (by SubstitutionMonomial).
+    (11) $\sbst{\cconv{\smono{v}}{A(i)}}{l} = \cconv{\sbst{\smono{v}}{l}}{\sbst{A(i)}{l}}$ (by 8, 10, SubstitutionProduct).
+    Hence the thesis (by 6, 7, 8, 9, 10, 11).
+    Qed.
+    (12) $\fsbt{C}{l}$ homogenizes $\fsbt{A}{l}$ by $l * d$ at $n$ (by 0, 2, 3, Homogenizes).
+    Hence the thesis (by 0, 12).
+  \end{proof}
+
+  \begin{lemma}[ClearedSubstitution]
+    Let $a$ be a Puiseux family. Let $A$ be a series family. Assume $l \neq 0$.
+    Assume that $A$ presents $a$ by $m$ and $e$ below $n$.
+    Then $m * l$ is a natural number and $e * l$ is a natural number and $\fsbt{A}{l}$ is a series family and $\fsbt{A}{l}$ presents $a$ by $m * l$ and $e * l$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $m * l$ is a natural number and $e * l$ is a natural number and $\fsbt{A}{l}$ is a series family (by ProductNatural, FamilySubstitutionFacts).
+    (1) $m \neq 0$ and $A$ ends at $n$ (by PresentsFamily).
+    (2) $m * l \neq 0$ (by 1, ProductNonzero).
+    (3) $\fsbt{A}{l}$ ends at $n$ (by 1, FamilySubstitutionEnds).
+    (4) For all natural numbers $i$ if $i < n$ then $a(i) = \pzs{\fsbt{A}{l}(i)}{m * l}{e * l}$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n$.
+
+    (5) $a(i) = \pzs{A(i)}{m}{e}$ (by PresentsFamily).
+    (6) $A(i)$ is a complex sequence and $\fsbt{A}{l}(i) = \sbst{A(i)}{l}$ (by FamilySubstitutionFacts).
+    (7) $\pzs{\sbst{A(i)}{l}}{m * l}{e * l} = \pzs{A(i)}{m}{e}$ (by 6, PresentationRefined).
+    Hence the thesis (by 5, 6, 7).
+    Qed.
+    (8) $\fsbt{A}{l}$ presents $a$ by $m * l$ and $e * l$ below $n$ (by 0, 2, 3, 4, PresentsFamily).
+    Hence the thesis (by 0, 8).
+  \end{proof}
+
+  \begin{lemma}[HomogenizedStarts]
+    Let $A,C$ be series families such that $C$ homogenizes $A$ by $d + 1$ at $n$ and $A(n)$ has order $d$. Let $i$ be a natural number.
+    Then $C(i)$ is a complex sequence and $C(i)$ starts at $d$ and (if $i < n$ then $C(i)(d) = \czero$) and (if $i = n$ then $C(i)(d) \neq \czero$).
+  \end{lemma}
+  \begin{proof}
+    (0) $C(i)$ is a complex sequence and $A(i)$ is a complex sequence and $d + 1$ is a natural number (by FamilyTerm, SuccessorNatural).
+    Case $n < i$.
+    (1) $n + 1$ is a natural number and $n + 1 \leq i$ (by SuccessorNatural, Discrete).
+    (2) $C$ ends at $n + 1$ (by 0, Homogenizes).
+    (3) $C(i) = \ccon{\czero}$ (by 1, 2, FamilyEndValue).
+
+    (4) $C(i)$ starts at $d$ (by 3, ZeroStarts).
+    (5) $i \neq n$ (by LessIrreflexive).
+    (6) It is wrong that $i < n$ (by LessTransitive, LessIrreflexive).
+    Hence the thesis (by 0, 4, 5, 6).
+    End.
+    Case $i = n$.
+
+    (1) $(d + 1) * 0 = 0$ and $i + 0 = n$ (by MulZero, AddZero).
+    (2) $0$ fits $i$ and $0$ below $n$ by $d + 1$ (by 0, 1, ZeroNatural, FitsBelow).
+    (3) $C(i) = \cconv{\smono{0}}{A(i)}$ (by 0, 2, ZeroNatural, Homogenizes).
+    (4) $C(i) = A(i)$ (by 0, 3, MonomialZero, UnitConv).
+    (5) $A(i)$ has order $d$.
+    (6) $C(i)$ starts at $d$ and $C(i)(d) \neq \czero$ (by 0, 4, 5, HasOrder).
+
+    (7) It is wrong that $i < n$ (by LessIrreflexive).
+    Hence the thesis (by 0, 6, 7).
+    End.
+    Case $i < n$.
+    (1) $i \leq n$ (by LessEq).
+    Take natural numbers $s,r$ such that $s$ fits $i$ and $r$ below $n$ by $d + 1$ (by 0, 1, FitBelowExists).
+    (2) $i + r = n$ and $s = (d + 1) * r$ (by 0, FitsBelow).
+
+    (3) $r \neq 0$ (by 2, AddZero, LessIrreflexive).
+    (4) $1 \leq r$ (by 3, NonzeroPositive).
+    (5) $0 \leq d + 1$ (by 0, NaturalNonnegative).
+    (6) $(d + 1) * 1 \leq (d + 1) * r$ (by 4, 5, LessEqMul).
+    (7) $d + 1 \leq s$ (by 2, 6, MulOne).
+
+    (8) $C(i) = \cconv{\smono{s}}{A(i)}$ (by 0, Homogenizes).
+    (9) $C(i)$ starts at $s$ (by 0, 8, MonomialShift).
+    (10) $C(i)$ starts at $d + 1$ (by 0, 7, 9, StartEarlier).
+    (11) $d < d + 1$ and $d \leq d + 1$ (by LessSuccessor, LessEq).
+    (12) $C(i)(d) = \czero$ (by 0, 10, 11, StartValue).
+
+    (13) $C(i)$ starts at $d$ (by 0, 10, 11, StartEarlier).
+    (14) $i \neq n$ (by LessIrreflexive).
+    Hence the thesis (by 0, 12, 13, 14).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FamilyDropExists]
+    Let $C$ be a series family.
+    Then there exists a series family $B$ such that $B(i) = \sdrop{d}{C(i)}$ for all natural numbers $i$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $i$ ($C(i)$ is a complex sequence and $\sdrop{d}{C(i)}$ is a complex sequence and $\sdrop{d}{C(i)} \in \CSq$) (by FamilyTerm, DropFacts, ComplexSequencesElements).
+    Define $B(i) = \sdrop{d}{C(i)}$ for $i \in \mathbb{N}$.
+    (1) $B$ is a map such that $\dom(B) = \mathbb{N}$.
+    (2) For all natural numbers $i$ $B(i)$ is a complex sequence (by 0).
+    (3) $B$ is a series family (by 1, 2, SeriesFamily).
+    (4) $B(i) = \sdrop{d}{C(i)}$ for all natural numbers $i$.
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[FactorAnnihilates]
+    Let $B,C$ be series families. Let $G$ be a complex sequence.
+    Assume that $B$ rescales $C$ by $\smono{0}$ and $\smono{d}$ below $n$. Assume that $G$ annihilates $B$ at $l$ below $n$.
+    Then $G$ annihilates $C$ at $l$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $l \neq 0$ and $\sevl{\fsbt{B}{l}}{n}{G} = \ccon{\czero}$ (by AnnihilatesFamily).
+    (1) $0$ is a natural number and $l * 0 = 0$ (by ZeroNatural, MulZero).
+    (2) $l * d$ is a natural number and $\fsbt{C}{l}$ is a series family and $\fsbt{B}{l}$ is a series family and $\fsbt{B}{l}$ rescales $\fsbt{C}{l}$ by $\smono{l * 0}$ and $\smono{l * d}$ below $n$ (by 0, 1, RescaleSubstitution).
+    (3) $\smono{0}$ is a complex sequence and $\smono{l * d}$ is a complex sequence (by 1, 2, MonomialFacts).
+    (4) $\fsbt{B}{l}$ rescales $\fsbt{C}{l}$ by $\smono{0}$ and $\smono{l * d}$ below $n$ (by 1, 2).
+
+    (5) $\sevl{\fsbt{C}{l}}{n}{\cconv{\smono{0}}{G}} = \cconv{\smono{l * d}}{\sevl{\fsbt{B}{l}}{n}{G}}$ (by 2, 3, 4, ValueRescaled).
+    (6) $\cconv{\smono{0}}{G} = G$ (by MonomialZero, UnitConv).
+    (7) $\cconv{\smono{l * d}}{\ccon{\czero}} = \ccon{\czero}$ (by 3, ZeroConvRight).
+    (8) $\sevl{\fsbt{C}{l}}{n}{G} = \ccon{\czero}$ (by 0, 5, 6, 7).
+    Hence the thesis (by 0, 8, AnnihilatesFamily).
+  \end{proof}
+
+  \begin{definition}[HasHomogeneousRoot]
+    Let $C$ be a series family.
+    $C$ is annihilable below $n$ iff there exists a complex sequence $F$ such that there exists a natural number $i$ such that $F$ annihilates $C$ at $i$ below $n$.
+  \end{definition}
+
+  \begin{theorem}[HomogenizedRoot]
+    Let $A,C$ be series families such that $C$ homogenizes $A$ by $d + 1$ at $n$ and $A(n)$ has order $d$.
+    Assume that $n$ is conquered.
+    Then $n + 1$ is a natural number and $C$ is annihilable below $n + 1$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $d + 1$ is a natural number (by SuccessorNatural).
+    Take a series family $B$ such that $B(i) = \sdrop{d}{C(i)}$ for all natural numbers $i$ (by FamilyDropExists).
+    (1) $C$ ends at $n + 1$ (by 0, Homogenizes).
+    (2) $B(i) = \ccon{\czero}$ for all natural numbers $i$ such that $n + 1 \leq i$ (by 0, 1, FamilyEndValue, ZeroSeries, DropZero).
+    (3) $B$ ends at $n + 1$ (by 0, 2, EndsAt).
+    (4) For all natural numbers $i$ $B(i)(0) = C(i)(d)$.
+
+    Proof.
+    Let $i$ be a natural number.
+    $C(i)$ is a complex sequence (by FamilyTerm).
+    $\sdrop{d}{C(i)}(0) = C(i)(0 + d)$ (by ZeroNatural, DropFacts).
+    Hence the thesis (by ZeroAdd).
+    Qed.
+
+    (5) $B(n)(0) \neq \czero$ (by 4, HomogenizedStarts).
+    (6) $B(i)(0) = \czero$ for all natural numbers $i$ such that $i < n$ (by 4, HomogenizedStarts).
+    (7) $B$ has height $n$ (by 5, 6, FamilyHeight).
+    (8) $B$ is soluble below $n + 1$ (by 0, 3, 7, Conquered).
+    Take a complex sequence $F$ such that there exists a natural number $i$ such that $F(0) = \czero$ and $F$ annihilates $B$ at $i$ below $n + 1$ (by 0, 8, Soluble).
+
+    Take a natural number $r$ such that $F(0) = \czero$ and $F$ annihilates $B$ at $r$ below $n + 1$.
+    (9) $\smono{0}$ is a complex sequence and $\smono{d}$ is a complex sequence (by ZeroNatural, MonomialFacts).
+    (10) For all natural numbers $i$ if $i < n + 1$ then $\cconv{C(i)}{\spw{\smono{0}}{i}} = \cconv{\smono{d}}{B(i)}$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < n + 1$.
+
+    (11) $C(i)$ is a complex sequence and $C(i)$ starts at $d$ (by HomogenizedStarts).
+    (12) $\cconv{\smono{d}}{\sdrop{d}{C(i)}} = C(i)$ (by 11, DropProduct).
+    (13) $\spw{\smono{0}}{i} = \smono{0 * i}$ and $0 * i = 0$ (by ZeroNatural, PowerMonomial, MulZero).
+    (14) $\cconv{C(i)}{\smono{0}} = C(i)$ (by 11, MonomialZero, UnitConv).
+    Hence the thesis (by 12, 13, 14).
+    Qed.
+
+    (15) $B$ rescales $C$ by $\smono{0}$ and $\smono{d}$ below $n + 1$ (by 0, 9, 10, RescalesFamily).
+    (16) $F$ annihilates $C$ at $r$ below $n + 1$ (by 0, 15, FactorAnnihilates).
+    (17) $C$ is annihilable below $n + 1$ (by 0, 16, HasHomogeneousRoot).
+    Hence the thesis (by 0, 17).
+  \end{proof}
+
+  \begin{theorem}[PresentedRoot]
+    Let $a$ be a Puiseux family. Let $A,C$ be series families. Let $F$ be a complex sequence.
+    Assume that $A$ presents $a$ by $m$ and $e$ below $n + 1$ and $C$ homogenizes $A$ by $d$ at $n$.
+    Assume $\sevl{C}{n + 1}{F} = \ccon{\czero}$.
+    Then $\pzs{F}{m}{d}$ is a Puiseux series and $\pzval{a}{n + 1}{\pzs{F}{m}{d}} = \pzzero$.
+  \end{theorem}
+  \begin{proof}
+    (0) $n + 1$ is a natural number and $n + 1 \leq n + 1$ (by SuccessorNatural, LessEqReflexive).
+    (1) $\pzs{F}{m}{d}$ is a Puiseux series and $e + (d * n)$ is a natural number and $\pzval{a}{n + 1}{\pzs{F}{m}{d}} = \pzs{\sevl{C}{n + 1}{F}}{m}{e + (d * n)}$ (by 0, ClearedValue).
+    (2) $\pzs{\ccon{\czero}}{m}{e + (d * n)} = \pzzero$ (by 1, ZeroPresented).
+    Hence the thesis (by 1, 2).
+  \end{proof}
+\end{forthel}
+
+\end{document}

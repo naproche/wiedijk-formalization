@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage{../latex/naproche}
+\usepackage{../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Theorem 32:\\ The Four Color Theorem}
+\author{A \Naproche{} formalization over the Wiedijk library}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Number 32 of F.~Wiedijk's list ``Formalizing 100 Theorems''
+(\url{https://www.cs.ru.nl/~freek/100/}) is the four color theorem:
+
+\begin{plan}
+  The countries of every map in the plane can be coloured with four colours such that countries with a common border have different colours.
+\end{plan}
+
+\noindent
+The question goes back to F.~Guthrie (1852). A.~B.~Kempe's proof of 1879 contains an error, which P.~J.~Heawood found in 1890; but Kempe's exchanges of colours are used in all later proofs.
+K.~Appel and W.~Haken proved the theorem in 1976 with the help of a computer. N.~Robertson, D.~Sanders, P.~Seymour and R.~Thomas (\emph{The four-colour theorem}, J.~Combin.\ Theory Ser.~B 70, 1997)
+gave a simpler proof of the same kind, which needs only $633$ configurations. G.~Gonthier formalized a proof with these configurations completely in Coq, including all computations
+(\emph{Formal proof -- the four-color theorem}, Notices of the AMS 55, 2008).
+
+Our proof is complete up to one sentence about finite lists that was found and checked by a computation. This sentence is assumed as an axiom. Everything else is proved here.
+
+
+\section*{The statement}
+
+Our statement is that of Gonthier. A \emph{country} is a nonempty connected open set of points of the plane. It may be unbounded, and it may have holes. We consider any class $R$ of countries without common points; there may be infinitely many, and
+they need not fill the plane. Two different countries $U$ and $V$ of $R$ are \emph{neighbours in} $R$ if there is a point that touches $U$ and $V$ and no other member of $R$. Here a point \emph{touches} $U$ if every open square around it meets $U$,
+i.e.\ if it belongs to the closure of $U$. So countries that meet only in corners with a third country are not neighbours. The colours are the numbers $0,1,2,3$. All these notions are defined in \texttt{countries}.
+
+As a by-product, the library contains the combinatorial form of the theorem (\emph{FourColorSystems} in \texttt{planar-colourings}): the vertices of every finite connected graph that is drawn in the sphere can be coloured with four colours; loops and multiple edges are allowed.
+
+
+\section*{The assumed sentence}
+
+A \emph{dart} is an edge of a graph with a direction. A finite graph that is drawn on a closed oriented surface is described by a finite set $D$ of darts with two permutations: $a$ reverses the direction, and $s$ leads to the next dart around the same vertex. We assume (\emph{UnavoidableConfigurations} in
+\texttt{unavoidable-patches}):
+
+\begin{plan}
+  There are a finite set of reducible patches and a finite set of rules such that the following holds for every triangulation $(D,s,a)$ in which every vertex has at least five darts. If more than five rules hold at some dart, or if there is a vertex with $d \leq 11$ darts which sends $k$ units and
+  receives $m$ units such that $10d + k < 60 + m$, then one of the patches occurs in the triangulation.
+\end{plan}
+
+\noindent
+A patch is a piece of a triangulation that consists of all darts of finitely many vertices. It is \emph{reducible} if a certain computation with the colourings of its boundary has a positive result. A rule consists of finitely many conditions on the numbers of darts of vertices near a dart $x$; if it holds at $x$, then the vertex of $x$ sends one unit
+to the vertex at the other end of $x$. All these notions are defined in the library.
+
+The sentence speaks about triangulations of all closed oriented surfaces. So no part of the four color theorem itself is hidden in it, neither planarity nor Euler's formula nor a least counterexample.
+
+It holds for the $633$ configurations and the $32$ rules of Robertson, Sanders, Seymour and Thomas, together with their mirror images; the first rule is counted twice, because it sends two units. It can be decided by looking at finitely many tables for the numbers of darts in the second neighbourhood of a vertex.
+We have checked it for this list with programs of our own, which follow the definitions of the library. For the reducibility the programs run through $1.07 \cdot 10^{9}$ colourings of boundaries. Robertson, Sanders, Seymour and Thomas and Gonthier have checked corresponding statements for the same list.
+
+
+\section*{Proof plan}
+
+\begin{enumerate}
+\item \emph{Planar systems.} Euler's inequality $V + F \leq E + 2$ holds for all connected dart systems; planar systems are those with equality. In a planar system, edges can be contracted and deleted, and an edge that is a loop separates the system
+  (\texttt{permutation-cycles} to \texttt{planar-systems}, \texttt{separating-circuits}, \texttt{noncrossing-sets}, \texttt{collapsed-systems}).
+\item \emph{A least counterexample.} Let $D$ be a planar system with faces of at most three darts that has no colouring, with as few darts as possible. Then all its faces are triangles, and by G.~D.~Birkhoff's theorem of 1913 a circuit with at most five darts has on one side at most one vertex, and this only if it has five darts
+  (\texttt{least-counterexamples} to \texttt{five-circuits}).
+\item \emph{Reducible patches do not occur in} $D$. If we remove a patch from $D$, then the colourings of the rest that come from Kempe's exchanges and from contracted systems include one that extends to the patch. The main point is that the patch occurs in $D$ without distortions; for this we follow Birkhoff's theorem
+  (\texttt{kempe-maps} to \texttt{reducible-patches}).
+\item \emph{A reducible patch occurs in} $D$. Give every vertex with $d$ darts the charge $60 - 10d$. By Euler's formula the sum of the charges is $120$. The rules move charges, so some vertex has a positive charge afterwards. By the assumed sentence a patch occurs. This contradiction shows that there is no counterexample
+  (\texttt{discharging} to \texttt{four-colour-systems}).
+\item \emph{Squared paper.} Consider countries that consist of cells of a piece of squared paper. We put the paper on a cylinder, regard the cells as vertices of a planar system, and colour this system such that cells of the same country get the same colour
+  (\texttt{cylinder-grids} to \texttt{paper-colouring}).
+\item \emph{The plane.} Finitely many countries can be drawn on sufficiently fine squared paper such that neighbours still have a common border. Infinitely many countries are coloured by a compactness argument
+  (\texttt{countries} to \texttt{coloured-countries}).
+\end{enumerate}
+
+\noindent
+Steps 5 and 6 replace the approximation of plane maps by polygons and Jordan's curve theorem, which are not needed here.
+
+
+\section*{What is imported}
+
+The first file contains the theorem for squared paper. It rests on the assumed sentence. The second file shows how the theorem for the plane follows from the theorem for squared paper.
+
+\begin{forthel}
+  [read \path{wiedijk/library/graph-theory/paper-colouring.ftl.tex}]
+
+  [read \path{wiedijk/library/geometry/coloured-countries.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 15] [checktime 3]
+\end{forthel}
+
+
+\section*{The theorem}
+
+The class $R$ may be infinite. The colouring is a map $c$ with values in $\{0,1,2,3\}$.
+
+\begin{forthel}
+  Let $U,V$ denote sets. Let $R$ denote classes. Let $c$ denote maps.
+
+  \begin{theorem}[FourColorTheorem]
+    Assume that every element of $R$ is a country. Assume that for all $U,V$ if $U,V \in R$ and $U \neq V$ then $U$ is disjoint from $V$.
+    Then there exists a map $c$ such that for all $U$ if $U \in R$ then $U \in \dom(c)$ and $c(U) \in \qfc$ and for all $V$ if $V \in R$ and $V \in \dom(c)$ and $\qngb{U}{V}{R}$ then $c(U) \neq c(V)$.
+  \end{theorem}
+  \begin{proof}
+    (1) $\qfam{R}$ (by SeparateCountries).
+    [prover vampire]
+    (2) $\qfc$ suffices on paper (by FourOnPaper).
+    Take a map $c$ such that $\qcfm{c}{R}$ (by 1, 2, CountriesColourable).
+    [prover eprover]
+    (3) For all $U$ if $U \in R$ then $U \in \dom(c)$ and $c(U) \in \qfc$ and for all $V$ if $V \in R$ and $V \in \dom(c)$ and $\qngb{U}{V}{R}$ then $c(U) \neq c(V)$ (by ColoursFamily).
+
+    [unfold off]
+    Hence the thesis (by 3).
+    [unfold on]
+  \end{proof}
+\end{forthel}
+\end{document}

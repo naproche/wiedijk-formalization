@@ -1,0 +1,876 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Roots of Polynomials and Divisors of Radical Polynomials}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $g$ be a monic polynomial of degree $d$ over $\mathbb{C}$ without multiple
+roots, and let $p$ be a polynomial of degree less than $d$ that vanishes at
+every root of $g$. Then $p = 0$ (\emph{VanishingPolynomial}). The proof is an
+induction on $d$: one takes a root $w$ of $g$ and divides $g$ and $p$ by
+$x - w$. It needs the fundamental theorem of algebra. To keep the analysis
+behind that theorem out of the files that follow, the theorem appears here as
+a hypothesis: $\arhr{m}$ says that every monic polynomial of degree $m + 1$ has
+a complex root.
+
+A polynomial $g$ is \emph{free of squares} if it is not of the form
+$(x - w)^2 h(x)$. Every polynomial that divides $x^n - a^n$ with $a \neq \czero$
+and $n \neq 0$ is free of squares (\emph{RadicalSquarefree}). For
+$x^n - w^n = (x - w)\,S(x)$ with $S(w) = n w^{n-1}$, and a factor
+$(x - w)^2$ would give $S(w) = \czero$. The last step uses that two polynomials which
+agree at all points $z \neq w$ agree at $w$ as well
+(\emph{PolynomialVanishesAt}), because polynomials are continuous.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/polynomial-arithmetic.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15] [checktime 10]
+\end{forthel}
+
+
+\section{Linear factors}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $a,b,v,w,x,y,z$ denote complex numbers.
+  Let $f,g,h,p,q,r,s,t,u$ denote complex functions.
+  Let $K$ denote a complex subfield.
+
+  \begin{lemma}[ComplexNumbersField]
+    $\mathbb{C}$ is a complex subfield and $\mathbb{C}$ is conjugation closed.
+  \end{lemma}
+  \begin{proof}
+    Take a class $A$ such that $A = \mathbb{C}$.
+
+    (1) For all complex numbers $u$ we have $u \in A$ (by ComplexNumber).
+
+    (2) $A \subseteq \mathbb{C}$ (by SubclassReflexive).
+
+    (3) $\czero \in A$ and $\cone \in A$ (by 1, ConstantsComplex).
+
+    (4) For all complex numbers $u,v$ if $u \in A$ and $v \in A$ then $\cadd{u}{v} \in A$ and $\cmul{u}{v} \in A$ (by 1, ComplexClosed).
+
+    (5) For all complex numbers $u$ if $u \in A$ then $\cneg{u} \in A$ (by 1, NegativeComplex).
+
+    (6) For all complex numbers $u,v$ if $u \in A$ and $\cmul{u}{v} = \cone$ then $v \in A$ (by 1).
+
+    Hence $A$ is a complex subfield (by ComplexSubfield, 2, 3, 4, 5, 6).
+    For all complex numbers $u$ if $u \in A$ then $\arcj{u} \in A$ (by 1, ConjugateComplex).
+    Hence $A$ is conjugation closed (by Selfconjugate).
+  \end{proof}
+
+  \begin{lemma}[PolynomialOverComplex]
+    $\mathbb{C}$ is a complex subfield and (if $\arpol{p}{m}{K}$ then $\arpol{p}{m}{\mathbb{C}}$)
+    and (if $\armon{p}{m}{K}$ then $\armon{p}{m}{\mathbb{C}}$) and (if $\arpo{p}{K}$ then $\arpo{p}{\mathbb{C}}$).
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+
+    (1) For all complex sequences $c$ if $c$ has coefficients in $K$ then $c$ has coefficients in $\mathbb{C}$.
+
+    Proof.
+    Let $c$ be a complex sequence.
+    $c(i) \in \mathbb{C}$ for all natural numbers $i$ (by ComplexSequence).
+    Hence the thesis (by CoefficientsIn).
+    Qed.
+
+    (2) If $\armon{p}{m}{K}$ then $\armon{p}{m}{\mathbb{C}}$.
+
+    Proof.
+    Assume $\armon{p}{m}{K}$.
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$ and $c(0) = \cone$
+    and $p(z) = \cpoly{c}{m + 1}{z}$ for all complex numbers $z$ (by MonicOver).
+    $c$ has coefficients in $\mathbb{C}$ (by 1).
+    Hence the thesis (by MonicOver).
+    Qed.
+
+    (3) For all natural numbers $n$ if $\arpol{p}{n}{K}$ then $\arpol{p}{n}{\mathbb{C}}$.
+
+    Proof.
+    Let $n$ be a natural number.
+    Assume $\arpol{p}{n}{K}$.
+    Take a complex sequence $c$ such that $c$ has coefficients in $K$
+    and $p(z) = \cpoly{c}{n}{z}$ for all complex numbers $z$ (by PolynomialOverField).
+    $c$ has coefficients in $\mathbb{C}$ (by 1).
+    Hence the thesis (by PolynomialOverField).
+    Qed.
+
+    (4) If $\arpo{p}{K}$ then $\arpo{p}{\mathbb{C}}$.
+
+    Proof.
+    Assume $\arpo{p}{K}$.
+    Take a natural number $n$ such that $\arpol{p}{n}{K}$ (by RingElement).
+    $\arpol{p}{n}{\mathbb{C}}$ (by 3).
+    Hence the thesis (by RingElement).
+    Qed.
+  \end{proof}
+
+  \begin{definition}[LinearFactorOf]
+    $\arlf{p}{w}{q}$ iff $p(z) = \cmul{\csub{z}{w}}{q(z)}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{lemma}[LinearFunctionExists]
+    $1$ is a natural number and $\mathbb{C}$ is a complex subfield
+    and there exists a complex function $b$ such that $\armon{b}{1}{\mathbb{C}}$ and $\arpo{b}{\mathbb{C}}$
+    and $b(z) = \csub{z}{w}$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    $0$ is a natural number and $1$ is a natural number and $0 + 1 = 1$ and $1 + 1$ is a natural number (by ZeroNatural, OneNatural, ZeroAdd, SuccessorNatural).
+    $\cone$ is a complex number (by ConstantsComplex).
+    Take a complex function $u$ such that $u(z) = \cone$ for all complex numbers $z$ (by ConstantFunctionExists).
+    $\armon{u}{0}{\mathbb{C}}$ (by MonicConstant).
+    $\cneg{w}$ is a complex number (by NegativeComplex).
+
+    $\cneg{w} \in \mathbb{C}$ (by ComplexNumber).
+    Take a complex function $b$ such that $\arhn{b}{u}{\cneg{w}}$ (by HornerFunctionExists).
+    $\armon{b}{0 + 1}{\mathbb{C}}$ (by MonicHorner).
+    Hence $\armon{b}{1}{\mathbb{C}}$.
+    $\arpol{b}{1 + 1}{\mathbb{C}}$ (by MonicPolynomial).
+    Hence $\arpo{b}{\mathbb{C}}$ (by RingElement).
+
+    Let us show that $b(z) = \csub{z}{w}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $b(z) = \cadd{\cmul{z}{u(z)}}{\cneg{w}}$ (by HornerStepOf).
+    $\cmul{z}{\cone} = z$ (by ComplexNeutral).
+    $\csub{z}{w} = \cadd{z}{\cneg{w}}$ (by DifferenceAsSum).
+    End.
+  \end{proof}
+
+  \begin{lemma}[FirstCoefficient]
+    Assume that $0$ is a natural number and $\arpol{r}{0 + 1}{K}$.
+    Then there exists a complex number $\lambda$ such that $\lambda \in K$ and $r(z) = \lambda$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex function $s$ such that $\arpol{s}{0}{K}$
+    and there exists a complex number $\lambda$ such that $\lambda \in K$ and $\arhn{r}{s}{\lambda}$ (by PolynomialPeel).
+    Take a complex number $\lambda$ such that $\lambda \in K$ and $\arhn{r}{s}{\lambda}$.
+
+    Let us show that $r(z) = \lambda$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $s(z) = \czero$ (by PolynomialEmpty).
+    $r(z) = \cadd{\cmul{z}{s(z)}}{\lambda}$ (by HornerStepOf).
+    $\cmul{z}{\czero} = \czero$ and $\cadd{\czero}{\lambda} = \lambda$ (by ComplexZeroLaws).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SingleCoefficient]
+    Assume that $1$ is a natural number and $\arpol{r}{1}{K}$.
+    Then there exists a complex number $\lambda$ such that $\lambda \in K$ and $r(z) = \lambda$ for all complex numbers $z$.
+  \end{lemma}
+  \begin{proof}
+    $0$ is a natural number and $0 + 1 = 1$ (by ZeroNatural, ZeroAdd).
+    Hence the thesis (by FirstCoefficient).
+  \end{proof}
+
+  \begin{lemma}[RemainderVanishes]
+    Let $b$ be a complex function such that $b(z) = \csub{z}{w}$ for all complex numbers $z$.
+    Assume that $\mathbb{C}$ is a complex subfield and $1$ is a natural number and $\arpol{r}{1}{\mathbb{C}}$ and $\ardv{p}{b}{q}{r}$ and $p(w) = \czero$.
+    Then $\arlf{p}{w}{q}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $\lambda$ such that $\lambda \in \mathbb{C}$ and $r(z) = \lambda$ for all complex numbers $z$ (by SingleCoefficient).
+
+    (1) $r(z) = \lambda$ for all complex numbers $z$.
+
+    (2) $\lambda = \czero$.
+
+    Proof.
+    $q(w)$ is a complex number (by FunctionValue).
+    $p(w) = \cadd{\cmul{b(w)}{q(w)}}{r(w)}$ (by DivisionIdentity).
+    $b(w) = \czero$ (by DifferenceComplex).
+    $\cmul{\czero}{q(w)} = \czero$ and $\cadd{\czero}{\lambda} = \lambda$ (by ComplexZeroLaws).
+    Qed.
+
+    Let us show that $p(z) = \cmul{\csub{z}{w}}{q(z)}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $q(z)$ is a complex number and $\csub{z}{w}$ is a complex number (by FunctionValue, DifferenceComplex).
+    $\cmul{\csub{z}{w}}{q(z)}$ is a complex number (by ComplexClosed).
+    $p(z) = \cadd{\cmul{b(z)}{q(z)}}{r(z)}$ (by DivisionIdentity).
+    $r(z) = \czero$ (by 1, 2).
+    $\cadd{\cmul{\csub{z}{w}}{q(z)}}{\czero} = \cmul{\csub{z}{w}}{q(z)}$ (by ComplexNeutral).
+    End.
+
+    Hence the thesis (by LinearFactorOf).
+  \end{proof}
+
+  \begin{theorem}[MonicLinearFactor]
+    Assume that $\mathbb{C}$ is a complex subfield and $\armon{p}{m + 1}{\mathbb{C}}$ and $p(w) = \czero$.
+    Then there exists a complex function $q$ such that $\armon{q}{m}{\mathbb{C}}$ and $\arlf{p}{w}{q}$.
+  \end{theorem}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Take a complex function $b$ such that $\armon{b}{1}{\mathbb{C}}$ and $\arpo{b}{\mathbb{C}}$
+    and $b(z) = \csub{z}{w}$ for all complex numbers $z$ (by LinearFunctionExists).
+    $p$ is monically divided by $b$ with $m$ and $1$ over $\mathbb{C}$ (by MonicDivision).
+    Take a complex function $q$ such that $\armon{q}{m}{\mathbb{C}}$
+    and there exists a complex function $r$ such that $\arpol{r}{1}{\mathbb{C}}$ and $\ardv{p}{b}{q}{r}$ (by MonicallyDivided).
+    Take a complex function $r$ such that $\arpol{r}{1}{\mathbb{C}}$ and $\ardv{p}{b}{q}{r}$.
+    Hence $\arlf{p}{w}{q}$ (by RemainderVanishes).
+  \end{proof}
+
+  \begin{theorem}[PolynomialLinearFactor]
+    Assume that $\mathbb{C}$ is a complex subfield and $\arpol{p}{m + 1}{\mathbb{C}}$ and $p(w) = \czero$.
+    Then there exists a complex function $q$ such that $\arpol{q}{m}{\mathbb{C}}$ and $\arlf{p}{w}{q}$.
+  \end{theorem}
+  \begin{proof}
+    $1$ is a natural number (by OneNatural).
+    Take a complex function $b$ such that $\armon{b}{1}{\mathbb{C}}$ and $\arpo{b}{\mathbb{C}}$
+    and $b(z) = \csub{z}{w}$ for all complex numbers $z$ (by LinearFunctionExists).
+    $p$ is divided by $b$ with $m$ and $1$ over $\mathbb{C}$ (by PolynomialDivision).
+    Take a complex function $q$ such that $\arpol{q}{m}{\mathbb{C}}$
+    and there exists a complex function $r$ such that $\arpol{r}{1}{\mathbb{C}}$ and $\ardv{p}{b}{q}{r}$ (by Divided).
+    Take a complex function $r$ such that $\arpol{r}{1}{\mathbb{C}}$ and $\ardv{p}{b}{q}{r}$.
+    Hence $\arlf{p}{w}{q}$ (by RemainderVanishes).
+  \end{proof}
+
+  \begin{lemma}[LinearMultipleExists]
+    $\mathbb{C}$ is a complex subfield and there exists a complex function $r$ such that $\arlf{r}{w}{q}$
+    and (if $\arpo{q}{\mathbb{C}}$ then $\arpo{r}{\mathbb{C}}$).
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    Take a complex function $b$ such that $\armon{b}{1}{\mathbb{C}}$ and $\arpo{b}{\mathbb{C}}$
+    and $b(z) = \csub{z}{w}$ for all complex numbers $z$ (by LinearFunctionExists).
+    Take a complex function $r$ such that $\armu{r}{b}{q}$ (by ProductFunctionExists).
+    For all complex numbers $z$ we have $r(z) = \cmul{b(z)}{q(z)}$ (by PointwiseProductOf).
+    Hence $\arlf{r}{w}{q}$ (by LinearFactorOf).
+    If $\arpo{q}{\mathbb{C}}$ then $\arpo{r}{\mathbb{C}}$ (by RingProduct).
+  \end{proof}
+\end{forthel}
+
+
+\section{Polynomials that vanish at all roots}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $a,b,v,w,x,y,z$ denote complex numbers.
+  Let $f,g,h,p,q,r,s,t,u$ denote complex functions.
+  Let $K$ denote a complex subfield.
+
+  \begin{definition}[SquarefreePolynomial]
+    $g$ is free of squares iff for all complex numbers $w$ and all complex functions $q,h$
+    if $\arpo{h}{\mathbb{C}}$ and $\arlf{g}{w}{q}$ then it is wrong that $\arlf{q}{w}{h}$.
+  \end{definition}
+
+  \begin{lemma}[SquarefreeFactor]
+    Assume that $g$ is free of squares and $\arlf{g}{v}{f}$.
+    Then $f$ is free of squares.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+
+    Let us show that for all complex numbers $w$ and all complex functions $q,h$
+    if $\arpo{h}{\mathbb{C}}$ and $\arlf{f}{w}{q}$ then it is wrong that $\arlf{q}{w}{h}$.
+
+    Let $w$ be a complex number.
+    Let $q,h$ be complex functions.
+    Assume $\arpo{h}{\mathbb{C}}$ and $\arlf{f}{w}{q}$.
+    Assume $\arlf{q}{w}{h}$.
+    Take a complex function $q'$ such that $\arlf{q'}{v}{q}$ (by LinearMultipleExists).
+    Take a complex function $h'$ such that $\arlf{h'}{v}{h}$ and (if $\arpo{h}{\mathbb{C}}$ then $\arpo{h'}{\mathbb{C}}$) (by LinearMultipleExists).
+    $\arpo{h'}{\mathbb{C}}$.
+
+    (1) For all complex numbers $z,X,Y,H$ such that $Y = \cmul{\csub{z}{w}}{H}$
+    ($\csub{z}{w}$ is a complex number and $\csub{z}{v}$ is a complex number and $\cmul{\csub{z}{v}}{H}$ is a complex number
+    and $\cmul{\csub{z}{v}}{Y} = \cmul{\csub{z}{w}}{\cmul{\csub{z}{v}}{H}}$).
+
+    Proof.
+    Let $z,X,Y,H$ be complex numbers such that $Y = \cmul{\csub{z}{w}}{H}$.
+    $\csub{z}{w}$ is a complex number and $\csub{z}{v}$ is a complex number (by DifferenceComplex).
+    $\cmul{\csub{z}{v}}{H}$ is a complex number (by ComplexClosed).
+    $\cmul{\csub{z}{v}}{\cmul{\csub{z}{w}}{H}} = \cmul{\cmul{\csub{z}{v}}{\csub{z}{w}}}{H}$ (by ComplexProductAssociative).
+    $\cmul{\csub{z}{w}}{\cmul{\csub{z}{v}}{H}} = \cmul{\cmul{\csub{z}{w}}{\csub{z}{v}}}{H}$ (by ComplexProductAssociative).
+    $\cmul{\csub{z}{v}}{\csub{z}{w}} = \cmul{\csub{z}{w}}{\csub{z}{v}}$ (by ComplexProductCommutative).
+    Qed.
+
+    (2) $\arlf{g}{w}{q'}$.
+
+    Proof.
+    Let us show that $g(z) = \cmul{\csub{z}{w}}{q'(z)}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $q(z)$ is a complex number and $f(z)$ is a complex number (by FunctionValue).
+    $f(z) = \cmul{\csub{z}{w}}{q(z)}$ (by LinearFactorOf).
+    $\cmul{\csub{z}{v}}{f(z)} = \cmul{\csub{z}{w}}{\cmul{\csub{z}{v}}{q(z)}}$ (by 1).
+    $g(z) = \cmul{\csub{z}{v}}{f(z)}$ and $q'(z) = \cmul{\csub{z}{v}}{q(z)}$ (by LinearFactorOf).
+    End.
+
+    Hence the thesis (by LinearFactorOf).
+    Qed.
+
+    (3) $\arlf{q'}{w}{h'}$.
+
+    Proof.
+    Let us show that $q'(z) = \cmul{\csub{z}{w}}{h'(z)}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $q(z)$ is a complex number and $h(z)$ is a complex number (by FunctionValue).
+    $q(z) = \cmul{\csub{z}{w}}{h(z)}$ (by LinearFactorOf).
+    $\cmul{\csub{z}{v}}{q(z)} = \cmul{\csub{z}{w}}{\cmul{\csub{z}{v}}{h(z)}}$ (by 1).
+    $q'(z) = \cmul{\csub{z}{v}}{q(z)}$ and $h'(z) = \cmul{\csub{z}{v}}{h(z)}$ (by LinearFactorOf).
+    End.
+
+    Hence the thesis (by LinearFactorOf).
+    Qed.
+
+    Contradiction (by SquarefreePolynomial, 2, 3).
+    End.
+
+    Hence the thesis (by SquarefreePolynomial).
+  \end{proof}
+
+  \begin{definition}[RootsAtDegree]
+    $\arhr{m}$ iff for all complex functions $p$ if $\armon{p}{m + 1}{\mathbb{C}}$ then there exists a complex number $z$ such that $p(z) = \czero$.
+  \end{definition}
+
+  \begin{definition}[VanishesAtRoots]
+    $\arvr{p}{g}$ iff for all complex numbers $z$ if $g(z) = \czero$ then $p(z) = \czero$.
+  \end{definition}
+
+  \begin{definition}[VanishingPolynomialFactor]
+    $\arvf{p}{w}{m}$ iff there exists a complex function $f$ such that $\armon{f}{m}{\mathbb{C}}$ and $f$ is free of squares
+    and there exists a complex function $q$ such that $\arpol{q}{m}{\mathbb{C}}$ and $\arvr{q}{f}$ and $\arlf{p}{w}{q}$.
+  \end{definition}
+
+  \begin{lemma}[VanishingStep]
+    Assume that $\mathbb{C}$ is a complex subfield and $\arhr{m}$.
+    Assume $\armon{g}{m + 1}{\mathbb{C}}$ and $g$ is free of squares.
+    Assume $\arpol{p}{m + 1}{\mathbb{C}}$ and $\arvr{p}{g}$.
+    Then there exists a complex number $w$ such that $\arvf{p}{w}{m}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $w$ such that $g(w) = \czero$ (by RootsAtDegree).
+    $p(w) = \czero$ (by VanishesAtRoots).
+    [prover eprover]
+    Take a complex function $f$ such that $\armon{f}{m}{\mathbb{C}}$ and $\arlf{g}{w}{f}$ (by MonicLinearFactor).
+    [prover vampire]
+    $f$ is free of squares (by SquarefreeFactor).
+    [prover eprover]
+    Take a complex function $q$ such that $\arpol{q}{m}{\mathbb{C}}$ and $\arlf{p}{w}{q}$ (by PolynomialLinearFactor).
+    [prover vampire]
+
+    (1) $f(w) \neq \czero$.
+
+    Proof by contradiction.
+    Assume $f(w) = \czero$.
+
+    (a) $m \neq 0$.
+
+    Proof by contradiction.
+    Assume $m = 0$.
+    Then $\armon{f}{0}{\mathbb{C}}$.
+    Hence $f(w) = \cone$ (by MonicConstant).
+    Contradiction (by ComplexOneNotZero).
+    Qed.
+
+    Take a natural number $k$ such that $k = m - 1$ (by Predecessor, a).
+    $k + 1 = m$ (by SubAdd).
+    Hence $\armon{f}{k + 1}{\mathbb{C}}$.
+    [prover eprover]
+    Take a complex function $h$ such that $\armon{h}{k}{\mathbb{C}}$ and $\arlf{f}{w}{h}$ (by MonicLinearFactor).
+
+    [prover vampire]
+    $k + 1$ is a natural number and $\arpol{h}{k + 1}{\mathbb{C}}$ (by MonicPolynomial).
+    Hence $\arpo{h}{\mathbb{C}}$ (by RingElement).
+    Contradiction (by SquarefreePolynomial).
+    Qed.
+
+    (2) $\arvr{q}{f}$.
+
+    Proof.
+    Let us show that for all complex numbers $z$ if $f(z) = \czero$ then $q(z) = \czero$.
+
+    Let $z$ be a complex number.
+    Assume $f(z) = \czero$.
+    Then $z \neq w$ (by 1).
+    $\csub{z}{w}$ is a complex number and $\csub{z}{w} \neq \czero$ (by ComplexDifferenceZero).
+    $g(z) = \cmul{\csub{z}{w}}{f(z)}$ and $p(z) = \cmul{\csub{z}{w}}{q(z)}$ (by LinearFactorOf).
+
+    $\cmul{\csub{z}{w}}{\czero} = \czero$ (by ComplexZeroLaws).
+    Hence $p(z) = \czero$ (by VanishesAtRoots).
+    $q(z)$ is a complex number (by FunctionValue).
+    Hence $q(z) = \czero$ (by ComplexZeroProduct).
+    End.
+
+    Hence the thesis (by VanishesAtRoots).
+    Qed.
+
+    Hence $\arvf{p}{w}{m}$ (by VanishingPolynomialFactor).
+  \end{proof}
+
+  \begin{theorem}[VanishingPolynomial]
+    Assume that $\arhr{k}$ for all natural numbers $k$.
+    For all natural numbers $m$ and all complex functions $g,p$
+    if $\armon{g}{m}{\mathbb{C}}$ and $g$ is free of squares and $\arpol{p}{m}{\mathbb{C}}$ and $\arvr{p}{g}$
+    then $p(z) = \czero$ for all complex numbers $z$.
+  \end{theorem}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    Define $A = \{m \in \mathbb{N} \mid \text{for all complex functions } g,p
+      \text{ if } \armon{g}{m}{\mathbb{C}} \text{ and } g \text{ is free of squares and } \arpol{p}{m}{\mathbb{C}} \text{ and } \arvr{p}{g}
+      \text{ then } \arpol{p}{0}{\mathbb{C}}\}$.
+
+    (1) $0 \in A$ (by ZeroNatural).
+
+    (2) For all $m \in A$ we have $m + 1 \in A$.
+
+    Proof.
+    Let $m \in A$.
+    $m$ is a natural number and $m + 1$ is a natural number (by SuccessorNatural).
+
+    Let us show that for all complex functions $g,p$
+    if $\armon{g}{m + 1}{\mathbb{C}}$ and $g$ is free of squares and $\arpol{p}{m + 1}{\mathbb{C}}$ and $\arvr{p}{g}$
+    then $\arpol{p}{0}{\mathbb{C}}$.
+
+    Let $g,p$ be complex functions.
+    Assume $\armon{g}{m + 1}{\mathbb{C}}$ and $g$ is free of squares.
+    Assume $\arpol{p}{m + 1}{\mathbb{C}}$ and $\arvr{p}{g}$.
+    $\arhr{m}$.
+    [prover eprover]
+
+    Take a complex number $w$ such that $\arvf{p}{w}{m}$ (by VanishingStep).
+    [prover vampire]
+    Take a complex function $f$ such that $\armon{f}{m}{\mathbb{C}}$ and $f$ is free of squares
+    and there exists a complex function $q$ such that $\arpol{q}{m}{\mathbb{C}}$ and $\arvr{q}{f}$ and $\arlf{p}{w}{q}$ (by VanishingPolynomialFactor).
+    Take a complex function $q$ such that $\arpol{q}{m}{\mathbb{C}}$ and $\arvr{q}{f}$ and $\arlf{p}{w}{q}$.
+    $\arpol{q}{0}{\mathbb{C}}$.
+
+    Let us show that $p(z) = \czero$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $q(z) = \czero$ (by PolynomialEmpty).
+    $p(z) = \cmul{\csub{z}{w}}{q(z)}$ (by LinearFactorOf).
+    $\csub{z}{w}$ is a complex number (by DifferenceComplex).
+    $\cmul{\csub{z}{w}}{\czero} = \czero$ (by ComplexZeroLaws).
+    End.
+
+    Hence the thesis (by PolynomialEmpty).
+    End. Qed.
+
+    $A$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+
+    Let us show that for all natural numbers $m$ and all complex functions $g,p$
+    if $\armon{g}{m}{\mathbb{C}}$ and $g$ is free of squares and $\arpol{p}{m}{\mathbb{C}}$ and $\arvr{p}{g}$
+    then $p(z) = \czero$ for all complex numbers $z$.
+
+    Let $m$ be a natural number.
+    Let $g,p$ be complex functions.
+    Assume $\armon{g}{m}{\mathbb{C}}$ and $g$ is free of squares and $\arpol{p}{m}{\mathbb{C}}$ and $\arvr{p}{g}$.
+    $m \in A$.
+    Hence $\arpol{p}{0}{\mathbb{C}}$.
+    Hence the thesis (by PolynomialEmpty).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{Polynomials are determined off one point}
+
+\noindent
+Suppose that $p(z) = \czero$ for all $z \neq w$ but $p(w) \neq \czero$. On the
+disc of radius $\lVert w \rVert + 1$ the polynomial $p$ satisfies a Lipschitz
+condition with some constant $L$. With $\delta = \lVert p(w) \rVert$ and
+$\eta = \delta/(L + \delta)$ the point $z = w + \eta$ gives
+$\delta = \lVert p(z) - p(w) \rVert \leq L\eta < \delta$.
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $a,b,v,w,x,y,z$ denote complex numbers.
+  Let $f,g,h,p,q,r,s,t,u$ denote complex functions.
+  Let $K$ denote a complex subfield.
+
+  \begin{lemma}[SmallStepExists]
+    Let $L,D$ be real numbers such that $0 \leq L$ and $0 < D$.
+    Then there exists a real number $\eta$ such that $0 < \eta$ and $\eta \leq 1$ and $L * \eta < D$.
+  \end{lemma}
+  \begin{proof}
+    $0 + D \leq L + D$ (by LessEqAdd).
+    $0 + D = D$ (by ZeroAdd).
+    Take a real number $M$ such that $M = L + D$.
+    $D \leq M$.
+    $0 < M$ (by LessLessEq).
+    $M$ is nonzero and $1/M$ is positive (by ReciprocalPositive).
+    Take a real number $\eta$ such that $\eta = D * (1/M)$.
+    $0 < \eta$ (by PositiveProduct).
+    $M * (1/M) = 1$ (by MulReciprocal).
+
+    (1) $\eta * M = D$.
+
+    Proof.
+    $(D * (1/M)) * M = D * ((1/M) * M)$ (by MulAssociative).
+    $(1/M) * M = M * (1/M)$ (by MulCommutative).
+    $D * 1 = D$ (by MulOne).
+    Qed.
+
+    (2) $\eta \leq 1$.
+
+    Proof.
+    $0 \leq 1/M$ (by LessEq).
+    $(1/M) * D \leq (1/M) * M$ (by LessEqMul).
+    $(1/M) * D = D * (1/M)$ and $(1/M) * M = M * (1/M)$ (by MulCommutative).
+    Qed.
+
+    (3) $L * \eta < D$.
+
+    Proof.
+    $\eta * (L + D) = (\eta * L) + (\eta * D)$ (by Distributive).
+    $0 < \eta * D$ (by PositiveProduct).
+    $0 + (\eta * L) < (\eta * D) + (\eta * L)$ (by LessAdd).
+    $0 + (\eta * L) = \eta * L$ (by ZeroAdd).
+    $(\eta * D) + (\eta * L) = (\eta * L) + (\eta * D)$ (by AddCommutative).
+    $\eta * L = L * \eta$ (by MulCommutative).
+    Qed.
+  \end{proof}
+
+  \begin{theorem}[PolynomialVanishesAt]
+    Assume that $\mathbb{C}$ is a complex subfield and $\arpo{p}{\mathbb{C}}$.
+    Assume $p(z) = \czero$ for all complex numbers $z$ such that $z \neq w$.
+    Then $p(w) = \czero$.
+  \end{theorem}
+  \begin{proof}
+    $p(w)$ is a complex number (by FunctionValue).
+    Assume $p(w) \neq \czero$.
+    Take a natural number $m$ such that $\arpol{p}{m}{\mathbb{C}}$ (by RingElement).
+    Take a complex sequence $c$ such that $c$ has coefficients in $\mathbb{C}$
+    and $p(z) = \cpoly{c}{m}{z}$ for all complex numbers $z$ (by PolynomialOverField).
+
+    $\cabs{w}$ is a real number and $0 \leq \cabs{w}$ (by ModulusReal).
+    Take a real number $R$ such that $R = \cabs{w} + 1$.
+    $\cabs{w} \leq R$ (by LessSuccessor, LessEq).
+    $0 \leq R$ (by LessEqTransitive).
+    Take a real number $L$ such that $L$ controls $c$ up to $m$ within $R$ (by ControlExists).
+    $0 \leq L$ (by Controls).
+
+    $\cabs{p(w)}$ is a real number (by ModulusReal).
+    $0 < \cabs{p(w)}$ (by ModulusPositive).
+    Take a real number $\eta$ such that $0 < \eta$ and $\eta \leq 1$ and $L * \eta < \cabs{p(w)}$ (by SmallStepExists).
+    $(\eta,0)$ is a complex number (by ComplexIntro).
+    Take a complex number $z$ such that $z = \cadd{w}{(\eta,0)}$ (by ComplexClosed).
+    $z = \cadd{(\eta,0)}{w}$ (by ComplexSumCommutative).
+    $\csub{z}{w} = (\eta,0)$ (by DifferenceComplex).
+
+    (1) $\cabs{(\eta,0)} = \eta$.
+
+    Proof.
+    $0 \leq \eta$ (by LessEq).
+    $(\eta * \eta) + (0 * 0) = \eta * \eta$ (by MulZero, AddZero).
+    Hence the thesis (by ModulusUnique).
+    Qed.
+
+    (2) $z \neq w$.
+
+    Proof by contradiction.
+    Assume $z = w$.
+    $\csub{w}{w} = \czero$ (by DifferenceComplex).
+    Hence $(\eta,0) = \czero$.
+    $\czero = (0,0)$ (by ComplexConstants).
+    Hence $\eta = 0$ (by PairEquality).
+    Contradiction (by LessIrreflexive).
+    Qed.
+
+    (3) $\cabs{z} \leq R$.
+
+    Proof.
+    $\cabs{\cadd{w}{(\eta,0)}} \leq \cabs{w} + \cabs{(\eta,0)}$ (by ModulusTriangle).
+    $\cabs{w} + \eta \leq \cabs{w} + 1$ (by LessEqReflexive, LessEqAddBoth).
+    $\cabs{z}$ is a real number (by ModulusReal).
+    Hence the thesis (by LessEqTransitive, 1).
+    Qed.
+
+    $\cpoly{c}{m}{z}$ is a complex number and $\cpoly{c}{m}{w}$ is a complex number (by PolynomialRules).
+    $\csub{\cpoly{c}{m}{z}}{\cpoly{c}{m}{w}}$ is a complex number (by DifferenceComplex).
+    $\cabs{\csub{\cpoly{c}{m}{z}}{\cpoly{c}{m}{w}}} \leq L * \cabs{\csub{z}{w}}$ (by Controls, 3).
+    $\cpoly{c}{m}{z} = \czero$ (by 2).
+    $\cpoly{c}{m}{w} = p(w)$.
+
+    $\czero$ is a complex number (by ConstantsComplex).
+    $\cabs{\csub{\czero}{p(w)}} = \cabs{\csub{p(w)}{\czero}}$ (by ModulusReverse).
+    $\csub{p(w)}{\czero} = p(w)$ (by ComplexZeroLaws).
+    Hence $\cabs{p(w)} \leq L * \eta$ (by 1).
+    Contradiction (by NotLessEq).
+  \end{proof}
+\end{forthel}
+
+
+\section{Divisors of a radical polynomial}
+
+\begin{forthel}
+  Let $d,e,k,l,m,n$ denote natural numbers.
+  Let $a,b,v,w,x,y,z$ denote complex numbers.
+  Let $f,g,h,p,q,r,s,t,u$ denote complex functions.
+  Let $K$ denote a complex subfield.
+
+  \begin{definition}[PowerQuotientOf]
+    $\arpq{s}{w}{n}$ iff $\arpo{s}{\mathbb{C}}$ and $(n + 1,0)$ is a complex number and $s(w) = \cmul{(n + 1,0)}{\cpow{w}{n}}$
+    and $\csub{\cpow{z}{n + 1}}{\cpow{w}{n + 1}} = \cmul{\csub{z}{w}}{s(z)}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{lemma}[PowerQuotientRule]
+    Let $z,w,Z,W,S$ be complex numbers such that $\csub{Z}{W} = \cmul{\csub{z}{w}}{S}$.
+    Then $\cmul{Z}{z}$ is a complex number and $\cmul{W}{w}$ is a complex number and $\cadd{\cmul{z}{S}}{W}$ is a complex number
+    and $\csub{\cmul{Z}{z}}{\cmul{W}{w}} = \cmul{\csub{z}{w}}{\cadd{\cmul{z}{S}}{W}}$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $D$ such that $D = \csub{z}{w}$ (by DifferenceComplex).
+    $\cmul{Z}{z}$ is a complex number and $\cmul{W}{w}$ is a complex number and $\cmul{W}{z}$ is a complex number and $\cmul{z}{S}$ is a complex number (by ComplexClosed).
+    $\cadd{\cmul{z}{S}}{W}$ is a complex number (by ComplexClosed).
+    $\csub{\cmul{Z}{z}}{\cmul{W}{w}} = \cadd{\csub{\cmul{Z}{z}}{\cmul{W}{z}}}{\csub{\cmul{W}{z}}{\cmul{W}{w}}}$ (by DifferenceTelescope).
+
+    $\cmul{\csub{Z}{W}}{z} = \csub{\cmul{Z}{z}}{\cmul{W}{z}}$ (by DifferenceTimes).
+    $\cmul{W}{\csub{z}{w}} = \csub{\cmul{W}{z}}{\cmul{W}{w}}$ (by DifferenceTimes).
+    $\cmul{\cmul{D}{S}}{z} = \cmul{D}{\cmul{S}{z}}$ (by ComplexProductAssociative).
+    $\cmul{S}{z} = \cmul{z}{S}$ and $\cmul{W}{D} = \cmul{D}{W}$ (by ComplexProductCommutative).
+    $\cmul{D}{\cadd{\cmul{z}{S}}{W}} = \cadd{\cmul{D}{\cmul{z}{S}}}{\cmul{D}{W}}$ (by ComplexDistributive).
+  \end{proof}
+
+  \begin{lemma}[PowerQuotientExists]
+    For all natural numbers $n$ there exists a complex function $s$ such that $\arpq{s}{w}{n}$.
+  \end{lemma}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    Define $A = \{n \in \mathbb{N} \mid \text{there exists a complex function } s \text{ such that } \arpq{s}{w}{n}\}$.
+
+    (1) $0 \in A$.
+
+    Proof.
+    $0$ is a natural number and $0 + 1 = 1$ (by ZeroNatural, ZeroAdd).
+    $\cone$ is a complex number and $\cone = (1,0)$ (by ConstantsComplex, ComplexOne).
+    $\cone \in \mathbb{C}$ (by ComplexNumber).
+    Take a complex function $s$ such that $s(z) = \cone$ for all complex numbers $z$ (by ConstantFunctionExists).
+
+    $\arpo{s}{\mathbb{C}}$ (by RingConstant).
+    $(0 + 1,0)$ is a complex number.
+    $\cpow{w}{0} = \cone$ (by ComplexPowerRules).
+    $\cmul{\cone}{\cone} = \cone$ (by ComplexNeutral).
+    Hence $s(w) = \cmul{(0 + 1,0)}{\cpow{w}{0}}$.
+
+    Let us show that $\csub{\cpow{z}{0 + 1}}{\cpow{w}{0 + 1}} = \cmul{\csub{z}{w}}{s(z)}$ for all complex numbers $z$.
+
+    Let $z$ be a complex number.
+    $\cpow{z}{1} = z$ and $\cpow{w}{1} = w$ (by ComplexPowerOne).
+    $\csub{z}{w}$ is a complex number (by DifferenceComplex).
+    $\cmul{\csub{z}{w}}{\cone} = \csub{z}{w}$ (by ComplexNeutral).
+    End.
+
+    Hence $\arpq{s}{w}{0}$ (by PowerQuotientOf).
+    Qed.
+
+    (2) For all $n \in A$ we have $n + 1 \in A$.
+
+    Proof.
+    Let $n \in A$.
+    $n$ is a natural number and $n + 1$ is a natural number and $(n + 1) + 1$ is a natural number (by SuccessorNatural).
+    Take a complex function $s$ such that $\arpq{s}{w}{n}$.
+    $\arpo{s}{\mathbb{C}}$ and $(n + 1,0)$ is a complex number and $s(w) = \cmul{(n + 1,0)}{\cpow{w}{n}}$ (by PowerQuotientOf).
+    Take a complex number $W$ such that $W = \cpow{w}{n + 1}$ (by ComplexPowerRules).
+    $W \in \mathbb{C}$ (by ComplexNumber).
+    Take a complex function $t$ such that $\arhn{t}{s}{W}$ (by HornerFunctionExists).
+    $\arpo{t}{\mathbb{C}}$ (by RingHorner).
+
+    (a) $((n + 1) + 1,0)$ is a complex number and $t(w) = \cmul{((n + 1) + 1,0)}{\cpow{w}{n + 1}}$.
+
+    Proof.
+    $((n + 1) + 1,0)$ is a complex number (by ComplexIntro).
+    $\cpow{w}{n}$ is a complex number (by ComplexPowerRules).
+    $t(w) = \cadd{\cmul{w}{s(w)}}{W}$ (by HornerStepOf).
+    $\cmul{w}{\cmul{(n + 1,0)}{\cpow{w}{n}}} = \cmul{\cmul{(n + 1,0)}{\cpow{w}{n}}}{w}$ (by ComplexProductCommutative).
+    $\cmul{\cmul{(n + 1,0)}{\cpow{w}{n}}}{w} = \cmul{(n + 1,0)}{\cmul{\cpow{w}{n}}{w}}$ (by ComplexProductAssociative).
+
+    $W = \cmul{\cpow{w}{n}}{w}$ (by ComplexPowerRules).
+    Hence $\cmul{w}{s(w)} = \cmul{(n + 1,0)}{W}$.
+    $\cadd{(n + 1,0)}{(1,0)} = ((n + 1) + 1,0)$ and $\cone = (1,0)$ (by RealScalars).
+    $\cone$ is a complex number (by ConstantsComplex).
+    $\cmul{\cadd{(n + 1,0)}{\cone}}{W} = \cadd{\cmul{(n + 1,0)}{W}}{\cmul{\cone}{W}}$ (by ComplexDistributiveRight).
+    $\cmul{\cone}{W} = W$ (by ComplexNeutral).
+    Qed.
+
+    (b) For all complex numbers $z$ we have $\csub{\cpow{z}{(n + 1) + 1}}{\cpow{w}{(n + 1) + 1}} = \cmul{\csub{z}{w}}{t(z)}$.
+
+    Proof.
+    Let $z$ be a complex number.
+    Take a complex number $Z$ such that $Z = \cpow{z}{n + 1}$ (by ComplexPowerRules).
+    $s(z)$ is a complex number (by FunctionValue).
+    $\csub{Z}{W} = \cmul{\csub{z}{w}}{s(z)}$ (by PowerQuotientOf).
+    $\csub{\cmul{Z}{z}}{\cmul{W}{w}} = \cmul{\csub{z}{w}}{\cadd{\cmul{z}{s(z)}}{W}}$ (by PowerQuotientRule).
+    $\cpow{z}{(n + 1) + 1} = \cmul{Z}{z}$ and $\cpow{w}{(n + 1) + 1} = \cmul{W}{w}$ (by ComplexPowerRules).
+    $t(z) = \cadd{\cmul{z}{s(z)}}{W}$ (by HornerStepOf).
+    Qed.
+
+    Hence $\arpq{t}{w}{n + 1}$ (by PowerQuotientOf, a, b).
+    Qed.
+
+    $A$ is a subclass of $\mathbb{N}$ (by Subclass).
+    Hence $A = \mathbb{N}$ (by Induction, 1, 2).
+  \end{proof}
+
+  \begin{definition}[DividesRadical]
+    $\ardr{g}{a}{n}$ iff there exists a complex function $t$ such that $\arpo{t}{\mathbb{C}}$
+    and $\csub{\cpow{z}{n}}{\cpow{a}{n}} = \cmul{g(z)}{t(z)}$ for all complex numbers $z$.
+  \end{definition}
+
+  \begin{lemma}[DoubleRootQuotient]
+    Let $z,w,G,Q,H,T,S$ be complex numbers such that $z \neq w$.
+    Assume $G = \cmul{\csub{z}{w}}{Q}$ and $Q = \cmul{\csub{z}{w}}{H}$ and $\cmul{\csub{z}{w}}{S} = \cmul{G}{T}$.
+    Then $\cmul{H}{T}$ is a complex number and $\csub{z}{w}$ is a complex number and $S = \cmul{\csub{z}{w}}{\cmul{H}{T}}$.
+  \end{lemma}
+  \begin{proof}
+    $\csub{z}{w}$ is a complex number and $\csub{z}{w} \neq \czero$ (by ComplexDifferenceZero).
+    Take a complex number $D$ such that $D = \csub{z}{w}$.
+    $\cmul{H}{T}$ is a complex number (by ComplexClosed).
+    $\cmul{\cmul{D}{Q}}{T} = \cmul{D}{\cmul{Q}{T}}$ (by ComplexProductAssociative).
+    $\cmul{Q}{T}$ is a complex number (by ComplexClosed).
+    $\cmul{D}{S} = \cmul{D}{\cmul{Q}{T}}$.
+    Hence $S = \cmul{Q}{T}$ (by ComplexCancel).
+    $\cmul{\cmul{D}{H}}{T} = \cmul{D}{\cmul{H}{T}}$ (by ComplexProductAssociative).
+  \end{proof}
+
+  \begin{theorem}[RadicalSquarefree]
+    Assume $n \neq 0$ and $a \neq \czero$.
+    Assume that $\ardr{g}{a}{n}$.
+    Then $g$ is free of squares.
+  \end{theorem}
+  \begin{proof}
+    $\mathbb{C}$ is a complex subfield (by ComplexNumbersField).
+    Take a natural number $m$ such that $m = n - 1$ (by Predecessor).
+    $m + 1 = n$ (by SubAdd).
+    Take a complex function $t$ such that $\arpo{t}{\mathbb{C}}$
+    and $\csub{\cpow{z}{n}}{\cpow{a}{n}} = \cmul{g(z)}{t(z)}$ for all complex numbers $z$ (by DividesRadical).
+
+    Let us show that for all complex numbers $w$ and all complex functions $q,h$
+    if $\arpo{h}{\mathbb{C}}$ and $\arlf{g}{w}{q}$ then it is wrong that $\arlf{q}{w}{h}$.
+
+    Let $w$ be a complex number.
+    Let $q,h$ be complex functions.
+    Assume $\arpo{h}{\mathbb{C}}$ and $\arlf{g}{w}{q}$.
+    Assume $\arlf{q}{w}{h}$.
+
+    (1) $\cpow{w}{n}$ is a complex number and $\cpow{a}{n}$ is a complex number and $\cpow{w}{n} = \cpow{a}{n}$.
+
+    Proof.
+    $\cpow{w}{n}$ is a complex number and $\cpow{a}{n}$ is a complex number (by ComplexPowerRules).
+    $q(w)$ is a complex number and $t(w)$ is a complex number (by FunctionValue).
+    $g(w) = \cmul{\csub{w}{w}}{q(w)}$ (by LinearFactorOf).
+    $\csub{w}{w} = \czero$ (by DifferenceComplex).
+    $\cmul{\czero}{q(w)} = \czero$ and $\cmul{\czero}{t(w)} = \czero$ (by ComplexZeroLaws).
+    Hence $\csub{\cpow{w}{n}}{\cpow{a}{n}} = \czero$.
+    Hence the thesis (by ComplexDifferenceZero).
+    Qed.
+
+    Take a complex function $s$ such that $\arpq{s}{w}{m}$ (by PowerQuotientExists).
+    $\arpo{s}{\mathbb{C}}$ and $(m + 1,0)$ is a complex number and $s(w) = \cmul{(m + 1,0)}{\cpow{w}{m}}$ (by PowerQuotientOf).
+    Take a complex function $u$ such that $\armu{u}{h}{t}$ (by ProductFunctionExists).
+    $\arpo{u}{\mathbb{C}}$ (by RingProduct).
+    Take a complex function $v$ such that $\arlf{v}{w}{u}$ and (if $\arpo{u}{\mathbb{C}}$ then $\arpo{v}{\mathbb{C}}$) (by LinearMultipleExists).
+    $\arpo{v}{\mathbb{C}}$.
+
+    (2) For all complex numbers $z$ if $z \neq w$ then $s(z) = v(z)$.
+
+    Proof.
+    Let $z$ be a complex number.
+    Assume $z \neq w$.
+    $q(z)$ is a complex number and $h(z)$ is a complex number and $t(z)$ is a complex number
+    and $s(z)$ is a complex number and $g(z)$ is a complex number (by FunctionValue).
+
+    (a) $\cmul{\csub{z}{w}}{s(z)} = \cmul{g(z)}{t(z)}$.
+
+    Proof.
+    $\csub{\cpow{z}{m + 1}}{\cpow{w}{m + 1}} = \cmul{\csub{z}{w}}{s(z)}$ (by PowerQuotientOf).
+    $\csub{\cpow{z}{n}}{\cpow{a}{n}} = \cmul{g(z)}{t(z)}$.
+    Hence the thesis (by 1).
+    Qed.
+
+    $g(z) = \cmul{\csub{z}{w}}{q(z)}$ and $q(z) = \cmul{\csub{z}{w}}{h(z)}$ (by LinearFactorOf).
+    [prover eprover]
+    $s(z) = \cmul{\csub{z}{w}}{\cmul{h(z)}{t(z)}}$ (by DoubleRootQuotient, a).
+    [prover vampire]
+    $u(z) = \cmul{h(z)}{t(z)}$ (by PointwiseProductOf).
+    $v(z) = \cmul{\csub{z}{w}}{u(z)}$ (by LinearFactorOf).
+    Qed.
+
+    (3) $s(w) = \czero$.
+
+    Proof.
+    $\cone$ is a complex number (by ConstantsComplex).
+    Take a complex number $\nu$ such that $\nu = \cneg{\cone}$ (by NegativeComplex).
+    $\nu \in \mathbb{C}$ (by ComplexNumber).
+    $\cadd{\cone}{\nu} = \czero$ (by NegativeComplex).
+    Take a complex function $v'$ such that $\arsc{v'}{\nu}{v}$ (by ScaledFunctionExists).
+    $\arpo{v'}{\mathbb{C}}$ (by RingMultiple).
+    Take a complex function $r$ such that $\arsm{r}{s}{v'}$ (by SumFunctionExists).
+    $\arpo{r}{\mathbb{C}}$ (by RingSum).
+
+    (a) For all complex numbers $z$ ($v(z)$ is a complex number and $\cmul{\nu}{v(z)}$ is a complex number
+    and $r(z) = \cadd{s(z)}{\cmul{\nu}{v(z)}}$ and $\cadd{v(z)}{\cmul{\nu}{v(z)}} = \czero$).
+
+    Proof.
+    Let $z$ be a complex number.
+    $v(z)$ is a complex number (by FunctionValue).
+    $\cmul{\nu}{v(z)}$ is a complex number (by ComplexClosed).
+    $v'(z) = \cmul{\nu}{v(z)}$ (by PointwiseMultipleOf).
+
+    $r(z) = \cadd{s(z)}{v'(z)}$ (by PointwiseSumOf).
+    $\cmul{\cadd{\cone}{\nu}}{v(z)} = \cadd{\cmul{\cone}{v(z)}}{\cmul{\nu}{v(z)}}$ (by ComplexDistributiveRight).
+    $\cmul{\czero}{v(z)} = \czero$ (by ComplexZeroLaws).
+    $\cmul{\cone}{v(z)} = v(z)$ (by ComplexNeutral).
+    Qed.
+
+    For all complex numbers $z$ such that $z \neq w$ we have $r(z) = \czero$ (by a, 2).
+    [prover eprover]
+    Hence $r(w) = \czero$ (by PolynomialVanishesAt).
+    [prover vampire]
+    $s(w)$ is a complex number (by FunctionValue).
+
+    $\cadd{s(w)}{\cmul{\nu}{v(w)}} = \cadd{v(w)}{\cmul{\nu}{v(w)}}$ (by a).
+    Hence $s(w) = v(w)$ (by ComplexSumCancelRight).
+    $v(w) = \cmul{\csub{w}{w}}{u(w)}$ (by LinearFactorOf).
+    $\csub{w}{w} = \czero$ (by DifferenceComplex).
+    $u(w)$ is a complex number (by FunctionValue).
+    $\cmul{\czero}{u(w)} = \czero$ (by ComplexZeroLaws).
+    Qed.
+
+    (4) $w \neq \czero$.
+
+    Proof by contradiction.
+    Assume $w = \czero$.
+    $\cpow{w}{m}$ is a complex number (by ComplexPowerRules).
+    $\cpow{w}{m + 1} = \cmul{\cpow{w}{m}}{w}$ (by ComplexPowerRules).
+    $\cmul{\cpow{w}{m}}{\czero} = \czero$ (by ComplexZeroLaws).
+    Hence $\cpow{a}{n} = \czero$ (by 1).
+    Contradiction (by ComplexPowerNonzero).
+    Qed.
+
+    $\cpow{w}{m}$ is a complex number and $\cpow{w}{m} \neq \czero$ (by ComplexPowerNonzero, 4).
+
+    (5) $(m + 1,0) \neq \czero$.
+
+    Proof by contradiction.
+    Assume $(m + 1,0) = \czero$.
+    $\czero = (0,0)$ (by ComplexConstants).
+    Hence $m + 1 = 0$ (by PairEquality).
+    Contradiction (by SuccessorNonzero).
+    Qed.
+
+    $\cmul{(m + 1,0)}{\cpow{w}{m}} = \czero$ (by 3).
+    Contradiction (by ComplexZeroProduct, 5).
+    End.
+
+    Hence the thesis (by SquarefreePolynomial).
+  \end{proof}
+\end{forthel}
+
+\end{document}

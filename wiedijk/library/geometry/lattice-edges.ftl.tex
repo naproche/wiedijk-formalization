@@ -1,0 +1,822 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: The Discrete Angles of an Edge on a Grid}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $(u,v)$ and $(w,z)$ be the end points of an edge whose coordinates lie
+on a grid: $u = c + m_1$, $w = c + m_2$ with $m_1, m_2 < N$ and $v = d + n_1$,
+$z = d + n_2$ with $n_1, n_2 < M$. This file computes the grid sum of the
+discrete angles of the edge:
+\[ \gsum{\edgefn{u}{v}{w}{z}}{c}{d}{N}{M} = 2 (u - w) \bigl((v + z) - (2d + M - 1)\bigr) \]
+(\emph{EdgeGrid}), where $\edgefn{u}{v}{w}{z}$ is the plane function
+$(x,y) \mapsto \dan{u}{v}{w}{z}{x}{y}$.
+
+The proof goes row by row. In a row below both end points the discrete
+angle is $\sgn{u - x} - \sgn{w - x}$, and the row sum is
+$\sum_{i<N} \sgn{u - (c + i)} - \sum_{i<N} \sgn{w - (c + i)} = 2(u - w)$;
+in a row above both end points it is $2(w - u)$. The rows between the end
+points cancel in pairs: the discrete angle changes its sign under the point
+reflection $(x,y) \mapsto (u + w - x, v + z - y)$ in the midpoint of the
+edge, and it vanishes left and right of the edge, so the row sums of the
+rows at the heights $y$ and $v + z - y$ are opposite.
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/lattice-grids.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 15]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Discrete angles below, above and beside an edge}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SubSameRight]
+    $(x + z) - (y + z) = x - y$.
+  \end{lemma}
+  \begin{proof}
+    (1) $((x + z) - (y + z)) + (y + z) = x + z$ (by SubAdd).
+    (2) $(x - y) + (y + z) = x + z$.
+    Proof.
+    $(x - y) + (y + z) = ((x - y) + y) + z$ (by AddAssociative).
+    $(x - y) + y = x$ (by SubAdd).
+    Qed.
+    Hence the thesis (by 1, 2, AddCancel).
+  \end{proof}
+
+  \begin{lemma}[SubSameLeft]
+    $(z + x) - (z + y) = x - y$.
+  \end{lemma}
+  \begin{proof}
+    $z + x = x + z$ and $z + y = y + z$ (by AddCommutative).
+    Hence the thesis (by SubSameRight).
+  \end{proof}
+
+  \begin{lemma}[DanBelow]
+    Assume $y < v$ and $y < z$.
+    Then $\dan{u}{v}{w}{z}{x}{y} = \sgn{u - x} - \sgn{w - x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $e$ such that $e = \sgn{u - x} - \sgn{w - x}$.
+    Take a real number $g$ such that $g = \sgn{(u - w) * \dt{u}{v}{w}{z}{x}{y}}$ (by AngleDeterminantReal, SignOf).
+    (1) $\dan{u}{v}{w}{z}{x}{y} = e * g$ (by DiscreteAngleProduct).
+    Case $\sgn{u - x} = \sgn{w - x}$.
+    $e = 0$ (by SubSelf).
+    Hence the thesis (by 1, MulZero).
+    End.
+
+    Case $\sgn{u - x} \neq \sgn{w - x}$.
+    (2) $u - x \neq w - x$ and $(u - x) * (w - x) \leq 0$ (by SignsDiffer).
+    (3) $u \neq w$ (by 2).
+    (4) $0 < (u - w) * \dt{u}{v}{w}{z}{x}{y}$ (by 2, 3, BelowEdge).
+    (5) $g = 1$ (by 4, SignOf).
+    Hence the thesis (by 1, 5, MulOne).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DanAbove]
+    Assume $v < y$ and $z < y$.
+    Then $\dan{u}{v}{w}{z}{x}{y} = \sgn{w - x} - \sgn{u - x}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $e$ such that $e = \sgn{u - x} - \sgn{w - x}$.
+    Take a real number $g$ such that $g = \sgn{(u - w) * \dt{u}{v}{w}{z}{x}{y}}$ (by AngleDeterminantReal, SignOf).
+    (1) $\dan{u}{v}{w}{z}{x}{y} = e * g$ (by DiscreteAngleProduct).
+    (1a) $\sgn{w - x} - \sgn{u - x} = -e$ (by NegSub).
+    Case $\sgn{u - x} = \sgn{w - x}$.
+    $e = 0$ (by SubSelf).
+    $-e = 0$ (by NegZero).
+    Hence the thesis (by 1, 1a, MulZero).
+    End.
+
+    Case $\sgn{u - x} \neq \sgn{w - x}$.
+    (2) $u - x \neq w - x$ and $(u - x) * (w - x) \leq 0$ (by SignsDiffer).
+    (3) $u \neq w$ (by 2).
+    (4) $(u - w) * \dt{u}{v}{w}{z}{x}{y} < 0$ (by 2, 3, AboveEdge).
+    (5) $g = -1$ (by 4, SignOf).
+    (6) $e * (-1) = -e$ (by MulNegative, MulOne).
+    Hence the thesis (by 1, 1a, 5, 6).
+    End.
+  \end{proof}
+
+  \begin{lemma}[DanOutside]
+    Assume ($x < u$ and $x < w$) or ($u < x$ and $w < x$).
+    Then $\dan{u}{v}{w}{z}{x}{y} = 0$.
+  \end{lemma}
+  \begin{proof}
+    $\sgn{u - x} = \sgn{w - x}$.
+    Proof.
+    Case $x < u$ and $x < w$.
+    $0 < u - x$ and $0 < w - x$ (by LessSub).
+    Hence the thesis (by SignOf).
+    End.
+    Case $u < x$ and $w < x$.
+
+    $0 < x - u$ and $0 < x - w$ (by LessSub).
+    $-(x - u) < -0$ and $-(x - w) < -0$ (by NegLess).
+    $u - x = -(x - u)$ and $w - x = -(x - w)$ (by NegSub).
+    $u - x < 0$ and $w - x < 0$ (by NegZero).
+    Hence the thesis (by SignOf).
+    End.
+    Qed.
+    Hence the thesis (by DiscreteAngleSameSide).
+  \end{proof}
+
+  \begin{lemma}[DanReflect]
+    $\dan{u}{v}{w}{z}{(u + w) - x}{(v + z) - y} = -\dan{u}{v}{w}{z}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $x',y'$ such that $x' = (u + w) - x$ and $y' = (v + z) - y$.
+    (1) $u - x' = -(w - x)$ and $w - x' = -(u - x)$.
+    Proof.
+    (1a) $x' = u + (w - x)$ (by AddAssociative).
+    (1b) $x' = w + (u - x)$ (by AddCommutative, AddAssociative).
+
+    (1c) $(u + (w - x)) - u = w - x$ and $(w + (u - x)) - w = u - x$ (by AddSubLeft).
+    (1d) $-(x' - u) = u - x'$ and $-(x' - w) = w - x'$ (by NegSub).
+    Hence the thesis (by 1a, 1b, 1c, 1d).
+    Qed.
+    (2) $v - y' = -(z - y)$ and $z - y' = -(v - y)$.
+
+    Proof.
+    (2a) $y' = v + (z - y)$ (by AddAssociative).
+    (2b) $y' = z + (v - y)$ (by AddCommutative, AddAssociative).
+    (2c) $(v + (z - y)) - v = z - y$ and $(z + (v - y)) - z = v - y$ (by AddSubLeft).
+
+    (2d) $-(y' - v) = v - y'$ and $-(y' - z) = z - y'$ (by NegSub).
+    Hence the thesis (by 2a, 2b, 2c, 2d).
+    Qed.
+    (3) $\dt{u}{v}{w}{z}{x'}{y'} = -\dt{u}{v}{w}{z}{x}{y}$.
+    Proof.
+    (3a) $\dt{u}{v}{w}{z}{x'}{y'} = ((u - x') * (z - y')) - ((v - y') * (w - x'))$ (by AngleDeterminant).
+    (3b) $(u - x') * (z - y') = (w - x) * (v - y)$ (by 1, 2, MulNegNeg).
+
+    (3c) $(v - y') * (w - x') = (z - y) * (u - x)$ (by 1, 2, MulNegNeg).
+    (3d) $(w - x) * (v - y) = (v - y) * (w - x)$ and $(z - y) * (u - x) = (u - x) * (z - y)$ (by MulCommutative).
+    (3e) $\dt{u}{v}{w}{z}{x}{y} = ((u - x) * (z - y)) - ((v - y) * (w - x))$ (by AngleDeterminant).
+    Hence the thesis (by 3a, 3b, 3c, 3d, 3e, NegSub).
+    Qed.
+
+    (4) $\sgn{\dt{u}{v}{w}{z}{x'}{y'}} = -\sgn{\dt{u}{v}{w}{z}{x}{y}}$ (by 3, SignNeg, AngleDeterminantReal).
+    (5) $\abs{\sgn{u - x'} - \sgn{w - x'}} = \abs{\sgn{u - x} - \sgn{w - x}}$.
+    Proof.
+    (5a) $\sgn{u - x'} = -\sgn{w - x}$ and $\sgn{w - x'} = -\sgn{u - x}$ (by 1, SignNeg).
+    (5b) $(-\sgn{w - x}) - (-\sgn{u - x}) = \sgn{u - x} - \sgn{w - x}$.
+
+    Proof.
+    $(-\sgn{w - x}) - (-\sgn{u - x}) = (-\sgn{w - x}) + \sgn{u - x}$ (by NegNeg).
+    Hence the thesis (by AddCommutative).
+    Qed.
+    Hence the thesis (by 5a, 5b).
+    Qed.
+
+    Take real numbers $e,g$ such that $e = \abs{\sgn{u - x} - \sgn{w - x}}$ and $g = \sgn{\dt{u}{v}{w}{z}{x}{y}}$ (by AngleDeterminantReal, SignOf).
+    (6) $\dan{u}{v}{w}{z}{x'}{y'} = e * (-g)$ (by 4, 5, DiscreteAngle).
+    (7) $\dan{u}{v}{w}{z}{x}{y} = e * g$ (by DiscreteAngle).
+    (8) $e * (-g) = -(e * g)$ (by MulNegative).
+    Hence the thesis (by 6, 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Counting signs}
+
+\noindent
+For $u = c + m$ the sum $\sum_{i<n} \sgn{u - (c + i)}$ is $n$ for $n \leq m$
+and $2m + 1 - n$ for $n > m$.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SignTermsExist]
+    There exists a real sequence $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $i$ we have $f(i) = \sgn{u - (c + i)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all $i \in \mathbb{N}$ $\sgn{u - (c + i)}$ is a real number (by SignOf).
+    Define $f(i) = \sgn{u - (c + i)}$ for $i \in \mathbb{N}$.
+    (2) For all natural numbers $i$ $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \dom(f)$ and $f(i)$ is a real number (by 1, 2).
+    (4) $f$ is a real sequence (by 3, RealSequence).
+    (5) For all natural numbers $i$ we have $f(i) = \sgn{u - (c + i)}$ (by 2).
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{definition}[SignTerms]
+    $\sgnseq{u}{c}$ is a real sequence $f$ such that $\dom(f) = \mathbb{N}$ and for all natural numbers $i$ we have $f(i) = \sgn{u - (c + i)}$.
+  \end{definition}
+
+  \begin{lemma}[SignDifference]
+    $\sgn{(c + m) - (c + k)} = \sgn{m - k}$.
+  \end{lemma}
+  \begin{proof}
+    $(c + m) - (c + k) = m - k$ (by SubSameLeft).
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[SignCount]
+    For all natural numbers $n$ (if $n \leq m$ then $\Sum{\sgnseq{c + m}{c}}{n} = n$) and (if $m < n$ then $\Sum{\sgnseq{c + m}{c}}{n} = ((2 * m) + 1) - n$).
+  \end{lemma}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number.
+    (0) $\sgnseq{c + m}{c}$ is a real sequence (by SignTerms).
+
+    Case $n = 0$.
+    (1) $\Sum{\sgnseq{c + m}{c}}{0} = 0$ (by 0, SumZero).
+    (2) $0 \leq m$ (by NaturalNonnegative).
+    (3) It is wrong that $m < 0$ (by 2, NotLessEq).
+    Hence the thesis (by 1, 3).
+    End.
+
+    Case $n \neq 0$.
+    Take a natural number $k$ such that $k = n - 1$ (by Predecessor).
+    (1) $n = k + 1$ (by SubAdd).
+    (2) $k < n$ (by 1, LessSuccessor).
+    (3) $k \prec n$ (by 2, InductionOrder).
+    (4) (If $k \leq m$ then $\Sum{\sgnseq{c + m}{c}}{k} = k$) and (if $m < k$ then $\Sum{\sgnseq{c + m}{c}}{k} = ((2 * m) + 1) - k$) (by 3).
+    (5) $\Sum{\sgnseq{c + m}{c}}{k + 1} = \Sum{\sgnseq{c + m}{c}}{k} + \sgnseq{c + m}{c}(k)$ (by 0, SumSuccessor).
+    (6) $\sgnseq{c + m}{c}(k) = \sgn{m - k}$ (by SignTerms, SignDifference).
+
+    Case $k < m$.
+    (7) $0 < m - k$ (by LessSub).
+    (8) $\sgn{m - k} = 1$ (by 7, SignOf).
+    (9) $\Sum{\sgnseq{c + m}{c}}{n} = k + 1$ (by 1, 4, 5, 6, 8, LessEq).
+    (10) $n \leq m$ (by 1, Discrete).
+    (11) It is wrong that $m < n$ (by 10, NotLessEq).
+    Hence the thesis (by 1, 9, 11).
+    End.
+
+    Case $k = m$.
+    (7) $m - k = 0$ (by SubSelf).
+    (8) $\sgn{m - k} = 0$ (by 7, SignZero).
+    (9) $\Sum{\sgnseq{c + m}{c}}{n} = m$ (by 1, 4, 5, 6, 8, LessEq, AddZero).
+    (10) $m < n$ (by 1, LessSuccessor).
+    (11) It is wrong that $n \leq m$ (by 10, NotLessEq).
+    (12) $((2 * m) + 1) - n = m$.
+
+    Proof.
+    $(2 * m) + 1 = (m + m) + 1$ (by Double).
+    $(m + m) + 1 = m + n$ (by 1, AddAssociative).
+    Hence the thesis (by AddSub).
+    Qed.
+    Hence the thesis (by 9, 11, 12).
+    End.
+
+    Case $m < k$.
+    (7) $m - k < 0$.
+    Proof.
+    $0 < k - m$ (by LessSub).
+    $-(k - m) < -0$ (by NegLess).
+
+    $m - k = -(k - m)$ (by NegSub).
+    Hence the thesis (by NegZero).
+    Qed.
+    (8) $\sgn{m - k} = -1$ (by 7, SignOf).
+    (9) $\Sum{\sgnseq{c + m}{c}}{k} = ((2 * m) + 1) - k$ (by 4).
+
+    (10) $(((2 * m) + 1) - k) + (-1) = ((2 * m) + 1) - n$.
+    Proof.
+    $(((2 * m) + 1) - k) + (-1) = ((2 * m) + 1) - (k + 1)$ (by AddAssociative, NegAdd).
+    Hence the thesis (by 1).
+    Qed.
+
+    (11) $m < n$ (by 1, 2, LessTransitive).
+    (12) It is wrong that $n \leq m$ (by 11, NotLessEq).
+    Hence the thesis (by 1, 5, 6, 8, 9, 10, 12).
+    End.
+    Hence the thesis (by LessTotal).
+    End.
+  \end{proof}
+
+  \begin{lemma}[SignSum]
+    Assume $m < n$.
+    Then $\Sum{\sgnseq{c + m}{c}}{n} = ((2 * m) + 1) - n$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SignCount).
+  \end{proof}
+\end{forthel}
+
+
+\section{The edge function and its rows}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[EdgeFunctionExists]
+    There exists a plane function $D$ such that $\dom(D) = \mathbb{R} \times \mathbb{R}$ and for all real numbers $x,y$ we have $D(x,y) = \dan{u}{v}{w}{z}{x}{y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) For all objects $\xi,\eta$ if $(\xi,\eta) \in \mathbb{R} \times \mathbb{R}$ then $\xi$ and $\eta$ are real numbers and $\dan{u}{v}{w}{z}{\xi}{\eta}$ is a real number.
+    Proof.
+    Let $\xi,\eta$ be objects. Assume $(\xi,\eta) \in \mathbb{R} \times \mathbb{R}$.
+    Then $\xi \in \mathbb{R}$ and $\eta \in \mathbb{R}$ (by ProductComponents).
+    Hence $\xi$ and $\eta$ are real numbers (by Reals).
+    Hence the thesis (by DiscreteAngleReal).
+    Qed.
+
+    Define $D(x,y) = \dan{u}{v}{w}{z}{x}{y}$ for $(x,y)$ in $\mathbb{R} \times \mathbb{R}$.
+    (2) For all real numbers $x,y$ we have $x \in \mathbb{R}$ and $y \in \mathbb{R}$ and $(x,y) \in \mathbb{R} \times \mathbb{R}$ (by Reals, ProductElements).
+    (3) For all real numbers $x,y$ we have $(x,y) \in \dom(D)$ and $D(x,y) = \dan{u}{v}{w}{z}{x}{y}$ (by 2).
+    (4) For all real numbers $x,y$ $D(x,y)$ is a real number (by 3, DiscreteAngleReal).
+    (5) $D$ is a plane function (by 3, 4, PlaneFunction).
+    Hence the thesis (by 3, 5).
+  \end{proof}
+
+  \begin{definition}[EdgeFunction]
+    $\edgefn{u}{v}{w}{z}$ is a plane function $D$ such that $\dom(D) = \mathbb{R} \times \mathbb{R}$ and for all real numbers $x,y$ we have $D(x,y) = \dan{u}{v}{w}{z}{x}{y}$.
+  \end{definition}
+
+  \begin{lemma}[RowBelow]
+    Assume $y < v$ and $y < z$.
+    Assume $m < n$ and $k < n$.
+    Then $\lrsum{\edgefn{c + m}{v}{c + k}{z}}{c}{y}{n} = 2 * ((c + m) - (c + k))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $u,w$ such that $u = c + m$ and $w = c + k$.
+    Take a plane function $D$ such that $D = \edgefn{u}{v}{w}{z}$ (by EdgeFunction).
+    (1) $\lrow{D}{c}{y}$, $\sgnseq{u}{c}$ and $\sgnseq{w}{c}$ are real sequences (by GridRow, SignTerms).
+    (2) For all natural numbers $i$ we have $\lrow{D}{c}{y}(i) = \sgnseq{u}{c}(i) - \sgnseq{w}{c}(i)$.
+    Proof.
+    Let $i$ be a natural number.
+
+    $c + i$ is a real number.
+    $\lrow{D}{c}{y}(i) = D(c + i, y)$ (by GridRow).
+    $D(c + i, y) = \dan{u}{v}{w}{z}{c + i}{y}$ (by EdgeFunction).
+    $\dan{u}{v}{w}{z}{c + i}{y} = \sgn{u - (c + i)} - \sgn{w - (c + i)}$ (by DanBelow).
+    Hence the thesis (by SignTerms).
+    Qed.
+
+    (3) $\lrsum{D}{c}{y}{n} = \Sum{\sgnseq{u}{c}}{n} - \Sum{\sgnseq{w}{c}}{n}$ (by 1, 2, SumSub, RowSum).
+    (4) $\Sum{\sgnseq{u}{c}}{n} = ((2 * m) + 1) - n$ and $\Sum{\sgnseq{w}{c}}{n} = ((2 * k) + 1) - n$ (by SignSum).
+    (5) $(((2 * m) + 1) - n) - (((2 * k) + 1) - n) = 2 * (m - k)$.
+    Proof.
+    $(((2 * m) + 1) - n) - (((2 * k) + 1) - n) = ((2 * m) + 1) - ((2 * k) + 1)$ (by SubCommon).
+
+    $((2 * m) + 1) - ((2 * k) + 1) = (2 * m) - (2 * k)$ (by SubSameRight).
+    Hence the thesis (by SubDistributive).
+    Qed.
+    (6) $(c + m) - (c + k) = m - k$ (by SubSameLeft).
+    Hence the thesis (by 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[RowAbove]
+    Assume $v < y$ and $z < y$.
+    Assume $m < n$ and $k < n$.
+    Then $\lrsum{\edgefn{c + m}{v}{c + k}{z}}{c}{y}{n} = 2 * ((c + k) - (c + m))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $u,w$ such that $u = c + m$ and $w = c + k$.
+    Take a plane function $D$ such that $D = \edgefn{u}{v}{w}{z}$ (by EdgeFunction).
+    (1) $\lrow{D}{c}{y}$, $\sgnseq{u}{c}$ and $\sgnseq{w}{c}$ are real sequences (by GridRow, SignTerms).
+    (2) For all natural numbers $i$ we have $\lrow{D}{c}{y}(i) = \sgnseq{w}{c}(i) - \sgnseq{u}{c}(i)$.
+    Proof.
+    Let $i$ be a natural number.
+
+    $c + i$ is a real number.
+    $\lrow{D}{c}{y}(i) = D(c + i, y)$ (by GridRow).
+    $D(c + i, y) = \dan{u}{v}{w}{z}{c + i}{y}$ (by EdgeFunction).
+    $\dan{u}{v}{w}{z}{c + i}{y} = \sgn{w - (c + i)} - \sgn{u - (c + i)}$ (by DanAbove).
+    Hence the thesis (by SignTerms).
+    Qed.
+
+    (3) $\lrsum{D}{c}{y}{n} = \Sum{\sgnseq{w}{c}}{n} - \Sum{\sgnseq{u}{c}}{n}$ (by 1, 2, SumSub, RowSum).
+    (4) $\Sum{\sgnseq{u}{c}}{n} = ((2 * m) + 1) - n$ and $\Sum{\sgnseq{w}{c}}{n} = ((2 * k) + 1) - n$ (by SignSum).
+    (5) $(((2 * k) + 1) - n) - (((2 * m) + 1) - n) = 2 * (k - m)$.
+    Proof.
+    $(((2 * k) + 1) - n) - (((2 * m) + 1) - n) = ((2 * k) + 1) - ((2 * m) + 1)$ (by SubCommon).
+
+    $((2 * k) + 1) - ((2 * m) + 1) = (2 * k) - (2 * m)$ (by SubSameRight).
+    Hence the thesis (by SubDistributive).
+    Qed.
+    (6) $(c + k) - (c + m) = k - m$ (by SubSameLeft).
+    Hence the thesis (by 3, 4, 5, 6).
+  \end{proof}
+
+  \begin{lemma}[RowOfWindow]
+    Let $p$ be a real number such that $p = c + m$.
+    Assume $p \leq u$ and $p \leq w$ and $(u + w) + 1 = (2 * p) + l$.
+    Then $\lrsum{\edgefn{u}{v}{w}{z}}{c}{y}{m + (l + k)} = \lrsum{\edgefn{u}{v}{w}{z}}{p}{y}{l}$.
+  \end{lemma}
+  \begin{proof}
+    Take a plane function $D$ such that $D = \edgefn{u}{v}{w}{z}$ (by EdgeFunction).
+    (1) For all natural numbers $i$ if $i < m$ then $D(c + i, y) = 0$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < m$.
+    (1a) $c + i < p$ (by LessAdd, AddCommutative).
+    (1b) $c + i < u$ and $c + i < w$ (by 1a, LessLessEq).
+
+    (1c) $\dan{u}{v}{w}{z}{c + i}{y} = 0$ (by 1b, DanOutside).
+    Hence the thesis (by 1c, EdgeFunction).
+    Qed.
+    (2) $u < p + l$ and $w < p + l$.
+    Proof.
+    (2a) $(p + l) + p = (2 * p) + l$.
+    Proof.
+
+    $(p + l) + p = p + (p + l)$ (by AddCommutative).
+    $p + (p + l) = (p + p) + l$ (by AddAssociative).
+    Hence the thesis (by Double).
+    Qed.
+    (2b) $p + (p + l) = (2 * p) + l$ (by 2a, AddCommutative).
+    (2c) $u + w < (u + w) + 1$ (by LessSuccessor).
+    (2d) $u < p + l$.
+
+    Proof.
+    Assume the contrary.
+    Then $p + l \leq u$ (by LessEqTotal).
+    $(p + l) + p \leq u + w$ (by LessEqAddBoth).
+    Hence $(u + w) + 1 \leq u + w$ (by 2a).
+    Contradiction (by 2c, NotLessEq).
+    Qed.
+
+    (2e) $w < p + l$.
+    Proof.
+    Assume the contrary.
+    Then $p + l \leq w$ (by LessEqTotal).
+    $p + (p + l) \leq u + w$ (by LessEqAddBoth).
+    Hence $(u + w) + 1 \leq u + w$ (by 2b).
+
+    Contradiction (by 2c, NotLessEq).
+    Qed.
+    Hence the thesis (by 2d, 2e).
+    Qed.
+    (3) For all natural numbers $i$ if $i < k$ then $D(((c + m) + l) + i, y) = 0$.
+    Proof.
+    Let $i$ be a natural number. Assume $i < k$.
+    (3z) $((c + m) + l) + i = p + (l + i)$ (by AddAssociative).
+
+    (3a) $p + l \leq p + (l + i)$.
+    Proof.
+    $0 \leq i$ (by NaturalNonnegative).
+    $0 + l \leq i + l$ (by LessEqAdd).
+    $l \leq l + i$ (by ZeroAdd, AddCommutative).
+    $l + p \leq (l + i) + p$ (by LessEqAdd).
+    Hence the thesis (by AddCommutative).
+    Qed.
+
+    (3b) $u < p + (l + i)$ and $w < p + (l + i)$ (by 2, 3a, LessLessEq).
+    (3c) $\dan{u}{v}{w}{z}{p + (l + i)}{y} = 0$ (by 3b, DanOutside).
+    Hence the thesis (by 3z, 3c, EdgeFunction).
+    Qed.
+    (4) $\rowzero{D}{c}{y}{m}$ and $\rowzero{D}{(c + m) + l}{y}{k}$ (by 1, 3, RowVanishing).
+    Hence the thesis (by 4, RowWindow).
+  \end{proof}
+
+  \begin{lemma}[RowReflect]
+    Assume $(u + w) + 1 = (2 * p) + l$.
+    Then $\lrsum{\edgefn{u}{v}{w}{z}}{p}{(v + z) - y}{l} = -\lrsum{\edgefn{u}{v}{w}{z}}{p}{y}{l}$.
+  \end{lemma}
+  \begin{proof}
+    Take a plane function $D$ such that $D = \edgefn{u}{v}{w}{z}$ (by EdgeFunction).
+    Take a real number $y'$ such that $y' = (v + z) - y$.
+    (1) $\lrow{D}{p}{y}$ and $\lrow{D}{p}{y'}$ are real sequences (by GridRow).
+    (2) For all $i \in \mathbb{N}$ $\lrow{D}{p}{y}(i)$ is a real number (by 1, RealSequence).
+    Define $h(i) = (-1) * \lrow{D}{p}{y}(i)$ for $i \in \mathbb{N}$.
+    (3) For all natural numbers $i$ $i \in \dom(h)$ and $h(i) = (-1) * \lrow{D}{p}{y}(i)$ and $h(i)$ is a real number (by 2).
+    (4) $h$ is a real sequence (by 3, RealSequence).
+
+    (5) For all natural numbers $i,j$ such that $(i + j) + 1 = l$ we have $\lrow{D}{p}{y'}(i) = h(j)$.
+    Proof.
+    Let $i,j$ be natural numbers. Assume $(i + j) + 1 = l$.
+    (5a) $(p + i) + (p + j) = u + w$.
+    Proof.
+    $(p + i) + (p + j) = (p + p) + (i + j)$ (by AddShuffle).
+    $p + p = 2 * p$ (by Double).
+
+    $((2 * p) + (i + j)) + 1 = (2 * p) + l$ (by AddAssociative).
+    Hence the thesis (by AddCancel).
+    Qed.
+    (5b) $p + i = (u + w) - (p + j)$ (by 5a, AddSub).
+    (5c) $\lrow{D}{p}{y'}(i) = \dan{u}{v}{w}{z}{p + i}{y'}$ (by GridRow, EdgeFunction).
+    (5d) $\dan{u}{v}{w}{z}{(u + w) - (p + j)}{(v + z) - y} = -\dan{u}{v}{w}{z}{p + j}{y}$ (by DanReflect).
+    (5e) $\lrow{D}{p}{y}(j) = \dan{u}{v}{w}{z}{p + j}{y}$ (by GridRow, EdgeFunction).
+
+    (5f) $h(j) = -\lrow{D}{p}{y}(j)$ (by 3, MulNegative, MulOne, NegMul, OneMul).
+    Hence the thesis (by 5b, 5c, 5d, 5e, 5f).
+    Qed.
+    (5z) $\revbelow{\lrow{D}{p}{y'}}{h}{l}$ (by 1, 4, 5, ReversedBelow).
+    (6) $\Sum{h}{l} = \Sum{\lrow{D}{p}{y'}}{l}$ (by 1, 4, 5z, SumReverse).
+    (7) $\Sum{h}{l} = (-1) * \Sum{\lrow{D}{p}{y}}{l}$ (by 1, 3, 4, SumScale).
+    (8) $(-1) * \Sum{\lrow{D}{p}{y}}{l} = -\Sum{\lrow{D}{p}{y}}{l}$ (by NegMul, OneMul, Sum).
+    Hence the thesis (by 6, 7, 8, RowSum).
+  \end{proof}
+\end{forthel}
+
+
+\section{The grid sum}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[MiddleRows]
+    Let $p$ be a real number such that $p = c + m$.
+    Let $l'$ be a natural number.
+    Assume $p \leq u$ and $p \leq w$ and $(u + w) + 1 = (2 * p) + l$.
+    Assume $(v + z) + 1 = (2 * q) + l'$.
+    Then $\gsum{\edgefn{u}{v}{w}{z}}{c}{q}{m + (l + k)}{l'} = 0$.
+  \end{lemma}
+  \begin{proof}
+    (0) For all natural numbers $j$ we have $\lrsum{\edgefn{u}{v}{w}{z}}{c}{q + j}{m + (l + k)} = \lrsum{\edgefn{u}{v}{w}{z}}{p}{q + j}{l}$ (by RowOfWindow).
+    Take a plane function $D$ such that $D = \edgefn{u}{v}{w}{z}$ (by EdgeFunction).
+    Take a natural number $N$ such that $N = m + (l + k)$ (by SumNatural).
+    (1) $\lcol{D}{c}{q}{N}$ is a real sequence (by GridColumn).
+    (2) For all natural numbers $j$ we have $\lcol{D}{c}{q}{N}(j) = \lrsum{D}{p}{q + j}{l}$.
+    Proof.
+
+    Let $j$ be a natural number.
+    $q + j$ is a real number.
+    $\lcol{D}{c}{q}{N}(j) = \lrsum{D}{c}{q + j}{N}$ (by GridColumn).
+    (2a) $\lrsum{\edgefn{u}{v}{w}{z}}{c}{q + j}{m + (l + k)} = \lrsum{\edgefn{u}{v}{w}{z}}{p}{q + j}{l}$ (by 0).
+    Hence the thesis (by 2a).
+    Qed.
+
+    (3) For all $i \in \mathbb{N}$ $\lcol{D}{c}{q}{N}(i)$ is a real number (by 1, RealSequence).
+    Define $h(i) = (-1) * \lcol{D}{c}{q}{N}(i)$ for $i \in \mathbb{N}$.
+    (4) For all natural numbers $i$ $i \in \dom(h)$ and $h(i) = (-1) * \lcol{D}{c}{q}{N}(i)$ and $h(i)$ is a real number (by 3).
+    (5) $h$ is a real sequence (by 4, RealSequence).
+    (6) For all natural numbers $i,j$ such that $(i + j) + 1 = l'$ we have $\lcol{D}{c}{q}{N}(i) = h(j)$.
+
+    Proof.
+    Let $i,j$ be natural numbers. Assume $(i + j) + 1 = l'$.
+    (6a) $(q + i) + (q + j) = v + z$.
+    Proof.
+    $(q + i) + (q + j) = (q + q) + (i + j)$ (by AddShuffle).
+    $q + q = 2 * q$ (by Double).
+
+    $((2 * q) + (i + j)) + 1 = (2 * q) + l'$ (by AddAssociative).
+    Hence the thesis (by AddCancel).
+    Qed.
+    (6b) $q + i = (v + z) - (q + j)$ (by 6a, AddSub).
+    (6c) $\lrsum{D}{p}{(v + z) - (q + j)}{l} = -\lrsum{D}{p}{q + j}{l}$ (by RowReflect).
+    (6d) $\lcol{D}{c}{q}{N}(i) = \lrsum{D}{p}{q + i}{l}$ and $\lcol{D}{c}{q}{N}(j) = \lrsum{D}{p}{q + j}{l}$ (by 2).
+
+    (6e) $h(j) = -\lcol{D}{c}{q}{N}(j)$ (by 4, NegMul, OneMul).
+    Hence the thesis (by 6b, 6c, 6d, 6e).
+    Qed.
+    (6z) $\revbelow{\lcol{D}{c}{q}{N}}{h}{l'}$ (by 1, 5, 6, ReversedBelow).
+    (7) $\Sum{h}{l'} = \Sum{\lcol{D}{c}{q}{N}}{l'}$ (by 1, 5, 6z, SumReverse).
+    (8) $\Sum{h}{l'} = (-1) * \Sum{\lcol{D}{c}{q}{N}}{l'}$ (by 1, 4, 5, SumScale).
+    (9) $\Sum{\lcol{D}{c}{q}{N}}{l'}$ is a real number (by 1, Sum).
+
+    (10) $\Sum{\lcol{D}{c}{q}{N}}{l'} = 0$.
+    Proof.
+    Take a real number $S$ such that $S = \Sum{\lcol{D}{c}{q}{N}}{l'}$ (by 9).
+    $S = (-1) * S$ (by 7, 8).
+    $(-1) * S = -S$ (by NegMul, OneMul).
+    $S + S = 0$ (by AddNegative).
+
+    $2 * S = 0$ (by Double).
+    Assume the contrary.
+    $2 \neq 0$ (by TwoPositive, LessIrreflexive).
+    $2 * S \neq 0$ (by ProductNonzeroReal).
+    Contradiction.
+    Qed.
+    Hence the thesis (by 10, GridSum).
+  \end{proof}
+
+  \begin{lemma}[WindowExists]
+    Let $N$ be a natural number.
+    Assume $m < N$ and $k < N$.
+    Then there exist natural numbers $a',l',r'$ such that $N = a' + (l' + r')$ and $a' \leq m$ and $a' \leq k$ and $(m + k) + 1 = (2 * a') + l'$.
+  \end{lemma}
+  \begin{proof}
+    Case $m \leq k$.
+    Take a natural number $l$ such that $l = k - m$ (by DifferenceNatural).
+    (1) $k = m + l$ (by AddSubCancel).
+    (2) $k + 1 \leq N$ (by Discrete).
+    Take a natural number $r$ such that $r = N - (k + 1)$ (by 2, SuccessorNatural, DifferenceNatural).
+
+    (3) $N = (k + 1) + r$ (by AddSubCancel).
+    (4) $l + 1$ is a natural number (by SuccessorNatural).
+    (5) $N = m + ((l + 1) + r)$.
+    Proof.
+    $k + 1 = m + (l + 1)$ (by 1, AddAssociative).
+
+    $(m + (l + 1)) + r = m + ((l + 1) + r)$ (by AddAssociative).
+    Hence the thesis (by 3).
+    Qed.
+    (6) $(m + k) + 1 = (2 * m) + (l + 1)$.
+    Proof.
+    $m + k = (m + m) + l$ (by 1, AddAssociative).
+
+    $((m + m) + l) + 1 = (m + m) + (l + 1)$ (by AddAssociative).
+    Hence the thesis (by Double).
+    Qed.
+    (7) $m \leq m$ (by LessEqReflexive).
+    Hence the thesis (by 4, 5, 6, 7).
+    End.
+    Case $k < m$.
+
+    (0) $k \leq m$ (by LessEq).
+    Take a natural number $l$ such that $l = m - k$ (by 0, DifferenceNatural).
+    (1) $m = k + l$ (by AddSubCancel).
+    (2) $m + 1 \leq N$ (by Discrete).
+    Take a natural number $r$ such that $r = N - (m + 1)$ (by 2, SuccessorNatural, DifferenceNatural).
+    (3) $N = (m + 1) + r$ (by AddSubCancel).
+
+    (4) $l + 1$ is a natural number (by SuccessorNatural).
+    (5) $N = k + ((l + 1) + r)$.
+    Proof.
+    $m + 1 = k + (l + 1)$ (by 1, AddAssociative).
+    $(k + (l + 1)) + r = k + ((l + 1) + r)$ (by AddAssociative).
+    Hence the thesis (by 3).
+    Qed.
+
+    (6) $(m + k) + 1 = (2 * k) + (l + 1)$.
+    Proof.
+    $m + k = k + m$ (by AddCommutative).
+    $k + m = (k + k) + l$ (by 1, AddAssociative).
+
+    $((k + k) + l) + 1 = (k + k) + (l + 1)$ (by AddAssociative).
+    Hence the thesis (by Double).
+    Qed.
+    (7) $k \leq k$ (by LessEqReflexive).
+    Hence the thesis (by 0, 4, 5, 6, 7).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[RowCountAlgebra]
+    Let $b',l',r',M$ be real numbers.
+    Assume $s + 1 = (2 * (d + b')) + l'$ and $M = b' + (l' + r')$.
+    Then $s - (((2 * d) + M) - 1) = b' - r'$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $A$ such that $A = 2 * d$.
+    (1) $2 * (d + b') = A + (2 * b')$ (by Distributive).
+    (2) $s = ((A + (2 * b')) + l') - 1$ (by 1, AddSub).
+    (3) $s - ((A + M) - 1) = ((A + (2 * b')) + l') - (A + M)$ (by 2, SubCommon).
+    (4a) $(A + (2 * b')) + l' = A + ((2 * b') + l')$ (by AddAssociative).
+    (4b) $(A + ((2 * b') + l')) - (A + M) = ((2 * b') + l') - M$ (by SubSameLeft).
+    (4) $((A + (2 * b')) + l') - (A + M) = ((2 * b') + l') - M$ (by 4a, 4b).
+
+    (5) $(2 * b') + l' = b' + (b' + l')$ (by Double, AddAssociative).
+    (6) $(b' + (b' + l')) - (b' + (l' + r')) = (b' + l') - (l' + r')$ (by SubSameLeft).
+    (7) $(b' + l') - (l' + r') = b' - r'$.
+    Proof.
+    $b' + l' = l' + b'$ (by AddCommutative).
+    Hence the thesis (by SubSameLeft).
+    Qed.
+    Hence the thesis (by 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[EdgeGrid]
+    Let $N,M,m',k'$ be natural numbers.
+    Assume $m < N$ and $k < N$ and $m' < M$ and $k' < M$.
+    Then $\gsum{\edgefn{c + m}{d + m'}{c + k}{d + k'}}{c}{d}{N}{M} = (2 * ((c + m) - (c + k))) * (((d + m') + (d + k')) - (((2 * d) + M) - 1))$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $v,z$ such that $v = d + m'$ and $z = d + k'$.
+    (w0p) $v + z$ is a real number.
+    (w0) For all real numbers $e,f,g$ if $(v + z) + 1 = (2 * (d + e)) + f$ and $M = e + (f + g)$ then $(v + z) - (((2 * d) + M) - 1) = e - g$ (by w0p, RowCountAlgebra).
+    Take natural numbers $a',l',r'$ such that $N = a' + (l' + r')$ and $a' \leq m$ and $a' \leq k$ and $(m + k) + 1 = (2 * a') + l'$ (by WindowExists).
+    Take natural numbers $b',l'',r''$ such that $M = b' + (l'' + r'')$ and $b' \leq m'$ and $b' \leq k'$ and $(m' + k') + 1 = (2 * b') + l''$ (by WindowExists).
+    Take real numbers $p,q$ such that $p = c + a'$ and $q = d + b'$.
+    (w1) $p \leq c + m$ and $p \leq c + k$ (by LessEqAdd, AddCommutative).
+    (w2) $q \leq v$ and $q \leq z$ (by LessEqAdd, AddCommutative).
+    (w3) $((c + m) + (c + k)) + 1 = (2 * p) + l'$.
+
+    Proof.
+    $(c + m) + (c + k) = (c + c) + (m + k)$ (by AddShuffle).
+    $((c + c) + (m + k)) + 1 = (c + c) + ((m + k) + 1)$ (by AddAssociative).
+    $(c + c) + ((2 * a') + l') = ((c + c) + (2 * a')) + l'$ (by AddAssociative).
+    $(c + c) + (2 * a') = 2 * p$ (by Double, Distributive).
+    Hence the thesis.
+    Qed.
+
+    (w4) $(v + z) + 1 = (2 * q) + l''$.
+    Proof.
+    $(d + m') + (d + k') = (d + d) + (m' + k')$ (by AddShuffle).
+    $((d + d) + (m' + k')) + 1 = (d + d) + ((m' + k') + 1)$ (by AddAssociative).
+    $(d + d) + ((2 * b') + l'') = ((d + d) + (2 * b')) + l''$ (by AddAssociative).
+
+    $(d + d) + (2 * b') = 2 * q$ (by Double, Distributive).
+    Hence the thesis.
+    Qed.
+    (w5) $\gsum{\edgefn{c + m}{v}{c + k}{z}}{c}{d}{N}{M} = (2 * ((c + m) - (c + k))) * (b' - r'')$.
+    Proof.
+    (r0) $\gsum{\edgefn{c + m}{v}{c + k}{z}}{c}{q}{a' + (l' + r')}{l''} = 0$ (by w1, w3, w4, MiddleRows).
+    (r1) For all real numbers $y$ if $y < v$ and $y < z$ then $\lrsum{\edgefn{c + m}{v}{c + k}{z}}{c}{y}{N} = 2 * ((c + m) - (c + k))$ (by RowBelow).
+
+    (r2) For all real numbers $y$ if $v < y$ and $z < y$ then $\lrsum{\edgefn{c + m}{v}{c + k}{z}}{c}{y}{N} = 2 * ((c + k) - (c + m))$ (by RowAbove).
+    Take real numbers $u,w$ such that $u = c + m$ and $w = c + k$.
+    Take a plane function $D$ such that $D = \edgefn{u}{v}{w}{z}$ (by EdgeFunction).
+    (1) $\gsum{D}{c}{d}{N}{M} = \gsum{D}{c}{d}{N}{b'} + \gsum{D}{c}{d + b'}{N}{l'' + r''}$ (by GridSplitRows, SumNatural).
+    (2) $\gsum{D}{c}{q}{N}{l'' + r''} = \gsum{D}{c}{q}{N}{l''} + \gsum{D}{c}{q + l''}{N}{r''}$ (by GridSplitRows).
+    (3) $\gsum{D}{c}{q}{N}{l''} = 0$ (by r0).
+
+    (4) $\gsum{D}{c}{d}{N}{b'} = b' * (2 * (u - w))$.
+    Proof.
+    (4a) $\lcol{D}{c}{d}{N}$ is a real sequence (by GridColumn).
+    (4b) For all natural numbers $j$ such that $j < b'$ we have $\lcol{D}{c}{d}{N}(j) = 2 * (u - w)$.
+    Proof.
+    Let $j$ be a natural number. Assume $j < b'$.
+    $d + j < q$ (by LessAdd, AddCommutative).
+
+    $d + j < v$ and $d + j < z$ (by LessLessEq).
+    (4d) $\lrsum{\edgefn{c + m}{v}{c + k}{z}}{c}{d + j}{N} = 2 * ((c + m) - (c + k))$ (by r1).
+    $\lrsum{D}{c}{d + j}{N} = 2 * (u - w)$ (by 4d).
+    Hence the thesis (by GridColumn).
+    Qed.
+
+    (4c) $\constbelow{\lcol{D}{c}{d}{N}}{2 * (u - w)}{b'}$ (by 4a, 4b, ConstantBelow).
+    Hence the thesis (by 4a, 4c, SumConstant, GridSum).
+    Qed.
+    (5) $\gsum{D}{c}{q + l''}{N}{r''} = r'' * (2 * (w - u))$.
+    Proof.
+    (5a) $v < q + l''$ and $z < q + l''$.
+    Proof.
+    (5c) $v + z < (v + z) + 1$ (by LessSuccessor).
+
+    (5d) $v < q + l''$.
+    Proof.
+    Assume the contrary.
+    Then $q + l'' \leq v$ (by LessEqTotal).
+    $(q + l'') + q \leq v + z$ (by LessEqAddBoth).
+
+    $(q + l'') + q = (2 * q) + l''$ (by AddCommutative, AddAssociative, Double).
+    Hence $(v + z) + 1 \leq v + z$.
+    Contradiction (by 5c, NotLessEq).
+    Qed.
+    (5e) $z < q + l''$.
+    Proof.
+    Assume the contrary.
+    Then $q + l'' \leq z$ (by LessEqTotal).
+
+    $q + (q + l'') \leq v + z$ (by LessEqAddBoth).
+    $q + (q + l'') = (2 * q) + l''$ (by AddAssociative, Double).
+    Hence $(v + z) + 1 \leq v + z$.
+    Contradiction (by 5c, NotLessEq).
+    Qed.
+    Hence the thesis (by 5d, 5e).
+    Qed.
+
+    (5b) $\lcol{D}{c}{q + l''}{N}$ is a real sequence (by GridColumn).
+    (5f) For all natural numbers $j$ such that $j < r''$ we have $\lcol{D}{c}{q + l''}{N}(j) = 2 * (w - u)$.
+    Proof.
+    Let $j$ be a natural number. Assume $j < r''$.
+    $q + l'' \leq (q + l'') + j$ (by NaturalNonnegative, LessEqAdd, ZeroAdd, AddCommutative).
+    $v < (q + l'') + j$ and $z < (q + l'') + j$ (by 5a, LessLessEq).
+
+    (5h) $\lrsum{\edgefn{c + m}{v}{c + k}{z}}{c}{(q + l'') + j}{N} = 2 * ((c + k) - (c + m))$ (by r2).
+    $\lrsum{D}{c}{(q + l'') + j}{N} = 2 * (w - u)$ (by 5h).
+    Hence the thesis (by GridColumn).
+    Qed.
+    (5g) $\constbelow{\lcol{D}{c}{q + l''}{N}}{2 * (w - u)}{r''}$ (by 5b, 5f, ConstantBelow).
+    Hence the thesis (by 5b, 5g, SumConstant, GridSum).
+    Qed.
+
+    (6) $(b' * (2 * (u - w))) + (r'' * (2 * (w - u))) = (2 * (u - w)) * (b' - r'')$.
+    Proof.
+    Take a real number $T$ such that $T = 2 * (u - w)$.
+    $2 * (w - u) = -T$ (by NegSub, MulNegative).
+    $r'' * (-T) = -(r'' * T)$ (by MulNegative).
+    $(b' * T) + (-(r'' * T)) = (b' * T) - (r'' * T)$.
+
+    $(b' * T) - (r'' * T) = (b' - r'') * T$ (by SubDistributiveRight).
+    Hence the thesis (by MulCommutative).
+    Qed.
+    (7) $\gsum{\edgefn{c + m}{v}{c + k}{z}}{c}{d}{N}{M} = (2 * ((c + m) - (c + k))) * (b' - r'')$ (by 1, 2, 3, 4, 5, 6, AddZero, ZeroAdd).
+    Hence the thesis (by 7).
+    Qed.
+    (w6a) $(v + z) + 1 = (2 * (d + b')) + l''$ (by w4).
+
+    (w6m) $M = b' + (l'' + r'')$.
+    (w6) $(v + z) - (((2 * d) + M) - 1) = b' - r''$ (by w6a, w6m, w0).
+    Hence the thesis (by w5, w6).
+  \end{proof}
+\end{forthel}
+\end{document}

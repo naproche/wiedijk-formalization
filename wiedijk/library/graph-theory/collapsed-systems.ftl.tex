@@ -1,0 +1,787 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Collapsed Systems}
+\author{Graph Theory}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $N$ be a linked set of vertices of a planar system such that the other vertices
+are linked as well. If $N$ is shrunk to a single vertex, the result is a planar system again.
+Its darts are all darts except the \emph{inner} darts of $N$, i.e. those that lead from $N$ to $N$.
+
+Around the vertices outside $N$ the rotation $s$ is unchanged. Let $x$ be a dart that leads from $N$ to
+the outside. We assume that after $x$ at most one inner dart is met: if the next dart $s(x)$ leads to the outside, it also follows in the new system;
+otherwise we cross the edge $s(x)$ and take the next dart $s(a(s(x)))$, which is assumed to lead to the outside.
+If all faces are triangles, this is always the case.
+
+The proof (Theorem \emph{CollapsePlanar}) removes the inner edges one after the other: edges that are no loops are contracted; a loop with an empty side
+is deleted; any other loop is cut open, and we keep the side that contains the vertices outside $N$.
+
+\begin{forthel}
+  [read \path{wiedijk/library/graph-theory/noncrossing-sets.ftl.tex}]
+
+  [prover eprover]
+
+  [timelimit 10]
+\end{forthel}
+
+
+\section{The rotation around a collapsed set}
+
+Let $N$ be a linked set of vertices whose complement is linked. The aim is to replace $N$ by one vertex and to forget the edges inside of $N$. The new rotation $t$ sends a dart $x$ that leaves $N$ to the next dart that leaves $N$. For our purposes it is enough that this is $s(x)$ or $s(a(s(x)))$.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $B,D,N$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,r,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{definition}[InnerDarts]
+    $\qin{N}{a} = \{x \mid x \in N$ and $x \in \dom(a)$ and $a(x) \in N\}$.
+  \end{definition}
+
+  \begin{definition}[TurnsAround]
+    $t$ turns $x$ around $N$ under $s$ and $a$ iff $x \in \dom(t)$ and $x \in \dom(s)$ and $s(x) \in \dom(a)$ and (($a(s(x)) \notin N$ and $t(x) = s(x)$)
+    or ($a(s(x)) \in N$ and $a(s(x)) \in \dom(s)$ and $s(a(s(x))) \in \dom(a)$ and $a(s(a(s(x)))) \notin N$ and $t(x) = s(a(s(x)))$)).
+  \end{definition}
+
+  \begin{definition}[ShrinksTo]
+    $t$ shrinks $N$ in $D$ under $s$ and $a$ iff $N \subseteq D$ and $D \setminus N$ is linked under $s$ and $a$ and $t$ copies $s$ on $D \setminus N$
+    and for all $x \in N$ if $x \in \dom(a)$ and $a(x) \notin N$ then $t$ turns $x$ around $N$ under $s$ and $a$.
+  \end{definition}
+
+  \begin{lemma}[ShrinksParts]
+    Assume that $t$ shrinks $N$ in $D$ under $s$ and $a$. Then $N \subseteq D$ and $D \setminus N$ is linked under $s$ and $a$ and $t$ copies $s$ on $D \setminus N$.
+  \end{lemma}
+
+  \begin{lemma}[ShrinksTurns]
+    Assume that $t$ shrinks $N$ in $D$ under $s$ and $a$. Let $x \in N$. Assume $x \in \dom(a)$ and $a(x) \notin N$. Then $t$ turns $x$ around $N$ under $s$ and $a$.
+  \end{lemma}
+
+  \begin{lemma}[TurnsPart]
+    Assume that $t$ turns $x$ around $N$ under $r$ and $a$. Let $Y$ be a class such that $Y$ is kept by $r$ and $Y$ is kept by $a$. Assume $x \in Y$. Then $t$ turns $x$ around $N \cap Y$ under $r$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x \in \dom(t)$ and $x \in \dom(r)$ and $r(x) \in \dom(a)$ and $r(x) \in Y$ and $a(r(x)) \in Y$ (by TurnsAround, KeptValue).
+    Case $a(r(x)) \notin N$.
+    (2) $t(x) = r(x)$ (by TurnsAround).
+    (3) $a(r(x)) \notin N \cap Y$ (by Intersection).
+    Hence the thesis (by 1, 2, 3, TurnsAround).
+    End.
+
+    Case $a(r(x)) \in N$.
+    (2) $a(r(x)) \in \dom(r)$ and $r(a(r(x))) \in \dom(a)$ and $a(r(a(r(x)))) \notin N$ and $t(x) = r(a(r(x)))$ (by TurnsAround).
+    (3) $a(r(x)) \in N \cap Y$ and $a(r(a(r(x)))) \notin N \cap Y$ (by 1, 2, Intersection).
+    Hence the thesis (by 1, 2, 3, TurnsAround).
+    End.
+  \end{proof}
+
+  \begin{lemma}[TurnsBridge]
+    Assume $\qsys{D}{s}{a}$. Let $N$ be a subclass of $D$ such that $N$ is kept by $s$. Let $e \in N$. Assume $e \in \dom(a)$ and $a(e) \in N$. Assume that $r$ bridges $e$ and $a(e)$ in $s$ on $D$.
+    Let $x \in N$. Assume $x \neq e$ and $x \neq a(e)$ and $t$ turns $x$ around $N$ under $s$ and $a$. Then $t$ turns $x$ around $N$ under $r$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is kept by $s$ and $a$ reverses $D$ (by SystemParts).
+    (1) $e \in D$ and $x \in D$ and $a(e) \in \dom(a)$ and $a(a(e)) = e$ (by 0, Subclass, ReverseValue).
+    (2) $x \in \dom(s)$ and $x \in \dom(t)$ and $s(x) \in N$ and $s(x) \in D$ and $s(x) \in \dom(a)$ and $a(a(s(x))) = s(x)$ (by 0, 1, KeptValue, Subclass, TurnsAround, ReverseValue).
+    (3) $e,a(e),x \in \dom(s)$ and $x \in \dom(r)$ and (if $s(x) \neq e$ and $s(x) \neq a(e)$ then $r(x) = s(x)$)
+
+    and (if $s(x) = e$ and $s(a(e)) \neq a(e)$ then $r(x) = s(a(e))$) and (if $s(x) = a(e)$ and $s(e) \neq e$ then $r(x) = s(e)$) (by 1, BridgeValue).
+    Case $s(x) = e$ or $s(x) = a(e)$.
+    (4) $a(s(x)) \in N$ (by 1).
+    (5) $a(s(x)) \in \dom(s)$ and $s(a(s(x))) \in \dom(a)$ and $a(s(a(s(x)))) \notin N$ and $t(x) = s(a(s(x)))$ (by 4, TurnsAround).
+    (6) $r(x) = s(a(s(x)))$.
+
+    Proof.
+    Case $s(x) = e$.
+    (a) $s(a(e)) \neq a(e)$ (by 1, 5).
+    Hence the thesis (by 3, a).
+    End.
+
+    Case $s(x) = a(e)$.
+    (a) $s(e) \neq e$ (by 1, 5).
+    Hence the thesis (by 1, 3, a).
+    End.
+    Qed.
+
+    Hence the thesis (by 2, 3, 5, 6, TurnsAround).
+    End.
+    Case $s(x) \neq e$ and $s(x) \neq a(e)$.
+    (4) $r(x) = s(x)$ (by 3).
+    Case $a(s(x)) \notin N$.
+    (5) $t(x) = s(x)$ (by TurnsAround).
+    Hence the thesis (by 2, 3, 4, 5, TurnsAround).
+    End.
+
+    Case $a(s(x)) \in N$.
+    Take an object $z$ such that $z = a(s(x))$.
+    (5) $z \in \dom(s)$ and $s(z) \in \dom(a)$ and $a(s(z)) \notin N$ and $t(x) = s(z)$ (by TurnsAround).
+    (6) $z \in N$ and $z \in D$ and $z \neq e$ and $z \neq a(e)$ (by 1, 2, Subclass).
+    (7) $s(z) \neq e$ and $s(z) \neq a(e)$ (by 1, 5).
+    (8) $z \in \dom(r)$ and $r(z) = s(z)$ (by 6, 7, BridgeValue).
+    Hence the thesis (by 2, 3, 4, 5, 6, 8, TurnsAround).
+    End.
+    End.
+  \end{proof}
+
+  \begin{lemma}[BoundaryDart]
+    Assume $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$. Let $N$ be a nonempty subclass of $D$ such that $N$ is kept by $s$ and $D \setminus N$ is nonempty. Then there exists $x \in N$ such that $x \in \dom(a)$ and $a(x) \notin N$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a$ reverses $D$ (by SystemParts).
+    Assume the contrary.
+    (1) For all $x \in N$ ($x \in \dom(a)$ and $a(x) \in N$) (by 0, ReverseValue, Subclass).
+    (2) $N$ is kept by $a$ (by 1, KeptUnder).
+    (3) $D \subseteq N$ (by 2, ConnectedWhole).
+    Hence a contradiction (by 3, Nonempty, Difference, Subclass).
+  \end{proof}
+
+  \begin{lemma}[CycleLinked]
+    Let $A$ be a cycle of $s$. Then $A$ is linked under $s$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $A$ is nonempty and $A$ is kept by $s$ (by CycleKept).
+    (1) For all classes $Z$ if $Z$ is nonempty and $Z \subseteq A$ and $Z$ is kept by $s$ and $Z$ is closed in $A$ under $a$ then $A \subseteq Z$ (by CycleLeast, SubclassReflexive).
+    Hence the thesis (by 0, 1, LinkedSet).
+  \end{proof}
+\end{forthel}
+
+
+\section{Removing one inner edge}
+
+We contract an inner edge of $N$ that is no loop. The assumptions on $N$ and on $t$ remain true.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e$ denote objects.
+  Let $B,D,N$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,r,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[InnerPart]
+    Assume $\qsys{D}{s}{a}$. Let $N,Y$ be subclasses of $D$ such that $Y$ is kept by $a$ and $D \setminus N \subseteq Y$.
+    Then $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $a$ reverses $D$ (by SystemParts).
+    (1) For all $x \in Y$ if $x \notin \qin{N \cap Y}{a}$ then ($x \in D$ and $x \notin \qin{N}{a}$).
+
+    Proof.
+    Let $x \in Y$. Assume $x \notin \qin{N \cap Y}{a}$.
+    (a) $x \in D$ and $x \in \dom(a)$ and $a(x) \in Y$ (by KeptValue, Subclass).
+    (b) $x \notin \qin{N}{a}$ (by a, InnerDarts, Intersection).
+    Hence the thesis (by a, b).
+    Qed.
+
+    (2) For all $x \in D$ if $x \notin \qin{N}{a}$ then ($x \in Y$ and $x \notin \qin{N \cap Y}{a}$).
+
+    Proof.
+    Let $x \in D$. Assume $x \notin \qin{N}{a}$.
+    (a) $x \in \dom(a)$ and $a(x) \in D$ and $a(a(x)) = x$ (by 0, ReverseValue).
+    (b) $x \notin \qin{N \cap Y}{a}$ (by InnerDarts, Intersection).
+    (c) $x \in Y$.
+
+    Proof.
+    Case $x \notin N$.
+    Hence the thesis (by Difference, Subclass).
+    End.
+    Case $x \in N$.
+
+    (c1) $a(x) \notin N$ (by a, InnerDarts).
+    (c2) $a(x) \in Y$ (by a, c1, Difference, Subclass).
+    Hence the thesis (by a, c2, KeptValue).
+    End.
+    Qed.
+
+    Hence the thesis (by b, c).
+    Qed.
+
+    (3) $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$.
+
+    Proof.
+    (a) $Y \setminus \qin{N \cap Y}{a} \subseteq D \setminus \qin{N}{a}$ (by 1, Difference, Subclass).
+    (b) $D \setminus \qin{N}{a} \subseteq Y \setminus \qin{N \cap Y}{a}$ (by 2, Difference, Subclass).
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (4) $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$.
+
+    Proof.
+    (a) $(N \cap Y) \setminus \qin{N \cap Y}{a} \subseteq N \setminus \qin{N}{a}$ (by 1, Difference, Intersection, Subclass).
+    (b) $N \setminus \qin{N}{a} \subseteq (N \cap Y) \setminus \qin{N \cap Y}{a}$ (by 2, Difference, Intersection, Subclass).
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    Hence the thesis (by 3, 4).
+  \end{proof}
+
+  \begin{lemma}[InnerDart]
+    Assume $e \in \qin{N}{a}$. Then $e \in N$ and $e \in \dom(a)$ and $a(e) \in N$.
+  \end{lemma}
+
+  \begin{lemma}[ShrinkOutside]
+    Assume that $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$. Assume that $r$ bridges $e$ and $a(e)$ in $s$ on $D$.
+    Then $D \setminus N \subseteq D \setminus \unp{e}{a(e)}$ and $D \setminus N$ is linked under $r$ and $a$ and $t$ copies $r$ on $D \setminus N$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D \setminus N$ is linked under $s$ and $a$ and $t$ copies $s$ on $D \setminus N$ (by ShrinksParts).
+    (1) $e \notin D \setminus N$ and $a(e) \notin D \setminus N$ (by InnerDart, Difference).
+    (2) $D \setminus N \subseteq D$ (by Difference, Subclass).
+    (3) $D \setminus N \subseteq D \setminus \unp{e}{a(e)}$ (by 1, 2, PairOutside, Subclass).
+    (4) $D \setminus N$ is kept by $s$ (by 0, LinkedParts).
+    [prover vampire]
+
+    (5) $r$ copies $s$ on $D \setminus N$ (by 1, 2, 4, BridgeCopies).
+    [prover eprover]
+    (6) $D \setminus N$ is linked under $r$ and $a$ (by 0, 5, LinkedCopy).
+    (7) For all $x \in D \setminus N$ ($x \in \dom(r)$ and $x \in \dom(t)$ and $t(x) = r(x)$) (by 0, 5, CopiesOn).
+    (8) $t$ copies $r$ on $D \setminus N$ (by 7, CopiesOn).
+    Hence the thesis (by 3, 6, 8).
+  \end{proof}
+
+  \begin{definition}[SurroundsHole]
+    $Y$ surrounds $N$ in $D$ without $e$ under $r$ and $a$ iff $e \in \dom(a)$ and $Y \subseteq D \setminus \unp{e}{a(e)}$ and $Y$ is kept by $r$ and $Y$ is kept by $a$ and $D \setminus N \subseteq Y$.
+  \end{definition}
+
+  \begin{lemma}[ShrinkStep]
+    Assume $\qsys{D}{s}{a}$ and $N$ is kept by $s$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$. Assume that $r$ bridges $e$ and $a(e)$ in $s$ on $D$
+    and $Y$ surrounds $N$ in $D$ without $e$ under $r$ and $a$. Then $t$ shrinks $N \cap Y$ in $Y$ under $r$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $N \subseteq D$ (by ShrinksParts).
+    (I) $e \in N$ and $a(e) \in N$ (by InnerDart).
+    (S) $Y \subseteq D \setminus \unp{e}{a(e)}$ and $Y$ is kept by $r$ and $Y$ is kept by $a$ and $D \setminus N \subseteq Y$ (by SurroundsHole).
+    [prover vampire]
+    (1) $D \setminus N$ is linked under $r$ and $a$ and $t$ copies $r$ on $D \setminus N$ (by ShrinkOutside).
+    [prover eprover]
+    (2) $Y \setminus (N \cap Y) = D \setminus N$.
+
+    Proof.
+    (a) $Y \setminus (N \cap Y) \subseteq D \setminus N$ (by S, Difference, Intersection, PairOutside, Subclass).
+    (b) $D \setminus N \subseteq Y \setminus (N \cap Y)$ (by S, Difference, Intersection, Subclass).
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (3) $N \cap Y \subseteq Y$ (by Intersection, Subclass).
+    (4) For all $x \in N \cap Y$ if $x \in \dom(a)$ and $a(x) \notin N \cap Y$ then $t$ turns $x$ around $N \cap Y$ under $r$ and $a$.
+
+    Proof.
+    Let $x \in N \cap Y$. Assume $x \in \dom(a)$ and $a(x) \notin N \cap Y$.
+    (a) $x \in N$ and $x \in Y$ and $x \neq e$ and $x \neq a(e)$ (by S, Intersection, PairOutside, Subclass).
+    (b) $a(x) \notin N$ (by S, a, KeptValue, Intersection).
+    (c) $t$ turns $x$ around $N$ under $s$ and $a$ (by a, b, ShrinksTurns).
+
+    [prover vampire]
+    (d) $t$ turns $x$ around $N$ under $r$ and $a$ (by 0, I, a, c, TurnsBridge).
+    [prover eprover]
+    Hence the thesis (by S, a, d, TurnsPart).
+    Qed.
+
+    Hence the thesis (by 1, 2, 3, 4, ShrinksTo).
+  \end{proof}
+
+  \begin{definition}[ReducesSystem]
+    $r$ reduces $D$ to $Y$ around $N$ without $e$ under $a$ and $t$ iff $Y$ is a set and $e \in \dom(a)$ and $Y \subseteq D \setminus \unp{e}{a(e)}$ and $\qpl{Y}{r}{a}$ and $N \cap Y$ is linked under $r$ and $a$ and $t$ shrinks $N \cap Y$ in $Y$ under $r$ and $a$
+    and $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$.
+  \end{definition}
+
+  \begin{lemma}[ReduceEdge]
+    Assume $\qpl{D}{s}{a}$ and $N$ is linked under $s$ and $a$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$. Assume that $r$ contracts $e$ in $D$ under $s$ and $a$.
+    Then $r$ reduces $D$ to $D \setminus \unp{e}{a(e)}$ around $N$ without $e$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by PlanarParts).
+    (C) $r$ bridges $e$ and $a(e)$ in $s$ on $D$ and $a(e) \notin \qcy{s}{e}$ (by Contracts).
+    (I) $e \in N$ and $a(e) \in N$ (by InnerDart).
+    (1) $N \subseteq D$ and $N$ is nonempty and $N$ is kept by $s$ and $D \setminus N$ is nonempty (by ShrinksParts, LinkedParts).
+    Take a set $Y$ such that $Y = D \setminus \unp{e}{a(e)}$ (by 0, IntersectionSet).
+    (2) $e \in D$ and $a(a(e)) = e$ (by 0, 1, I, Subclass, ReverseValue).
+    (3) $Y$ is kept by $r$ and $Y$ is kept by $a$ (by 0, 2, C, BridgeSystem, SystemParts).
+    (4) $D \setminus N \subseteq Y$ (by C, ShrinkOutside).
+
+    Take $x \in N$ such that $x \in \dom(a)$ and $a(x) \notin N$ (by 0, 1, BoundaryDart).
+    (5) $x \neq e$ and $x \neq a(e)$ and $x \in D$ (by 1, 2, I, Subclass).
+    (E) $D \setminus \unp{e}{a(e)}$ is nonempty (by 5, PairOutside, Nonempty).
+    (6) $\qpl{Y}{r}{a}$ (by C, E, 2, ContractPlanar).
+    (S) $Y$ surrounds $N$ in $D$ without $e$ under $r$ and $a$ (by 3, 4, SubclassReflexive, SurroundsHole).
+    [prover vampire]
+    (7) $t$ shrinks $N \cap Y$ in $Y$ under $r$ and $a$ (by C, 0, 1, S, ShrinkStep).
+    [prover eprover]
+    (8) $N \cap Y = N \setminus \unp{e}{a(e)}$.
+
+    Proof.
+    (a) $N \cap Y \subseteq N \setminus \unp{e}{a(e)}$ (by Intersection, PairOutside, Subclass).
+    (b) $N \setminus \unp{e}{a(e)} \subseteq N \cap Y$ (by 1, Intersection, PairOutside, Subclass).
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (9) $N \setminus \unp{e}{a(e)}$ is nonempty (by 5, PairOutside, Nonempty).
+    (10) $e$ is inside $N$ under $a$ (by 9, I, InnerEdge).
+    [prover vampire]
+    (11) $N \setminus \unp{e}{a(e)}$ is linked under $r$ and $a$ (by 0, 1, 10, LinkedContract).
+    [prover eprover]
+    (12) $Y \subseteq D$ (by PairOutside, Subclass).
+    (13) $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$ (by 0, 1, 3, 4, 12, InnerPart).
+    Hence the thesis (by 6, 7, 8, 11, 13, SubclassReflexive, ReducesSystem).
+  \end{proof}
+\end{forthel}
+
+
+\section{Removing a loop}
+
+If all inner edges are loops, then $N$ is a single vertex. A loop whose dart $a(e)$ is followed by $e$ is omitted. Any other loop separates the system into two parts, and we keep the part that contains the complement of $N$.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e,d$ denote objects.
+  Let $B,D,M,N$ denote classes. Let $X,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,r,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[OmitIsBridge]
+    Assume that $s$ permutes $D$ and $x,y \in D$ and $x \neq y$ and $r$ omits $x$ and $y$ from $s$ on $D$ and $y \in \dom(s)$ and $s(y) = x$. Then $r$ bridges $x$ and $y$ in $s$ on $D$.
+  \end{lemma}
+  \begin{proof}
+    (0) $x,y \in \dom(s)$ (by PermutesInjective).
+    (1) $s(x) \neq x$ (by 0, PermutesInjective).
+    (2) For all $u \in D$ if $u \neq x$ and $u \neq y$ then ($u \in \dom(s)$ and $u \in \dom(r)$ and $s(u) \neq x$ and (if $s(u) \neq y$ then $r(u) = s(u)$) and (if $s(u) = y$ then $r(u) = s(x)$)).
+
+    Proof.
+    Let $u \in D$. Assume $u \neq x$ and $u \neq y$.
+    (a) $u \in \dom(s)$ and $u \in \dom(r)$ (by OmitValue).
+    (b) $s(u) \neq x$ (by PermutesInjective).
+    (c) If $s(u) \neq y$ then $r(u) = s(u)$ (by b, OmitValue).
+    (d) If $s(u) = y$ then $r(u) = s(x)$ (by OmitValue).
+    Hence the thesis (by a, b, c, d).
+    Qed.
+
+    Hence the thesis (by 0, 1, 2, BridgesPair).
+  \end{proof}
+
+  \begin{lemma}[OmitRestrict]
+    Assume that $r$ omits $x$ and $y$ from $s$ on $D$. Let $N$ be a subclass of $D$. Then $r$ omits $x$ and $y$ from $s$ on $N$.
+  \end{lemma}
+
+  \begin{lemma}[ReduceShort]
+    Assume $\qpl{D}{s}{a}$ and $N$ is a cycle of $s$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$ and $a(e) \in \dom(s)$ and $s(a(e)) = e$.
+    Assume that $r$ omits $e$ and $a(e)$ from $s$ on $D$. Then $r$ reduces $D$ to $D \setminus \unp{e}{a(e)}$ around $N$ without $e$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $\qcon{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by PlanarParts).
+    (I) $e \in N$ and $a(e) \in N$ (by InnerDart).
+    (1) $N \subseteq D$ and $N$ is a nonempty set and $N$ is kept by $s$ and $D \setminus N$ is nonempty (by ShrinksParts, LinkedParts, CycleKept).
+    Take a set $Y$ such that $Y = D \setminus \unp{e}{a(e)}$ (by 0, IntersectionSet).
+    (2) $e \in D$ and $a(e) \in D$ and $a(a(e)) = e$ and $e \neq a(e)$ (by 0, 1, I, Subclass, ReverseValue).
+
+    (C) $r$ bridges $e$ and $a(e)$ in $s$ on $D$ (by 0, 2, OmitIsBridge).
+    (3) $Y$ is kept by $r$ and $Y$ is kept by $a$ (by 0, 2, C, BridgeSystem, SystemParts).
+    (4) $D \setminus N \subseteq Y$ (by C, ShrinkOutside).
+    Take $x \in N$ such that $x \in \dom(a)$ and $a(x) \notin N$ (by 0, 1, BoundaryDart).
+    (5) $x \neq e$ and $x \neq a(e)$ and $x \in D$ (by 1, 2, I, Subclass).
+    (6) $\qpl{Y}{r}{a}$.
+
+    Proof.
+    (a) $e$ is removable from $D$ under $s$ and $a$ (by 2, Removable).
+    (b) $D \setminus \unp{e}{a(e)}$ is nonempty (by 5, PairOutside, Nonempty).
+    Hence the thesis (by a, b, DeletePlanar).
+    Qed.
+
+    (S) $Y$ surrounds $N$ in $D$ without $e$ under $r$ and $a$ (by 3, 4, SubclassReflexive, SurroundsHole).
+    [prover vampire]
+    (7) $t$ shrinks $N \cap Y$ in $Y$ under $r$ and $a$ (by C, 0, 1, S, ShrinkStep).
+    [prover eprover]
+    (8) $N \cap Y = N \setminus \unp{e}{a(e)}$.
+
+    Proof.
+    (a) $N \cap Y \subseteq N \setminus \unp{e}{a(e)}$ (by Intersection, PairOutside, Subclass).
+    (b) $N \setminus \unp{e}{a(e)} \subseteq N \cap Y$ (by 1, Intersection, PairOutside, Subclass).
+    Hence the thesis (by a, b, Extensionality).
+    Qed.
+
+    (9) $s$ permutes $N$ and $r$ omits $e$ and $a(e)$ from $s$ on $N$ (by 0, 1, PermutesPart, OmitRestrict).
+    [prover vampire]
+    (10) $N \setminus \unp{e}{a(e)}$ is a cycle of $r$ (by 1, 2, 5, 9, OmitCycle).
+    [prover eprover]
+    (11) $N \setminus \unp{e}{a(e)}$ is linked under $r$ and $a$ (by 10, CycleLinked).
+    (12) $Y \subseteq D$ (by PairOutside, Subclass).
+    (13) $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$ (by 0, 1, 3, 4, 12, InnerPart).
+    Hence the thesis (by 6, 7, 8, 11, 13, SubclassReflexive, ReducesSystem).
+  \end{proof}
+
+  \begin{definition}[OneSide]
+    $Y$ is one side of $e$ under $s$ and $a$ iff $e \in \dom(a)$ and $e,a(e) \in \dom(s)$ and (($s(e) \in Y$ and $s(a(e)) \notin Y$) or ($s(a(e)) \in Y$ and $s(e) \notin Y$)).
+  \end{definition}
+
+  \begin{lemma}[ArcHeld]
+    Assume $\qsys{D}{s}{a}$ and $r$ opens $e$ in $D$ under $s$ and $a$ and $e \in \dom(a)$ and $e,a(e) \in \dom(s)$. Let $N$ be a cycle of $s$ such that $N \subseteq D$ and $e \in N$.
+    Let $X$ be a nonempty subclass of $N \setminus \unp{e}{a(e)}$ such that $X$ is kept by $r$. Then $s(e) \in X$ or $s(a(e)) \in X$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is kept by $s$ (by SystemParts).
+    (O) $e$ is looping in $D$ under $s$ and $a$ and $r$ bridges $e$ and $a(e)$ in $s$ on $D$ (by Opens).
+    (1) $e \in D$ and $e \in \dom(a)$ and $e,a(e) \in \dom(s)$ (by O, Loop).
+    [prover vampire]
+    (2) $s(e) \neq e$ and $s(a(e)) \neq a(e)$ (by LoopTurns, PairOutside).
+    [prover eprover]
+    Assume the contrary.
+    (3) For all $u \in X$ ($u \in \dom(s)$ and $s(u) \in X$).
+
+    Proof.
+    Let $u \in X$.
+    (a) $u \in D$ and $u \neq e$ and $u \neq a(e)$ (by PairOutside, Subclass).
+    (b) $u \in \dom(r)$ and $r(u) \in X$ (by KeptValue).
+    (c) $u \in \dom(s)$ and (if $s(u) \neq e$ and $s(u) \neq a(e)$ then $r(u) = s(u)$) and (if $s(u) = e$ then $r(u) = s(a(e))$) and (if $s(u) = a(e)$ then $r(u) = s(e)$) (by 1, 2, a, BridgeValue).
+    Hence the thesis (by b, c).
+    Qed.
+
+    (4) $X$ is kept by $s$ (by 3, KeptUnder).
+    (5) $X \subseteq N$ (by PairOutside, Subclass).
+    (6) $X = N$ (by 4, 5, CycleLeast).
+    Hence a contradiction (by 1, 6, PairOutside, Subclass).
+  \end{proof}
+
+  \begin{lemma}[ArcLinked]
+    Assume $\qsys{D}{s}{a}$ and $r$ opens $e$ in $D$ under $s$ and $a$ and $e \in \dom(a)$. Let $N$ be a cycle of $s$ such that $N \subseteq D$ and $e,a(e) \in N$.
+    Let $Y$ be a subclass of $D \setminus \unp{e}{a(e)}$ such that $Y$ is kept by $r$ and $Y$ is one side of $e$ under $s$ and $a$. Then $N \cap Y$ is linked under $r$ and $a$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by SystemParts).
+    (O) $e$ is looping in $D$ under $s$ and $a$ and $r$ bridges $e$ and $a(e)$ in $s$ on $D$ (by Opens).
+    (1) $e \in D$ and $e \in \dom(a)$ and $e,a(e) \in \dom(s)$ and $a(e) \in D$ and $e \neq a(e)$ (by 0, O, Loop, ReverseValue).
+    [prover vampire]
+    (H) For all nonempty subclasses $X$ of $N \setminus \unp{e}{a(e)}$ if $X$ is kept by $r$ then ($s(e) \in X$ or $s(a(e)) \in X$) (by 1, ArcHeld).
+    [prover eprover]
+
+    (2) $N$ is kept by $s$ (by CycleKept).
+    (3) $r$ permutes $D \setminus \unp{e}{a(e)}$ (by 0, 1, BridgePermutes).
+    [prover vampire]
+    (4) $N \setminus \unp{e}{a(e)}$ is kept by $r$ (by 0, 1, 2, BridgeKeptDown).
+    [prover eprover]
+    (5) $N \cap Y \subseteq N \setminus \unp{e}{a(e)}$ and $N \cap Y \subseteq D \setminus \unp{e}{a(e)}$ (by Intersection, PairOutside, Subclass).
+    (6) $N \cap Y$ is kept by $r$.
+
+    Proof.
+    (a) $(N \setminus \unp{e}{a(e)}) \cap Y$ is kept by $r$ (by 4, KeptMeet).
+    (b) $N \cap Y \subseteq (N \setminus \unp{e}{a(e)}) \cap Y$ (by 5, Intersection, Subclass).
+    (c) $(N \setminus \unp{e}{a(e)}) \cap Y \subseteq N \cap Y$ (by Intersection, PairOutside, Subclass).
+    (d) $(N \setminus \unp{e}{a(e)}) \cap Y = N \cap Y$ (by b, c, Extensionality).
+    Hence the thesis (by a, d).
+    Qed.
+
+    (7) ($s(e) \in Y$ and $s(a(e)) \notin Y$) or ($s(a(e)) \in Y$ and $s(e) \notin Y$) (by OneSide).
+    (8) $s(e) \in N$ and $s(a(e)) \in N$ (by 2, KeptValue).
+    (9) $N \cap Y$ is nonempty (by 7, 8, Intersection, Nonempty).
+    (10) $N \cap Y$ is finite and $r$ permutes $N \cap Y$ (by 0, 3, 5, 6, SubclassFinite, SubclassTransitive, PermutesPart, PairOutside, Subclass).
+    (C) For all subclasses $X$ of $N \cap Y$ if $X$ is kept by $r$ then $(N \cap Y) \setminus X$ is kept by $r$ (by 10, KeptComplement).
+    (11) For all classes $X$ if $X$ is nonempty and $X \subseteq N \cap Y$ and $X$ is kept by $r$ and $X$ is closed in $N \cap Y$ under $a$ then $N \cap Y \subseteq X$.
+
+    Proof.
+    Let $X$ be a class. Assume that $X$ is nonempty and $X \subseteq N \cap Y$ and $X$ is kept by $r$ and $X$ is closed in $N \cap Y$ under $a$.
+    (a) $X \subseteq N \setminus \unp{e}{a(e)}$ (by 5, SubclassTransitive).
+    [prover vampire]
+    (b) $s(e) \in X$ or $s(a(e)) \in X$ (by a, H).
+
+    [prover eprover]
+    Take a class $V$ such that $V = (N \cap Y) \setminus X$.
+    (c) $V$ is kept by $r$ (by C).
+    (d) $V \subseteq N \cap Y$ and $V \subseteq N \setminus \unp{e}{a(e)}$ (by 5, Difference, Subclass).
+    (e) $V$ is not nonempty.
+
+    Proof.
+    Assume the contrary.
+    [prover vampire]
+    (e1) $s(e) \in V$ or $s(a(e)) \in V$ (by c, d, H).
+    [prover eprover]
+    [prover vampire]
+    Hence a contradiction (by 7, b, e1, Difference, Intersection, Subclass).
+    [prover eprover]
+    Qed.
+
+    Hence the thesis (by e, Nonempty, Difference, Subclass).
+    Qed.
+
+    Hence the thesis (by 6, 9, 11, LinkedSet).
+  \end{proof}
+
+  \begin{definition}[Holds]
+    $Y$ holds $M$ beside $e$ in $D$ under $s$ and $a$ by $r$ iff $e \in \dom(a)$ and $Y \subseteq D \setminus \unp{e}{a(e)}$ and $M \subseteq Y$ and $\qpl{Y}{r}{a}$ and $Y$ is one side of $e$ under $s$ and $a$.
+  \end{definition}
+
+  \begin{definition}[Placeable]
+    $M$ is placeable beside $e$ in $D$ under $s$ and $a$ by $r$ iff there exists a class $Y$ such that $Y$ holds $M$ beside $e$ in $D$ under $s$ and $a$ by $r$.
+  \end{definition}
+
+  \begin{lemma}[SideWithRest]
+    Assume $\qpl{D}{s}{a}$ and $r$ opens $e$ in $D$ under $s$ and $a$ and $e \in \dom(a)$. Let $M$ be a subclass of $D \setminus \unp{e}{a(e)}$ such that $M$ is linked under $r$ and $a$.
+    Then $M$ is placeable beside $e$ in $D$ under $s$ and $a$ by $r$.
+  \end{lemma}
+  \begin{proof}
+    (O) $e$ is looping in $D$ under $s$ and $a$ and $r$ bridges $e$ and $a(e)$ in $s$ on $D$ (by Opens).
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by PlanarParts).
+    (1) $e \in D$ and $e \in \dom(a)$ and $e,a(e) \in \dom(s)$ (by O, Loop).
+    Take a class $B$ such that $B = D \setminus \unp{e}{a(e)}$.
+    Take a class $Z$ such that $Z$ halves $D$ at $e$ under $s$ and $a$ by $r$ (by O, LoopSeparates).
+    (H) $Z \subseteq B$ and $s(e) \in Z$ and $s(a(e)) \notin Z$ and $Z$ is kept by $r$ and $Z$ is kept by $a$ and $\qpl{Z}{r}{a}$ and $\qpl{B \setminus Z}{r}{a}$ (by HalvesAt).
+    [prover vampire]
+
+    (2) $s(a(e)) \in B$ (by 0, O, LoopTurns).
+    [prover eprover]
+    Case $M \cap Z$ is nonempty.
+    (3) $M$ is kept by $r$ (by LinkedParts).
+    (4) $M \cap Z$ is kept by $r$ (by H, 3, KeptMeet).
+    (5) For all $z \in M \cap Z$ ($z \in \dom(a)$ and (if $a(z) \in M$ then $a(z) \in M \cap Z$)) (by H, Intersection, KeptValue).
+    (6) $M \cap Z$ is closed in $M$ under $a$ (by 5, ClosedIn).
+
+    (7) $M \cap Z \subseteq M$ (by Intersection, Subclass).
+    (8) $M \subseteq M \cap Z$ (by 4, 6, 7, LinkedWhole).
+    (9) $M \subseteq Z$ (by 8, Intersection, Subclass).
+    (10) $Z$ is one side of $e$ under $s$ and $a$ (by H, 1, OneSide).
+    (11) $Z$ holds $M$ beside $e$ in $D$ under $s$ and $a$ by $r$ (by H, 1, 9, 10, Holds).
+    Hence the thesis (by 11, Placeable).
+    End.
+
+    Case $M \cap Z$ is not nonempty.
+    (3) $M \subseteq B \setminus Z$ (by Nonempty, Intersection, Difference, Subclass).
+    (4) $B \setminus Z$ is one side of $e$ under $s$ and $a$ (by H, 1, 2, Difference, OneSide).
+    (5) $B \setminus Z \subseteq B$ (by Difference, Subclass).
+    (6) $B \setminus Z$ holds $M$ beside $e$ in $D$ under $s$ and $a$ by $r$ (by H, 1, 3, 4, 5, Holds).
+    Hence the thesis (by 6, Placeable).
+    End.
+  \end{proof}
+
+  \begin{definition}[Shrinkable]
+    Let $N$ be a class. $N$ is shrinkable in $D$ under $a$ and $t$ iff there exists an object $e$ such that there exists a map $r$ such that there exists a class $Y$ such that ($e \in \dom(a)$ and $e \in \qin{N}{a}$ and $r$ reduces $D$ to $Y$ around $N$ without $e$ under $a$ and $t$).
+  \end{definition}
+
+  \begin{lemma}[ReduceLoop]
+    Assume $\qpl{D}{s}{a}$ and $N$ is a cycle of $s$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$ and $r$ opens $e$ in $D$ under $s$ and $a$.
+    Then $N$ is shrinkable in $D$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (O) $e$ is looping in $D$ under $s$ and $a$ and $r$ bridges $e$ and $a(e)$ in $s$ on $D$ (by Opens).
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set (by PlanarParts).
+    (I) $e \in N$ and $a(e) \in N$ (by InnerDart).
+    (1) $N \subseteq D$ and $N$ is kept by $s$ (by ShrinksParts, CycleKept).
+    [prover vampire]
+    (2) $D \setminus N \subseteq D \setminus \unp{e}{a(e)}$ and $D \setminus N$ is linked under $r$ and $a$ (by O, ShrinkOutside).
+
+    [prover eprover]
+    [prover vampire]
+    (T) $D \setminus N$ is placeable beside $e$ in $D$ under $s$ and $a$ by $r$ (by 2, SideWithRest).
+    [prover eprover]
+    Take a class $Y$ such that $Y$ holds $D \setminus N$ beside $e$ in $D$ under $s$ and $a$ by $r$ (by T, Placeable).
+    (Q) $Y \subseteq D \setminus \unp{e}{a(e)}$ and $D \setminus N \subseteq Y$ and $\qpl{Y}{r}{a}$ and $Y$ is one side of $e$ under $s$ and $a$ (by Holds).
+
+    (3) $Y$ is a set and $Y$ is kept by $r$ and $Y$ is kept by $a$ (by Q, PlanarParts).
+    (S) $Y$ surrounds $N$ in $D$ without $e$ under $r$ and $a$ (by Q, 3, SurroundsHole).
+    [prover vampire]
+    (4) $t$ shrinks $N \cap Y$ in $Y$ under $r$ and $a$ (by O, 0, 1, S, ShrinkStep).
+    [prover eprover]
+    [prover vampire]
+
+    (5) $N \cap Y$ is linked under $r$ and $a$ (by 0, 1, 3, I, Q, ArcLinked).
+    [prover eprover]
+    (6) $Y \subseteq D$ (by Q, PairOutside, Subclass).
+    (7) $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$ (by Q, 0, 1, 3, 6, InnerPart).
+    (8) $r$ reduces $D$ to $Y$ around $N$ without $e$ under $a$ and $t$ (by Q, 3, 4, 5, 7, ReducesSystem).
+    Hence the thesis (by 8, Shrinkable).
+  \end{proof}
+\end{forthel}
+
+
+\section{The collapsed system is planar}
+
+Induction on the number of darts: as long as there are inner edges we remove one of them. At the end $t$ and $s$ have the same values, and the system consists of the darts that are not inner darts of $N$.
+
+\begin{forthel}
+  Let $x,y,z,u$ denote objects. Let $v,w,e,d$ denote objects.
+  Let $B,D,X,Y,Z$ denote classes.
+  Let $s,a,f$ denote maps. Let $g,r,t$ denote maps.
+  Let $k,m,n$ denote natural numbers.
+
+  \begin{lemma}[ShrinkShort]
+    Let $N$ be a class. Assume $\qpl{D}{s}{a}$ and $N$ is a cycle of $s$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$ and $a(e) \in \dom(s)$ and $s(a(e)) = e$.
+    Then $N$ is shrinkable in $D$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is kept by $s$ and $a$ reverses $D$ (by PlanarParts).
+    (1) $e \in D$ (by InnerDart, ShrinksParts, Subclass).
+    (2) $a(e) \in D$ and $e \neq a(e)$ (by 0, 1, ReverseValue).
+    Take a map $r$ such that $r$ omits $e$ and $a(e)$ from $s$ on $D$ (by 0, 1, 2, OmissionExists).
+    [prover vampire]
+    (3) $r$ reduces $D$ to $D \setminus \unp{e}{a(e)}$ around $N$ without $e$ under $a$ and $t$ (by ReduceShort).
+    [prover eprover]
+    Hence the thesis (by 3, Shrinkable).
+  \end{proof}
+
+  \begin{lemma}[ShrinkLoop]
+    Let $N$ be a class. Assume $\qpl{D}{s}{a}$ and $N$ is a cycle of $s$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \dom(a)$ and $e \in \qin{N}{a}$ and $e$ is looping in $D$ under $s$ and $a$.
+    Then $N$ is shrinkable in $D$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $D$ is kept by $s$ and $a$ reverses $D$ (by PlanarParts).
+    (1) $e \in D$ (by Loop).
+    (2) $a(e) \in D$ and $e \neq a(e)$ (by 0, 1, ReverseValue).
+    Take a map $r$ such that $r$ bridges $e$ and $a(e)$ in $s$ on $D$ (by 0, 1, 2, BridgeExists).
+    (3) $r$ opens $e$ in $D$ under $s$ and $a$ (by Opens).
+    [prover vampire]
+    Hence the thesis (by 3, ReduceLoop).
+    [prover eprover]
+  \end{proof}
+
+  \begin{lemma}[ShrinkEdge]
+    Let $N$ be a class. Assume $\qpl{D}{s}{a}$ and $N$ is linked under $s$ and $a$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume $e \in \qin{N}{a}$ and $e$ is contractible in $D$ under $s$ and $a$.
+    Then $N$ is shrinkable in $D$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ (by PlanarParts).
+    (1) $e \in \dom(a)$ (by Contractible).
+    Take a map $r$ such that $r$ contracts $e$ in $D$ under $s$ and $a$ (by 0, ContractibleContracts).
+    [prover vampire]
+    (2) $r$ reduces $D$ to $D \setminus \unp{e}{a(e)}$ around $N$ without $e$ under $a$ and $t$ (by 1, ReduceEdge).
+    [prover eprover]
+    Hence the thesis (by 1, 2, Shrinkable).
+  \end{proof}
+
+  \begin{lemma}[ReduceStep]
+    Let $N$ be a class. Assume $\qpl{D}{s}{a}$ and $N$ is linked under $s$ and $a$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Let $d \in \qin{N}{a}$.
+    Then $N$ is shrinkable in $D$ under $a$ and $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ and $D$ is kept by $s$ (by PlanarParts).
+    (1) $N \subseteq D$ and $N$ is kept by $s$ (by ShrinksParts, LinkedParts).
+    Case $N$ has only loops under $s$ and $a$.
+    (I) $d \in N$ and $d \in \dom(a)$ and $a(d) \in N$ (by InnerDart).
+    (2) $N = \qcy{s}{d}$ and $d \in D$ (by I, 0, 1, LinkedLoops, Subclass).
+    (3) $N$ is a cycle of $s$ (by 0, 2, CycleOfCycle).
+    (4) $a(d) \in D$ and $a(d) \in \dom(a)$ and $a(a(d)) = d$ and $a(d) \neq d$ (by 0, 2, ReverseValue).
+
+    (5) $d,a(d) \in \dom(s)$ (by 0, 2, 4, KeptValue).
+    Case $s(a(d)) = d$.
+    [prover vampire]
+    Hence the thesis (by I, 3, 5, ShrinkShort).
+    [prover eprover]
+    End.
+    Case $s(d) = a(d)$.
+    Take an object $e$ such that $e = a(d)$.
+
+    (7) $e \in \qin{N}{a}$ and $e \in \dom(a)$ and $a(e) \in \dom(s)$ and $s(a(e)) = e$ (by I, 4, 5, InnerDarts).
+    [prover vampire]
+    Hence the thesis (by 3, 7, ShrinkShort).
+    [prover eprover]
+    End.
+    Case $s(a(d)) \neq d$ and $s(d) \neq a(d)$.
+    (7) $a(d) \in \qcy{s}{d}$ (by I, 2).
+
+    (8) $d$ is looping in $D$ under $s$ and $a$ (by 2, 5, 7, I, Loop).
+    [prover vampire]
+    Hence the thesis (by I, 3, 8, ShrinkLoop).
+    [prover eprover]
+    End.
+    End.
+    Case it is wrong that $N$ has only loops under $s$ and $a$.
+    Take $e \in N$ such that $e \in \dom(a)$ and $a(e) \in N$ and $a(e) \notin \qcy{s}{e}$.
+
+    Proof.
+    Assume the contrary.
+    (a) For all $z \in N$ ($z \in \dom(a)$ and (if $a(z) \in N$ then $a(z) \in \qcy{s}{z}$)) (by 0, 1, Subclass, ReverseValue).
+    Hence a contradiction (by a, OnlyLoops).
+    Qed.
+
+    (2) $e \in D$ and $e \in \qin{N}{a}$ (by 1, Subclass, InnerDarts).
+    (3) $e$ is contractible in $D$ under $s$ and $a$ (by 2, Contractible).
+    [prover vampire]
+    Hence the thesis (by 2, 3, ShrinkEdge).
+    [prover eprover]
+    End.
+  \end{proof}
+
+  \begin{lemma}[ShrinkEnd]
+    Let $N$ be a class. Assume $\qpl{D}{s}{a}$ and $N$ is linked under $s$ and $a$ and $t$ shrinks $N$ in $D$ under $s$ and $a$. Assume that $\qin{N}{a}$ has no element.
+    Then $\qpl{D \setminus \qin{N}{a}}{t}{a}$ and $N \setminus \qin{N}{a}$ is a cycle of $t$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set and $s$ permutes $D$ and $a$ reverses $D$ (by PlanarParts).
+    (1) $N \subseteq D$ and $t$ copies $s$ on $D \setminus N$ and $N$ is kept by $s$ and $N$ is nonempty (by ShrinksParts, LinkedParts).
+    (2) For all $x \in N$ ($x \in D$ and $x \in \dom(a)$ and $a(x) \notin N$) (by 0, 1, Subclass, ReverseValue, InnerDarts).
+    (3) $N$ has only loops under $s$ and $a$ (by 2, OnlyLoops).
+    Take an element $u$ of $N$ (by 1, Nonempty).
+    (4) $N = \qcy{s}{u}$ (by 0, 1, 3, LinkedLoops).
+    (5) $N$ is a cycle of $s$ (by 0, 2, 4, CycleOfCycle).
+    (6) For all $x \in D$ ($x \in \dom(s)$ and $x \in \dom(t)$ and $t(x) = s(x)$).
+
+    Proof.
+    Let $x \in D$.
+    Case $x \notin N$.
+    (a) $x \in D \setminus N$ (by Difference).
+    Hence the thesis (by 1, a, CopiesOn).
+    End.
+
+    Case $x \in N$.
+    (a) $t$ turns $x$ around $N$ under $s$ and $a$ (by 2, ShrinksTurns).
+    (b) $x \in \dom(s)$ and $s(x) \in N$ (by 1, KeptValue).
+    (c) $a(s(x)) \notin N$ (by 2, b).
+    Hence the thesis (by a, b, c, TurnsAround).
+    End.
+    Qed.
+
+    (7) $t$ copies $s$ on $D$ (by 6, CopiesOn).
+    (8) $\qpl{D}{t}{a}$ (by 7, PlanarCopy).
+    (9) $N$ is a cycle of $t$ (by 1, 5, 7, CopyCycle).
+    (10) $D \setminus \qin{N}{a} = D$ and $N \setminus \qin{N}{a} = N$.
+
+    Proof.
+    (a) For all $x \in D$ $x \in D \setminus \qin{N}{a}$ (by Difference).
+    (b) For all $x \in N$ $x \in N \setminus \qin{N}{a}$ (by Difference).
+    (c) $D \setminus \qin{N}{a} \subseteq D$ and $N \setminus \qin{N}{a} \subseteq N$ (by Difference, Subclass).
+    (d) $D \subseteq D \setminus \qin{N}{a}$ and $N \subseteq N \setminus \qin{N}{a}$ (by a, b, Subclass).
+    Hence the thesis (by c, d, Extensionality).
+    Qed.
+
+    Hence the thesis (by 8, 9, 10).
+  \end{proof}
+
+  \begin{theorem}[CollapsePlanar]
+    Let $a,t$ be maps. For all natural numbers $n$ and all sets $D$ and all maps $s$ if $\qpl{D}{s}{a}$ and $\card{D} = n$ then
+    for all classes $N$ if $N$ is linked under $s$ and $a$ and $t$ shrinks $N$ in $D$ under $s$ and $a$ then ($\qpl{D \setminus \qin{N}{a}}{t}{a}$ and $N \setminus \qin{N}{a}$ is a cycle of $t$).
+  \end{theorem}
+  \begin{proof}[by induction on $n$]
+    Let $n$ be a natural number. Let $D$ be a set. Let $s$ be a map. Assume $\qpl{D}{s}{a}$ and $\card{D} = n$.
+    Let $N$ be a class. Assume that $N$ is linked under $s$ and $a$ and $t$ shrinks $N$ in $D$ under $s$ and $a$.
+    Case $\qin{N}{a}$ has no element.
+    [prover vampire]
+    Hence the thesis (by ShrinkEnd).
+    [prover eprover]
+    End.
+
+    Case $\qin{N}{a}$ has an element.
+    Take an element $d$ of $\qin{N}{a}$.
+    (0) $\qsys{D}{s}{a}$ and $D$ is a finite set and $a$ reverses $D$ (by PlanarParts).
+    [prover vampire]
+    (S) $N$ is shrinkable in $D$ under $a$ and $t$ (by ReduceStep).
+    [prover eprover]
+    Take an object $e$ such that there exists a map $r$ such that there exists a class $Y$ such that ($e \in \dom(a)$ and $e \in \qin{N}{a}$ and $r$ reduces $D$ to $Y$ around $N$ without $e$ under $a$ and $t$) (by S, Shrinkable).
+    Take a map $r$ such that there exists a class $Y$ such that ($e \in \dom(a)$ and $e \in \qin{N}{a}$ and $r$ reduces $D$ to $Y$ around $N$ without $e$ under $a$ and $t$).
+
+    Take a class $Y$ such that $e \in \dom(a)$ and $e \in \qin{N}{a}$ and $r$ reduces $D$ to $Y$ around $N$ without $e$ under $a$ and $t$.
+    (Q) $Y \subseteq D \setminus \unp{e}{a(e)}$ (by ReducesSystem).
+    (2) $Y$ is a set and $\qpl{Y}{r}{a}$ and $N \cap Y$ is linked under $r$ and $a$ and $t$ shrinks $N \cap Y$ in $Y$ under $r$ and $a$ (by ReducesSystem).
+    (3) $Y \setminus \qin{N \cap Y}{a} = D \setminus \qin{N}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a} = N \setminus \qin{N}{a}$ (by ReducesSystem).
+
+    (4) $N \subseteq D$ (by ShrinksParts).
+    (5) $e \in D$ and $a(e) \in D$ and $e \neq a(e)$ (by 0, 4, InnerDart, Subclass, ReverseValue).
+    (6) $Y$ is finite and $\card{Y} < n$ (by Q, 0, 5, FewerDarts).
+    Take a natural number $m$ such that $m = \card{Y}$ (by 6, CardinalitySegment).
+
+    (7) $m \prec n$ (by 6, InductionOrder).
+    (8) $\qpl{Y \setminus \qin{N \cap Y}{a}}{t}{a}$ and $(N \cap Y) \setminus \qin{N \cap Y}{a}$ is a cycle of $t$ (by 2, 7).
+    Hence the thesis (by 3, 8).
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}

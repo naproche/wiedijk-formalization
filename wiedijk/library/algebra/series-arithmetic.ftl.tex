@@ -1,0 +1,437 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library:\\ Arithmetic of Complex Power Series}
+\author{Algebra}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\noindent
+A complex sequence $F$ is read as the formal power series
+$F(0) + F(1) t + F(2) t^2 + \dots$, the termwise sum $\cplus{F}{G}$ and the
+convolution $\cconv{F}{G}$ as sum and product of power series, and
+$\ccon{z}$ as the constant $z$. The laws of a commutative ring are proved in
+\path{complex-series-ring} and \path{formal-exponentials}. This file adds
+what the files on Puiseux's theorem need besides: rules for power series
+that \emph{agree below} $n$ (have the same first $n$ coefficients),
+negatives, cancellation, and inverses of complex numbers.
+
+\begin{forthel}
+  [read \path{wiedijk/library/algebra/series-ladders.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 10]
+
+  [checktime 10]
+\end{forthel}
+
+
+
+\section{Complex numbers}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+  Let $x,y,u,v$ denote real numbers.
+
+  \begin{lemma}[ComplexTimesZero]
+    Let $z$ be a complex number.
+    Then $\czero$ is a complex number and $\cmul{z}{\czero} = \czero$ and $\cmul{\czero}{z} = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\czero$ is a complex number (by ConstantsComplex).
+    Take real numbers $a,b$ such that $z = (a,b)$ (by ComplexCoordinates).
+    (1) $\cmul{(a,b)}{(0,0)} = ((a * 0) - (b * 0),(a * 0) + (b * 0))$ (by ProductOfPairs).
+    (2) $a * 0 = 0$ and $b * 0 = 0$ and $0 - 0 = 0$ and $0 + 0 = 0$ (by MulZero, SubSelf, AddZero).
+    (3) $\cmul{z}{\czero} = \czero$ (by 1, 2, ComplexConstants).
+    $\cmul{\czero}{z} = \cmul{z}{\czero}$ (by 0, ComplexProductCommutative).
+    Hence the thesis (by 0, 3).
+  \end{proof}
+
+  \begin{lemma}[InverseAlgebra]
+    Let $q$ be a real number such that $((x * x) + (y * y)) * q = 1$.
+    Then $(x * (x * q)) - (y * (-(y * q))) = 1$ and $(x * (-(y * q))) + (y * (x * q)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $x * (x * q) = (x * x) * q$ and $y * (y * q) = (y * y) * q$ (by MulAssociative).
+    (2) $y * (-(y * q)) = -(y * (y * q))$ and $x * (-(y * q)) = -(x * (y * q))$ (by MulNegative).
+    (3) $(x * (x * q)) - (-(y * (y * q))) = (x * (x * q)) + (y * (y * q))$ (by NegNeg).
+    (4) $((x * x) * q) + ((y * y) * q) = ((x * x) + (y * y)) * q$ (by DistributiveRight).
+    (5) $(x * (x * q)) - (y * (-(y * q))) = 1$ (by 1, 2, 3, 4).
+
+    (6) $x * (y * q) = y * (x * q)$ (by MulAssociative, MulCommutative).
+    (7) $(-(x * (y * q))) + (x * (y * q)) = 0$ (by AddNegative, AddCommutative).
+    Hence the thesis (by 2, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[SquareSumNonzero]
+    Assume $x \neq 0$ or $y \neq 0$. Then $(x * x) + (y * y)$ is nonzero.
+  \end{lemma}
+  \begin{proof}
+    (0) $0 \leq x * x$ and $0 \leq y * y$ (by SquareNonnegative).
+    Case $x \neq 0$.
+    $x * x$ is nonzero (by MulCancel, MulZero).
+    (1) $0 < x * x$ (by 0, LessEq).
+    (2) $(x * x) + 0 \leq (x * x) + (y * y)$ (by 0, LessEqAddBoth, LessEqReflexive).
+    (3) $(x * x) + 0 = x * x$ (by AddZero).
+    $0 < (x * x) + (y * y)$ (by 1, 2, 3, LessLessEq).
+    Hence the thesis (by LessIrreflexive).
+    End.
+
+    Case $y \neq 0$.
+    $y * y$ is nonzero (by MulCancel, MulZero).
+    (1) $0 < y * y$ (by 0, LessEq).
+    (2) $0 + (y * y) \leq (x * x) + (y * y)$ (by 0, LessEqAdd).
+    (3) $0 + (y * y) = y * y$ (by ZeroAdd).
+    $0 < (x * x) + (y * y)$ (by 1, 2, 3, LessLessEq).
+    Hence the thesis (by LessIrreflexive).
+    End.
+  \end{proof}
+
+  \begin{lemma}[ComplexInverseExists]
+    Let $z$ be a complex number such that $z \neq \czero$.
+    Then there exists a complex number $w$ such that $\cmul{z}{w} = \cone$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $a,b$ such that $z = (a,b)$ (by ComplexCoordinates).
+    (1) $a \neq 0$ or $b \neq 0$ (by ComplexConstants).
+    (2) $(a * a) + (b * b)$ is nonzero (by 1, SquareSumNonzero).
+    Take a real number $q$ such that $q = 1/((a * a) + (b * b))$ (by 2, Reciprocal).
+    (3) $((a * a) + (b * b)) * q = 1$ (by 2, MulReciprocal).
+    (4) $a * q$ is a real number and $-(b * q)$ is a real number.
+    (5) $(a * q,-(b * q))$ is a complex number (by 4, ComplexIntro).
+
+    (6) $\cmul{(a,b)}{(a * q,-(b * q))} = ((a * (a * q)) - (b * (-(b * q))),(a * (-(b * q))) + (b * (a * q)))$ (by 4, ProductOfPairs).
+    (7) $(a * (a * q)) - (b * (-(b * q))) = 1$ and $(a * (-(b * q))) + (b * (a * q)) = 0$ (by 3, InverseAlgebra).
+    (8) $\cmul{z}{(a * q,-(b * q))} = \cone$ (by 6, 7, ComplexOne).
+    Hence the thesis (by 5, 8).
+  \end{proof}
+
+  \begin{lemma}[ComplexFactorZero]
+    Let $z,w$ be complex numbers such that $z \neq \czero$ and $\cmul{z}{w} = \czero$.
+    Then $w = \czero$.
+  \end{lemma}
+  \begin{proof}
+    Take a complex number $s$ such that $\cmul{z}{s} = \cone$ (by ComplexInverseExists).
+    (1) $\cmul{s}{z} = \cone$ (by ComplexProductCommutative).
+    (2) $\cmul{\cmul{s}{z}}{w} = \cmul{s}{\cmul{z}{w}}$ (by ComplexProductAssociative).
+    (3) $\cmul{s}{\czero} = \czero$ (by ComplexTimesZero).
+    (4) $\cmul{\cone}{w} = w$ (by ComplexNeutral).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Agreement below $n$}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[SeriesSumValue]
+    Let $F,G$ be complex sequences.
+    Then $\cplus{F}{G}$ is a complex sequence and $F(k)$ is a complex number and $G(k)$ is a complex number and $\cplus{F}{G}(k) = \cadd{F(k)}{G(k)}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F(k)$ is a complex number and $G(k)$ is a complex number (by ComplexTerm).
+    (2) $\cplus{F}{G}$ is a complex sequence and $\rs{\cplus{F}{G}}(k) = \rs{F}(k) + \rs{G}(k)$ and $\is{\cplus{F}{G}}(k) = \is{F}(k) + \is{G}(k)$ (by CPlusParts).
+    (3) $\cplus{F}{G}(k) = (\rs{\cplus{F}{G}}(k),\is{\cplus{F}{G}}(k))$ (by 2, PartValues).
+    (4) $\rs{F}(k) = \repart{F(k)}$ and $\is{F}(k) = \impart{F(k)}$ and $\rs{G}(k) = \repart{G(k)}$ and $\is{G}(k) = \impart{G(k)}$ (by TermParts).
+    (5) $\cplus{F}{G}(k) = (\repart{F(k)} + \repart{G(k)},\impart{F(k)} + \impart{G(k)})$ (by 2, 3, 4).
+    Hence the thesis (by 1, 5, ComplexSum).
+  \end{proof}
+
+  \begin{lemma}[AgreeIntro]
+    Let $F,G$ be complex sequences.
+    Assume that $F(i) = G(i)$ for all natural numbers $i$ such that $i < n$.
+    Then $F$ agrees with $G$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\rs{F}$ is a real sequence and $\is{F}$ is a real sequence and $\rs{G}$ is a real sequence and $\is{G}$ is a real sequence (by PartValues).
+    (1) For all natural numbers $i$ such that $i < n$ we have $\rs{F}(i) = \rs{G}(i)$ and $\is{F}(i) = \is{G}(i)$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    $F(i) = G(i)$.
+    $\rs{F}(i) = \repart{F(i)}$ and $\is{F}(i) = \impart{F(i)}$ and $\rs{G}(i) = \repart{G(i)}$ and $\is{G}(i) = \impart{G(i)}$ (by TermParts).
+    Hence the thesis.
+    Qed.
+
+    (2) $\rs{F}$ coincides with $\rs{G}$ below $n$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    Hence $\rs{F}(i) = \rs{G}(i)$ (by 1).
+    Qed.
+
+    (3) $\is{F}$ coincides with $\is{G}$ below $n$.
+    Proof.
+    Let $i$ be a natural number such that $i < n$.
+    Hence $\is{F}(i) = \is{G}(i)$ (by 1).
+    Qed.
+    Hence the thesis (by 2, 3, Agrees).
+  \end{proof}
+
+  \begin{lemma}[AgreeTerm]
+    Let $F,G$ be complex sequences such that $F$ agrees with $G$ below $n$. Assume $k < n$.
+    Then $F(k) = G(k)$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by AgreeValue).
+  \end{proof}
+
+  \begin{lemma}[AgreeReflexive]
+    Let $F$ be a complex sequence. Then $F$ agrees with $F$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    $F(i) = F(i)$ for all natural numbers $i$ such that $i < n$.
+    Hence the thesis (by AgreeIntro).
+  \end{proof}
+
+  \begin{lemma}[AgreeSymmetric]
+    Let $F,G$ be complex sequences such that $F$ agrees with $G$ below $n$.
+    Then $G$ agrees with $F$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    $G(i) = F(i)$ for all natural numbers $i$ such that $i < n$ (by AgreeTerm).
+    Hence the thesis (by AgreeIntro).
+  \end{proof}
+
+  \begin{lemma}[AgreeTransitive]
+    Let $F,G,H$ be complex sequences such that $F$ agrees with $G$ below $n$ and $G$ agrees with $H$ below $n$.
+    Then $F$ agrees with $H$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    $F(i) = H(i)$ for all natural numbers $i$ such that $i < n$ (by AgreeTerm).
+    Hence the thesis (by AgreeIntro).
+  \end{proof}
+
+  \begin{lemma}[AgreeShorter]
+    Let $F,G$ be complex sequences such that $F$ agrees with $G$ below $n$. Assume $m \leq n$.
+    Then $F$ agrees with $G$ below $m$.
+  \end{lemma}
+  \begin{proof}
+    $F(i) = G(i)$ for all natural numbers $i$ such that $i < m$ (by AgreeTerm, LessLessEq).
+    Hence the thesis (by AgreeIntro).
+  \end{proof}
+
+  \begin{lemma}[AgreeEverywhere]
+    Let $F,G$ be complex sequences. Assume that $F$ agrees with $G$ below $i$ for all natural numbers $i$.
+    Then $F = G$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F(c) = G(c)$ for all natural numbers $c$.
+    Proof.
+    Let $c$ be a natural number.
+    $c + 1$ is a natural number and $c < c + 1$ (by SuccessorNatural, LessSuccessor).
+    $F$ agrees with $G$ below $c + 1$.
+    Hence $F(c) = G(c)$ (by AgreeTerm).
+    Qed.
+    Hence the thesis (by TermwiseEquality).
+  \end{proof}
+
+  \begin{lemma}[AgreeAtZero]
+    Let $F,G$ be complex sequences. Then $F$ agrees with $G$ below $0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F(i) = G(i)$ for all natural numbers $i$ such that $i < 0$ (by NaturalNonnegative, NotLessEq).
+    Hence the thesis (by 1, ZeroNatural, AgreeIntro).
+  \end{proof}
+
+  \begin{lemma}[AgreeAtOne]
+    Let $F,G$ be complex sequences such that $F(0) = G(0)$. Then $F$ agrees with $G$ below $1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $F(i) = G(i)$ for all natural numbers $i$ such that $i < 1$.
+    Proof.
+    Let $i$ be a natural number such that $i < 1$.
+    $i = 0$ (by NonzeroPositive, NotLessEq).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, OneNatural, AgreeIntro).
+  \end{proof}
+
+  \begin{lemma}[AgreeProduct]
+    Let $E,F,G$ be complex sequences such that $F$ agrees with $G$ below $n$.
+    Then $\cconv{E}{F}$ agrees with $\cconv{E}{G}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    $E$ agrees with $E$ below $n$ (by AgreeReflexive).
+    Hence the thesis (by ComplexCongruence).
+  \end{proof}
+
+  \begin{lemma}[AgreeSum]
+    Let $E,F,G$ be complex sequences such that $F$ agrees with $G$ below $n$.
+    Then $\cplus{E}{F}$ agrees with $\cplus{E}{G}$ below $n$.
+  \end{lemma}
+  \begin{proof}
+    $E$ agrees with $E$ below $n$ (by AgreeReflexive).
+    Hence the thesis (by CPlusCongruence).
+  \end{proof}
+\end{forthel}
+
+
+
+\section{Rules of arithmetic}
+
+\begin{forthel}
+  Let $k,l,m,n$ denote natural numbers.
+
+  \begin{lemma}[ZeroSeries]
+    $\czero$ is a complex number and $\ccon{\czero}$ is a complex sequence and $\ccon{\czero}(k) = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\czero$ is a complex number (by ConstantsComplex).
+    (1) $\ccon{\czero}$ is a complex sequence and $\ccon{\czero}(0) = \czero$ (by 0, CConFacts).
+    Case $k = 0$.
+    Hence the thesis (by 0, 1).
+    End.
+
+    Case $k \neq 0$.
+    Take a natural number $j$ such that $j = k - 1$ (by Predecessor).
+    $k = j + 1$ (by SubAdd).
+    $\ccon{\czero}(j + 1) = \czero$ (by 0, CConFacts).
+    Hence the thesis (by 0, 1).
+    End.
+  \end{proof}
+
+  \begin{lemma}[OneSeries]
+    $\cone$ is a complex number and $\ccon{\cone}$ is a complex sequence and $\ccon{\cone}(0) = \cone$.
+  \end{lemma}
+  \begin{proof}
+    $\cone$ is a complex number (by ConstantsComplex).
+    Hence the thesis (by CConFacts).
+  \end{proof}
+
+  \begin{lemma}[ZeroConvRight]
+    Let $F$ be a complex sequence. Then $\ccon{\czero}$ is a complex sequence and $\cconv{F}{\ccon{\czero}} = \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    $\ccon{\czero}$ is a complex sequence (by ZeroSeries).
+    $\cconv{F}{\ccon{\czero}} = \cconv{\ccon{\czero}}{F}$ (by ComplexCommutative).
+    Hence the thesis (by ZeroConv).
+  \end{proof}
+
+  \begin{lemma}[SeriesClosed]
+    Let $F,G$ be complex sequences. Then $\cplus{F}{G}$ is a complex sequence and $\cconv{F}{G}$ is a complex sequence.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by CPlusParts, CConvParts).
+  \end{proof}
+
+  \begin{lemma}[SumMiddle]
+    Let $E,F,G,H$ be complex sequences.
+    Then $\cplus{\cplus{E}{F}}{\cplus{G}{H}} = \cplus{\cplus{E}{G}}{\cplus{F}{H}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cplus{F}{G}$ is a complex sequence and $\cplus{G}{F}$ is a complex sequence and $\cplus{G}{H}$ is a complex sequence and $\cplus{F}{H}$ is a complex sequence (by SeriesClosed).
+    (1) $\cplus{\cplus{E}{F}}{\cplus{G}{H}} = \cplus{E}{\cplus{F}{\cplus{G}{H}}}$ (by 0, CPlusLaws).
+    (2) $\cplus{F}{\cplus{G}{H}} = \cplus{\cplus{F}{G}}{H}$ (by CPlusLaws).
+    (3) $\cplus{F}{G} = \cplus{G}{F}$ (by CPlusLaws).
+    (4) $\cplus{\cplus{G}{F}}{H} = \cplus{G}{\cplus{F}{H}}$ (by CPlusLaws).
+    (5) $\cplus{E}{\cplus{G}{\cplus{F}{H}}} = \cplus{\cplus{E}{G}}{\cplus{F}{H}}$ (by 0, CPlusLaws).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[SeriesProductSwap]
+    Let $E,F,G$ be complex sequences.
+    Then $\cconv{E}{\cconv{F}{G}} = \cconv{F}{\cconv{E}{G}}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\cconv{E}{\cconv{F}{G}} = \cconv{\cconv{E}{F}}{G}$ (by ComplexAssociative).
+    (2) $\cconv{E}{F} = \cconv{F}{E}$ (by ComplexCommutative).
+    (3) $\cconv{\cconv{F}{E}}{G} = \cconv{F}{\cconv{E}{G}}$ (by ComplexAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ProductMiddle]
+    Let $E,F,G,H$ be complex sequences.
+    Then $\cconv{\cconv{E}{F}}{\cconv{G}{H}} = \cconv{\cconv{E}{G}}{\cconv{F}{H}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\cconv{G}{H}$ is a complex sequence and $\cconv{F}{H}$ is a complex sequence (by SeriesClosed).
+    (1) $\cconv{\cconv{E}{F}}{\cconv{G}{H}} = \cconv{E}{\cconv{F}{\cconv{G}{H}}}$ (by 0, ComplexAssociative).
+    (2) $\cconv{F}{\cconv{G}{H}} = \cconv{G}{\cconv{F}{H}}$ (by SeriesProductSwap).
+    (3) $\cconv{E}{\cconv{G}{\cconv{F}{H}}} = \cconv{\cconv{E}{G}}{\cconv{F}{H}}$ (by 0, ComplexAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[MinusOne]
+    $(-1,0)$ is a complex number and $\cadd{\cone}{(-1,0)} = \czero$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(-1,0)$ is a complex number (by ComplexIntro).
+    (2) $\cadd{(1,0)}{(-1,0)} = (1 + (-1),0 + 0)$ (by SumOfPairs).
+    (3) $1 + (-1) = 0$ and $0 + 0 = 0$ (by AddNegative, AddZero).
+    Hence the thesis (by 1, 2, 3, ComplexConstants, ComplexOne).
+  \end{proof}
+
+  \begin{definition}[NegativeSeries]
+    Let $F$ be a complex sequence.
+    $\sneg{F} = \cconv{\ccon{(-1,0)}}{F}$.
+  \end{definition}
+
+  \begin{lemma}[NegativeSeriesFacts]
+    Let $F$ be a complex sequence.
+    Then $\sneg{F}$ is a complex sequence and $\cplus{F}{\sneg{F}} = \ccon{\czero}$ and $\cplus{\sneg{F}}{F} = \ccon{\czero}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $(-1,0)$ is a complex number and $\cadd{\cone}{(-1,0)} = \czero$ (by MinusOne).
+    (1) $\ccon{(-1,0)}$ is a complex sequence (by 0, CConFacts).
+    (2) $\ccon{\cone}$ is a complex sequence and $\cone$ is a complex number (by OneSeries).
+    (3) $\sneg{F}$ is a complex sequence (by 1, NegativeSeries, SeriesClosed).
+    (4) $\cconv{\cplus{\ccon{\cone}}{\ccon{(-1,0)}}}{F} = \cplus{\cconv{\ccon{\cone}}{F}}{\cconv{\ccon{(-1,0)}}{F}}$ (by 1, 2, DistributiveLeft).
+
+    (5) $\cplus{\ccon{\cone}}{\ccon{(-1,0)}} = \ccon{\czero}$ (by 0, 2, ConstantPlus).
+    (6) $\cconv{\ccon{\cone}}{F} = F$ and $\cconv{\ccon{\czero}}{F} = \ccon{\czero}$ (by UnitConv, ZeroConv).
+    (7) $\cplus{F}{\sneg{F}} = \ccon{\czero}$ (by 4, 5, 6, NegativeSeries).
+    (8) $\cplus{\sneg{F}}{F} = \cplus{F}{\sneg{F}}$ (by 3, CPlusLaws).
+    Hence the thesis (by 3, 7, 8).
+  \end{proof}
+
+  \begin{lemma}[SumCancel]
+    Let $E,F,G$ be complex sequences such that $\cplus{E}{F} = \cplus{E}{G}$.
+    Then $F = G$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\sneg{E}$ is a complex sequence and $\cplus{\sneg{E}}{E} = \ccon{\czero}$ (by NegativeSeriesFacts).
+    (1) $\cplus{\cplus{\sneg{E}}{E}}{F} = \cplus{\sneg{E}}{\cplus{E}{F}}$ (by 0, CPlusLaws).
+    (2) $\cplus{\cplus{\sneg{E}}{E}}{G} = \cplus{\sneg{E}}{\cplus{E}{G}}$ (by 0, CPlusLaws).
+    (3) $\cplus{\ccon{\czero}}{F} = F$ and $\cplus{\ccon{\czero}}{G} = G$ (by ZeroConv).
+    Hence the thesis (by 0, 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ConstantProduct]
+    Let $z,w$ be complex numbers.
+    Then $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\cconv{\ccon{z}}{\ccon{w}} = \ccon{\cmul{z}{w}}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $\ccon{z}$ is a complex sequence and $\ccon{w}$ is a complex sequence and $\ccon{w}(0) = w$ (by CConFacts).
+    (1) $\cmul{z}{w}$ is a complex number (by ComplexClosed).
+    (2) $\ccon{\cmul{z}{w}}$ is a complex sequence and $\ccon{\cmul{z}{w}}(0) = \cmul{z}{w}$ (by 1, CConFacts).
+    (3) $\cconv{\ccon{z}}{\ccon{w}}$ is a complex sequence (by 0, SeriesClosed).
+    (4) $\cconv{\ccon{z}}{\ccon{w}}(c) = \ccon{\cmul{z}{w}}(c)$ for all natural numbers $c$.
+
+    Proof.
+    Let $c$ be a natural number.
+    (5) $\cconv{\ccon{z}}{\ccon{w}}(c) = \cmul{z}{\ccon{w}(c)}$ (by 0, ConstantConv).
+    Case $c = 0$.
+    Hence the thesis (by 0, 2, 5).
+    End.
+
+    Case $c \neq 0$.
+    Take a natural number $j$ such that $j = c - 1$ (by Predecessor).
+    $c = j + 1$ (by SubAdd).
+    $\ccon{w}(c) = \czero$ and $\ccon{\cmul{z}{w}}(c) = \czero$ (by 1, CConFacts).
+    $\cmul{z}{\czero} = \czero$ (by ComplexTimesZero).
+    Hence the thesis (by 5).
+    End.
+    Qed.
+    Hence the thesis (by 0, 2, 3, 4, TermwiseEquality).
+  \end{proof}
+\end{forthel}
+
+\end{document}

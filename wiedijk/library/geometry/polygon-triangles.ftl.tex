@@ -1,0 +1,1654 @@
+\documentclass[11pt]{article}
+\usepackage{../../latex/naproche}
+\usepackage{../../latex/wiedijk}
+\setlength{\emergencystretch}{4em}
+
+\title{Wiedijk Library: Triangles and their Turning Numbers}
+\author{Geometry}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent
+Let $A = (u,v)$, $B = (w,z)$ and $C = (p,q)$ be the vertices of a triangle
+with $D = \dt{u}{v}{w}{z}{p}{q} \neq 0$, and let $Q = (a,b)$. The three
+determinants
+\[ d_1 = \dt{u}{v}{w}{z}{a}{b}, \quad d_2 = \dt{w}{z}{p}{q}{a}{b}, \quad
+   d_3 = \dt{p}{q}{u}{v}{a}{b} \]
+satisfy $d_1 + d_2 + d_3 = D$ (\emph{TriangleSum}) and
+$d_2 (A - Q) + d_3 (B - Q) + d_1 (C - Q) = 0$ (\emph{Barycentric}), so
+$d_2/D$, $d_3/D$ and $d_1/D$ are the barycentric coordinates of $Q$. The
+point lies in the closed triangle, $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$, if
+$D d_1$, $D d_2$ and $D d_3$ are nonnegative, and in the open triangle,
+$\sotri{u}{v}{w}{z}{p}{q}{a}{b}$, if they are positive. The closed
+triangle is the union of the open triangle and the three edges
+(\emph{ClosedSplit}, \emph{BoundaryClosed}).
+
+The turning number of the triangle (the sum of the discrete angles of its
+three edges) is $4 \sgn{D}$ in the open triangle (\emph{InsideTurn}), $0$
+outside the closed triangle (\emph{OutsideTurn}: move the point away from
+the triangle along a normal of an edge that separates it from the
+triangle, until it lies to the left, to the right, below or above all
+vertices), $2 \sgn{D}$ on the edges apart from the vertices
+(\emph{EdgeTurn}), and its values at the three vertices add up to
+$2 \sgn{D}$ (\emph{VertexTurnSum}). Finally, a segment that starts
+outside the closed triangle and reaches it enters it through an edge
+whose line separates its starting point from the triangle
+(\emph{TriangleEntry}).
+
+\begin{forthel}
+  [read \path{wiedijk/library/geometry/winding-jumps.ftl.tex}]
+
+  [prover vampire]
+
+  [timelimit 20]
+
+  [checktime 10]
+\end{forthel}
+
+
+\section{Algebra of three determinants}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[DetShift]
+    $\dt{u}{v}{w}{z}{x + h}{y + k} = \dt{u}{v}{w}{z}{x}{y} + ((h * (v - z)) + (k * (w - u)))$.
+  \end{lemma}
+  \begin{proof}
+    $\dt{u}{v}{w}{z}{x + h}{y + k} = \dt{u}{v}{w}{z}{x + h}{y} + (k * (w - u))$ (by DetShiftY).
+    $\dt{u}{v}{w}{z}{x + h}{y} = \dt{u}{v}{w}{z}{x}{y} + (h * (v - z))$ (by DetShiftX).
+    Hence the thesis (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[DetFromPoint]
+    $\dt{u}{v}{w}{z}{a}{b} = \dt{u}{v}{w}{z}{p}{q} + (((a - p) * (v - z)) + ((b - q) * (w - u)))$.
+  \end{lemma}
+  \begin{proof}
+    $p + (a - p) = a$ and $q + (b - q) = b$ (by AddSubCancel).
+    Hence the thesis (by DetShift).
+  \end{proof}
+
+  \begin{lemma}[ThreeDifferences]
+    $((x - y) + (y - z)) + (z - x) = 0$.
+  \end{lemma}
+  \begin{proof}
+    $(x - y) + (y - z) = x - z$ (by Telescope).
+    $(x - z) + (z - x) = x - x$ (by Telescope).
+    Hence the thesis (by SubSelf).
+  \end{proof}
+
+  \begin{lemma}[TriangleSum]
+    $(\dt{u}{v}{w}{z}{a}{b} + \dt{w}{z}{p}{q}{a}{b}) + \dt{p}{q}{u}{v}{a}{b} = \dt{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{a}{b} = \dt{u}{v}{w}{z}{p}{q} + (((a - p) * (v - z)) + ((b - q) * (w - u)))$ (by DetFromPoint).
+    (2) $\dt{w}{z}{p}{q}{a}{b} = \dt{w}{z}{p}{q}{p}{q} + (((a - p) * (z - q)) + ((b - q) * (p - w)))$ (by DetFromPoint).
+    (3) $\dt{p}{q}{u}{v}{a}{b} = \dt{p}{q}{u}{v}{p}{q} + (((a - p) * (q - v)) + ((b - q) * (u - p)))$ (by DetFromPoint).
+    (4) $\dt{w}{z}{p}{q}{p}{q} = 0$ and $\dt{p}{q}{u}{v}{p}{q} = 0$ (by DetAtEnd, DetAtStart).
+    (5) $(((a - p) * (v - z)) + ((a - p) * (z - q))) + ((a - p) * (q - v)) = 0$.
+
+    Proof.
+    $(((a - p) * (v - z)) + ((a - p) * (z - q))) + ((a - p) * (q - v)) = (a - p) * (((v - z) + (z - q)) + (q - v))$ (by Distributive).
+    $((v - z) + (z - q)) + (q - v) = 0$ (by ThreeDifferences).
+    Hence the thesis (by MulZero).
+    Qed.
+
+    (6) $(((b - q) * (w - u)) + ((b - q) * (p - w))) + ((b - q) * (u - p)) = 0$.
+    Proof.
+    $(((b - q) * (w - u)) + ((b - q) * (p - w))) + ((b - q) * (u - p)) = (b - q) * (((w - u) + (p - w)) + (u - p))$ (by Distributive).
+    $(w - u) + (p - w) = p - u$ (by Telescope, AddCommutative).
+
+    $(p - u) + (u - p) = 0$ (by Telescope, SubSelf).
+    Hence the thesis (by MulZero).
+    Qed.
+    Take real numbers $P,P',P'',K,K',K''$ such that $P = (a - p) * (v - z)$ and $P' = (a - p) * (z - q)$ and $P'' = (a - p) * (q - v)$ and $K = (b - q) * (w - u)$ and $K' = (b - q) * (p - w)$ and $K'' = (b - q) * (u - p)$.
+    (7) $((P + K) + (P' + K')) + (P'' + K'') = ((P + P') + P'') + ((K + K') + K'')$ (by AddShuffle, AddAssociative).
+    (8) $((P + P') + P'') + ((K + K') + K'') = 0$ (by 5, 6, AddZero).
+    Hence the thesis (by 1, 2, 3, 4, 7, 8, ZeroAdd, AddZero, AddAssociative, AddShuffle).
+  \end{proof}
+
+  \begin{lemma}[DetCyclic]
+    $\dt{w}{z}{p}{q}{u}{v} = \dt{u}{v}{w}{z}{p}{q}$ and $\dt{p}{q}{u}{v}{w}{z} = \dt{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(\dt{u}{v}{w}{z}{u}{v} + \dt{w}{z}{p}{q}{u}{v}) + \dt{p}{q}{u}{v}{u}{v} = \dt{u}{v}{w}{z}{p}{q}$ (by TriangleSum).
+    (2) $\dt{u}{v}{w}{z}{u}{v} = 0$ and $\dt{p}{q}{u}{v}{u}{v} = 0$ (by DetAtStart, DetAtEnd).
+    (3) $(\dt{u}{v}{w}{z}{w}{z} + \dt{w}{z}{p}{q}{w}{z}) + \dt{p}{q}{u}{v}{w}{z} = \dt{u}{v}{w}{z}{p}{q}$ (by TriangleSum).
+    (4) $\dt{u}{v}{w}{z}{w}{z} = 0$ and $\dt{w}{z}{p}{q}{w}{z} = 0$ (by DetAtEnd, DetAtStart).
+    Hence the thesis (by 1, 2, 3, 4, ZeroAdd, AddZero).
+  \end{proof}
+
+  \begin{lemma}[RingCramer]
+    $(((y * z) - (e * f)) * x) + ((((f * g) - (z * x)) * y) + (((x * e) - (g * y)) * f)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $M,M',M''$ such that $M = x * (y * z)$ and $M' = x * (e * f)$ and $M'' = g * (y * f)$.
+    (1) $((y * z) - (e * f)) * x = M - M'$.
+    Proof.
+    $((y * z) - (e * f)) * x = ((y * z) * x) - ((e * f) * x)$ (by SubDistributiveRight).
+
+    $(y * z) * x = M$ and $(e * f) * x = M'$ (by MulCommutative).
+    Qed.
+    (2) $((f * g) - (z * x)) * y = M'' - M$.
+    Proof.
+    $((f * g) - (z * x)) * y = ((f * g) * y) - ((z * x) * y)$ (by SubDistributiveRight).
+    $(f * g) * y = M''$ (by MulCommutative, MulAssociative).
+
+    $(z * x) * y = M$ (by MulCommutative, MulAssociative).
+    Qed.
+    (3) $((x * e) - (g * y)) * f = M' - M''$.
+    Proof.
+    $((x * e) - (g * y)) * f = ((x * e) * f) - ((g * y) * f)$ (by SubDistributiveRight).
+
+    $(x * e) * f = M'$ (by MulAssociative).
+    $(g * y) * f = M''$ (by MulAssociative).
+    Qed.
+    (4) $(M'' - M) + (M' - M'') = M' - M$ (by Telescope, AddCommutative).
+    (5) $(M - M') + (M' - M) = 0$ (by Telescope, SubSelf).
+    Hence the thesis (by 1, 2, 3, 4, 5).
+  \end{proof}
+
+  \begin{lemma}[Barycentric]
+    $((\dt{w}{z}{p}{q}{a}{b} * (u - a)) + (\dt{p}{q}{u}{v}{a}{b} * (w - a))) + (\dt{u}{v}{w}{z}{a}{b} * (p - a)) = 0$ and $((\dt{w}{z}{p}{q}{a}{b} * (v - b)) + (\dt{p}{q}{u}{v}{a}{b} * (z - b))) + (\dt{u}{v}{w}{z}{a}{b} * (q - b)) = 0$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $\alpha,\alpha',\beta,\beta',\gamma,\gamma'$ such that $\alpha = u - a$ and $\alpha' = v - b$ and $\beta = w - a$ and $\beta' = z - b$ and $\gamma = p - a$ and $\gamma' = q - b$.
+    Take real numbers $A,B,C$ such that $A = \dt{w}{z}{p}{q}{a}{b}$ and $B = \dt{p}{q}{u}{v}{a}{b}$ and $C = \dt{u}{v}{w}{z}{a}{b}$ (by AngleDeterminantReal).
+    (1) $C = (\alpha * \beta') - (\alpha' * \beta)$ (by AngleDeterminant).
+    (2) $A = (\beta * \gamma') - (\beta' * \gamma)$ (by AngleDeterminant).
+    (3) $B = (\gamma * \alpha') - (\gamma' * \alpha)$ (by AngleDeterminant).
+    (4) $(A * \alpha) + ((B * \beta) + (C * \gamma)) = 0$ (by 1, 2, 3, RingCramer).
+
+    (5) $(((\beta' * \gamma) - (\beta * \gamma')) * \alpha') + ((((\gamma' * \alpha) - (\gamma * \alpha')) * \beta') + (((\alpha' * \beta) - (\alpha * \beta')) * \gamma')) = 0$ (by RingCramer).
+    (6) $(\beta' * \gamma) - (\beta * \gamma') = -A$ and $(\gamma' * \alpha) - (\gamma * \alpha') = -B$ and $(\alpha' * \beta) - (\alpha * \beta') = -C$ (by 1, 2, 3, NegSub).
+    (7) $((A * \alpha') + (B * \beta')) + (C * \gamma') = 0$.
+    Proof.
+    Take real numbers $P,Q,R$ such that $P = A * \alpha'$ and $Q = B * \beta'$ and $R = C * \gamma'$.
+    (7a) $((-A) * \alpha') + (((-B) * \beta') + ((-C) * \gamma')) = 0$ (by 5, 6).
+
+    (7b) $(-A) * \alpha' = -P$ and $(-B) * \beta' = -Q$ and $(-C) * \gamma' = -R$ (by NegMul).
+    (7c) $(-P) + ((-Q) + (-R)) = -((P + Q) + R)$.
+    Proof.
+    $-(P + Q) = (-P) + (-Q)$ (by NegAdd).
+    $-((P + Q) + R) = (-(P + Q)) + (-R)$ (by NegAdd).
+
+    $((-P) + (-Q)) + (-R) = (-P) + ((-Q) + (-R))$ (by AddAssociative).
+    Hence the thesis.
+    Qed.
+    (7d) $-((P + Q) + R) = 0$ (by 7a, 7b, 7c).
+    Hence the thesis (by 7d, NegNeg, NegZero).
+    Qed.
+    (8) $((A * \alpha) + (B * \beta)) + (C * \gamma) = 0$ (by 4, AddAssociative).
+    Hence the thesis (by 7, 8).
+  \end{proof}
+\end{forthel}
+
+
+\section{Closed and open triangles}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{definition}[SignClosedTriangle]
+    $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$ iff $0 \leq \dt{u}{v}{w}{z}{p}{q} * \dt{u}{v}{w}{z}{a}{b}$ and $0 \leq \dt{u}{v}{w}{z}{p}{q} * \dt{w}{z}{p}{q}{a}{b}$ and $0 \leq \dt{u}{v}{w}{z}{p}{q} * \dt{p}{q}{u}{v}{a}{b}$.
+  \end{definition}
+
+  \begin{definition}[SignOpenTriangle]
+    $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$ iff $0 < \dt{u}{v}{w}{z}{p}{q} * \dt{u}{v}{w}{z}{a}{b}$ and $0 < \dt{u}{v}{w}{z}{p}{q} * \dt{w}{z}{p}{q}{a}{b}$ and $0 < \dt{u}{v}{w}{z}{p}{q} * \dt{p}{q}{u}{v}{a}{b}$.
+  \end{definition}
+
+  \begin{definition}[TriangleBoundary]
+    $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$ iff $\onseg{u}{v}{w}{z}{a}{b}$ or $\onseg{w}{z}{p}{q}{a}{b}$ or $\onseg{p}{q}{u}{v}{a}{b}$.
+  \end{definition}
+
+  \begin{lemma}[ClosedCyclic]
+    If $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$ then $\sctri{w}{z}{p}{q}{u}{v}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    $\dt{w}{z}{p}{q}{u}{v} = \dt{u}{v}{w}{z}{p}{q}$ (by DetCyclic).
+    Hence the thesis (by SignClosedTriangle).
+  \end{proof}
+
+  \begin{lemma}[OpenCyclic]
+    If $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$ then $\sotri{w}{z}{p}{q}{u}{v}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    $\dt{w}{z}{p}{q}{u}{v} = \dt{u}{v}{w}{z}{p}{q}$ (by DetCyclic).
+    Hence the thesis (by SignOpenTriangle).
+  \end{proof}
+
+  \begin{lemma}[BoundaryCyclic]
+    If $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$ then $\tbd{w}{z}{p}{q}{u}{v}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by TriangleBoundary).
+  \end{proof}
+
+  \begin{lemma}[EdgeValuesAt]
+    Assume $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$.
+    Then $\dt{u}{v}{w}{z}{a}{b} = 0$ and $\dt{w}{z}{p}{q}{a}{b} = (1 - t) * \dt{u}{v}{w}{z}{p}{q}$ and $\dt{p}{q}{u}{v}{a}{b} = t * \dt{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$ (by AngleDeterminantReal).
+    (1) $\dt{u}{v}{w}{z}{a}{b} = \dt{u}{v}{w}{z}{u}{v} + (t * (\dt{u}{v}{w}{z}{w}{z} - \dt{u}{v}{w}{z}{u}{v}))$ (by DetAffine).
+    (2) $\dt{w}{z}{p}{q}{a}{b} = \dt{w}{z}{p}{q}{u}{v} + (t * (\dt{w}{z}{p}{q}{w}{z} - \dt{w}{z}{p}{q}{u}{v}))$ (by DetAffine).
+    (3) $\dt{p}{q}{u}{v}{a}{b} = \dt{p}{q}{u}{v}{u}{v} + (t * (\dt{p}{q}{u}{v}{w}{z} - \dt{p}{q}{u}{v}{u}{v}))$ (by DetAffine).
+    (4) $\dt{w}{z}{p}{q}{u}{v} = D$ and $\dt{p}{q}{u}{v}{w}{z} = D$ (by DetCyclic).
+    (5) $\dt{w}{z}{p}{q}{w}{z} = 0$ and $\dt{p}{q}{u}{v}{u}{v} = 0$ and $\dt{u}{v}{w}{z}{u}{v} = 0$ (by DetAtStart, DetAtEnd).
+    (6) $\dt{u}{v}{w}{z}{w}{z} = 0$ (by DetAtEnd).
+    (7) $0 + (t * (0 - 0)) = 0$ (by SubSelf, MulZero, AddZero).
+
+    (8) $D + (t * (0 - D)) = (1 - t) * D$.
+    Proof.
+    $0 - D = -D$ (by ZeroAdd).
+    $t * (-D) = -(t * D)$ (by MulNegative).
+    $(1 - t) * D = D - (t * D)$ (by SubDistributiveRight, OneMul).
+    Qed.
+    (9) $0 + (t * (D - 0)) = t * D$ (by SubZero, ZeroAdd).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7, 8, 9).
+  \end{proof}
+
+  \begin{lemma}[FirstEdgeValues]
+    Assume $\onseg{u}{v}{w}{z}{a}{b}$.
+    Then there exists a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$ and $\dt{u}{v}{w}{z}{a}{b} = 0$ and $\dt{w}{z}{p}{q}{a}{b} = (1 - t) * \dt{u}{v}{w}{z}{p}{q}$ and $\dt{p}{q}{u}{v}{a}{b} = t * \dt{u}{v}{w}{z}{p}{q}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$ (by OnSegment).
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    (1) $\dt{u}{v}{w}{z}{a}{b} = 0$ (by DetOnSegment).
+    (2) $\dt{w}{z}{p}{q}{a}{b} = \dt{w}{z}{p}{q}{u}{v} + (t * (\dt{w}{z}{p}{q}{w}{z} - \dt{w}{z}{p}{q}{u}{v}))$ (by DetAffine).
+    (3) $\dt{p}{q}{u}{v}{a}{b} = \dt{p}{q}{u}{v}{u}{v} + (t * (\dt{p}{q}{u}{v}{w}{z} - \dt{p}{q}{u}{v}{u}{v}))$ (by DetAffine).
+    (4) $\dt{w}{z}{p}{q}{u}{v} = D$ and $\dt{p}{q}{u}{v}{w}{z} = D$ (by DetCyclic).
+    (5) $\dt{w}{z}{p}{q}{w}{z} = 0$ and $\dt{p}{q}{u}{v}{u}{v} = 0$ (by DetAtStart, DetAtEnd).
+
+    (6) $D + (t * (0 - D)) = (1 - t) * D$.
+    Proof.
+    $0 - D = -D$ (by ZeroAdd).
+    $t * (-D) = -(t * D)$ (by MulNegative).
+    $(1 - t) * D = D - (t * D)$ (by SubDistributiveRight, OneMul).
+    Qed.
+    (7) $0 + (t * (D - 0)) = t * D$ (by SubZero, ZeroAdd).
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, 7).
+  \end{proof}
+
+  \begin{lemma}[BoundaryClosed]
+    Assume $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Then $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    (1) $0 \leq D * D$ (by SquareNonnegative).
+    (2) For all real numbers $t$ if $0 \leq t$ then $0 \leq D * (t * D)$.
+    Proof.
+    Let $t$ be a real number. Assume $0 \leq t$.
+    $D * (t * D) = t * (D * D)$ (by MulAssociative, MulCommutative).
+    Hence the thesis (by 1, ProductNonnegative).
+    Qed.
+
+    (3) $0 \leq D * 0$ (by MulZero, LessEqReflexive).
+    Case $\onseg{u}{v}{w}{z}{a}{b}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$ (by OnSegment).
+    $\dt{u}{v}{w}{z}{a}{b} = 0$ and $\dt{w}{z}{p}{q}{a}{b} = (1 - t) * D$ and $\dt{p}{q}{u}{v}{a}{b} = t * D$ (by EdgeValuesAt).
+    $0 \leq 1 - t$ (by LessEqSub).
+    Hence the thesis (by 2, 3, SignClosedTriangle).
+    End.
+
+    Case $\onseg{w}{z}{p}{q}{a}{b}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = w + (t * (p - w))$ and $b = z + (t * (q - z))$ (by OnSegment).
+    $\dt{w}{z}{p}{q}{a}{b} = 0$ and $\dt{p}{q}{u}{v}{a}{b} = (1 - t) * \dt{w}{z}{p}{q}{u}{v}$ and $\dt{u}{v}{w}{z}{a}{b} = t * \dt{w}{z}{p}{q}{u}{v}$ (by EdgeValuesAt).
+    $\dt{w}{z}{p}{q}{u}{v} = D$ (by DetCyclic).
+    $0 \leq 1 - t$ (by LessEqSub).
+    Hence the thesis (by 2, 3, SignClosedTriangle).
+    End.
+
+    Case $\onseg{p}{q}{u}{v}{a}{b}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = p + (t * (u - p))$ and $b = q + (t * (v - q))$ (by OnSegment).
+    $\dt{p}{q}{u}{v}{a}{b} = 0$ and $\dt{u}{v}{w}{z}{a}{b} = (1 - t) * \dt{p}{q}{u}{v}{w}{z}$ and $\dt{w}{z}{p}{q}{a}{b} = t * \dt{p}{q}{u}{v}{w}{z}$ (by EdgeValuesAt).
+    $\dt{p}{q}{u}{v}{w}{z} = D$ (by DetCyclic).
+    $0 \leq 1 - t$ (by LessEqSub).
+    Hence the thesis (by 2, 3, SignClosedTriangle).
+    End.
+    Hence the thesis (by TriangleBoundary).
+  \end{proof}
+
+  \begin{lemma}[OpenNotBoundary]
+    Assume $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Then it is wrong that $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    (1) $0 < D * \dt{u}{v}{w}{z}{a}{b}$ and $0 < D * \dt{w}{z}{p}{q}{a}{b}$ and $0 < D * \dt{p}{q}{u}{v}{a}{b}$ (by SignOpenTriangle).
+    (2) It is wrong that $\onseg{u}{v}{w}{z}{a}{b}$.
+    Proof.
+    Assume the contrary.
+    $\dt{u}{v}{w}{z}{a}{b} = 0$ (by DetOnSegment).
+
+    $D * 0 = 0$ (by MulZero).
+    Contradiction (by 1, LessIrreflexive).
+    Qed.
+    (3) It is wrong that $\onseg{w}{z}{p}{q}{a}{b}$.
+    Proof.
+    Assume the contrary.
+
+    $\dt{w}{z}{p}{q}{a}{b} = 0$ (by DetOnSegment).
+    $D * 0 = 0$ (by MulZero).
+    Contradiction (by 1, LessIrreflexive).
+    Qed.
+    (4) It is wrong that $\onseg{p}{q}{u}{v}{a}{b}$.
+    Proof.
+
+    Assume the contrary.
+    $\dt{p}{q}{u}{v}{a}{b} = 0$ (by DetOnSegment).
+    $D * 0 = 0$ (by MulZero).
+    Contradiction (by 1, LessIrreflexive).
+    Qed.
+    Hence the thesis (by 2, 3, 4, TriangleBoundary).
+  \end{proof}
+
+  \begin{lemma}[OpenIsClosed]
+    Assume $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Then $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Hence the thesis (by SignOpenTriangle, SignClosedTriangle, LessEq).
+  \end{proof}
+
+  \begin{lemma}[TwoWeights]
+    $(g * (u - a)) + (h * (w - a)) = ((g * u) + (h * w)) - ((g + h) * a)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $g * (u - a) = (g * u) - (g * a)$ and $h * (w - a) = (h * w) - (h * a)$ (by SubDistributive).
+    (2) $(g + h) * a = (g * a) + (h * a)$ (by DistributiveRight).
+    Take real numbers $P,Q,P',Q'$ such that $P = g * u$ and $Q = h * w$ and $P' = g * a$ and $Q' = h * a$.
+    (3) $(P - P') + (Q - Q') = (P + Q) - (P' + Q')$.
+    Proof.
+
+    $(P - P') + (Q - Q') = (P + Q) + ((-P') + (-Q'))$ (by AddShuffle).
+    $(-P') + (-Q') = -(P' + Q')$ (by NegAdd).
+    Hence the thesis.
+    Qed.
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[ShiftWeight]
+    $((d - h) * u) + (h * w) = (d * u) + (h * (w - u))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $(d - h) * u = (d * u) - (h * u)$ (by SubDistributiveRight).
+    (2) $h * (w - u) = (h * w) - (h * u)$ (by SubDistributive).
+    (3) $((d * u) - (h * u)) + (h * w) = (h * w) + ((d * u) - (h * u))$ (by AddCommutative).
+    (4) $(h * w) + ((d * u) - (h * u)) = (d * u) + ((h * w) - (h * u))$ (by AddSubSwap).
+    Hence the thesis (by 1, 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[LineSegmentInTriangle]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$ and $\dt{u}{v}{w}{z}{a}{b} = 0$.
+    Then $\onseg{u}{v}{w}{z}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take real numbers $g,h$ such that $g = \dt{w}{z}{p}{q}{a}{b}$ and $h = \dt{p}{q}{u}{v}{a}{b}$.
+    (1) $0 \leq D * g$ and $0 \leq D * h$ (by SignClosedTriangle).
+    (2) $g + h = D$ (by TriangleSum, ZeroAdd).
+    (3a) $((g * (u - a)) + (h * (w - a))) + (\dt{u}{v}{w}{z}{a}{b} * (p - a)) = 0$ and $((g * (v - b)) + (h * (z - b))) + (\dt{u}{v}{w}{z}{a}{b} * (q - b)) = 0$ (by Barycentric).
+
+    (3b) $\dt{u}{v}{w}{z}{a}{b} * (p - a) = 0$ and $\dt{u}{v}{w}{z}{a}{b} * (q - b) = 0$ (by MulZero).
+    (3) $(g * (u - a)) + (h * (w - a)) = 0$ and $(g * (v - b)) + (h * (z - b)) = 0$ (by 3a, 3b, AddZero).
+    Take a real number $t$ such that $t = \frac{h}{D}$.
+    (4) $D * t = h$ (by FractionMul).
+    (5) $0 \leq t$ and $t \leq 1$.
+    Proof.
+
+    $0 \leq D * D$ (by SquareNonnegative).
+    $D * D \neq 0$ (by ProductNonzeroReal).
+    $0 < D * D$ (by LessEq).
+    $(D * D) * t = D * h$ (by 4, MulAssociative).
+    $0 \leq (D * D) * t$ (by 1).
+    $0 \leq t$ (by PositiveFactor).
+
+    $(D * D) * (1 - t) = (D * D) - (D * h)$ (by SubDistributive, MulOne).
+    $(D * D) - (D * h) = D * g$ (by 2, SubDistributive, AddSubLeft, SubAdd).
+    $0 \leq (D * D) * (1 - t)$.
+    $0 \leq 1 - t$ (by PositiveFactor).
+    $t \leq 1$ (by SubLessEq).
+    Qed.
+
+    (6) $D * a = D * (u + (t * (w - u)))$.
+    Proof.
+    $(g * (u - a)) + (h * (w - a)) = ((g * u) + (h * w)) - ((g + h) * a)$ (by TwoWeights).
+    $(g + h) * a = (g * u) + (h * w)$ (by 3, TwoWeights, SubZeroEq).
+    $D * a = (g * u) + (h * w)$ (by 2).
+    $g = D - h$ (by 2, AddSub).
+
+    $(g * u) + (h * w) = ((D - h) * u) + (h * w)$.
+    $((D - h) * u) + (h * w) = (D * u) + (h * (w - u))$ (by ShiftWeight).
+    $h * (w - u) = D * (t * (w - u))$ (by 4, MulAssociative).
+    $(D * u) + (D * (t * (w - u))) = D * (u + (t * (w - u)))$ (by Distributive).
+    Qed.
+    (7) $D * b = D * (v + (t * (z - v)))$.
+
+    Proof.
+    $(g * (v - b)) + (h * (z - b)) = ((g * v) + (h * z)) - ((g + h) * b)$ (by TwoWeights).
+    $(g + h) * b = (g * v) + (h * z)$ (by 3, TwoWeights, SubZeroEq).
+    $D * b = (g * v) + (h * z)$ (by 2).
+    $g = D - h$ (by 2, AddSub).
+    $(g * v) + (h * z) = ((D - h) * v) + (h * z)$.
+
+    $((D - h) * v) + (h * z) = (D * v) + (h * (z - v))$ (by ShiftWeight).
+    $h * (z - v) = D * (t * (z - v))$ (by 4, MulAssociative).
+    $(D * v) + (D * (t * (z - v))) = D * (v + (t * (z - v)))$ (by Distributive).
+    Qed.
+    (8) $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$ (by 6, 7, MulCancel).
+    Hence the thesis (by 5, 8, OnSegment).
+  \end{proof}
+
+  \begin{lemma}[ClosedSplit]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\sctri{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Assume that it is wrong that $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Then $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    (1) $0 \leq D * \dt{u}{v}{w}{z}{a}{b}$ and $0 \leq D * \dt{w}{z}{p}{q}{a}{b}$ and $0 \leq D * \dt{p}{q}{u}{v}{a}{b}$ (by SignClosedTriangle).
+    (2) $D * \dt{u}{v}{w}{z}{a}{b} = 0$ or $D * \dt{w}{z}{p}{q}{a}{b} = 0$ or $D * \dt{p}{q}{u}{v}{a}{b} = 0$ (by 1, LessEq, SignOpenTriangle).
+    Case $D * \dt{u}{v}{w}{z}{a}{b} = 0$.
+
+    $\dt{u}{v}{w}{z}{a}{b} = 0$ (by ProductNonzeroReal).
+    Hence $\onseg{u}{v}{w}{z}{a}{b}$ (by LineSegmentInTriangle).
+    Hence the thesis (by TriangleBoundary).
+    End.
+    Case $D * \dt{w}{z}{p}{q}{a}{b} = 0$.
+    $\dt{w}{z}{p}{q}{a}{b} = 0$ (by ProductNonzeroReal).
+    $\dt{w}{z}{p}{q}{u}{v} = D$ (by DetCyclic).
+
+    $\sctri{w}{z}{p}{q}{u}{v}{a}{b}$ (by ClosedCyclic).
+    Hence $\onseg{w}{z}{p}{q}{a}{b}$ (by LineSegmentInTriangle).
+    Hence the thesis (by TriangleBoundary).
+    End.
+    Case $D * \dt{p}{q}{u}{v}{a}{b} = 0$.
+    $\dt{p}{q}{u}{v}{a}{b} = 0$ (by ProductNonzeroReal).
+
+    $\dt{p}{q}{u}{v}{w}{z} = D$ (by DetCyclic).
+    $\sctri{w}{z}{p}{q}{u}{v}{a}{b}$ (by ClosedCyclic).
+    $\sctri{p}{q}{u}{v}{w}{z}{a}{b}$ (by ClosedCyclic).
+    Hence $\onseg{p}{q}{u}{v}{a}{b}$ (by LineSegmentInTriangle).
+    Hence the thesis (by TriangleBoundary).
+    End.
+  \end{proof}
+\end{forthel}
+
+
+\section{The turning number of a triangle}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{definition}[TriangleTurn]
+    $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = (\dan{u}{v}{w}{z}{a}{b} + \dan{w}{z}{p}{q}{a}{b}) + \dan{p}{q}{u}{v}{a}{b}$.
+  \end{definition}
+
+  \begin{lemma}[TriangleTurnCyclic]
+    $\tturn{w}{z}{p}{q}{u}{v}{a}{b} = \tturn{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $A,B,C$ such that $A = \dan{u}{v}{w}{z}{a}{b}$ and $B = \dan{w}{z}{p}{q}{a}{b}$ and $C = \dan{p}{q}{u}{v}{a}{b}$ (by DiscreteAngleReal).
+    $\tturn{w}{z}{p}{q}{u}{v}{a}{b} = (B + C) + A$ (by TriangleTurn).
+    $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = (A + B) + C$ (by TriangleTurn).
+    $(B + C) + A = A + (B + C)$ (by AddCommutative).
+    Hence the thesis (by AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SignRange]
+    $-1 \leq \sgn{x}$ and $\sgn{x} \leq 1$.
+  \end{lemma}
+  \begin{proof}
+    (1) $-1 \leq 0$ and $0 \leq 1$ and $-1 \leq 1$ (by ZeroLessOne, NegLess, NegZero, LessEq, LessTransitive).
+    Hence the thesis (by SignValues, LessEqReflexive).
+  \end{proof}
+
+  \begin{lemma}[AbsOfOneMinus]
+    Assume $-1 \leq x$ and $x \leq 1$.
+    Then $\abs{1 - x} = 1 - x$ and $\abs{x + 1} = x + 1$ and $\abs{x - 1} = 1 - x$ and $\abs{-1 - x} = x + 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 \leq 1 - x$ (by LessEqSub).
+    $0 \leq x + 1$ (by LessEqAdd, AddNegative, AddCommutative).
+    $x - 1 = -(1 - x)$ (by NegSub).
+    $-1 - x = -(x + 1)$ (by NegAdd, AddCommutative).
+    Hence the thesis (by AbsNonnegativeArgument, AbsNeg).
+  \end{proof}
+
+  \begin{lemma}[SpreadFour]
+    Assume $-1 \leq z$ and $z \leq 1$.
+    Then $(\abs{1 - (-1)} + \abs{(-1) - z}) + \abs{z - 1} = 4$.
+  \end{lemma}
+  \begin{proof}
+    (1) $1 - (-1) = 2$ (by NegNeg, Two).
+    (2) $\abs{2} = 2$ (by TwoPositive, LessEq, AbsNonnegativeArgument).
+    (3) $\abs{(-1) - z} = z + 1$ and $\abs{z - 1} = 1 - z$ (by AbsOfOneMinus).
+    (4) $(z + 1) + (1 - z) = 2$.
+    Proof.
+    $(z + 1) + (1 - z) = (1 + z) + (1 - z)$ (by AddCommutative).
+
+    $(1 + z) + (1 - z) = 1 + (z + (1 - z))$ (by AddAssociative).
+    $z + (1 - z) = 1$ (by AddSubCancel).
+    Hence the thesis (by Two).
+    Qed.
+    (5) $2 + ((z + 1) + (1 - z)) = 4$ (by 4, Four).
+    Hence the thesis (by 1, 2, 3, 5, AddAssociative).
+  \end{proof}
+
+  \begin{lemma}[SpreadSymmetric]
+    $(\abs{x - y} + \abs{y - z}) + \abs{z - x} = (\abs{y - z} + \abs{z - x}) + \abs{x - y}$ and $(\abs{x - y} + \abs{y - z}) + \abs{z - x} = (\abs{y - x} + \abs{x - z}) + \abs{z - y}$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{y - x} = \abs{x - y}$ and $\abs{x - z} = \abs{z - x}$ and $\abs{z - y} = \abs{y - z}$ (by NegSub, AbsNeg).
+    Take real numbers $A,B,C$ such that $A = \abs{x - y}$ and $B = \abs{y - z}$ and $C = \abs{z - x}$.
+    $(A + B) + C = (B + C) + A$ (by AddAssociative, AddCommutative).
+    $(A + B) + C = (A + C) + B$ (by AddAssociative, AddCommutative).
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{definition}[MixedSigns]
+    $\mixsigns{x}{y}{z}$ iff $-1 \leq x$ and $x \leq 1$ and $-1 \leq y$ and $y \leq 1$ and $-1 \leq z$ and $z \leq 1$ and ($x = 1$ or $y = 1$ or $z = 1$) and ($x = -1$ or $y = -1$ or $z = -1$).
+  \end{definition}
+
+  \begin{lemma}[SpreadOfSigns]
+    Assume $\mixsigns{x}{y}{z}$.
+    Then $(\abs{x - y} + \abs{y - z}) + \abs{z - x} = 4$.
+  \end{lemma}
+  \begin{proof}
+    (0) $-1 \leq x$ and $x \leq 1$ and $-1 \leq y$ and $y \leq 1$ and $-1 \leq z$ and $z \leq 1$ and ($x = 1$ or $y = 1$ or $z = 1$) and ($x = -1$ or $y = -1$ or $z = -1$) (by MixedSigns).
+    (1) $1 \neq -1$ (by TwoPositive, NegNeg, AddNegative, Two, ZeroAdd, LessIrreflexive).
+    (2) For all real numbers $e,f,g$ if $e = 1$ and $f = -1$ and $-1 \leq g$ and $g \leq 1$ then $(\abs{e - f} + \abs{f - g}) + \abs{g - e} = 4$ (by SpreadFour).
+    (3) For all real numbers $e,f,g$ $(\abs{e - f} + \abs{f - g}) + \abs{g - e} = (\abs{f - g} + \abs{g - e}) + \abs{e - f}$ and $(\abs{e - f} + \abs{f - g}) + \abs{g - e} = (\abs{f - e} + \abs{e - g}) + \abs{g - f}$ (by SpreadSymmetric).
+    Case $x = 1$ and $y = -1$. Hence the thesis (by 2). End.
+
+    Case $x = 1$ and $z = -1$. Hence the thesis (by 2, 3). End.
+    Case $y = 1$ and $x = -1$. Hence the thesis (by 2, 3). End.
+    Case $y = 1$ and $z = -1$. Hence the thesis (by 2, 3). End.
+    Case $z = 1$ and $x = -1$. Hence the thesis (by 2, 3). End.
+    Case $z = 1$ and $y = -1$. Hence the thesis (by 2, 3). End.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[SignBelowPoint]
+    Assume $u < a$.
+    Then $\sgn{u - a} = -1$.
+  \end{lemma}
+  \begin{proof}
+    $0 < a - u$ (by LessSub).
+    $-(a - u) < -0$ (by NegLess).
+    $u - a = -(a - u)$ (by NegSub).
+    $u - a < 0$ (by NegZero).
+    Hence the thesis (by SignOf).
+  \end{proof}
+
+  \begin{lemma}[SignAbovePoint]
+    Assume $a < u$.
+    Then $\sgn{u - a} = 1$.
+  \end{lemma}
+  \begin{proof}
+    $0 < u - a$ (by LessSub).
+    Hence the thesis (by SignOf).
+  \end{proof}
+
+  \begin{lemma}[ScaleThree]
+    $d * (((x * a) + (y * b)) + (z * c)) = (((d * x) * a) + ((d * y) * b)) + ((d * z) * c)$.
+  \end{lemma}
+  \begin{proof}
+    (1) $d * (((x * a) + (y * b)) + (z * c)) = (d * ((x * a) + (y * b))) + (d * (z * c))$ (by Distributive).
+    (2) $d * ((x * a) + (y * b)) = (d * (x * a)) + (d * (y * b))$ (by Distributive).
+    (3) $d * (x * a) = (d * x) * a$ and $d * (y * b) = (d * y) * b$ and $d * (z * c) = (d * z) * c$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[PositiveSumAnyOfThree]
+    Let $x,y,z$ be real numbers. Assume $0 \leq x$ and $0 \leq y$ and $0 \leq z$.
+    Assume $0 < x$ or $0 < y$ or $0 < z$.
+    Then $0 < (x + y) + z$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 + 0 \leq x + y$ (by LessEqAddBoth).
+    (2) $0 \leq x + y$ (by 1, AddZero).
+    (3) $x + y \leq (x + y) + z$.
+    Proof.
+    $(x + y) + 0 \leq (x + y) + z$ (by LessEqAddBoth, LessEqReflexive).
+    Hence the thesis (by AddZero).
+    Qed.
+
+    Case $0 < z$.
+    (a) $0 + (x + y) < z + (x + y)$ (by LessAdd).
+    (b) $0 + (x + y) = x + y$ and $z + (x + y) = (x + y) + z$ (by ZeroAdd, AddCommutative).
+    Hence the thesis (by 2, a, b, LessEqLess).
+    End.
+
+    Case $0 < x$.
+    (a) $0 + y < x + y$ (by LessAdd).
+    (b) $0 \leq 0 + y$ (by ZeroAdd).
+    (c) $0 < x + y$ (by a, b, LessEqLess).
+    Hence the thesis (by c, 3, LessLessEq).
+    End.
+
+    Case $0 < y$.
+    (a) $0 + x < y + x$ (by LessAdd).
+    (b) $0 \leq 0 + x$ (by ZeroAdd).
+    (c) $0 < x + y$ (by a, b, AddCommutative, LessEqLess).
+    Hence the thesis (by c, 3, LessLessEq).
+    End.
+    Hence the thesis.
+  \end{proof}
+
+  \begin{lemma}[SpreadInside]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Then ($a < u$ or $a < w$ or $a < p$) and ($u < a$ or $w < a$ or $p < a$).
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take real numbers $g,g',g''$ such that $g = D * \dt{w}{z}{p}{q}{a}{b}$ and $g' = D * \dt{p}{q}{u}{v}{a}{b}$ and $g'' = D * \dt{u}{v}{w}{z}{a}{b}$.
+    (1) $0 < g$ and $0 < g'$ and $0 < g''$ (by SignOpenTriangle).
+    (2) $((g * (u - a)) + (g' * (w - a))) + (g'' * (p - a)) = 0$.
+    Proof.
+    $((\dt{w}{z}{p}{q}{a}{b} * (u - a)) + (\dt{p}{q}{u}{v}{a}{b} * (w - a))) + (\dt{u}{v}{w}{z}{a}{b} * (p - a)) = 0$ (by Barycentric).
+
+    $D * (((\dt{w}{z}{p}{q}{a}{b} * (u - a)) + (\dt{p}{q}{u}{v}{a}{b} * (w - a))) + (\dt{u}{v}{w}{z}{a}{b} * (p - a))) = 0$ (by MulZero).
+    $D * (((\dt{w}{z}{p}{q}{a}{b} * (u - a)) + (\dt{p}{q}{u}{v}{a}{b} * (w - a))) + (\dt{u}{v}{w}{z}{a}{b} * (p - a))) = (((D * \dt{w}{z}{p}{q}{a}{b}) * (u - a)) + ((D * \dt{p}{q}{u}{v}{a}{b}) * (w - a))) + ((D * \dt{u}{v}{w}{z}{a}{b}) * (p - a))$ (by ScaleThree).
+    Hence the thesis.
+    Qed.
+    (3) It is wrong that $u = a$ and $w = a$ and $p = a$.
+    Proof.
+    Assume the contrary.
+
+    $\dt{u}{v}{w}{z}{p}{q} = ((u - p) * (z - q)) - ((v - q) * (w - p))$ (by AngleDeterminant).
+    $u - p = 0$ and $w - p = 0$ (by SubSelf).
+    $D = 0$ (by MulZero, SubSelf).
+    Contradiction.
+    Qed.
+    (4) $a < u$ or $a < w$ or $a < p$.
+    Proof.
+
+    Assume the contrary.
+    Then $u \leq a$ and $w \leq a$ and $p \leq a$ (by LessEqTotal).
+    $u - a \leq 0$ and $w - a \leq 0$ and $p - a \leq 0$ (by LessEqSub, NegSub, NegLessEq, NegNeg, NegZero).
+    $g * (u - a) \leq 0$ and $g' * (w - a) \leq 0$ and $g'' * (p - a) \leq 0$ (by 1, NonpositiveProduct, LessEq, MulCommutative).
+    $u - a = 0$ and $w - a = 0$ and $p - a = 0$.
+    Proof.
+    Assume the contrary.
+
+    Then $u - a < 0$ or $w - a < 0$ or $p - a < 0$ (by LessEq).
+    Then $g * (u - a) < 0$ or $g' * (w - a) < 0$ or $g'' * (p - a) < 0$ (by 1, PositiveProduct, NegNegative, MulNegative, NegLess, NegNeg, NegZero).
+    $((g * (u - a)) + (g' * (w - a))) + (g'' * (p - a)) < 0$ (by LessEqAddBoth, LessAdd, LessEqLess, LessLessEq, AddZero, ZeroAdd).
+    Contradiction (by 2, LessIrreflexive).
+    Qed.
+    Hence $u = a$ and $w = a$ and $p = a$ (by SubAdd, ZeroAdd).
+
+    Contradiction (by 3).
+    Qed.
+    (5) $u < a$ or $w < a$ or $p < a$.
+    Proof.
+    Assume the contrary.
+    Then $a \leq u$ and $a \leq w$ and $a \leq p$ (by LessEqTotal).
+    $0 \leq u - a$ and $0 \leq w - a$ and $0 \leq p - a$ (by LessEqSub).
+
+    $0 \leq g * (u - a)$ and $0 \leq g' * (w - a)$ and $0 \leq g'' * (p - a)$ (by 1, ProductNonnegative, LessEq).
+    $u - a = 0$ and $w - a = 0$ and $p - a = 0$.
+    Proof.
+    Assume the contrary.
+    Then $0 < u - a$ or $0 < w - a$ or $0 < p - a$ (by LessEq).
+    Then $0 < g * (u - a)$ or $0 < g' * (w - a)$ or $0 < g'' * (p - a)$ (by 1, PositiveProduct).
+    $g * (u - a)$, $g' * (w - a)$ and $g'' * (p - a)$ are real numbers.
+
+    $0 < ((g * (u - a)) + (g' * (w - a))) + (g'' * (p - a))$ (by PositiveSumAnyOfThree).
+    Contradiction (by 2, LessIrreflexive).
+    Qed.
+    Hence $u = a$ and $w = a$ and $p = a$ (by SubAdd, ZeroAdd).
+    Contradiction (by 3).
+    Qed.
+    Hence the thesis (by 4, 5).
+  \end{proof}
+
+  \begin{theorem}[InsideTurn]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\sotri{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Then $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = 4 * \sgn{\dt{u}{v}{w}{z}{p}{q}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take a real number $\tau$ such that $\tau = \sgn{D}$.
+    (1) $\sgn{\dt{u}{v}{w}{z}{a}{b}} = \tau$ and $\sgn{\dt{w}{z}{p}{q}{a}{b}} = \tau$ and $\sgn{\dt{p}{q}{u}{v}{a}{b}} = \tau$.
+    Proof.
+
+    $0 < D * \dt{u}{v}{w}{z}{a}{b}$ and $0 < D * \dt{w}{z}{p}{q}{a}{b}$ and $0 < D * \dt{p}{q}{u}{v}{a}{b}$ (by SignOpenTriangle).
+    Hence the thesis (by SameSign).
+    Qed.
+    Take real numbers $x,y,e$ such that $x = \sgn{u - a}$ and $y = \sgn{w - a}$ and $e = \sgn{p - a}$.
+    (2) $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = ((\abs{x - y} * \tau) + (\abs{y - e} * \tau)) + (\abs{e - x} * \tau)$ (by 1, TriangleTurn, DiscreteAngle).
+    (3) $(\abs{x - y} + \abs{y - e}) + \abs{e - x} = 4$.
+
+    Proof.
+    (a) ($a < u$ or $a < w$ or $a < p$) and ($u < a$ or $w < a$ or $p < a$) (by SpreadInside).
+    (b) $x = 1$ or $y = 1$ or $e = 1$ (by a, SignAbovePoint).
+    (c) $x = -1$ or $y = -1$ or $e = -1$ (by a, SignBelowPoint).
+    (d) $-1 \leq x$ and $x \leq 1$ and $-1 \leq y$ and $y \leq 1$ and $-1 \leq e$ and $e \leq 1$ (by SignRange).
+
+    (e) $\mixsigns{x}{y}{e}$ (by b, c, d, MixedSigns).
+    Hence the thesis (by e, SpreadOfSigns).
+    Qed.
+    (4) $((\abs{x - y} * \tau) + (\abs{y - e} * \tau)) + (\abs{e - x} * \tau) = ((\abs{x - y} + \abs{y - e}) + \abs{e - x}) * \tau$ (by DistributiveRight).
+    Hence the thesis (by 2, 3, 4, MulCommutative).
+  \end{proof}
+\end{forthel}
+
+\section{Edges and vertices}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $k,p,q,r$ denote real numbers.
+  Let $s,t,u,v$ denote real numbers.
+  Let $w,x,y,z$ denote real numbers.
+
+  \begin{lemma}[EdgeSpread]
+    Assume $x = 1$ or $x = -1$.
+    Assume $-1 \leq y$ and $y \leq 1$.
+    Then $\abs{x - y} + \abs{y + x} = 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{1 - y} = 1 - y$ and $\abs{y + 1} = y + 1$ and $\abs{y - 1} = 1 - y$ and $\abs{-1 - y} = y + 1$ (by AbsOfOneMinus).
+    (2) $(1 - y) + (y + 1) = 2$.
+    Proof.
+    $(1 - y) + (y + 1) = ((1 - y) + y) + 1$ (by AddAssociative).
+    $(1 - y) + y = 1$ (by SubAdd).
+    Hence the thesis (by Two).
+    Qed.
+
+    Case $x = 1$.
+    Hence the thesis (by 1, 2).
+    End.
+    Case $x = -1$.
+    $y + (-1) = y - 1$.
+    $\abs{-1 - y} + \abs{y - 1} = (y + 1) + (1 - y)$ (by 1).
+    $(y + 1) + (1 - y) = (1 - y) + (y + 1)$ (by AddCommutative).
+    Hence the thesis (by 2).
+    End.
+  \end{proof}
+
+  \begin{theorem}[EdgeTurn]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\onseg{u}{v}{w}{z}{a}{b}$.
+    Assume ($a \neq u$ or $b \neq v$) and ($a \neq w$ or $b \neq z$).
+    Then $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = 2 * \sgn{\dt{u}{v}{w}{z}{p}{q}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take a real number $\tau$ such that $\tau = \sgn{D}$.
+    Take a real number $t$ such that $0 \leq t$ and $t \leq 1$ and $a = u + (t * (w - u))$ and $b = v + (t * (z - v))$ (by OnSegment).
+    $\dt{u}{v}{w}{z}{a}{b} = 0$ and $\dt{w}{z}{p}{q}{a}{b} = (1 - t) * D$ and $\dt{p}{q}{u}{v}{a}{b} = t * D$ (by EdgeValuesAt).
+    (1) $t \neq 0$.
+
+    Proof.
+    Assume the contrary.
+    Then $a = u$ and $b = v$ (by MulZero, AddZero).
+    Contradiction.
+    Qed.
+
+    (2) $t \neq 1$.
+    Proof.
+    Assume the contrary.
+    Then $a = w$ and $b = z$ (by OneMul, AddSubCancel).
+
+    Contradiction.
+    Qed.
+    (3) $0 < t$ and $0 < 1 - t$ (by 1, 2, LessEq, LessSub, SubNonzero).
+    (4) $\sgn{\dt{w}{z}{p}{q}{a}{b}} = \tau$ and $\sgn{\dt{p}{q}{u}{v}{a}{b}} = \tau$.
+    Proof.
+    $\sgn{1 - t} = 1$ and $\sgn{t} = 1$ (by 3, SignOf).
+
+    $\sgn{(1 - t) * D} = \sgn{1 - t} * \sgn{D}$ and $\sgn{t * D} = \sgn{t} * \sgn{D}$ (by SignMul).
+    Hence the thesis (by OneMul).
+    Qed.
+    (5) $\dan{u}{v}{w}{z}{a}{b} = 0$ (by DiscreteAngleCollinear).
+    Take real numbers $x,y,e$ such that $x = \sgn{u - a}$ and $y = \sgn{w - a}$ and $e = \sgn{p - a}$.
+
+    (6) $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = (\abs{y - e} * \tau) + (\abs{e - x} * \tau)$ (by 4, 5, TriangleTurn, DiscreteAngle, ZeroAdd).
+    (7) $\abs{y - e} + \abs{e - x} = 2$.
+    Proof.
+    (d) $-1 \leq e$ and $e \leq 1$ (by SignRange).
+    Case $u = w$.
+    (a) $a = u$ (by SubSelf, MulZero, AddZero).
+
+    (b) $x = 0$ and $y = 0$ (by a, SubSelf, SignZero).
+    (c) $p \neq u$.
+    Proof.
+    Assume the contrary.
+    $D = ((u - p) * (z - q)) - ((v - q) * (w - p))$ (by AngleDeterminant).
+
+    $u - p = 0$ and $w - p = 0$ (by SubSelf).
+    $D = 0$ (by MulZero, SubSelf).
+    Contradiction.
+    Qed.
+    (e) $e = 1$ or $e = -1$ (by a, c, SubNonzero, SignValues).
+    (f) $\abs{0 - e} + \abs{e - 0} = 2$.
+
+    Proof.
+    $0 - e = -e$ (by ZeroAdd).
+    $e - 0 = e$ (by SubZero).
+    $\abs{-e} = \abs{e}$ (by AbsNeg).
+    $\abs{1} = 1$ and $\abs{-1} = 1$ (by ZeroLessOne, LessEq, AbsNonnegativeArgument, AbsNeg).
+
+    $1 + 1 = 2$ (by Two).
+    Hence the thesis (by e).
+    Qed.
+    Hence the thesis (by b, f).
+    End.
+
+    Case $u \neq w$.
+    (a) $u - a = (-t) * (w - u)$ and $w - a = (1 - t) * (w - u)$.
+    Proof.
+    $u - a = -(t * (w - u))$ (by SubSub, SubSelf, ZeroAdd, NegSub, AddSubLeft).
+    $-(t * (w - u)) = (-t) * (w - u)$ (by NegMul).
+
+    $w - a = (w - u) - (t * (w - u))$ (by SubSub, AddCommutative).
+    $(w - u) - (t * (w - u)) = (1 - t) * (w - u)$ (by SubDistributiveRight, OneMul).
+    Qed.
+    (b) $x = -y$.
+    Proof.
+    $\sgn{-t} = -1$ (by 3, NegLess, NegZero, SignOf).
+
+    $\sgn{1 - t} = 1$ (by 3, SignOf).
+    $x = \sgn{-t} * \sgn{w - u}$ and $y = \sgn{1 - t} * \sgn{w - u}$ (by a, SignMul).
+    $x = -\sgn{w - u}$ and $y = \sgn{w - u}$ (by NegMul, OneMul).
+    Hence the thesis.
+    Qed.
+
+    (c) $y = 1$ or $y = -1$.
+    Proof.
+    $w - u \neq 0$ (by SubNonzero).
+    $\sgn{w - u} = 1$ or $\sgn{w - u} = -1$ (by SignValues).
+    $y = \sgn{1 - t} * \sgn{w - u}$ (by a, SignMul).
+
+    $\sgn{1 - t} = 1$ (by 3, SignOf).
+    Hence the thesis (by OneMul).
+    Qed.
+    (f) $\abs{y - e} + \abs{e + y} = 2$ (by c, d, EdgeSpread).
+
+    $e - x = e + y$ (by b, NegNeg).
+    Hence the thesis (by f).
+    End.
+    Hence the thesis.
+    Qed.
+    (8) $(\abs{y - e} * \tau) + (\abs{e - x} * \tau) = (\abs{y - e} + \abs{e - x}) * \tau$ (by DistributiveRight).
+    Hence the thesis (by 6, 7, 8, MulCommutative).
+  \end{proof}
+
+  \begin{lemma}[PairSpreadBase]
+    Assume $x = 1$ and $y = -1$ and $-1 \leq e$ and $e \leq 1$.
+    Then $(\abs{x + e} + \abs{y + x}) + \abs{e + y} = 2$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\abs{e + 1} = e + 1$ and $\abs{e - 1} = 1 - e$ (by AbsOfOneMinus).
+    (2) $x + e = e + 1$ (by AddCommutative).
+    (3) $y + x = 0$ (by AddCommutative, AddNegative).
+    (4) $e + y = e - 1$.
+    (5) $\abs{0} = 0$ (by AbsZero).
+    (6) $(e + 1) + (1 - e) = 2$.
+
+    Proof.
+    $(e + 1) + (1 - e) = (1 + e) + (1 - e)$ (by AddCommutative).
+    $(1 + e) + (1 - e) = 1 + (e + (1 - e))$ (by AddAssociative).
+    $e + (1 - e) = 1$ (by AddSubCancel).
+    Hence the thesis (by Two).
+    Qed.
+    Hence the thesis (by 1, 2, 3, 4, 5, 6, AddZero).
+  \end{proof}
+
+  \begin{lemma}[PairSpread]
+    Assume $\mixsigns{x}{y}{e}$.
+    Then $(\abs{x + e} + \abs{y + x}) + \abs{e + y} = 2$.
+  \end{lemma}
+  \begin{proof}
+    (0) $-1 \leq x$ and $x \leq 1$ and $-1 \leq y$ and $y \leq 1$ and $-1 \leq e$ and $e \leq 1$ and ($x = 1$ or $y = 1$ or $e = 1$) and ($x = -1$ or $y = -1$ or $e = -1$) (by MixedSigns).
+    (1) $1 \neq -1$ (by TwoPositive, NegNeg, AddNegative, Two, ZeroAdd, LessIrreflexive).
+    (2) For all real numbers $f,g,h$ we have $(\abs{f + h} + \abs{g + f}) + \abs{h + g} = (\abs{f + g} + \abs{h + f}) + \abs{g + h}$ and $(\abs{f + h} + \abs{g + f}) + \abs{h + g} = (\abs{g + h} + \abs{f + g}) + \abs{h + f}$ and $(\abs{f + h} + \abs{g + f}) + \abs{h + g} = (\abs{h + f} + \abs{g + h}) + \abs{f + g}$.
+    Proof.
+    Let $f,g,h$ be real numbers.
+
+    $\abs{g + f} = \abs{f + g}$ and $\abs{h + g} = \abs{g + h}$ and $\abs{f + h} = \abs{h + f}$ (by AddCommutative).
+    Take real numbers $A,B,C$ such that $A = \abs{f + h}$ and $B = \abs{f + g}$ and $C = \abs{g + h}$.
+    $(A + B) + C = (B + A) + C$ and $(A + B) + C = (C + B) + A$ and $(A + B) + C = (A + C) + B$ (by AddCommutative, AddAssociative).
+    Hence the thesis.
+    Qed.
+
+    (3) For all real numbers $f,g,h$ if $f = 1$ and $g = -1$ and $-1 \leq h$ and $h \leq 1$ then $(\abs{f + h} + \abs{g + f}) + \abs{h + g} = 2$ (by PairSpreadBase).
+    Case $x = 1$ and $y = -1$. Hence the thesis (by 3). End.
+    Case $x = 1$ and $e = -1$. Hence the thesis (by 2, 3). End.
+    Case $y = 1$ and $x = -1$. Hence the thesis (by 2, 3). End.
+    Case $y = 1$ and $e = -1$. Hence the thesis (by 2, 3). End.
+    Case $e = 1$ and $x = -1$. Hence the thesis (by 2, 3). End.
+    Case $e = 1$ and $y = -1$. Hence the thesis (by 2, 3). End.
+    Hence the thesis (by 1).
+  \end{proof}
+
+  \begin{lemma}[PositiveSumOfThree]
+    Assume $0 \leq a$ and $0 \leq b$ and $0 \leq c$ and ($0 < a$ or $0 < b$).
+    Then $0 < (a + b) + c$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 < a + b$.
+    Proof.
+    Case $0 < a$.
+    $0 + a \leq b + a$ (by LessEqAdd).
+    Hence the thesis (by ZeroAdd, AddCommutative, LessLessEq).
+    End.
+
+    Case $0 < b$.
+    $0 + b \leq a + b$ (by LessEqAdd).
+    Hence the thesis (by ZeroAdd, LessLessEq).
+    End.
+    Qed.
+    (2) $0 + (a + b) \leq c + (a + b)$ (by LessEqAdd).
+    Hence the thesis (by 1, 2, ZeroAdd, AddCommutative, LessLessEq).
+  \end{proof}
+
+  \begin{lemma}[NegativeSumOfThree]
+    Assume $a \leq 0$ and $b \leq 0$ and $c \leq 0$ and ($a < 0$ or $b < 0$).
+    Then $(a + b) + c < 0$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq -a$ and $0 \leq -b$ and $0 \leq -c$ (by NegLessEq, NegZero).
+    (2) $0 < -a$ or $0 < -b$ (by NegLess, NegZero).
+    (3) $0 < ((-a) + (-b)) + (-c)$ (by 1, 2, PositiveSumOfThree).
+    (4) $((-a) + (-b)) + (-c) = -((a + b) + c)$ (by NegAdd).
+    (5) $-(-((a + b) + c)) < -0$ (by 3, 4, NegLess).
+    Hence the thesis (by 5, NegNeg, NegZero).
+  \end{proof}
+
+  \begin{lemma}[ThreeAbscissas]
+    Assume $u \neq w$ or $w \neq p$.
+    Then $(\abs{\sgn{w - u} - \sgn{p - u}} + \abs{\sgn{p - w} - \sgn{u - w}}) + \abs{\sgn{u - p} - \sgn{w - p}} = 2$.
+  \end{lemma}
+  \begin{proof}
+    Take real numbers $x,y,e$ such that $x = \sgn{w - u}$ and $y = \sgn{p - w}$ and $e = \sgn{u - p}$.
+    (1) $\sgn{p - u} = -e$ and $\sgn{u - w} = -x$ and $\sgn{w - p} = -y$ (by NegSub, SignNeg).
+    (2) $x - (-e) = x + e$ and $y - (-x) = y + x$ and $e - (-y) = e + y$ (by NegNeg).
+    (3a) $((p - w) + (w - u)) + (u - p) = 0$ (by ThreeDifferences).
+    (3) $((w - u) + (p - w)) + (u - p) = 0$ (by 3a, AddCommutative).
+    (4) $x = 1$ or $y = 1$ or $e = 1$.
+    Proof.
+    Assume the contrary.
+
+    Then $w - u \leq 0$ and $p - w \leq 0$ and $u - p \leq 0$ (by SignOf, LessEqTotal).
+    $w - u = 0$ and $p - w = 0$.
+    Proof.
+    Assume the contrary.
+    Then $w - u < 0$ or $p - w < 0$ (by LessEq).
+    $((w - u) + (p - w)) + (u - p) < 0$ (by NegativeSumOfThree).
+    Contradiction (by 3, LessIrreflexive).
+    Qed.
+    Hence $u = w$ and $w = p$ (by SubAdd, ZeroAdd).
+
+    Contradiction.
+    Qed.
+    (5) $x = -1$ or $y = -1$ or $e = -1$.
+    Proof.
+    Assume the contrary.
+
+    Then $0 \leq w - u$ and $0 \leq p - w$ and $0 \leq u - p$ (by SignOf, LessEqTotal).
+    $w - u = 0$ and $p - w = 0$.
+    Proof.
+    Assume the contrary.
+    Then $0 < w - u$ or $0 < p - w$ (by LessEq).
+
+    $0 < ((w - u) + (p - w)) + (u - p)$ (by PositiveSumOfThree).
+    Contradiction (by 3, LessIrreflexive).
+    Qed.
+    Hence $u = w$ and $w = p$ (by SubAdd, ZeroAdd).
+
+    Contradiction.
+    Qed.
+    (6) $-1 \leq x$ and $x \leq 1$ and $-1 \leq y$ and $y \leq 1$ and $-1 \leq e$ and $e \leq 1$ (by SignRange).
+    (6a) $\mixsigns{x}{y}{e}$ (by 4, 5, 6, MixedSigns).
+    (7) $(\abs{x + e} + \abs{y + x}) + \abs{e + y} = 2$ (by 6a, PairSpread).
+    Hence the thesis (by 1, 2, 7).
+  \end{proof}
+
+  \begin{theorem}[VertexTurnSum]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Then $(\tturn{u}{v}{w}{z}{p}{q}{u}{v} + \tturn{u}{v}{w}{z}{p}{q}{w}{z}) + \tturn{u}{v}{w}{z}{p}{q}{p}{q} = 2 * \sgn{\dt{u}{v}{w}{z}{p}{q}}$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take a real number $\tau$ such that $\tau = \sgn{D}$.
+    (1) $\dt{w}{z}{p}{q}{u}{v} = D$ and $\dt{p}{q}{u}{v}{w}{z} = D$ (by DetCyclic).
+    (2) $\tturn{u}{v}{w}{z}{p}{q}{u}{v} = \abs{\sgn{w - u} - \sgn{p - u}} * \tau$.
+    Proof.
+    $\dan{u}{v}{w}{z}{u}{v} = 0$ and $\dan{p}{q}{u}{v}{u}{v} = 0$ (by DetAtStart, DetAtEnd, DiscreteAngleCollinear).
+
+    $\dan{w}{z}{p}{q}{u}{v} = \abs{\sgn{w - u} - \sgn{p - u}} * \tau$ (by 1, DiscreteAngle).
+    Hence the thesis (by TriangleTurn, ZeroAdd, AddZero).
+    Qed.
+    (3) $\tturn{u}{v}{w}{z}{p}{q}{w}{z} = \abs{\sgn{p - w} - \sgn{u - w}} * \tau$.
+    Proof.
+    $\dan{u}{v}{w}{z}{w}{z} = 0$ and $\dan{w}{z}{p}{q}{w}{z} = 0$ (by DetAtStart, DetAtEnd, DiscreteAngleCollinear).
+    $\dan{p}{q}{u}{v}{w}{z} = \abs{\sgn{p - w} - \sgn{u - w}} * \tau$ (by 1, DiscreteAngle).
+    Hence the thesis (by TriangleTurn, ZeroAdd).
+    Qed.
+
+    (4) $\tturn{u}{v}{w}{z}{p}{q}{p}{q} = \abs{\sgn{u - p} - \sgn{w - p}} * \tau$.
+    Proof.
+    $\dan{w}{z}{p}{q}{p}{q} = 0$ and $\dan{p}{q}{u}{v}{p}{q} = 0$ (by DetAtStart, DetAtEnd, DiscreteAngleCollinear).
+    $\dan{u}{v}{w}{z}{p}{q} = \abs{\sgn{u - p} - \sgn{w - p}} * \tau$ (by DiscreteAngle).
+    Hence the thesis (by TriangleTurn, AddZero).
+    Qed.
+    (5) $u \neq w$ or $w \neq p$.
+    Proof.
+
+    Assume the contrary.
+    $D = ((u - p) * (z - q)) - ((v - q) * (w - p))$ (by AngleDeterminant).
+    $u - p = 0$ and $w - p = 0$ (by SubSelf).
+    $D = 0$ (by MulZero, SubSelf).
+    Contradiction.
+    Qed.
+    (6) $(\abs{\sgn{w - u} - \sgn{p - u}} + \abs{\sgn{p - w} - \sgn{u - w}}) + \abs{\sgn{u - p} - \sgn{w - p}} = 2$ (by 5, ThreeAbscissas).
+    Hence the thesis (by 2, 3, 4, 6, DistributiveRight, MulCommutative).
+  \end{proof}
+\end{forthel}
+
+
+\section{Triangles as polygons}
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{definition}[Visits]
+    $X$ visits $u$ and $w$ and $p$ iff $X(0) = u$ and $X(1) = w$ and $X(2) = p$ and $X(3) = u$.
+  \end{definition}
+
+  \begin{lemma}[BelowThree]
+    If $k < 3$ then $k = 0$ or $k = 1$ or $k = 2$.
+  \end{lemma}
+  \begin{proof}
+    Assume $k < 3$.
+    (0) $0$, $1$ and $2$ are natural numbers (by ZeroNatural, OneNatural, Two, SuccessorNatural).
+    (0a) $3 = 2 + 1$ and $2 = 1 + 1$ and $1 = 0 + 1$ (by Three, Two, ZeroAdd).
+    $k \leq 2$ (by 0, 0a, LessSuccessorLessEq).
+    Case $k = 2$. End.
+    Case $k < 2$.
+    $k \leq 1$ (by 0, 0a, LessSuccessorLessEq).
+
+    Case $k = 1$. End.
+    Case $k < 1$.
+    $k \leq 0$ (by 0, 0a, LessSuccessorLessEq).
+    Hence $k = 0$ (by NaturalNonnegative, LessEqAntisymmetric).
+    End.
+    Hence the thesis (by LessEq).
+    End.
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[UpToThree]
+    If $k \leq 3$ then $k = 0$ or $k = 1$ or $k = 2$ or $k = 3$.
+  \end{lemma}
+  \begin{proof}
+    Assume $k \leq 3$.
+    Case $k = 3$. End.
+    Case $k < 3$. Hence the thesis (by BelowThree). End.
+    Hence the thesis (by LessEq).
+  \end{proof}
+
+  \begin{lemma}[VisitExists]
+    There exists a real sequence $X$ such that $X$ visits $u$ and $w$ and $p$.
+  \end{lemma}
+  \begin{proof}
+    Define \[ X(i) = \begin{cases} w & : i = 1 \\ p & : i = 2 \\ u & : i \neq 1 \wedge i \neq 2 \end{cases} \] for $i \in \mathbb{N}$.
+    (1) For all natural numbers $i$ $i \in \dom(X)$ and $X(i)$ is a real number.
+    (2) $X$ is a real sequence (by 1, RealSequence).
+    (3) $0 \neq 1$ and $0 \neq 2$ and $1 \neq 2$ and $3 \neq 1$ and $3 \neq 2$ (by ZeroNotOne, TwoPositive, Three, LessIrreflexive, LessSuccessor, LessTransitive, Two).
+    (4) $X(0) = u$ and $X(1) = w$ and $X(2) = p$ and $X(3) = u$ (by 3, ZeroNatural, OneNatural, Two, Three, SuccessorNatural).
+    Hence the thesis (by 2, 4, Visits).
+  \end{proof}
+
+  \begin{lemma}[VisitClosed]
+    Assume $X$ visits $u$ and $w$ and $p$ and $Y$ visits $v$ and $z$ and $q$.
+    Then $\cyc{X}{Y}{3}$.
+  \end{lemma}
+  \begin{proof}
+    $X(3) = X(0)$ and $Y(3) = Y(0)$ (by Visits).
+    Hence the thesis (by ClosedPolygon).
+  \end{proof}
+
+  \begin{lemma}[VisitTurn]
+    Assume $X$ visits $u$ and $w$ and $p$ and $Y$ visits $v$ and $z$ and $q$.
+    Then $\turn{X}{Y}{3}{a}{b} = \tturn{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $X(0) = u$ and $X(1) = w$ and $X(2) = p$ and $X(3) = u$ and $Y(0) = v$ and $Y(1) = z$ and $Y(2) = q$ and $Y(3) = v$ (by Visits).
+    Take a real sequence $T$ such that $T = \tts{X}{Y}{a}{b}$ (by TurnTerms).
+    (1) $T(0) = \dan{u}{v}{w}{z}{a}{b}$ and $T(1) = \dan{w}{z}{p}{q}{a}{b}$ and $T(2) = \dan{p}{q}{u}{v}{a}{b}$ (by 0, TurnTerms, ZeroNatural, OneNatural, ZeroAdd, Two, Three, SuccessorNatural).
+    (2) $\Sum{T}{1} = T(0)$ (by SumOne).
+    (3) $\Sum{T}{2} = \Sum{T}{1} + T(1)$ (by Two, SumSuccessor, OneNatural).
+    (4) $\Sum{T}{3} = \Sum{T}{2} + T(2)$ (by Three, SumSuccessor, Two, OneNatural, SuccessorNatural).
+    Hence the thesis (by 1, 2, 3, 4, Turn, TriangleTurn).
+  \end{proof}
+
+  \begin{lemma}[VisitBoundary]
+    Assume $X$ visits $u$ and $w$ and $p$ and $Y$ visits $v$ and $z$ and $q$.
+    Then $\onb{X}{Y}{3}{a}{b}$ iff $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$.
+  \end{lemma}
+  \begin{proof}
+    (0) $X(0) = u$ and $X(1) = w$ and $X(2) = p$ and $X(3) = u$ and $Y(0) = v$ and $Y(1) = z$ and $Y(2) = q$ and $Y(3) = v$ (by Visits).
+    (1) $\oned{X}{Y}{0}{a}{b}$ iff $\onseg{u}{v}{w}{z}{a}{b}$ (by 0, OnEdge, ZeroAdd).
+    (2) $\oned{X}{Y}{1}{a}{b}$ iff $\onseg{w}{z}{p}{q}{a}{b}$ (by 0, OnEdge, Two).
+    (3) $\oned{X}{Y}{2}{a}{b}$ iff $\onseg{p}{q}{u}{v}{a}{b}$ (by 0, OnEdge, Three).
+    (4) $0 < 3$ and $1 < 3$ and $2 < 3$ (by ZeroLessOne, TwoPositive, Three, LessSuccessor, LessTransitive).
+    (5) If $\onb{X}{Y}{3}{a}{b}$ then $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$.
+    Proof.
+    Assume $\onb{X}{Y}{3}{a}{b}$.
+    Take a natural number $k$ such that $k < 3$ and $\oned{X}{Y}{k}{a}{b}$ (by OnBoundary).
+
+    $k = 0$ or $k = 1$ or $k = 2$ (by BelowThree).
+    Hence the thesis (by 1, 2, 3, TriangleBoundary).
+    Qed.
+    (6) If $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$ then $\onb{X}{Y}{3}{a}{b}$.
+    Proof.
+
+    Assume $\tbd{u}{v}{w}{z}{p}{q}{a}{b}$.
+    $\oned{X}{Y}{0}{a}{b}$ or $\oned{X}{Y}{1}{a}{b}$ or $\oned{X}{Y}{2}{a}{b}$ (by 1, 2, 3, TriangleBoundary).
+    Hence the thesis (by 4, ZeroNatural, OneNatural, OnBoundary, Two, SuccessorNatural).
+    Qed.
+    Hence the thesis (by 5, 6).
+  \end{proof}
+\end{forthel}
+
+
+\section{Outside the triangle}
+
+\noindent
+If $D \cdot d_1 < 0$, the points $(a,b) + s N$ with
+$N = -D \cdot (v - z, w - u)$ and $s \geq 0$ satisfy
+$d_1((a,b) + sN) = d_1 - s D ((v - z)^2 + (w - u)^2)$, so they all lie
+outside the closed triangle. For a suitable $s$ the point lies to the
+left, to the right, below or above all vertices.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+  Let $i,j,k,l,m,n$ denote natural numbers.
+  Let $X,Y$ denote real sequences.
+
+  \begin{lemma}[FarBound]
+    Let $M$ be a real number.
+    Assume $M = ((\abs{u - a} + \abs{w - a}) + \abs{p - a}) + 1$.
+    Then $0 < M$ and $u < a + M$ and $w < a + M$ and $p < a + M$ and $a - M < u$ and $a - M < w$ and $a - M < p$.
+  \end{lemma}
+  \begin{proof}
+    (1) $0 \leq \abs{u - a}$ and $0 \leq \abs{w - a}$ and $0 \leq \abs{p - a}$ (by AbsNonnegative).
+    (2) $\abs{u - a} < M$ and $\abs{w - a} < M$ and $\abs{p - a} < M$.
+    Proof.
+    $\abs{u - a} \leq (\abs{u - a} + \abs{w - a}) + \abs{p - a}$ (by 1, LessEqAdd, AddZero, LessEqAddBoth, LessEqTransitive, ZeroAdd).
+    $\abs{w - a} \leq (\abs{u - a} + \abs{w - a}) + \abs{p - a}$ (by 1, LessEqAdd, AddZero, LessEqAddBoth, LessEqTransitive, ZeroAdd).
+
+    $\abs{p - a} \leq (\abs{u - a} + \abs{w - a}) + \abs{p - a}$ (by 1, LessEqAdd, AddZero, LessEqAddBoth, LessEqTransitive, ZeroAdd).
+    Hence the thesis (by LessSuccessor, LessEqLess).
+    Qed.
+    (3) $0 < M$ (by 1, 2, LessEqLess).
+    (4) For all real numbers $x$ if $\abs{x - a} < M$ then $x < a + M$ and $a - M < x$.
+    Proof.
+    Let $x$ be a real number. Assume $\abs{x - a} < M$.
+
+    $x - a \leq \abs{x - a}$ and $-(x - a) \leq \abs{x - a}$ (by AbsUpperBound).
+    $x - a < M$ and $a - x < M$ (by NegSub, LessEqLess).
+    $x < a + M$ (by LessAdd, SubAdd, AddCommutative).
+    $a - M < x$.
+    Proof.
+    $(a - x) + (x - M) < M + (x - M)$ (by LessAdd).
+
+    $(a - x) + (x - M) = a - M$ (by Telescope).
+    $M + (x - M) = x$ (by AddSubCancel).
+    Hence the thesis.
+    Qed.
+    Qed.
+    Hence the thesis (by 2, 3, 4).
+  \end{proof}
+
+  \begin{lemma}[NegScaledSquare]
+    Assume $g = -(d * t)$.
+    Then $(s * g) * t = -(s * (d * (t * t)))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $s * g = -(s * (d * t))$ (by MulNegative).
+    (2) $(-(s * (d * t))) * t = -((s * (d * t)) * t)$ (by NegMul).
+    (3) $(s * (d * t)) * t = s * (d * (t * t))$ (by MulAssociative).
+    Hence the thesis (by 1, 2, 3).
+  \end{proof}
+
+  \begin{lemma}[RayOutside]
+    Assume $\dt{u}{v}{w}{z}{p}{q} * \dt{u}{v}{w}{z}{a}{b} < 0$ and $0 \leq s$.
+    Assume $g = -(\dt{u}{v}{w}{z}{p}{q} * (v - z))$ and $h = -(\dt{u}{v}{w}{z}{p}{q} * (w - u))$.
+    Then $\dt{u}{v}{w}{z}{p}{q} * \dt{u}{v}{w}{z}{a + (s * g)}{b + (s * h)} < 0$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take a real number $G$ such that $G = ((v - z) * (v - z)) + ((w - u) * (w - u))$.
+    (1) $0 \leq G$ (by SquareNonnegative, SumNonnegativeReals).
+    (2) $\dt{u}{v}{w}{z}{a + (s * g)}{b + (s * h)} = \dt{u}{v}{w}{z}{a}{b} + (((s * g) * (v - z)) + ((s * h) * (w - u)))$ (by DetShift).
+    (3) $((s * g) * (v - z)) + ((s * h) * (w - u)) = -(s * (D * G))$.
+
+    Proof.
+    (3a) $g = -(D * (v - z))$ and $h = -(D * (w - u))$.
+    (3b) $v - z$ and $w - u$ are real numbers.
+    $(s * g) * (v - z) = -(s * (D * ((v - z) * (v - z))))$ (by 3a, 3b, NegScaledSquare).
+    $(s * h) * (w - u) = -(s * (D * ((w - u) * (w - u))))$ (by 3a, 3b, NegScaledSquare).
+
+    $(s * (D * ((v - z) * (v - z)))) + (s * (D * ((w - u) * (w - u)))) = s * (D * G)$ (by Distributive).
+    Hence the thesis (by NegAdd).
+    Qed.
+    (4) $0 \leq D * (s * (D * G))$.
+    Proof.
+    $D * (s * (D * G)) = s * ((D * D) * G)$ (by MulAssociative, MulCommutative).
+
+    $0 \leq D * D$ (by SquareNonnegative).
+    $0 \leq (D * D) * G$ (by 1, ProductNonnegative).
+    Hence the thesis (by ProductNonnegative).
+    Qed.
+    (5) $D * \dt{u}{v}{w}{z}{a + (s * g)}{b + (s * h)} = (D * \dt{u}{v}{w}{z}{a}{b}) - (D * (s * (D * G)))$ (by 2, 3, Distributive, MulNegative).
+    (6) $(D * \dt{u}{v}{w}{z}{a}{b}) - (D * (s * (D * G))) \leq D * \dt{u}{v}{w}{z}{a}{b}$ (by 4, SubNonnegative).
+    Hence the thesis (by 5, 6, LessEqLess).
+  \end{proof}
+
+  \begin{theorem}[OutsideTurn]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$ and $\dt{u}{v}{w}{z}{p}{q} * \dt{u}{v}{w}{z}{a}{b} < 0$.
+    Then $\tturn{u}{v}{w}{z}{p}{q}{a}{b} = 0$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take a real sequence $X$ such that $X$ visits $u$ and $w$ and $p$ (by VisitExists).
+    Take a real sequence $Y$ such that $Y$ visits $v$ and $z$ and $q$ (by VisitExists).
+    (0) $X(0) = u$ and $X(1) = w$ and $X(2) = p$ and $X(3) = u$ and $Y(0) = v$ and $Y(1) = z$ and $Y(2) = q$ and $Y(3) = v$ (by Visits).
+    (1) $\cyc{X}{Y}{3}$ (by VisitClosed).
+    (2) $\turn{X}{Y}{3}{a}{b} = \tturn{u}{v}{w}{z}{p}{q}{a}{b}$ (by VisitTurn).
+    (3) $3 \neq 0$ (by Three, TwoPositive, LessSuccessor, LessTransitive, LessIrreflexive).
+    (3n) $2$ is a natural number and $3$ is a natural number (by Two, Three, OneNatural, SuccessorNatural).
+
+    Take real numbers $g,h$ such that $g = -(D * (v - z))$ and $h = -(D * (w - u))$.
+    (4) For all real numbers $s$ if $0 \leq s$ then $\avd{X}{Y}{3}{a}{b}{a + (s * g)}{b + (s * h)}$.
+    Proof.
+    Let $s$ be a real number. Assume $0 \leq s$.
+    For all real numbers $x,y$ if $\onseg{a}{b}{a + (s * g)}{b + (s * h)}{x}{y}$ then it is wrong that $\onb{X}{Y}{3}{x}{y}$.
+    Proof.
+    Let $x,y$ be real numbers. Assume $\onseg{a}{b}{a + (s * g)}{b + (s * h)}{x}{y}$.
+    Take a real number $r$ such that $0 \leq r$ and $r \leq 1$ and $x = a + (r * ((a + (s * g)) - a))$ and $y = b + (r * ((b + (s * h)) - b))$ (by OnSegment).
+    (a) $x = a + ((r * s) * g)$ and $y = b + ((r * s) * h)$ (by AddSubLeft, MulAssociative).
+
+    (b) $0 \leq r * s$ (by ProductNonnegative).
+    (c) $D * \dt{u}{v}{w}{z}{x}{y} < 0$ (by a, b, RayOutside).
+    (d) It is wrong that $\sctri{u}{v}{w}{z}{p}{q}{x}{y}$ (by c, SignClosedTriangle, NotLessEq).
+    (e) It is wrong that $\tbd{u}{v}{w}{z}{p}{q}{x}{y}$ (by d, BoundaryClosed).
+    Hence the thesis (by e, VisitBoundary).
+    Qed.
+    Hence the thesis (by Avoids).
+    Qed.
+    (5) For all real numbers $s$ if $0 \leq s$ then $\turn{X}{Y}{3}{a}{b} = \turn{X}{Y}{3}{a + (s * g)}{b + (s * h)}$.
+
+    Proof.
+    Let $s$ be a real number. Assume $0 \leq s$.
+    (5a) $\avd{X}{Y}{3}{a}{b}{a + (s * g)}{b + (s * h)}$ (by 4).
+    (5b) $a + (s * g)$ and $b + (s * h)$ are real numbers.
+    Hence the thesis (by 1, 3, 5a, 5b, SegmentConstancy).
+    Qed.
+    Take a real number $M$ such that $M = ((\abs{u - a} + \abs{w - a}) + \abs{p - a}) + 1$.
+    Take a real number $M'$ such that $M' = ((\abs{v - b} + \abs{z - b}) + \abs{q - b}) + 1$.
+    (6) $0 < M$ and $u < a + M$ and $w < a + M$ and $p < a + M$ and $a - M < u$ and $a - M < w$ and $a - M < p$ (by FarBound).
+
+    (7) $0 < M'$ and $v < b + M'$ and $z < b + M'$ and $q < b + M'$ and $b - M' < v$ and $b - M' < z$ and $b - M' < q$ (by FarBound).
+    (7a) For all real numbers $x$ if $u < x$ and $w < x$ and $p < x$ then $x$ lies right of $X$ up to $3$.
+    Proof.
+    Let $x$ be a real number. Assume $u < x$ and $w < x$ and $p < x$.
+    For all natural numbers $k$ if $k \leq 3$ then $X(k) < x$ (by 0, UpToThree).
+    Hence the thesis (by RightOf).
+    Qed.
+    (7b) For all real numbers $x$ if $x < u$ and $x < w$ and $x < p$ then $x$ lies left of $X$ up to $3$.
+
+    Proof.
+    Let $x$ be a real number. Assume $x < u$ and $x < w$ and $x < p$.
+    For all natural numbers $k$ if $k \leq 3$ then $x < X(k)$ (by 0, UpToThree).
+    Hence the thesis (by LeftOf).
+    Qed.
+    (7c) For all real numbers $y$ if $v < y$ and $z < y$ and $q < y$ then $y$ lies above $Y$ up to $3$.
+    Proof.
+    Let $y$ be a real number. Assume $v < y$ and $z < y$ and $q < y$.
+
+    For all natural numbers $k$ if $k \leq 3$ then $Y(k) < y$ (by 0, UpToThree).
+    Hence the thesis (by AboveOf).
+    Qed.
+    (7d) For all real numbers $y$ if $y < v$ and $y < z$ and $y < q$ then $y$ lies below $Y$ up to $3$.
+    Proof.
+    Let $y$ be a real number. Assume $y < v$ and $y < z$ and $y < q$.
+    For all natural numbers $k$ if $k \leq 3$ then $y < Y(k)$ (by 0, UpToThree).
+    Hence the thesis (by BelowOf).
+    Qed.
+
+    Case $0 < g$.
+    Take a real number $s$ such that $s = \frac{M}{g}$.
+    (8a) $g \neq 0$ (by LessIrreflexive).
+    (8b) $g * s = M$ (by 8a, FractionMul).
+    (8c) $0 \leq g * s$ (by 6, 8b, LessEq).
+
+    (8d) $0 \leq s$ (by 8c, PositiveFactor).
+    Take real numbers $a',b'$ such that $a' = a + (s * g)$ and $b' = b + (s * h)$.
+    (9) $a' = a + M$ (by 8b, MulCommutative).
+    (9a) $a'$ lies right of $X$ up to $3$ (by 6, 9, 7a).
+    (9b) $\turn{X}{Y}{3}{a'}{b'} = 0$ (by 3n, 9a, TurnRight).
+
+    (9c) $\turn{X}{Y}{3}{a}{b} = \turn{X}{Y}{3}{a'}{b'}$ (by 5, 8d).
+    Hence the thesis (by 2, 9b, 9c).
+    End.
+    Case $g < 0$.
+    Take a real number $s$ such that $s = \frac{M}{-g}$.
+    (8a) $-g \neq 0$ and $0 < -g$ (by NegNegative, LessIrreflexive).
+    (8b) $(-g) * s = M$ (by 8a, FractionMul).
+    (8c) $0 \leq (-g) * s$ (by 6, 8b, LessEq).
+    (8d) $0 \leq s$ (by 8a, 8c, PositiveFactor).
+
+    Take real numbers $a',b'$ such that $a' = a + (s * g)$ and $b' = b + (s * h)$.
+    (9) $a' = a - M$.
+    Proof.
+    $(-g) * s = -(g * s)$ (by NegMul).
+    $s * g = g * s$ (by MulCommutative).
+    $s * g = -M$ (by 8b, NegNeg).
+    Hence the thesis.
+    Qed.
+    (9a) $a'$ lies left of $X$ up to $3$ (by 6, 9, 7b).
+
+    (9b) $\turn{X}{Y}{3}{a'}{b'} = 0$ (by 3n, 9a, TurnLeft).
+    (9c) $\turn{X}{Y}{3}{a}{b} = \turn{X}{Y}{3}{a'}{b'}$ (by 5, 8d).
+    Hence the thesis (by 2, 9b, 9c).
+    End.
+    Case $g = 0$.
+    (10) $v - z = 0$ (by NegZero, NegNeg, ProductNonzeroReal).
+    (11) $h \neq 0$.
+    Proof.
+    Assume the contrary.
+
+    Then $w - u = 0$ (by NegZero, NegNeg, ProductNonzeroReal).
+    $D = ((u - p) * (z - q)) - ((v - q) * (w - p))$ (by AngleDeterminant).
+    $u = w$ and $v = z$ (by 10, SubAdd, ZeroAdd).
+    $D = ((u - p) * (v - q)) - ((v - q) * (u - p))$.
+    $D = 0$ (by MulCommutative, SubSelf).
+    Contradiction.
+    Qed.
+    (12) $a + (s * g) = a$ for all real numbers $s$ (by MulZero, AddZero).
+    Case $0 < h$.
+
+    Take a real number $s$ such that $s = \frac{M'}{h}$.
+    (8a) $h \neq 0$ (by LessIrreflexive).
+    (8b) $h * s = M'$ (by 8a, FractionMul).
+    (8c) $0 \leq h * s$ (by 7, 8b, LessEq).
+    (8d) $0 \leq s$ (by 8c, PositiveFactor).
+    Take a real number $b'$ such that $b' = b + (s * h)$.
+    (9) $b' = b + M'$ (by 8b, MulCommutative).
+    (9a) $b'$ lies above $Y$ up to $3$ (by 7, 9, 7c).
+    (9b) $\turn{X}{Y}{3}{a}{b'} = 0$ (by 1, 3n, 9a, TurnAboveAll).
+
+    (9c) $\turn{X}{Y}{3}{a}{b} = \turn{X}{Y}{3}{a + (s * g)}{b'}$ (by 5, 8d).
+    (9d) $a + (s * g) = a$ (by 12).
+    Hence the thesis (by 2, 9b, 9c, 9d).
+    End.
+    Case $h < 0$.
+    Take a real number $s$ such that $s = \frac{M'}{-h}$.
+    (8a) $-h \neq 0$ and $0 < -h$ (by NegNegative, LessIrreflexive).
+    (8b) $(-h) * s = M'$ (by 8a, FractionMul).
+    (8c) $0 \leq (-h) * s$ (by 7, 8b, LessEq).
+
+    (8d) $0 \leq s$ (by 8a, 8c, PositiveFactor).
+    Take a real number $b'$ such that $b' = b + (s * h)$.
+    (9) $b' = b - M'$.
+    Proof.
+    $(-h) * s = -(h * s)$ (by NegMul).
+    $s * h = h * s$ (by MulCommutative).
+    $s * h = -M'$ (by 8b, NegNeg).
+    Hence the thesis.
+    Qed.
+
+    (9a) $b'$ lies below $Y$ up to $3$ (by 7, 9, 7d).
+    (9b) $\turn{X}{Y}{3}{a}{b'} = 0$ (by 1, 3n, 9a, TurnBelowAll).
+    (9c) $\turn{X}{Y}{3}{a}{b} = \turn{X}{Y}{3}{a + (s * g)}{b'}$ (by 5, 8d).
+    (9d) $a + (s * g) = a$ (by 12).
+    Hence the thesis (by 2, 9b, 9c, 9d).
+    End.
+    Hence the thesis (by 11, LessTotal).
+    End.
+    Hence the thesis (by LessTotal).
+  \end{proof}
+\end{forthel}
+
+
+\section{Entering a triangle}
+
+\noindent
+Along a segment from $U = (e,f)$ to $V = (g,h)$ each product $D d_i$ is an
+affine function of the parameter. If $U$ lies outside the closed triangle
+and the point with parameter $t$ inside it, let $r_i$ be the parameter
+where $D d_i$ becomes $0$ if $D d_i(U) < 0$, and $r_i = 0$ otherwise. At
+the largest of $r_1$, $r_2$, $r_3$ all three products are nonnegative, and
+the product that belongs to the largest $r_i$ vanishes there.
+
+\begin{forthel}
+  Let $a,b,c,d$ denote real numbers.
+  Let $e,f,g,h$ denote real numbers.
+  Let $p,q,r,s$ denote real numbers.
+  Let $t,u,v,w$ denote real numbers.
+  Let $x,y,z$ denote real numbers.
+
+  \begin{definition}[RootPick]
+    Let $G,H,r$ be real numbers.
+    $r$ grounds $G$ toward $H$ below $t$ iff $0 \leq r$ and $r \leq t$ and $0 \leq G + (r * (H - G))$ and (if $G < 0$ then $0 < r$ and $G + (r * (H - G)) = 0$) and (if $0 \leq G$ then $r = 0$).
+  \end{definition}
+
+  \begin{lemma}[RootChoice]
+    Let $G,H$ be real numbers.
+    Assume $0 \leq t$ and $t \leq 1$ and $0 \leq G + (t * (H - G))$.
+    Then there exists a real number $r$ such that $r$ grounds $G$ toward $H$ below $t$.
+  \end{lemma}
+  \begin{proof}
+    Case $0 \leq G$.
+    $G + (0 * (H - G)) = G$ (by MulZero, AddZero).
+    (c1) $0$ grounds $G$ toward $H$ below $t$ (by RootPick, LessEqReflexive, NotLessEq).
+    Hence the thesis (by c1).
+    End.
+    Case $G < 0$.
+    Take a real number $c$ such that $c = H - G$.
+
+    (0a) $0 \leq G + (t * c)$.
+    (0b) $0 + (-G) \leq (G + (t * c)) + (-G)$ (by 0a, LessEqAdd).
+    (0c) $(G + (t * c)) + (-G) = t * c$ (by AddSubLeft).
+    (0d) $-G \leq t * c$ (by 0b, 0c, ZeroAdd).
+    (1) $0 < t * c$.
+    Proof.
+
+    $0 < -G$ (by NegNegative).
+    Hence the thesis (by 0d, LessLessEq).
+    Qed.
+    (2) $0 < c$.
+    Proof.
+    Assume the contrary.
+
+    Then $c \leq 0$ (by LessEqTotal).
+    $t * c \leq t * 0$ (by LessEqMul).
+    $t * 0 = 0$ (by MulZero).
+    Contradiction (by 1, NotLessEq).
+    Qed.
+    Take a real number $r$ such that $r = \frac{-G}{c}$.
+
+    (2a) $c \neq 0$ (by 2, LessIrreflexive).
+    (3) $c * r = -G$ (by 2a, FractionMul).
+    (4) $0 < r$.
+    Proof.
+    (4a) $0 < -G$ (by NegNegative).
+
+    (4b) $0 \leq c * r$ (by 3, 4a, LessEq).
+    (4c) $0 \leq r$ (by 2, 4b, PositiveFactor).
+    (4d) $r \neq 0$.
+    Proof.
+    Assume the contrary.
+    Then $c * r = 0$ (by MulZero).
+
+    Contradiction (by 3, 4a, LessIrreflexive).
+    Qed.
+    Hence the thesis (by 4c, 4d, LessEq).
+    Qed.
+    (5) $r \leq t$.
+    Proof.
+    $t * c = c * t$ (by MulCommutative).
+
+    $c * r \leq c * t$ (by 0d, 3).
+    Hence the thesis (by 2, LessEqCancel).
+    Qed.
+    (6) $G + (r * c) = 0$ (by 3, MulCommutative, AddNegative).
+    (7) $r$ grounds $G$ toward $H$ below $t$ (by 4, 5, 6, RootPick, LessEq, LessEqReflexive, NotLessEq).
+    Hence the thesis (by 7).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[StaysNonnegative]
+    Let $G,H$ be real numbers.
+    Assume $0 \leq G + (r * (H - G))$ and $0 \leq G + (t * (H - G))$ and $r \leq s$ and $s \leq t$.
+    Then $0 \leq G + (s * (H - G))$.
+  \end{lemma}
+  \begin{proof}
+    Take a real number $c$ such that $c = H - G$.
+    Case $0 \leq c$.
+    $r * c \leq s * c$ (by LessEqMulRight).
+    Hence the thesis (by LessEqAdd, AddCommutative, LessEqTransitive).
+    End.
+    Case $c < 0$.
+
+    $0 \leq -c$ (by NegNegative, LessEq).
+    $s * (-c) \leq t * (-c)$ (by LessEqMulRight).
+    $t * c \leq s * c$ (by MulNegative, NegLessEq, NegNeg).
+    Hence the thesis (by LessEqAdd, AddCommutative, LessEqTransitive).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[MaxOfThree]
+    There exists a real number $m$ such that ($m = x$ or $m = y$ or $m = z$) and $x \leq m$ and $y \leq m$ and $z \leq m$.
+  \end{lemma}
+  \begin{proof}
+    Case $x \leq y$.
+    Case $y \leq z$. Hence the thesis (by LessEqTransitive, LessEqReflexive). End.
+    Case $z < y$. Hence the thesis (by LessEq, LessEqReflexive). End.
+    Hence the thesis (by LessEqTotal).
+    End.
+
+    Case $y < x$.
+    Case $x \leq z$. Hence the thesis (by LessEq, LessEqTransitive, LessEqReflexive). End.
+    Case $z < x$. Hence the thesis (by LessEq, LessEqReflexive). End.
+    Hence the thesis (by LessEqTotal).
+    End.
+    Hence the thesis (by LessEqTotal).
+  \end{proof}
+
+  \begin{lemma}[ProductAlongSegment]
+    Let $D$ be a real number.
+    $D * \dt{u}{v}{w}{z}{e + (r * (g - e))}{f + (r * (h - f))} = (D * \dt{u}{v}{w}{z}{e}{f}) + (r * ((D * \dt{u}{v}{w}{z}{g}{h}) - (D * \dt{u}{v}{w}{z}{e}{f})))$.
+  \end{lemma}
+  \begin{proof}
+    (1) $\dt{u}{v}{w}{z}{e + (r * (g - e))}{f + (r * (h - f))} = \dt{u}{v}{w}{z}{e}{f} + (r * (\dt{u}{v}{w}{z}{g}{h} - \dt{u}{v}{w}{z}{e}{f}))$ (by DetAffine).
+    (2) $D * (r * (\dt{u}{v}{w}{z}{g}{h} - \dt{u}{v}{w}{z}{e}{f})) = r * ((D * \dt{u}{v}{w}{z}{g}{h}) - (D * \dt{u}{v}{w}{z}{e}{f}))$ (by SubDistributive, MulAssociative, MulCommutative).
+    Hence the thesis (by 1, 2, Distributive).
+  \end{proof}
+
+  \begin{definition}[EntryPoint]
+    $\entrypt{u}{v}{w}{z}{p}{q}{e}{f}{g}{h}$ iff there exist real numbers $\xi,\eta$ such that $\onseg{e}{f}{g}{h}{\xi}{\eta}$ and $\sctri{u}{v}{w}{z}{p}{q}{\xi}{\eta}$ and ($\dt{u}{v}{w}{z}{\xi}{\eta} = 0$ or $\dt{w}{z}{p}{q}{\xi}{\eta} = 0$).
+  \end{definition}
+
+  \begin{theorem}[TriangleEntry]
+    Assume $\dt{u}{v}{w}{z}{p}{q} \neq 0$.
+    Assume $\sctri{u}{v}{w}{z}{p}{q}{g}{h}$.
+    Assume that it is wrong that $\sctri{u}{v}{w}{z}{p}{q}{e}{f}$.
+    Then $\entrypt{u}{v}{w}{z}{p}{q}{e}{f}{g}{h}$ or $\dt{u}{v}{w}{z}{p}{q} * \dt{p}{q}{u}{v}{e}{f} < 0$.
+  \end{theorem}
+  \begin{proof}
+    Take a real number $D$ such that $D = \dt{u}{v}{w}{z}{p}{q}$.
+    Take real numbers $G,G',G''$ such that $G = D * \dt{u}{v}{w}{z}{e}{f}$ and $G' = D * \dt{w}{z}{p}{q}{e}{f}$ and $G'' = D * \dt{p}{q}{u}{v}{e}{f}$.
+    Take real numbers $H,H',H''$ such that $H = D * \dt{u}{v}{w}{z}{g}{h}$ and $H' = D * \dt{w}{z}{p}{q}{g}{h}$ and $H'' = D * \dt{p}{q}{u}{v}{g}{h}$.
+
+    (1) For all real numbers $r$ we have $D * \dt{u}{v}{w}{z}{e + (r * (g - e))}{f + (r * (h - f))} = G + (r * (H - G))$ and $D * \dt{w}{z}{p}{q}{e + (r * (g - e))}{f + (r * (h - f))} = G' + (r * (H' - G'))$ and $D * \dt{p}{q}{u}{v}{e + (r * (g - e))}{f + (r * (h - f))} = G'' + (r * (H'' - G''))$ (by ProductAlongSegment).
+    (2) For all real numbers $r$ we have $\sctri{u}{v}{w}{z}{p}{q}{e + (r * (g - e))}{f + (r * (h - f))}$ iff $0 \leq G + (r * (H - G))$ and $0 \leq G' + (r * (H' - G'))$ and $0 \leq G'' + (r * (H'' - G''))$ (by 1, SignClosedTriangle).
+    (2a) $e + (1 * (g - e)) = g$ and $f + (1 * (h - f)) = h$ (by OneMul, AddSubCancel).
+
+    (3) $0 \leq G + (1 * (H - G))$ and $0 \leq G' + (1 * (H' - G'))$ and $0 \leq G'' + (1 * (H'' - G''))$ (by 2, 2a).
+    (3a) $0 \leq 1$ and $1 \leq 1$ (by ZeroLessOne, LessEq, LessEqReflexive).
+    (4) $G < 0$ or $G' < 0$ or $G'' < 0$ (by SignClosedTriangle, LessEqTotal).
+
+    Take a real number $\rho$ such that $\rho$ grounds $G$ toward $H$ below $1$ (by 3, 3a, RootChoice).
+    $0 \leq \rho$ and $\rho \leq 1$ and $0 \leq G + (\rho * (H - G))$ and (if $G < 0$ then $0 < \rho$ and $G + (\rho * (H - G)) = 0$) and (if $0 \leq G$ then $\rho = 0$) (by RootPick).
+    Take a real number $\rho'$ such that $\rho'$ grounds $G'$ toward $H'$ below $1$ (by 3, 3a, RootChoice).
+
+    $0 \leq \rho'$ and $\rho' \leq 1$ and $0 \leq G' + (\rho' * (H' - G'))$ and (if $G' < 0$ then $0 < \rho'$ and $G' + (\rho' * (H' - G')) = 0$) and (if $0 \leq G'$ then $\rho' = 0$) (by RootPick).
+    Take a real number $\rho''$ such that $\rho''$ grounds $G''$ toward $H''$ below $1$ (by 3, 3a, RootChoice).
+    $0 \leq \rho''$ and $\rho'' \leq 1$ and $0 \leq G'' + (\rho'' * (H'' - G''))$ and (if $G'' < 0$ then $0 < \rho''$ and $G'' + (\rho'' * (H'' - G'')) = 0$) and (if $0 \leq G''$ then $\rho'' = 0$) (by RootPick).
+
+    Take a real number $m$ such that ($m = \rho$ or $m = \rho'$ or $m = \rho''$) and $\rho \leq m$ and $\rho' \leq m$ and $\rho'' \leq m$ (by MaxOfThree).
+    (5) $0 \leq m$ and $m \leq 1$.
+    (6) $0 \leq G + (m * (H - G))$ and $0 \leq G' + (m * (H' - G'))$ and $0 \leq G'' + (m * (H'' - G''))$ (by 3, 5, StaysNonnegative).
+    Take real numbers $\xi,\eta$ such that $\xi = e + (m * (g - e))$ and $\eta = f + (m * (h - f))$.
+    (7) $\sctri{u}{v}{w}{z}{p}{q}{\xi}{\eta}$ (by 2, 6).
+    (7a) $\onseg{e}{f}{g}{h}{\xi}{\eta}$ (by 5, OnSegment).
+
+    (8) $0 < m$.
+    Proof.
+    Case $G < 0$. Hence the thesis (by LessLessEq). End.
+    Case $G' < 0$. Hence the thesis (by LessLessEq). End.
+    Case $G'' < 0$. Hence the thesis (by LessLessEq). End.
+    Hence the thesis (by 4).
+    Qed.
+
+    (9) For all real numbers $y$ if $D * y = 0$ then $y = 0$ (by ProductNonzeroReal).
+    Case $m = \rho$.
+    $G < 0$ (by 8, LessEqTotal, LessIrreflexive).
+    $D * \dt{u}{v}{w}{z}{\xi}{\eta} = 0$ (by 1).
+    $\dt{u}{v}{w}{z}{\xi}{\eta} = 0$ (by 9).
+
+    Then $\entrypt{u}{v}{w}{z}{p}{q}{e}{f}{g}{h}$ (by 7, 7a, EntryPoint).
+    Hence the thesis.
+    End.
+    Case $m = \rho'$.
+    $G' < 0$ (by 8, LessEqTotal, LessIrreflexive).
+    $D * \dt{w}{z}{p}{q}{\xi}{\eta} = 0$ (by 1).
+
+    $\dt{w}{z}{p}{q}{\xi}{\eta} = 0$ (by 9).
+    Then $\entrypt{u}{v}{w}{z}{p}{q}{e}{f}{g}{h}$ (by 7, 7a, EntryPoint).
+    Hence the thesis.
+    End.
+    Case $m = \rho''$.
+
+    $G'' < 0$ (by 8, LessEqTotal, LessIrreflexive).
+    Hence the thesis.
+    End.
+  \end{proof}
+\end{forthel}
+\end{document}
